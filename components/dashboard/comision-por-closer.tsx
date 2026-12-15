@@ -47,8 +47,8 @@ export function ComisionPorCloser({ filas, slug }: { filas: readonly FilaDeComis
   );
 }
 
-/** La lista detrás de la cifra: cada línea vendida con lo que paga y sus abonos propios, enlazada a su deal. */
-function LineasDeComision({ deals, slug }: { deals: readonly DealDeComision[]; slug: string }) {
+/** La lista detrás de la cifra, aquí y en Mi espacio: cada línea vendida con lo que paga y sus abonos propios, enlazada a su deal. */
+export function LineasDeComision({ deals, slug }: { deals: readonly DealDeComision[]; slug: string }) {
   const lineas = deals.flatMap((deal) => deal.lineas.map((linea) => ({ deal, linea })));
   return (
     <Seccion titulo="La evidencia">

@@ -7,6 +7,9 @@ import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
+import { hoyEnBogota } from "@/lib/format";
 
 const estado = vi.hoisted(() => ({ db: null as Db | null }));
 vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
@@ -202,14 +205,23 @@ describe("mis cifras", () => {
     expect((await pedir({ comparar: "anterior" })).comparacion).toMatchObject({ cifras: { ventas: { unidad: "ventas" } } });
   });
 
-  // Falla si `comision_por_linea` (527) deja pasar al closer: con una entrada válida, el rechazo solo puede venir del rol.
-  it("no expone comision_por_linea al closer aunque la pida con una entrada válida", async () => {
-    const respuesta = await post({
-      name: "comision_por_linea",
-      arguments: { programa: "acciones-closer", periodo: "este_mes" },
-    });
-    expect(texto(respuesta)).toContain("comision_por_linea");
-    expect(contenido(respuesta)).toBeUndefined();
+  // Falla si un closer recibe por `comision_por_linea` las ventas de otro, o si deja de ver las suyas.
+  it("comision_por_linea le da al closer solo sus ventas, y a paid trafficker ninguna", async () => {
+    await skuVirtualDePrueba(db, (await insertarCiclosDePrueba(db, { programId, codigo: "C1", metaCupos: 10 }))[0].id, "1000", "10");
+    const propio = await nuevoDeal(closerId, "ganado_parcial");
+    const ajeno = await nuevoDeal(otroCloserId, "ganado_parcial");
+    for (const deal of [propio, ajeno]) {
+      await abonoDePrueba(db, { dealId: deal.id, programId, fecha: hoyEnBogota(), monto: "500", comprobanteUrl: "https://drive.google.com/abono" });
+    }
+    const pedido = { name: "comision_por_linea", arguments: { programa: "acciones-closer", periodo: "hoy" } };
+    const suya = contenido(await post(pedido)) as { total_de_ventas: number; closers: Array<{ id_del_usuario: string; deals: Array<{ id_del_deal: string; lineas: unknown[] }> }> };
+    expect(suya.total_de_ventas).toBe(1);
+    expect(suya.closers.map((closer) => closer.id_del_usuario)).toEqual([closerId]);
+    expect(suya.closers[0].deals).toEqual([expect.objectContaining({ id_del_deal: propio.id, lineas: [expect.objectContaining({ porcentaje_de_comision: 10 })] })]);
+
+    const negada = await post(pedido, tokenPaid);
+    expect(texto(negada)).toContain("comision_por_linea");
+    expect(contenido(negada)).toBeUndefined();
   });
 
   it("no expone mis_cifras a paid trafficker", async () => {

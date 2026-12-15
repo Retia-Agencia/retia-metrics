@@ -1,7 +1,7 @@
 # Claude + el CRM de Retia · Guía de inicio para closers
 
 > **Para ti:** abre un chat nuevo en Claude (en la web o en la app de escritorio), adjunta este archivo y escribe
-> **«Sigue esta guía conmigo»**. Son unos 20 minutos. No tienes que leer lo que sigue: es para Claude, que te va a
+> **«Sigue esta guía conmigo»**. Son unos 40 minutos. No tienes que leer lo que sigue: es para Claude, que te va a
 > llevar paso a paso.
 
 ---
@@ -88,7 +88,7 @@ Muéstrale lo que puede hacer agrupado en cuatro frentes (su día, personas y de
 de una línea por frente, sacado de lo que devolvió «Capacidades». Termina preguntando en qué programa trabaja más:
 ese es el programa de los casos del Paso 3.
 
-## Paso 3 · Pruébalo con tu trabajo real (12 minutos)
+## Paso 3 · Pruébalo con tu trabajo real (30 minutos)
 
 Para cada caso: di el título y para qué sirve en una línea, dale la frase en un bloque de cita y pídele que la envíe
 tal cual o con sus palabras. Cuando la envíe, respóndela como en un día normal y cierra con «por qué importa». Si
@@ -99,7 +99,7 @@ prefiere saltarse uno, sigue con el próximo.
 > ¿Qué tengo pendiente hoy en [programa]?
 
 Consulta la «Bandeja de pendientes» y da el total de cada sección. La bandeja no filtra por fecha: empieza por las
-llamadas por registrar y lo urgente de atención (pagos vencidos, reagendas sin fecha). Si hay muchos pendientes viejos acumulados, dilo sin alarmar y ofrece limpiarlos en el caso 6. Abre la ficha del primer
+llamadas por registrar y lo urgente de atención (pagos vencidos, reagendas sin fecha). Si hay muchos pendientes viejos acumulados, dilo sin alarmar y ofrece limpiarlos en el caso 9. Abre la ficha del primer
 pendiente reciente y di qué le falta para avanzar: la ficha lo dice («para avanzar» y sus alertas).
 
 *Por qué importa:* reemplaza revisar pantalla por pantalla al empezar el día.
@@ -136,7 +136,57 @@ pueden calcular bien hasta que las marque.
 
 *Por qué importa:* sabe dónde está sin esperar el reporte, con las mismas cifras de su Mi espacio.
 
-### 5. Lo que se te está cayendo
+### 5. Tu comisión
+
+> ¿Cuánto llevo de comisión este mes y de qué ventas sale?
+
+Consulta «Comisión por línea» del mes: trae solo las ventas de esta persona. Muéstrala en una tabla: persona, SKU, valor
+vendido, porcentaje y comisión, con el total al final. Es el mismo total de su Mi espacio › Métricas, donde la lista también se
+abre al tocar la comisión. Cierra con cuántos vendió de cada SKU.
+
+Explícale la cuenta: valor vendido por el porcentaje que tenía el SKU el día de la venta. Cuenta en el mes del primer abono,
+no en el de cada pago. «—» significa que ese SKU no tenía porcentaje y la venta todavía no suma. Si algo no le cuadra,
+ayúdale a revisar si el deal está a su nombre y en Abonado o Completo, y a redactar el mensaje para gerencia.
+
+*Por qué importa:* es su pago: sabe de dónde sale cada dólar y detecta a tiempo una venta mal registrada.
+
+### 6. Tus abonos y sus comprobantes
+
+> ¿Qué abonos tengo en mis deals, cuáles tienen comprobante y cuáles no?
+
+Usa «Consultar datos» sobre los abonos vigentes de los deals a su nombre. Dale una tabla: persona, fecha, monto con su
+moneda, SKU y si tiene comprobante (pegado como enlace o subido como archivo). Pon primero los que no tienen, cada uno con el
+enlace a su deal.
+
+Para los que faltan, explícale las dos formas de ponerlo:
+
+- **Si es una imagen o un PDF:** lo sube en el CRM, en la ficha del deal. Claude no puede subir archivos.
+- **Si es un enlace estable** (Drive, por ejemplo): se lo pasa a Claude y él prepara el cambio. Los enlaces copiados de
+  WhatsApp vencen y el CRM los rechaza.
+
+*Por qué importa:* ningún pago queda sin soporte, y no tiene que abrir deal por deal para saber cuál falta.
+
+### 7. Pregúntale lo que quieras a tu pipeline
+
+> ¿Qué deals tengo para reagendar?
+
+Consulta el «Tablero de deals» con los deals a su nombre y responde en una tabla corta con enlaces. Luego dile que puede cambiar
+la pregunta, que escoja dos más de esta lista y respóndelas:
+
+- ¿Qué deals tengo en compromiso verbal y cuánto vale cada uno?
+- ¿Cuáles tienen un seguimiento pendiente o vencido?
+- ¿Cuáles llevan más de siete días sin actividad?
+- ¿Cuáles de mis deals abiertos son de calidad alta y valor alto?
+- ¿A quién le debo escribir primero: calidad alta, valor alto y más días sin actividad?
+- ¿Qué vendí este mes, de qué SKU, y quién me debe saldo?
+
+Cuida tres cosas. La antigüedad del tablero cuenta los días **en la etapa**; los días **sin actividad** salen de la última
+actividad de cada deal. Calidad y valor son la clasificación que trajo el formulario: mira primero los valores que existen en
+«Opciones de filtros» y, si un deal no la tiene, dilo. Y para un orden de urgencia, di con qué criterio lo armaste.
+
+*Por qué importa:* arma en una frase la lista que necesita en ese momento, sin combinar filtros a mano.
+
+### 8. Lo que se te está cayendo
 
 > Revisa mis deals y dime qué se me está cayendo, en orden de urgencia
 
@@ -147,7 +197,7 @@ siguiente paso concreto, y ofrece preparar ese paso.
 
 *Por qué importa:* Claude mira todo el pipeline por ella y le dice dónde poner la próxima hora de trabajo.
 
-### 6. Muchos registros de una vez
+### 9. Muchos registros de una vez
 
 > Ya confirmé por WhatsApp a todos los que tienen cita mañana: márcalos confirmados
 
@@ -157,12 +207,45 @@ limpiarlos, decidiendo con ella qué le pasa a cada grupo.
 
 *Por qué importa:* lo que en la app son veinte clics es una frase, con la misma revisión antes de aplicar.
 
-### 7. Agenda sin salir del chat
+### 10. Cierra el día de una sola vez
+
+> Te cuento mis llamadas de hoy: [nombre] sí asistió y quiere pagar el viernes, [nombre] no llegó, [nombre] asistió pero no le interesa
+
+Sirve dictado, en desorden y con todas las llamadas del día. Busca a cada persona, une lo que contó con su cita de hoy y
+muéstrale primero una tabla: persona, resultado de la llamada y siguiente paso. Pregunta solo lo que falte o sea ambiguo
+(dos personas con el mismo nombre, el motivo de una pérdida). Con la tabla aprobada, prepara los cambios por grupos: cada
+grupo es un solo tipo de cambio, así que va un lote para las que asistieron, otro para las que no llegaron, otro para los
+cambios de etapa y otro para los siguientes pasos. Cada lote lleva su vista previa y su sí. Las etapas y los siguientes
+pasos se preparan después de aplicar los resultados. Al final, di cuántos registros quedaron y qué falló.
+
+Marcar asistencia o inasistencia no se deshace en un paso: en la guía, confírmalo solo si las llamadas son reales.
+
+*Por qué importa:* el registro de todo el día sale de un solo mensaje, y sus tasas quedan bien calculadas.
+
+### 11. Una ronda de seguimiento completa
+
+> Arma mi ronda de seguimiento: a quién le escribo hoy y qué le digo
+
+Escoge hasta diez deals suyos abiertos que lleven más días sin actividad o tengan un próximo contacto vencido. Para cada
+uno, abre la ficha y redacta un mensaje corto de WhatsApp que use lo que la persona respondió o lo último que hablaron.
+Entrégalos listos para copiar: Claude no los envía, los envía ella. Cuando diga cuáles mandó, prepara dos lotes solo con
+esos: el contacto por WhatsApp y el siguiente paso con su fecha. Nunca registres un contacto que no ocurrió.
+
+*Por qué importa:* escoger, redactar y registrar diez seguimientos deja de ser media tarde de trabajo.
+
+### 12. Agenda sin salir del chat
 
 > ¿Qué horas libres hay el jueves para [nombre]?
 
-Consulta «Horas disponibles» para ese deal. Ofrece preparar la cita en una de esas horas y explícale que, al
-confirmarla, Calendly la reserva y le llega la invitación al lead. En esta guía solo se prepara.
+Consulta «Horas disponibles» para ese deal. Ofrece preparar la cita en una de esas horas y explícale cómo funciona:
+
+- Es lo mismo que agendar desde la ficha del deal: usa el mismo calendario y solo deja escoger una hora libre.
+- Preparar no reserva nada. La vista previa dice el correo del lead, el día, la hora y en qué calendario queda.
+- Al confirmar, Calendly reserva y le envía la invitación al lead. Eso no se deshace: para corregirlo hay que reagendar
+  o cancelar, y el lead también se entera. Por eso conviene leer el correo y la hora antes del sí.
+- Las citas van de a una, nunca en lote.
+
+En esta guía solo se prepara.
 
 *Por qué importa:* agenda mientras chatea con el lead, sin cambiar de pestaña.
 
@@ -175,9 +258,10 @@ Si la frase quedó ambigua, resuélvela y muéstrale cómo pedirlo más claro la
 
 Cierra con:
 
-- **Una chuleta** de ocho frases para guardar, en un solo bloque: las siete de los casos y la que funcionó mejor en
+- **Una chuleta** de trece frases para guardar, en un solo bloque: las doce de los casos y la que funcionó mejor en
   su turno.
-- **Tres hábitos:** empezar el día con el caso 1; registrar cada llamada al colgar, como en el caso 3; pedir «en
+- **Tres hábitos:** empezar el día con el caso 1; registrar cada llamada al colgar, como en el caso 3, o todas al
+  cerrar el día, como en el caso 10; pedir «en
   tabla» o «en una gráfica» cuando quiera verlo mejor.
 - **Deshacer:** si un cambio quedó mal, «deshaz lo último que hiciste en el deal de [nombre]». Claude le dice si se
   puede.

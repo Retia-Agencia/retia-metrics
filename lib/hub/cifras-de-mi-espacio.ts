@@ -100,8 +100,7 @@ export function cifrasDeMiPrograma(e: {
     }),
     comision: armarCifra({
       concepto: "comision", explicacion: x.comision, valor: v.a.comisionUsd,
-      comparacion: comparacionCon(ref, v.b?.comisionUsd),
-      lista: listaDeDetalle(v.detalles.cierres, undefined, { nombre: "ventas que generan comisión", articulo: "las" }), ...comun,
+      comparacion: comparacionCon(ref, v.b?.comisionUsd), ...comun,
     }),
   };
 }

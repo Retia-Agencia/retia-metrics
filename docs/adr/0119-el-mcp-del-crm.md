@@ -74,10 +74,11 @@ una cita duplicada, pidió dos rodeos. Además, las reglas estaban repartidas en
 **Lo que cada rol lee del trabajo ajeno** (561, decisiones 1 a 6; la regla del punto 1 aplicada, igual en herramientas y SQL)
 17. - *Closer:* «No agendaron» solo de los deals de su alcance. De una persona con deal de otro closer ve que existe y de
       quién es, sin abrir ese deal ni recibir su enlace; el detalle (valor, llamadas, compras) sigue en el alcance del dueño.
+      Ve su propia comisión línea por línea (SKU, valor, porcentaje y comisión), nunca la de otro: es su pago (Mani, 15-dic).
     - *Customer success:* en sus students ve el dueño del deal y todos los comprobantes y notas de abono, como en Students,
       también por SQL (audiencia `cartera` de `lib/crm/columnas.ts`).
     - *Pauta:* lee por SQL nombre, correo y teléfono de leads y compradores de su programa, como en Leads; no se enmascara.
-      Ve la comisión total del programa en el resumen del Hub; la auditoría por línea sigue solo de gerencia.
+      Ve la comisión total del programa en el resumen del Hub; la auditoría por línea de todos los closers sigue solo de gerencia.
 
 ## Descartado
 

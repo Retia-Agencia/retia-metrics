@@ -51,10 +51,10 @@ const closer = z.object({
 
 export const salidaDeComisionPorLinea = z.object({
   programa,
-  enlace: z.string().url().describe("Enlace al Hub del programa, pestaña Dinero."),
+  enlace: z.string().url().describe("Enlace a la pantalla con esta misma cifra: el Hub del programa, pestaña Dinero, o Mi espacio si la pide un closer."),
   periodo,
-  total_de_ventas: z.number().int().describe("Ventas del periodo de todos los closers, sin paginar."),
+  total_de_ventas: z.number().int().describe("Ventas del periodo de los closers que ves, sin paginar."),
   pagina: z.number().int().describe("Página devuelta, desde 1."),
   hay_otra_pagina: z.boolean().describe("Verdadero si quedan ventas para la página siguiente."),
-  closers: z.array(closer).describe("Un elemento por closer con ventas en el periodo; la suma de cada uno es la misma comisión que ve el closer en Mi espacio, aunque su lista de ventas llegue cortada por la página."),
+  closers: z.array(closer).describe("Un elemento por closer con ventas en el periodo (un closer recibe solo el suyo); la suma de cada uno es la misma comisión que ve el closer en Mi espacio, aunque su lista de ventas llegue cortada por la página."),
 }).strict();

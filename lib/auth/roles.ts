@@ -99,9 +99,9 @@ export function esAdministrador(rol: Rol | undefined | null): boolean {
 }
 
 /**
- * Quien audita la comisión de los closers línea por línea (527): Hub › Dinero › Comisión por closer y la herramienta
+ * Quien audita la comisión de TODOS los closers línea por línea (527): Hub › Dinero › Comisión por closer y la herramienta
  * `comision_por_linea` del MCP. Es OTRA pregunta que `esAdministrador`, aunque hoy respondan igual (gerente y
- * developer): el paid trafficker ve Dinero pero no el trabajo del equipo, y el closer ve solo la suya en Mi espacio.
+ * developer): el paid trafficker ve Dinero pero no el trabajo del equipo, y el closer ve solo la suya, en Mi espacio y en esa herramienta.
  */
 export function auditaComision(rol: Rol | undefined | null): boolean {
   return esAdministrador(rol);
