@@ -14,12 +14,15 @@ import type { Herramienta } from "./tipos";
 const entrada = z.object({
   programa: campoPrograma,
   ...camposDePeriodoMcp,
+  comparar: z.enum(["no", "anterior"]).default("no")
+    .describe("anterior: compara con el mismo tramo del periodo anterior (los mismos días hábiles), como Mi espacio > Métricas. Sin él, no compara."),
 }).strict();
 
 function razon(valor: CifrasDePeriodo["razonShow"]) {
   return {
     valor: valor.valor,
     base: valor.base,
+    unidad_de_la_base: "deals" as const,
     faltan: valor.faltan,
     motivo: valor.motivo,
     ...(valor.agendasPendientes === undefined ? {} : { agendas_pendientes: valor.agendasPendientes }),
@@ -62,7 +65,7 @@ export const misCifrasMcp: Herramienta<typeof entrada, typeof salidaDeMisCifras>
       programa,
       closerUserId: contexto.session.user.id,
       hoy: hoyEnBogota(),
-      busqueda: busquedaDePeriodoMcp(pedido),
+      busqueda: { ...busquedaDePeriodoMcp(pedido), comparar: pedido.comparar },
       origen: enlace,
     });
     const estructurado = {

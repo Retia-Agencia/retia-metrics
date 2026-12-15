@@ -432,6 +432,7 @@ describe("pauta_roas", () => {
     expect(salida.texto).toContain("USD 300,00");
   });
 
+  // Falla también si una fila de anuncio no dice su campaña: dos copias del mismo anuncio en dos campañas se ven iguales.
   it("un nivel sin id lista sus filas con el id que abre cada una (9-dic: pedía un id que nada entregaba)", async () => {
     await envio(programaA, fuenteA, "desglose-roas@retia.test", "ad-a");
     const pedir = (extra: object) => ejecutarHerramienta(pautaRoasMcp, contexto(paidId, "paid_trafficker"), {
@@ -442,7 +443,7 @@ describe("pauta_roas", () => {
     expect(pautaRoasMcp.salida.safeParse(lista.estructurado).success).toBe(true);
     expect(lista.estructurado).toMatchObject({ nivel: "total", envios: directa.total.registros, desglose: {
       nivel: "anuncio", total: 1, hay_otra_pagina: false,
-      filas: [{ identificador: "ad-a", nombre: "Anuncio A", pertenece_a: "Conjunto A", envios: 1, gasto_usd: directa.anuncios[0]!.gastoUsd }],
+      filas: [{ identificador: "ad-a", nombre: "Anuncio A", campana: "Campaña A", conjunto: "Conjunto A", envios: 1, gasto_usd: directa.anuncios[0]!.gastoUsd }],
     } });
     const detalle = await pedir({ id: "ad-a" });
     expect(detalle.estructurado).toMatchObject({ nivel: "anuncio", identificador: "ad-a", nombre: "Anuncio A", desglose: null });

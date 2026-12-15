@@ -40,10 +40,11 @@ type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
  * closer, notas, transcripciones, comprobantes); nula si no `veEquipoComercial`, salvo en las filas propias (su deal, su
  * cita). `programa`: solo la muestra la ficha del programa; nula si no `leePrograma`. `comision`: la ficha del programa la
  * muestra solo a quien ve al equipo comercial (`muestraComision`); nula si no tiene las dos. `ficha`: solo la muestra la
- * ficha del lead o del deal (el documento de identidad); nula si no `abreFichaDeLead` en ese programa. `todos`: la ve todo
- * el que lee la fila.
+ * ficha del lead o del deal (el documento de identidad); nula si no `abreFichaDeLead` en ese programa. `cartera`: como
+ * `equipo`, pero Students también la muestra a customer success en sus students (el dueño del deal y el comprobante).
+ * `todos`: la ve todo el que lee la fila.
  */
-export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha"] as const;
+export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "cartera"] as const;
 export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
@@ -830,6 +831,7 @@ const EQUIPO = "equipo" satisfies Audiencia;
 const PROGRAMA = "programa" satisfies Audiencia;
 const COMISION = "comision" satisfies Audiencia;
 const FICHA = "ficha" satisfies Audiencia;
+const CARTERA = "cartera" satisfies Audiencia;
 
 /**
  * Quién lee cada columna de las tablas compartidas, por tipo: una columna o una tabla compartida nueva no compila sin su
@@ -842,7 +844,7 @@ const AUDIENCIA: {
   [T in ClaveCompartida]: { [C in keyof TablasDelEsquema[T]["$inferSelect"] & string]: Audiencia };
 } = {
   deals: {
-    id: TODOS, leadId: TODOS, programId: TODOS, cohortId: TODOS, ownerUserId: EQUIPO, ventaDirectaEn: TODOS,
+    id: TODOS, leadId: TODOS, programId: TODOS, cohortId: TODOS, ownerUserId: CARTERA, ventaDirectaEn: TODOS,
     ownerNovedadEn: TODOS, handoffEn: TODOS, etapa: TODOS, pendiente: TODOS, acuerdoPago: EQUIPO, fechaLimitePago: TODOS,
     fechaSeguimiento: TODOS, motivoId: TODOS, submissionOrigenId: TODOS, onboardedAt: TODOS, valorVendidoUsd: TODOS,
     cortesia: TODOS, creadoPor: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
@@ -858,8 +860,8 @@ const AUDIENCIA: {
   },
   abonos: {
     id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, plataformaId: TODOS,
-    enlacePagoId: TODOS, comprobanteUrl: EQUIPO, comprobanteArchivoId: EQUIPO, registradoPorUserId: EQUIPO, closerId: EQUIPO,
-    origen: TODOS, referenciaExterna: TODOS, nota: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
+    enlacePagoId: TODOS, comprobanteUrl: CARTERA, comprobanteArchivoId: CARTERA, registradoPorUserId: EQUIPO, closerId: EQUIPO,
+    origen: TODOS, referenciaExterna: TODOS, nota: CARTERA, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
     // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
     huellaMigracion: TODOS,
     createdAt: TODOS,

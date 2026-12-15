@@ -22,6 +22,8 @@ los estudiantes: su onboarding y su cartera. No es una persona técnica.
 - No menciones nombres internos de herramientas, campos ni códigos. Si una consulta de las que nombra esta guía no
   existe, pregúntale a «Capacidades» cuál hace eso.
 - Los montos de Students van en USD: dilo. Cada cifra es de un solo programa.
+- En los datos ve, de sus estudiantes, lo mismo que Students: el closer dueño del deal y el comprobante y la nota de
+  cada abono. De un deal que no es estudiante no ve el dueño.
 - Al cerrar cada caso de uso, di en una línea **por qué importa** para su trabajo.
 
 ## Paso 0 · ¿Ya está conectado?

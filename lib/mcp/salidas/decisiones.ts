@@ -105,7 +105,8 @@ const desgloseDeRoas = z.object({
   filas: z.array(z.object({
     identificador: z.string().describe("Identificador opaco; con él y el mismo nivel se pide el detalle de esta fila."),
     nombre: z.string().describe("Nombre legible de la fila."),
-    pertenece_a: z.string().nullable().describe("Nombre de la campaña o el conjunto que la contiene, o null si no aplica."),
+    campana: z.string().nullable().describe("Nombre de la campaña que contiene la fila (conjunto o anuncio), o null si no aplica. Dos anuncios con el mismo nombre en campañas distintas son anuncios distintos."),
+    conjunto: z.string().nullable().describe("Nombre del conjunto que contiene la fila (anuncio), o null si no aplica."),
     envios: z.number().int().describe("Cantidad de envíos atribuidos."),
     agendadas: z.number().int().describe(descripcionDeMetrica("agendadas")),
     realizadas: z.number().int().describe(descripcionDeMetrica("shows")),
@@ -155,13 +156,19 @@ export function aDesgloseDeRoas(args: {
   const { vista, renglones, nivel, orden, pagina, tamano } = args;
   const valor = (fila: RenglonRoas) => (orden === "roas" ? fila.roas.valor : fila.gastoUsd) ?? -1;
   const ordenados = [...renglones].sort((a, b) => valor(b) - valor(a) || b.registros - a.registros || a.nombre.localeCompare(b.nombre, "es"));
-  const contenedores = nivel === "conjunto" || nivel === "anuncio_sin_identificar" ? vista.campanas : nivel === "anuncio" ? vista.conjuntos : [];
-  const nombrePorId = new Map(contenedores.map((fila) => [fila.id, fila.nombre]));
+  const campanas = new Map(vista.campanas.map((fila) => [fila.id, fila.nombre]));
+  const conjuntos = new Map(vista.conjuntos.map((fila) => [fila.id, fila]));
+  const contenedores = (fila: RenglonRoas) => {
+    if (nivel === "conjunto" || nivel === "anuncio_sin_identificar") return { campana: campanas.get(fila.padreId) ?? null, conjunto: null };
+    if (nivel !== "anuncio") return { campana: null, conjunto: null };
+    const conjunto = conjuntos.get(fila.padreId);
+    return { campana: campanas.get(conjunto ? conjunto.padreId : fila.padreId) ?? null, conjunto: conjunto?.nombre ?? null };
+  };
   const inicio = (pagina - 1) * tamano;
   return {
     nivel, orden, total: ordenados.length, pagina, hay_otra_pagina: inicio + tamano < ordenados.length,
     filas: ordenados.slice(inicio, inicio + tamano).map((fila) => ({
-      identificador: fila.id!, nombre: fila.nombre, pertenece_a: nombrePorId.get(fila.padreId) ?? null,
+      identificador: fila.id!, nombre: fila.nombre, ...contenedores(fila),
       envios: fila.registros, agendadas: fila.agendas, realizadas: fila.shows, ventas: fila.ventas,
       vendido_usd: fila.valorVendidoUsd, gasto_usd: fila.gastoUsd, roas: fila.roas.valor, estado: estadoDeCobertura(fila.roas),
     })),

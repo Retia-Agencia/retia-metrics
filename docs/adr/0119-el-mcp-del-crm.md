@@ -2,7 +2,8 @@
 
 - **Estado:** aceptado · 6-nov-2026 · **Reescrito:** 10-dic-2026 (Mani, grill del ticket 538). Lo nuevo se construye en los
   tickets 539 a 548; hasta que cada uno cierre, lo que hace hoy lo dice el código. **Enmendado:** 14-dic-2026 (Mani,
-  decisión 10 del ticket 561): la vista de rol conserva la escritura (punto 6).
+  decisión 10 del ticket 561): la vista de rol conserva la escritura (punto 6). **Enmendado:** 14-dic-2026 (Mani,
+  decisiones 1 a 6 del ticket 561; tickets 556 y 560, PR #336): qué lee cada rol del trabajo ajeno (punto 17).
 - **Reemplaza:** 0129 (puerta total), 0134 (cesión de un deal), 0144 (reja central), 0150 (puerta de la pantalla) y 0152
   (listas paginadas). Salen del repo con el ticket 539; su historia queda en git.
 - **Se lee con:** ADR 0135 (cómo lee con SQL), ADR 0117 (deshacer), ADR 0042 (rastro) y `docs/mcp.md` (cómo se mantiene).
@@ -69,6 +70,14 @@ una cita duplicada, pidió dos rodeos. Además, las reglas estaban repartidas en
     revisa cuando `bandeja` pase de 10.000 filas o su p95 pase de 3 s.
 16. **Un filtro que no se entiende falla con sus opciones,** nunca devuelve vacío. La bitácora guarda la causa del error, sin
     el valor que escribió la persona.
+
+**Lo que cada rol lee del trabajo ajeno** (561, decisiones 1 a 6; la regla del punto 1 aplicada, igual en herramientas y SQL)
+17. - *Closer:* «No agendaron» solo de los deals de su alcance. De una persona con deal de otro closer ve que existe y de
+      quién es, sin abrir ese deal ni recibir su enlace; el detalle (valor, llamadas, compras) sigue en el alcance del dueño.
+    - *Customer success:* en sus students ve el dueño del deal y todos los comprobantes y notas de abono, como en Students,
+      también por SQL (audiencia `cartera` de `lib/crm/columnas.ts`).
+    - *Pauta:* lee por SQL nombre, correo y teléfono de leads y compradores de su programa, como en Leads; no se enmascara.
+      Ve la comisión total del programa en el resumen del Hub; la auditoría por línea sigue solo de gerencia.
 
 ## Descartado
 

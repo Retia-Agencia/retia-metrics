@@ -1,4 +1,5 @@
 import { date, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { COLUMNAS_DE_LA_PAUTA_EN_VISTAS } from "@/lib/atribucion/columnas-de-la-pauta";
 
 /**
  * Las DEFINICIONES de hecho (407 fase 2, decisión de Mani del 21-nov, migración 0160): una vista SQL por hecho en el esquema
@@ -36,6 +37,9 @@ export const definicionAgendas = crm.view("agendas", {
   etapa: text("etapa"),
   resultado: text("resultado").notNull(),
   creadaEn: timestamp("creada_en", { withTimezone: true, mode: "date" }).notNull(),
+  campana: text("campana"),
+  conjunto: text(COLUMNAS_DE_LA_PAUTA_EN_VISTAS.conjunto),
+  anuncio: text(COLUMNAS_DE_LA_PAUTA_EN_VISTAS.anuncio),
 }).existing();
 
 export const definicionCitas = crm.view("citas", {
