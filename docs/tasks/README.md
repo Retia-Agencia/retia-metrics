@@ -46,7 +46,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 559 | [Textos del MCP: vistas previas, errores e índice](./559-textos-del-mcp.md) |
 | 560 | [Lecturas del MCP que no responden la pregunta](./560-lecturas-del-mcp.md) |
 | 561 | [Decisiones de producto que salieron del barrido del MCP](./561-decisiones-de-producto-del-mcp.md) |
-| 562 | [Cimientos del MCP: lo que toda herramienta y acción hereda](./562-cimientos-del-mcp.md) |
 | 443 | [El navegador recibe solo lo que la pantalla usa](./443-peso-del-cliente.md) |
 | 444 | [Lo que casi no cambia se lee de caché, con dueño e invalidación](./444-cache-de-lo-que-casi-no-cambia.md) |
 

@@ -38,7 +38,7 @@ Las fases, el protocolo de cada PR y el cierre están en [03-plan-de-ataque.md](
 |---|---|---|---|
 | 0 | [561](../tasks/561-decisiones-de-producto-del-mcp.md) | Diez decisiones de producto, sin código | Ninguno: es lo que evita los demás riesgos |
 | 1 | [556](../_archivo/tasks/556-lo-que-rompe-un-flujo-del-mcp.md) | Lo urgente: búsqueda que mezcla personas, pauta con «Error interno», Calendly de un programa, tasas nuevas presentadas como completas, comisión visible para pauta | Medio: la búsqueda la comparten 6 archivos de la app |
-| 2 | [562](../tasks/562-cimientos-del-mcp.md) | Cimientos: errores, negaciones, periodo, paginación, filtros, llave de lote, dinero en la vista previa y visibilidad por rol, con guardianes que recorren el registro | Medio: toca el centro del MCP; lo cubren sus propios guardianes |
+| 2 | [562](../_archivo/tasks/562-cimientos-del-mcp.md) | Cimientos: errores, negaciones, periodo, paginación, filtros, llave de lote, dinero en la vista previa y visibilidad por rol, con guardianes que recorren el registro | Medio: toca el centro del MCP; lo cubren sus propios guardianes |
 | 3 | [558](../_archivo/tasks/558-escrituras-que-dejan-datos-incoherentes.md) | Reglas de escritura en `lib/` (abonos, líneas, motivos, catálogos) | El más alto: cambia lo que la app permite |
 | 3 y 4 | [560](../tasks/560-lecturas-del-mcp.md) | Lecturas: tablero, bandeja, students, cartera, cruces con la pauta | Medio: comparte consultas con sus pantallas; una migración de vistas |
 | 4 | [557](../tasks/557-cifras-del-hub-que-se-malinterpretan.md) | Cifras del Hub y de pauta que se malinterpretan | Medio-alto: puede cambiar una cifra que gerencia ya ve |
