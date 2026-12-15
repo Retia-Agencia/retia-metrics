@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
+import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota, monto, num, pct } from "@/lib/format";
 import { mesAnterior, parsearPeriodoUrl } from "@/lib/periodo";
@@ -304,6 +305,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
     const [source, medium, canal, campaign] = delOrigen.map((resuelto) => resuelto.valor);
     const filtrosDeOrigen = delOrigen.flatMap((resuelto) => resuelto.aplicado ?? []);
     const closerEsCodigo = entrada.closer !== undefined && CODIGO_DE_CLOSER.test(entrada.closer);
+    const alcanceDelRol = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     const vista = await vistaDeLista({
       programId: programa.id,
       metrica: entrada.metrica,
@@ -341,6 +343,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
       paso: entrada.paso,
       pagina: entrada.pagina,
       tamanoDePagina: entrada.tamano_de_pagina,
+      alcanceDelRol,
     }, contexto.db);
     // `vistaDeLista` solo devuelve null con un código de closer que no existe en el programa.
     if (!vista) throw new ErrorDeApp("Ese código de closer no existe en el programa: usa el que devuelve el desglose por responsable de esta métrica, sin closer.", 422, "closer");
@@ -412,6 +415,10 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
           ...(filtroDeSku ? [{ ...filtroDeSku, campo: "sku", origen: "pedido" as const }] : []),
           ...(vista.closerAplicado ? [conCriterioDeCloser(vista.closerAplicado, entrada.metrica)] : []),
           ...filtrosDeOrigen,
+          // Solo No agendaron se acota al alcance del rol (decisión 1 del 561); se declara como en tablero_de_deals.
+          ...(entrada.metrica === "no_agendaron" && alcanceDelRol.tipo === "dueno"
+            ? [{ campo: "dueno", id: alcanceDelRol.userId, nombre: "Tus deals y los sin dueño", origen: "acotado_al_alcance" as const, como_quitarlo: "Tu rol solo ve sus propios deals: la lista trae los tuyos y los sin dueño." }]
+            : []),
         ], { periodoAparte: true }),
         resumen: {
           disponible: lista.disponible,

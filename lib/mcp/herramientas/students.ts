@@ -22,7 +22,7 @@ const entradaStudents = z.object({
   sku: z.string().min(1).max(100).optional().describe("SKU de un ciclo concreto, por su código o id. Uno que no existe falla con sus opciones."),
   onboarding: z.enum(ONBOARDING_STUDENTS).optional().describe("si: onboarding hecho. no: onboarding pendiente. Sin valor trae ambos."),
   q: z.string().max(200).optional().describe("Texto para buscar por nombre, correo, teléfono o cédula, como el buscador de la pantalla."),
-  orden: z.enum(VALORES_ORDEN_STUDENTS).optional().describe("Orden de la lista; por defecto, por correo de la A a la Z."),
+  orden: z.enum(VALORES_ORDEN_STUDENTS).optional().describe("Orden de la lista; por defecto, por correo de la A a la Z. primer_pago:asc empieza por quien pagó hace más tiempo; sin abonos va al final."),
   pagina: campoDePagina,
   tamano_de_pagina: campoDeTamanoDePagina(TAMANO_PAGINA),
 }).strict();
@@ -77,7 +77,9 @@ export const studentsMcp: Herramienta<typeof entradaStudents, typeof salidaDeStu
       saldo_no_calculable_porque: linea.sinSaldoPorque,
       acuerdo_de_pago: s.acuerdoPago,
       fecha_limite_de_pago: s.fechaLimitePago,
-      vencida: s.vencido ? { fecha_limite: s.vencido.fechaLimite, dias_de_atraso: s.vencido.diasDeAtraso } : null,
+      primer_pago: s.primerPago,
+      ultimo_pago: s.ultimoPago,
+      vencida: s.vencido ? { fecha_limite: s.vencido.fechaLimite, fecha_definida_en_el_deal: s.vencido.fechaPropia, dias_de_atraso: s.vencido.diasDeAtraso } : null,
       enlace_del_deal: abreFichaDeDeal(actor, { ownerUserId: s.ownerUserId }) ? enlaceDeDeal(visible.slug, s.dealId) : null,
       enlace_de_la_persona: enlaceDeLead(visible.slug, s.leadId),
     }));

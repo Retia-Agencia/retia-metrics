@@ -5,6 +5,7 @@ import { vigente } from "@/lib/queries/vigente";
 
 export interface AbonoDelLead {
   id: string;
+  dealId: string;
   fecha: string;
   monto: string;
   moneda: string;
@@ -22,6 +23,7 @@ export async function abonosDelLead(db: Db, programId: string, leadId: string): 
   return db
     .select({
       id: abonos.id,
+      dealId: abonos.dealId,
       fecha: abonos.fecha,
       monto: abonos.monto,
       moneda: abonos.moneda,

@@ -102,7 +102,7 @@ describe("studentsDelPrograma", () => {
     expect(v.saldo?.saldo).toBe(600);
     expect(v.ownerNombre).toBe("Maru");
     expect(v.acuerdoPago).toBe("el resto el 10");
-    expect(v.vencido).toEqual({ fechaLimite: "2026-10-10", diasDeAtraso: 10 });
+    expect(v.vencido).toEqual({ fechaLimite: "2026-10-10", fechaPropia: true, diasDeAtraso: 10 });
     expect(filas.find((f) => f.dealId === alDia.id)!.vencido).toBeNull();
   });
 

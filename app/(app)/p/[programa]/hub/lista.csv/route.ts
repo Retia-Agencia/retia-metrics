@@ -4,6 +4,7 @@ import { programaVisiblePorSlug } from "@/lib/auth/alcance";
 import { requireSession, respuestaDeError } from "@/lib/auth/guards";
 import { esAdministrador, veEquipoComercial } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
+import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
@@ -37,7 +38,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prog
     }
 
     // La misma entrada que arma la pantalla (`entradaDeLaUrl`): el CSV exporta lo que la persona ve, SKU incluido.
-    const entrada = { ...entradaDeLaUrl(validado, busqueda), programId: programa.id, busqueda, hoy: hoyEnBogota() };
+    const entrada = { ...entradaDeLaUrl(validado, busqueda), programId: programa.id, busqueda, hoy: hoyEnBogota(), alcanceDelRol: alcanceDeDealsDeRol(rol, session.user.id) };
     const primera = await vistaDeLista({ ...entrada, pagina: 1 }, db);
     if (!primera) throw new ErrorDeApp("No encontrado.", 404);
     const paginas = Math.ceil(primera.lista.subtotal.cantidad / TAMANO_PAGINA);

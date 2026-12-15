@@ -49,6 +49,12 @@ muchas llamadas o con SQL. Confirma los puntos 1, 2, 3, 5, 11 y 14 del 555. Va e
     Las tasas cuentan personas y las cifras citas: decir la unidad de cada base.
 15. **El tope de `consultar_datos` no cuenta el sobre** (H-HEC-7): medirlo sobre la respuesta final. El tamaño de página de todas
     las listas (555 #4) es el 562 punto 4.
+16. **Decisiones 3 y 4 del 561 por SQL** (punto 9): el dueño del deal, los comprobantes y la nota del abono para customer success en
+    `mcp_tablas` y `mcp_lectura`. Las entrega el PR #336; la parte A (#335) solo cambió lo que no pide migración.
+
+## Pendiente que quedó de la parte A
+- [ ] **Bandeja: paginar en SQL por sección** (punto 4). `bandejaParaActor` sigue armando la bandeja entera en memoria y la herramienta
+      la corta; el #335 entregó `motivo`, `antiguedad_maxima`, el orden por días sin actividad y `formularios_abandonados`.
 
 ## Done cuando
 - [ ] Un test por punto en la consulta compartida o en la salida.

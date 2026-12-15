@@ -73,6 +73,15 @@ interface ContactoDeLaFicha {
   creadoEn: Date;
 }
 
+/**
+ * El deal de otro closer, en la ficha y en la búsqueda: solo su etapa y el nombre de su dueño, sin id ni detalle
+ * (decisión 2 del 561). Es un tipo aparte para que ni la pantalla ni el MCP puedan recibir el resto.
+ */
+export interface DealDeOtroCloser {
+  etapa: EtapaDeal;
+  dueno: string | null;
+}
+
 export interface DealDeLaFicha {
   id: string;
   etapa: EtapaDeal;

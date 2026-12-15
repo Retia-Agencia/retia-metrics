@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { abreFichaDeLead, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
-import { abreFichaDeDeal, alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
+import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaDeInstanteEnBogota, monto, num } from "@/lib/format";
 import { idOpacoSchema } from "@/lib/identificadores";
 import { enlaceDeDeal, enlaceDeLead, enlaceDeTab } from "@/lib/mcp/enlaces";
 import { conAlias } from "@/lib/mcp/vocabulario";
 import { filtroDeFechaAplicado, filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
-import { aSalidaDeBandeja, aSalidaDeBuscarLeads, paginarSalidaDeBandeja, SECCIONES_DE_BANDEJA, FILAS_DE_VISTA_GENERAL_DE_BANDEJA, aSalidaDeFichaDeDeal, aSalidaDeFichaDeLead, aSalidaDeTablero, salidaDeBandeja, salidaDeBuscar, salidaDeBuscarLeads, salidaDeFichaDeDeal, salidaDeFichaDeLead, salidaDeTablero } from "@/lib/mcp/salidas/operacion";
+import { aDealsDeOtroCloser, aSalidaDeBandeja, aSalidaDeBuscarLeads, paginarSalidaDeBandeja, SECCIONES_DE_BANDEJA, FILAS_DE_VISTA_GENERAL_DE_BANDEJA, aSalidaDeFichaDeDeal, aSalidaDeFichaDeLead, aSalidaDeTablero, salidaDeBandeja, salidaDeBuscar, salidaDeBuscarLeads, salidaDeFichaDeDeal, salidaDeFichaDeLead, salidaDeTablero } from "@/lib/mcp/salidas/operacion";
 import { camposDeFiltrosDeLeads, filtrosDeLeads } from "@/lib/queries/filtros-de-leads";
 import { alertasDelDeal } from "@/lib/queries/ficha-deal";
 import { camposDeFiltrosKanban, opcionesDeTablero, paginaDelTablero, parsearFiltros, vistaDelTablero } from "@/lib/queries/kanban";
@@ -15,8 +15,10 @@ import { cohorteActiva } from "@/lib/queries/cohortes";
 import { buscarEnPrograma } from "@/lib/queries/busqueda-global";
 import { consultarHechosMcp } from "./hechos";
 import { dimensionesVisibles, HECHOS_CONSULTABLES } from "@/lib/queries/hechos/registro";
-import { nombresDeUsuariosYCohortes, resolverCatalogo, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { duenosPosiblesDelPrograma, nombresDeUsuariosYCohortes, resolverCatalogo, resolverCohorte, resolverDueno, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { nombreDeEtapa } from "@/lib/queries/vista-metrica";
+import { COLUMNAS_DE_VISTA, ETAPAS, type EtapaDeal } from "@/lib/deals/etapas";
+import { MOTIVOS_DE_ATENCION } from "@/lib/queries/inbox";
 import { leadsDelPrograma } from "@/lib/queries/leads";
 import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
@@ -30,7 +32,7 @@ import { abreOperacionMcp, type Herramienta } from "./tipos";
 const programa = campoPrograma;
 const pagina = campoDePagina;
 
-const CAMPOS_DE_BUSQUEDA = ["id_de_la_persona", "nombre", "email", "telefono", "enlace", "deals", "llamadas", "id_del_deal", "etapa", "dueno", "cohorte", "ultima_actividad", "ultimo_cambio_de_dueno", "pendiente"] as const;
+const CAMPOS_DE_BUSQUEDA = ["id_de_la_persona", "nombre", "email", "telefono", "enlace", "deals", "deals_de_otros", "llamadas", "id_del_deal", "etapa", "dueno", "cohorte", "ultima_actividad", "ultimo_cambio_de_dueno", "pendiente"] as const;
 const entradaBusqueda = z.object({
   texto: z.string().min(2).max(200),
   programa: programa.optional(),
@@ -78,6 +80,7 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda, typeof salidaDeBusca
           ...(entrada.detalle === "completa" ? { pendiente: deal.pendiente } : {}),
           ...(entrada.tipos.includes("llamada") ? { llamadas: deal.llamadas.map((llamada) => ({ ...llamada, fecha_de_agenda: llamada.fecha_de_agenda?.toISOString() ?? null })) } : {}),
         })) } : {}),
+        ...(entrada.tipos.includes("deal") && persona.dealsDeOtros.length > 0 ? { deals_de_otros: aDealsDeOtroCloser(persona.dealsDeOtros) } : {}),
       }));
       return { programa: { nombre: visible.nombre, slug: visible.slug }, total: resultado.total, filas, hay_otra_pagina: entrada.pagina * entrada.tamano_de_pagina < resultado.total };
     }));
@@ -86,7 +89,7 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda, typeof salidaDeBusca
         const cambio = deal.ultimo_cambio_de_dueno;
         const antes = cambio?.de ? ` · antes ${cambio.de}${cambio.cuando ? ` (cambió el ${fechaDeInstanteEnBogota(cambio.cuando)}${cambio.por ? ` por ${cambio.por}` : ""})` : ""}` : "";
         return `${persona.nombre ?? persona.email} · deal en ${deal.etapa.nombre} · dueño ${deal.dueno?.nombre ?? "sin dueño"}${antes}`;
-      }));
+      }).concat((persona.deals_de_otros ?? []).map((deal) => `${persona.nombre ?? persona.email} · deal de otro closer en ${deal.etapa.nombre} · dueño ${deal.dueno ?? "sin nombre"}`)));
       return `${seccion.programa.nombre}: ${num(seccion.total)} personas.${detalles.length ? ` ${detalles.join("; ")}` : ""}`;
     }).join("\n");
     const proyectados = entrada.campos ? resultados.map((seccion) => ({ ...seccion, filas: seccion.filas.map((persona) => {
@@ -95,6 +98,8 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda, typeof salidaDeBusca
       const salida = Object.fromEntries(Object.entries(persona).filter(([campo]) => campo !== "deals" && permitidos.has(campo))) as Record<string, unknown>;
       if (persona.deals && (permitidos.has("deals") || [...permitidos].some((campo) => camposDeDeal.has(campo)))) {
         salida.deals = persona.deals.map((deal) => Object.fromEntries(Object.entries(deal).filter(([campo]) => permitidos.has("deals") || permitidos.has(campo))));
+        // El deal de otro closer sale con los deals: si no, pedir campos lo escondería y la persona parecería libre.
+        if (persona.deals_de_otros) salida.deals_de_otros = persona.deals_de_otros;
       }
       return salida;
     }) })) : resultados;
@@ -155,16 +160,14 @@ export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead, typeof salid
   async ejecutar(contexto, entrada) {
     const visible = await programaOperativoOVisible(contexto, entrada.programa);
     const resultado = await fichaDeLeadParaActor(contexto.db, visible.id, entrada.id_de_la_persona!, {
+      userId: contexto.session.user.id,
       rol: contexto.rol,
       operaComoCloser: contexto.session.user.operaComoCloser,
     });
     if (!resultado) throw new ErrorDeApp("No existe ese lead", 404, "lead");
-    // El enlace, solo de los deals que esta persona puede abrir (como la pantalla, ADR 0154).
-    const actor = { userId: contexto.session.user.id, rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser };
-    const dealsQueAbre = new Set(resultado.ficha.deals.filter((d) => abreFichaDeDeal(actor, { ownerUserId: d.ownerId })).map((d) => d.id));
-    const estructurado = aSalidaDeFichaDeLead(resultado, { nombre: visible.nombre, slug: visible.slug }, { persona: (id) => enlaceDeLead(visible.slug, id), deal: (id) => dealsQueAbre.has(id) ? enlaceDeDeal(visible.slug, id) : null }, entrada.detalle);
+    const estructurado = aSalidaDeFichaDeLead(resultado, { nombre: visible.nombre, slug: visible.slug }, { persona: (id) => enlaceDeLead(visible.slug, id), deal: (id) => resultado.dealsQueAbre.has(id) ? enlaceDeDeal(visible.slug, id) : null }, entrada.detalle);
     return {
-      texto: `${resultado.ficha.nombre ?? resultado.ficha.email} · ${resultado.ficha.email}\n${num(resultado.ficha.envios.length)} envíos · ${num(resultado.ficha.deals.length)} deals\n${estructurado.ficha.enlace}`,
+      texto: `${resultado.ficha.nombre ?? resultado.ficha.email} · ${resultado.ficha.email}\n${num(resultado.ficha.envios.length)} envíos · ${num(resultado.ficha.deals.length)} deals${resultado.dealsDeOtros.length > 0 ? ` y ${num(resultado.dealsDeOtros.length)} de otro closer` : ""}\n${estructurado.ficha.enlace}`,
       estructurado,
     };
   },
@@ -203,18 +206,21 @@ const entradaTablero = conAlias(z.object({
   programa,
   ...camposDeFiltrosSinCloser,
   ...camposDeFiltroDeFechaMcp,
-  dueno: z.string().max(300).optional(),
+  dueno: z.string().max(300).optional().describe("Dueño por nombre o id; «sin_dueno» trae solo los deals sin dueño."),
+  etapa: z.enum(ETAPAS as [EtapaDeal, ...EtapaDeal[]]).optional().describe("Solo la columna de esta etapa, dentro de la vista."),
   pagina,
   tamano_de_pagina: campoDeTamanoDePagina(50),
   detalle: z.enum(["compacta", "completa"]).default("compacta"),
   campos: z.array(z.string().min(1).max(100)).max(30).optional(),
 }).strict(), { closer: "dueno" });
 
-const CAMPOS_DE_TARJETA = ["id_del_deal", "id_de_la_persona", "nombre", "etapa", "dueno", "cohorte", "ultima_actividad", "enlace", "cantidad_de_envios", "email", "pendiente", "es_nuevo", "saldo", "fuente", "medio", "calidad", "valor", "dias_en_la_etapa", "creado_en", "potencial", "recaudado", "llamada", "avisos", "enlace_de_la_persona"] as const;
+/** El valor de `dueno` que pide los deals sin dueño (H-OPE-4); un nombre de persona nunca es este texto. */
+const SIN_DUENO = "sin_dueno";
+const CAMPOS_DE_TARJETA = ["id_del_deal", "id_de_la_persona", "nombre", "etapa", "dueno", "cohorte", "ultima_actividad", "fecha_de_seguimiento", "llamada", "enlace", "cantidad_de_envios", "email", "pendiente", "es_nuevo", "saldo", "fuente", "medio", "calidad", "valor", "dias_en_la_etapa", "creado_en", "potencial", "recaudado", "avisos", "enlace_de_la_persona"] as const;
 
 function parametrosDeTablero(entrada: z.output<typeof entradaTablero>): Record<string, string | undefined> {
   return Object.fromEntries(Object.entries(entrada)
-    .filter(([clave, valor]) => !["programa", "pagina", "tamano_de_pagina", "campos", "dueno", "detalle"].includes(clave) && valor !== undefined)
+    .filter(([clave, valor]) => !["programa", "pagina", "tamano_de_pagina", "campos", "dueno", "detalle", "etapa"].includes(clave) && valor !== undefined)
     .map(([clave, valor]) => [clave, String(valor)]));
 }
 
@@ -222,7 +228,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salida
   nombre: "tablero_de_deals",
   titulo: "Tablero de deals",
   descripcion:
-    "Úsala cuando necesites ver o filtrar el pipeline comercial de un programa. Devuelve 50 tarjetas por página (tamano_de_pagina cambia cuántas) con las mismas vistas, orden y filtros de la pantalla; las opciones válidas salen de opciones_de_filtros. Cada tarjeta enlaza al deal y a la persona. No modifica ni mueve deals.",
+    "Úsala cuando necesites ver o filtrar el pipeline comercial de un programa. Devuelve 50 tarjetas por página (tamano_de_pagina cambia cuántas) con las mismas vistas, orden y filtros de la pantalla; el potencial y el recaudado de cada columna son de la columna entera y vienen solo en la página 1 (desde la 2 son null); las opciones válidas salen de opciones_de_filtros. Cada tarjeta enlaza al deal y a la persona. No modifica ni mueve deals.",
   entrada: entradaTablero,
   salida: salidaDeTablero,
   puede: (contexto) => abreOperacionMcp(contexto),
@@ -234,7 +240,9 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salida
     const alcance = alcanceDeDealsDeRol(contexto.rol, contexto.session.user.id);
     const filtrosAplicados: FiltroAplicado[] = [];
     const parametros = parametrosDeTablero(entrada);
-    if (entrada.dueno) {
+    if (entrada.dueno === SIN_DUENO) {
+      filtrosAplicados.push({ campo: "dueno", id: null, nombre: "Sin dueño", origen: "pedido", como_quitarlo: "Quita dueno para ver todos los deals." });
+    } else if (entrada.dueno) {
       const filtro = await resolverDueno(contexto.db, visible.id, visible.nombre, entrada.dueno);
       parametros.closer = filtro.id ?? undefined;
       // El alcance del rol manda: el dueño de otra persona no amplía lo que un closer ve.
@@ -256,8 +264,8 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salida
         sku: opciones.skus,
         nombre_sku: opciones.nombresDeSku.map((n) => ({ id: n.slug, nombre: n.nombre })),
         canal: opciones.canales.map((c) => ({ id: c.clave, nombre: c.clave })),
-        calidad: [...new Set(opciones.leadQualities)].map((v) => ({ id: v, nombre: v })),
-        valor: [...new Set(opciones.leadValues)].map((v) => ({ id: v, nombre: v })),
+        calidad: opciones.leadQualities.map((v) => ({ id: v, nombre: v })),
+        valor: opciones.leadValues.map((v) => ({ id: v, nombre: v })),
       };
       for (const campo of porSelector) {
         const elegido = resolverCatalogo(entrada[campo]!, delSelector[campo], campo, visible.nombre, campo);
@@ -265,13 +273,23 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salida
         filtrosAplicados.push({ campo, id: elegido.id, nombre: elegido.nombre, origen: "pedido" });
       }
     }
-    const filtros = { ...parsearFiltros(parametros), vista: vistaDelTablero(parametros) };
+    const vista = vistaDelTablero(parametros);
+    if (entrada.etapa && !COLUMNAS_DE_VISTA[vista].includes(entrada.etapa)) {
+      throw new ErrorDeApp(`La vista ${vista} no tiene la etapa ${entrada.etapa}. Sus columnas: ${COLUMNAS_DE_VISTA[vista].join(", ")}.`, 422, "etapa");
+    }
+    if (entrada.etapa) filtrosAplicados.push({ campo: "etapa", id: entrada.etapa, nombre: nombreDeEtapa(entrada.etapa), origen: "pedido" });
+    const filtros = {
+      ...parsearFiltros(parametros),
+      vista,
+      ...(entrada.dueno === SIN_DUENO ? { sinDueno: true } : {}),
+      ...(entrada.etapa ? { etapa: entrada.etapa } : {}),
+    };
     const { inicio } = cortarPagina(entrada.pagina, entrada.tamano_de_pagina, 0);
     const resultado = await paginaDelTablero(contexto.db, visible.id, alcance, filtros, { limite: entrada.tamano_de_pagina, offset: inicio });
     const { haySiguiente } = cortarPagina(entrada.pagina, entrada.tamano_de_pagina, resultado.total);
     const ciclos = [...new Set(resultado.tablero.columnas.flatMap((columna) => columna.tarjetas.flatMap((tarjeta) => tarjeta.cohortId ? [tarjeta.cohortId] : [])))];
     const { cohortes } = await nombresDeUsuariosYCohortes(contexto.db, [], ciclos);
-    const base = aSalidaDeTablero(resultado.tablero, filtros, filtrosAplicadosDe(entrada, [...filtrosAplicados, ...filtroDeFechaAplicado(filtros.fecha, entrada.fecha)]), { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) }, cohortes, entrada.detalle);
+    const base = aSalidaDeTablero(resultado.tablero, resultado.totalesDeColumna, filtros, filtrosAplicadosDe(entrada, [...filtrosAplicados, ...filtroDeFechaAplicado(filtros.fecha, entrada.fecha)]), { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) }, cohortes, entrada.detalle);
     base.tablero.total = resultado.total;
     if (entrada.campos) {
       const permitidos = new Set(entrada.campos);
@@ -279,7 +297,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salida
     }
     const estructurado = { ...base, pagina: entrada.pagina, hay_otra_pagina: haySiguiente };
     return {
-      texto: `${num(resultado.total)} deals en el tablero. Página ${num(entrada.pagina)}: ${num(resultado.ids.length)} tarjetas. ${haySiguiente ? `Hay otra página; pide pagina ${entrada.pagina + 1}.` : "No hay otra página."}\n${enlaceDeTab(visible.slug, "deals")}`,
+      texto: `${num(resultado.total)} deals en el tablero. Página ${num(entrada.pagina)}: ${num(resultado.ids.length)} tarjetas. ${haySiguiente ? `Hay otra página; pide pagina ${entrada.pagina + 1}.` : "No hay otra página."}${resultado.totalesDeColumna ? "" : " El potencial y el recaudado de cada columna vienen en la página 1."}\n${enlaceDeTab(visible.slug, "deals")}`,
       estructurado,
     };
   },
@@ -309,23 +327,26 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones, typeof sa
     const opcionesSku = await opcionesDeFiltrosDeSku(contexto.db, visible.id);
     let opciones: Record<string, unknown>;
     if (de === "tablero") {
-      const [tablero, activa] = await Promise.all([opcionesDeTablero(contexto.db, visible.id), cohorteActiva(visible.id, contexto.db)]);
+      const [tablero, activa, duenos] = await Promise.all([opcionesDeTablero(contexto.db, visible.id), cohorteActiva(visible.id, contexto.db), veEquipo ? duenosPosiblesDelPrograma(contexto.db, visible.id) : null]);
       // El inicio de clases va con su cohorte y en snake_case (557, H-MET-25): suelto parecía el inicio de la venta.
-      const { owners, inicioDeLaCohorteActiva, ...resto } = tablero;
+      // Los dueños son los mismos entre los que `resolverDueno` elige, para que la lista y el error de un dueño coincidan.
+      const { inicioDeLaCohorteActiva, ...conOwners } = tablero;
+      const resto: Omit<typeof conOwners, "owners"> & { owners?: unknown } = { ...conOwners };
+      delete resto.owners;
       opciones = {
-        ...resto, ...(veEquipo ? { duenos: owners } : {}),
+        ...resto, ...(duenos ? { duenos } : {}),
         cohorte_activa: activa ? { id: activa.id, codigo: activa.codigo, inicio_de_clases: inicioDeLaCohorteActiva } : null,
       };
     } else if (de === "leads") {
       opciones = Object.fromEntries(Object.entries(camposDeFiltrosDeLeads).map(([nombre, esquema]) => [nombre, z.toJSONSchema(esquema, { unrepresentable: "any" })]));
     } else {
-      const tablero = await opcionesDeTablero(contexto.db, visible.id);
+      const [tablero, duenos] = await Promise.all([opcionesDeTablero(contexto.db, visible.id), veEquipo ? duenosPosiblesDelPrograma(contexto.db, visible.id) : null]);
       opciones = {
         hechos: Object.fromEntries(Object.entries(HECHOS_CONSULTABLES).map(([nombre, hecho]) => [nombre, {
           dimensiones: dimensionesVisibles(hecho.dimensiones, veEquipo),
           medidas: hecho.medidas,
         }])),
-        ...(veEquipo ? { duenos: tablero.owners } : {}),
+        ...(duenos ? { duenos } : {}),
         cohortes: tablero.ciclos,
         nombres_del_sku: opcionesSku.nombres,
         skus: opcionesSku.skus.map(({ id, codigo }) => ({ id, codigo })),
@@ -340,6 +361,8 @@ const entradaBandeja = z.object({
   seccion: z.enum(SECCIONES_DE_BANDEJA).optional().describe(`Sección a paginar. Sin ella, cada sección trae solo sus primeras ${FILAS_DE_VISTA_GENERAL_DE_BANDEJA} filas y el total real.`),
   pagina: pagina.describe("Página de la sección pedida, desde 1. Sin seccion se ignora."),
   tamano_de_pagina: campoDeTamanoDePagina(TAMANO_PAGINA),
+  motivo: z.array(z.enum(MOTIVOS_DE_ATENCION)).min(1).optional().describe("Solo estos motivos en atención (por ejemplo pago_vencido); el total de atención cuenta solo los pedidos."),
+  antiguedad_maxima: z.number().int().min(1).optional().describe("Deja fuera de atención los estancados con más de estos días hábiles sin actividad; los demás motivos no se tocan."),
 }).strict();
 
 export const bandejaMcp: Herramienta<typeof entradaBandeja, typeof salidaDeBandeja> = {
@@ -358,10 +381,13 @@ export const bandejaMcp: Herramienta<typeof entradaBandeja, typeof salidaDeBande
     // ponytail: la bandeja completa se arma en memoria (bandejaParaActor, el orden de la pantalla) y se corta aquí; el techo
     // medido es ~2.000 filas de atención en el programa más grande. Si crece 10x, paginar en SQL dentro de bandejaParaActor.
     const completa = aSalidaDeBandeja(resultado, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) });
+    // Los filtros de atención van antes de paginar: el total y las páginas son los de lo pedido (H-OPE-11).
+    completa.atencion = completa.atencion.filter((fila) => (!entrada.motivo || entrada.motivo.includes(fila.motivo))
+      && (entrada.antiguedad_maxima === undefined || fila.dias_sin_actividad === null || fila.dias_sin_actividad <= entrada.antiguedad_maxima));
     const estructurado = paginarSalidaDeBandeja(completa, entrada.seccion, entrada.pagina, entrada.tamano_de_pagina, FILAS_DE_VISTA_GENERAL_DE_BANDEJA);
     const t = estructurado.paginacion.totales;
     // El total legible es el de main: sin llamadas_sin_closer (cubre todo el programa y repite filas de llamadas_por_registrar).
-    const total = t.llamadas_por_registrar + t.llamadas_sin_deal + t.atencion + t.perdidos + t.pendiente_de_setteo + t.sin_dueno;
+    const total = t.llamadas_por_registrar + t.llamadas_sin_deal + t.atencion + t.formularios_abandonados + t.pendiente_de_setteo + t.sin_dueno;
     const pedir = SECCIONES_DE_BANDEJA.filter((s) => estructurado.paginacion.hay_siguiente[s]).map((s) => `pide la sección ${s}, página ${estructurado.paginacion.seccion === s ? estructurado.paginacion.pagina + 1 : 1}`);
     const { seccion: pedida, pagina: paginaPedida } = estructurado.paginacion;
     const fueraDeRango = pedida && paginaPedida > 1 && (estructurado[pedida] as unknown[]).length === 0

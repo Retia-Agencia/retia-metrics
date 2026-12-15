@@ -158,6 +158,10 @@ const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; en
   ficha_de_deal: { herramienta: "ficha_de_deal", tope: 43, rol: "closer", entrada: ({ slug, dealId }) => ({ programa: slug, id_del_deal: dealId }) },
   // Una lectura más que la pantalla: el código de la cohorte de las tarjetas de la página, en una sola consulta.
   tablero_de_deals: { herramienta: "tablero_de_deals", tope: 21, entrada: ({ slug }) => ({ programa: slug }) },
+  // Falla si la página 1 deja de leer el pie de columna por lotes (los montos de las tarjetas fuera de la página).
+  "tablero_de_deals página 1 de una tarjeta": { herramienta: "tablero_de_deals", tope: 26, entrada: ({ slug }) => ({ programa: slug, tamano_de_pagina: 1 }) },
+  // Falla si una página después de la primera vuelve a leer todos los deals del tablero o sus montos (H-OPE-8).
+  "tablero_de_deals página 2": { herramienta: "tablero_de_deals", tope: 23, entrada: ({ slug }) => ({ programa: slug, tamano_de_pagina: 1, pagina: 2 }) },
   mis_cifras: { herramienta: "mis_cifras", tope: 41, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
 };
 

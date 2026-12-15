@@ -1,6 +1,6 @@
 import { and, asc, between, count, desc, eq, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import type { SelectedFieldsFlat } from "drizzle-orm/pg-core";
-import { deals, leadContactos, leads, submissions } from "@/lib/db/schema";
+import { deals, leadContactos, leads, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { vigente } from "@/lib/queries/vigente";
@@ -77,6 +77,8 @@ export interface FilaLead {
   soloParciales: boolean;
   correosSinConfirmar: number;
   etapa: EtapaDeal | null;
+  /** Dueño del deal de `etapa`; el de otro closer se nombra sin abrirlo (decisión 2 del 561). */
+  duenoDelDeal: string | null;
   canal: string | null;
 }
 
@@ -198,8 +200,9 @@ export async function leadsDelPrograma(
   const ids = base.map((b) => b.id);
   const [dealsVigentes, parciales, marcas, envios] = await Promise.all([
     db
-      .select({ leadId: deals.leadId, etapa: deals.etapa })
+      .select({ leadId: deals.leadId, etapa: deals.etapa, dueno: users.nombre })
       .from(deals)
+      .leftJoin(users, eq(users.id, deals.ownerUserId))
       .where(and(inArray(deals.leadId, ids), vigente(deals)))
       .orderBy(
         sql`case when ${deals.etapa} not in ('ganado_completo', 'cierre_perdido') then 0 else 1 end`,
@@ -225,8 +228,8 @@ export async function leadsDelPrograma(
       .where(inArray(submissions.leadId, ids))
       .orderBy(sql`${submissions.fechaEnvio} desc nulls last`, desc(submissions.createdAt)),
   ]);
-  const etapaPorLead = new Map<string, EtapaDeal>();
-  for (const deal of dealsVigentes) if (!etapaPorLead.has(deal.leadId)) etapaPorLead.set(deal.leadId, deal.etapa);
+  const dealPorLead = new Map<string, { etapa: EtapaDeal; dueno: string | null }>();
+  for (const deal of dealsVigentes) if (!dealPorLead.has(deal.leadId)) dealPorLead.set(deal.leadId, deal);
   const canalPorLead = new Map<string, string | null>();
   for (const envio of envios) {
     if (envio.leadId && !canalPorLead.has(envio.leadId)) {
@@ -244,7 +247,8 @@ export async function leadsDelPrograma(
       tieneDeal: tienenDeal.has(b.id),
       soloParciales: soloPar.has(b.id),
       correosSinConfirmar: sinConfirmar.get(b.id) ?? 0,
-      etapa: etapaPorLead.get(b.id) ?? null,
+      etapa: dealPorLead.get(b.id)?.etapa ?? null,
+      duenoDelDeal: dealPorLead.get(b.id)?.dueno ?? null,
       canal: canalPorLead.get(b.id) ?? null,
     })),
   };

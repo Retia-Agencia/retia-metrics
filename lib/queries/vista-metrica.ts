@@ -1,3 +1,4 @@
+import type { AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { listaDeTablaAdmiteCorte, listaDelEmbudoComercialAdmiteCorte } from "@/lib/queries/filtros-de-lista";
 import { resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
 import { resolverCloserDelHub, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
@@ -499,6 +500,8 @@ export interface EntradaDeLista {
   tamanoDePagina?: number;
   /** El instante que decide qué cita ya pasó y la antigüedad sin dueño; por defecto, ahora. */
   ahora?: Date;
+  /** El alcance de deals de quien pide (`FiltrosDeMetrica.alcanceDelRol`): la app y el MCP pasan el mismo. */
+  alcanceDelRol?: AlcanceDeals;
 }
 
 /** Resuelve el mismo periodo del dashboard, sin cargar el resto de sus métricas. */
@@ -521,7 +524,7 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
   // «Ver solo › Canal» ES el área de la lista: el área fija de la tabla (Paid) no la recorta otra vez (ver `filtros`).
   const corte = (metrica === "pauta_meta" || listaDeTablaAdmiteCorte(metrica, area) || listaDelEmbudoComercialAdmiteCorte(metrica)) && typeof entrada.busqueda.corte === "string" && typeof entrada.busqueda.corte_id === "string"
     ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programId), entrada.busqueda.corte, entrada.busqueda.corte_id) : null;
-  const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, ...(soloCupo ? { soloCupo } : {}), origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area: corte?.nivel === "canal" ? undefined : area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date() };
+  const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, ...(soloCupo ? { soloCupo } : {}), origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area: corte?.nivel === "canal" ? undefined : area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date(), ...(entrada.alcanceDelRol ? { alcanceDelRol: entrada.alcanceDelRol } : {}) };
   let claveCloser: string | null = null;
   let closerAplicado: FiltroAplicado | null = null;
   if (entrada.nombreDeCloser) {

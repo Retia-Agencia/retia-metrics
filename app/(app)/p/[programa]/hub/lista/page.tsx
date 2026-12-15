@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { paginaConCapacidad, programaDeTabOConfigurar } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
+import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { esAdministrador, veEquipoComercial, veLeadsDePauta } from "@/lib/auth/roles";
 import { nombreDeEtapa, urlDeLista } from "@/lib/queries/vista-metrica";
 import { capacidadParaMetrica, esListaDeVentas, METRICAS_FOTO_DE_HOY, proyectarListaSegunRol, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
@@ -93,6 +94,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
     busqueda,
     hoy: hoyEnBogota(),
     pagina,
+    alcanceDelRol: alcanceDeDealsDeRol(rol, session.user.id),
   });
   if (!vista) notFound();
   const { periodo, claveCloser, soloCupo } = vista;

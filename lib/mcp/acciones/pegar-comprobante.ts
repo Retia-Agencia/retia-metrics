@@ -1,3 +1,4 @@
+import { abonoTieneComprobante } from "@/lib/deals/abono-sin-comprobante";
 import { z } from "zod";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
@@ -47,7 +48,7 @@ async function ejecutar(
 }
 
 const tieneComprobante = (abono: { comprobanteUrl: string | null; comprobanteArchivoId: string | null } | null) =>
-  abono ? abono.comprobanteUrl != null || abono.comprobanteArchivoId != null : null;
+  abono ? abonoTieneComprobante(abono) : null;
 
 export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
   clave: "pegar_comprobante",

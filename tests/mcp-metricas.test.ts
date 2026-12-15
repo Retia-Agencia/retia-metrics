@@ -434,6 +434,14 @@ describe("herramientas MCP de métricas", () => {
     })).rejects.toMatchObject({ status: 404, message: expect.stringMatching(/^No existe ese programa/) });
   });
 
+  // Falla si No agendaron se acota al closer sin declararlo en filtros_aplicados.
+  it("No agendaron de un closer declara que está acotado a sus deals", async () => {
+    const salida = await ejecutarHerramienta(consultarMetricaMcp, contexto(closerId, "closer"), {
+      programa: "programa-a", metrica: "no_agendaron", periodo: "hoy", pagina: 1, tamano_de_pagina: 50,
+    });
+    expect(salida.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "dueno", id: closerId, origen: "acotado_al_alcance" }));
+  });
+
   // Falla si el rechazo de una métrica deja de decir cuáles abre el rol y, al closer, dónde están sus propias cifras.
   it("a quien ve el programa pero no la métrica se le dice que es la métrica y cuáles sí abre", async () => {
     const rechazo = ejecutarHerramienta(consultarMetricaMcp, contexto(closerId, "closer"), {

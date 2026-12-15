@@ -414,6 +414,36 @@ describe("tableroKanban", () => {
     expect(pagina.total).toBe(1);
   });
 
+  // Falla si la página del tablero vuelve a sumar solo sus tarjetas en el pie de la columna (H-OPE-8).
+  it("la página 1 suma potencial y recaudado de la columna entera; las siguientes no traen el pie", async () => {
+    await deal({ etapa: "ganado_completo", valorVendido: "900", abono: "300" });
+    await deal({ etapa: "ganado_completo", valorVendido: "100", abono: "50" });
+    const pagina = await paginaDelTablero(db, programId, { tipo: "todos" }, parsearFiltros({}, HOY), { limite: 1, offset: 0 }, HOY);
+    const columna = pagina.tablero.columnas.find((c) => c.clave === "ganado_completo")!;
+    expect(columna.tarjetas).toHaveLength(1);
+    expect(columna).toMatchObject({ potencialUsd: 1000, confirmadoUsd: 350 });
+    expect(pagina.totalesDeColumna).toBe(true);
+    const segunda = await paginaDelTablero(db, programId, { tipo: "todos" }, parsearFiltros({}, HOY), { limite: 1, offset: 1 }, HOY);
+    expect(segunda).toMatchObject({ total: 2, totalesDeColumna: false });
+    expect(segunda.ids).toHaveLength(1);
+  });
+
+  // Falla si el tablero pierde el filtro por etapa, el de sin dueño, el orden por seguimiento o la fecha en la tarjeta (H-OPE-3, H-OPE-4).
+  it("filtra por etapa y por sin dueño, y ordena por fecha de seguimiento con las vacías al final", async () => {
+    const tarde = await deal({ etapa: "atendido", fechaSeguimiento: "2026-10-25" });
+    const pronto = await deal({ etapa: "atendido", fechaSeguimiento: "2026-10-21" });
+    const sinFecha = await deal({ etapa: "atendido" });
+    const otraEtapa = await deal({ etapa: "contactado" });
+    await db.update(deals).set({ ownerUserId: null }).where(eq(deals.id, otraEtapa));
+    const porSeguimiento = parsearFiltros({ orden: "seguimiento" }, HOY);
+    const delAtendido = await paginaDelTablero(db, programId, { tipo: "todos" }, { ...porSeguimiento, etapa: "atendido" }, { limite: 10, offset: 0 }, HOY);
+    expect(delAtendido.ids).toEqual([pronto, tarde, sinFecha]);
+    const enMemoria = await tableroKanban(db, programId, { tipo: "todos" }, { ...porSeguimiento, etapa: "atendido" }, HOY);
+    expect(enMemoria.columnas.flatMap((c) => c.tarjetas).map((t) => [t.dealId, t.fechaSeguimiento])).toEqual([[pronto, "2026-10-21"], [tarde, "2026-10-25"], [sinFecha, null]]);
+    const sinDueno = await paginaDelTablero(db, programId, { tipo: "todos" }, { ...parsearFiltros({}, HOY), sinDueno: true }, { limite: 10, offset: 0 }, HOY);
+    expect(sinDueno.ids).toEqual([otraEtapa]);
+  });
+
   it("aviso: compromiso verbal con fecha limite pasada", async () => {
     await deal({ etapa: "compromiso_verbal", fechaLimitePago: "2026-10-01" });
     const t = await tableroKanban(db, programId, { tipo: "todos" }, {}, HOY);
@@ -602,6 +632,10 @@ describe("parsearFiltros", () => {
     expect(parsearFiltros({ orden: "creado", sentido: "asc" }).orden).toEqual({ campo: "creado", sentido: "asc" });
     expect(parsearFiltros({ orden: "otro", sentido: "asc" }).orden).toEqual({ campo: "actividad", sentido: "desc" });
     expect(parsearFiltros({ orden: "creado", sentido: "otro" }).orden).toEqual({ campo: "actividad", sentido: "desc" });
+    // Falla si un orden sin sentido vuelve a ignorarse (H-CLO-2): cada campo trae su sentido por defecto.
+    expect(parsearFiltros({ orden: "nombre" }).orden).toEqual({ campo: "nombre", sentido: "asc" });
+    expect(parsearFiltros({ orden: "creado" }).orden).toEqual({ campo: "creado", sentido: "desc" });
+    expect(parsearFiltros({ orden: "seguimiento" }).orden).toEqual({ campo: "seguimiento", sentido: "asc" });
   });
 
   it("deja la cohorte sin filtrar por ausencia, vacío, todas o un id inválido y conserva uno o varios ids", () => {

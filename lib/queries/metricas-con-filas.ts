@@ -11,6 +11,7 @@ import { citaMarcadaConfirmadaSql } from "@/lib/deals/confirmacion-de-cita";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma, type Rol } from "@/lib/auth/roles";
+import { dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import { abonos, calls, deals, definicionCitas, dealEtapaHistorial, leads, piezas, sources, submissions, users } from "@/lib/db/schema";
 import { cajaConMonedaDelPrograma, claveDeAlcance, lineasVendidasDelRango, ventasDelRangoConValor, type Alcance, type CajaPorMoneda, type LineaVendidaDelRango, type Rango } from "@/lib/queries/dashboard";
 import { claveCloserSql, claveDeCloser, claveDeCloserSql, etiquetaDeCloserSql } from "@/lib/closers/identidad";
@@ -25,6 +26,7 @@ import {
 import { diaEnBogota } from "@/lib/queries/hechos/fechas";
 import { grupoDeCitas, miembrosDe, pendientesDe } from "@/lib/queries/tasas-del-grupo";
 import {
+  CLAVE_SIN_DUENO,
   esMetricaDeEmbudo,
   leerEmbudoConMiembros,
   miembrosDeLaCifra,
@@ -191,6 +193,8 @@ export interface FiltrosDeMetrica {
   resultado?: "show" | "no_show";
   /** Solo No agendaron: la fecha usada para ordenar la lista. */
   orden?: "envio" | "actividad";
+  /** Solo No agendaron: el alcance de deals de quien pide; un closer ve solo los deals que abre (decisión 1 del 561). */
+  alcanceDelRol?: AlcanceDeals;
   /** Solo la escalera de conversión (ADR 0109): el escalón y la calidad de la cifra. */
   escalon?: string;
   grupo?: string;
@@ -211,7 +215,7 @@ const CAMPOS_DE_LA_CLAVE = {
   programId: true, rango: true, claveCloser: true, moneda: true, cohorteId: true, nombreDeSku: true, skuId: true, soloCupo: true, origenDeal: true, ahora: true,
   hoy: true, etapa: true, antiguedad: true, source: true, medium: true, categoria: true, tipo: true, tipoDeCita: true, confirmacion: true, tipoDeCierre: true, area: true, canal: true,
   campaign: true, resultado: true, orden: true, escalon: true, grupo: true, pago: true, calidad: true, nivel: true,
-  idMeta: true, paso: true, corte: true,
+  idMeta: true, paso: true, corte: true, alcanceDelRol: true,
 } as const satisfies Record<keyof FiltrosDeMetrica, true>;
 
 /** Solo los filtros que deciden la consulta, sin los vacíos: dos llamadas con la misma consulta dan la misma clave. */
@@ -869,7 +873,10 @@ async function leerMetricaNoAgendaron(
   db: Db,
 ): Promise<FilaDeMetrica[]> {
   const todos = await noAgendaronDelFormulario(db, { programId: alcance.programId, rango: alcance.rango });
-  const miembros = filtros.claveCloser ? todos.filter((miembro) => miembro.claveCloser === filtros.claveCloser) : todos;
+  const delAlcance = filtros.alcanceDelRol
+    ? todos.filter((miembro) => dealVisiblePara(filtros.alcanceDelRol!, miembro.claveCloser === CLAVE_SIN_DUENO ? null : miembro.claveCloser))
+    : todos;
+  const miembros = filtros.claveCloser ? delAlcance.filter((miembro) => miembro.claveCloser === filtros.claveCloser) : delAlcance;
   const filas = miembros.map((miembro): FilaDeMetrica => ({
     id: miembro.id,
     dealId: miembro.dealId,

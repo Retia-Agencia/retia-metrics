@@ -77,15 +77,17 @@ import {
 const CERRADAS = ETAPAS_CERRADAS;
 
 /** El motivo por el que un deal cayó en "lo mío que necesita atención". */
-export type MotivoAtencion =
-  | "reagenda_sin_fecha"
-  | "compromiso_vencido"
-  | "pago_vencido"
-  | "abono_sin_comprobante"
-  | "reenvio_sin_atender"
-  | "link_sin_cita"
-  | "proximo_contacto_vencido"
-  | "estancado";
+export const MOTIVOS_DE_ATENCION = [
+  "reagenda_sin_fecha",
+  "compromiso_vencido",
+  "pago_vencido",
+  "abono_sin_comprobante",
+  "reenvio_sin_atender",
+  "link_sin_cita",
+  "proximo_contacto_vencido",
+  "estancado",
+] as const;
+export type MotivoAtencion = (typeof MOTIVOS_DE_ATENCION)[number];
 
 interface SugerenciaDeSuelta {
   dealId: string;
@@ -665,7 +667,8 @@ async function seccionAtencion(
     }
   }
 
-  // El orden de la lista respeta el orden de los buckets: los más urgentes arriba.
+  // El orden de la lista respeta el orden de los buckets: los más urgentes arriba. Dentro de un bucket, el más
+  // tiempo sin actividad primero (solo estancado lo trae); luego el correo, para que el orden sea estable.
   const ORDEN: Record<MotivoAtencion, number> = {
     abono_sin_comprobante: 0,
     reagenda_sin_fecha: 1,
@@ -676,7 +679,9 @@ async function seccionAtencion(
     proximo_contacto_vencido: 6,
     estancado: 7,
   };
-  filas.sort((a, b) => ORDEN[a.motivo] - ORDEN[b.motivo] || a.leadEmail.localeCompare(b.leadEmail));
+  filas.sort((a, b) => ORDEN[a.motivo] - ORDEN[b.motivo]
+    || (b.diasSinActividad ?? -1) - (a.diasSinActividad ?? -1)
+    || a.leadEmail.localeCompare(b.leadEmail));
   return filas;
 }
 

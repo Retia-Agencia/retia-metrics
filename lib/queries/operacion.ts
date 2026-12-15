@@ -1,25 +1,51 @@
 import type { Session } from "next-auth";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
-import { veDetalleTecnico, veSoloLoBasicoDelLead } from "@/lib/auth/roles";
+import { abreOperacion, marcaOnboardingDelPrograma, veDetalleTecnico, veSoloLoBasicoDelLead } from "@/lib/auth/roles";
 import { actorOperativo, alcanceDeInbox } from "@/lib/auth/contexto-operativo";
 import { abreFichaDeDeal, alcanceDeDeals } from "@/lib/auth/alcance-deals";
-import { fichaDeLead, fichaSinDetalleDeCitas } from "@/lib/queries/ficha-lead";
+import { fichaDeLead, fichaSinDetalleDeCitas, type DealDeOtroCloser } from "@/lib/queries/ficha-lead";
 import { fichaDeDeal } from "@/lib/queries/ficha-deal";
 import { opcionesDeTablero, parsearFiltros, primerasPaginasDelTablero, vistaDelTablero } from "@/lib/queries/kanban";
 import { inboxDelPrograma, perdidosEnCalendly } from "@/lib/queries/inbox";
 import { seccionesSinDueno } from "@/lib/queries/inbox-sin-dueno";
 
+/**
+ * La ficha de una persona con lo que su rol ve. Para quien opera con alcance de dueño, el deal de otro closer sale de
+ * `ficha.deals` y queda en `dealsDeOtros` con su etapa y su dueño, sin sus compras ni sus abonos (`dealsAjenos`): el
+ * detalle sigue en el alcance del dueño (decisión 2 del 561). Quien ve el programa entero por su rol (Customer Success)
+ * no pierde nada por sumar «Opera como closer» (ADR 0154). `dealsQueAbre` es lo que pide todo enlace a un deal.
+ * `duenosVigentes` son los dueños de todos los deals vigentes, para la reja de la cédula, que no depende de esta proyección.
+ */
 export async function fichaDeLeadParaActor(
   db: Db,
   programId: string,
   leadId: string,
-  sujeto: { rol: Rol | null; operaComoCloser: boolean },
+  sujeto: { userId: string; rol: Rol | null; operaComoCloser: boolean },
 ) {
   const completa = await fichaDeLead(db, programId, leadId);
   if (!completa) return null;
   const basico = veSoloLoBasicoDelLead(sujeto);
-  return { ficha: basico ? fichaSinDetalleDeCitas(completa) : completa, basico };
+  const ficha = basico ? fichaSinDetalleDeCitas(completa) : completa;
+  const dealsQueAbre = new Set(ficha.deals.filter((deal) => abreFichaDeDeal(sujeto, { ownerUserId: deal.ownerId })).map((deal) => deal.id));
+  const duenosVigentes = ficha.deals.filter((deal) => !deal.anulado).map((deal) => ({ ownerUserId: deal.ownerId }));
+  const ocultaAjenos = abreOperacion(sujeto) && !marcaOnboardingDelPrograma(sujeto.rol);
+  const dealsAjenos = new Set(ocultaAjenos ? ficha.deals.filter((deal) => !dealsQueAbre.has(deal.id)).map((deal) => deal.id) : []);
+  const dealsDeOtros: DealDeOtroCloser[] = ficha.deals
+    .filter((deal) => dealsAjenos.has(deal.id) && !deal.anulado)
+    .map((deal) => ({ etapa: deal.etapa, dueno: deal.ownerNombre }));
+  return {
+    ficha: {
+      ...ficha,
+      deals: ficha.deals.filter((deal) => !dealsAjenos.has(deal.id)),
+      compras: ficha.compras.filter((compra) => !dealsAjenos.has(compra.dealId)),
+    },
+    basico,
+    dealsQueAbre,
+    dealsAjenos,
+    dealsDeOtros,
+    duenosVigentes,
+  };
 }
 
 export async function fichaDeDealVisible(

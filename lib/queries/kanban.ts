@@ -105,6 +105,8 @@ export interface TarjetaDeal {
   tieneCitaVigente: boolean;
   ownerUserId: string | null;
   ownerNombre: string | null;
+  /** Fecha de seguimiento pactada (`YYYY-MM-DD`, día de Bogotá), o `null`. */
+  fechaSeguimiento: string | null;
   /** Solo la ve el dueño en su alcance personal; para equipo siempre es false. */
   esNuevo: boolean;
   /** El saldo tal como lo da `saldosDeDeals`: `null` sin total vendido. */
@@ -253,7 +255,9 @@ export function esNuevoPara(
     fila.ownerNovedadEn != null;
 }
 
-const CAMPOS_DE_ORDEN_KANBAN = ["actividad", "creado", "nombre", "agenda"] as const;
+const CAMPOS_DE_ORDEN_KANBAN = ["actividad", "creado", "nombre", "agenda", "seguimiento"] as const;
+/** El sentido de cada campo cuando la URL o el MCP piden el campo sin sentido (H-CLO-2): fechas que pasaron, lo último primero; lo que viene, lo próximo primero. */
+const SENTIDO_POR_DEFECTO = { actividad: "desc", creado: "desc", nombre: "asc", agenda: "asc", seguimiento: "asc" } as const satisfies Record<(typeof CAMPOS_DE_ORDEN_KANBAN)[number], "asc" | "desc">;
 
 export interface OrdenKanban {
   campo: (typeof CAMPOS_DE_ORDEN_KANBAN)[number];
@@ -266,6 +270,10 @@ export interface FiltrosKanban {
   q?: string;
   /** Dueno del deal (`owner_user_id`). */
   ownerUserId?: string | null;
+  /** Solo los deals sin dueño (H-OPE-4). Se combina con el alcance: un closer ve los suyos y los sin dueño. */
+  sinDueno?: boolean;
+  /** Solo la columna de esta etapa, dentro de la vista (H-OPE-3). */
+  etapa?: ColumnaDelTablero | null;
   /** Las cohortes del filtro: el deal pertenece si está en alguna (`dealEnCiclo`, ADR 0147). */
   cohorteId?: FiltroDeCohorte;
   sku?: string;
@@ -456,7 +464,11 @@ export function parsearFiltros(
     typeof v === "string" && v !== "" ? v : undefined;
   const antiguedadCruda = texto(busqueda.antiguedad);
   const antiguedad = antiguedadCruda != null && /^\d+$/.test(antiguedadCruda) ? Number(antiguedadCruda) : null;
-  const orden = ordenSchema.safeParse({ campo: texto(busqueda.orden), sentido: texto(busqueda.sentido) });
+  const campoDeOrden = texto(busqueda.orden);
+  const orden = ordenSchema.safeParse({
+    campo: campoDeOrden,
+    sentido: texto(busqueda.sentido) ?? (campoDeOrden && campoDeOrden in SENTIDO_POR_DEFECTO ? SENTIDO_POR_DEFECTO[campoDeOrden as keyof typeof SENTIDO_POR_DEFECTO] : undefined),
+  });
   const tag = tagSchema.safeParse(texto(busqueda.tag));
   return {
     q: texto(busqueda.q),
@@ -671,6 +683,7 @@ export async function tableroKanban(
       tieneCitaVigente: conCitaVigente.has(f.dealId),
       ownerUserId: f.ownerUserId,
       ownerNombre: f.ownerNombre,
+      fechaSeguimiento: f.fechaSeguimiento,
       esNuevo: esNuevoPara(alcance, f),
       saldo: saldo?.saldo ?? null,
       moneda: saldo?.moneda ?? null,
@@ -737,6 +750,8 @@ export interface PaginaDelTablero {
   ids: string[];
   total: number;
   tablero: TableroKanban;
+  /** true en la primera página: el pie de cada columna es la columna entera. Desde la segunda, el pie no viene. */
+  totalesDeColumna: boolean;
 }
 
 /** Qué filas pide la consulta ordenada del tablero. */
@@ -796,6 +811,8 @@ async function filasOrdenadasDelTablero(
   const comunes = and(
     condicionesBaseDelTablero(db, programId, alcance, rangos, filtros, { cerrados, conLlamadaEnRango }),
     filtrosVisibles.ownerUserId ? eq(deals.ownerUserId, filtrosVisibles.ownerUserId) : undefined,
+    filtrosVisibles.sinDueno ? isNull(deals.ownerUserId) : undefined,
+    filtrosVisibles.etapa ? eq(deals.etapa, filtrosVisibles.etapa) : undefined,
     filtrosVisibles.canal ? eq(canal, filtrosVisibles.canal) : undefined,
     filtrosVisibles.leadQuality ? eq(leads.leadQuality, filtrosVisibles.leadQuality) : undefined,
     filtrosVisibles.leadValue ? eq(leads.leadValue, filtrosVisibles.leadValue) : undefined,
@@ -815,7 +832,8 @@ async function filasOrdenadasDelTablero(
   const principal = orden.campo === "actividad" ? actividad.fecha
     : orden.campo === "creado" ? deals.createdAt
       : orden.campo === "agenda" ? sql<Date>`"llamada_agendada_vigente"."fecha"`
-        : nombreParaOrdenarSql();
+        : orden.campo === "seguimiento" ? deals.fechaSeguimiento
+          : nombreParaOrdenarSql();
   const ordenPrincipal = orden.sentido === "asc" ? asc(principal) : desc(principal);
   const consulta = db.select({
     id: deals.id,
@@ -873,6 +891,11 @@ async function tarjetasEnOrden(
 /**
  * Página operativa del Kanban. El armado final vuelve a `tableroKanban` limitado a los ids
  * elegidos para conservar exactamente avisos, saldos y llamadas de la pantalla.
+ *
+ * El potencial y el recaudado de cada columna son los de la columna ENTERA (H-OPE-8) y solo vienen en la primera
+ * página: se leen todos los ids filtrados (id, etapa y cohorte) y todos sus montos con `montosDeDeals`, la misma lectura y
+ * la misma fórmula del pie de la pantalla (`primerasPaginasDelTablero`), así que la página 1 cuesta lo que la pantalla y
+ * no hay una segunda definición del dinero (ADR 0024). Desde la página 2 se pagina en SQL y `totalesDeColumna` es false.
  */
 export async function paginaDelTablero(
   db: Db,
@@ -883,13 +906,28 @@ export async function paginaDelTablero(
   hoy: string = hoyEnBogota(),
   ahora: Date = new Date(),
 ): Promise<PaginaDelTablero> {
-  const filas = await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero" }, pagina, hoy, ahora);
-  const ids = filas.map((fila) => fila.id);
-  // El total viaja en cada fila (`count(*) over()`): pasada la última página no hay filas y se cuenta aparte, para no decir 0.
-  const total = filas[0]?.total
-    ?? (pagina.offset > 0 ? (await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero" }, { limite: 1, offset: 0 }, hoy, ahora))[0]?.total ?? 0 : 0);
-  const tablero = await tableroKanban(db, programId, alcance, filtros, hoy, ahora, { soloDeals: ids });
-  return { ids, total, tablero };
+  if (pagina.offset > 0) {
+    const filas = await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero" }, pagina, hoy, ahora);
+    const ids = filas.map((fila) => fila.id);
+    // El total viaja en cada fila (`count(*) over()`): pasada la última página no hay filas y se cuenta aparte, para no decir 0.
+    const total = filas[0]?.total
+      ?? (await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero" }, { limite: 1, offset: 0 }, hoy, ahora))[0]?.total ?? 0;
+    const tablero = await tableroKanban(db, programId, alcance, filtros, hoy, ahora, { soloDeals: ids });
+    return { ids, total, tablero, totalesDeColumna: false };
+  }
+  const todas = await filasOrdenadasDelTablero(db, programId, alcance, filtros, { tipo: "tablero" }, null, hoy, ahora);
+  const ids = todas.slice(0, pagina.limite).map((fila) => fila.id);
+  const porColumna = new Map<EtapaDeal, FilaOrdenada[]>();
+  for (const fila of todas) porColumna.set(fila.etapa, [...(porColumna.get(fila.etapa) ?? []), fila]);
+  const [tablero, montos] = await Promise.all([
+    tableroKanban(db, programId, alcance, filtros, hoy, ahora, { soloDeals: ids }),
+    montosDeDeals(db, todas.map((fila) => ({ dealId: fila.id, cohortId: fila.cohortId }))),
+  ]);
+  const columnas = tablero.columnas.map((columna) => {
+    const montosDeLaColumna = (porColumna.get(columna.clave) ?? []).flatMap((fila) => montos.get(fila.id) ?? []);
+    return { ...columna, potencialUsd: potencialDeColumna(montosDeLaColumna), confirmadoUsd: confirmadoDeColumna(columna.clave, montosDeLaColumna) };
+  });
+  return { ids, total: todas.length, tablero: { ...tablero, columnas }, totalesDeColumna: true };
 }
 
 /** Una columna de la pantalla Deals: su primera página de tarjetas y las cifras de la columna ENTERA. */
@@ -999,6 +1037,14 @@ function compararTarjetas(
     if (agendaA !== null && agendaB !== null && agendaA !== agendaB) {
       return orden.sentido === "asc" ? agendaA - agendaB : agendaB - agendaA;
     }
+  } else if (orden.campo === "seguimiento") {
+    // Fecha de seguimiento (día de Bogotá). Los deals sin ella van siempre al final, como en la agenda.
+    if (a.fechaSeguimiento !== b.fechaSeguimiento) {
+      if (a.fechaSeguimiento === null) return 1;
+      if (b.fechaSeguimiento === null) return -1;
+      const porDia = a.fechaSeguimiento < b.fechaSeguimiento ? -1 : 1;
+      return orden.sentido === "asc" ? porDia : -porDia;
+    }
   } else {
     const fechaA = orden.campo === "actividad" ? a.ultimaActividadEn : a.creadoEn;
     const fechaB = orden.campo === "actividad" ? b.ultimaActividadEn : b.creadoEn;
@@ -1012,6 +1058,8 @@ function compararTarjetas(
 /** `true` si la tarjeta pasa todos los filtros dados. */
 function pasaFiltros(t: TarjetaDeal, f: FiltrosDeEntradaKanban): boolean {
   if (f.ownerUserId && t.ownerUserId !== f.ownerUserId) return false;
+  if (f.sinDueno && t.ownerUserId !== null) return false;
+  if (f.etapa && t.etapa !== f.etapa) return false;
   const cohortes = cohortesDelFiltro(f.cohorteId);
   if (cohortes.length > 0 && !cohortes.some((id) => t.cohortId === id || t.ciclosIds.includes(id))) return false;
   if (f.canal && canalDeLead(t.utmSource, t.utmMedium) !== f.canal) return false;
