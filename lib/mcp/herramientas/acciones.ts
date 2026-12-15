@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { ACCIONES, accionPorClave, CLAVES_DE_ACCION } from "@/lib/mcp/acciones";
+import { DEAL_AUSENTE } from "@/lib/deals/alcance";
+import { MARCA_DE_EJEMPLO, usaValoresDeEjemplo } from "@/lib/mcp/acciones/tipos";
 import { TIPOS_DE_CREADO } from "@/lib/mcp/acciones/creados";
 import { avisandoReservaSinRegistrar, ReservaSinRegistrar } from "@/lib/deals/agendar-llamada";
 import { estadoParaAccionDeal } from "@/lib/deals/estado-para-accion";
@@ -179,6 +181,11 @@ function avisoDeVenta(fila: { antes: Record<string, unknown> | null; despues: Re
     : "";
 }
 
+/** Los avisos van después de un punto: pegados al estado se leían como parte de la frase. */
+function conAvisos(texto: string, avisos: string[]): string {
+  return avisos.length ? `${texto}. ${avisos.join(" ")}` : texto;
+}
+
 function avisosDeFila(fila: z.output<typeof filaVista>): string[] {
   return [avisoDeVenta(fila).trim(), fila.aviso, typeof fila.detalle?.aviso === "string" ? fila.detalle.aviso : null]
     .filter((aviso): aviso is string => Boolean(aviso));
@@ -273,9 +280,11 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar, typeof salid
       : accion.puerta === "alcance"
         ? await programaVisible(contexto, pedido.programa)
         : await programaOperativoMcp(contexto, pedido.programa);
-    const analizar = (crudo: Record<string, unknown>) => analizarEntrada(accion.argumentos, "programa_id" in accion.argumentos.shape
+    const analizar = (crudo: Record<string, unknown>) => (usaValoresDeEjemplo(crudo)
+      ? (() => { throw new ErrorDeApp(`Esos valores son de ejemplo (empiezan con ${MARCA_DE_EJEMPLO}): cámbialos por los reales.`, 422, "argumentos"); })()
+      : analizarEntrada(accion.argumentos, "programa_id" in accion.argumentos.shape
       ? { programa_id: visible.id, ...crudo }
-      : crudo, accion.ejemplo);
+      : crudo, accion.ejemplo));
     let lote: Objetivos;
     if (pedido.argumentos) {
       const analisis = analizar(pedido.argumentos);
@@ -308,7 +317,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar, typeof salid
         ? await accion.ubicar(contexto.db, objetivo, actor)
         : await ubicacionVisibleDeDeal(contexto.db, alcance, objetivo.id);
       if (!estado || estado.programId !== visible.id) {
-        filas.push({ objetivo_id: objetivo.id, nombre: "Sin nombre", antes: null, despues: null, se_puede_aplicar: false, razon: accion.objetivoAusente ?? "No existe ese deal", efecto_externo: accion.efectoExterno });
+        filas.push({ objetivo_id: objetivo.id, nombre: "Sin nombre", antes: null, despues: null, se_puede_aplicar: false, razon: accion.objetivoAusente ?? DEAL_AUSENTE, efecto_externo: accion.efectoExterno });
         huellas.push({ objetivo_id: objetivo.id, huella: null });
         continue;
       }
@@ -353,7 +362,7 @@ export const prepararAccionMcp: Herramienta<typeof entradaPreparar, typeof salid
     });
     const texto = invalidas
       ? textoDeLote({ filas, invalidas, listaTodas: "listaTodas" in accion.lote && accion.lote.listaTodas === true, describir: textoDeFila, cambio: cambioDeFila, avisos: avisosDeFila })
-      : filas.map((fila) => `${textoDeFila(fila)}: ${fila.se_puede_aplicar ? "se puede aplicar" : `no se podrá aplicar: ${fila.razon}`}${avisoDeVenta(fila)}${fila.aviso ? ` ${fila.aviso}` : ""}${typeof fila.detalle?.aviso === "string" ? ` ${fila.detalle.aviso}` : ""}`).join("\n");
+      : filas.map((fila) => conAvisos(`${textoDeFila(fila)}: ${fila.se_puede_aplicar ? "se puede aplicar" : `no se podrá aplicar: ${fila.razon}`}`, avisosDeFila(fila))).join("\n");
     const estructurado = {
       id: guardada.id,
       vence_en: guardada.venceEn.toISOString(),
@@ -412,7 +421,7 @@ function respuestaDeConfirmacion(
   const texto = [
     ...filas.map((fila) => {
       const vista = vistas.get(fila.objetivo_id) ?? { nombre: "Sin nombre", antes: null, despues: null };
-      return `${textoDeFila(vista)}: ${fila.estado.replace("_", " ")}${fila.razon ? `: ${fila.razon}` : ""}${fila.creados.length ? `; creó ${fila.creados.map((creado) => `${creado.tipo} ${creado.id}`).join(", ")}` : ""}${fila.evento_id ? "; se puede deshacer" : ""}${fila.aviso ? ` ${fila.aviso}` : ""}`;
+      return conAvisos(`${textoDeFila(vista)}: ${fila.estado.replace("_", " ")}${fila.razon ? `: ${fila.razon}` : ""}${fila.creados.length ? `; creó ${fila.creados.map((creado) => `${creado.tipo} ${creado.id}`).join(", ")}` : ""}${fila.evento_id ? "; se puede deshacer" : ""}`, fila.aviso ? [fila.aviso] : []);
     }),
     ...(invalidas ?? []).map((fila) => `Fila ${fila.fila} del lote: no se aplicó, sus argumentos no servían: ${fila.razon}`),
   ].join("\n");
@@ -495,7 +504,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar, typeof sal
         // Si la transacción falla después de reservar en Calendly, el error dice que la cita sí quedó (ticket 530).
         const aplicado = await avisandoReservaSinRegistrar(contexto.db, (anotarReserva) => contexto.db.transaction(async (tx) => {
           if (!accion.ubicar && !await ubicacionVisibleDeDeal(tx, alcance, objetivo.id, { bloquear: true })) {
-            throw new ErrorDeApp(accion.objetivoAusente ?? "No existe ese deal", 404, "objetivo_ausente");
+            throw new ErrorDeApp(accion.objetivoAusente ?? DEAL_AUSENTE, 404, "objetivo_ausente");
           }
           const actual = await accion.huella(tx, objetivo, { bloquear: true });
           if (actual == null || actual !== huellas.get(objetivo.id)) {

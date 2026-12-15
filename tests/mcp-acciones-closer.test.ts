@@ -115,7 +115,7 @@ describe("acciones altas del closer por MCP", () => {
       name: "preparar_accion",
       arguments: { programa: "acciones-closer", accion: "reclamar_deal", argumentos: { deal_id: ajeno.id } },
     }))!;
-    expect(previa.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: "No existe ese deal" })]);
+    expect(previa.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: "No existe el deal." })]);
   });
 
   it("registra una actividad con fecha del servidor", async () => {

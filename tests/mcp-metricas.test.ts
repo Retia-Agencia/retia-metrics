@@ -291,6 +291,12 @@ describe("herramientas MCP de métricas", () => {
     expect(tasa.cobertura_detalle).toEqual({ estado: "parcial", razon: expect.stringContaining("sin resultado") });
   });
 
+  // Falla si un periodo que aún no llega devuelve ceros sin decir que es futuro (H-MET-20).
+  it("resumen_del_hub avisa cuando el periodo empieza después de hoy", async () => {
+    const salida = await ejecutarHerramienta(resumenDelHubMcp, contexto(gerenteId, "gerente"), { programa: "programa-a", periodo: "2099-01" });
+    expect(salida.texto).toContain("empieza después de hoy");
+  });
+
   it("resumen_del_hub conserva su gate y oculta un programa ajeno", async () => {
     expect(resumenDelHubMcp.puede(contexto(closerId, "closer"))).toBe(false);
     await expect(ejecutarHerramienta(resumenDelHubMcp, contexto(closerId, "closer"), {
@@ -351,6 +357,11 @@ describe("herramientas MCP de métricas", () => {
     await expect(pedir("registros", { canal: "no-existe" })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });
     // Una métrica sin closer devolvía una lista vacía con «—» en vez de decir que el filtro no aplica.
     await expect(pedir("registros", { closer: "ana" })).rejects.toMatchObject({ status: 422, message: expect.stringContaining("no se atribuye a un closer") });
+    // Falla si una métrica que rechaza el filtro de closer se desglosa por closer igual (H-MET-14).
+    expect((await pedir("registros", {})).estructurado.desgloses).toMatchObject({ por_responsable: [] });
+    // Falla si el paso «desglosar por origen» pierde los filtros que la consulta ya traía (H-MET-17).
+    const pasos = (await pedir("cierres", { closer: "ana" })).estructurado.siguientes_pasos as { clave: string; argumentos: { filtros?: Record<string, string[]> } }[];
+    expect(pasos.find((paso) => paso.clave === "desglosar_por_origen")!.argumentos.filtros).toEqual({ dueno: ["ana"] });
   });
 
   // Atrapa: una coincidencia parcial (closer «an» → Ana, fuente «face» → facebook) se aplicaba sin decir a qué se resolvió (554, revisión de #319).

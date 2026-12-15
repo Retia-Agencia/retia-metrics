@@ -723,6 +723,17 @@ describe("acciones MCP ola 2", () => {
     });
   });
 
+  // Falla si marcar con el resultado que la llamada ya tiene se ofrece como un cambio aplicable.
+  it("marcar_fallida con el resultado que la llamada ya tiene dice que no cambia nada", async () => {
+    const dealId = await nuevoDeal("agendado");
+    const [llamada] = await db.insert(calls).values({
+      dealId, programId, closerUserId: closerId, emailLead: "ya-cancelada@retia.co", origen: "calendly",
+      resultado: "cancelada", fechaAgenda: new Date("2026-01-13T15:00:00Z"), huellaFila: "calendly:YA_CANCELADA",
+    }).returning();
+    const fila = (await preparar("marcar_fallida", { deal_id: dealId, llamada_id: llamada.id, resultado: "cancelada" }).then((x) => x.filas) as Record<string, unknown>[])[0];
+    expect(fila).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") });
+  });
+
   it("Calendly falla después del commit: conserva la fallida, avisa y deja nota", async () => {
     await sembrarIntegracion(db, programId, "calendly", { token: "token", claveFirma: "clave" });
     const dealId = await nuevoDeal("agendado");
@@ -924,7 +935,7 @@ describe("acciones MCP ola 2", () => {
       const previaAjena = await preparar(accion, ajeno.argumentos);
       expect(previaAjena.filas).toEqual([expect.objectContaining({
         se_puede_aplicar: false,
-        razon: "No existe ese deal",
+        razon: "No existe el deal.",
       })]);
       const forjada = await post("tools/call", {
         name: "preparar_accion",

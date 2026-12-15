@@ -28,7 +28,7 @@ import { unir } from "./resumen";
 import { sinCreados, type CreadoMcp } from "./creados";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
-import { SIN_LOTE_POR_VALOR, llaveDelObjetivo } from "./tipos";
+import { MARCA_DE_EJEMPLO, SIN_LOTE_POR_VALOR, llaveDelObjetivo } from "./tipos";
 
 /**
  * Valores de los catálogos globales: agregar, renombrar, cambiar una propiedad, desactivar, reactivar y borrar
@@ -156,7 +156,7 @@ export const agregarValorDeCatalogoMcp: AccionMcp<typeof argumentosAgregar, Awai
   argumentos: argumentosAgregar,
   ejemplo: {
     catalogo: CATALOGOS[0],
-    nombre: "Nombre del valor",
+    nombre: `${MARCA_DE_EJEMPLO} Nombre del valor`,
   },
   puede: administraCatalogosEnMcp,
   objetivoAusente: "No existe ese programa.",
@@ -322,12 +322,17 @@ function accionSobreValor(opciones: {
   aviso?: string;
   /** La vista previa nombra cuántos registros usan el valor (desactivar). */
   cuentaUsos?: true;
+  /** El estado `activo` que deja la acción: si el valor ya lo tiene, no cambia nada y se rechaza como `reactivar_sku`. */
+  activoFinal?: boolean;
   aplicar: (db: Db, actor: ActorDeMovimiento, catalogo: string, id: string) => Promise<FilaCatalogo>;
   despues: (fila: FilaCatalogo, catalogo: string) => Record<string, unknown> | null;
 }): AccionMcp<typeof argumentosDeValor, Awaited<ReturnType<typeof opciones.aplicar>>> {
   async function ejecutar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoCatalogo) {
     await exigirAdministracionGlobal(db, actorDeLib(actor));
     const fila = await resolverValorDeCatalogoParaAccion(db, objetivo.catalogo, objetivo.valor ?? "");
+    if (opciones.activoFinal !== undefined && fila.activo === opciones.activoFinal) {
+      throw new ErrorDeApp(opciones.activoFinal ? "Ese valor ya está activo: no cambia nada." : "Ese valor ya está inactivo: no cambia nada.", 409);
+    }
     return opciones.aplicar(db, actor, objetivo.catalogo, fila.id);
   }
   return {
@@ -373,6 +378,7 @@ export const desactivarValorDeCatalogoMcp = accionSobreValor({
   titulo: "Desactivar un valor de un catálogo",
   cuandoUsarla: "Cuando administración retira un valor de un catálogo global sin borrarlo (deja de ofrecerse, pero lo ya registrado lo conserva). Se pide por el nombre o el id. Se revierte con reactivar_valor_de_catalogo.",
   verbo: "desactivar",
+  activoFinal: false,
   cuentaUsos: true,
   aplicar: (db, actor, catalogo, id) => desactivarItemComo(db, actor.userId, catalogo, id, ORIGEN),
   despues: (fila, catalogo) => resumenDeValorDeCatalogo(catalogo, fila),
@@ -383,6 +389,7 @@ export const reactivarValorDeCatalogoMcp = accionSobreValor({
   titulo: "Reactivar un valor de un catálogo",
   cuandoUsarla: "Cuando administración vuelve a ofrecer un valor de un catálogo global que estaba desactivado. Se pide por el nombre o el id.",
   verbo: "reactivar",
+  activoFinal: true,
   aplicar: (db, actor, catalogo, id) => reactivarItemComo(db, actor.userId, catalogo, id, ORIGEN),
   despues: (fila, catalogo) => resumenDeValorDeCatalogo(catalogo, fila),
 });

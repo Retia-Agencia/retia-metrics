@@ -212,6 +212,8 @@ describe("herramientas MCP de operación", () => {
     const salida = await ejecutarHerramienta(fichaDeLeadMcp, ctx, fichaDeLeadMcp.entrada.parse({ programa: "operacion-a", id: leadId, detalle: "completa" }));
     const ficha = salida.estructurado.ficha as { envios: Record<string, unknown>[]; deals: Record<string, unknown>[]; enlace: string };
     expect(salida.estructurado.basico).toBe(true);
+    // Falla si pedir detalle completa a un rol básico devuelve la compacta sin avisarlo.
+    expect(salida.estructurado.detalle_solicitado_no_disponible).toBe(true);
     expect(ficha.envios).toHaveLength(directo!.ficha.envios.length);
     expect(JSON.stringify(ficha)).not.toContain("calendly.test/secreto");
     expect(ficha.envios.every((envio) => !("campos" in envio) && !("cambios" in envio))).toBe(true);
@@ -233,7 +235,7 @@ describe("herramientas MCP de operación", () => {
     expect(fichaDeDealMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|programId|leadQuality|leadValue|ownerNombre|enlaceLead)"\s*:/);
     await expect(ejecutarHerramienta(fichaDeDealMcp, ctx, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealAjenoId })))
-      .rejects.toThrow("No existe ese deal");
+      .rejects.toThrow("No existe el deal.");
   });
 
   // Falla si la bitácora no es la del Historial que esa persona ve en la app, o si recorta sin decir que hay más.
@@ -266,7 +268,8 @@ describe("herramientas MCP de operación", () => {
     expect(tablero.columnas.flatMap((c) => c.tarjetas).map((t) => t.id_del_deal)).toEqual([dealId]);
     // Falla si el dueño de otro closer se declara «pedido» cuando el alcance del closer lo reemplaza por sus propios deals.
     const ajeno = await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa: "operacion-a", dueno: otroCloserId }));
-    expect(ajeno.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "dueno", id: otroCloserId, origen: "acotado_al_alcance" }));
+    expect(ajeno.estructurado.filtros_aplicados).toContainEqual(expect.objectContaining({ campo: "dueno", id: closerId, origen: "acotado_al_alcance" }));
+    expect(ajeno.estructurado.filtros).toMatchObject({ dueno: closerId });
     expect(tableroDeDealsMcp.salida.safeParse(salida.estructurado).success).toBe(true);
     expect(JSON.stringify(salida.estructurado)).not.toMatch(/"(?:dealId|leadId|ownerUserId|leadQuality|leadValue|enlaceLead)"\s*:/);
   });
@@ -290,7 +293,7 @@ describe("herramientas MCP de operación", () => {
     };
     const comoCloser = await como("closer");
     expect(comoCloser.rol).toBe("closer");
-    await expect(ejecutarHerramienta(fichaDeDealMcp, comoCloser, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }))).rejects.toThrow("No existe ese deal");
+    await expect(ejecutarHerramienta(fichaDeDealMcp, comoCloser, fichaDeDealMcp.entrada.parse({ programa: "operacion-a", id: dealId }))).rejects.toThrow("No existe el deal.");
     expect(await idsDeBuscar(comoCloser)).not.toContain(dealId);
     expect(await idsDeTablero(comoCloser)).toEqual([]);
     const completo = await como();

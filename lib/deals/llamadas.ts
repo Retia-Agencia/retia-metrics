@@ -27,6 +27,7 @@ import { hechosDeLlamadas, moverEtapa, RESULTADOS_FALLIDOS } from "./mover-etapa
 import { puedeTrabajarDeal } from "./permiso";
 import { NOMBRE_DE_ETAPA, esEtapaVendida, transicion, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
 import { ETIQUETA_DE_RESULTADO, porQueAunNoOcurrio } from "./estado-de-llamada";
+import { estaAgendada } from "./resultados-de-llamada";
 
 /**
  * Agregar una llamada NATIVA a un deal, y completar la `agendada` que el sistema dejó
@@ -430,6 +431,9 @@ export async function marcarConfirmacion(
     const { callId, confirmacion } = esquemaMarcarConfirmacion.parse(datos);
     exigirQueTrabajeLeads(actor);
     const { call } = await llamadaVigenteDeDealCorregible(db, callId, actor);
+    if (!estaAgendada(call.resultado)) {
+      throw new ErrorDeApp("La llamada ya tiene resultado: la confirmación solo aplica a citas agendadas.", 409);
+    }
     if (call.confirmacion === confirmacion) return;
     await editarConRastro(
       {

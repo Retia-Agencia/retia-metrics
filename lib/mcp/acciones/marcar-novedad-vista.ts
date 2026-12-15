@@ -20,7 +20,8 @@ const argumentos = z.object({
   notificacion_id: z.string().uuid("Novedad inválida."),
 }).strict();
 
-const MENSAJE_AUSENTE = "La novedad no existe, no es tuya o ya estaba vista.";
+const MENSAJE_AUSENTE = "No existe esa novedad.";
+const MENSAJE_YA_VISTA = "Esa novedad ya estaba vista.";
 
 export const marcarNovedadVistaMcp: AccionMcp<typeof argumentos> = {
   clave: "marcar_novedad_vista",
@@ -39,6 +40,8 @@ export const marcarNovedadVistaMcp: AccionMcp<typeof argumentos> = {
   async revisar(db, actor, objetivo) {
     const novedad = await leerNovedadParaAccion(db, objetivo.id);
     const prueba = await ensayar(db, async (tx) => {
+      // `ubicar` ya garantizó que es de quien actúa: solo una propia llega aquí, y de ella sí se puede decir que ya se vio.
+      if (novedad?.leidaEn) throw new ErrorDeApp(MENSAJE_YA_VISTA, 409);
       if (!await marcarNovedadCalendlyVista(tx, { notificationId: objetivo.id, userId: actor.userId })) {
         throw new ErrorDeApp(MENSAJE_AUSENTE, 404);
       }

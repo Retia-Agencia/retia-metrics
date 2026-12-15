@@ -56,6 +56,11 @@ describe("filtros compartidos de las listas del Hub", () => {
     expect(mensaje.endsWith(admitidos)).toBe(true);
   });
 
+  // Falla si «no admite etapa» deja de decir en qué listas sí cabe la etapa.
+  it("nombra las listas que admiten la etapa cuando una no la admite", () => {
+    expect(porQueNoHayLista({ metrica: "agendas", etapa: "agendado" }, { esAdmin: true })).toContain("no admite etapa (la admiten: etapa_paso");
+  });
+
   it("trata la escalera con filtros de origen como lista de origen", () => {
     const filtros = { metrica: "escalera", source: "meta" } as const;
     expect(valida(filtros)).toBe(true);

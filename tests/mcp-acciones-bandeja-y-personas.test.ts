@@ -140,6 +140,13 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     }
   });
 
+  // Falla si reclamar_deal vuelve a mostrar el dueño como id crudo: reasignar_deal lo da como { id, nombre }.
+  it("reclamar_deal muestra el dueño como reasignar_deal: id y nombre", async () => {
+    const deal = await nuevoDeal(null);
+    const previa = await preparar("reclamar_deal", { deal_id: deal.id }, tokens.closerA);
+    expect(previa.fila).toMatchObject({ se_puede_aplicar: true, antes: { dueno: null }, despues: { dueno: { id: closerA, nombre: expect.any(String) } } });
+  });
+
   // Falla si reclamar todos toca deals de otro programa, o deja el rastro con origen distinto de mcp.
   it("reclamar_todos_por_settear reclama solo los sin dueño del programa y deja rastro mcp", async () => {
     const propios = [await nuevoDeal(null), await nuevoDeal(null)];
@@ -164,6 +171,7 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     const argumentos = { correo: " Ana@Retia.TEST ", nombre: "Ana" };
     const previa = await preparar("crear_persona", argumentos, tokens.closerA, "Bandeja A");
     expect(previa.fila.se_puede_aplicar).toBe(true);
+    expect(previa.paraLaPersona).toContain("Ana: crear la persona");
     const aplicada = await confirmar(previa.id, tokens.closerA);
     expect(aplicada.estado).toBe("aplicada");
     const creadas = await db.select().from(leads).where(eq(leads.emailNormalizado, "ana@retia.test"));
@@ -223,6 +231,7 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
       expect(previa.fila.se_puede_aplicar).toBe(true);
       expect(previa.paraLaPersona).toContain("nombre parecido");
     }
+    expect(suelta.paraLaPersona).toContain("se puede aplicar. ");
     expect(suelta.paraLaPersona).toContain("No se deshace en un paso");
   });
 
@@ -365,5 +374,7 @@ describe("acciones MCP de bandeja, personas y contactos", () => {
     expect(previa.fila).toMatchObject({ se_puede_aplicar: true, detalle: expect.objectContaining({ deal_id: deal.id }) });
     expect((await confirmar(previa.id, tokens.closerA)).estado).toBe("aplicada");
     expect((await db.select().from(notificacionesCalendly).where(eq(notificacionesCalendly.id, novedad.id)))[0].leidaEn).not.toBeNull();
+    const vista = await preparar("marcar_novedad_vista", { notificacion_id: novedad.id }, tokens.closerA);
+    expect(vista.fila).toMatchObject({ se_puede_aplicar: false, razon: "Esa novedad ya estaba vista." });
   });
 });

@@ -7,6 +7,9 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 
+/** El único texto de «el deal no existe o no es visible»: la app y el MCP no se contradicen. */
+export const DEAL_AUSENTE = "No existe el deal.";
+
 /**
  * Qué se pregunta del programa de la fila (ADR 0149 y ADR 0119 punto 7):
  * - `"operacion"` (por defecto): el programa operativo (`programaOperativo`), para toda acción de
@@ -25,13 +28,13 @@ async function exigirPrograma(db: Db, actor: ActorDeOperacion, programId: string
     : puerta === "ficha"
       ? (await programaDeLaFichaPorId(actor.userId, actor.rol, programId, db)) != null
       : await programaEnAlcance(actor.userId, actor.rol, programId, db));
-  if (!puede) throw new ErrorDeApp("No existe el deal.", 404);
+  if (!puede) throw new ErrorDeApp(DEAL_AUSENTE, 404);
 }
 
 export async function exigirDealVisible(db: Db, actor: ActorDeOperacion, dealId: string, puerta: PuertaDelPrograma = "operacion"): Promise<{ programId: string }> {
   const [fila] = await db.select({ programId: deals.programId }).from(deals)
     .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
-  if (!fila) throw new ErrorDeApp("No existe el deal.", 404);
+  if (!fila) throw new ErrorDeApp(DEAL_AUSENTE, 404);
   await exigirPrograma(db, actor, fila.programId, puerta);
   return fila;
 }
@@ -45,7 +48,7 @@ export async function exigirDealQueAbre(db: Db, actor: ActorDeOperacion, dealId:
     .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
   await exigirPrograma(db, actor, fila?.programId, "operacion");
   // El mismo error que un deal que no existe: distinguirlos revelaría qué deals existen.
-  if (!abreFichaDeDeal(actor, fila!)) throw new ErrorDeApp("No existe el deal.", 404);
+  if (!abreFichaDeDeal(actor, fila!)) throw new ErrorDeApp(DEAL_AUSENTE, 404);
   return { programId: fila!.programId };
 }
 

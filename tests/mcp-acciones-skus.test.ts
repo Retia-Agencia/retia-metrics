@@ -216,6 +216,13 @@ describe("acciones MCP de SKUs", () => {
     expect(resultado.content[0].text).toContain("día que exista");
   });
 
+  // Falla si editar un SKU con los valores que ya tiene se ofrece como un cambio aplicable.
+  it("editar_sku con lo que el SKU ya tiene dice que no cambia nada", async () => {
+    expect(await filaDePrevia("editar_sku", { sku_id: skuBaseId, nombre: "Base" })).toMatchObject({
+      se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada"),
+    });
+  });
+
   it("el programa es frontera: un SKU o un programa de otro programa se rechaza", async () => {
     const antes = await db.select().from(skus).orderBy(skus.codigo);
     expect(await filaDePrevia("editar_sku", { sku_id: skuAjenoId, precio_lista_usd: "1" })).toMatchObject({
@@ -248,6 +255,12 @@ describe("acciones MCP de líneas de un deal", () => {
     await aplicar("editar_valor_linea", { deal_id: dealId, linea_id: linea.id, valor_vendido_usd: 80 }, tokens.closer);
     expect((await lineasDe(dealId))[0].valorVendidoUsd).toBe("80.00");
 
+    // Falla si el párrafo de la cortesía se le lee a quien quita la línea de un deal que no lo es.
+    expect(texto(await preparar("quitar_linea", { deal_id: dealId, linea_id: linea.id }, tokens.gerente))).not.toContain("cortesía");
+    await db.update(deals).set({ cortesia: true }).where(eq(deals.id, dealId));
+    expect(texto(await preparar("quitar_linea", { deal_id: dealId, linea_id: linea.id }, tokens.gerente))).toContain("Es una cortesía");
+    await db.update(deals).set({ cortesia: false }).where(eq(deals.id, dealId));
+
     await aplicar("quitar_linea", { deal_id: dealId, linea_id: linea.id }, tokens.closer);
     expect((await lineasDe(dealId))[0].anuladaEn).not.toBeNull();
     expect((await cambiosDe("deal_lineas", linea.id)).map((c) => c.campo)).toEqual(expect.arrayContaining(["valorVendidoUsd", "anuladaEn"]));
@@ -273,7 +286,7 @@ describe("acciones MCP de líneas de un deal", () => {
     const antes = await lineasDe(dealId);
     for (const [accion, argumentos] of pedidos) {
       expect(await filaDePrevia(accion, argumentos, tokens.closerAjeno)).toMatchObject({
-        se_puede_aplicar: false, razon: "No existe ese deal",
+        se_puede_aplicar: false, razon: "No existe el deal.",
       });
       expect(texto(await preparar(accion, argumentos, tokens.closerOtroPrograma))).not.toContain("se puede aplicar");
       expect(texto(await preparar(accion, argumentos, tokens.paid))).toContain("No puedes usar esa acción");
@@ -288,7 +301,7 @@ describe("acciones MCP de líneas de un deal", () => {
   it("el programa es frontera: un deal de otro programa o un SKU de otro programa se rechaza", async () => {
     const dealAjeno = await nuevoDeal(otroProgramId, closerOtroProgramaId);
     expect(await filaDePrevia("asignar_sku", { deal_id: dealAjeno, sku_id: skuAjenoId }, tokens.gerente))
-      .toMatchObject({ se_puede_aplicar: false, razon: "No existe ese deal" });
+      .toMatchObject({ se_puede_aplicar: false, razon: "No existe el deal." });
     const dealId = await nuevoDeal();
     expect(await filaDePrevia("asignar_sku", { deal_id: dealId, sku_id: skuAjenoId }, tokens.closer))
       .toMatchObject({ se_puede_aplicar: false, razon: "El SKU no existe, está inactivo o pertenece a otro programa.", detalle: { resumen: "asignar el SKU elegido al deal al precio de lista" } });

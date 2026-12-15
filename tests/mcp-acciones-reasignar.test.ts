@@ -165,7 +165,7 @@ describe("acción MCP reasignar_deal", () => {
 
     const ajeno = await nuevoDeal(otroProgramId, duenoAjenoId);
     expect(contenido(await preparar(ajeno.id, nuevoDuenoId))!.filas).toEqual([
-      expect.objectContaining({ antes: null, despues: null, se_puede_aplicar: false, razon: "No existe ese deal" }),
+      expect.objectContaining({ antes: null, despues: null, se_puede_aplicar: false, razon: "No existe el deal." }),
     ]);
   });
 

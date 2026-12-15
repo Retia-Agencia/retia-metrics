@@ -35,6 +35,13 @@ async function ejecutar(
   if (llamada.dealId !== objetivo.id) {
     throw new ErrorDeApp("No existe esa llamada en el deal.", 404);
   }
+  const actual = await estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId);
+  if (actual?.confirmacion === objetivo.confirmacion) {
+    throw new ErrorDeApp(
+      objetivo.confirmacion ? "La llamada ya está confirmada: no cambia nada." : "La llamada ya está sin confirmar: no cambia nada.",
+      409,
+    );
+  }
   await marcarConfirmacion(db, actor, {
     callId: objetivo.llamadaId,
     confirmacion: objetivo.confirmacion,

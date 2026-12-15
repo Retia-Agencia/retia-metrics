@@ -225,7 +225,7 @@ const filasEnPalabras = (n: number) => (n === 1 ? "1 fila" : `${n} filas`);
 
 /**
  * El texto de la vista previa de un lote: cuántas se aplican, cuántas no y por qué, los cambios agrupados, los avisos una
- * vez y las primeras filas (todas si `listaTodas`). `describir` es el texto de una fila con su nombre; `cambio`, sin él.
+ * vez (con cuántas filas lo tienen) y las primeras filas (todas si `listaTodas`). `describir` es el texto de una fila con su nombre; `cambio`, sin él.
  */
 export function textoDeLote<F extends FilaDeLote>(entrada: {
   filas: readonly F[];
@@ -238,14 +238,14 @@ export function textoDeLote<F extends FilaDeLote>(entrada: {
   const { filas, invalidas, listaTodas, describir, cambio } = entrada;
   const aplicables = filas.filter((fila) => fila.se_puede_aplicar);
   const rechazadas = filas.filter((fila) => !fila.se_puede_aplicar);
-  const avisos = [...new Set(aplicables.flatMap(entrada.avisos))];
+  const avisos = agrupar(aplicables.flatMap(entrada.avisos), (aviso) => aviso);
   const aLaVista = listaTodas ? filas : filas.slice(0, FILAS_A_LA_VISTA);
   const lineas = [
     `Lote de ${filasEnPalabras(filas.length + invalidas.length)}: ${aplicables.length} ${aplicables.length === 1 ? "se puede" : "se pueden"} aplicar y ${rechazadas.length + invalidas.length} no.`,
     ...(aplicables.length ? ["Cambios:", ...agrupar(aplicables, cambio).map(([texto, n]) => `- ${texto} (${filasEnPalabras(n)})`)] : []),
     ...(rechazadas.length ? ["No se podrán aplicar:", ...agrupar(rechazadas, (fila) => fila.razon ?? "sin razón").map(([razon, n]) => `- ${razon} (${filasEnPalabras(n)})`)] : []),
     ...(invalidas.length ? ["Filas con argumentos que no sirven:", ...invalidas.map((fila) => `- fila ${fila.fila}: ${fila.razon}`)] : []),
-    ...(avisos.length ? ["Avisos:", ...avisos.map((aviso) => `- ${aviso}`)] : []),
+    ...(avisos.length ? ["Avisos:", ...avisos.map(([aviso, n]) => `- ${aviso}${n > 1 ? ` (${filasEnPalabras(n)})` : ""}`)] : []),
     listaTodas ? "Todas las filas:" : `Primeras ${filasEnPalabras(aLaVista.length)}:`,
     ...aLaVista.map((fila) => `- ${describir(fila)}: ${fila.se_puede_aplicar ? "se puede aplicar" : `no se podrá aplicar: ${fila.razon}`}`),
     ...(aLaVista.length < filas.length ? [`Y ${filasEnPalabras(filas.length - aLaVista.length)} más, en el detalle de la vista previa.`] : []),

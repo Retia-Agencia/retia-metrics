@@ -158,4 +158,14 @@ describe("acción MCP marcar_confirmacion", () => {
     expect((await db.select({ confirmacion: calls.confirmacion }).from(calls).where(eq(calls.id, call.id)))[0].confirmacion)
       .toBeNull();
   });
+  it("rechaza lo que no cambia nada y la llamada que ya tiene resultado", async () => {
+    const { deal, call } = await caso();
+    await db.update(calls).set({ confirmacion: "confirmada" }).where(eq(calls.id, call.id));
+    const repetida = contenido(await preparar(deal.id, call.id, tokenCloser))!;
+    expect(repetida.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") })]);
+
+    await db.update(calls).set({ confirmacion: null, resultado: "no_show" }).where(eq(calls.id, call.id));
+    const resuelta = contenido(await preparar(deal.id, call.id, tokenCloser))!;
+    expect(resuelta.filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: expect.stringContaining("ya tiene resultado") })]);
+  });
 });

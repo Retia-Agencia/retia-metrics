@@ -24,7 +24,7 @@ import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp, type EntradaDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
-import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
+import { campoDePagina, campoDeTamanoDePagina, cortarPagina, fraseDeSiguientePagina } from "./paginacion";
 import type { ContextoMcp, Herramienta } from "./tipos";
 import { nombreCorto, VOCABULARIO_PAUTA_SEMANAL } from "@/lib/vocabulario-metricas";
 
@@ -93,7 +93,7 @@ export const carteraVencidaMcp: Herramienta<typeof entradaCartera, typeof salida
     ), pagina: numeroPagina, hay_otra_pagina: haySiguiente };
     return {
       texto: [
-        `${num(vencidos.length)} en cartera vencida al ${hoy} (Bogotá). Página ${num(numeroPagina)}: ${num(filas.length)} filas. ${haySiguiente ? `Hay otra página; pide pagina ${numeroPagina + 1}.` : "No hay otra página."}`,
+        `${num(vencidos.length)} en cartera vencida al ${hoy} (Bogotá). Página ${num(numeroPagina)}: ${num(filas.length)} filas. ${fraseDeSiguientePagina(numeroPagina, entrada.tamano_de_pagina, vencidos.length)}`,
         ...(estructurado.saldo_vencido_total.length > 0 ? [`Saldo vencido total: ${estructurado.saldo_vencido_total.map((saldo) => saldo.legible).join(" · ")}.`] : []),
         ...estructurado.filas.map((fila) => `- ${fila.nombre ?? fila.email} · ${fila.saldo?.legible ?? "—"} · ${num(fila.dias_de_atraso)} días · ${fila.enlace ?? fila.enlace_de_la_persona}`),
       ].join("\n"),
@@ -126,6 +126,7 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas, typeof salidaDePautaR
   descripcion:
     "Úsala cuando necesites evaluar el rendimiento de pauta: el ROAS del periodo en la misma jerarquía del Hub. Con nivel campana, conjunto, anuncio, canal o cuenta_meta lista todas las filas de ese nivel, 50 por página (tamano_de_pagina cambia cuántas), ordenadas por gasto o por roas; con un id trae el detalle de una sola. " +
     "Las fechas son días de Bogotá. Envíos, agendadas, ventas y vendido son de la cohorte de registro (los envíos de pauta del periodo y lo que esas personas hicieron después), no las ventas del periodo por su fecha del Hub; la conciliación entre las dos viene aparte. " +
+    "Con nivel canal el gasto y el ROAS vienen sin dato (no_calculable) aunque el total sí tenga gasto: Meta da el gasto por anuncio, no por canal; para el gasto de un canal baja a campana, conjunto o anuncio. " +
     "Vendido y gasto están en USD; la cobertura siempre acompaña al ROAS, parcial se declara y — significa que no se puede calcular. Las citas de hoy cuentan hasta el cierre del día, como la tabla semanal de Pauta: las agendas pendientes son citas de días posteriores a hoy, y una cita de más tarde hoy cuenta como sin marcar.",
   entrada: entradaRoas,
   salida: salidaDePautaRoas,
@@ -171,6 +172,7 @@ export const origenDelProgramaMcp: Herramienta<typeof entradaOrigen, typeof sali
   titulo: "Origen del programa",
   descripcion:
     "Úsala cuando necesites entender de dónde llegaron los envíos de un programa. Devuelve el resumen del periodo con los mismos canales del Hub, conteos y porcentajes. " +
+    "Cuenta solo envíos completos. porcentaje_del_total es la parte de todos los envíos; porcentaje_de_agendadas es agendadas ÷ envíos de ese mismo origen. " +
     "Las fechas son días de Bogotá; Sin UTM siempre aparece con su conteo y porcentaje. No expone nombres técnicos ni pagina.",
   entrada: entradaOrigen,
   salida: salidaDeOrigenDelPrograma,

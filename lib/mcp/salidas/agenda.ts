@@ -7,6 +7,7 @@ export const salidaDeHorasDisponibles = z.object({
   desde: z.string().describe("Primer día consultado, en Bogotá, con formato AAAA-MM-DD."),
   hasta: z.string().describe("Último día consultado, en Bogotá, con formato AAAA-MM-DD."),
   total: z.number().int().describe("Cantidad de horas libres en el rango; 0 significa que no hay ninguna libre ahí, no que falle la consulta."),
+  aviso: z.string().nullable().describe("Aviso cuando el rango toca el pasado (esas horas no se ofrecen); null si no hay nada que avisar."),
   horas: z.array(z.object({
     dia: z.string().describe("Día de la hora libre, en Bogotá, con formato AAAA-MM-DD."),
     hora: z.string().describe("Hora de inicio libre, en Bogotá, con formato HH:MM de 24 horas."),

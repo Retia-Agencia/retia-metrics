@@ -112,7 +112,7 @@ const desgloseDeRoas = z.object({
     realizadas: z.number().int().describe(descripcionDeMetrica("shows")),
     ventas: z.number().int().describe(descripcionDeMetrica("ventas")),
     vendido_usd: z.number().describe("Valor vendido en USD."),
-    gasto_usd: z.number().nullable().describe("Gasto en USD, o null cuando no está disponible; null nunca es 0."),
+    gasto_usd: z.number().nullable().describe("Gasto en USD, o null cuando no está disponible; null nunca es 0. En el nivel canal siempre es null: Meta da el gasto por anuncio, no por canal."),
     roas: z.number().nullable().describe("Retorno por cada dólar gastado; null significa que no se puede calcular."),
     estado: roas.shape.estado,
   }).strict()).describe("Filas de la página."),
@@ -208,13 +208,13 @@ export function aSalidaDePautaRoas(args: {
 export const salidaDeOrigenDelPrograma = z.object({
   programa,
   periodo,
-  total_de_envios: z.number().int().describe("Cantidad total de envíos del periodo."),
+  total_de_envios: z.number().int().describe("Cantidad total de envíos completos del periodo (los parciales no cuentan); no es la cifra de leads del Hub ni el total de consultar_hechos con completos y parciales."),
   canales: z.array(z.object({
     nombre: z.string().describe("Nombre legible del origen."),
     envios: z.number().int().describe("Cantidad de envíos de este origen."),
     agendadas: z.number().int().describe(descripcionDeMetrica("agendadas")),
     porcentaje_del_total: z.number().nullable().describe("Proporción de todos los envíos del periodo; null solo si el periodo no tiene envíos."),
-    porcentaje_de_agendadas: z.number().nullable().describe(`Proporción de envíos de este origen que agendaron cita, o null cuando no se puede calcular.`),
+    porcentaje_de_agendadas: z.number().nullable().describe("Agendadas de este origen ÷ envíos de este mismo origen (no es la parte que este origen aporta de todas las agendadas); null cuando no se puede calcular."),
   }).strict().describe("Resumen de un origen visible en el Hub.")).describe("Orígenes del periodo."),
   precision_de_pauta: z.array(z.object({
     titulo: z.string().describe("Nivel legible de precisión."),

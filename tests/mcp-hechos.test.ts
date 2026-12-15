@@ -330,10 +330,11 @@ describe("consultar_hechos", () => {
     const sinPedido = await ejecutarHerramienta(capacidadesMcp, contexto(gerenteId, "gerente"), { detalle: "nombre" });
     expect(sinPedido.estructurado.tabla).toBeUndefined();
     expect(JSON.stringify(sinPedido.estructurado)).not.toContain("mcp_tokens");
-    const gerente = await ejecutarHerramienta(capacidadesMcp, contexto(gerenteId, "gerente"), { detalle: "nombre", tabla: "mcp_tokens" });
-    const tabla = gerente.estructurado.tabla as { nombre: string; filas: string; columnas: Array<{ nombre: string; clase: string }> };
-    expect(tabla.filas).toBe("developer");
-    expect(tabla.columnas.find((columna) => columna.nombre === "hash")?.clase).toBe("secreta");
+    // Una tabla que el rol no lee no se describe: la de credenciales no se ofrece ni a gerencia.
+    await expect(ejecutarHerramienta(capacidadesMcp, contexto(gerenteId, "gerente"), { detalle: "nombre", tabla: "mcp_tokens" })).rejects.toThrow(/No existe la tabla/);
+    const gerente = await ejecutarHerramienta(capacidadesMcp, contexto(gerenteId, "gerente"), { detalle: "nombre", tabla: "deals" });
+    const tabla = gerente.estructurado.tabla as { nombre: string; columnas: Array<{ nombre: string; clase: string }> };
+    expect(tabla.nombre).toBe("deals");
   });
 
   // 528: agrupar por SKU es UNA consulta con página y total en SQL (antes, una por SKU y la página cortada en memoria). Falla si

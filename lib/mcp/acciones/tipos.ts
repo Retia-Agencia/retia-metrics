@@ -9,6 +9,15 @@ import type { PuertaDelPrograma } from "@/lib/deals/alcance";
 import type { CreadoMcp } from "./creados";
 import { identidadDeComprobante } from "@/lib/abonos/comprobante-repetido";
 
+/** Antepuesta a los textos de un `ejemplo` que, tal cual, crearía datos basura: `preparar_accion` no los acepta. */
+export const MARCA_DE_EJEMPLO = "(ejemplo)";
+
+export function usaValoresDeEjemplo(valor: unknown): boolean {
+  if (typeof valor === "string") return valor.startsWith(MARCA_DE_EJEMPLO);
+  if (Array.isArray(valor)) return valor.some(usaValoresDeEjemplo);
+  return valor !== null && typeof valor === "object" && Object.values(valor).some(usaValoresDeEjemplo);
+}
+
 export interface ObjetivoAccionMcp {
   id: string;
   [clave: string]: unknown;

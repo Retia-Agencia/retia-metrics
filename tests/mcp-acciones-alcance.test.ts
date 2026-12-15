@@ -130,7 +130,7 @@ describe("alcance central de acciones MCP", () => {
       const filas = previa.filas as Array<{ se_puede_aplicar: boolean; razon: string }>;
       expect(filas.length, accion.clave).toBeGreaterThan(0);
       expect(filas.every((fila) =>
-        !fila.se_puede_aplicar && fila.razon === (accion.objetivoAusente ?? "No existe ese deal")
+        !fila.se_puede_aplicar && fila.razon === (accion.objetivoAusente ?? "No existe el deal.")
       ), accion.clave).toBe(true);
       const despues = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
       const cambiosDespues = await db.select().from(changeLog).where(eq(changeLog.registroId, deal.id));
@@ -161,7 +161,7 @@ describe("alcance central de acciones MCP", () => {
       arguments: { id: previa.id },
     }, tokenA))!;
     expect(resultado.filas).toEqual([
-      expect.objectContaining({ estado: "rechazada", razon: "No existe ese deal" }),
+      expect.objectContaining({ estado: "rechazada", razon: "No existe el deal." }),
     ]);
     expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0]).toMatchObject({
       etapa: "contactado",

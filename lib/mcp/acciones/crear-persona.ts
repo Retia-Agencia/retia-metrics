@@ -48,7 +48,8 @@ export const crearPersonaMcp: AccionMcp<typeof argumentos, ResultadoAltaManual> 
   objetivos: (entrada) => [{ id: entrada.programa_id, correo: entrada.correo, nombre: entrada.nombre, telefono: entrada.telefono }],
   async ubicar(db, objetivo) {
     const programa = await leerProgramaParaAccion(db, objetivo.id);
-    return programa ? { programId: programa.id, nombre: programa.nombre, antes: null } : null;
+    const { nombre, correo } = objetivo as Entrada;
+    return programa ? { programId: programa.id, nombre: nombre || correo, antes: null } : null;
   },
   async revisar(db, actor, base) {
     const objetivo = base as Entrada;

@@ -12,7 +12,7 @@ import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
 import { DIMENSIONES_POR_ID, nombresDeUsuariosYCohortes, opcionesDeDimensionesPorId, resolverCohorte, resolverDuenos, resolverNombreDeSku, resolverSku, resolverValoresCerrados, resolverValoresDeHecho, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
-import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
+import { campoDePagina, campoDeTamanoDePagina, cortarPagina, fraseDeSiguientePagina } from "./paginacion";
 import { busquedaDePeriodoMcp, camposDePeriodoMcp, presetDePeriodoMcp } from "./periodo";
 import { campoPrograma, programaVisible } from "./programa";
 import type { Herramienta } from "./tipos";
@@ -179,6 +179,8 @@ export const consultarHechosMcp: Herramienta<typeof entrada, typeof salidaDeCons
         const id = fila[dimension];
         return typeof id === "string" ? [[`${dimension}_nombre`, nombrePorId.get(id) ?? "Sin nombre"]] : [];
       })),
+      // Un canal vacío es un envío sin utm_source («Sin UTM»), distinto de un deal sin envío (`sin_envio_origen`).
+      ...(fila.canal === null ? { canal_nombre: "Sin UTM: el envío no trae fuente" } : {}),
       ...(typeof fila.dueno === "string" ? { dueno_nombre: nombres.usuarios.get(fila.dueno) ?? "Sin nombre" } : {}),
       ...(typeof fila.registrado_por === "string" ? { registrado_por_nombre: nombres.usuarios.get(fila.registrado_por) ?? "Sin nombre" } : {}),
       ...(typeof fila.cohorte === "string" ? { cohorte_nombre: nombres.cohortes.get(fila.cohorte) ?? "Sin código" } : {}),
@@ -196,6 +198,6 @@ export const consultarHechosMcp: Herramienta<typeof entrada, typeof salidaDeCons
     )));
     const { haySiguiente: hayOtra } = cortarPagina(pedido.pagina, pedido.tamano_de_pagina, total);
     const estructurado = { programa: { nombre: programa.nombre, slug: programa.slug }, hecho: pedido.hecho, universo: pedido.hecho === "envio" ? ROTULO_DE_UNIVERSO_DE_ENVIO[UNIVERSO_DE_ENVIO_CONSULTABLE] : null, periodo: rango, filtros_aplicados: filtrosAplicadosDe(pedido, aplicados, { periodoAparte: true }), agrupado, filas, total, pagina: pedido.pagina, tamano_de_pagina: pedido.tamano_de_pagina, hay_otra_pagina: hayOtra };
-    return { texto: `${num(filas.length)} ${agrupado ? "grupos" : "filas"} de ${num(total)}. ${hayOtra ? `Hay otra página; pide pagina ${pedido.pagina + 1}.` : "No hay otra página."}${pedido.hecho === "envio" ? ` Envíos: ${ROTULO_DE_UNIVERSO_DE_ENVIO[UNIVERSO_DE_ENVIO_CONSULTABLE]}; agrupa por tipo para separarlos.` : ""}`, estructurado };
+    return { texto: `${num(filas.length)} ${agrupado ? "grupos" : "filas"} de ${num(total)}. ${fraseDeSiguientePagina(pedido.pagina, pedido.tamano_de_pagina, total)}${pedido.hecho === "envio" ? ` Envíos: ${ROTULO_DE_UNIVERSO_DE_ENVIO[UNIVERSO_DE_ENVIO_CONSULTABLE]}; agrupa por tipo para separarlos.` : ""}`, estructurado };
   },
 };

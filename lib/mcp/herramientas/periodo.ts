@@ -102,3 +102,10 @@ export function busquedaDePeriodoMcp(entrada: EntradaDePeriodoMcp) {
     comparar: "no",
   };
 }
+
+/** Por qué un rango que toca el pasado trae menos horas de las que parece: Calendly nunca ofrece una hora que ya pasó. */
+export function avisoDelRango(desde: string, hasta: string, hoy: string): string | null {
+  if (hasta < hoy) return "Todo el rango ya pasó: Calendly no ofrece horas pasadas, por eso no hay ninguna. Consulta desde hoy.";
+  if (desde <= hoy) return "Las horas de hoy que ya pasaron, y los días anteriores a hoy, no se ofrecen.";
+  return null;
+}

@@ -58,7 +58,8 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
   describir: (objetivo: ObjetivoAccionMcp, nombres: NombresDeLinea) => string;
   /** Las filas que la ejecución abrió (ticket 386): obligatorio, `sinCreados` si solo edita, quita o anula. */
   creados: AccionMcp<E, R>["creados"];
-  aviso?: string;
+  /** Texto fijo, o uno que depende de si el deal es una cortesía (el párrafo de la cortesía solo se lee en una). */
+  aviso?: string | ((cortesia: boolean) => string);
   /** La ejecución anula la línea sin más: su evento se puede deshacer. */
   seDeshace?: true;
   lote: AccionMcp<E, R>["lote"];
@@ -108,7 +109,7 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
             },
             abonosDeLinea: fraseDeAbonos([...saldosDelDeal.values()].filter((linea) => linea.lineaId === objetivo.lineaId)),
           }),
-          ...(definicion.aviso ? { aviso: definicion.aviso } : {}),
+          ...(definicion.aviso ? { aviso: typeof definicion.aviso === "string" ? definicion.aviso : definicion.aviso(deal?.cortesia ?? false) } : {}),
         },
       };
     },
@@ -205,7 +206,9 @@ export const quitarLineaMcp = accionDeLinea({
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
-  aviso: "Si fue un error, se puede deshacer: la línea vuelve al deal. En una cortesía, solo quien administra puede hacerlo: quitar la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea.",
+  aviso: (cortesia) => cortesia
+    ? "Si fue un error, se puede deshacer: la línea vuelve al deal. Es una cortesía, así que solo quien administra puede hacerlo: quitar la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea."
+    : "Si fue un error, se puede deshacer: la línea vuelve al deal.",
   seDeshace: true,
   describir: (objetivo, nombres) => `quitar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""}${nombres.abonosDeLinea ? `, que tiene ${nombres.abonosDeLinea}` : ", que no tiene abonos"}`,
   async ejecutar(db, actor, objetivo) {
@@ -223,7 +226,9 @@ export const anularLineaMcp = accionDeLinea({
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
   objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id }],
   creados: sinCreados,
-  aviso: "Si fue un error, se puede deshacer: la línea vuelve con los abonos que se anulan ahora, y la etapa y el saldo se recalculan. En una cortesía, solo quien administra puede hacerlo: anular la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea.",
+  aviso: (cortesia) => cortesia
+    ? "Si fue un error, se puede deshacer: la línea vuelve con los abonos que se anulan ahora, y la etapa y el saldo se recalculan. Es una cortesía, así que solo quien administra puede hacerlo: anular la línea le quita la marca y la saca de Completo; deshacerlo la devuelve si mientras tanto el deal no se perdió, no pasó a A futuro y no recibió pagos ni otra línea."
+    : "Si fue un error, se puede deshacer: la línea vuelve con los abonos que se anulan ahora, y la etapa y el saldo se recalculan.",
   seDeshace: true,
   describir: (objetivo, nombres) => `anular la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"}${nombres.valorDeLinea(objetivo.lineaId) ? ` (valor vendido ${nombres.valorDeLinea(objetivo.lineaId)})` : ""}${nombres.abonosDeLinea ? ` y sus abonos (${nombres.abonosDeLinea})` : ""}`,
   async ejecutar(db, actor, objetivo) {

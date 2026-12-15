@@ -60,9 +60,14 @@ export const crearDealMcp: AccionMcp<typeof argumentos, DealCreado> = {
   puede: (contexto) => abreOperacionMcp(contexto),
   objetivoAusente: "No existe ese programa.",
   objetivos: (entrada) => [{ id: entrada.programa_id, persona: entrada.persona }],
-  async ubicar(db, objetivo) {
+  async ubicar(db, base) {
+    const objetivo = base as Entrada;
     const programa = await leerProgramaParaAccion(db, objetivo.id);
-    return programa ? { programId: programa.id, nombre: programa.nombre, antes: null } : null;
+    if (!programa) return null;
+    const pedida = objetivo.persona;
+    const existente = pedida.tipo === "existente" ? await leerLeadParaAsignarCompra(db, objetivo.id, pedida.lead_id) : null;
+    const nombre = pedida.tipo === "existente" ? existente?.nombre ?? existente?.correo : pedida.nombre || pedida.correo;
+    return { programId: programa.id, nombre: nombre ?? programa.nombre, antes: null };
   },
   async revisar(db, actor, base) {
     const objetivo = base as Entrada;

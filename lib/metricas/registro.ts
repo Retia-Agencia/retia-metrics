@@ -1303,7 +1303,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     { aliasExcel: "% de cierre zoom a cliente", unidadesDePartes: ["conteo", "conteo"] },
   ),
   ventas: texto(
-    "Cuántos deals de personas de pauta pasaron a Abonado o Completo.", "conteo", ["deals en Abonado o Completo, por la fecha de la venta"],
+    "Cuántos deals del programa, de cualquier origen, pasaron a Abonado o Completo.", "conteo", ["deals en Abonado o Completo, por la fecha de la venta"],
     [ABONADO_O_COMPLETO],
     { aliasExcel: "Ventas" },
   ),
@@ -1320,7 +1320,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     [{ nombre: "Periodo", explicacion: "Puede ser la semana, el mes o la cohorte; para una cohorte cuenta también ventas anteriores a la apertura de su venta." }],
   ),
   vendido: texto(
-    "Cuánto se vendió, en dólares: el valor pactado con el cliente, no lo que ya entró a caja.", "suma", ["valor vendido de cada venta de pauta"],
+    "Cuánto se vendió, en dólares: el valor pactado con el cliente, no lo que ya entró a caja.", "suma", ["valor vendido de cada venta del periodo"],
     [{ nombre: "Valor vendido", explicacion: "El precio pactado, en USD. Lo ya pagado es Recaudado y lo que falta es Por cobrar." }],
   ),
   recaudado: texto(

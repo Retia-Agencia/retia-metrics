@@ -164,8 +164,9 @@ export const crearSkuMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnType<t
           objetivo.datos.ventana && `ventas del ${fecha(objetivo.datos.ventana.inicio_ventas)} al ${fecha(objetivo.datos.ventana.cierre_ventas)}`,
           objetivo.datos.ventana?.inicio_clases && `clases desde el ${fecha(objetivo.datos.ventana.inicio_clases)}`,
           objetivo.datos.ventana?.meta_cupos != null && `meta de ${objetivo.datos.ventana.meta_cupos} cupos`,
+          prueba.ok && prueba.resultado.herencia && `la cohorte nueva hereda de ${prueba.resultado.herencia.desde} los objetivos de ${prueba.resultado.herencia.metricas.join(", ")}`,
         ], ", "),
-        ...(prueba.ok && prueba.resultado.herencia ? { cohorte_nueva: true, umbrales_heredados: prueba.resultado.herencia } : {}),
+        ...(prueba.ok && prueba.resultado.herencia ? { cohorte_nueva: true, objetivos_heredados: prueba.resultado.herencia } : {}),
       },
     };
   },
@@ -209,6 +210,9 @@ async function ejecutarEditar(db: Db, actor: Actor, objetivo: ObjetivoEditar) {
   if (!actual) throw new ErrorDeApp("No existe un SKU con ese id.", 404);
   await exigirPrograma(db, actor, actual.sku.programId);
   const { datos } = objetivo;
+  if (cambiosDeSku(actual.sku, skuPropuesto(actual.sku, datos)).length === 0) {
+    throw new ErrorDeApp("El SKU ya tiene esos valores: no cambia nada.", 409);
+  }
   const cuentaComoCupo = datos.cuenta_como_cupo ?? actual.sku.cuentaComoCupo;
   await editarSku(db, actor.userId, objetivo.id, {
     programId: actual.sku.programId,

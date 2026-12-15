@@ -290,6 +290,7 @@ export async function copiarObjetivos(
       const desde = filasCohorte.find((fila) => fila.id === ids.desdeCohorteId);
       const hacia = filasCohorte.find((fila) => fila.id === ids.haciaCohorteId);
       if (!desde || !hacia) throw new ErrorDeApp("No existe una de las cohortes.", 404);
+      if (desde.id === hacia.id) throw new ErrorDeApp("Origen y destino son la misma cohorte: elige otra de la que copiar.", 400);
       if (desde.programId !== hacia.programId) {
         throw new ErrorDeApp("Solo se pueden copiar objetivos entre cohortes del mismo programa.", 400);
       }

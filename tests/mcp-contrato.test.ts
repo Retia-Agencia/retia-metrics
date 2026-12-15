@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { HERRAMIENTAS, type ContextoMcp } from "@/lib/mcp/herramientas";
 import { capacidadesMcp } from "@/lib/mcp/herramientas/capacidades";
-import { NOMBRES_DE_TABLA } from "@/lib/crm/columnas";
+import { TABLAS_DE_LECTURA } from "@/lib/queries/mcp-lectura/tablas";
 import { INSTRUCCIONES_MCP } from "@/lib/mcp/instrucciones";
 import { IDENTIFICADORES_MCP } from "@/lib/mcp/vocabulario";
 
@@ -84,11 +84,11 @@ describe("contrato de herramientas del MCP", () => {
   it("capacidades con tabla cumple su salida declarada en cada tabla del registro", async () => {
     const contexto = {
       session: { user: { id: "00000000-0000-4000-8000-000000000000", operaComoCloser: false, alcanceLimitado: false } },
-      rol: "gerente",
+      rol: "developer",
       tokenId: "00000000-0000-4000-8000-000000000001",
       escritura: false,
     } as unknown as ContextoMcp;
-    for (const tabla of NOMBRES_DE_TABLA) {
+    for (const tabla of TABLAS_DE_LECTURA) {
       const { estructurado } = await capacidadesMcp.ejecutar(contexto, { tabla });
       expect(capacidadesMcp.salida.safeParse(estructurado).error?.issues ?? [], tabla).toEqual([]);
     }

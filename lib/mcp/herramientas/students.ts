@@ -12,7 +12,7 @@ import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
 import { lineasDeStudents } from "@/lib/students/lineas-de-students";
 import { campoPrograma, programaVisible } from "./programa";
-import { campoDePagina, campoDeTamanoDePagina, cortarPagina } from "./paginacion";
+import { campoDePagina, campoDeTamanoDePagina, cortarPagina, fraseDeSiguientePagina } from "./paginacion";
 import type { Herramienta } from "./tipos";
 
 const entradaStudents = z.object({
@@ -102,7 +102,7 @@ export const studentsMcp: Herramienta<typeof entradaStudents, typeof salidaDeStu
     };
     return {
       texto: [
-        `${num(datos.filas.length)} estudiantes en ${visible.nombre}; ${num(lineas.length)} filas (una por línea vendida), montos en USD. Página ${num(numeroPagina)}: ${num(filas.length)} filas. ${haySiguiente ? `Hay otra página; pide pagina ${numeroPagina + 1}.` : "No hay otra página."}`,
+        `${num(datos.filas.length)} estudiantes en ${visible.nombre}; ${num(lineas.length)} filas (una por línea vendida), montos en USD. Página ${num(numeroPagina)}: ${num(filas.length)} filas. ${fraseDeSiguientePagina(numeroPagina, entrada.tamano_de_pagina, lineas.length)}`,
         ...filas.map((fila) => `- ${fila.nombre ?? fila.email} · ${fila.sku.nombre} ${fila.ciclo} · onboarding ${fila.onboarding.hecho ? `hecho el ${fila.onboarding.fecha}` : "pendiente"} · saldo ${fila.saldo?.legible ?? "—"}${fila.vencida ? ` · vencida hace ${num(fila.vencida.dias_de_atraso)} días` : ""} · ${fila.enlace_del_deal ?? fila.enlace_de_la_persona}`),
       ].join("\n"),
       estructurado,
