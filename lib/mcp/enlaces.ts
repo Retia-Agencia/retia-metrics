@@ -19,6 +19,10 @@ export function enlaceDeDeal(slug: string, dealId: string): string {
   return absoluta(`${rutaDePrograma(slug, "deals")}/${dealId}`);
 }
 
+export function enlaceDeArchivo(slug: string, archivoId: string): string {
+  return absoluta(`/p/${slug}/archivos/${archivoId}`);
+}
+
 export function enlaceDeTab(slug: string, tab: TabDePrograma): string {
   return absoluta(rutaDePrograma(slug, tab));
 }

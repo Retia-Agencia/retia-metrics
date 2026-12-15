@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { AlmacenEnMemoria } from "./helpers/almacen-en-memoria";
 import { EspejoEnMemoria } from "./helpers/espejo-en-memoria";
 import { respaldarComprobantes } from "@/lib/archivos/respaldo";
-import { abonos, archivos, deals, leads, programs, users } from "@/lib/db/schema";
+import { abonos, archivos, deals, leadAnexos, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -152,6 +152,23 @@ describe("respaldo de comprobantes", () => {
     espejo.borrar(fila.driveFileId!);
     expect((await respaldarComprobantes(db, almacen, espejo, "raiz", AHORA)).subidos).toBe(1);
     expect(espejo.archivoDe(conAbono)).not.toBeNull();
+  });
+
+  it("el archivo de una persona va a Archivos de personas con su nombre y se marca QUITADO al quitarlo, nunca a Sin abono", async () => {
+    // Bug: un RUT sin abono caía en "Sin abono" sin nombre ni persona, y quitarlo no se reflejaba en la copia.
+    const archivoId = "a1b2c3d4-2222-4222-8222-222222222222";
+    await archivoListo(archivoId);
+    await db.insert(leadAnexos).values({ leadId, programId, archivoId, nombreArchivo: "RUT.pdf", creadoPor: actorId, createdAt: AHORA });
+
+    await respaldarComprobantes(db, almacen, espejo, "raiz", AHORA);
+    expect(espejo.archivoDe(archivoId)).toMatchObject({
+      nombre: "2026-10-13 Ana Pérez RUT (a1b2c3).png",
+      ruta: ["ComunicArte", "Archivos de personas"],
+    });
+
+    await db.update(leadAnexos).set({ anuladoEn: AHORA, anuladoPor: actorId }).where(eq(leadAnexos.archivoId, archivoId));
+    expect((await respaldarComprobantes(db, almacen, espejo, "raiz", AHORA)).movidos).toBe(1);
+    expect(espejo.archivoDe(archivoId)?.nombre).toMatch(/^QUITADO /);
   });
 
   it("barre solo pendientes de más de 24 horas sin referencia", async () => {

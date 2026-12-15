@@ -1,6 +1,7 @@
 import type { Session } from "next-auth";
 import type { Rol } from "@/lib/auth/roles";
 import type { Db } from "@/lib/db/tipos";
+import { anexosDelLead } from "@/lib/queries/anexos-del-lead";
 import { alertasDelDeal, opcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { cargarHechosDeEscaleraDeDeal } from "@/lib/queries/escalera";
 import { fichaDeDealVisible } from "@/lib/queries/operacion";
@@ -10,7 +11,7 @@ export async function cargarDatosDeFichaDeDeal(db: Db, entrada: { programId: str
   const resultado = await fichaDeDealVisible(db, entrada.programId, entrada.dealId, entrada.session, entrada.rol);
   if (!resultado) return null;
   const { ficha } = resultado;
-  const [opciones, alertas, hechosDeEscalera, lineas, skusActivos] = await Promise.all([
+  const [opciones, alertas, hechosDeEscalera, lineas, skusActivos, anexos] = await Promise.all([
     opcionesDeFicha(
       db,
       entrada.programId,
@@ -21,6 +22,7 @@ export async function cargarDatosDeFichaDeDeal(db: Db, entrada: { programId: str
     cargarHechosDeEscaleraDeDeal(db, { programId: entrada.programId, dealId: ficha.dealId }),
     lineasVisiblesDelDeal(db, ficha.dealId),
     skusActivosDelPrograma(db, entrada.programId),
+    anexosDelLead(db, ficha.lead.id),
   ]);
-  return { resultado, opciones, alertas, hechosDeEscalera, lineas, skusActivos };
+  return { resultado, opciones, alertas, hechosDeEscalera, lineas, skusActivos, anexos };
 }

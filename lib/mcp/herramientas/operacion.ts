@@ -5,12 +5,13 @@ import { DEAL_AUSENTE } from "@/lib/deals/alcance";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaDeInstanteEnBogota, hoyEnBogota, monto, num } from "@/lib/format";
 import { idOpacoSchema } from "@/lib/identificadores";
-import { enlaceDeDeal, enlaceDeLead, enlaceDeTab } from "@/lib/mcp/enlaces";
+import { enlaceDeArchivo, enlaceDeDeal, enlaceDeLead, enlaceDeTab } from "@/lib/mcp/enlaces";
 import { conAlias } from "@/lib/mcp/vocabulario";
 import { filtroDeFechaAplicado, filtrosAplicadosDe } from "@/lib/mcp/salidas/filtros-aplicados";
 import { aDealsDeOtroCloser, aSalidaDeBandeja, aSalidaDeBuscarLeads, paginarSalidaDeBandeja, SECCIONES_DE_BANDEJA, FILAS_DE_VISTA_GENERAL_DE_BANDEJA, aSalidaDeFichaDeDeal, aSalidaDeFichaDeLead, aSalidaDeTablero, salidaDeBandeja, salidaDeBuscar, salidaDeBuscarLeads, salidaDeFichaDeDeal, salidaDeFichaDeLead, salidaDeTablero } from "@/lib/mcp/salidas/operacion";
 import { camposDeFiltrosDeLeads, filtrosDeLeads } from "@/lib/queries/filtros-de-leads";
 import { alertasDelDeal } from "@/lib/queries/ficha-deal";
+import { anexosDelLead } from "@/lib/queries/anexos-del-lead";
 import { camposDeFiltrosKanban, opcionesDeTablero, paginaDelTablero, parsearFiltros, vistaDelTablero } from "@/lib/queries/kanban";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import { inicioDeDesdeElInicio } from "@/lib/queries/cohorte-del-hub";
@@ -155,7 +156,7 @@ export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead, typeof salid
   nombre: "ficha_de_lead",
   titulo: "Ficha de una persona",
   descripcion:
-    "Úsala cuando ya tengas el identificador opaco de una persona y necesites su detalle. Devuelve contactos, envíos y deals con la misma proyección de la pantalla; Customer Success recibe solo el detalle básico. La persona incluye enlace al CRM, y cada deal el suyo si quien consulta puede abrirlo. No modifica la ficha.",
+    "Úsala cuando ya tengas el identificador opaco de una persona y necesites su detalle. Devuelve contactos, envíos, deals y los archivos y notas que el equipo guardó en la persona (el RUT, por ejemplo) con la misma proyección de la pantalla; Customer Success recibe solo el detalle básico. La persona incluye enlace al CRM, y cada deal el suyo si quien consulta puede abrirlo. No modifica la ficha.",
   entrada: entradaFichaDeLead,
   salida: salidaDeFichaDeLead,
   puede: (contexto) => abreFichaDeLead({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser }),
@@ -168,7 +169,8 @@ export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead, typeof salid
       operaComoCloser: contexto.session.user.operaComoCloser,
     });
     if (!resultado) throw new ErrorDeApp("No existe ese lead", 404, "lead");
-    const estructurado = aSalidaDeFichaDeLead(resultado, { nombre: visible.nombre, slug: visible.slug }, { persona: (id) => enlaceDeLead(visible.slug, id), deal: (id) => resultado.dealsQueAbre.has(id) ? enlaceDeDeal(visible.slug, id) : null }, entrada.detalle);
+    const anexos = await anexosDelLead(contexto.db, resultado.ficha.id);
+    const estructurado = aSalidaDeFichaDeLead({ ...resultado, anexos }, { nombre: visible.nombre, slug: visible.slug }, { persona: (id) => enlaceDeLead(visible.slug, id), archivo: (id) => enlaceDeArchivo(visible.slug, id), deal: (id) => resultado.dealsQueAbre.has(id) ? enlaceDeDeal(visible.slug, id) : null }, entrada.detalle);
     return {
       texto: `${resultado.ficha.nombre ?? resultado.ficha.email} · ${resultado.ficha.email}\n${num(resultado.ficha.envios.length)} envíos · ${num(resultado.ficha.deals.length)} deals${resultado.dealsDeOtros.length > 0 ? ` y ${num(resultado.dealsDeOtros.length)} de otro closer` : ""}\n${estructurado.ficha.enlace}`,
       estructurado,

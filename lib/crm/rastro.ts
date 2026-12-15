@@ -50,7 +50,7 @@ import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
  */
 
 /** Las tablas operativas, por su nombre en la base. */
-type TablaConRastro = "deals" | "deal_lineas" | "calls" | "abonos" | "deal_actividades" | "piezas" | "leads";
+type TablaConRastro = "deals" | "deal_lineas" | "calls" | "abonos" | "deal_actividades" | "piezas" | "leads" | "lead_anexos";
 export type OrigenOperativo = "app" | "mcp" | "hotmart";
 
 /**

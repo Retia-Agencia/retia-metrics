@@ -12,6 +12,10 @@ import { abreDealPorId } from "@/lib/deals/alcance";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { confirmarCorreo, EnvioConDealVigenteError, esquemaContacto, separarCorreo } from "@/lib/ingesta/separar";
+import { almacenDeArchivos } from "@/lib/archivos";
+import type { TipoPermitido } from "@/lib/archivos/reglas";
+import type { ActorEnLaPersona } from "@/lib/leads/escribir-en-la-persona";
+import { agregarArchivo, agregarNota, pedirSubidaDeAnexo, quitarAnexo } from "@/lib/leads/anexos";
 import { fijarCedula } from "@/lib/leads/fijar-cedula";
 import { buscarLeads, type LeadEncontrado } from "@/lib/queries/leads";
 
@@ -95,26 +99,57 @@ export async function separarCorreoAccion(entrada: { contactoId: string }): Prom
   return correr(entrada, "separar");
 }
 
+type ResultadoEnLaPersona<T> = ({ ok: true } & T) | { ok: false; error: string };
+
 /**
- * Escribe o borra la cédula de una persona (ticket 517). La guarda es la misma de la ficha del lead
- * (`requireFichaDeLead`, ADR 0149: quien abre la operación o la ve por su rol); el programa y QUIÉN
- * puede sobre ESTA persona los decide `fijarCedula` (`programaDeFichaDeLead` y `escribeEnLaPersona`):
- * esconder el campo no es seguridad. El actor sale de la sesión, nunca del input; solo viaja el id de la persona y el texto.
+ * La guarda común de lo que se escribe en una persona (ticket 517 y 569): la misma de la ficha del lead
+ * (`requireFichaDeLead`, ADR 0149: quien abre la operación o la ve por su rol). El programa y QUIÉN puede
+ * sobre ESTA persona los decide `bloquearLeadParaEscribir` (`programaDeFichaDeLead` y `escribeEnLaPersona`):
+ * esconder el control no es seguridad. El actor sale de la sesión, nunca del input.
  */
-export async function fijarCedulaAccion(
-  entrada: { leadId: string; cedula: string },
-): Promise<{ ok: true; cedula: string | null } | { ok: false; error: string }> {
+async function escribiendoEnLaPersona<T extends object>(
+  escribir: (actor: ActorEnLaPersona) => Promise<T>,
+): Promise<ResultadoEnLaPersona<T>> {
   try {
     const session = await requireFichaDeLead();
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    const { cedula } = await fijarCedula(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, entrada);
-    // Students y las listas leen la cédula: su caché de ruta queda vieja (por PATRÓN, AGENTS.md).
-    revalidatePath("/p/[programa]/students", "page");
-    return { ok: true, cedula };
+    return { ok: true, ...(await escribir({ userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser })) };
   } catch (error) {
     if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
     console.error("[leads] error no controlado", error);
     return { ok: false, error: "Error interno." };
   }
+}
+
+/** Escribe o borra la cédula de una persona (ticket 517). Solo viaja el id de la persona y el texto. */
+export async function fijarCedulaAccion(
+  entrada: { leadId: string; cedula: string },
+): Promise<{ ok: true; cedula: string | null } | { ok: false; error: string }> {
+  return escribiendoEnLaPersona(async (actor) => {
+    const { cedula } = await fijarCedula(db, actor, entrada);
+    // Students y las listas leen la cédula: su caché de ruta queda vieja (por PATRÓN, AGENTS.md).
+    revalidatePath("/p/[programa]/students", "page");
+    return { cedula };
+  });
+}
+
+export async function agregarNotaAccion(entrada: { leadId: string; nota: string }) {
+  return escribiendoEnLaPersona((actor) => agregarNota(db, actor, entrada));
+}
+
+/** Prepara la subida de UN archivo; la forma de la respuesta es la que espera `SubirArchivo`. */
+export async function pedirSubidaDeAnexoAccion(entrada: { leadId: string; tipoMime: TipoPermitido; bytes: number }) {
+  return escribiendoEnLaPersona((actor) => pedirSubidaDeAnexo(db, almacenDeArchivos(), actor, entrada));
+}
+
+export async function agregarArchivoAccion(entrada: { leadId: string; archivoId: string; nombre: string }) {
+  return escribiendoEnLaPersona((actor) => agregarArchivo(db, almacenDeArchivos(), actor, entrada));
+}
+
+export async function quitarAnexoAccion(entrada: { anexoId: string }) {
+  return escribiendoEnLaPersona(async (actor) => {
+    await quitarAnexo(db, actor, entrada);
+    return {};
+  });
 }

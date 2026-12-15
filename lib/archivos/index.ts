@@ -1,12 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 
-import { archivos } from "@/lib/db/schema";
+import { archivos, leadAnexos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
+import { vigente } from "@/lib/queries/vigente";
 import type { Almacen } from "./almacen";
 import { extensionDeTipo, MAX_BYTES, TIPOS_PERMITIDOS, tipoPorBytesMagicos } from "./reglas";
 import { crearAlmacenSupabase } from "./supabase";
@@ -124,11 +125,19 @@ export async function urlParaVer(db: Db, almacen: Almacen, archivoId: string): P
   return almacen.urlDeLectura(archivo.ruta, 60);
 }
 
-/** ¿Este archivo es de este programa? Cualquier estado: el estado `listo` lo exige `urlParaVer`. */
+/**
+ * ¿Este archivo es de este programa y sigue en pie? Cualquier estado: el estado `listo` lo exige `urlParaVer`.
+ * El archivo de un anexo que se quitó ya no se abre; el de un comprobante o uno aún sin anexo, sí.
+ */
 export async function archivoDelPrograma(db: Db, archivoId: string, programId: string): Promise<boolean> {
-  const [archivo] = await db.select({ id: archivos.id }).from(archivos).where(and(
-    eq(archivos.id, archivoId),
-    eq(archivos.programId, programId),
-  ));
+  const [archivo] = await db
+    .select({ id: archivos.id })
+    .from(archivos)
+    .leftJoin(leadAnexos, eq(leadAnexos.archivoId, archivos.id))
+    .where(and(
+      eq(archivos.id, archivoId),
+      eq(archivos.programId, programId),
+      or(isNull(leadAnexos.id), vigente(leadAnexos)),
+    ));
   return archivo != null;
 }

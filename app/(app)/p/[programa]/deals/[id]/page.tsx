@@ -21,6 +21,7 @@ import { FichaPago } from "@/components/deals/ficha/ficha-pago";
 import { FichaOrigen } from "@/components/deals/ficha/ficha-origen";
 import { FichaPerfil } from "@/components/deals/ficha/ficha-perfil";
 import { FichaLead } from "@/components/deals/ficha/ficha-lead";
+import { ArchivosYNotas } from "@/components/leads/archivos-y-notas";
 import { FichaAlertas } from "@/components/deals/ficha/ficha-alertas";
 import { FichaCierre } from "@/components/deals/ficha/ficha-cierre";
 import { FichaSkus } from "@/components/deals/ficha/ficha-skus";
@@ -63,7 +64,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
 
   const datos = await cargarDatosDeFichaDeDeal(db, { programId: programa.id, dealId: id, session, rol });
   if (!datos) notFound();
-  const { resultado: { ficha, actor }, opciones, alertas, hechosDeEscalera, lineas, skusActivos } = datos;
+  const { resultado: { ficha, actor }, opciones, alertas, hechosDeEscalera, lineas, skusActivos, anexos } = datos;
   // Una vista suplantada no consume la señal de la persona real. Para el dueño normal,
   // abrir esta ficha es exactamente el gesto que marca el Deal como visto.
   const real = await requireSesionReal();
@@ -158,6 +159,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
               rutaDelLead={enlaceConVuelta(`/p/${programa.slug}/leads/${ficha.lead.id}`, origenDeEstaFicha)}
               puedeEscribir={puedeEscribir}
             />
+            <ArchivosYNotas leadId={ficha.lead.id} slug={programa.slug} anexos={anexos} puedeEscribir={puedeEscribir} />
             <FichaOrigen ficha={ficha} />
             {ubicacionDeCierre ? (
               <FichaCierre

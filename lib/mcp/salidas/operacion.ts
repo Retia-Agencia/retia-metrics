@@ -4,6 +4,7 @@ import { ETAPAS } from "@/lib/deals/etapas";
 import { MOTIVOS_DE_ATENCION } from "@/lib/queries/inbox";
 import { eventoEnUnaLinea } from "@/lib/deshacer/legible";
 import { fechaDeInstanteEnBogota, fechaHoraEnBogota, monto } from "@/lib/format";
+import type { AnexoDelLead } from "@/lib/queries/anexos-del-lead";
 import type { DealDeOtroCloser, FichaDeLead } from "@/lib/queries/ficha-lead";
 import type { AlertasDelDeal, FichaDeDeal, FichaDeEvento } from "@/lib/queries/ficha-deal";
 import type { LineaDeDealVisible } from "@/lib/queries/lineas-de-deal";
@@ -160,11 +161,19 @@ export const salidaDeFichaDeLead = z.object({
     deals: z.array(dealDePersona).describe("Deals que el rol ve con su detalle."),
     deals_de_otros: dealDeOtroCloser,
     compras: z.array(compraDePersona).describe("Líneas de compra vigentes de la persona, de la más reciente a la más antigua; sin las del deal de otro closer."),
+    anexos: z.array(z.object({
+      tipo: z.enum(["nota", "archivo"]).describe("Si el anexo es una nota escrita o un archivo subido."),
+      nota: z.string().nullable().describe("Texto de la nota; null si es un archivo."),
+      nombre_de_archivo: z.string().nullable().describe("Nombre con que se subió el archivo; null si es una nota."),
+      quien: z.string().describe("Nombre de quien lo agregó, o su correo si no tiene nombre."),
+      en: instante.describe("Instante en que se agregó."),
+      enlace: z.string().nullable().describe("Enlace para abrir el archivo en el CRM; null si es una nota."),
+    }).strict()).describe("Notas y archivos vigentes de la persona (el RUT, por ejemplo), del más nuevo al más viejo; los quitados no salen."),
     enlace: z.string().describe("Enlace a la ficha de la persona en el CRM."),
   }).strict().describe("Ficha de la persona con la proyección autorizada para el rol."),
 }).strict();
 
-export function aSalidaDeFichaDeLead(resultado: { ficha: FichaDeLead; basico: boolean; dealsDeOtros: readonly DealDeOtroCloser[] }, programaVisible: ProgramaVisible, enlaces: { persona: (id: string) => string; deal: (id: string) => string | null }, detalle: "compacta" | "completa" = "compacta") {
+export function aSalidaDeFichaDeLead(resultado: { ficha: FichaDeLead; basico: boolean; dealsDeOtros: readonly DealDeOtroCloser[]; anexos: readonly AnexoDelLead[] }, programaVisible: ProgramaVisible, enlaces: { persona: (id: string) => string; deal: (id: string) => string | null; archivo: (id: string) => string }, detalle: "compacta" | "completa" = "compacta") {
   const f = resultado.ficha;
   const detalleVisible = resultado.basico ? "compacta" : detalle;
   const valor = (v: FichaDeLead["envios"][number]["campos"][number]["valor"]) => ({ estado: v.tipo, texto: v.tipo === "valor" ? v.texto : null });
@@ -180,6 +189,7 @@ export function aSalidaDeFichaDeLead(resultado: { ficha: FichaDeLead; basico: bo
     deals: f.deals.map((d) => ({ id_del_deal: d.id, etapa: { clave: d.etapa, nombre: nombreDeEtapa(d.etapa) }, pendiente: d.pendiente, cerrado: d.cerrado, dueno: d.ownerNombre, cohorte: d.cohorteCodigo, envio: d.envioNumero, creado_en: d.creadoEn.toISOString(), llamadas: d.llamadas, anulado: d.anulado ? { en: d.anulado.en.toISOString(), motivo: d.anulado.motivo } : null, enlace: enlaces.deal(d.id) })),
     deals_de_otros: aDealsDeOtroCloser(resultado.dealsDeOtros),
     compras: f.compras.map((compra: FichaDeLead["compras"][number]) => ({ id_del_deal: compra.dealId, nombre_del_sku: compra.skuNombre, codigo_del_sku: compra.skuCodigo, ciclo: compra.ciclo, precio_de_lista: comoDinero(compra.precioListaUsd, "USD"), valor_vendido: comoDinero(compra.valorVendidoUsd, "USD"), asignada_en: compra.asignadaEn.toISOString(), enlace: enlaces.deal(compra.dealId) })),
+    anexos: resultado.anexos.map((a) => ({ tipo: a.archivoId ? "archivo" as const : "nota" as const, nota: a.nota, nombre_de_archivo: a.nombreArchivo, quien: a.autor, en: a.creadoEn.toISOString(), enlace: a.archivoId ? enlaces.archivo(a.archivoId) : null })),
     enlace: enlaces.persona(f.id),
   }};
 }
