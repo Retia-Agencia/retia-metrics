@@ -785,6 +785,7 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [x] | 556 | [Lo que hoy rompe un flujo o da una cifra equivocada](./556-lo-que-rompe-un-flujo-del-mcp.md) | — | done · 14-dic · #329 (`74066701`), repetido en producción; Calendly del punto 3 en el 555 #28 |
 | [x] | 558 | [Escrituras que pueden dejar datos incoherentes](./558-escrituras-que-dejan-datos-incoherentes.md) | 561, 562 | done · 14-dic · #331 (`c6fda795`), repetido en producción; tres seguimientos con migración o capa nueva anotados en el ticket |
 | [x] | 562 | [Cimientos del MCP: lo que toda herramienta y acción hereda](./562-cimientos-del-mcp.md) | 556 | done · 14-dic · #330 (`bc5ab3f4`) y #332 (`a9c2bb7b`), repetido en producción |
+| [x] | 557 | [Cifras del Hub y de pauta que no cuadran o se malinterpretan](./557-cifras-del-hub-que-se-malinterpretan.md) | 556, 562 | done · 14-dic · #333 (`25bb21de`) y #337 (`1d989c80`), cuadrado en producción |
 
 ## 17 · Agendamiento: piloto de dCal (23-oct)
 

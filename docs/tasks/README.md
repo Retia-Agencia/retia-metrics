@@ -42,7 +42,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 551 | [Lo que la pantalla hace y el MCP no](./551-lo-que-la-pantalla-hace-y-el-mcp-no.md) |
 | 552 | [Cabos sueltos de la auditoría](./552-cabos-sueltos-de-la-auditoria.md) |
 | 555 | [Los huecos que dejó la prueba de las guías de onboarding](./555-huecos-del-mcp-del-onboarding.md) |
-| 557 | [Cifras del Hub y de pauta que no cuadran o se malinterpretan](./557-cifras-del-hub-que-se-malinterpretan.md) |
 | 559 | [Textos del MCP: vistas previas, errores e índice](./559-textos-del-mcp.md) |
 | 560 | [Lecturas del MCP que no responden la pregunta](./560-lecturas-del-mcp.md) |
 | 561 | [Decisiones de producto que salieron del barrido del MCP](./561-decisiones-de-producto-del-mcp.md) |

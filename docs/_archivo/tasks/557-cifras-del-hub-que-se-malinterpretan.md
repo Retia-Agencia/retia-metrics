@@ -3,7 +3,7 @@ id: 557
 etapa: mcp
 serves: "ADR 0115 N3 a N5: cada cifra dice qué cuenta, sobre qué universo y con qué filtros; dos cifras con el mismo nombre miden lo mismo"
 depends: [556, 562]  # y no en paralelo con la parte B del 560: los dos tocan la salida de pauta_roas
-status: todo  # 14-dic: sale del barrido del MCP contra producción (docs/auditoria-2026-12-14-mcp/)
+status: done  # 14-dic: #333 (`25bb21de`) y #337 (`1d989c80`), cuadrado en producción
 pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "gerencia y pauta"
 pantalla: "ninguna nueva; el punto 6 también arregla Mi espacio › Métricas"
@@ -53,6 +53,10 @@ Confirma y amplía los puntos 6 a 10 y 12 del 555. Reproducciones en [`02-hallaz
 origen a `consultar_metrica`, que las rechaza (H-MET-18).
 
 ## Done cuando
-- [ ] Cada punto tiene un test de la salida (o de la función compartida) que falla sin el arreglo.
-- [ ] Una misma pregunta (ventas del mes de un programa) da la misma cifra, o dos cifras con nombres distintos que se explican.
-- [ ] Las guías `claude-gerencia.md` y `claude-pauta.md` dejan de explicar a mano lo que la salida ya dice.
+- [x] Cada punto tiene un test de la salida (o de la función compartida) que falla sin el arreglo (#333; los «falla si» en su cuerpo).
+- [x] Una misma pregunta (ventas del mes de un programa) da la misma cifra, o dos cifras con nombres distintos que se explican. Cuadre en producción tras el deploy: el bloque principal no cambió, origen, sobrepago y Cumplimiento cuadran; la conciliación de pauta nombra las ventas de la cohorte vendidas después del periodo y las agendas pendientes dicen que son de días posteriores a hoy (#337).
+- [x] Las guías `claude-gerencia.md` y `claude-pauta.md` dejan de explicar a mano lo que la salida ya dice (#333).
+
+## Seguimientos que quedan fuera
+- Un solo reloj para el ROAS: la tarjeta y el árbol del Hub, `roas_proy` y el CSV usan la hora real; la tabla semanal y `pauta_roas`, el cierre del día. Unificarlo cambia cifras del Hub y pide su propio cuadre.
+- Un concepto registrado «personas con cita pasada sin resultado», compartido por Mi espacio y `mis_cifras`, para que el MCP vuelva a enrutar esa pregunta.
