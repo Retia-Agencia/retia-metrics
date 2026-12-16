@@ -68,8 +68,6 @@ El orden y lo que va en paralelo están en el [plan](../graficas/plan.md).
 
 | # | Ticket |
 |---|---|
-| 574 | [Las gráficas del CRM se dibujan con shadcn](./574-graficas-con-shadcn.md) ([plan](../graficas/plan.md)) |
-| 575 | [La pestaña Gráficas y «¿Vamos a llegar?»](./575-pestana-graficas-vamos-a-llegar.md) |
 | 576 | [Gráficas de entrada, citas y deals, y el filtro de canal](./576-graficas-entrada-citas-y-deals.md) |
 | 577 | [Gráficas de la plata y por closer](./577-graficas-plata-y-closers.md) |
 

@@ -3,7 +3,7 @@ id: 575
 etapa: hub
 serves: "docs/graficas/plan.md · enmienda los ADR 0106 (punto 6) y 0146 · ADR 0155 y 0159"
 depends: [574]
-status: en main # falta abrir la pestaña en producción
+status: done # 16-dic: en main (PR 358), abierta en producción y cuadrada con Dinero y el MCP en dos programas
 pedido_por: "Mani, 16-dic: una pestaña con gráficas de toda la operación, conectadas a los filtros del Hub. Problema: gerencia ve cuánto va, pero no cómo se mueve ni si alcanza"
 usuarios: "gerencia y developer; el paid trafficker sin datos por closer"
 pantalla: "Hub del programa, pestaña nueva «Gráficas»"
@@ -12,7 +12,7 @@ medida_de_uso: "visitas a `/p/*/hub?seccion=graficas` en los logs de Vercel, y e
 
 # 575 · La pestaña Gráficas y «¿Vamos a llegar?»
 
-Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Deja el marco que usan el 576 y el 577: si algo se copia en esos dos, va aquí.
+Plan: [`docs/graficas/plan.md`](../../graficas/plan.md). Deja el marco que usan el 576 y el 577: si algo se copia en esos dos, va aquí.
 
 ## La pestaña
 
@@ -76,7 +76,7 @@ Dinero queda con sus cifras y tablas, y un enlace a Gráficas con los mismos fil
 
 ## Done cuando
 
-- [ ] Las tres gráficas cuadran con Dinero, su lista y el MCP en dos programas con venta abierta. Las cifras se muestran a Mani, no aquí.
+- [x] Las tres gráficas cuadran con Dinero, su lista y el MCP en dos programas con venta abierta. Las cifras se muestran a Mani, no aquí.
 - [x] Cada filtro y la comparación mueven las tres. «Hoy» da un solo punto y se lee bien.
 - [x] El paid trafficker entra y no recibe listas ni closers en la respuesta del servidor. El closer recibe 404.
 - [x] Recorrido en claro, oscuro y 375 px. Consultas y peso anotados aquí.

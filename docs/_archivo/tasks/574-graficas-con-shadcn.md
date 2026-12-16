@@ -3,7 +3,7 @@ id: 574
 etapa: hub
 serves: "docs/graficas/plan.md · reemplaza el ADR 0091 · docs/structure.md §9"
 depends: []
-status: en main # falta abrir Dinero y Pauta en producción
+status: done # 16-dic: en main (PR 356) y abierto en producción
 pedido_por: "Mani, 16-dic: «olvida ese ADR de la librería; creo que shadcn se ve mejor». Problema: las gráficas no se parecen al resto del Hub y la pestaña nueva las multiplicaría"
 usuarios: "gerencia, developer y paid trafficker: quienes abren Dinero y Pauta"
 pantalla: "Hub, pestañas Dinero y Pauta (las tres gráficas de hoy)"
@@ -12,7 +12,7 @@ medida_de_uso: "no agrega una capacidad; se mide con la pestaña del 575"
 
 # 574 · Las gráficas del CRM se dibujan con shadcn
 
-Plan: [`docs/graficas/plan.md`](../graficas/plan.md). **Cambia cómo se dibuja, no qué se cuenta:** las tres gráficas muestran las
+Plan: [`docs/graficas/plan.md`](../../graficas/plan.md). **Cambia cómo se dibuja, no qué se cuenta:** las tres gráficas muestran las
 mismas cifras antes y después.
 
 ## Antes de construir
