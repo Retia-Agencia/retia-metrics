@@ -269,6 +269,7 @@ describe("el canal del deal en la cifra, su lista y el hecho", () => {
         programId: programa.id, leadId: lead.id, submissionOrigenId: envio?.id ?? null, cohortId: programa.cohortId, ownerUserId: gerenteId,
         etapa: "ganado_parcial", valorVendidoUsd: "500", createdAt: new Date("2026-11-03T12:00:00-05:00"),
       }).returning();
+      await db.insert(dealEtapaHistorial).values({ dealId: deal.id, de: "agendado", a: "ganado_parcial", userId: gerenteId, fecha: new Date("2026-11-05T12:00:00-05:00") });
       await db.insert(calls).values({ programId: programa.id, dealId: deal.id, resultado: "show", fechaAgenda: new Date("2026-11-04T09:00:00-05:00") });
       await abonoDePrueba(db, { programId: programa.id, dealId: deal.id, fecha: "2026-11-05", monto, moneda: "USD", registradoPorUserId: gerenteId });
     };
@@ -339,9 +340,13 @@ describe("el canal del deal en la cifra, su lista y el hecho", () => {
     expect((await resumen("Sin UTM")).estructurado.filtros_aplicados)
       .toContainEqual({ campo: "canal", id: "__null__", nombre: "Sin UTM", origen: "pedido", no_aplica_a: ["pauta", "norte", "proyeccion"] });
     // Falla si el paso «por canal» suelta el canal «Sin UTM» y abre las ventas de todos.
-    const paso = ((await metrica("cierres", { canal: "Sin UTM" })).siguientes_pasos as Array<{ clave: string; argumentos: Record<string, unknown> }>)
-      .find((siguiente) => siguiente.clave === "desglosar_por_origen")!;
-    expect(consultarHechosMcp.entrada.parse(paso.argumentos).filtros).toEqual({ canal: [null] });
+    const pasoDeOrigen = async (nombre: "cierres" | "caja", extra: Record<string, unknown> = {}) =>
+      ((await metrica(nombre, extra)).siguientes_pasos as Array<{ clave: string; argumentos: Record<string, unknown> }>)
+        .find((siguiente) => siguiente.clave === "desglosar_por_origen");
+    expect(consultarHechosMcp.entrada.parse((await pasoDeOrigen("cierres", { canal: "Sin UTM" }))!.argumentos).filtros).toEqual({ canal: [null] });
+    // Falla si la caja de un canal ofrece abrir los abonos, que no tienen canal: mostraría la caja de todos.
+    expect(await pasoDeOrigen("caja", { canal: "Sin UTM" })).toBeUndefined();
+    expect(await pasoDeOrigen("caja")).toBeDefined();
     expect((await metrica("cierres", { canal: "sin_envio_origen" })).filtros_aplicados)
       .toContainEqual({ campo: "canal", id: "sin_envio_origen", nombre: "Sin envío de origen", origen: "pedido" });
   });

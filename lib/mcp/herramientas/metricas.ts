@@ -118,7 +118,10 @@ function siguientesPasosDeMetrica(
     });
   }
   const desglose = DESGLOSE_DE_ORIGEN[entrada.metrica];
-  if (desglose && consultarHechosMcp.puede(contexto)) {
+  // Un hecho sin canal abriría la cifra de todos los canales.
+  const pierdeElCanal = desglose && entrada.canal !== undefined
+    && !(HECHOS_CONSULTABLES[desglose.hecho].dimensiones as readonly string[]).includes("canal");
+  if (desglose && !pierdeElCanal && consultarHechosMcp.puede(contexto)) {
     pasos.push({
       clave: "desglosar_por_origen",
       texto: desglose.texto,

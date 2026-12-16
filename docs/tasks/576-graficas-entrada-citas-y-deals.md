@@ -98,6 +98,10 @@ Falta:
 - El cargador del Hub pasa `canal` a la vista, las series, el ritmo y los detalles; las otras pestañas lo quitan de la URL.
 - La acción que abre la lista de un punto acepta `canal` y `etapa`, y las métricas de estas cuatro gráficas.
 - El texto de `canal_elegido` en la gráfica, y la insignia del canal activo en `hub/lista/page.tsx`.
+- `detalleDeCifra` y `detalleDeDeals` (`lib/queries/vista-metrica.ts`) ponen el canal en el enlace de cualquier métrica, pero las que no
+  están en `METRICAS_CON_CANAL` lo rechazan y su lista da 404: leads, cortesías, `sin_resultado`, `shows_sin_grain`, `atendidos_*`,
+  `perdidos_con_pagos`, `grupo_*`, `etapa_*` y `embudo_comercial_*`. Antes de mostrarlas con canal elegido se decide, métrica por
+  métrica, si su lista lo admite o si la cifra va sin enlace. `detalleDelResumen` solo abre agendas, shows, cierres y caja, que sí lo admiten.
 - Cartera y compromisos ya reciben el canal por `FiltroDeDeals`, pero sus listas lo rechazan: para mostrarlos por canal se suman a
   `METRICAS_CON_CANAL` (`lib/queries/filtros-de-lista.ts`).
 - `Meta` de la serie (`serie.meta`) sigue siendo la del programa: con canal elegido no se dibuja.
