@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { calls, cohorts, dealEtapaHistorial, dealLineas, deals, leads, miembrosPrograma, programs, skus, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
+import { conMemoriaDeLlamada } from "@/lib/db/por-solicitud";
 import { hoyEnBogota } from "@/lib/format";
 import { cifrasDelDia } from "@/lib/hub/cifras-de-comercial";
 import { explicacionesDeComercial } from "@/lib/hub/explicaciones-de-comercial";
@@ -241,6 +242,108 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
       expect(lista.estructurado.total, hecho).toBe(suma);
       expect(suma, hecho).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("el canal del deal en la cifra, su lista y el hecho", () => {
+  let canales: string[];
+  const hechoDeal = async (extra: Record<string, unknown>) => (await ejecutarHerramienta(consultarHechosMcp, contexto(),
+    consultarHechosMcp.entrada.parse({ programa: slug, hecho: "deal", ...periodo, tamano_de_pagina: 200, ...extra }))).estructurado;
+  const metrica = async (nombre: (typeof METRICAS_DE_LISTA)[number], extra: Record<string, unknown> = {}) =>
+    (await ejecutarHerramienta(consultarMetricaMcp, contexto(), consultarMetricaMcp.entrada.parse({ programa: slug, metrica: nombre, ...periodo, ...extra }))).estructurado;
+
+  // Tres ventas, una por grupo: la de Instagram ya sembrada, una con envío sin fuente y una creada a mano; más una cita sin
+  // deal y una venta de otro programa, también a mano.
+  beforeEach(async () => {
+    const id = await programaId();
+    const [ciclo] = await db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.programId, id));
+    const [fuente] = await db.select({ id: sources.id }).from(sources).where(eq(sources.programId, id));
+    const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "paridad-b", nombre: "Paridad B" }).returning();
+    const [cicloAjeno] = await insertarCiclosDePrueba(db, { programId: otro.id, codigo: "P-B", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" });
+    const vender = async (correo: string, monto: string, programa: { id: string; cohortId: string }, conEnvio: boolean) => {
+      const [lead] = await db.insert(leads).values({ programId: programa.id, emailNormalizado: correo, fechaPrimeraAplicacion: new Date("2026-11-03T12:00:00-05:00") }).returning();
+      const [envio] = conEnvio
+        ? await db.insert(submissions).values({ leadId: lead.id, sourceId: fuente.id, token: correo, fechaEnvio: new Date("2026-11-03T12:00:00-05:00") }).returning()
+        : [null];
+      const [deal] = await db.insert(deals).values({
+        programId: programa.id, leadId: lead.id, submissionOrigenId: envio?.id ?? null, cohortId: programa.cohortId, ownerUserId: gerenteId,
+        etapa: "ganado_parcial", valorVendidoUsd: "500", createdAt: new Date("2026-11-03T12:00:00-05:00"),
+      }).returning();
+      await db.insert(calls).values({ programId: programa.id, dealId: deal.id, resultado: "show", fechaAgenda: new Date("2026-11-04T09:00:00-05:00") });
+      await abonoDePrueba(db, { programId: programa.id, dealId: deal.id, fecha: "2026-11-05", monto, moneda: "USD", registradoPorUserId: gerenteId });
+    };
+    await vender("sin-utm@retia.test", "10", { id, cohortId: ciclo.id }, true);
+    await vender("a-mano@retia.test", "20", { id, cohortId: ciclo.id }, false);
+    await vender("ajeno@retia.test", "999", { id: otro.id, cohortId: cicloAjeno.id }, false);
+    await db.insert(calls).values({ programId: id, dealId: null, resultado: "no_show", fechaAgenda: new Date("2026-11-04T10:00:00-05:00") });
+    const grupos = (await hechoDeal({ agrupar_por: ["canal"] })).filas as Array<{ canal: string | null; deals: number }>;
+    canales = grupos.map((fila) => fila.canal ?? "__null__");
+    // Falla si «Sin UTM» y «Sin envío de origen» se juntan, si entra un deal de otro programa o si los canales no suman.
+    expect(grupos.map((fila) => fila.deals)).toEqual([1, 1, 1]);
+    expect(canales).toEqual(expect.arrayContaining(["__null__", "sin_envio_origen"]));
+  }, 60_000);
+
+  // Falla si una cifra filtrada por canal y su lista dejan de ser la misma población, o si los canales no suman el total.
+  it("con cada canal, la cifra del resumen es la de su lista, y los canales suman el programa", async () => {
+    const medir = async (canal?: string) => {
+      const filtro = canal === undefined ? {} : { canal };
+      const resumen = (await ejecutarHerramienta(resumenDelHubMcp, contexto(), resumenDelHubMcp.entrada.parse({ programa: slug, ...periodo, ...filtro }))).estructurado as {
+        cifras: Record<"citas" | "realizadas" | "ventas" | "skus_vendidos" | "vendido", { valor: number }>;
+        entro_a_caja: Array<{ moneda: string; total: number }>;
+      };
+      const usd = (totales: Array<{ moneda: string; total: number }>) => totales.find((fila) => fila.moneda.toUpperCase() === "USD")?.total ?? 0;
+      const total = (salida: Awaited<ReturnType<typeof metrica>>) => (salida.resumen as { total: number }).total;
+      const [creados, citas, realizadas, ventas, lineas, vendido, caja] = await Promise.all(
+        (["deals_creados", "agendas", "shows", "cierres", "skus_vendidos", "contratado", "caja"] as const).map((nombre) => metrica(nombre, filtro)),
+      );
+      const { cifras } = resumen;
+      expect([cifras.citas.valor, cifras.realizadas.valor, cifras.ventas.valor, cifras.skus_vendidos.valor, cifras.vendido.valor, usd(resumen.entro_a_caja)], canal)
+        .toEqual([total(citas), total(realizadas), total(ventas), total(lineas), (vendido.resumen as { vendido: { valor: number } }).vendido.valor,
+          usd((caja.resumen as { entro_a_caja: Array<{ moneda: string; total: number }> }).entro_a_caja)]);
+      return [total(creados), cifras.citas.valor, cifras.ventas.valor, usd(resumen.entro_a_caja)];
+    };
+    const todos = await medir();
+    const porCanal: number[][] = [];
+    for (const canal of canales) porCanal.push(await medir(canal));
+    expect(todos).toEqual([3, 4, 3, 130]);
+    expect(todos.map((_, i) => porCanal.reduce((suma, fila) => suma + fila[i], 0))).toEqual(todos);
+    expect(porCanal[canales.indexOf("__null__")]).toEqual([1, 1, 1, 10]);
+    expect(porCanal[canales.indexOf("sin_envio_origen")]).toEqual([1, 2, 1, 20]);
+  });
+
+  // Falla si dos canales comparten memoria dentro de una misma solicitud: el segundo mostraría la cifra del primero.
+  it("dos canales, o ninguno, no comparten lo recordado en una solicitud", async () => {
+    const id = await programaId();
+    const caja = (canal?: string | null) => cajaRecaudada({ programId: id, rango: RANGO, canal }, db).then((filas) => filas.find((fila) => fila.moneda === "USD")?.total);
+    const ventas = (canal?: string | null) => dineroDelRango({ programId: id, rango: RANGO, canal }, db).then((dinero) => dinero.lineas);
+    const recordadas = await conMemoriaDeLlamada(db, async () => [
+      await caja(), await caja(null), await caja("sin_envio_origen"), await ventas(), await ventas(null), await ventas("no-existe"),
+    ]);
+    expect(recordadas).toEqual([130, 10, 20, 3, 1, 0]);
+  });
+
+  // Falla si deals creados ignora la etapa pedida, o la cuenta distinto que el hecho `deal`.
+  it("deals creados por etapa es la misma cifra en la lista y en el hecho", async () => {
+    for (const [etapa, esperado] of [["ganado_parcial", 1], ["agendado", 0]] as const) {
+      expect((await metrica("deals_creados", { etapa, canal: "__null__" })).resumen).toMatchObject({ total: esperado });
+      expect((await hechoDeal({ filtros: { etapa: [etapa], canal: [null] } })).total).toBe(esperado);
+    }
+  });
+
+  // Falla si un canal mal escrito filtra a cero, o si el filtro que llegó a la consulta no se declara con lo que no alcanza.
+  it("un canal que no existe falla con las opciones y el pedido se declara en filtros_aplicados", async () => {
+    const resumen = (canal: string) => ejecutarHerramienta(resumenDelHubMcp, contexto(), resumenDelHubMcp.entrada.parse({ programa: slug, ...periodo, canal }));
+    for (const pedir of [() => resumen("no-existe"), () => metrica("cierres", { canal: "no-existe" })]) {
+      await expect(pedir()).rejects.toMatchObject({ status: 422, message: expect.stringMatching(/Opciones: .*Sin UTM, Sin envío de origen/) });
+    }
+    expect((await resumen("Sin UTM")).estructurado.filtros_aplicados)
+      .toContainEqual({ campo: "canal", id: "__null__", nombre: "Sin UTM", origen: "pedido", no_aplica_a: ["pauta", "norte", "proyeccion"] });
+    // Falla si el paso «por canal» suelta el canal «Sin UTM» y abre las ventas de todos.
+    const paso = ((await metrica("cierres", { canal: "Sin UTM" })).siguientes_pasos as Array<{ clave: string; argumentos: Record<string, unknown> }>)
+      .find((siguiente) => siguiente.clave === "desglosar_por_origen")!;
+    expect(consultarHechosMcp.entrada.parse(paso.argumentos).filtros).toEqual({ canal: [null] });
+    expect((await metrica("cierres", { canal: "sin_envio_origen" })).filtros_aplicados)
+      .toContainEqual({ campo: "canal", id: "sin_envio_origen", nombre: "Sin envío de origen", origen: "pedido" });
   });
 });
 

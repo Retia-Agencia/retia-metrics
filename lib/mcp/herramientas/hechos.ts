@@ -117,7 +117,7 @@ export const consultarHechosMcp: Herramienta<typeof entrada, typeof salidaDeCons
   nombre: "consultar_hechos",
   titulo: "Consultar hechos",
   descripcion:
-    "Úsala cuando necesites listar o agrupar los hechos base del CRM: envíos, agendas, citas, ventas, líneas vendidas (cupos y Vendido en USD), abonos o gasto de pauta. Pagina en la base y conserva la moneda nativa; el gasto convertido a USD pertenece a ROAS de pauta. Los filtros de dueño y cohorte aceptan nombre o identificador; un valor de filtro que no existe en el programa (canal, campaña, SKU…) falla con sus opciones.",
+    "Úsala cuando necesites listar o agrupar los hechos base del CRM: envíos, deals creados, agendas, citas, ventas, líneas vendidas (cupos y Vendido en USD), abonos o gasto de pauta. Pagina en la base y conserva la moneda nativa; el gasto convertido a USD pertenece a ROAS de pauta. Los filtros de dueño y cohorte aceptan nombre o identificador; un valor de filtro que no existe en el programa (canal, campaña, SKU…) falla con sus opciones.",
   entrada,
   salida: salidaDeConsultaDeHechos,
   puede: (contexto) => veTableroDelPrograma(contexto.rol),

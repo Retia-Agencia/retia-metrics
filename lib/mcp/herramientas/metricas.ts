@@ -13,7 +13,7 @@ import {
   TAMANO_PAGINA,
 } from "@/lib/queries/metricas-con-filas";
 import { camposDeFiltrosDeLista, combinacionDeFiltrosValida, METRICAS_DE_LISTA, normalizarFiltrosDeOrigen, porQueNoHayLista, tipoDeLista } from "@/lib/queries/filtros-de-lista";
-import { resolverCloserDelHub, resolverCohorte, resolverNombreDeSku, resolverSku, resolverValoresDeHecho, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
+import { resolverCanalDelHub, resolverCloserDelHub, resolverCohorte, resolverNombreDeSku, resolverSku, resolverValoresDeHecho, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { camposMcpDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
 import { TODAS_LAS_COHORTES } from "@/lib/queries/cohorte-del-hub";
@@ -43,7 +43,7 @@ function tasaLegible(nombre: string, razon: RazonConCobertura, cobertura: number
   return `${nombre}: ${textoDeRazon(razon, pct)} · cobertura ${cobertura === null ? "—" : pct(cobertura)}${parcial ? " (parcial)" : ""}`;
 }
 
-type ArgumentoDePaso = string | number | string[] | Record<string, string[]>;
+type ArgumentoDePaso = string | number | string[] | Record<string, (string | null)[]>;
 interface SiguientePaso {
   clave: (typeof CLAVES_DE_SIGUIENTE_PASO)[number];
   texto: string;
@@ -64,21 +64,22 @@ const DESGLOSE_DE_ORIGEN: Partial<Record<(typeof METRICAS_DE_LISTA)[number], {
 }>> = {
   cierres: { hecho: "venta", dimension: "canal", texto: "Abrir las ventas por canal" },
   agendas: { hecho: "cita", dimension: "canal", texto: "Abrir las citas por canal" },
+  deals_creados: { hecho: "deal", dimension: "canal", texto: "Abrir los deals creados por canal" },
   shows: { hecho: "cita", dimension: "canal", texto: "Abrir los shows por canal", filtros: { ocurrio: ["si"] } },
   caja: { hecho: "abono", dimension: "plataforma", texto: "Abrir lo que entró a caja por plataforma de pago" },
   registros: { hecho: "envio", dimension: "campana", texto: "Abrir los registros por campaña" },
 };
 
 /** Qué filtro de `consultar_metrica` es qué dimensión de `consultar_hechos` (el closer es el dueño del deal). */
-const DIMENSION_DE_FILTRO_DE_METRICA = { closer: "dueno", canal: "canal", source: "utm_source", medium: "utm_medium", campaign: "campana" } as const;
+const DIMENSION_DE_FILTRO_DE_METRICA = { closer: "dueno", canal: "canal", source: "utm_source", medium: "utm_medium", campaign: "campana", etapa: "etapa" } as const;
 
 /** Los filtros de la métrica que el hecho del desglose también tiene como dimensión: el paso abre lo mismo que se miraba. */
-function filtrosDelDesglose(entrada: z.infer<typeof entradaMetrica>, hecho: HechoConsultable, base: Record<string, string[]> = {}): Record<string, string[]> {
+function filtrosDelDesglose(entrada: z.infer<typeof entradaMetrica>, hecho: HechoConsultable, base: Record<string, string[]> = {}): Record<string, (string | null)[]> {
   const dimensiones = HECHOS_CONSULTABLES[hecho].dimensiones as readonly string[];
   const copiados = (Object.entries(DIMENSION_DE_FILTRO_DE_METRICA) as Array<[keyof typeof DIMENSION_DE_FILTRO_DE_METRICA, string]>)
     .flatMap(([filtro, dimension]) => {
       const valor = (entrada as Record<string, unknown>)[filtro];
-      return typeof valor === "string" && valor !== "__null__" && dimensiones.includes(dimension) ? [[dimension, [valor]] as [string, string[]]] : [];
+      return typeof valor === "string" && dimensiones.includes(dimension) ? [[dimension, [valor === "__null__" ? null : valor]] as [string, (string | null)[]]] : [];
     });
   return { ...Object.fromEntries(copiados), ...base };
 }
@@ -158,6 +159,8 @@ const entradaResumen = z.object({
     .describe("Nombre o id del closer, como el filtro de closer del Hub. Solo gerencia (quien ve al equipo comercial)."),
   nombre_del_sku: camposMcpDeFiltrosDeSku.nombre_del_sku
     .describe("Nombre del SKU, como el filtro de SKU del Hub y de consultar_metrica; las opciones salen de opciones_de_filtros (de hechos)."),
+  canal: z.string().min(1).max(300).optional()
+    .describe("Canal del envío que abrió el deal: uno solo. «__null__» es Sin UTM (hubo envío, sin fuente) y «sin_envio_origen» es el deal que ningún envío abrió; son dos grupos distintos. Uno que no existe falla con las opciones."),
 }).strict();
 
 export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaDeResumen> = {
@@ -166,9 +169,9 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaD
   descripcion:
     `Úsala cuando necesites las cifras principales del Hub de un programa para un periodo. Devuelve ${nombreCorto("ventas").toLocaleLowerCase()}, ${nombreCorto("vendido").toLocaleLowerCase()}, recaudado, por cobrar, dinero que entró a caja, ${nombreCorto("citas").toLocaleLowerCase()}, ${nombreCorto("shows").toLocaleLowerCase()} y tasas con cobertura. También devuelve la columna Total de Pauta, pérdidas por motivo con ticket perdido en USD, medianas de días hábiles de cita a pago y las proyecciones de Planeación, Cumplimiento y ROAS. ` +
     "Las fechas son días de Bogotá (AAAA-MM-DD), cada monto conserva su moneda y toda tasa informa su cobertura; " +
-    "— significa que no se puede calcular. Admite los filtros de la barra del Hub: cohorte, closer (solo gerencia) y SKU; sin ellos es el programa completo. Los declara en filtros_aplicados. " +
+    "— significa que no se puede calcular. Admite los filtros de la barra del Hub: cohorte, closer (solo gerencia) y SKU, y además el canal de origen del deal; sin ellos es el programa completo. Los declara en filtros_aplicados. " +
     "Pauta, pérdidas, norte, la proyección y los leads no responden a todos los filtros: cada filtro lo dice en no_aplica_a, y el bloque proyeccion es de la cohorte activa (rotulo). " +
-    "El Hub no filtra este resumen por origen: las ventas por canal se piden con consultar_hechos (hecho venta agrupado por canal); consultar_metrica filtra por origen solo las listas que lo admiten y responde con cuáles. No mezcla programas ni devuelve filas individuales.",
+    "Para comparar canales entre sí se usa consultar_hechos (hecho deal, cita o venta, agrupado por canal); campaña, fuente y medio no filtran este resumen. No mezcla programas ni devuelve filas individuales.",
   entrada: entradaResumen,
   salida: salidaDeResumen,
   puede: (contexto) => veTableroDelPrograma(contexto.rol),
@@ -185,12 +188,14 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaD
       ? await resolverCohorte(contexto.db, programa.id, programa.nombre, entrada.cohorte)
       : { campo: "cohorte", id: null, nombre: "Todas", origen: "por_defecto", como_quitarlo: "Pide cohorte con su nombre (por ejemplo C4, o C3, C4 para varias)." };
     const filtroDeSku = entrada.nombre_del_sku ? await resolverNombreDeSku(contexto.db, programa.id, programa.nombre, entrada.nombre_del_sku) : null;
+    const filtroDeCanal = entrada.canal ? await resolverCanalDelHub(contexto.db, programa.id, programa.nombre, entrada.canal) : null;
     const entradaBase: EntradaDeVista = {
       programId: programa.id, hoy, ahora: new Date(),
       periodo: parsearPeriodoUrl(busquedaDePeriodoMcp(entrada)), preset: presetDePeriodoMcp(entrada),
       // Sin cohorte pedida no se manda el filtro: el camino es el de siempre y la cifra no cambia (ADR 0155).
       ...(entrada.cohorte ? { filtroDeCohorte: { parametro: filtroDeCohorte.id ?? TODAS_LAS_COHORTES } } : {}),
       ...(filtroDeSku ? { filtrosDeSku: { nombreDeSku: filtroDeSku.id } } : {}),
+      canal: normalizarFiltrosDeOrigen({ canal: filtroDeCanal?.id ?? undefined }).canal,
     };
     // El closer se elige entre las opciones del selector del Hub para ese periodo; solo cuesta lecturas si se pide.
     const filtroDeCloser = entrada.closer
@@ -200,6 +205,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaD
       { ...filtroDeCohorte, campo: "cohorte" },
       ...(filtroDeCloser ? [{ ...filtroDeCloser, campo: "closer" }] : []),
       ...(filtroDeSku ? [{ ...filtroDeSku, campo: "nombre_del_sku" }] : []),
+      ...(filtroDeCanal ? [filtroDeCanal] : []),
     ], { periodoAparte: true }));
     const { vista, elDia, ...extras } = await resumenDelPrograma(contexto.db, {
       programa,
@@ -278,6 +284,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
     "Úsala cuando necesites explicar una métrica del Hub, filtrarla o abrir sus filas. Devuelve su total, desgloses por responsable, etapa y antigüedad, y 50 filas por página (tamano_de_pagina cambia cuántas). " +
     "Programa y periodo son obligatorios; las fechas son días de Bogotá. La cohorte acepta nombre o id, una o varias separadas por coma (C3, C4); sin pedirla son todas. Admite los mismos filtros semánticos de las listas del Hub: origen " +
     "(fuente, medio, categoría, área, canal y campaña), escalera de conversión, jerarquía de pauta y cupo (las líneas de skus_vendidos o contratado que ocupan un cupo, las que cuenta el objetivo); cada filtro solo existe para las métricas donde tiene sentido. " +
+    "El canal es el del envío que abrió el deal («__null__» es Sin UTM y «sin_envio_origen», sin envío) y lo aceptan deals creados, citas, realizadas, ventas, líneas vendidas, vendido y caja; deals creados acepta además la etapa de hoy del deal. " +
     "El filtro closer acepta el nombre del closer o el código de una fila (`codigo_del_responsable`), y falla en las métricas que no se atribuyen a un closer (registros, leads, deals creados, agendas creadas y los embudos de deals); un canal, fuente, medio o campaña que no existe falla con sus opciones. " +
     "Los montos siempre incluyen moneda, — significa que no se puede calcular y la respuesta indica si existe una página siguiente. No mezcla programas ni modifica datos.",
   entrada: entradaMetrica,
@@ -315,9 +322,14 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
       entrada.sku ? resolverSku(contexto.db, programa.id, programa.nombre, entrada.sku) : null,
     ]);
     // Un valor de origen que no existe en el programa falla con sus opciones, como el SKU; «__null__» (sin valor) pasa tal cual.
-    const origen = normalizarFiltrosDeOrigen(entrada);
+    // El canal de un registro es el de su envío; en las demás métricas es el del deal, que también puede no tener envío.
+    const canalDelDeal = entrada.canal && entrada.metrica !== "registros"
+      ? await resolverCanalDelHub(contexto.db, programa.id, programa.nombre, entrada.canal)
+      : null;
+    const origen = normalizarFiltrosDeOrigen({ ...entrada, canal: canalDelDeal?.id ?? entrada.canal });
     const resolverOrigen = async (filtro: keyof typeof ORIGEN_EN_ENVIOS) => {
       const valor = origen[filtro];
+      if (filtro === "canal" && canalDelDeal) return { valor, aplicado: canalDelDeal };
       if (typeof valor !== "string") return { valor, aplicado: null };
       const [resuelto] = await resolverValoresDeHecho(contexto.db, "envio", programa.id, programa.nombre, ORIGEN_EN_ENVIOS[filtro], [valor], filtro);
       return { valor: resuelto.id ?? undefined, aplicado: resuelto };
@@ -467,7 +479,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
         },
         paginacion: { pagina: entrada.pagina, filas_en_esta_pagina: filas.length, hay_siguiente: haySiguiente },
         filas,
-        siguientes_pasos: siguientesPasosDeMetrica(contexto, entrada, {
+        // El canal viaja resuelto: el paso no vuelve a interpretar un nombre escrito a medias.
+        siguientes_pasos: siguientesPasosDeMetrica(contexto, { ...entrada, canal: canalDelDeal?.id ?? entrada.canal }, {
           desde: vista.periodo.a.desde,
           hasta: vista.periodo.a.hasta,
           haySiguiente,
