@@ -1,74 +1,70 @@
+import type { ReactNode } from "react";
 import { GraficaDinamica } from "@/components/graficas/grafica-dinamica";
 import { GraficaConResumen, type CargarResumenDePunto } from "@/components/graficas/resumen-de-punto";
-import {
-  crearModeloGrafica,
-  filasDeTabla,
-  type ComparacionDeGrafica,
-  type MetaDeGrafica,
-  type SerieDeGrafica,
-} from "@/components/graficas/contrato";
+import { crearModeloGrafica, filasDeTabla, type EntradaDeGrafica } from "@/components/graficas/contrato";
+import { Card, CardContent } from "@/components/ui/card";
 
-interface GraficaProps {
-  tipo?: "linea" | "barra";
-  datos: { dias: string[]; series: SerieDeGrafica[] };
+interface GraficaProps extends Omit<EntradaDeGrafica, "escribir" | "pista" | "zoom"> {
   titulo: string;
-  unidad: string;
-  frescura: string;
-  etiquetas?: string[];
+  /** Qué cuenta y con qué fecha, en una línea. */
+  cuenta: string;
+  interruptores: ReactNode;
   formato: (valor: number) => string;
-  comparacion?: ComparacionDeGrafica;
-  meta?: MetaDeGrafica;
+  frescura: string;
+  /** Lo que hay que saber para no leerla mal: de dónde sale el ritmo o por qué no está. */
+  nota?: string;
   punto?: { slug: string; origen: string; titulos: string[]; cargar: CargarResumenDePunto };
-  /** Conserva la tabla accesible sin mostrar el plegable de auditoría. */
-  tablaSoloLectores?: boolean;
 }
 
-/** Contrato único de gráficas del CRM (ADR 0160). */
-export function Grafica({ tipo, datos, titulo, unidad, frescura, etiquetas, formato, comparacion, meta, punto, tablaSoloLectores = false }: GraficaProps) {
-  const modelo = crearModeloGrafica({
-    tipo,
-    unidad,
-    dias: datos.dias,
-    etiquetas: etiquetas ?? datos.dias,
-    series: datos.series,
-    comparacion,
-    meta,
-    escribir: formato,
-  });
-  const filas = filasDeTabla(modelo);
-  const ultimaMeta = [...(modelo.meta?.textos ?? [])].reverse().find((texto) => texto !== null);
+/** La tarjeta de una gráfica del Hub: título, qué cuenta, interruptores, gráfica y tabla (ADR 0160). */
+export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota, punto, ...entrada }: GraficaProps) {
+  const modelo = crearModeloGrafica({ ...entrada, escribir: formato });
+  const { unidad } = modelo;
+  const ultimaMeta = modelo.meta?.textos.findLast((texto) => texto !== null);
   const tieneDatos = modelo.series.some((serie) => serie.valores.some((valor) => valor !== null));
-  if (!datos.dias.length || !tieneDatos) return <p className="text-sm text-muted-foreground">Sin datos para {titulo}.</p>;
 
   return (
-    <figure className="space-y-2">
-      <figcaption className="text-sm font-medium">
-        {titulo}
-        {modelo.meta && ultimaMeta ? <> · {modelo.meta.etiqueta}: <span className="cifra">{ultimaMeta}</span> {unidad}</> : null}
-      </figcaption>
-      <p className="text-xs text-muted-foreground">{frescura}</p>
-      {punto
-        ? <GraficaConResumen modelo={modelo} titulo={titulo} slug={punto.slug} origen={punto.origen} titulos={punto.titulos} cargar={punto.cargar} />
-        : <GraficaDinamica modelo={modelo} titulo={`${titulo}, ${unidad}. Ejes lineales con cero visible.`} />}
-      <details className={tablaSoloLectores ? "sr-only" : "text-sm"}>
-        <summary className="cursor-pointer rounded-lg px-2 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
-          Ver cifras de {titulo}
-        </summary>
-        <div className="overflow-x-auto">
-          <table className="w-full cifra text-xs">
-            <caption>{titulo}, {unidad}</caption>
-            <thead><tr><th>{etiquetas ? "Punto" : "Día"}</th>{modelo.series.map((serie) => <th key={serie.clave}>{serie.clave}</th>)}{modelo.meta ? <th>{modelo.meta.etiqueta}</th> : null}</tr></thead>
-            <tbody>{filas.map((fila) => (
-              <tr key={fila.dia}>
-                <th>{fila.etiqueta}</th>
-                {fila.celdas.map((celda) => <td key={celda.clave} className="px-2 py-1 text-right whitespace-nowrap">
-                  {celda.enlace ? <a href={celda.enlace} className="text-primary underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-ring">{celda.texto}</a> : celda.texto}
-                </td>)}
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
-      </details>
-    </figure>
+    <Card className="min-w-0">
+      <CardContent>
+        <figure className="space-y-3">
+          <figcaption className="space-y-1">
+            <h3 className="font-medium">
+              {titulo}
+              {modelo.meta && ultimaMeta ? <span className="font-normal text-muted-foreground"> · {modelo.meta.etiqueta}: <span className="cifra">{ultimaMeta}</span></span> : null}
+            </h3>
+            <p className="text-xs text-muted-foreground">{cuenta}</p>
+          </figcaption>
+          {interruptores}
+          {!tieneDatos ? <p className="text-sm text-muted-foreground">Sin días con datos en este periodo.{nota ? ` ${nota}` : null}</p> : <>
+            {punto
+              ? <GraficaConResumen modelo={modelo} titulo={titulo} {...punto} />
+              : <GraficaDinamica modelo={modelo} titulo={`${titulo}, ${unidad}. Ejes lineales con cero visible.`} />}
+            <div className="space-y-1 text-xs text-muted-foreground">
+              {nota ? <p>{nota}</p> : null}
+              <p>{frescura}</p>
+            </div>
+            <details className="text-sm">
+              <summary className="cursor-pointer rounded-lg px-2 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+                Ver cifras de {titulo}
+              </summary>
+              <div className="overflow-x-auto">
+                <table className="w-full cifra text-xs">
+                  <caption>{titulo}, {unidad}</caption>
+                  <thead><tr><th>Punto</th>{modelo.series.map((serie) => <th key={serie.clave}>{serie.clave}</th>)}{modelo.meta ? <th>{modelo.meta.etiqueta}</th> : null}</tr></thead>
+                  <tbody>{filasDeTabla(modelo).map((fila) => (
+                    <tr key={fila.dia}>
+                      <th>{fila.etiqueta}</th>
+                      {fila.celdas.map((celda) => <td key={celda.clave} className="px-2 py-1 text-right whitespace-nowrap">
+                        {celda.enlace ? <a href={celda.enlace} className="text-primary underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-ring">{celda.texto}</a> : celda.texto}
+                      </td>)}
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </details>
+          </>}
+        </figure>
+      </CardContent>
+    </Card>
   );
 }

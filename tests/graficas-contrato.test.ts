@@ -10,7 +10,7 @@ import {
   trazosDeGrafica,
 } from "@/components/graficas/contrato";
 
-const RESUMEN = { metrica: "caja" as const, desde: "2026-11-01", hasta: "2026-11-01", cohorteId: null, nombreDeSku: null, claveCloser: null };
+const RESUMEN = { metrica: "caja" as const, soloCupo: false, moneda: "USD", desde: "2026-11-01", hasta: "2026-11-01", cohorteId: null, nombreDeSku: null, claveCloser: null };
 
 it("la tabla lleva cada valor, la meta y su formato, sin cambiar las cifras", () => {
   const modelo = crearModeloGrafica({
@@ -72,6 +72,7 @@ it("el clic abre la serie y el punto de su fila, también con la gráfica acerca
       { clave: "Octubre", valores: [3, 4, 5], resumenes: [RESUMEN, RESUMEN, null], punteada: true },
       { clave: "Agendadas", valores: [6, 7, 8] },
       { clave: "Agendadas antes", valores: [6, 7, 8], punteada: true },
+      { clave: "Ritmo esperado", valores: [1, 2, 3], esperado: true },
     ],
     escribir: String,
   });
@@ -83,6 +84,8 @@ it("el clic abre la serie y el punto de su fila, también con la gráfica acerca
   expect(puntoDeClic(modelo, "s0", acercada[1])).toBeNull();
   expect(puntoDeClic(modelo, "s1", acercada[1])).toBeNull();
   expect(puntoDeClic(modelo, "s3", acercada[0])).toBeNull();
+  // Lo esperado no es un registro.
+  expect(puntoDeClic(modelo, "s4", acercada[0])).toBeNull();
 });
 
 // Falla si el cambio sale al revés, en la serie equivocada, o si una serie apagada sigue en el tooltip.
@@ -121,7 +124,7 @@ it("cada serie escribe su valor con su formato, su unidad y sus extras", () => {
   ]);
 });
 
-// Falla si en una gráfica mixta los valores se escriben unos sobre otros, o si la comparación compite con la serie que se mira.
+// Falla si en una gráfica mixta los valores se escriben unos sobre otros, o si la comparación o el ritmo esperado compiten con la serie que se mira.
 it("escribe los valores solo donde se leen", () => {
   const dias = Array.from({ length: 9 }, (_, i) => String(i));
   const escritos = (series: Parameters<typeof crearModeloGrafica>[0]["series"], cuantos = 9) =>
@@ -129,6 +132,7 @@ it("escribe los valores solo donde se leen", () => {
       .map((trazo) => trazo.escritos.filter((texto) => texto !== null));
   const valores = [1, 2, 3, 4, 5, 6, 7, 8, null];
   expect(escritos([{ clave: "a", valores }, { clave: "b", valores, punteada: true }])).toEqual([["8"], []]);
+  expect(escritos([{ clave: "a", valores }, { clave: "ritmo", valores, esperado: true }])).toEqual([["8"], []]);
   expect(escritos([{ clave: "a", valores: [1, 2] }], 2)).toEqual([["1", "2"]]);
   expect(escritos([{ clave: "a", valores, tipo: "barra" }, { clave: "b", valores }])).toEqual([[], []]);
 });

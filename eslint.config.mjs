@@ -378,8 +378,8 @@ const REGLAS_DE_ARQUITECTURA = [
     solo: [
       "lib/queries/series-dinero.ts",
       "lib/series-pasos.ts",
-      "components/dashboard/graficas-de-dinero.tsx",
-      "components/dashboard/dinero.tsx",
+      "components/graficas/series-del-periodo.ts",
+      "components/hub/graficas-del-hub.tsx",
     ],
   },
   {

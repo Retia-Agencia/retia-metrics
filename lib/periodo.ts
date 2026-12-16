@@ -21,15 +21,21 @@ export const atajosDePeriodo = {
 
 export type AtajoDePeriodo = keyof typeof atajosDePeriodo;
 
-export function atajosDelHub(conDesdeElInicio: boolean): AtajoDePeriodo[] {
-  return ["ayer", "hoy", "ultimos_7", "ultimos_14", "ultimos_28", ...(conDesdeElInicio ? ["desde_el_inicio" as const] : [])];
+export function atajosDelHub(opciones: { conMeses: boolean; conDesdeElInicio: boolean }): AtajoDePeriodo[] {
+  return [
+    ...(opciones.conMeses ? ["este_mes", "mes_pasado"] as const : []),
+    "ayer", "hoy", "ultimos_7", "ultimos_14", "ultimos_28",
+    ...(opciones.conDesdeElInicio ? ["desde_el_inicio"] as const : []),
+  ];
 }
 
 export function periodoPorDefectoDelHub(
-  seccion: "comercial" | "dinero" | "pauta",
+  seccion: "comercial" | "dinero" | "pauta" | "graficas",
   opciones: { todos: boolean },
 ): AtajoDePeriodo {
   if (seccion === "comercial" || seccion === "dinero") return "ayer";
+  // Un solo día daría un solo punto.
+  if (seccion === "graficas") return "este_mes";
   if (seccion === "pauta" && !opciones.todos) return "desde_el_inicio";
   return "hoy";
 }

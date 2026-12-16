@@ -61,6 +61,18 @@ it("la comparación se pone día a día sobre el eje de A y se corta donde B se 
   expect(valoresPorTramo(porDia, tramos, "acum", hastaDatos)).toEqual([5, 5, 6, null, null]);
 });
 
+// Falla si marzo contra febrero inventa un día 29, o si al revés los días 29 a 31 de marzo se suman a febrero.
+it("dos meses de distinto largo se comparan por su mismo día", () => {
+  const febrero = { desde: "2026-02-01", hasta: "2026-02-28" };
+  const marzo = { desde: "2026-03-01", hasta: "2026-03-31" };
+  const acumulado = (a: typeof marzo, b: typeof marzo, deB: Map<string, number>) => {
+    const { porDia, hastaDatos } = desplazarAlEjeDeA(deB, a, b);
+    return valoresPorTramo(porDia, tramosDe(a, "dia", hoy), "acum", hastaDatos);
+  };
+  expect(acumulado(marzo, febrero, new Map([["2026-02-28", 2]])).slice(26)).toEqual([0, 2, null, null, null]);
+  expect(acumulado(febrero, marzo, new Map([["2026-03-28", 1], ["2026-03-31", 9]])).at(-1)).toBe(1);
+});
+
 it("los tres interruptores viajan en la URL y un valor raro cae al predeterminado", () => {
   const base = { unidad: "cupos", paso: "dia", forma: "acum" } as const;
   expect(leerConfigDeGrafica("plata,semana,paso", base)).toEqual({ unidad: "plata", paso: "semana", forma: "paso" });

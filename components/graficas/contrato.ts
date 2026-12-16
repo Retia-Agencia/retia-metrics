@@ -1,5 +1,6 @@
+import type { EntradaDetalleDePunto } from "@/app/(app)/p/[programa]/hub/acciones-graficas";
+import { abreviado } from "@/lib/format";
 import type { EntradaDeCifra } from "@/lib/metricas/cifra";
-import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export interface SerieDeGrafica {
   clave: string;
@@ -11,6 +12,8 @@ export interface SerieDeGrafica {
   /** La unidad que el tooltip escribe tras el valor; "" cuando el texto ya la trae ("COP 900.000"). */
   unidad?: string;
   punteada?: boolean;
+  /** Lo esperado, no lo que pasó: tenue y a puntos, sin círculos, valores escritos ni clic. */
+  esperado?: boolean;
   color?: number;
   enlaces?: Array<string | null>;
   extras?: Array<Array<{ etiqueta: string; texto: string }>>;
@@ -33,14 +36,8 @@ export interface ExplicacionDeSerie {
   motivoVacio: string;
 }
 
-interface ResumenDePunto {
-  metrica: "skus_vendidos" | "caja";
-  desde: string;
-  hasta: string;
-  cohorteId: FiltroDeCohorte;
-  nombreDeSku: string | null;
-  claveCloser: string | null;
-}
+/** Los registros que abre un punto. La métrica permitida la decide la acción que los lee. */
+export type ResumenDePunto = Omit<EntradaDetalleDePunto, "slug" | "origen">;
 
 export interface ComparacionDeGrafica {
   texto: string;
@@ -186,7 +183,7 @@ export function puntoDeClic(modelo: ModeloDeGrafica, trazo: string, fila: FilaDe
   const serie = modelo.series[i];
   if (!serie || (serie.valores[fila.punto] ?? null) === null) return null;
   // Una comparación solo abre si trae su resumen.
-  const abre = serie.resumenes ? Boolean(serie.resumenes[fila.punto]) : !serie.punteada;
+  const abre = serie.resumenes ? Boolean(serie.resumenes[fila.punto]) : !serie.punteada && !serie.esperado;
   return abre ? { serie: i, punto: fila.punto } : null;
 }
 
@@ -215,12 +212,13 @@ export interface TrazoDeGrafica {
   tipo: "linea" | "barra";
   /** La referencia de una comparación: gris y sin valores escritos, para que mande la serie que se mira. */
   comparacion: boolean;
+  esperado: boolean;
   /** La posición en la paleta de Tinta. */
   color: number;
   area: boolean;
   /** En una mixta las barras van suaves, para que la línea se lea encima. */
   suave: boolean;
-  /** El valor escrito sobre cada punto, o `null`. */
+  /** El valor escrito sobre cada punto, corto como en el eje, o `null`: el completo vive en el tooltip y la tabla. */
   escritos: Array<string | null>;
 }
 
@@ -229,17 +227,19 @@ export function trazosDeGrafica(modelo: ModeloDeGrafica): TrazoDeGrafica[] {
   const tipos = modelo.series.map((serie) => serie.tipo ?? modelo.tipo);
   const mixta = new Set(tipos).size > 1;
   const comparaciones = modelo.series.map((serie) => serie.punteada === true && serie.color === undefined);
-  const principales = comparaciones.filter((comparacion) => !comparacion).length;
+  const referencias = modelo.series.map((serie, i) => comparaciones[i] || serie.esperado === true);
+  const principales = referencias.filter((referencia) => !referencia).length;
   return modelo.series.map((serie, i) => {
     const ultimo = serie.valores.findLastIndex((valor) => valor !== null);
-    const escribe = !comparaciones[i] && !mixta;
+    const escribe = !referencias[i] && !mixta;
     return {
       tipo: tipos[i],
       comparacion: comparaciones[i],
+      esperado: serie.esperado === true,
       color: serie.color ?? i,
-      area: tipos[i] === "linea" && !comparaciones[i] && !mixta && principales === 1,
+      area: tipos[i] === "linea" && !referencias[i] && !mixta && principales === 1,
       suave: tipos[i] === "barra" && mixta,
-      escritos: serie.textos.map((texto, punto) => escribe && (modelo.dias.length <= ETIQUETAS_HASTA || punto === ultimo) ? texto : null),
+      escritos: serie.valores.map((valor, punto) => escribe && valor !== null && (modelo.dias.length <= ETIQUETAS_HASTA || punto === ultimo) ? abreviado(valor) : null),
     };
   });
 }

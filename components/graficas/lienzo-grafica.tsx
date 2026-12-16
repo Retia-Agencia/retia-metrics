@@ -23,13 +23,14 @@ const colorDe = (trazo: TrazoDeGrafica) => trazo.comparacion ? "var(--muted-fore
 /** Con más puntos, los círculos tapan la línea: solo quedan el último y los que no tienen línea a los lados. */
 const CIRCULOS_HASTA = 14;
 const ALCANCE_DEL_CLIC = 14;
+const TRAZO_ESPERADO = { strokeDasharray: "0.1 5", strokeLinecap: "round", strokeOpacity: 0.7 } as const;
 const TEXTO_DE_EJE = { fill: "var(--muted-foreground)" };
 
 function Muestra({ trazo, punteada }: { trazo: TrazoDeGrafica; punteada?: boolean }) {
   const color = colorDe(trazo);
   return trazo.tipo === "barra"
     ? <span aria-hidden className="size-2.5 shrink-0 rounded-[3px] border" style={{ borderColor: color, backgroundColor: trazo.suave ? "var(--marca-suave)" : color }} />
-    : <span aria-hidden className={cn("w-4 shrink-0 border-t-2", punteada && "border-dashed")} style={{ borderColor: color }} />;
+    : <span aria-hidden className={cn("w-4 shrink-0 border-t-2", punteada && "border-dashed", trazo.esperado && "border-dotted opacity-70")} style={{ borderColor: color }} />;
 }
 
 function Punto({ punto: { cx, cy, points, payload }, valores, trazo }: {
@@ -41,6 +42,10 @@ function Punto({ punto: { cx, cy, points, payload }, valores, trazo }: {
   const { punto } = payload as FilaDeGrafica;
   const suelto = (valores[punto - 1] ?? null) === null && (valores[punto + 1] ?? null) === null;
   const ultimo = valores.findLastIndex((valor) => valor !== null) === punto;
+  // Un solo día no tiene línea: lo esperado queda como un trazo a puntos, no como un círculo que parecería un dato.
+  if (trazo.esperado) {
+    return suelto ? <line x1={cx - 12} x2={cx + 12} y1={cy} y2={cy} stroke={colorDe(trazo)} strokeWidth={2} {...TRAZO_ESPERADO} /> : null;
+  }
   const conCirculo = !trazo.comparacion && (points.length <= CIRCULOS_HASTA || ultimo);
   return conCirculo || suelto ? <circle cx={cx} cy={cy} r={3} fill="var(--card)" stroke={colorDe(trazo)} strokeWidth={2} /> : null;
 }
@@ -152,14 +157,14 @@ export default function LienzoGrafica({ modelo, titulo, onPunto }: {
         <span className="text-right">{ejes[1]?.unidad}</span>
       </div>
       <ChartContainer className="min-h-0 w-full flex-1">
-        <ComposedChart data={filas} margin={{ top: 20, right: 12, bottom: 0, left: 4 }} aria-label={titulo}>
+        <ComposedChart data={filas} margin={{ top: 20, right: 24, bottom: 0, left: 4 }} aria-label={titulo}>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="punto" tickFormatter={etiqueta} tick={TEXTO_DE_EJE} tickLine={false} axisLine={false} tickMargin={8} minTickGap={pocos ? 8 : 24}
             interval="preserveStartEnd" padding={pocos ? { left: 24, right: 24 } : undefined} />
           {ejes.map((eje) => (
             <YAxis key={eje.id} yAxisId={eje.id} orientation={eje.id === 0 ? "left" : "right"} width="auto" tick={TEXTO_DE_EJE} tickLine={false} axisLine={false} tickMargin={6}
               tickFormatter={abreviado} domain={[(minimo: number) => Math.min(0, minimo), "auto"]}
-              allowDecimals={eje.series.some((i) => modelo.series[i].valores.some((valor) => valor !== null && !Number.isInteger(valor)))} />
+              allowDecimals={eje.series.some((i) => !trazos[i].esperado && modelo.series[i].valores.some((valor) => valor !== null && !Number.isInteger(valor)))} />
           ))}
           <ChartTooltip cursor={{ strokeWidth: 1 }} animationDuration={150} content={<Detalle modelo={modelo} trazos={trazos} visibles={visibles} />} />
           {ejes.flatMap((eje) => eje.series.map((i) => {
@@ -179,6 +184,7 @@ export default function LienzoGrafica({ modelo, titulo, onPunto }: {
               stroke: color,
               strokeWidth: trazo.comparacion ? 1.5 : 2,
               strokeDasharray: modelo.series[i].punteada ? "4 4" : undefined,
+              ...(trazo.esperado ? TRAZO_ESPERADO : {}),
               dot: (punto: DotItemDotProps) => <Punto key={punto.index} punto={punto} valores={modelo.series[i].valores} trazo={trazo} />,
               activeDot: { r: 4, fill: color, stroke: "var(--card)", strokeWidth: 2, pointerEvents: "none" } satisfies ComponentProps<typeof Line>["activeDot"],
             };

@@ -60,7 +60,7 @@ const RUTAS_GLOBALES = [
 // Las pestañas del Hub van una por una.
 const TABS_DE_PROGRAMA = [
   "", "/inbox", "/deals", "/leads", "/calls", "/students", "/recursos", "/programa",
-  "/hub", "/hub?seccion=comercial", "/hub?seccion=dinero", "/hub?seccion=pauta", "/hub?seccion=origen",
+  "/hub", "/hub?seccion=comercial", "/hub?seccion=dinero", "/hub?seccion=pauta", "/hub?seccion=graficas", "/hub?seccion=origen",
 ];
 
 /**

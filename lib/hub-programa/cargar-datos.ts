@@ -6,7 +6,7 @@ import { objetivosDeCohortes } from "@/lib/catalogo/objetivos";
 import { pautaSincronizaciones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { fechaCorta, monto, usd } from "@/lib/format";
-import type { SeccionDelHub } from "@/lib/nav";
+import type { SeccionDelHubDelPrograma } from "@/lib/nav";
 import { corteSinElCanalMeta } from "@/lib/pauta/corte-de-pauta";
 import { vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
@@ -24,7 +24,7 @@ import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { origenDelPrograma } from "@/lib/queries/origen";
 import type { DatosDeObjetivos } from "@/lib/queries/objetivos";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
-import { leerSeriesDeDinero } from "@/lib/queries/series-dinero";
+import { leerRitmoEsperado, leerSeriesDeDinero } from "@/lib/queries/series-dinero";
 import {
   armarVistaDelDashboard,
   cohorteDeLaPauta,
@@ -43,8 +43,6 @@ import {
 import type { VentanaRitmo } from "@/lib/queries/proyeccion";
 import { escaleraDeLaVista, lecturasComercialesDelPeriodo, roasConProyeccion } from "@/lib/hub-programa/resumen-del-programa";
 import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
-
-export type SeccionDelHubDelPrograma = SeccionDelHub;
 
 export interface EntradaDeDatosDelHubDelPrograma {
   programa: { id: string; slug: string; nombre: string };
@@ -102,17 +100,16 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     } as const;
   }
 
-  const seriesDeDineroPendientes = seccion === "dinero"
-    ? leerSeriesDeDinero({
-        programId: programa.id,
-        a: { rango: contexto.periodo.a, cohorteId: contexto.filtroDeCohorte.cohorteId },
-        b: contexto.periodo.b ? { rango: contexto.periodo.b, cohorteId: contexto.filtroDeCohorte.cohorteIdDeB } : null,
-        claveCloser: contexto.claveCloser,
-        ...contexto.filtrosDeSku,
-        hoy,
-      }, db)
-    : undefined;
-  seriesDeDineroPendientes?.catch(() => undefined);
+  // Antes de `armarVistaDelDashboard`: esta pestaña no paga las consultas de las tarjetas. Sin esperar: cada gráfica
+  // llega en su `<Suspense>`; el `catch` vacío solo evita el aviso de rechazo sin manejar.
+  if (seccion === "graficas") {
+    const { periodo: { a, b }, filtroDeCohorte: { cohorteId, cohorteIdDeB } } = contexto;
+    const base = { programId: programa.id, claveCloser: contexto.claveCloser, ...contexto.filtrosDeSku, hoy };
+    const dinero = leerSeriesDeDinero({ ...base, a: { rango: a, cohorteId }, b: b ? { rango: b, cohorteId: cohorteIdDeB } : null }, db);
+    const ritmo = leerRitmoEsperado({ ...base, rango: a, cohorteId }, db);
+    for (const pendiente of [dinero, ritmo]) pendiente.catch(() => undefined);
+    return { seccion, dinero, ritmo } as const;
+  }
 
   const vista = await armarVistaDelDashboard(entradaDeVista, db, contexto);
   const ahoraDeVista = entradaDeVista.ahora ?? new Date();
@@ -222,7 +219,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
       : undefined;
     return {
       seccion, vista, cohorteId, sinActividad, detalles, detallesPorCohorte,
-      enlacesDeVentasPorCohorte, enlaceDeSkus, evidencia, origenDeLaCaja, seriesDeDinero: seriesDeDineroPendientes,
+      enlacesDeVentasPorCohorte, enlaceDeSkus, evidencia, origenDeLaCaja,
       auditoriaDeComision,
     } as const;
   }

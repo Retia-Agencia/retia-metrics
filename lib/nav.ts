@@ -27,6 +27,8 @@ export const RUTA_HUB_TODOS = "/hub";
 
 /** Las pestañas del Hub, en el orden del ADR 0086. */
 export type SeccionDelHub = "comercial" | "dinero" | "pauta" | "objetivos";
+/** El Hub de un programa suma Gráficas, que «todos los programas» no tiene. */
+export type SeccionDelHubDelPrograma = SeccionDelHub | "graficas";
 
 /**
  * `?seccion=origen` ya no existe (412): Origen es la vista Canal de Pauta. Devuelve la query de Pauta con

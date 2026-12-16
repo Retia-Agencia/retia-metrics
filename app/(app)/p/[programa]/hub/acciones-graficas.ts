@@ -13,6 +13,9 @@ const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const entrada = z.object({
   slug: z.string().min(1).max(200),
   metrica: z.enum(["skus_vendidos", "caja"]),
+  /** Cada punto dice si abre solo lo que ocupa cupo: Cupos vendidos y Vendido leen la misma lista. */
+  soloCupo: z.boolean(),
+  moneda: z.string().regex(/^[A-Z]{3}$/).nullable(),
   desde: dia,
   hasta: dia,
   cohorteId: esquemaDeFiltroDeCohorte,
@@ -41,7 +44,7 @@ export async function detalleDePuntoAccion(input: EntradaDetalleDePunto) {
     cohorteId: validado.cohorteId,
     nombreDeSku: validado.nombreDeSku,
     origen: validado.origen,
-    // Los puntos de SKUs vendidos son los de la gráfica de cupos.
-    soloCupo: validado.metrica === "skus_vendidos",
+    soloCupo: validado.soloCupo,
+    moneda: validado.moneda ?? undefined,
   });
 }

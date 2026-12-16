@@ -202,6 +202,8 @@ export interface EntradaDeDetalles {
   area?: string;
   /** Como `FiltrosDeMetrica.soloCupo`: acota la cifra y viaja a su lista. */
   soloCupo?: boolean;
+  /** Solo Entró a caja: los abonos de una moneda. */
+  moneda?: string;
   /**
    * El origen de la pantalla que arma estos detalles (ticket 174, 197): se pega como
    * `?desde=` al href de cada lista para que su "Volver" regrese a la pestaña y el filtro
@@ -223,7 +225,7 @@ export async function detalleDeCifra(metrica: Metrica, entrada: EntradaDeDetalle
   const [resumen] = await resumenDeMetrica(metrica, { ...entrada, rango: entrada.periodo.a, claveCloser }, db);
   const href = urlDeLista({
     slug: entrada.slug, metrica, periodo: entrada.periodo, origen: entrada.origen, claveCloser,
-    cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, origenDeal: entrada.origenDeal, soloCupo: entrada.soloCupo,
+    cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, origenDeal: entrada.origenDeal, soloCupo: entrada.soloCupo, moneda: entrada.moneda,
     filtrosDeOrigen: entrada.area ? { area: entrada.area } : undefined,
   });
   return {

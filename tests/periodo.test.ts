@@ -51,10 +51,11 @@ describe("periodo A contra B", () => {
   it("Últimos 7 días compara con los siete días inmediatamente anteriores", () => {
     expect(resolver("ultimos_7", "2026-12-02").b).toEqual({ desde: "2026-11-18", hasta: "2026-11-24" });
   });
-  it("el Hub abre Comercial y Dinero en Ayer, y Pauta de un programa Desde el inicio", () => {
+  it("el Hub abre Comercial y Dinero en Ayer, Pauta de un programa Desde el inicio y Gráficas en Este mes", () => {
     expect(periodoPorDefectoDelHub("comercial", { todos: false })).toBe("ayer");
     expect(periodoPorDefectoDelHub("dinero", { todos: true })).toBe("ayer");
     expect(periodoPorDefectoDelHub("pauta", { todos: false })).toBe("desde_el_inicio");
+    expect(periodoPorDefectoDelHub("graficas", { todos: false })).toBe("este_mes");
   });
   it("mes pasado completo, aunque febrero sea bisiesto", () => {
     expect(resolver("mes_pasado", "2024-03-01").a).toEqual({ desde: "2024-02-01", hasta: "2024-02-29" });

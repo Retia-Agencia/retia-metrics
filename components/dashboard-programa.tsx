@@ -1,5 +1,4 @@
 import type { ComponentProps, ReactNode } from "react";
-import type { CargarResumenDePunto } from "@/components/graficas/resumen-de-punto";
 import { Dinero } from "@/components/dashboard/dinero";
 import { Operacion } from "@/components/dashboard/operacion";
 import type { VistaDelDashboard } from "@/lib/queries/vista-dashboard";
@@ -7,7 +6,6 @@ import type { VistaDeEscalera } from "@/lib/queries/vista-escalera";
 import type { AreaEmbudoComercial, OrigenEmbudoComercial } from "@/lib/queries/embudo-comercial";
 import type { PasoComercialConDetalle } from "@/components/dashboard/operacion";
 import type { DetalleDeCifra, DetallesDeOperacion, DetallesDelDashboard } from "@/lib/queries/vista-metrica";
-import type { SeriesDeDinero } from "@/lib/queries/series-dinero";
 
 /**
  * Pinta UNA sección comercial del dashboard (ticket 197): el dashboard es una pantalla fija
@@ -28,13 +26,8 @@ export function DashboardPrograma({
   vista,
   detalles,
   detallesOperacion,
-  slug,
   citasSinResultado,
-  seriesDinero,
-  cargarResumenDePunto,
-  origen,
   veEquipo = true,
-  hoy,
   embudoComercial,
   origenEmbudo,
   enlacesDeOrigen,
@@ -42,6 +35,7 @@ export function DashboardPrograma({
   enlacesDeArea,
   vistaEscalera,
   comisionPorCloser,
+  hrefDeGraficas,
 }: {
   seccion: "operacion" | "dinero";
   cifrasComercial?: ComponentProps<typeof Operacion>["cifras"];
@@ -49,20 +43,13 @@ export function DashboardPrograma({
   vista: VistaDelDashboard;
   detalles?: DetallesDelDashboard;
   detallesOperacion?: DetallesDeOperacion;
-  slug: string;
   citasSinResultado?: DetalleDeCifra;
-  seriesDinero?: Promise<SeriesDeDinero>;
-  /** La server action del resumen de un punto de Dinero (380); la pasa la página. */
-  cargarResumenDePunto?: CargarResumenDePunto;
-  origen: string;
   /**
    * Si la sesión ve el trabajo del equipo comercial (`veEquipoComercial`, ticket 102). Sin él
    * (paid trafficker) no se pintan el comparativo, la comisión, los abiertos por owner ni los
    * enlaces a Metas, Programa o una lista.
    */
   veEquipo?: boolean;
-  /** El día de hoy en Bogotá: el eje de las gráficas de Dinero no pasa de aquí. */
-  hoy: string;
   embudoComercial?: PasoComercialConDetalle[];
   origenEmbudo?: "todos" | OrigenEmbudoComercial;
   enlacesDeOrigen?: Record<"todos" | "completo" | "parcial", string>;
@@ -71,6 +58,8 @@ export function DashboardPrograma({
   vistaEscalera?: VistaDeEscalera;
   /** Comisión por closer de Dinero (527), ya decidida por rol en el servidor. */
   comisionPorCloser?: ReactNode;
+  /** Dinero enlaza a Gráficas con los mismos filtros. */
+  hrefDeGraficas?: string;
 }) {
   if (seccion === "operacion") {
     return (
@@ -91,5 +80,5 @@ export function DashboardPrograma({
     );
   }
   if (!cifrasDinero) throw new Error("Dinero necesita sus cifras preparadas en el servidor");
-  return <Dinero {...cifrasDinero} vista={vista} slug={slug} series={seriesDinero} origen={origen} hoy={hoy} veEquipo={veEquipo} cargarResumenDePunto={cargarResumenDePunto} comisionPorCloser={comisionPorCloser} />;
+  return <Dinero {...cifrasDinero} vista={vista} hrefDeGraficas={hrefDeGraficas} comisionPorCloser={comisionPorCloser} />;
 }

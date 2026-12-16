@@ -6,7 +6,6 @@ import { ResumenDeCifra } from "@/components/cifra-con-lista";
 import type { ModeloDeGrafica } from "@/components/graficas/contrato";
 import { GraficaDinamica } from "@/components/graficas/grafica-dinamica";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { num } from "@/lib/format";
 import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
 
 /**
@@ -31,12 +30,9 @@ export function GraficaConResumen({ modelo, titulo, slug, origen, titulos, carga
   const onPunto = useCallback((serieIndex: number, puntoIndex: number) => {
     const resumen = modelo.series[serieIndex]?.resumenes?.[puntoIndex];
     if (!resumen) return;
-    const valor = modelo.series[serieIndex]?.valores[puntoIndex];
     setSeleccion({
       titulo: titulos[puntoIndex] ?? titulo,
-      descripcionCantidad: resumen.metrica === "caja"
-        ? valor === null || valor === undefined ? "abonos" : `abonos de ${num(valor)} ventas con caja`
-        : undefined,
+      descripcionCantidad: resumen.metrica === "caja" ? "abonos del periodo elegido." : undefined,
     });
     setDetalle(null);
     setError(false);

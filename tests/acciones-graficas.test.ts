@@ -18,6 +18,8 @@ import { AuthorizationError } from "@/lib/auth/roles";
 const input = {
   slug: "programa-a",
   metrica: "skus_vendidos" as const,
+  soloCupo: true,
+  moneda: null,
   desde: "2026-11-01",
   hasta: "2026-11-04",
   cohorteId: null, nombreDeSku: null,
@@ -54,6 +56,19 @@ it.each(["gerente", "developer"])("%s recibe el resumen del tramo, con el progra
     programId: "p-1",
     soloCupo: true,
     periodo: { preset: "custom", a: { desde: "2026-11-01", hasta: "2026-11-04" }, b: null },
+  }));
+});
+
+// Falla si Vendido abre la lista filtrada por cupo o si Entró a caja mezcla monedas: la lista no daría lo que dice el punto.
+it.each([
+  { metrica: "skus_vendidos" as const, soloCupo: false, moneda: null },
+  { metrica: "caja" as const, soloCupo: false, moneda: "COP" },
+])("el punto dice qué registros abre: $metrica", async (registros) => {
+  mocks.rolDeVista.mockResolvedValue("gerente");
+  mocks.programaVisiblePorSlug.mockResolvedValue({ id: "p-1", slug: "programa-a" });
+  await detalleDePuntoAccion({ ...input, ...registros });
+  expect(mocks.detalleDeCifra).toHaveBeenCalledWith(registros.metrica, expect.objectContaining({
+    soloCupo: false, moneda: registros.moneda ?? undefined,
   }));
 });
 
