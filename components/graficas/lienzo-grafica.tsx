@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState, type ComponentProps } from "react";
-import { Area, Bar, Brush, CartesianGrid, ComposedChart, LabelList, Line, Rectangle, useYAxisScale, XAxis, YAxis, type BarShapeProps, type DotItemDotProps } from "recharts";
+import { Area, Bar, Brush, CartesianGrid, ComposedChart, DefaultZIndexes, LabelList, Line, Rectangle, useXAxisScale, useYAxisScale, XAxis, YAxis, ZIndexLayer, type BarShapeProps, type DotItemDotProps } from "recharts";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import {
   detalleDePunto,
   ejesDeGrafica,
   filasDeGrafica,
+  franjasDeClic,
   puntoDeClic,
   trazoDeSerie,
   trazosDeGrafica,
@@ -31,42 +32,48 @@ function Muestra({ trazo, punteada }: { trazo: TrazoDeGrafica; punteada?: boolea
     : <span aria-hidden className={cn("w-4 shrink-0 border-t-2", punteada && "border-dashed")} style={{ borderColor: color }} />;
 }
 
-/** El círculo de un punto y su zona de clic: tan ancha como el paso y sin pisar la de otra serie que abra algo ese día (si empatan, se reparten el alto). */
-function Punto({ punto: { cx, cy, points, payload, dataKey }, modelo, trazos, visibles, onAbrir }: {
+function Punto({ punto: { cx, cy, points, payload }, valores, trazo }: {
   punto: DotItemDotProps;
-  modelo: ModeloDeGrafica;
-  trazos: TrazoDeGrafica[];
-  visibles: number[];
-  onAbrir?: (trazo: string, fila: FilaDeGrafica) => void;
+  valores: ModeloDeGrafica["series"][number]["valores"];
+  trazo: TrazoDeGrafica;
 }) {
-  const escalas = [useYAxisScale(0), useYAxisScale(1)];
-  const i = visibles.find((serie) => trazoDeSerie(serie) === dataKey);
-  if (i === undefined || typeof cx !== "number" || typeof cy !== "number") return null;
-  const fila = payload as FilaDeGrafica;
-  const { valores } = modelo.series[i];
-  const suelto = (valores[fila.punto - 1] ?? null) === null && (valores[fila.punto + 1] ?? null) === null;
-  const ultimo = valores.findLastIndex((valor) => valor !== null) === fila.punto;
-  const conCirculo = !trazos[i].comparacion && (points.length <= CIRCULOS_HASTA || ultimo);
+  if (typeof cx !== "number" || typeof cy !== "number") return null;
+  const { punto } = payload as FilaDeGrafica;
+  const suelto = (valores[punto - 1] ?? null) === null && (valores[punto + 1] ?? null) === null;
+  const ultimo = valores.findLastIndex((valor) => valor !== null) === punto;
+  const conCirculo = !trazo.comparacion && (points.length <= CIRCULOS_HASTA || ultimo);
+  return conCirculo || suelto ? <circle cx={cx} cy={cy} r={3} fill="var(--card)" stroke={colorDe(trazo)} strokeWidth={2} /> : null;
+}
 
-  const ancho = points.length > 1 ? Math.abs((points[1].x ?? 0) - (points[0].x ?? 0)) : ALCANCE_DEL_CLIC * 2;
-  const distancias = visibles.flatMap((serie) => {
-    const valor = fila[trazoDeSerie(serie)];
-    if (trazos[serie].tipo === "barra" || valor === null || !puntoDeClic(modelo, trazoDeSerie(serie), fila)) return [];
-    const y = escalas[modelo.series[serie].eje ?? 0]?.(valor);
-    return y === undefined ? [] : [{ serie, dy: y - cy }];
+/** Las franjas que abren cada serie, tan anchas como el paso y encima de todo: un círculo o un texto del eje se quedaría con el clic. */
+function ZonasDeClic({ modelo, filas, visibles, onAbrir }: {
+  modelo: ModeloDeGrafica;
+  filas: FilaDeGrafica[];
+  visibles: number[];
+  onAbrir: (trazo: string, fila: FilaDeGrafica) => void;
+}) {
+  const escalaX = useXAxisScale();
+  const escalasY = [useYAxisScale(0), useYAxisScale(1)];
+  // Con zoom, los puntos fuera del rango no tienen posición.
+  const enPantalla = filas.flatMap((fila) => {
+    const x = escalaX?.(fila.punto, { position: "middle" });
+    return x === undefined ? [] : [{ fila, x }];
   });
-  const empatadas = distancias.filter(({ dy }) => Math.abs(dy) < 1).map(({ serie }) => serie);
-  const arriba = Math.min(ALCANCE_DEL_CLIC, ...distancias.filter(({ dy }) => dy <= -1).map(({ dy }) => -dy / 2));
-  const abajo = Math.min(ALCANCE_DEL_CLIC, ...distancias.filter(({ dy }) => dy >= 1).map(({ dy }) => dy / 2));
-  const alto = (arriba + abajo) / empatadas.length;
-
+  const ancho = enPantalla.length > 1 ? enPantalla[1].x - enPantalla[0].x : ALCANCE_DEL_CLIC * 2;
   return (
-    <g>
-      {conCirculo || suelto ? <circle cx={cx} cy={cy} r={3} fill="var(--card)" stroke={colorDe(trazos[i])} strokeWidth={2} /> : null}
-      {onAbrir && empatadas.includes(i)
-        ? <rect data-punto={`${dataKey}-${fila.punto}`} x={cx - ancho / 2} y={cy - arriba + empatadas.indexOf(i) * alto} width={ancho} height={alto} fill="transparent" className="cursor-pointer" onClick={() => onAbrir(dataKey as string, fila)} />
-        : null}
-    </g>
+    <ZIndexLayer zIndex={DefaultZIndexes.label + 1}>
+      {enPantalla.flatMap(({ fila, x }) => {
+        const abren = visibles.flatMap((serie) => {
+          const trazo = trazoDeSerie(serie);
+          const y = puntoDeClic(modelo, trazo, fila) ? escalasY[modelo.series[serie].eje ?? 0]?.(fila[trazo]) : undefined;
+          return y === undefined ? [] : [{ trazo, y }];
+        });
+        return franjasDeClic(abren.map(({ y }) => y), ALCANCE_DEL_CLIC).map(({ desde, hasta }, i) => (
+          <rect key={`${abren[i].trazo}-${fila.punto}`} data-punto={`${abren[i].trazo}-${fila.punto}`} x={x - ancho / 2} y={desde} width={ancho} height={hasta - desde}
+            fill="transparent" className="cursor-pointer" onClick={() => onAbrir(abren[i].trazo, fila)} />
+        ));
+      })}
+    </ZIndexLayer>
   );
 }
 
@@ -172,13 +179,14 @@ export default function LienzoGrafica({ modelo, titulo, onPunto }: {
               stroke: color,
               strokeWidth: trazo.comparacion ? 1.5 : 2,
               strokeDasharray: modelo.series[i].punteada ? "4 4" : undefined,
-              dot: (punto: DotItemDotProps) => <Punto key={punto.index} punto={punto} modelo={modelo} trazos={trazos} visibles={visibles} onAbrir={onPunto && abrir} />,
+              dot: (punto: DotItemDotProps) => <Punto key={punto.index} punto={punto} valores={modelo.series[i].valores} trazo={trazo} />,
               activeDot: { r: 4, fill: color, stroke: "var(--card)", strokeWidth: 2, pointerEvents: "none" } satisfies ComponentProps<typeof Line>["activeDot"],
             };
             return trazo.area
               ? <Area key={i} {...linea} fill={color} fillOpacity={0.1}>{escritos}</Area>
               : <Line key={i} {...linea}>{escritos}</Line>;
           }))}
+          {onPunto ? <ZonasDeClic modelo={modelo} filas={filas} visibles={visibles} onAbrir={abrir} /> : null}
           {modelo.zoom ? <Brush dataKey="punto" tickFormatter={etiqueta} height={18} travellerWidth={8} fill="var(--muted)" stroke="var(--muted-foreground)" ariaLabel="Acercar un rango de días" /> : null}
         </ComposedChart>
       </ChartContainer>

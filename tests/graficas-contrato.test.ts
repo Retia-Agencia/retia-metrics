@@ -5,6 +5,7 @@ import {
   ejesDeGrafica,
   filasDeGrafica,
   filasDeTabla,
+  franjasDeClic,
   puntoDeClic,
   trazosDeGrafica,
 } from "@/components/graficas/contrato";
@@ -130,4 +131,22 @@ it("escribe los valores solo donde se leen", () => {
   expect(escritos([{ clave: "a", valores }, { clave: "b", valores, punteada: true }])).toEqual([["8"], []]);
   expect(escritos([{ clave: "a", valores: [1, 2] }], 2)).toEqual([["1", "2"]]);
   expect(escritos([{ clave: "a", valores, tipo: "barra" }, { clave: "b", valores }])).toEqual([[], []]);
+});
+
+// Falla si una línea en cero tapa la barra baja del mismo día, o si de dos series empatadas solo se puede abrir una.
+it.each([
+  ["dos empatadas", [100, 100]],
+  ["barra baja con dos líneas en cero", [95, 100, 100]],
+  ["líneas primero y barra después", [100, 100, 95]],
+  ["una pegada a un empate", [80, 81, 81, 120]],
+])("cada serie que abre algo tiene su franja de clic: %s", (_, posiciones) => {
+  const franjas = franjasDeClic(posiciones, 14);
+  expect(franjas).toHaveLength(posiciones.length);
+  for (const { desde, hasta } of franjas) expect(hasta - desde).toBeGreaterThanOrEqual(8);
+  const enOrden = franjas.toSorted((a, b) => a.desde - b.desde);
+  enOrden.slice(1).forEach(({ desde }, i) => expect(desde).toBeGreaterThanOrEqual(enOrden[i].hasta));
+  // La de más arriba se abre desde su propio sitio.
+  const primera = posiciones.indexOf(Math.min(...posiciones));
+  expect(franjas[primera].desde).toBeLessThan(posiciones[primera]);
+  expect(franjas[primera].hasta).toBeGreaterThan(posiciones[primera]);
 });

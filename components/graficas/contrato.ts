@@ -190,6 +190,24 @@ export function puntoDeClic(modelo: ModeloDeGrafica, trazo: string, fila: FilaDe
   return abre ? { serie: i, punto: fila.punto } : null;
 }
 
+const FRANJA_MINIMA = 8;
+
+/** El tramo vertical que abre cada serie en un punto, sin cruces. Las pegadas se corren hacia abajo: en cero, la barra baja conserva su cuerpo y las líneas usan el espacio del eje. */
+export function franjasDeClic(posiciones: number[], alcance: number): { desde: number; hasta: number }[] {
+  const orden = posiciones.map((_, i) => i).sort((a, b) => posiciones[a] - posiciones[b]);
+  const centros: number[] = [];
+  for (const i of orden) centros.push(Math.max(posiciones[i], (centros.at(-1) ?? -Infinity) + FRANJA_MINIMA));
+  const franjas: { desde: number; hasta: number }[] = [];
+  orden.forEach((i, lugar) => {
+    const centro = centros[lugar];
+    franjas[i] = {
+      desde: Math.max(centro - alcance, (centro + (centros[lugar - 1] ?? -Infinity)) / 2),
+      hasta: Math.min(centro + alcance, (centro + (centros[lugar + 1] ?? Infinity)) / 2),
+    };
+  });
+  return franjas;
+}
+
 /** Con más puntos que esto solo el último lleva su valor escrito: el resto estorba y vive en el tooltip y la tabla. */
 const ETIQUETAS_HASTA = 8;
 
