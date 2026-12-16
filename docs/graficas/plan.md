@@ -1,6 +1,6 @@
 # Gráficas en el Hub (plan del 16-dic-2026)
 
-**Estado:** alcance aprobado por Mani el 16-dic, sin construir. Orden: por olas, en «Cómo se construye».
+**Estado:** ola 1 en main y aprobada por Mani el 16-dic; ola 2 en construcción. Orden: por olas, en «Cómo se construye».
 
 **Acción central:** gerencia abre una pestaña, ve cómo se mueve la operación con los filtros del Hub, y cada punto abre los
 registros que lo componen.

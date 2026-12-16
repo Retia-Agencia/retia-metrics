@@ -3,7 +3,7 @@ id: 574
 etapa: hub
 serves: "docs/graficas/plan.md · reemplaza el ADR 0091 · docs/structure.md §9"
 depends: []
-status: todo
+status: en main # falta abrir Dinero y Pauta en producción
 pedido_por: "Mani, 16-dic: «olvida ese ADR de la librería; creo que shadcn se ve mejor». Problema: las gráficas no se parecen al resto del Hub y la pestaña nueva las multiplicaría"
 usuarios: "gerencia, developer y paid trafficker: quienes abren Dinero y Pauta"
 pantalla: "Hub, pestañas Dinero y Pauta (las tres gráficas de hoy)"
@@ -64,7 +64,7 @@ mismas cifras antes y después.
   vistas (día y semana, por paso y acumulado, las tres unidades de Pauta) salen idénticas antes y después.
 - [x] Recorrido en el navegador: claro, oscuro, 375 px, hover, clic, teclado, leyenda y zoom, con la consola limpia.
 - [x] El peso del JavaScript de Dinero y Pauta, antes y después, está escrito aquí. Si sube, se explica.
-- [ ] Un revisor nuevo leyó el diff y el CI está verde.
+- [x] Un revisor nuevo leyó el diff y el CI está verde (PR 356).
 
 ## Peso del JavaScript
 
