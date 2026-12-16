@@ -347,6 +347,30 @@ describe("acciones MCP de líneas de un deal", () => {
     expect(await db.select().from(abonos).where(and(eq(abonos.lineaId, linea.id), vigente(abonos)))).toHaveLength(1);
   });
 
+  // Falla si el MCP duplica un SKU sin confirmar_repetido, o si con él no puede asignar otro cupo ni mover los dos.
+  it("asignar_sku y cambiar_sku repiten un SKU solo con confirmar_repetido", async () => {
+    const dealId = await nuevoDeal();
+    await aplicar("asignar_sku", { deal_id: dealId, sku_id: skuExtraId }, tokens.closer);
+    const sinConfirmar = { deal_id: dealId, sku_id: skuExtraId };
+    expect(await filaDePrevia("asignar_sku", sinConfirmar, tokens.closer)).toMatchObject({
+      se_puede_aplicar: false, razon: expect.stringContaining("otro cupo"),
+    });
+    expect(await lineasDe(dealId)).toHaveLength(1);
+
+    const previa = await filaDePrevia("asignar_sku", { ...sinConfirmar, confirmar_repetido: true }, tokens.closer);
+    expect(previa).toMatchObject({ se_puede_aplicar: true, detalle: { resumen: expect.stringContaining("el deal ya lo tiene") } });
+    await aplicar("asignar_sku", { ...sinConfirmar, confirmar_repetido: true }, tokens.closer);
+    const [primera, segunda] = await lineasDe(dealId);
+    expect([primera.skuId, segunda.skuId]).toEqual([skuExtraId, skuExtraId]);
+
+    // Dos cupos pasan juntos a otro SKU: el segundo es repetir el destino.
+    const cambio = { deal_id: dealId, sku_id: skuBaseId, motivo: "Pasan al programa", abonos: "pasar" };
+    await aplicar("cambiar_sku", { ...cambio, linea_id: primera.id }, tokens.closer);
+    expect(await filaDePrevia("cambiar_sku", { ...cambio, linea_id: segunda.id }, tokens.closer)).toMatchObject({ se_puede_aplicar: false });
+    await aplicar("cambiar_sku", { ...cambio, linea_id: segunda.id, confirmar_repetido: true }, tokens.closer);
+    expect((await lineasDe(dealId)).filter((linea) => linea.anuladaEn === null).map((linea) => linea.skuId)).toEqual([skuBaseId, skuBaseId]);
+  });
+
   it("la vista previa muestra las líneas antes y después sin escribir", async () => {
     const dealId = await nuevoDeal();
     const previa = contenido(await preparar("asignar_sku", { deal_id: dealId, sku_id: skuExtraId }, tokens.closer))!;

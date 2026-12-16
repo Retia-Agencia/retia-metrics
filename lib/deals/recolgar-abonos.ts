@@ -66,7 +66,7 @@ export async function recolgarAbonos(db: Db, opciones: OpcionesDeRecolgado = {})
   const actorId = opciones.actorId;
   await (db as unknown as Transaccion).transaction(async (tx) => {
     const tocados = new Set<string>();
-    // Dos abonos sin clasificar del mismo deal van a la misma línea: asignar el SKU dos veces lo rechaza la regla del mismo SKU.
+    // Dos abonos sin clasificar del mismo deal van a la misma línea: repetir un SKU exige confirmación explícita y el re-colgado no la da.
     const destinoPorDeal = new Map<string, string>();
     for (const movimiento of plan.filter((fila) => fila.mover)) {
       let destinoId = movimiento.a ?? destinoPorDeal.get(movimiento.deal) ?? null;

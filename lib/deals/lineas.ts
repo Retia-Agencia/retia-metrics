@@ -129,6 +129,8 @@ type EntradaAsignar = {
   deal: FilaDeal; skuId: string; valorVendidoUsd?: number; asignadaEn?: Date;
   /** El SKU lo puso el sistema, aunque una persona abriera el deal: no queda como decisión suya (ADR 0157). */
   porDefecto?: boolean;
+  /** La persona confirmó que compra otro cupo del mismo SKU; sin esto, repetir un SKU vigente se rechaza. */
+  confirmarRepetido?: boolean;
 } & Actor;
 
 /** Asigna un SKU al deal y reajusta su fecha límite al inicio de clases nuevo. */
@@ -157,9 +159,9 @@ export async function insertarLinea(tx: Db, entrada: EntradaAsignar) {
       .where(and(eq(deals.id, entrada.deal.id), incluyendoAnulados(deals))).for("no key update");
     const [repetida] = await tx.select({ id: dealLineas.id }).from(dealLineas)
       .where(and(eq(dealLineas.dealId, entrada.deal.id), eq(dealLineas.skuId, sku.id), vigente(dealLineas))).limit(1);
-    if (repetida) {
+    if (repetida && !entrada.confirmarRepetido) {
       throw new ErrorDeApp(
-        "El deal ya tiene una línea vigente de ese SKU. Si la persona pagó de más, registra el pago extra como sobrepago de esa línea.",
+        "El deal ya tiene ese SKU. Si la persona compra otro cupo, confirma que quieres asignarlo otra vez; si pagó de más, regístralo como sobrepago de esa línea.",
         409,
       );
     }
@@ -237,6 +239,8 @@ export async function pasarAlSkuQueVende(
 
     const vendiendo = (await skusPredeterminados(tx, deal.programId)).filter(({ sku }) => !cerroVentas(sku));
     const puestos = new Set(lineas.map(({ sku }) => sku.id));
+    // Dos cupos del mismo SKU vencido llegan juntos al mismo destino; otro SKU de origen o un destino que el deal ya tenía, no.
+    const origenDelDestino = new Map<string, string>();
     const actor: Actor = { actorId: null, etiqueta: entrada.etiqueta, origen: entrada.origen };
     const cambios: string[] = [];
     for (const { linea, sku, ciclo } of vencidas) {
@@ -244,8 +248,11 @@ export async function pasarAlSkuQueVende(
       // equivalente (p. ej. un 1 a 1) se queda como está.
       const destino = vendiendo.find((fila) => fila.sku.slug === sku.slug)
         ?? (sku.cuentaComoCupo ? vendiendo.find((fila) => fila.sku.cuentaComoCupo) : undefined);
-      if (!destino || puestos.has(destino.sku.id)) continue;
+      if (!destino) continue;
+      const mismoOrigen = origenDelDestino.get(destino.sku.id) === sku.id;
+      if (!mismoOrigen && puestos.has(destino.sku.id)) continue;
       puestos.add(destino.sku.id);
+      origenDelDestino.set(destino.sku.id, sku.id);
       const precioPactado = linea.valorVendidoUsd !== linea.precioListaUsd;
       await editarConRastro(
         {

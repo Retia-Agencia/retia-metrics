@@ -756,7 +756,7 @@ describe("deshacer una anulación", () => {
       const { dealId } = await venta(["1000"]);
       const sku = await otroSku();
       await asignarSku(dealId, sku.id);
-      // Dato antiguo: hoy `insertarLinea` rechaza el mismo SKU dos veces, pero estas dos ya convivían.
+      // Dato antiguo: `insertarLinea` rechaza repetir el SKU sin `confirmarRepetido`; esta fila se inserta directa para tener las dos juntas.
       const [repetida] = await db.insert(dealLineas).values({
         dealId, programId: sku.programId, skuId: sku.id, precioListaUsd: sku.precioListaUsd, valorVendidoUsd: sku.precioListaUsd,
       }).returning();

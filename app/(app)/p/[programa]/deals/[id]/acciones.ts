@@ -180,20 +180,21 @@ export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): P
   }
 }
 
-export async function asignarSkuAccion(entrada: { dealId: string; skuId: string; valorVendidoUsd?: number; reemplazaLineaId?: string }): Promise<ResultadoFicha> {
+export async function asignarSkuAccion(entrada: { dealId: string; skuId: string; valorVendidoUsd?: number; reemplazaLineaId?: string; confirmarRepetido?: boolean }): Promise<ResultadoFicha> {
   return correr(async (ctx) => {
     const datos = z.object({
       dealId: z.string().uuid("Deal inválido."),
       skuId: z.string().uuid("SKU inválido."),
       valorVendidoUsd: z.number().nonnegative().optional(),
       reemplazaLineaId: z.string().uuid("Línea inválida.").optional(),
+      confirmarRepetido: z.boolean().optional(),
     }).parse(entrada);
     const { deal, etiqueta } = await dealEditableParaLineas(db, ctx.actor, datos.dealId);
     const actor = { actorId: ctx.actor.userId, etiqueta };
     // Una sola transacción para la línea, sus derivados y el reajuste de la fecha límite: si algo falla no queda una
     // línea a medias ni una fecha inválida, y reintentar tras un fallo no la duplica (525 fase 2b).
     await (db as unknown as Transaccion).transaction(async (tx) => {
-      await asignarLineaYRecalcular(tx, { deal, skuId: datos.skuId, valorVendidoUsd: datos.valorVendidoUsd, reemplazaLineaId: datos.reemplazaLineaId, ...actor });
+      await asignarLineaYRecalcular(tx, { deal, skuId: datos.skuId, valorVendidoUsd: datos.valorVendidoUsd, reemplazaLineaId: datos.reemplazaLineaId, confirmarRepetido: datos.confirmarRepetido, ...actor });
     });
     return {};
   });
@@ -205,12 +206,14 @@ export async function cambiarSkuDeLineaAccion(entrada: {
   skuId: string;
   motivo: string;
   abonos: "pasar" | "descartar";
+  confirmarRepetido?: boolean;
 }): Promise<ResultadoFicha<{ fechaLimiteAjustada: string | null }>> {
   return correr(async (ctx) => {
     const datos = esquemaLinea.extend({
       skuId: z.string().uuid("SKU inválido."),
       motivo: z.string().trim().min(1, "El motivo es obligatorio."),
       abonos: z.enum(["pasar", "descartar"]),
+      confirmarRepetido: z.boolean().optional(),
     }).parse(entrada);
     const { deal, etiqueta } = await dealEditableParaLineas(db, ctx.actor, datos.dealId);
     const resultado = await (db as unknown as Transaccion).transaction((tx) => cambiarSkuDeLinea(tx, {
@@ -219,6 +222,7 @@ export async function cambiarSkuDeLineaAccion(entrada: {
       skuId: datos.skuId,
       motivo: datos.motivo,
       abonos: datos.abonos,
+      confirmarRepetido: datos.confirmarRepetido,
       actorId: ctx.actor.userId,
       etiqueta,
     }));

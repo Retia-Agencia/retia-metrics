@@ -9,6 +9,8 @@ export interface LineaDeDealVisible {
   skuId: string;
   skuNombre: string;
   skuCodigo: string;
+  /** El comodín de cobro sin SKU: reclasificarlo a un SKU que el deal ya tiene funde los abonos y no repite el SKU. */
+  sinClasificar: boolean;
   cohorte: string;
   precioListaUsd: number;
   valorVendidoUsd: number;
@@ -38,6 +40,7 @@ export async function lineasVisiblesDelDeal(db: Db, dealId: string): Promise<Lin
       skuId: sku.id,
       skuNombre: sku.nombre,
       skuCodigo: sku.codigo,
+      sinClasificar: sku.slug === "sin_clasificar",
       cohorte,
       precioListaUsd: Number(linea.precioListaUsd),
       valorVendidoUsd: Number(linea.valorVendidoUsd),

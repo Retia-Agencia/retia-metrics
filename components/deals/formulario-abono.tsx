@@ -12,7 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { hoyEnBogota, saldoLegible, usd } from "@/lib/format";
 import { asignarSkuAccion, crearPlataformaParaAbonoAccion, editarValorLineaAccion, opcionesDeSkuDelDealAccion, pedirSubidaParaAbonoAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { EleccionDeReemplazo } from "./eleccion-de-reemplazo";
-import { Campo, claseInput } from "./ficha/campos";
+import { Campo, claseInput, preguntaDeSkuRepetido } from "./ficha/campos";
 
 export interface DatosFormularioAbono {
   lineaId: string | null;
@@ -79,8 +79,12 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
         setErrorSku(null);
         setOpcionesSku(resultado);
         const skuIdsVigentes = new Set(resultado.lineas.filter((linea) => linea.estado !== "anulada").map((linea) => linea.skuId));
-        const disponibles = resultado.skusActivos.filter((sku) => !skuIdsVigentes.has(sku.id));
-        setSkuNuevo((actual) => disponibles.some((sku) => sku.id === actual) ? actual : (disponibles[0]?.id ?? ""));
+        const sinUsar = resultado.skusActivos.find((sku) => !skuIdsVigentes.has(sku.id));
+        // Tras agregar, el SKU recién puesto ya está en el deal: el siguiente por defecto es uno que aún no tiene.
+        setSkuNuevo((actual) => {
+          const sirve = resultado.skusActivos.some((sku) => sku.id === actual) && (!skuIdsVigentes.has(actual) || !sinUsar);
+          return sirve ? actual : (sinUsar ?? resultado.skusActivos[0])?.id ?? "";
+        });
       }
       setCargandoSku(false);
     }, () => {
@@ -97,8 +101,7 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
   const propuestas = vigentes
     .filter((linea) => linea.estado === "propuesta")
     .map((linea) => ({ id: linea.id, etiqueta: `${linea.skuNombre} · ${linea.cohorte}` }));
-  const skuIdsVigentes = new Set(vigentes.map((linea) => linea.skuId));
-  const disponibles = skusActivos.filter((sku) => !skuIdsVigentes.has(sku.id));
+  const repetidasDelSkuNuevo = vigentes.filter((linea) => linea.skuId === skuNuevo).length;
   // Con una sola línea vigente se preselecciona sin mutar lo que llega del padre.
   const datos = datosDelPadre.lineaId == null && vigentes.length === 1 ? { ...datosDelPadre, lineaId: vigentes[0].id } : datosDelPadre;
   // El padre decide con su propio estado: la preselección también se le informa.
@@ -140,28 +143,36 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
           <option value="">Elige un SKU</option>
           {vigentes.map((linea) => <option key={linea.id} value={linea.id}>{linea.skuNombre} · {linea.cohorte} · {linea.porCobrarUsd == null ? "por cobrar —" : (linea.sobrepagoUsd > 0 ? `sobrepago ${usd(linea.sobrepagoUsd)}` : `por cobrar ${usd(linea.porCobrarUsd)}`)}</option>)}
         </select>
-        {disponibles.length > 0 && !ticketDeshabilitado ? <Button type="button" variant="outline" size="icon" aria-label="Agregar otro SKU" title="Agregar otro SKU" onClick={() => {
+        {skusActivos.length > 0 && !ticketDeshabilitado ? <Button type="button" variant="outline" size="icon" aria-label="Agregar otro SKU" title="Agregar otro SKU" onClick={() => {
           setReemplazaLineaId(propuestas[0]?.id ?? null);
           setAgregando(true);
         }}><Plus /></Button> : null}
       </div> : null}
-      {!cargandoSku && !errorSku && vigentes.length === 0 && disponibles.length > 0 ? <p className="text-sm">Este deal no tiene SKU. Agrega el que está pagando.</p> : null}
+      {!cargandoSku && !errorSku && vigentes.length === 0 && skusActivos.length > 0 ? <p className="text-sm">Este deal no tiene SKU. Agrega el que está pagando.</p> : null}
       {!cargandoSku && !errorSku && vigentes.length === 0 && skusActivos.length === 0 ? <p className="text-sm text-tono-alerta">Este programa no tiene SKUs activos.</p> : null}
       {ticketDeshabilitado ? <p className="text-xs text-tono-alerta">{motivoTicketDeshabilitado}</p> : null}
-      {!cargandoSku && !errorSku && disponibles.length > 0 && (agregando || vigentes.length === 0) ? <div className="space-y-3">
-        {propuestas.length > 0 ? <EleccionDeReemplazo propuestas={propuestas} value={reemplazaLineaId} onChange={setReemplazaLineaId} /> : null}
+      {!cargandoSku && !errorSku && skusActivos.length > 0 && (agregando || vigentes.length === 0) ? <div className="space-y-3">
+        {propuestas.length > 0 && repetidasDelSkuNuevo === 0 ? <EleccionDeReemplazo propuestas={propuestas} value={reemplazaLineaId} onChange={setReemplazaLineaId} /> : null}
         <div className="flex gap-2">
-          <select className={claseInput} value={skuNuevo} onChange={(e) => setSkuNuevo(e.target.value)}>{disponibles.map((sku) => <option key={sku.id} value={sku.id}>{sku.nombre} · {sku.codigo}</option>)}</select>
-          <Button type="button" size="sm" disabled={!skuNuevo || asignando} onClick={() => iniciarAsignacion(async () => {
-            const resultado = await asignarSkuAccion({ dealId, skuId: skuNuevo, reemplazaLineaId: reemplazaLineaId ?? undefined });
-            if (!resultado.ok) { toast.error(resultado.error); return; }
-            toast.success("SKU agregado");
-            router.refresh();
-            setAgregando(false);
-            setReemplazaLineaId(null);
-            setSkuRecienAgregado(skuNuevo);
-            setVersionSku((v) => v + 1);
-          })}>Agregar</Button>
+          <select className={claseInput} value={skuNuevo} onChange={(e) => setSkuNuevo(e.target.value)}>{skusActivos.map((sku) => <option key={sku.id} value={sku.id}>{sku.nombre} · {sku.codigo}</option>)}</select>
+          <Button type="button" size="sm" disabled={!skuNuevo || asignando} onClick={() => {
+            const repetido = repetidasDelSkuNuevo > 0;
+            const sku = skusActivos.find((fila) => fila.id === skuNuevo);
+            if (repetido && sku && !window.confirm(preguntaDeSkuRepetido(sku, repetidasDelSkuNuevo))) return;
+            iniciarAsignacion(async () => {
+              const resultado = await asignarSkuAccion({
+                dealId, skuId: skuNuevo, confirmarRepetido: repetido,
+                ...(repetido ? {} : { reemplazaLineaId: reemplazaLineaId ?? undefined }),
+              });
+              if (!resultado.ok) { toast.error(resultado.error); return; }
+              toast.success("SKU agregado");
+              router.refresh();
+              setAgregando(false);
+              setReemplazaLineaId(null);
+              setSkuRecienAgregado(skuNuevo);
+              setVersionSku((v) => v + 1);
+            });
+          }}>Agregar</Button>
           {vigentes.length > 0 ? <Button type="button" variant="ghost" size="sm" onClick={() => {
             setAgregando(false);
             setReemplazaLineaId(null);

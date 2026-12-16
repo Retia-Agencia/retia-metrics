@@ -38,8 +38,10 @@ interface NombresDeLinea {
   valorDeLinea: (id: unknown) => string | undefined;
   /** El precio de lista del SKU, con USD. */
   precioDeLista: (id: unknown) => string | undefined;
-  /** El valor de la línea vigente que el deal ya tiene de ese SKU (otra distinta de la pedida), si la hay. */
-  valorDeLineaExistenteDelSku: (skuId: unknown) => string | undefined;
+  /** El valor vendido de cada línea vigente que el deal ya tiene de ese SKU (otras distintas de la pedida). */
+  valoresDeLineasDelSku: (skuId: unknown) => string[];
+  /** La línea pedida es «Sin clasificar»: pasarla a un SKU que el deal ya tiene la funde con esa línea. */
+  desdeSinClasificar: boolean;
   /** Los abonos vigentes de la línea en una frase con su moneda («2 abonos por USD 300,00»), o null si no tiene. */
   abonosDeLinea: string | null;
 }
@@ -103,11 +105,12 @@ function accionDeLinea<E extends z.ZodObject, R>(definicion: {
             linea: (id) => catalogos.lineas.get(id as string),
             valorDeLinea: (id) => dinero(lineaDeAntes(id)?.valor_vendido_usd),
             precioDeLista: (id) => dinero(precios.get(id as string)),
-            valorDeLineaExistenteDelSku: (id) => {
+            valoresDeLineasDelSku: (id) => {
               const codigo = catalogos.skus.get(id as string);
-              if (!desdeSinClasificar) return undefined;
-              return dinero(antes?.lineas.find((linea) => linea.sku === codigo && linea.id !== objetivo.lineaId)?.valor_vendido_usd);
+              return (antes?.lineas ?? []).filter((linea) => linea.sku === codigo && linea.id !== objetivo.lineaId)
+                .map((linea) => dinero(linea.valor_vendido_usd) ?? "sin valor");
             },
+            desdeSinClasificar,
             abonosDeLinea: fraseDeAbonos([...saldosDelDeal.values()].filter((linea) => linea.lineaId === objetivo.lineaId)),
           }),
           ...(definicion.aviso ? { aviso: typeof definicion.aviso === "string" ? definicion.aviso : definicion.aviso(deal?.cortesia ?? false) } : {}),
@@ -138,18 +141,21 @@ const argumentosAsignar = z.object({
   deal_id: dealId,
   sku_id: z.string().uuid("SKU inválido."),
   valor_vendido_usd: valor.optional(),
+  confirmar_repetido: z.boolean().optional(),
 }).strict();
+
+const FRASE_DE_REPETIDO = "otra vez, el deal ya lo tiene (confirmado: la persona compra otro cupo)";
 
 export const asignarSkuMcp = accionDeLinea<typeof argumentosAsignar, Awaited<ReturnType<typeof asignarLineaYRecalcular>>>({
   clave: "asignar_sku",
   titulo: "Asignar SKU a un deal",
-  cuandoUsarla: "Cuando un deal debe llevar un SKU más. Sin valor vendido se usa el precio de lista del SKU. El SKU tiene que estar activo y ser del programa del deal.",
+  cuandoUsarla: "Cuando un deal debe llevar un SKU más. Sin valor vendido se usa el precio de lista del SKU. El SKU tiene que estar activo y ser del programa del deal. Si el deal ya tiene una línea vigente de ese SKU se rechaza: confirmar_repetido: true la asigna otra vez, solo cuando la persona compra otro cupo del mismo SKU (por ejemplo varios puestos); si pagó de más, se usa editar_valor_linea con el sobrepago.",
   argumentos: argumentosAsignar,
   ejemplo: { deal_id: EJEMPLO_DEAL, sku_id: EJEMPLO_LINEA, valor_vendido_usd: 797 },
   lote: EN_LOTE,
-  objetivos: (entrada) => [{ id: entrada.deal_id, skuId: entrada.sku_id, valor: entrada.valor_vendido_usd }],
+  objetivos: (entrada) => [{ id: entrada.deal_id, skuId: entrada.sku_id, valor: entrada.valor_vendido_usd, confirmarRepetido: entrada.confirmar_repetido }],
   creados: (linea): CreadoMcp[] => [{ tipo: "linea", id: linea.id }],
-  describir: (objetivo, nombres) => `asignar el SKU ${nombres.sku(objetivo.skuId) ?? "elegido"} al deal ${objetivo.valor != null ? `con valor vendido ${dinero(objetivo.valor)}` : `al precio de lista${nombres.precioDeLista(objetivo.skuId) ? ` (${nombres.precioDeLista(objetivo.skuId)})` : ""}`}`,
+  describir: (objetivo, nombres) => `asignar el SKU ${nombres.sku(objetivo.skuId) ?? "elegido"} al deal ${objetivo.valor != null ? `con valor vendido ${dinero(objetivo.valor)}` : `al precio de lista${nombres.precioDeLista(objetivo.skuId) ? ` (${nombres.precioDeLista(objetivo.skuId)})` : ""}`}${objetivo.confirmarRepetido && nombres.valoresDeLineasDelSku(objetivo.skuId).length > 0 ? `, ${FRASE_DE_REPETIDO}` : ""}`,
   async ejecutar(db, actor, objetivo) {
     const { deal, etiqueta } = await dealEditable(db, actor, objetivo.id);
     const rastro = { actorId: actor.userId, etiqueta, origen: "mcp" as const };
@@ -157,6 +163,7 @@ export const asignarSkuMcp = accionDeLinea<typeof argumentosAsignar, Awaited<Ret
       deal,
       skuId: objetivo.skuId as string,
       valorVendidoUsd: objetivo.valor as number | undefined,
+      confirmarRepetido: objetivo.confirmarRepetido as boolean | undefined,
       ...rastro,
     });
   },
@@ -247,23 +254,34 @@ const argumentosCambiar = z.object({
   sku_id: z.string().uuid("SKU inválido."),
   motivo: z.string().trim().min(1, "El motivo es obligatorio."),
   abonos: z.enum(["pasar", "descartar"]),
+  confirmar_repetido: z.boolean().optional(),
 }).strict();
+
+function textoDelValor(objetivo: ObjetivoAccionMcp, nombres: NombresDeLinea): string {
+  const existentes = nombres.valoresDeLineasDelSku(objetivo.skuId);
+  if (nombres.desdeSinClasificar && existentes.length > 0) {
+    // Con varios cupos del mismo SKU no se sabe de antemano a cuál van los abonos: no se nombra un valor que podría ser otro.
+    return existentes.length === 1
+      ? `el deal ya tiene una línea de ese SKU: conserva su valor vendido (${existentes[0]}) y no se crea otra`
+      : "el deal ya tiene varias líneas de ese SKU: los abonos pasan a la primera que los admite y no se crea otra";
+  }
+  const valorNuevo = `valor vendido de la línea: ${nombres.valorDeLinea(objetivo.lineaId) ?? "sin valor"} → ${nombres.precioDeLista(objetivo.skuId) ?? "el precio de lista del SKU nuevo"} (precio de lista)`;
+  return objetivo.confirmarRepetido && existentes.length > 0 ? `${valorNuevo}, ${FRASE_DE_REPETIDO}` : valorNuevo;
+}
 
 export const cambiarSkuMcp = accionDeLinea<typeof argumentosCambiar, Awaited<ReturnType<typeof cambiarSkuDeLinea>>>({
   clave: "cambiar_sku",
   titulo: "Cambiar el SKU de una línea",
-  cuandoUsarla: "Cuando un deal debe pasar a otro SKU, por ejemplo de otra cohorte: así cambia la cohorte del deal. Anula la línea anterior y crea otra al precio de lista del SKU nuevo. Si la línea tiene abonos, «pasar» los mueve a la línea nueva y «descartar» los anula. El motivo es obligatorio. Para sumar un SKU sin quitar otro se usa asignar_sku. En una cortesía se rechaza: primero se deshace la cortesía.",
+  cuandoUsarla: "Cuando un deal debe pasar a otro SKU, por ejemplo de otra cohorte: así cambia la cohorte del deal. Anula la línea anterior y crea otra al precio de lista del SKU nuevo. Si la línea tiene abonos, «pasar» los mueve a la línea nueva y «descartar» los anula. El motivo es obligatorio. Para sumar un SKU sin quitar otro se usa asignar_sku. Si el deal ya tiene una línea vigente del SKU nuevo se rechaza: confirmar_repetido: true lo permite, solo cuando la persona tiene varios cupos del mismo SKU y los pasa juntos (una línea «Sin clasificar» no lo necesita: se funde con la que ya hay). En una cortesía se rechaza: primero se deshace la cortesía.",
   argumentos: argumentosCambiar,
   ejemplo: { deal_id: EJEMPLO_DEAL, linea_id: EJEMPLO_LINEA, sku_id: EJEMPLO_LINEA, motivo: "Pasa a la cohorte siguiente.", abonos: "pasar" },
   creados: (cambio): CreadoMcp[] => [{ tipo: "linea", id: cambio.linea.id }],
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
-  objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, skuId: entrada.sku_id, motivo: entrada.motivo, abonos: entrada.abonos }],
+  objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, skuId: entrada.sku_id, motivo: entrada.motivo, abonos: entrada.abonos, confirmarRepetido: entrada.confirmar_repetido }],
   aviso: "Este cambio no se deshace: para volver atrás, se cambia otra vez al SKU anterior.",
   describir: (objetivo, nombres) => unir([
     `cambiar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"} al SKU ${nombres.sku(objetivo.skuId) ?? "elegido"}`,
-    nombres.valorDeLineaExistenteDelSku(objetivo.skuId)
-      ? `el deal ya tiene una línea de ese SKU: conserva su valor vendido (${nombres.valorDeLineaExistenteDelSku(objetivo.skuId)}) y no se crea otra`
-      : `valor vendido de la línea: ${nombres.valorDeLinea(objetivo.lineaId) ?? "sin valor"} → ${nombres.precioDeLista(objetivo.skuId) ?? "el precio de lista del SKU nuevo"} (precio de lista)`,
+    textoDelValor(objetivo, nombres),
     `abonos${nombres.abonosDeLinea ? ` (${nombres.abonosDeLinea})` : ""}: ${objetivo.abonos === "pasar" ? "pasan a la línea nueva" : "se anulan"}`,
     `motivo: ${entreComillas(objetivo.motivo as string)}`,
   ], ", "),
@@ -275,6 +293,7 @@ export const cambiarSkuMcp = accionDeLinea<typeof argumentosCambiar, Awaited<Ret
       skuId: objetivo.skuId as string,
       motivo: objetivo.motivo as string,
       abonos: objetivo.abonos as "pasar" | "descartar",
+      confirmarRepetido: objetivo.confirmarRepetido as boolean | undefined,
       actorId: actor.userId,
       etiqueta,
       origen: "mcp",
