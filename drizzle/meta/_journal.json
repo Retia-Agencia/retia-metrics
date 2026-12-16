@@ -1366,6 +1366,20 @@
       "when": 1797357283939,
       "tag": "0194_mcp_tablas_lead_anexos_569",
       "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1797448837934,
+      "tag": "0195_abonos_monto_cop",
+      "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1797448849589,
+      "tag": "0196_mcp_tablas_abonos_monto_cop",
+      "breakpoints": true
     }
   ]
 }

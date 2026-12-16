@@ -1590,6 +1590,11 @@ export const abonos = pgTable(
     fecha: date("fecha").notNull(),
     monto: numeric("monto", { precision: 12, scale: 2 }).notNull(),
     moneda: text("moneda").notNull().default("USD"),
+    /**
+     * Los pesos que dice el comprobante cuando el cobro fue en COP (ADR 0161). `monto` sigue siendo lo que el abono
+     * vale en USD y es lo único que suman ventas, saldos y caja. Nulo: se cobró en USD, o no se sabe (historia).
+     */
+    montoCop: numeric("monto_cop", { precision: 14, scale: 2 }),
     plataformaId: uuid("plataforma_id").references(() => plataformasPago.id, { onDelete: "restrict" }),
     /** El link de pago con el que se cobro; la plataforma se deriva de el al escribir. Nulo en abonos viejos. */
     enlacePagoId: uuid("enlace_pago_id").references((): AnyPgColumn => enlacesPago.id, { onDelete: "restrict" }),
@@ -1640,6 +1645,7 @@ export const abonos = pgTable(
     // Moneda cerrada en la base (ADR 0124): COP o USD. La app solo acepta USD hoy (zod); la base deja la puerta
     // abierta a la conversion pendiente y veta el tecleo ("usd", "US$"), que sumaria como otra moneda.
     check("abonos_moneda_chk", sql`${t.moneda} in ('COP', 'USD')`),
+    check("abonos_monto_cop_chk", sql`${t.montoCop} is null or (${t.montoCop} > 0 and ${t.moneda} = 'USD')`),
     uniqueIndex("abonos_comprobante_archivo_idx")
       .on(t.comprobanteArchivoId)
       .where(sql`${t.comprobanteArchivoId} is not null`),
