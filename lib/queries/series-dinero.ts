@@ -6,8 +6,8 @@ import { nombreDeMes } from "@/lib/series-pasos";
 import { lineasVendidasDelRango, type Rango } from "@/lib/queries/dashboard";
 import { filtroCaja } from "@/lib/queries/metricas-filtros";
 import type { FiltrosDeSku } from "@/lib/queries/filtros-de-sku";
-import { armarMetasDelMes, leerCohortesParaMetas, leerMetasDelMes, type CohorteParaMetas } from "@/lib/queries/metas";
-import { diasDelRango, esperadoLineal, sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
+import { leerCohortesParaMetas, leerMetasDelMes, type CohorteParaMetas } from "@/lib/queries/metas";
+import { diasDelRango, esperadoLineal, sumarDias } from "@/lib/dias-habiles";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
@@ -159,6 +159,7 @@ export type RazonSinRitmo =
   | "closer_elegido"
   | "sku_elegido"
   | "varias_cohortes"
+  | "periodo_futuro"
   | "sin_ventana"
   | "sin_meta"
   | "sin_precio";
@@ -177,20 +178,10 @@ const sinRitmo = (razon: RazonSinRitmo): RitmoEsperado => ({
   usd: { porDia: null, razon },
 });
 
-const mesDe = (dia: string) => dia.slice(0, 7);
-
-/** Cada mes de `desde` a `hasta`, como `AAAA-MM`; vacío si `hasta` queda antes. */
-function mesesDe(desde: string, hasta: string): string[] {
-  const meses: string[] = [];
-  for (let mes = mesDe(desde); mes <= mesDe(hasta); mes = mesDe(sumarDias(ultimoDiaDelMes(mes), 1))) meses.push(mes);
-  return meses;
-}
-
 /**
  * El ritmo esperado de cada día del periodo, sin base ni reloj. El valor de un día es lo esperado a ese día menos lo esperado
- * al día anterior al inicio: empieza en cero como la serie, y un periodo de varios meses suma la parte de cada mes. Con una
- * cohorte es `esperadoLineal` de su ventana; sin cohorte, lo esperado de `armarMetasDelMes` mes por mes, así que el de hoy es
- * el de Objetivos. No pasa de hoy. La meta es del programa (ADR 0023): con closer, SKU o varias cohortes no hay ritmo.
+ * al día anterior al inicio: empieza en cero como la serie. Cada cohorte con ventana aporta su `esperadoLineal`; sin cohorte
+ * se suman todas, que es lo esperado de `armarMetasDelMes` mes por mes, así que el de hoy es el de Objetivos. No pasa de hoy. La meta es del programa (ADR 0023): con closer, SKU o varias cohortes no hay ritmo.
  */
 export function armarRitmoEsperado(args: {
   rango: Rango;
@@ -210,23 +201,14 @@ export function armarRitmoEsperado(args: {
   const ventana = (cohorte: CohorteParaMetas) => cohorte.fechaInicioVentas && cohorte.fechaCierreVentas
     ? { inicio: cohorte.fechaInicioVentas, cierre: cohorte.fechaCierreVentas }
     : null;
-  /** Lo esperado por cohorte al cierre de `dia`, acumulado desde el primer mes del periodo. */
-  const esperadoPorCohorte = (dia: string): Map<string, number> => {
-    const esperado = new Map<string, number>();
-    if (elegida) {
-      const v = ventana(elegida);
-      if (v) esperado.set(elegida.id, esperadoLineal({ meta: elegida.metaCupos, ...v, hasta: dia }));
-      return esperado;
-    }
-    for (const mes of mesesDe(rango.desde, dia)) {
-      for (const fila of armarMetasDelMes({ cohortes, cupos: [], mes, hoy: dia }).filas) {
-        esperado.set(fila.cohorteId, (esperado.get(fila.cohorteId) ?? 0) + fila.esperado);
-      }
-    }
-    return esperado;
-  };
+  const aportantes = elegida ? [elegida] : cohortes;
+  const esperadoPorCohorte = (dia: string): Map<string, number> => new Map(aportantes.flatMap((cohorte) => {
+    const v = ventana(cohorte);
+    return v ? [[cohorte.id, esperadoLineal({ meta: cohorte.metaCupos, ...v, hasta: dia })] as const] : [];
+  }));
+  if (rango.desde > hoy) return sinRitmo("periodo_futuro");
 
-  const conVentana = (elegida ? [elegida] : cohortes).filter((cohorte) => {
+  const conVentana = aportantes.filter((cohorte) => {
     const v = ventana(cohorte);
     return v !== null && v.inicio <= rango.hasta && v.cierre >= rango.desde;
   });

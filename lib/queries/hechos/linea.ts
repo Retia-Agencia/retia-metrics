@@ -9,8 +9,8 @@ export type DimensionLinea = "dia" | "semana" | "mes" | "dueno" | "cohorte" | Fi
 export type MedidaLinea = "cupos" | "lineas" | "vendido";
 
 export interface FilaLinea {
-  lineaId: string;
-  dealId: string;
+  id_de_la_linea: string;
+  id_del_deal: string;
   dia: string;
   semana: string;
   mes: string;
@@ -27,7 +27,7 @@ const centavos = (valor: number) => Math.round(valor * 100) / 100;
 
 function filaDe(linea: LineaVendidaDelRango): FilaLinea {
   return {
-    lineaId: linea.lineaId, dealId: linea.dealId, dia: linea.dia, semana: lunesDe(linea.dia), mes: `${linea.dia.slice(0, 7)}-01`,
+    id_de_la_linea: linea.lineaId, id_del_deal: linea.dealId, dia: linea.dia, semana: lunesDe(linea.dia), mes: `${linea.dia.slice(0, 7)}-01`,
     dueno: linea.ownerUserId, cohorte: linea.cicloId, nombre_del_sku: linea.skuSlug, sku: linea.skuId,
     cupos: linea.cuentaComoCupo ? 1 : 0, lineas: 1, vendido: linea.precio,
   };
@@ -110,6 +110,6 @@ export async function listar<D extends DimensionLinea = DimensionLinea>(
   db: Db,
   opciones: ConsultaDeLista<D, D | MedidaLinea>,
 ): Promise<ListaPaginada<FilaLinea>> {
-  const filas = ordenar(await leer(db, opciones), ["dia", "lineaId"], opciones.orden);
+  const filas = ordenar(await leer(db, opciones), ["dia", "id_de_la_linea"], opciones.orden);
   return { filas: pagina(filas, opciones.pagina), total: filas.length };
 }

@@ -51,7 +51,6 @@ const nombresCanonicos: Record<string, string> = {
   callId: "id_de_la_llamada",
   dealId: "id_del_deal",
   abonoId: "id_del_abono",
-  lineaId: "id_de_la_linea",
   horaMinuto: "hora_minuto",
 };
 

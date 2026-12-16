@@ -248,6 +248,7 @@ describe("ritmo esperado", () => {
     expect(await pedirRitmo({ skuId: cohortId })).toMatchObject({ cupos: { porDia: null, razon: "sku_elegido" } });
     expect(await pedirRitmo({ cohorteId: [cohortId, otra.id] })).toMatchObject({ cupos: { porDia: null, razon: "varias_cohortes" } });
     expect(await pedirRitmo({ rango: { desde: "2025-09-01", hasta: "2025-09-30" } })).toMatchObject({ cupos: { porDia: null, razon: "sin_ventana" } });
+    expect(await pedirRitmo({ rango: { desde: "2026-10-06", hasta: "2026-10-31" } })).toMatchObject({ cupos: { porDia: null, razon: "periodo_futuro" } });
   });
 
   // Falla si una cohorte que aporta al ritmo y no tiene precio deja una línea en USD parcial: se vería como el ritmo entero.
