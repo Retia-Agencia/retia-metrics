@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Objetivos } from "@/components/dashboard/objetivos";
 import { canalesConEnlaces, hrefDePiezasDesconocidas } from "@/components/dashboard/origen";
 import { DashboardPrograma } from "@/components/dashboard-programa";
+import { GraficasDelHub } from "@/components/hub/graficas-del-hub";
 import { PautaProyeccion } from "@/components/pauta-proyeccion";
 import { SemaforoDelPrograma } from "@/components/semaforo/semaforo-del-programa";
 import { LISTAS_DE_LA_TABLA_SEMANAL, TablaSemanalDePauta } from "@/components/pauta/tabla-semanal";
@@ -143,6 +144,9 @@ export async function CuerpoDelHub({
       definirObjetivoDeLeads={definirObjetivoDeLeads}
     />;
   }
+  if (datos.seccion === "graficas") {
+    return <GraficasDelHub dinero={datos.dinero} ritmo={datos.ritmo} filtros={{ ...contexto, slug, origen, hoy, conListas: veEquipo }} cargarResumenDePunto={detalleDePuntoAccion} />;
+  }
   const { vista, sinActividad, detalles } = datos;
   const conOtrosFiltros = Boolean(vista.claveCloser || vista.filtrosDeSku.nombreDeSku || vista.filtrosDeSku.skuId);
 
@@ -170,10 +174,7 @@ export async function CuerpoDelHub({
           vista={vista}
           detalles={detalles}
           detallesOperacion={datos.detallesOperacion}
-          slug={slug}
-          origen={origen}
           veEquipo={veEquipo}
-          hoy={hoy}
           citasSinResultado={datos.detalleCitasSinMarcarComercial}
           embudoComercial={comercial.embudo}
           origenEmbudo={comercial.origenEmbudo}
@@ -197,14 +198,10 @@ export async function CuerpoDelHub({
             ? Math.min(1, vista.dinero.recaudado / vista.dinero.vendido)
             : null,
         }}
-        cargarResumenDePunto={detalleDePuntoAccion}
+        // «Todos los programas» no tiene Gráficas: ahí ya está el enlace al Hub del programa.
+        hrefDeGraficas={base === rutaDePrograma(slug, "hub") ? urlConSeccion(base, busqueda, "graficas") : undefined}
         vista={vista}
         detalles={detalles}
-        slug={slug}
-        hoy={hoy}
-        origen={origen}
-        veEquipo={veEquipo}
-        seriesDinero={datos.seriesDeDinero}
         comisionPorCloser={comisionPorCloser ? <ComisionPorCloser filas={comisionPorCloser} slug={slug} /> : undefined}
       />
     );

@@ -16,7 +16,7 @@ referencia es el tablero de HubSpot que usa Daniel Tovar; se toma su cobertura, 
 | Bloque y pregunta | Gráfica | Qué cuenta y con qué fecha | Al hacer clic | Ticket |
 |---|---|---|---|---|
 | 1. ¿Vamos a llegar? | **Cupos vendidos** contra el ritmo esperado | Líneas que ocupan cupo, día de la línea (ADR 0159) | `skus_vendidos`, solo cupo | 575 |
-| | **Vendido** contra el ritmo esperado | Valor de todas las líneas vendidas, en USD, día de la línea | `skus_vendidos`, todas las líneas | 575 |
+| | **Vendido** contra el ritmo esperado | Valor de todas las líneas vendidas, en USD, día de la línea | `contratado`, todas las líneas | 575 |
 | | **Entró a caja** | Abonos vigentes, día del abono, una moneda a la vez | `caja` | 575 |
 | 2. ¿Entra suficiente? | **Deals creados por canal** | `filtroDealsCreados`, día en que nació el deal | `deals_creados` | 576 |
 | | **Agendas creadas y llamadas realizadas** | Agendas: día en que se agendó. Realizadas: día de la cita | `agendas_creadas`, `shows` | 576 |
@@ -76,6 +76,8 @@ movimiento diario se queda en Pauta**, porque depende del filtro de campaña («
 | Deals por closer usa el dueño de hoy y muestra «Sin dueño» | Un deal nace sin dueño; la regla de `deals_creados` no cambia | No previsto |
 | Líneas rectas entre puntos, no curvas | Mani, 16-dic: la curva dibuja subidas y bajadas entre un punto y otro que no son datos | No previsto |
 | La unidad va en el eje y no se repite en el título | Mani, 16-dic: decía lo mismo dos veces | No previsto |
+| El objetivo acompaña al título solo con todo el programa (sin closer ni SKU) y una cohorte o un periodo dentro de un mes | Mani, 16-dic: «Objetivo de diciembre» junto a varios meses o a un closer compara cosas distintas | Hay metas por closer |
+| La gráfica que queda sola en su fila ocupa todo el ancho | Mani, 16-dic: dejaba un hueco al lado | No previsto |
 | Nada de escalas logarítmicas ni cantidades y dinero en un mismo eje | Esconden los cambios; es lo que no se copia del tablero de referencia | No previsto |
 
 ## Huecos que las gráficas no resuelven

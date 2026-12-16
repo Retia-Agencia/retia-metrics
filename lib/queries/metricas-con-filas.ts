@@ -1343,8 +1343,8 @@ export async function resumenDeMetrica(metrica: Metrica, filtros: FiltrosDeMetri
         ? (await cartera(db, { programId, cohorteId: alcance.cohorteId, nombreDeSku: alcance.nombreDeSku, skuId: alcance.skuId, canal: alcance.canal, claveCloser: alcance.claveCloser }, filtros.hoy)).sinSaldoCalculable
         : undefined;
       const subtotalSinMonedas = subtotal(grupos);
-      // D-3: la lista de «Entró a caja» sin abonos es 0 en la moneda del programa, igual que la cifra.
-      const subtotalDelResumen = metrica === "caja" ? { ...subtotalSinMonedas, caja: cajaConMonedaDelPrograma(subtotalSinMonedas.caja) } : subtotalSinMonedas;
+      // D-3: la lista de «Entró a caja» sin abonos es 0 en la moneda filtrada o, sin filtro, en la del programa, igual que la cifra.
+      const subtotalDelResumen = metrica === "caja" ? { ...subtotalSinMonedas, caja: cajaConMonedaDelPrograma(subtotalSinMonedas.caja, filtros.moneda) } : subtotalSinMonedas;
       const subtotalCentralizado = dinero
         ? { ...subtotalDelResumen, caja: [{ moneda: "USD", total: dinero.vendido }] }
         : subtotalDelResumen;

@@ -50,3 +50,13 @@ Las gráficas, además, tienen un tooltip de párrafos y una línea punteada de 
 | `comparar` repetido en la query | Next entrega un arreglo o un texto según cuántas haya, y los filtros de la URL escriben un valor por clave |
 | Sin tope de comparaciones | Cada una es otra corrida de consultas y otra columna; tres ya cubre "anterior, cohorte y un rango mío" |
 | La meta como `markLine` de ECharts | Sigue dentro del eje y lo sigue escalando |
+
+## Enmienda del 16-dic (ticket 575): se dibuja el ritmo esperado, no la meta
+
+Estado: **aceptada · 16-dic-2026 (Mani).** Enmienda el punto 6.
+
+- La meta plana sigue sin dibujarse: va como número al lado del título, en acumulado.
+- Cupos vendidos y Vendido dibujan el **ritmo esperado** a puntos y tenue, con el color de su serie: cuánto debería ir a cada día.
+  No pasa de hoy, así que no lleva el eje hasta la meta, que era el problema de la línea plana.
+- No es una serie que se mira: sin círculos, sin valores escritos y sin clic, porque no tiene registros detrás.
+- Cuando no se puede calcular no se dibuja, y la tarjeta dice por qué.

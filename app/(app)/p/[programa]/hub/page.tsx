@@ -16,12 +16,12 @@ import { db } from "@/lib/db";
 import { hoyEnBogota } from "@/lib/format";
 import { cargarDatosDeLaPantallaDelHub } from "@/lib/hub-programa/cargar-datos-de-pauta";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
-import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, rutaDePrograma, type SeccionDelHub } from "@/lib/nav";
+import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, rutaDePrograma, type SeccionDelHubDelPrograma } from "@/lib/nav";
 import { resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
 import { sincronizarPautaDesdeElHub } from "@/lib/pauta/dia-en-curso";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
 import { VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
-import { parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
+import { atajosDelHub, parsearPeriodoUrl, periodoPorDefectoDelHub } from "@/lib/periodo";
 import { cohorteDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 import { filtrosDeSkuDeLaUrl, opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { armarDatosDeObjetivos } from "@/lib/queries/objetivos";
@@ -73,9 +73,7 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   if (haciaComercial) redirect(`${rutaDePrograma(programa.slug, "hub")}${haciaComercial}`);
   const hoy = hoyEnBogota();
 
-  // El Hub (ADR 0086, ticket 250): una pantalla fija con cuatro pestañas en `?seccion=`, en
-  // este orden. Comercial es la Operación de antes; Pauta junta origen, cohorte, embudo y ROAS
-  // (355, 412); Objetivos junta las metas (505). Hoy se retiró (506): `?seccion=hoy` abre Comercial en Hoy.
+  // Una pantalla fija con cinco pestañas en `?seccion=`, en este orden (ADR 0146). `?seccion=hoy` abre Comercial en Hoy.
   const base = rutaDePrograma(programa.slug, "hub");
   const pestanas: Pestana[] = [
     {
@@ -102,8 +100,14 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
       descripcion: "¿Vamos a llegar? El mes, la cohorte, la semana y hoy contra su objetivo.",
       href: urlConSeccion(base, busqueda, "objetivos"),
     },
-  ] satisfies (Pestana & { id: SeccionDelHub })[];
-  const seccion = pestanaActiva(texto(busqueda.seccion), pestanas, "comercial") as SeccionDelHub;
+    {
+      id: "graficas",
+      etiqueta: "Gráficas",
+      descripcion: "Cómo se mueve la operación día a día. Cada punto abre sus registros.",
+      href: urlConSeccion(base, busqueda, "graficas"),
+    },
+  ] satisfies (Pestana & { id: SeccionDelHubDelPrograma })[];
+  const seccion = pestanaActiva(texto(busqueda.seccion), pestanas, "comercial") as SeccionDelHubDelPrograma;
   const opcionesDeCorte = seccion === "pauta" ? await opcionesDeCorteDePauta(db, programa.id) : [];
   const corte = resolverCorteDePauta(opcionesDeCorte, busqueda.corte, busqueda.corte_id);
 
@@ -148,7 +152,6 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   ]);
 
   const { cohorteId, elegida, opciones } = contexto.filtroDeCohorte;
-  const conFiltroDeCohorte = seccion === "comercial" || seccion === "dinero" || seccion === "pauta";
   const origen = origenDeLaPagina(base, busqueda);
   const configurar = esAdministrador(rol)
     ? { hrefBase: `/p/${encodeURIComponent(programa.slug)}/programa?seccion=ventas`, origen }
@@ -182,13 +185,13 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
               <FiltrosDelHub
                 periodo={contexto.periodo}
                 anteriorDisponible={contexto.anteriorDisponible}
-                conDesdeElInicio={seccion === "pauta"}
+                atajos={atajosDelHub({ conMeses: seccion === "graficas", conDesdeElInicio: seccion === "pauta" || seccion === "graficas" })}
                 claveCloser={contexto.claveCloser}
                 closers={closersDelFiltro}
                 filtraCloser={veEquipo}
-                cohorte={conFiltroDeCohorte ? { valor: cohortesDelFiltro(cohorteId), opciones } : undefined}
+                cohorte={{ valor: cohortesDelFiltro(cohorteId), opciones }}
                 nombreDelInicio={cohorteId === null && elegida ? `Desde el inicio de ${elegida.codigo}` : undefined}
-                sku={conFiltroDeCohorte ? { valor: contexto.filtrosDeSku, opciones: opcionesDeSku } : undefined}
+                sku={{ valor: contexto.filtrosDeSku, opciones: opcionesDeSku }}
                 corte={seccion === "pauta" ? { opciones: opcionesDeCorte, elegido: corte } : undefined}
                 vistas={seccion === "pauta" ? (
                   <Pestanas

@@ -256,8 +256,15 @@ vi.mock("@/lib/hub-todos/lista/cargar-datos", () => ({
     entrada.pagina,
   ),
 }));
-const leerSeriesDeDinero = vi.fn(async () => ({ meses: [] }));
-vi.mock("@/lib/queries/series-dinero", () => ({ leerSeriesDeDinero }));
+const leerSeriesDeDinero = vi.fn(async () => {
+  const porDia = new Map([["2026-09-15", 2]]);
+  return {
+    a: { cuposPorDia: porDia, usdPorDia: porDia, vendidoPorDia: porDia, ventasConAbonoPorDia: porDia, cajaPorMoneda: new Map([["USD", porDia]]) },
+    b: null, meta: { cupos: 10, usd: null, etiqueta: "Meta de septiembre" }, monedas: ["USD"],
+  };
+});
+const leerRitmoEsperado = vi.fn(async () => ({ cupos: { porDia: null, razon: "sin_meta" }, usd: { porDia: null, razon: "sin_meta" } }));
+vi.mock("@/lib/queries/series-dinero", () => ({ leerSeriesDeDinero, leerRitmoEsperado }));
 // Comisión por closer (527): Dinero la carga solo para quien la audita; aquí sin base, sin líneas.
 const lineasDeComisionPorCloser = vi.fn(async () => []);
 vi.mock("@/lib/queries/comision", async (importOriginal) => ({
@@ -1783,7 +1790,7 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     auth.mockResolvedValue(sesionPaidTrafficker);
     lineasDeComisionPorCloser.mockClear();
     const arbol = await renderizar({ seccion: "dinero" });
-    expect(buscarElemento(arbol, "DashboardPrograma")?.props).toMatchObject({ seccion: "dinero", veEquipo: false });
+    expect(buscarElemento(arbol, "DashboardPrograma")?.props).toMatchObject({ seccion: "dinero" });
     // Falla si la comisión por línea (527) se lee para pauta: esconder la tarjeta no basta, el dato no sale del servidor.
     expect(lineasDeComisionPorCloser).not.toHaveBeenCalled();
     expect(buscarElemento(arbol, "ComisionPorCloser")).toBeNull();
@@ -1793,8 +1800,8 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     detallesDeOperacion.mockResolvedValueOnce({ comparativo: { "u-ana": { cierres: detalleConLista() } }, embudo: {}, semanas: [], proximas: [] } as never);
     auth.mockResolvedValue(sesionGerente);
     const seccion = buscarElemento(await renderizar({ seccion: pestana }), "DashboardPrograma");
-    expect(seccion?.props.veEquipo).toBe(true);
     if (pestana === "comercial") {
+      expect(seccion?.props.veEquipo).toBe(true);
       expect((seccion?.props.detallesOperacion as ConComparativo).comparativo["u-ana"].cierres.href).toBe(detalleConLista().href);
     } else {
       expect(seccion?.props.comisionPorCloser).toBeTruthy();
@@ -1824,10 +1831,6 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     for (const href of hrefs.filter((href) => href.includes("/hub/lista"))) {
       expect(href).toContain(`desde=${encodeURIComponent(origen)}`);
     }
-    expect(props?.origen).toBe(origen);
-
-    const dinero = buscarElemento(await renderizar({ seccion: "dinero", rango: "semana" }), "DashboardPrograma");
-    expect(dinero?.props.origen).toBe(`/p/${SLUG}/hub?seccion=dinero&rango=semana`);
 
     const seccionPauta = buscarElemento(await renderizar({ seccion: "pauta", rango: "semana" }), "SeccionPauta");
     expect(seccionPauta?.props.origen).toBe(`/p/${SLUG}/hub?seccion=pauta&rango=semana`);
@@ -1849,6 +1852,58 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     };
     expect(await destino({ seccion: "hoy", fecha: "2026-11-01" })).toBe(`/p/${SLUG}/hub?seccion=comercial&periodo=hoy`);
     expect(await destino({ seccion: "hoy", rango: "semana" })).toBe(`/p/${SLUG}/hub?seccion=comercial&rango=semana`);
+  });
+
+  /** Lo que cada tarjeta de Gráficas le entrega al navegador. */
+  async function tarjetasDeGraficas() {
+    type Componente = { type: (props: unknown) => unknown; props: Record<string, unknown> };
+    const bloque = buscarElemento(await renderizar({ seccion: "graficas" }), "GraficasDelHub") as Componente;
+    const arbol = bloque.type(bloque.props);
+    return Promise.all(["CuposVendidos", "Vendido", "EntroACaja"].map(async (nombre) => {
+      const tarjeta = buscarElemento(arbol, nombre) as Componente;
+      return (await tarjeta.type(tarjeta.props) as Componente).props as { punto?: unknown; nota?: string; series: { resumenes?: ({ metrica: string; soloCupo: boolean; moneda: string | null } | null)[] }[] };
+    }));
+  }
+
+  // Falla si los enlaces, los registros o la acción del punto viajan al navegador de pauta y solo se esconden.
+  it("en Gráficas pauta recibe las cifras sin enlaces ni registros, y sin pagar las tarjetas del Hub", async () => {
+    detallesDelDashboard.mockClear();
+    auth.mockResolvedValue(sesionPaidTrafficker);
+    const tarjetas = await tarjetasDeGraficas();
+    expect(tarjetas).toHaveLength(3);
+    for (const tarjeta of tarjetas) {
+      expect(tarjeta.punto).toBeUndefined();
+      expect(JSON.stringify(tarjeta.series)).not.toMatch(/enlaces|resumenes|hub\/lista/);
+    }
+    expect(detallesDelDashboard).not.toHaveBeenCalled();
+    auth.mockResolvedValue(sesionCloser);
+    expect(await correrPrograma(SLUG, { seccion: "graficas" })).toBe("notFound");
+  });
+
+  // Falla si el clic en Vendido abre la lista filtrada por cupo, o la de SKUs, que no trae el dinero del punto.
+  it("en Gráficas cada punto del gerente dice qué registros abre", async () => {
+    auth.mockResolvedValue(sesionGerente);
+    const puntos = (await tarjetasDeGraficas()).map((tarjeta) => tarjeta.series[0].resumenes?.[0]);
+    expect(puntos).toMatchObject([
+      { metrica: "skus_vendidos", soloCupo: true, moneda: null },
+      { metrica: "contratado", soloCupo: false, moneda: null },
+      { metrica: "caja", soloCupo: false, moneda: "USD" },
+    ]);
+  });
+
+  // Falla si un error del ritmo tumba Cupos y Vendido, o si se traga sin dejar rastro en el servidor.
+  it("sin el ritmo, las gráficas se dibujan y dicen que no se pudo cargar", async () => {
+    auth.mockResolvedValue(sesionGerente);
+    const error = new Error("ritmo caído");
+    leerRitmoEsperado.mockRejectedValueOnce(error);
+    const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const [cupos, vendido] = await tarjetasDeGraficas();
+    for (const tarjeta of [cupos, vendido]) {
+      expect(tarjeta.series).toHaveLength(1);
+      expect(tarjeta.nota).toBe("Sin ritmo esperado: no se pudo cargar.");
+    }
+    expect(registro).toHaveBeenCalledWith(expect.any(String), error);
+    registro.mockRestore();
   });
 
   it("el paid trafficker abre Pauta y el closer recibe 404 (412)", async () => {

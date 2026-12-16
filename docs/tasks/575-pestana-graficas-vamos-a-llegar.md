@@ -3,7 +3,7 @@ id: 575
 etapa: hub
 serves: "docs/graficas/plan.md · enmienda los ADR 0106 (punto 6) y 0146 · ADR 0155 y 0159"
 depends: [574]
-status: todo
+status: en curso
 pedido_por: "Mani, 16-dic: una pestaña con gráficas de toda la operación, conectadas a los filtros del Hub. Problema: gerencia ve cuánto va, pero no cómo se mueve ni si alcanza"
 usuarios: "gerencia y developer; el paid trafficker sin datos por closer"
 pantalla: "Hub del programa, pestaña nueva «Gráficas»"
@@ -21,7 +21,8 @@ Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Deja el marco que usan el 
 - **Solo en el Hub del programa.** `SeccionDelHub` (`lib/nav.ts`) lo comparten `/hub` y el MCP: se separa el tipo del programa, que
   suma `graficas`, del de todos. `/hub?seccion=graficas` abre Comercial, como cualquier sección desconocida.
 - Rama propia en `cargarDatosDelHubDelPrograma` **antes** de `armarVistaDelDashboard`: la pestaña no paga las consultas de las tarjetas.
-  Cada gráfica llega con su propio `<Suspense>` y esqueleto; si una falla, las demás se ven.
+  Cada gráfica llega con su propio `<Suspense>` y esqueleto. Las tres de dinero comparten una lectura y fallan
+  juntas; si solo falla el ritmo, Cupos y Vendido se ven sin él y lo dicen.
 - Marco reutilizable: bloque con su pregunta, y tarjeta con título, una línea que dice qué cuenta y con qué fecha, interruptores,
   gráfica y tabla. Dos columnas en escritorio, una en 375 px.
 
@@ -31,11 +32,12 @@ Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Deja el marco que usan el 
   resumen del punto, comparación alineada, frescura) pasa a una función que reciben todas las gráficas.
 - 🩸 **`usdPorDia` de hoy suma solo las líneas con cupo.** Sirve como detalle de Cupos, pero **no** es Vendido. La gráfica Vendido suma
   todas las líneas de `lineasVendidasDelRango`, igual que `dineroDeVentas`.
-- El clic en Vendido abre `skus_vendidos` **sin** el filtro de cupo: una fila por línea, con el día de la línea. `contratado` no sirve:
-  se ubica por el día de la venta del deal, y una línea agregada después caería en otro tramo. Hoy `detalleDePuntoAccion` fuerza
-  `soloCupo` en esa métrica; pasa a decirlo cada punto. Las métricas permitidas viven en un solo lugar.
+- El clic en Vendido abre `contratado` **sin** el filtro de cupo: las mismas líneas y fechas que `skus_vendidos`, una fila por línea,
+  y además su dinero, que es el del punto. Cupos abre `skus_vendidos` con el filtro. `soloCupo` lo dice cada punto, no la acción. Las métricas permitidas viven en un solo lugar.
 
 ## Las tres gráficas
+
+El objetivo junto al título sale solo si mide lo mismo que la serie: sin closer ni SKU, y con cohorte o dentro de un mes.
 
 1. **Cupos vendidos.** El USD de esas líneas va en el hover.
 2. **Vendido**, en USD.
@@ -75,6 +77,11 @@ Dinero queda con sus cifras y tablas, y un enlace a Gráficas con los mismos fil
 ## Done cuando
 
 - [ ] Las tres gráficas cuadran con Dinero, su lista y el MCP en dos programas con venta abierta. Las cifras se muestran a Mani, no aquí.
-- [ ] Cada filtro y la comparación mueven las tres. «Hoy» da un solo punto y se lee bien.
-- [ ] El paid trafficker entra y no recibe listas ni closers en la respuesta del servidor. El closer recibe 404.
-- [ ] Recorrido en claro, oscuro y 375 px. Consultas y peso anotados aquí.
+- [x] Cada filtro y la comparación mueven las tres. «Hoy» da un solo punto y se lee bien.
+- [x] El paid trafficker entra y no recibe listas ni closers en la respuesta del servidor. El closer recibe 404.
+- [x] Recorrido en claro, oscuro y 375 px. Consultas y peso anotados aquí.
+
+## Costo medido
+
+Gráficas: 13 consultas (14 con ventas), que no crecen con closers, cohortes ni deals. Dinero baja de 52 a 48, y el de todos, de 123 a
+117. En desarrollo, desde el inicio de ventas: 307 KB de página, 29 KB comprimida, lo mismo que Dinero comprimida.

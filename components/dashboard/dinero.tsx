@@ -1,20 +1,13 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Enlace } from "@/components/enlace";
 import { Badge } from "@/components/ui/badge";
 import { Cifra } from "@/components/cifra-con-lista";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { CargarResumenDePunto } from "@/components/graficas/resumen-de-punto";
-import { GraficasDeDinero } from "@/components/dashboard/graficas-de-dinero";
-import type { SeriesDeDinero } from "@/lib/queries/series-dinero";
 import type { VistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import type { CifrasDeDinero, CifrasDeCohorte } from "@/lib/hub/cifras-de-dinero";
 import { Tabla } from "@/components/dashboard/piezas";
 import { TarjetaDeCifrasDeDinero } from "@/components/dashboard/dinero-de-ventas";
-import { EsqueletoDeGraficas } from "@/components/hub/esqueleto-del-hub";
 import { nombreCorto } from "@/lib/vocabulario-metricas";
-
-async function GraficasDeDineroPendientes({ series, ...resto }: { series: Promise<SeriesDeDinero> } & Omit<React.ComponentProps<typeof GraficasDeDinero>, "datos">) {
-  return <GraficasDeDinero datos={await series} {...resto} />;
-}
 
 /** Responde: ¿cuánto vendimos, cuánto ya se recaudó, cuánto falta y de qué cohorte? */
 export function Dinero({
@@ -22,28 +15,14 @@ export function Dinero({
   cifras,
   cohortes,
   fraccionRecaudada,
-  slug,
-  series,
-  origen,
-  hoy,
-  veEquipo = true,
-  cargarResumenDePunto,
+  hrefDeGraficas,
   comisionPorCloser,
 }: {
   vista: VistaDelDashboard;
   cifras: CifrasDeDinero;
   cohortes: CifrasDeCohorte[];
   fraccionRecaudada: number | null;
-  slug: string;
-  /** Una promesa: las gráficas llegan por streaming y no frenan las cifras de arriba. */
-  series?: Promise<SeriesDeDinero>;
-  origen: string;
-  /** Hoy en Bogotá: el eje de las gráficas no pasa de aquí. */
-  hoy: string;
-  /** Sin equipo comercial (paid trafficker, ticket 102): sin comisión y sin enlaces a listas. */
-  veEquipo?: boolean;
-  /** La server action que abre el resumen de un punto; la pasa la página. */
-  cargarResumenDePunto?: CargarResumenDePunto;
+  hrefDeGraficas?: string;
   /** Comisión por closer (527): solo llega a quien audita la comisión; el servidor ni la carga para los demás. */
   comisionPorCloser?: ReactNode;
 }) {
@@ -56,10 +35,10 @@ export function Dinero({
         </div>
       </div>
 
-      {series ? (
-        <Suspense fallback={<EsqueletoDeGraficas />}>
-          <GraficasDeDineroPendientes series={series} vista={vista} slug={slug} origen={origen} hoy={hoy} conListas={veEquipo} cargarResumenDePunto={cargarResumenDePunto} />
-        </Suspense>
+      {hrefDeGraficas ? (
+        <Enlace precarga="al-pasar" className="inline-block text-sm font-medium text-marca hover:underline" href={hrefDeGraficas}>
+          Ver cómo se mueve en Gráficas →
+        </Enlace>
       ) : null}
 
       {typeof vista.filtroDeCohorte.cohorteId !== "string" ? <div className="grid gap-4">

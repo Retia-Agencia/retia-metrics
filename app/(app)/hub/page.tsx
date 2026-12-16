@@ -28,7 +28,7 @@ import { queryDeComercialDesdeHoy, queryDePautaDesdeOrigen, RUTA_HUB_TODOS, ruta
 import { VISTAS_DE_PAUTA, vistaDePauta } from "@/lib/pauta/vista-de-pauta";
 import { cifraDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
 import { sincronizarPautaDesdeElHub } from "@/lib/pauta/dia-en-curso";
-import { parsearPeriodoUrl, periodoPorDefectoDelHub, resolverPeriodo } from "@/lib/periodo";
+import { atajosDelHub, parsearPeriodoUrl, periodoPorDefectoDelHub, resolverPeriodo } from "@/lib/periodo";
 
 export const dynamic = "force-dynamic";
 
@@ -105,7 +105,7 @@ export default async function HubDeTodosPage({ searchParams }: Props) {
               <FiltrosDelHub
                 periodo={periodo}
                 anteriorDisponible={false}
-                conDesdeElInicio={false}
+                atajos={atajosDelHub({ conMeses: false, conDesdeElInicio: false })}
                 claveCloser={null}
                 closers={[]}
                 filtraCloser={false}

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "next-auth";
 import { programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { resumenDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { cajaConMonedaDelPrograma, cajaRecaudada, MONEDA_DE_CAJA } from "@/lib/queries/dashboard";
 import { resumenDelHubMcp } from "@/lib/mcp/herramientas/metricas";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
@@ -32,6 +33,15 @@ describe("la caja vacía: un solo vacío, en la fuente", () => {
   it("sin abonos, cajaRecaudada devuelve una fila de la moneda del programa con 0", async () => {
     const caja = await cajaRecaudada({ programId, rango: { desde: "2026-11-22", hasta: "2026-11-23" } }, db);
     expect(caja).toEqual([{ moneda: MONEDA_DE_CAJA, total: 0 }]);
+  });
+
+  // Falla si un día sin abonos en COP responde «USD 0» en el diálogo o la lista de COP.
+  it("la lista filtrada por moneda dice 0 en esa moneda", async () => {
+    const filtros = { programId, hoy: "2026-11-23", rango: { desde: "2026-11-22", hasta: "2026-11-23" } };
+    const [enCop] = await resumenDeMetrica("caja", { ...filtros, moneda: "COP" }, db);
+    expect(enCop.subtotal.caja).toEqual([{ moneda: "COP", total: 0 }]);
+    const [sinFiltro] = await resumenDeMetrica("caja", filtros, db);
+    expect(sinFiltro.subtotal.caja).toEqual([{ moneda: "USD", total: 0 }]);
   });
 
   it("resumen_del_hub sin abonos dice 0, no []", async () => {
