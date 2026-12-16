@@ -47,7 +47,7 @@
     "@base-ui/react": "^1.9.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "@tanstack/react-virtual": "^3.14.32",
-    "@vercel/functions": "^3.12.1",
+    "@vercel/functions": "^4.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
