@@ -182,7 +182,7 @@ dilo. Si los nombres de campaña del formulario no coinciden con los de Meta, di
 
 > ¿Cuánta plata tenemos por cobrar y quién debe más?
 
-Consulta la «Cartera vencida» ordenada por saldo y lo que queda por cobrar en el periodo. Prioriza por monto y días
+Consulta la «Cartera vencida» ordenada por saldo y lo que queda por cobrar en el periodo. Para ver toda la cartera por antigüedad usa «Por cobrar hoy» y, para los pagos prometidos, «Compromisos verbales»: son fotos de hoy y ninguna es el «Por cobrar» de Dinero. Prioriza por monto y días
 de atraso, di de quién es cada deal (la cartera no trae el closer: sale de «Students», con el mismo filtro) y si la fecha límite se acordó con la persona o es la de la cohorte. Ofrece
 preparar el acuerdo de pago o la nota de seguimiento de los tres primeros.
 

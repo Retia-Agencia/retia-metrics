@@ -37,6 +37,8 @@ describe("filtros compartidos de las listas del Hub", () => {
     ["origen del deal", { metrica: "cierres", origen: "manual" }, { metrica: "embudo_comercial_creados", origen: "manual" }],
     ["subconjunto de etapa faltante", { metrica: "etapa_paso" }, { metrica: "etapa_paso", etapa: "contactado" }],
     ["subconjunto ajeno", { metrica: "caja", etapa: "contactado" }, { metrica: "caja" }],
+    ["tramo fuera de las dos fotos", { metrica: "cierres", tramo: "sin_fecha" }, { metrica: "por_cobrar_hoy", tramo: "sin_fecha" }],
+    ["tramo de la otra foto", { metrica: "compromisos_verbales", tramo: "al_dia" }, { metrica: "compromisos_verbales", tramo: "vencidos" }],
   ])("rechaza %s sin rechazar su combinación válida", (_regla, invalida, validaDeControl) => {
     expect(valida(invalida)).toBe(false);
     expect(valida(validaDeControl)).toBe(true);

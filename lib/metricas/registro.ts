@@ -919,6 +919,20 @@ const REGISTRO_BASE = {
     funcionSql: { archivo: "lib/queries/banderas-del-pulso.ts", nombre: "filtroPerdidosConPagos" },
     gemelaTs: { archivo: "lib/queries/banderas-del-pulso.ts", nombre: "conAbonoVigente" }, listas: ["perdidos_con_pagos"],
   }),
+  compromisos_verbales: ficha("deal", {
+    filaDelDiccionario: "Compromisos verbales",
+    tipo: "simple", unidad: "deals", monedas: [], anclaDeFecha: "sin_fecha", dimensiones: ["cohorte", "dueno"],
+    criterioDeCloser: "dueno_del_deal", vigencia: ["deals"], sumaEntreProgramas: true, cobertura: "no_aplica",
+    funcionSql: { archivo: "lib/queries/compromisos-verbales.ts", nombre: "compromisosVerbales" },
+    gemelaTs: { archivo: "lib/queries/compromisos-verbales.ts", nombre: "compromisoVencido" }, listas: ["compromisos_verbales"],
+  }),
+  por_cobrar_hoy: ficha("deal", {
+    filaDelDiccionario: "Por cobrar hoy",
+    tipo: "simple", unidad: "dinero", monedas: ["usd"], anclaDeFecha: "sin_fecha", dimensiones: ["cohorte", "dueno"],
+    criterioDeCloser: "dueno_del_deal", vigencia: ["deals", "deal_lineas", "abonos"], sumaEntreProgramas: true,
+    cobertura: "exclusiones_contadas_aparte",
+    funcionSql: { archivo: "lib/queries/cartera.ts", nombre: "cartera" }, listas: ["por_cobrar_hoy"],
+  }),
   deals_abiertos: ficha("deal", {
     filaDelDiccionario: "Deals abiertos",
     tipo: "simple", unidad: "deals", monedas: [], anclaDeFecha: "sin_fecha", dimensiones: ["etapa", "cohorte"],
@@ -1383,6 +1397,21 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     [
       { nombre: "Abono vigente", explicacion: "Un pago registrado que no se anuló. Los abonos anulados no cuentan." },
       { nombre: "Cierre perdido", explicacion: "Es una inconsistencia de datos, no un resultado del negocio: hoy debería dar cero, y la cifra existe para que, si aparece uno, se vea. Es una foto de hoy y no tiene porcentaje." },
+    ],
+  ),
+  compromisos_verbales: texto(
+    "Cuántos negocios están en Compromiso verbal y cuándo vence el pago que el closer pactó con cada uno.", "conteo", ["deals en Compromiso verbal, por su fecha límite de pago"],
+    [
+      { nombre: "Vencido", explicacion: "La fecha límite es anterior a hoy: el día de la fecha aún es plazo. Es la misma regla del Inbox." },
+      { nombre: "Tramos", explicacion: "Vencidos, hoy, próximos 7 días (de mañana a siete días después), más adelante y sin fecha; sumados dan el total. Es una foto de hoy: el periodo no la acota, y los anulados y perdidos no cuentan." },
+    ],
+  ),
+  por_cobrar_hoy: texto(
+    "Cuánta plata falta por cobrar hoy en los negocios en Abonado, repartida por cuánto se pasó su fecha de pago.", "suma", ["saldo de cada deal en Abonado con saldo mayor que cero, en USD"],
+    [
+      { nombre: "Saldo", explicacion: "Lo vendido menos lo abonado de cada deal. Con cohorte o SKU elegido cuenta solo las líneas que cumplen. Un deal cuyo saldo no se puede calcular se cuenta aparte, nunca como cero." },
+      { nombre: "Fecha de pago", explicacion: "La que pactó el closer; sin ella, el inicio de clases del SKU o de la cohorte activa. Al día es hoy o más adelante; vencido se cuenta en días de Bogotá, y sin fecha de referencia va en su propio tramo." },
+      { nombre: "No es Por cobrar de Dinero", explicacion: "Por cobrar de Dinero mira solo las ventas del periodo; esta es una foto de hoy de todos los negocios en Abonado, sin importar cuándo vendieron." },
     ],
   ),
   citas_del_dia: texto(

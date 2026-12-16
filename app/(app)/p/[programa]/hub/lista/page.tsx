@@ -83,7 +83,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
   const veEquipo = veEquipoComercial(rol);
   const veLeads = veLeadsDePauta(rol);
   const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
-  const { metrica, moneda, cohorte, origen: origenDeal, tipo_de_cita: tipoDeCita, confirmacion, tipo_de_cierre: tipoDeCierre, etapa, antiguedad, pagina = 1, resultado, categoria, tipo, area, orden, escalon, grupo, calidad, pago, nivel, id, paso } = validado.data;
+  const { metrica, moneda, cohorte, origen: origenDeal, tipo_de_cita: tipoDeCita, confirmacion, tipo_de_cierre: tipoDeCierre, etapa, antiguedad, tramo, pagina = 1, resultado, categoria, tipo, area, orden, escalon, grupo, calidad, pago, nivel, id, paso } = validado.data;
   const { source: sourceNormalizado, medium: mediumNormalizado, canal: canalNormalizado, campaign: campaignNormalizado } = normalizarFiltrosDeOrigen(validado.data);
   if (!combinacionDeFiltrosValida(validado.data, { esAdmin })) notFound();
   const vista = await cargarDatosDeListaDelPrograma(db, {
@@ -117,6 +117,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
     tipoDeCita,
     confirmacion,
     tipoDeCierre,
+    tramo,
     subconjunto: { etapa, antiguedad },
     filtrosDeOrigen: { source: sourceNormalizado, medium: mediumNormalizado, campaign: campaignNormalizado, resultado, categoria, tipo, area, canal: canalNormalizado },
     escalera: { escalon, grupo, calidad, pago },

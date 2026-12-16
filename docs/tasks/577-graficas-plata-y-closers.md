@@ -76,3 +76,12 @@ no la carga.
 - [ ] Desde un compromiso vencido se llega a la ficha del deal en dos clics.
 - [ ] Recorrido por rol: gerente, developer, paid trafficker y closer, forjando también la acción del punto.
 - [ ] Recorrido en claro, oscuro y 375 px. Los cuatro criterios de «Se acepta cuando» del plan están revisados uno por uno.
+
+## Para la pantalla
+
+Lo que falta en `app/(app)/p/[programa]/hub/lista/page.tsx` para `compromisos_verbales` y `por_cobrar_hoy` (los datos ya salen):
+
+- Mostrar `sinSaldoCalculable` en texto, aparte del total.
+- Columna «Por cobrar» por deal (`columnaDeImporte`): el saldo en USD de cada fila.
+- Mostrar el tramo en lugar de «Días», y «Sin fecha» cuando la fila no trae fecha; lo vencido en tono `peligro`.
+- Insignia del tramo activo (`tramo` en la URL).

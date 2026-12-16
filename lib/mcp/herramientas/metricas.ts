@@ -8,6 +8,7 @@ import {
   capacidadParaMetrica,
   desglosesDelResumen,
   proyectarListaSegunRol,
+  METRICAS_FOTO_DE_HOY,
   METRICAS_SIN_CLOSER,
   TAMANO_PAGINA,
 } from "@/lib/queries/metricas-con-filas";
@@ -104,14 +105,17 @@ function siguientesPasosDeMetrica(
     if (["periodo", "desde", "hasta", "pagina"].includes(clave)) continue;
     if (typeof valor === "string" || typeof valor === "number") filtros[clave] = valor;
   }
-  const anterior = periodoAnteriorDe(vista.desde, vista.hasta);
-  pasos.push({
-    clave: "comparar_periodo_anterior",
-    texto: `Comparar con el periodo anterior (${anterior.desde} a ${anterior.hasta}, ${anterior.mesCompleto ? "el mes anterior completo" : "misma duración"})`,
-    herramienta: "consultar_metrica",
-    argumentos: { ...filtros, periodo: "custom", desde: anterior.desde, hasta: anterior.hasta, pagina: 1 },
-    enlace: null,
-  });
+  // Una foto de hoy no tiene periodo anterior con el que comparar.
+  if (!METRICAS_FOTO_DE_HOY.includes(entrada.metrica)) {
+    const anterior = periodoAnteriorDe(vista.desde, vista.hasta);
+    pasos.push({
+      clave: "comparar_periodo_anterior",
+      texto: `Comparar con el periodo anterior (${anterior.desde} a ${anterior.hasta}, ${anterior.mesCompleto ? "el mes anterior completo" : "misma duración"})`,
+      herramienta: "consultar_metrica",
+      argumentos: { ...filtros, periodo: "custom", desde: anterior.desde, hasta: anterior.hasta, pagina: 1 },
+      enlace: null,
+    });
+  }
   const desglose = DESGLOSE_DE_ORIGEN[entrada.metrica];
   if (desglose && consultarHechosMcp.puede(contexto)) {
     pasos.push({
@@ -343,6 +347,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
       tipoDeCierre: entrada.tipo_de_cierre,
       etapa: entrada.etapa,
       antiguedad: entrada.antiguedad,
+      tramo: entrada.tramo,
       source,
       medium,
       campaign,
@@ -383,7 +388,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
         ? null
         : { valor: fila.porCobrar, moneda: fila.moneda };
       return {
-        fecha: fila.fecha,
+        fecha: fila.fecha === "" ? null : fila.fecha,
         cita_en: fila.citaEn?.toISOString() ?? null,
         resultado: fila.resultado ?? null,
         responsable: fila.closer,
@@ -404,8 +409,11 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
     });
     const texto = [
       `${TITULOS_DE_LISTA[entrada.metrica]}: ${lista.disponible ? num(lista.subtotal.cantidad) : "—"}`,
-      ...(montosDeLaLista.length ? [`${nombreCorto(entrada.metrica === "caja" ? "entro_a_caja" : "vendido")}: ${montosDeLaLista.join(", ")}`] : []),
-      `Periodo: ${vista.periodo.a.desde} a ${vista.periodo.a.hasta} (Bogotá)`,
+      ...(montosDeLaLista.length ? [`${nombreCorto(entrada.metrica === "caja" ? "entro_a_caja" : entrada.metrica === "por_cobrar_hoy" ? "por_cobrar_hoy" : "vendido")}: ${montosDeLaLista.join(", ")}`] : []),
+      ...(lista.sinSaldoCalculable ? [`${num(lista.sinSaldoCalculable)} negocios sin saldo calculable, aparte del total.`] : []),
+      METRICAS_FOTO_DE_HOY.includes(entrada.metrica)
+        ? `Foto de hoy (${hoyEnBogota()}, Bogotá): el periodo no la mueve.`
+        : `Periodo: ${vista.periodo.a.desde} a ${vista.periodo.a.hasta} (Bogotá)`,
       `Página ${num(entrada.pagina)}: ${num(lista.filas.length)} filas. ${fraseDeSiguientePagina(entrada.pagina, entrada.tamano_de_pagina, lista.subtotal.cantidad)}`,
     ].join("\n");
     const dinero = lista.dinero;
@@ -417,6 +425,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
       cantidad: item.cantidad,
       entro_a_caja: entroACaja(item.caja),
       vendido: entrada.metrica === "contratado" ? cifraUsd(item.caja[0]?.total ?? 0) : null,
+      por_cobrar_hoy: entrada.metrica === "por_cobrar_hoy" ? cifraUsd(item.caja[0]?.total ?? 0) : null,
     });
     return {
       texto,
@@ -445,6 +454,9 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
           vendido: dinero ? cifraUsd(dinero.vendido) : null,
           recaudado: dinero ? cifraUsd(dinero.recaudado) : null,
           por_cobrar: dinero ? cifraUsd(dinero.porCobrar) : null,
+          por_cobrar_hoy: entrada.metrica === "por_cobrar_hoy" ? cifraUsd(lista.subtotal.caja[0]?.total ?? 0) : null,
+          sin_saldo_calculable: lista.sinSaldoCalculable ?? null,
+          foto_de_hoy: METRICAS_FOTO_DE_HOY.includes(entrada.metrica) ? hoyEnBogota() : null,
           sobrepago: dinero ? cifraUsd(dinero.sobrepago) : null,
         },
         desgloses: {

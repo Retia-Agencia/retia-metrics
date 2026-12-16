@@ -106,6 +106,7 @@ export function urlDeLista({
   tipoDeCita,
   confirmacion,
   tipoDeCierre,
+  tramo,
 }: {
   slug: string;
   metrica: Metrica;
@@ -128,6 +129,8 @@ export function urlDeLista({
   confirmacion?: "confirmada";
   tipoDeCierre?: TipoDeCierre;
   area?: string;
+  /** Solo Compromisos verbales y Por cobrar hoy: el tramo de la foto. */
+  tramo?: string;
 }): string {
   const q = new URLSearchParams({ metrica, periodo: "custom", a_desde: periodo.a.desde, a_hasta: periodo.a.hasta });
   if (subconjunto?.etapa) q.set("etapa", subconjunto.etapa);
@@ -159,6 +162,7 @@ export function urlDeLista({
   if (tipoDeCita) q.set("tipo_de_cita", tipoDeCita);
   if (confirmacion) q.set("confirmacion", confirmacion);
   if (tipoDeCierre) q.set("tipo_de_cierre", tipoDeCierre);
+  if (tramo) q.set("tramo", tramo);
   if (filtrosDeOrigen?.source !== undefined) q.set("source", filtrosDeOrigen.source ?? "__null__");
   if (filtrosDeOrigen?.medium !== undefined) q.set("medium", filtrosDeOrigen.medium ?? "__null__");
   if (filtrosDeOrigen?.campaign !== undefined) q.set("campaign", filtrosDeOrigen.campaign ?? "__null__");
@@ -480,6 +484,8 @@ export interface EntradaDeLista {
   /** Solo el embudo por etapas (ticket 188). */
   etapa?: string;
   antiguedad?: string;
+  /** Solo Compromisos verbales y Por cobrar hoy (`FiltrosDeMetrica.tramo`). */
+  tramo?: string;
   source?: string | null;
   medium?: string | null;
   campaign?: string | null;
@@ -508,7 +514,7 @@ export interface EntradaDeLista {
 
 /** Resuelve el mismo periodo del dashboard, sin cargar el resto de sus métricas. */
 export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) {
-  const { programId, hoy, metrica, codigoCloser, moneda, cohorteId, nombreDeSku, skuId, soloCupo, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, pagina } = entrada;
+  const { programId, hoy, metrica, codigoCloser, moneda, cohorteId, nombreDeSku, skuId, soloCupo, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, tramo, source, medium, campaign, resultado, categoria, tipo, area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, pagina } = entrada;
   const seleccion = parsearPeriodoUrl(entrada.busqueda);
   // Un id de cohorte que no es de este programa se ignora: la lista no se filtra (el programa es frontera).
   const delHub = await cohorteDelHub(db, programId, { parametro: parametroDeCohortes(cohorteId) ?? undefined, cohorteVieja: seleccion.cohorteVieja });
@@ -524,7 +530,7 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
   // «Ver solo › Canal» ES el área de la lista: el área fija de la tabla (Paid) no la recorta otra vez (ver `filtros`).
   const corte = (metrica === "pauta_meta" || listaDeTablaAdmiteCorte(metrica, area) || listaDelEmbudoComercialAdmiteCorte(metrica)) && typeof entrada.busqueda.corte === "string" && typeof entrada.busqueda.corte_id === "string"
     ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programId), entrada.busqueda.corte, entrada.busqueda.corte_id) : null;
-  const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, soloCupo, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area: corte?.nivel === "canal" ? undefined : area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date(), ...(entrada.alcanceDelRol ? { alcanceDelRol: entrada.alcanceDelRol } : {}) };
+  const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, soloCupo, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, tramo, source, medium, campaign, resultado, categoria, tipo, area: corte?.nivel === "canal" ? undefined : area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date(), ...(entrada.alcanceDelRol ? { alcanceDelRol: entrada.alcanceDelRol } : {}) };
   let claveCloser: string | null = null;
   let closerAplicado: FiltroAplicado | null = null;
   if (entrada.nombreDeCloser) {

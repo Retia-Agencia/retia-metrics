@@ -22,7 +22,7 @@ export type ClaveDeMetrica =
   | "embudo_comercial" | "conversion_por_etapa" | "tiempo_en_etapa" | "dias_cita_a_pago"
   | "perdidos_por_motivo" | "ticket_perdido"
   | "deals_abiertos" | "deals_sin_dueno" | "descuento_promedio" | "descuento_promedio_porcentaje"
-  | "realizadas_sin_grain" | "realizadas_sin_valor_vendido" | "realizadas_sin_grain_a_hoy" | "cierre_perdido_con_pagos";
+  | "realizadas_sin_grain" | "realizadas_sin_valor_vendido" | "realizadas_sin_grain_a_hoy" | "cierre_perdido_con_pagos" | "compromisos_verbales" | "por_cobrar_hoy";
 
 /**
  * Por qué la agenda del CRM y la de Meta pueden diferir (DA-4, Mani, 7-nov; ticket 353). UN texto para el semáforo, el
@@ -103,6 +103,8 @@ export const VOCABULARIO: Record<ClaveDeMetrica, EntradaDeVocabulario> = {
   realizadas_sin_valor_vendido: { corto: "Realizadas sin valor vendido", largo: "Realizadas sin valor vendido, a hoy", definicion: "Deals con la llamada realizada que están en una etapa que exige el valor vendido y lo tienen en cero o vacío." },
   realizadas_sin_grain_a_hoy: { corto: "Realizadas sin Grain a hoy", largo: "Realizadas sin Grain, a hoy", definicion: "Deals con la llamada realizada que tienen al menos una llamada vigente sin enlace de grabación." },
   cierre_perdido_con_pagos: { corto: "Cierre perdido con pagos", largo: "Cierre perdido con pagos registrados", definicion: "Negocios en Cierre perdido que aun así conservan un abono vigente: plata cobrada sobre una venta perdida." },
+  compromisos_verbales: { corto: "Compromisos verbales", largo: "Compromisos verbales por vencimiento, a hoy", definicion: "Negocios en Compromiso verbal, por la fecha límite de pago que pactó el closer: vencidos, de hoy, de los próximos 7 días, más adelante y sin fecha. Foto de hoy." },
+  por_cobrar_hoy: { corto: "Por cobrar hoy", largo: "Por cobrar hoy, por antigüedad", definicion: "Saldo en USD de los negocios en Abonado, por lo que se pasó su fecha de pago: al día, vencido de 1 a 7 días, de 8 a 30, más de 30 y sin fecha. Foto de hoy; no es Por cobrar de las ventas del periodo." },
   descuento_promedio_porcentaje: { corto: "% de descuento promedio", largo: "Descuento promedio en porcentaje", definicion: "Promedio del descuento de cada venta como porcentaje de su ticket." },
 };
 
@@ -188,6 +190,8 @@ export const TITULOS_DE_LISTA = {
   atendidos_sin_valor: "Realizadas sin valor vendido",
   atendidos_sin_grain: "Realizadas sin Grain",
   perdidos_con_pagos: "Cierre perdido con pagos registrados",
+  compromisos_verbales: nombreLargo("compromisos_verbales"),
+  por_cobrar_hoy: nombreLargo("por_cobrar_hoy"),
   grupo_citas: "Deals con cita ocurrida (grupo de las tasas)",
   grupo_shows: "Realizadas del grupo con cita",
   grupo_vendidos: "Vendidas del grupo con cita",

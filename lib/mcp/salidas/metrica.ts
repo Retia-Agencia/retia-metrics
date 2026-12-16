@@ -25,17 +25,19 @@ const lineaDeDesglose = z.object({
     .describe("Entró a caja en el grupo, separado por moneda. Solo en la métrica de caja; vacío en las demás."),
   vendido: campoDeMetrica("vendido", { unidad: "dinero", monedas: ["usd"] }).nullable()
     .describe("Vendido del grupo. Solo en la métrica de lo vendido; null en las demás."),
+  por_cobrar_hoy: campoDeMetrica("por_cobrar_hoy", { unidad: "dinero", monedas: ["usd"] }).nullable()
+    .describe("Saldo por cobrar del grupo, en USD. Solo en la métrica Por cobrar hoy; null en las demás."),
 }).strict();
 
 const fila = z.object({
-  fecha: z.string().describe("Fecha de negocio de la fila, en Bogotá."),
+  fecha: z.string().nullable().describe("Fecha de negocio de la fila, en Bogotá; en Compromisos verbales y Por cobrar hoy es la fecha límite de pago, y null si no tiene."),
   cita_en: z.string().nullable().describe("Instante de la cita en formato ISO, o null cuando la fila no es una cita."),
   resultado: z.string().nullable().describe("Resultado legible de la cita, cuando aplica."),
   responsable: z.string().nullable().describe("Nombre del responsable visible para el rol actual."),
   codigo_del_responsable: z.string().nullable().describe("Código opaco que puede usarse en el filtro closer de otra consulta; null cuando el rol no ve al responsable (pauta)."),
   etapa: z.string().nullable().describe("Etapa de negocio del deal, cuando aplica."),
-  dias_sin_actividad: z.number().describe("Días transcurridos desde la actividad que rige esta fila."),
-  rango_de_antiguedad: z.string().describe("Rango legible de días sin actividad."),
+  dias_sin_actividad: z.number().describe("Días transcurridos desde la actividad que rige esta fila; en Compromisos verbales y Por cobrar hoy, los días de atraso de la fecha límite (0 si aún no vence)."),
+  rango_de_antiguedad: z.string().describe("Rango legible de días sin actividad; en Compromisos verbales y Por cobrar hoy, el tramo de vencimiento."),
   valor: dinero.nullable().describe("Valor principal de la fila, o null cuando la métrica no lleva dinero."),
   recaudado: dinero.nullable().describe("Recaudado de esta venta, o null cuando no aplica o no se puede calcular."),
   por_cobrar: dinero.nullable().describe("Por cobrar de esta venta, o null cuando no aplica o no se puede calcular."),
@@ -79,12 +81,15 @@ export const salidaDeConsultaDeMetrica = z.object({
     vendido: campoDeMetrica("vendido", { unidad: "dinero", monedas: ["usd"] }).nullable().describe(descripcionDeMetrica("vendido")),
     recaudado: campoDeMetrica("recaudado", { unidad: "dinero", monedas: ["usd"] }).nullable().describe(descripcionDeMetrica("recaudado")),
     por_cobrar: campoDeMetrica("por_cobrar", { unidad: "dinero", monedas: ["usd"] }).nullable().describe(descripcionDeMetrica("por_cobrar")),
+    por_cobrar_hoy: campoDeMetrica("por_cobrar_hoy", { unidad: "dinero", monedas: ["usd"] }).nullable().describe("Saldo total por cobrar hoy de los negocios en Abonado, sumado en USD (no es Por cobrar de las ventas del periodo). Solo en la métrica Por cobrar hoy; null en las demás."),
+    sin_saldo_calculable: z.number().int().nullable().describe("Solo en Por cobrar hoy: cuántos negocios en Abonado no tienen un saldo que se pueda calcular. Van aparte: no suman cero ni caen en un tramo, y no están en el total. Null en las demás."),
+    foto_de_hoy: z.string().nullable().describe("Día de Bogotá (AAAA-MM-DD) al que corresponde la cifra cuando es una foto de hoy que el periodo no mueve; null en las métricas que sí dependen del periodo."),
     sobrepago: campoSobrepago.nullable().describe("Lo recaudado por encima de lo vendido; con él, Vendido = Recaudado + Por cobrar − Sobrepago. Null en las listas sin dinero de ventas."),
   }).strict().describe("Resumen de la métrica antes de paginar sus filas."),
   desgloses: z.object({
     por_responsable: z.array(lineaDeDesglose).describe("Totales agrupados por responsable; vacío en las métricas que no se atribuyen a un closer (las mismas que rechazan el filtro closer)."),
     por_etapa: z.array(lineaDeDesglose).describe("Totales agrupados por etapa de negocio."),
-    por_antiguedad: z.array(lineaDeDesglose).describe("Totales agrupados por rango de antigüedad."),
+    por_antiguedad: z.array(lineaDeDesglose).describe("Totales agrupados por rango de antigüedad; en Compromisos verbales y Por cobrar hoy, por tramo de vencimiento."),
   }).strict().describe("Desgloses del mismo total; no son filas adicionales."),
   paginacion: z.object({
     pagina: z.number().int().describe("Número de la página devuelta."),

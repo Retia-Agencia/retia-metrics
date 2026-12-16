@@ -16,6 +16,7 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
+import { compromisosVerbales, tramoDeCompromiso } from "@/lib/queries/compromisos-verbales";
 import { inboxDelPrograma } from "@/lib/queries/inbox";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -292,6 +293,27 @@ describe("inboxDelPrograma — atención: compromiso verbal vencido (b)", () => 
     const m = await motivosPorDeal({ ownerUserId: closer });
     expect(m.get(vencido.dealId)).toBe("compromiso_vencido");
     expect(m.get(aTiempo.dealId)).not.toBe("compromiso_vencido");
+  });
+
+  // Falla si un compromiso que vence hoy sale vencido, si el Inbox y la lista de Compromisos verbales discrepan en los
+  // vencidos, o si un anulado o perdido entra a la lista.
+  it("la lista de Compromisos verbales coincide con el Inbox en los vencidos y reparte el resto en tramos", async () => {
+    const vencido = await crearDeal({ etapa: "compromiso_verbal", fechaLimitePago: "2026-09-20" });
+    const hoy = await crearDeal({ etapa: "compromiso_verbal", fechaLimitePago: HOY });
+    const proximo = await crearDeal({ etapa: "compromiso_verbal", fechaLimitePago: "2026-10-05" });
+    const adelante = await crearDeal({ etapa: "compromiso_verbal", fechaLimitePago: "2026-10-06" });
+    const sinFecha = await crearDeal({ etapa: "compromiso_verbal" });
+    await crearDeal({ etapa: "compromiso_verbal", fechaLimitePago: "2026-09-20", anulado: true });
+    await crearDeal({ etapa: "cierre_perdido", fechaLimitePago: "2026-09-20" });
+    const lista = await compromisosVerbales(db, { programId });
+    const tramos = Object.fromEntries(lista.map((f) => [f.dealId, tramoDeCompromiso(f.fechaLimitePago, HOY)]));
+    expect(tramos).toEqual({
+      [vencido.dealId]: "vencidos", [hoy.dealId]: "hoy", [proximo.dealId]: "proximos_7_dias",
+      [adelante.dealId]: "mas_adelante", [sinFecha.dealId]: "sin_fecha",
+    });
+    const m = await motivosPorDeal("equipo");
+    const delInbox = [...m].filter(([, motivo]) => motivo === "compromiso_vencido").map(([id]) => id);
+    expect(delInbox).toEqual(Object.keys(tramos).filter((id) => tramos[id] === "vencidos"));
   });
 });
 
