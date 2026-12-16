@@ -135,6 +135,7 @@ export function AccionesDeLlamada({
       {dialogo === "resultado" ? (
         <DialogoResultado
           conShow={!perdido}
+          pasaAAtendido={etapa === "agendado"}
           conReagenda={dealId != null && puedeReagendar && !cerrado}
           dejaReagenda={dejaReagenda}
           onCerrar={() => setDialogo(null)}
@@ -280,6 +281,7 @@ function DialogoCorregir({
 /** Las cuatro salidas de una cita, cada una un botón con la línea de lo que provoca. */
 function DialogoResultado({
   conShow,
+  pasaAAtendido,
   conReagenda,
   dejaReagenda,
   onCerrar,
@@ -290,6 +292,7 @@ function DialogoResultado({
   onReagendada,
 }: {
   conShow: boolean;
+  pasaAAtendido: boolean;
   conReagenda: boolean;
   dejaReagenda: boolean;
   onCerrar: () => void;
@@ -304,7 +307,7 @@ function DialogoResultado({
     ...(conShow
       ? [{
         etiqueta: ETIQUETA_DE_RESULTADO.show,
-        linea: mensajeNoPuedeMarcarAtendida ?? "Se marca en un clic; el deal pasa a Atendido. El link de Grain es opcional.",
+        linea: mensajeNoPuedeMarcarAtendida ?? `Se marca en un clic; el deal ${pasaAAtendido ? "pasa a Atendido" : "sigue en su etapa"}. El link de Grain es opcional.`,
         onClick: onShow,
         disabled: !puedeMarcarAtendida,
       }]

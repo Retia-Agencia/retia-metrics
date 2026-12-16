@@ -381,7 +381,7 @@ describe("marcarFallida: no_show y cancelada mandan a Pendiente Re-agenda", () =
   });
 
   // Falla si la cita de un deal que ya avanzó o se cerró queda sin resultado para siempre, o si marcarla le pone Re-agenda.
-  it.each(["compromiso_verbal", "ganado_parcial", "a_futuro", "cierre_perdido"] as const)("en %s resuelve la cita agendada sin mover etapa ni pendiente", async (etapa) => {
+  it.each(["calificado", "compromiso_verbal", "ganado_parcial", "a_futuro", "cierre_perdido"] as const)("en %s resuelve la cita agendada sin mover etapa ni pendiente", async (etapa) => {
     const dealId = await nuevoDeal(etapa);
     const call = await agendadaDe(dealId);
 
