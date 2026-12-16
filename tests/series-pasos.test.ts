@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { crearModeloGrafica, crearOpcionGrafica } from "@/components/graficas/contrato";
+import { crearModeloGrafica } from "@/components/graficas/contrato";
 import {
   configDeGraficaEnOrigen,
   desplazarAlEjeDeA,
@@ -12,8 +12,6 @@ import {
 } from "@/lib/series-pasos";
 
 const hoy = "2026-11-04";
-const colores = { series: ["a", "b"], texto: "t", textoSecundario: "s", divisor: "d", fondo: "f" };
-
 it("el paso por defecto sale del largo: día hasta 31 días, semana hasta 26 semanas, mes después", () => {
   expect(pasoPorDefecto({ desde: "2026-10-05", hasta: "2026-11-04" })).toBe("dia");
   expect(pasoPorDefecto({ desde: "2026-09-25", hasta: "2026-11-04" })).toBe("semana"); // 41 días
@@ -32,7 +30,6 @@ it("el eje arranca en el primer día del periodo (la primera venta de C3) y llev
   expect(modelo.etiquetas[0]).toBe("23 sep");
   expect(modelo.etiquetas.every((e) => !e.includes("/"))).toBe(true);
   expect(new Set(modelo.etiquetas).size).toBe(modelo.etiquetas.length);
-  expect([crearOpcionGrafica(modelo, colores).yAxis].flat()[0].name).toBe("cupos");
 });
 
 it("semana de lunes a domingo, recortada al periodo y con el tramo de hoy en curso", () => {

@@ -24,9 +24,13 @@ const REGLAS_DE_ARQUITECTURA = [
     excepto: ["components/enlace.tsx"],
   },
   {
-    // Antes: tests/graficas-guardian.test.ts (ADR 0091). ECharts vive detras del envoltorio.
-    patterns: [{ group: ["echarts", "echarts/**"], message: "ECharts solo se importa desde components/graficas/ (ADR 0091)." }],
-    excepto: ["components/graficas/**"],
+    // Toda grafica sale de una sola pieza, que es la que cumple el contrato (ADR 0160).
+    patterns: [{ group: ["recharts", "recharts/**"], message: "Recharts solo se importa desde components/graficas/lienzo-grafica.tsx (ADR 0160)." }],
+    excepto: ["components/graficas/lienzo-grafica.tsx", "components/ui/chart.tsx"],
+  },
+  {
+    patterns: [{ group: ["**/ui/chart"], message: "ui/chart solo se importa desde components/graficas/lienzo-grafica.tsx (ADR 0160)." }],
+    excepto: ["components/graficas/lienzo-grafica.tsx"],
   },
   {
     // Antes: tests/anclas-de-fecha-guardian.test.ts. AGENTS.md: fechas de Bogota solo por los cuatro modulos centrales.

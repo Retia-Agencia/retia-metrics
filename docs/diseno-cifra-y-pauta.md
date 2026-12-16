@@ -469,7 +469,7 @@ objetivo cargado."
 La meta va como número junto al título, nunca dibujada (ADR 0106). Subtítulo con las instrucciones: "Pasa el mouse para ver cada
 día; clic en un punto para abrir esa cifra; clic en la leyenda para prender o apagar una serie; arrastra abajo para acercar."
 
-- **Interruptores** (en la URL, `?g_<clave>=`, ADR 0091 y 370):
+- **Interruptores** (en la URL, `?g_<clave>=`, ADR 0160 y 370):
   - **Unidad:** "Inversión y agendas" (por defecto: inversión en barras, eje COP a la izquierda; agendadas en línea, eje
     "cantidad" a la derecha) · "Cupos" (agendadas y agendas según Meta en línea, ventas en barras) · "Plata" (inversión COP en
     barras a la izquierda, facturación USD en línea a la derecha: **dos ejes, nunca mezclar monedas en uno**).

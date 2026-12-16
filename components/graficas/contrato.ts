@@ -1,4 +1,3 @@
-import { abreviado } from "@/lib/format";
 import type { EntradaDeCifra } from "@/lib/metricas/cifra";
 import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
@@ -67,7 +66,7 @@ export interface EntradaDeGrafica {
   formatos?: Readonly<Record<string, (valor: number) => string>>;
   /** La unidad del eje de la derecha; sin ella hay un solo eje. */
   unidadSecundaria?: string;
-  /** Rueda y deslizador abajo para acercar (solo por día). */
+  /** Deslizador abajo para acercar (solo por día). */
   zoom?: boolean;
   /** Una línea al pie del tooltip ("Clic para ver cómo se calcula"). */
   pista?: string;
@@ -156,116 +155,99 @@ export function filasDeTabla(modelo: ModeloDeGrafica): FilaDeTabla[] {
   }));
 }
 
-interface ColoresDeGrafica {
-  series: string[];
-  texto: string;
-  textoSecundario: string;
-  divisor: string;
-  fondo: string;
-  /** El relleno de las barras de una gráfica mixta (`marca-suave`); el borde es el color de la serie. */
-  relleno?: string;
+/** Lo que Recharts lee de un punto: su posición en el modelo y un valor por serie. `null` es un hueco, nunca cero. */
+export type FilaDeGrafica = { punto: number } & Record<string, number | null>;
+
+/** La serie viaja por posición: su clave es texto libre y Recharts leería un punto o un corchete como una ruta. */
+export const trazoDeSerie = (serie: number) => `s${serie}`;
+
+export function filasDeGrafica(modelo: ModeloDeGrafica): FilaDeGrafica[] {
+  return modelo.dias.map((_, punto) => ({
+    punto,
+    ...Object.fromEntries(modelo.series.map((serie, i) => [trazoDeSerie(i), serie.valores[punto] ?? null])),
+  }));
 }
 
-interface ParametroTooltip { seriesName?: string; dataIndex?: number; value?: number | null }
+export interface EjeDeGrafica { id: 0 | 1; unidad: string; series: number[] }
+
+/** Izquierda y, si alguna serie lo pide, derecha: dos unidades nunca comparten eje. */
+export function ejesDeGrafica(modelo: ModeloDeGrafica): EjeDeGrafica[] {
+  const seriesDe = (id: 0 | 1) => modelo.series.flatMap((serie, i) => (serie.eje ?? 0) === id ? [i] : []);
+  const derecha = seriesDe(1);
+  return [
+    { id: 0, unidad: modelo.unidad, series: seriesDe(0) },
+    ...(modelo.unidadSecundaria || derecha.length ? [{ id: 1 as const, unidad: modelo.unidadSecundaria ?? "", series: derecha }] : []),
+  ];
+}
+
+/** La serie y el punto que abre un clic. El punto sale de la fila: con zoom, la posición en pantalla ya no es la del modelo. */
+export function puntoDeClic(modelo: ModeloDeGrafica, trazo: string, fila: FilaDeGrafica): { serie: number; punto: number } | null {
+  const i = modelo.series.findIndex((_, indice) => trazoDeSerie(indice) === trazo);
+  const serie = modelo.series[i];
+  if (!serie || (serie.valores[fila.punto] ?? null) === null) return null;
+  // Una comparación solo abre si trae su resumen.
+  const abre = serie.resumenes ? Boolean(serie.resumenes[fila.punto]) : !serie.punteada;
+  return abre ? { serie: i, punto: fila.punto } : null;
+}
 
 /** Con más puntos que esto solo el último lleva su valor escrito: el resto estorba y vive en el tooltip y la tabla. */
 const ETIQUETAS_HASTA = 8;
 
-const escapar = (texto: string) => texto.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-
-/** Único constructor de opciones ECharts: ejes lineales, cero visible y tooltip comparable. */
-export function crearOpcionGrafica(modelo: ModeloDeGrafica, colores: ColoresDeGrafica) {
-  const porClave = new Map(modelo.series.map((serie) => [serie.clave, serie]));
-  return {
-    animation: false,
-    aria: { enabled: true, decal: { show: true } },
-    color: colores.series,
-    grid: { left: 12, right: 16, top: 56, bottom: modelo.zoom ? 40 : 16, containLabel: true },
-    legend: { top: 0, left: "center", textStyle: { color: colores.texto } },
-    tooltip: {
-      trigger: "axis",
-      backgroundColor: colores.fondo,
-      borderColor: colores.divisor,
-      textStyle: { color: colores.texto },
-      formatter(parametros: ParametroTooltip | ParametroTooltip[]) {
-        const lista = Array.isArray(parametros) ? parametros : [parametros];
-        const indice = lista[0]?.dataIndex ?? 0;
-        const lineas = [`<strong>${escapar(modelo.etiquetas[indice] ?? modelo.dias[indice] ?? "")}</strong>`];
-        // Una línea por serie. La comparación se dice en la línea de la referencia: "C2 al mismo día: 9 cupos (+3, +33 %)",
-        // el cambio de la serie actual contra ella, sin una línea aparte que haya que descifrar.
-        const cambiosPorReferencia = new Map<string, { numero: string; porcentaje: string }>();
-        for (const par of modelo.comparacion?.pares ?? []) {
-          const cambio = modelo.comparacion?.cambios[par.actual]?.[indice];
-          if (cambio) cambiosPorReferencia.set(par.referencia, cambio);
-        }
-        for (const parametro of lista) {
-          if (parametro.value === null || parametro.value === undefined || !parametro.seriesName) continue;
-          const serie = porClave.get(parametro.seriesName);
-          const cambio = cambiosPorReferencia.get(parametro.seriesName);
-          const delta = cambio ? ` (${escapar(cambio.numero)}, ${escapar(cambio.porcentaje)})` : "";
-          const unidad = serie ? unidadDeSerie(modelo, serie) : modelo.unidad;
-          lineas.push(`${escapar(parametro.seriesName)}: ${escapar(serie?.textos[indice] ?? String(parametro.value))}${unidad ? ` ${escapar(unidad)}` : ""}${delta}`);
-          for (const extra of serie?.extras?.[indice] ?? []) {
-            lineas.push(`${escapar(extra.etiqueta)}: ${escapar(extra.texto)}`);
-          }
-        }
-        if (modelo.pista) lineas.push(`<span style="opacity:.7">${escapar(modelo.pista)}</span>`);
-        return lineas.join("<br>");
-      },
-    },
-    xAxis: { type: "category", data: modelo.etiquetas, axisLabel: { color: colores.textoSecundario }, axisLine: { lineStyle: { color: colores.divisor } } },
-    // Un eje es un objeto (lo que leen las gráficas de un solo eje); dos ejes, un arreglo: izquierda y derecha.
-    ...(modelo.unidadSecundaria
-      ? { yAxis: [ejeY(modelo.unidad, colores, true), ejeY(modelo.unidadSecundaria, colores, false)] }
-      : { yAxis: ejeY(modelo.unidad, colores, true) }),
-    ...(modelo.zoom ? { dataZoom: [{ type: "inside" }, { type: "slider", height: 18, bottom: 4, borderColor: colores.divisor, textStyle: { color: colores.textoSecundario } }] } : {}),
-    series: modelo.series.map((serie, i) => {
-      // Claridad antes que adorno (criterio de HubSpot, 4-nov): UNA línea fuerte para lo que se mira y la
-      // comparación en gris, sin segundo color; el valor escrito sobre cada punto cuando son pocos (si son
-      // muchos, el tooltip y la tabla los dicen) y un relleno suave bajo la línea. Una serie con `color`
-      // explícito conserva su color: así se distinguen dos pares en una misma gráfica.
-      const comparacion = serie.punteada === true && serie.color === undefined;
-      const color = comparacion ? colores.textoSecundario : colores.series[(serie.color ?? i) % colores.series.length];
-      const ultimo = serie.valores.reduce<number>((u, valor, indice) => (valor === null ? u : indice), -1);
-      const escribeTodas = modelo.dias.length <= ETIQUETAS_HASTA;
-      const tipo = serie.tipo ?? modelo.tipo;
-      const mixta = modelo.series.some((otra) => (otra.tipo ?? modelo.tipo) !== tipo);
-      const barraSuave = tipo === "barra" && mixta && colores.relleno;
-      return {
-        name: serie.clave,
-        type: tipo === "barra" ? "bar" : "line",
-        yAxisIndex: modelo.unidadSecundaria ? (serie.eje ?? 0) : 0,
-        data: serie.valores,
-        cursor: serie.resumenes?.some(Boolean) ? "pointer" : "default",
-        connectNulls: false,
-        showSymbol: true,
-        symbolSize: comparacion ? 4 : 6,
-        itemStyle: barraSuave ? { color: colores.relleno, borderColor: color, borderWidth: 1 } : { color },
-        lineStyle: { type: serie.punteada ? "dashed" : "solid", color, width: comparacion ? 1.5 : 2.5 },
-        areaStyle: tipo === "linea" && !comparacion && !mixta ? { color, opacity: 0.08 } : undefined,
-        // En una pantalla angosta los valores largos se pisan: ECharts oculta los que se traslapan.
-        labelLayout: { hideOverlap: true },
-        label: {
-          // En una gráfica mixta los valores escritos de barras y líneas se pisan: viven en el tooltip y la tabla.
-          show: !comparacion && !mixta,
-          position: "top",
-          color: colores.texto,
-          formatter: (parametro: ParametroTooltip) =>
-            escribeTodas || parametro.dataIndex === ultimo ? (serie.textos[parametro.dataIndex ?? 0] ?? "") : "",
-        },
-      };
-    }),
-  };
+export interface TrazoDeGrafica {
+  tipo: "linea" | "barra";
+  /** La referencia de una comparación: gris y sin valores escritos, para que mande la serie que se mira. */
+  comparacion: boolean;
+  /** La posición en la paleta de Tinta. */
+  color: number;
+  area: boolean;
+  /** En una mixta las barras van suaves, para que la línea se lea encima. */
+  suave: boolean;
+  /** El valor escrito sobre cada punto, o `null`. */
+  escritos: Array<string | null>;
 }
 
-function ejeY(unidad: string, colores: ColoresDeGrafica, principal: boolean) {
+/** Cómo se dibuja cada serie, en el orden del modelo. */
+export function trazosDeGrafica(modelo: ModeloDeGrafica): TrazoDeGrafica[] {
+  const tipos = modelo.series.map((serie) => serie.tipo ?? modelo.tipo);
+  const mixta = new Set(tipos).size > 1;
+  const comparaciones = modelo.series.map((serie) => serie.punteada === true && serie.color === undefined);
+  const principales = comparaciones.filter((comparacion) => !comparacion).length;
+  return modelo.series.map((serie, i) => {
+    const ultimo = serie.valores.findLastIndex((valor) => valor !== null);
+    const escribe = !comparaciones[i] && !mixta;
+    return {
+      tipo: tipos[i],
+      comparacion: comparaciones[i],
+      color: serie.color ?? i,
+      area: tipos[i] === "linea" && !comparaciones[i] && !mixta && principales === 1,
+      suave: tipos[i] === "barra" && mixta,
+      escritos: serie.textos.map((texto, punto) => escribe && (modelo.dias.length <= ETIQUETAS_HASTA || punto === ultimo) ? texto : null),
+    };
+  });
+}
+
+export interface DetalleDePunto {
+  titulo: string;
+  series: Array<{ serie: number; clave: string; valor: string; cambio: string | null; extras: Array<{ etiqueta: string; texto: string }> }>;
+}
+
+/** Lo que dice el tooltip. El cambio va en la línea de la referencia: "C2 al mismo día: 9 cupos (+3, +33 %)". */
+export function detalleDePunto(modelo: ModeloDeGrafica, punto: number, visibles: readonly number[]): DetalleDePunto {
+  const cambiosPorReferencia = new Map((modelo.comparacion?.pares ?? []).map((par) => [par.referencia, modelo.comparacion?.cambios[par.actual]?.[punto]]));
   return {
-    type: "value",
-    name: unidad,
-    position: principal ? "left" : "right",
-    nameTextStyle: { color: colores.textoSecundario, align: principal ? "left" : "right" },
-    min: (extremo: { min: number }) => Math.min(0, extremo.min),
-    axisLabel: { color: colores.textoSecundario, formatter: abreviado },
-    splitLine: principal ? { lineStyle: { color: colores.divisor, opacity: 0.5 } } : { show: false },
+    titulo: modelo.etiquetas[punto] ?? modelo.dias[punto] ?? "",
+    series: visibles.flatMap((i) => {
+      const serie = modelo.series[i];
+      const texto = serie.textos[punto] ?? null;
+      if (texto === null) return [];
+      const cambio = cambiosPorReferencia.get(serie.clave);
+      return [{
+        serie: i,
+        clave: serie.clave,
+        valor: `${texto} ${unidadDeSerie(modelo, serie)}`.trim(),
+        cambio: cambio ? `${cambio.numero}, ${cambio.porcentaje}` : null,
+        extras: serie.extras?.[punto] ?? [],
+      }];
+    }),
   };
 }

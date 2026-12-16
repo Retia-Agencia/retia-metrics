@@ -23,7 +23,7 @@ interface GraficaProps {
   tablaSoloLectores?: boolean;
 }
 
-/** Contrato único de gráficas del CRM (ADR 0091). */
+/** Contrato único de gráficas del CRM (ADR 0160). */
 export function Grafica({ tipo, datos, titulo, unidad, frescura, etiquetas, formato, comparacion, meta, punto, tablaSoloLectores = false }: GraficaProps) {
   const modelo = crearModeloGrafica({
     tipo,

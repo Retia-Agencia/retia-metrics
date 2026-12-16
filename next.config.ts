@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 /**
- * Las cuatro que no rompen nada. La CSP completa va con nonce cuando entre
- * Recharts en la Fase 2: ponerla ahora obligaria a aflojarla en dos semanas.
+ * Las cuatro que no rompen nada. Una CSP completa necesita nonce y permitir estilos en
+ * linea, que Recharts pone en cada grafica.
  */
 const cabecerasDeSeguridad = [
   // Nadie puede meter la app en un iframe. Cierra el clickjacking sobre un gerente

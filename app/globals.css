@@ -123,10 +123,10 @@
   --tono-peligro-suave: #fdeeeb;
 
   --chart-1: #820ad1;
-  --chart-2: #2f5bd3;
+  --chart-2: #3b9eff;
   --chart-3: #e0a100;
-  --chart-4: #0a0a0a;
-  --chart-5: #a3a3a3;
+  --chart-4: #0f8a6d;
+  --chart-5: #e0559a;
 
   /* Borde hecho con sombra: separa la tarjeta del fondo sin una linea dura. */
   --sombra-tarjeta: 0 0 0 1px rgb(10 10 10 / 0.06), 0 1px 2px rgb(10 10 10 / 0.06);
@@ -187,10 +187,10 @@
   --tono-peligro-suave: rgb(240 122 102 / 0.16);
 
   --chart-1: #b57bff;
-  --chart-2: #7ea6ff;
+  --chart-2: #4cc3f0;
   --chart-3: #f2b43b;
-  --chart-4: #ededed;
-  --chart-5: #6b6b6b;
+  --chart-4: #1b8f70;
+  --chart-5: #ff7eb6;
 
   --sombra-tarjeta: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
   --sombra-flotante: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 32px -8px rgb(0 0 0 / 0.7);
