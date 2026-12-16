@@ -20,6 +20,7 @@ export interface DetalleDeLlamada {
   notas: string | null;
   closer: { nombre: string | null; email: string | null } | null;
   dealId: string | null;
+  etapaDelDeal: (typeof deals.$inferSelect)["etapa"] | null;
   lead: { nombre: string | null; email: string } | null;
   setter: { nombre: string | null } | null;
   motivo: { nombre: string } | null;
@@ -49,6 +50,7 @@ export async function detalleDeLlamada(
     .select({
       llamada: calls,
       dealId: deals.id,
+      etapaDelDeal: deals.etapa,
       leadNombre: leads.nombre,
       leadEmail: leads.emailNormalizado,
       motivoNombre: motivos.nombre,
@@ -134,6 +136,7 @@ export async function detalleDeLlamada(
     notas: fila.llamada.notas,
     closer: closer ? { nombre: closer.nombre, email: closer.email } : null,
     dealId: fila.dealId,
+    etapaDelDeal: fila.etapaDelDeal,
     lead: fila.dealId && fila.leadEmail
       ? { nombre: fila.leadNombre, email: fila.leadEmail }
       : null,

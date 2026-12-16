@@ -186,7 +186,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
               pendiente={ficha.pendiente}
               opciones={opciones}
               puedeRegistrar={puedeRegistrar && !cerrado}
-              puedeCompletar={puedeRegistrar && ficha.etapa !== "cierre_perdido"}
+              puedeCompletar={puedeRegistrar}
             />
             <FichaActividades actividades={ficha.actividades} puedeRegistrar={puedeTrabajar} />
             <FichaSkus

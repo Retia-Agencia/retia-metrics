@@ -889,7 +889,8 @@ export interface LlamadaFallidaSinCalendly {
 
 /**
  * Marca una llamada como `no_show` o `cancelada` y pone Re-agenda mediante PR1,
- * sin cambiar la etapa Agendado.
+ * sin cambiar la etapa Agendado. En un deal cerrado (Ganado completo o Cierre perdido)
+ * solo escribe el resultado: no hay nada que reagendar.
  *
  * En las dos, el requisito de dato es `llamada_fallida`, que mira la ÚLTIMA llamada del
  * deal (`mover-etapa.ts`); por eso el `resultado` se escribe ANTES de mover, en la
@@ -929,7 +930,10 @@ export async function marcarFallidaSinCalendly(
     exigirQueTrabajeLeads(actor);
 
     const escrito = await (db as unknown as Transaccion).transaction(async (db) => {
-      const { call, deal } = await llamadaVigenteDeDealCompletable(db, callId, actor);
+      const { call, deal } = await llamadaVigenteDeDealCompletable(db, callId, actor, ["ganado_completo", "cierre_perdido"]);
+      if (deal.etapa === "cierre_perdido" && !estaAgendada(call.resultado)) {
+        throw new ErrorDeApp("La llamada de un deal en Cierre perdido solo se marca si sigue agendada. Si el resultado quedó mal, usa Corregir resultado.", 409);
+      }
       if (motivoId) await motivoDeLaLista(db, motivoId, "reagenda");
 
       // El resultado se escribe ANTES de mover: `llamada_fallida` mira la última llamada
@@ -948,12 +952,12 @@ export async function marcarFallidaSinCalendly(
         { resultado },
       );
 
-      if (deal.etapa === "ganado_completo") {
+      if (deal.etapa === "ganado_completo" || deal.etapa === "cierre_perdido") {
         await dejarNotaDelActor(
           db,
           deal.id,
           actor.userId,
-          `Se marcó el resultado de la llamada (${resultado}) con el deal ya en Ganado completo.`,
+          `Se marcó el resultado de la llamada (${resultado}) con el deal ya en ${deal.etapa === "cierre_perdido" ? "Cierre perdido" : "Ganado completo"}.`,
           undefined,
           opciones.origen ?? "app",
         );
@@ -1014,11 +1018,12 @@ async function llamadaVigenteDeDealAbierto(
   return { call, deal };
 }
 
-/** La variante para completar datos faltantes: permite Ganado completo, nunca Cierre perdido. */
+/** La variante para completar datos faltantes: permite Ganado completo, y Cierre perdido solo si el llamador lo pide. */
 async function llamadaVigenteDeDealCompletable(
   db: Db,
   callId: string,
   actor: ActorDeLlamada,
+  cerradasPermitidas: readonly EtapaDeal[] = ["ganado_completo"],
 ): Promise<{ call: typeof calls.$inferSelect; deal: FilaDeal }> {
   const [call] = await db
     .select()
@@ -1031,7 +1036,7 @@ async function llamadaVigenteDeDealCompletable(
       409,
     );
   }
-  const { deal } = await dealCompletableDelActor(db, call.dealId, actor);
+  const { deal } = await dealDelActor(db, call.dealId, actor, cerradasPermitidas);
   return { call, deal };
 }
 
@@ -1101,14 +1106,14 @@ async function dealAbiertoDelActor(
   dealId: string,
   actor: ActorDeLlamada,
 ): Promise<DealDelActor> {
-  return dealDelActor(db, dealId, actor, false);
+  return dealDelActor(db, dealId, actor, []);
 }
 
 async function dealDelActor(
   db: Db,
   dealId: string,
   actor: ActorDeLlamada,
-  permiteGanadoCompleto: boolean,
+  cerradasPermitidas: readonly EtapaDeal[],
 ): Promise<DealDelActor> {
   const [fila] = await db
     .select({ deal: deals, emailLead: leads.emailNormalizado })
@@ -1123,7 +1128,7 @@ async function dealDelActor(
       409,
     );
   }
-  if ((!permiteGanadoCompleto && deal.etapa === "ganado_completo") || deal.etapa === "cierre_perdido") {
+  if ((deal.etapa === "ganado_completo" || deal.etapa === "cierre_perdido") && !cerradasPermitidas.includes(deal.etapa)) {
     throw new ErrorDeApp(
       "El deal está cerrado: no se le agregan llamadas nuevas.",
       409,
@@ -1142,15 +1147,6 @@ async function dealDelActor(
     );
   }
   return { deal, emailLead };
-}
-
-/** Mismas rejas y mensajes que el deal abierto, pero permite completar Ganado completo. */
-async function dealCompletableDelActor(
-  db: Db,
-  dealId: string,
-  actor: ActorDeLlamada,
-): Promise<DealDelActor> {
-  return dealDelActor(db, dealId, actor, true);
 }
 
 /** El deal al que cuelga una llamada VIGENTE, o `null` si no existe, está anulada o está suelta. */

@@ -380,6 +380,20 @@ describe("marcarFallida: no_show y cancelada mandan a Pendiente Re-agenda", () =
     ]);
   });
 
+  // Falla si la cita de un deal perdido queda sin resultado para siempre, o si marcarla revive el deal con Re-agenda.
+  it("en Cierre perdido resuelve la cita agendada sin mover etapa ni pendiente", async () => {
+    const dealId = await nuevoDeal("cierre_perdido");
+    const call = await agendadaDe(dealId);
+
+    expect(await marcarFallida(db, comoCloser(), { callId: call.id, resultado: "cancelada" }))
+      .toMatchObject({ etapa: "cierre_perdido" });
+
+    const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
+    expect(deal).toMatchObject({ etapa: "cierre_perdido", pendiente: null });
+    expect(await callPorId(call.id).then((fila) => fila.resultado)).toBe("cancelada");
+    expect(await historial(dealId)).toHaveLength(0);
+  });
+
   for (const resultado of ["no_show", "cancelada"] as const) {
     it(`${resultado} desde Agendado mueve a Re-agenda (T8, sistema) con historial`, async () => {
       const dealId = await nuevoDeal("agendado");
@@ -455,6 +469,15 @@ describe("marcarFallida: rechazos", () => {
       .where(eq(deals.id, dealId));
     const err = await capturar(marcarFallida(db, comoCloser(), { callId: call.id, resultado: "no_show" }));
     expect(err.status).toBe(409);
+  });
+
+  // Falla si marcar la cita de un deal perdido borra un show que ya contaba.
+  it("en Cierre perdido no cambia una llamada que ya sucedió", async () => {
+    const dealId = await nuevoDeal("cierre_perdido");
+    const call = await agendadaDe(dealId, { resultado: "show" });
+    const err = await capturar(marcarFallida(db, comoCloser(), { callId: call.id, resultado: "cancelada" }));
+    expect(err.status).toBe(409);
+    expect(await callPorId(call.id).then((c) => c.resultado)).toBe("show");
   });
 
   it("una llamada anulada se rechaza con 404", async () => {

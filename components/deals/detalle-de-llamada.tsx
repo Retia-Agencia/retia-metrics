@@ -105,6 +105,7 @@ export function DetalleDeLlamada({
             <AccionesDeLlamada
               callId={callId}
               dealId={detalle!.dealId}
+              etapa={detalle!.etapaDelDeal}
               linkGrain={detalle!.linkGrain}
               resultado={detalle!.resultado}
               confirmacion={detalle!.confirmacion}

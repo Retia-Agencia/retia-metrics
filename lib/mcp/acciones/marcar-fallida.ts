@@ -58,7 +58,7 @@ async function escribir(
 export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
   clave: "marcar_fallida",
   titulo: "Marcar llamada fallida",
-  cuandoUsarla: "Cuando una llamada terminó en no show o fue cancelada.",
+  cuandoUsarla: "Cuando una llamada terminó en no show o fue cancelada, también si el deal ya está en Cierre perdido: ahí no cambia la etapa.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
