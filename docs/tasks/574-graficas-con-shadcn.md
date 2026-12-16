@@ -59,8 +59,20 @@ mismas cifras antes y después.
 
 ## Done cuando
 
-- [ ] `rg -n "echarts" --glob '!docs/**'` no encuentra nada y el lockfile tampoco la trae.
-- [ ] Las tres gráficas muestran los mismos valores que las capturas de antes, con y sin comparación.
-- [ ] Recorrido en el navegador: claro, oscuro, 375 px, hover, clic, teclado, leyenda y zoom, con la consola limpia.
-- [ ] El peso del JavaScript de Dinero y Pauta, antes y después, está escrito aquí. Si sube, se explica.
+- [x] `rg -nw "echarts" --glob '!docs/**'` no encuentra nada y el lockfile tampoco la trae (con `-w`: «recharts» contiene la palabra).
+- [x] Las tres gráficas muestran los mismos valores que las capturas de antes, con y sin comparación. Las tablas alternativas de seis
+  vistas (día y semana, por paso y acumulado, las tres unidades de Pauta) salen idénticas antes y después.
+- [x] Recorrido en el navegador: claro, oscuro, 375 px, hover, clic, teclado, leyenda y zoom, con la consola limpia.
+- [x] El peso del JavaScript de Dinero y Pauta, antes y después, está escrito aquí. Si sube, se explica.
 - [ ] Un revisor nuevo leyó el diff y el CI está verde.
+
+## Peso del JavaScript
+
+| Pantalla | Antes (ECharts) | Después (Recharts) |
+|---|---|---|
+| Dinero | 538,8 KB | 475,8 KB |
+| Pauta | 538,8 KB | 475,8 KB |
+| Comercial, sin gráficas | 338,0 KB | 337,8 KB |
+
+Método: `next build` y `next start` contra la base local; un navegador sin caché abre la pestaña y se suma el gzip (nivel 9) de cada
+`.js` de `/_next/static` que descarga, incluido el diferido. El trozo de la librería baja de 193,6 a 130,6 KB.

@@ -144,7 +144,7 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
   }
 
   const grafica = (titulo: string, series: Array<ReturnType<typeof serie>>, unidad: "cupos" | "deals", conMeta: boolean) => <Card className="min-w-0">
-    <CardContent className="pt-6">
+    <CardContent>
       <Grafica
         titulo={titulo}
         unidad={unidad}

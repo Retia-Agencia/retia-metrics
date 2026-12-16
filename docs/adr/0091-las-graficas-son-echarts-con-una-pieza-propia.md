@@ -1,6 +1,6 @@
 # 0091: Las gráficas del CRM son ECharts, siempre a través de una pieza propia
 
-- **Estado:** aceptado, 14-oct-2026 (Mani, ticket 255, viendo el prototipo de las tres candidatas). Se construye en el
+- **Estado:** reemplazado por el [ADR 0160](./0160-las-graficas-se-dibujan-con-shadcn-y-recharts.md) (16-dic-2026). Antes: aceptado, 14-oct-2026 (Mani, ticket 255, viendo el prototipo de las tres candidatas). Se construye en el
   256.
 - **Confirma:** ADR 0006 (un paquete no entra antes del código que lo usa: ECharts se instala con el 256, no antes),
   ADR 0067 (número y % en cada comparación, la cifra abre su lista), `structure.md` §9 (Tinta: ningún color a mano).

@@ -23,7 +23,7 @@ interface GraficaProps {
   tablaSoloLectores?: boolean;
 }
 
-/** Contrato único de gráficas del CRM (ADR 0091). */
+/** Contrato único de gráficas del CRM (ADR 0160). */
 export function Grafica({ tipo, datos, titulo, unidad, frescura, etiquetas, formato, comparacion, meta, punto, tablaSoloLectores = false }: GraficaProps) {
   const modelo = crearModeloGrafica({
     tipo,
@@ -43,7 +43,7 @@ export function Grafica({ tipo, datos, titulo, unidad, frescura, etiquetas, form
   return (
     <figure className="space-y-2">
       <figcaption className="text-sm font-medium">
-        {titulo} · {unidad}
+        {titulo}
         {modelo.meta && ultimaMeta ? <> · {modelo.meta.etiqueta}: <span className="cifra">{ultimaMeta}</span> {unidad}</> : null}
       </figcaption>
       <p className="text-xs text-muted-foreground">{frescura}</p>

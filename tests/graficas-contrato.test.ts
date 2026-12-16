@@ -1,15 +1,18 @@
 import { expect, it } from "vitest";
-import { crearModeloGrafica, crearOpcionGrafica, filasDeTabla } from "@/components/graficas/contrato";
+import {
+  crearModeloGrafica,
+  detalleDePunto,
+  ejesDeGrafica,
+  filasDeGrafica,
+  filasDeTabla,
+  franjasDeClic,
+  puntoDeClic,
+  trazosDeGrafica,
+} from "@/components/graficas/contrato";
 
-const colores = {
-  series: ["token-1", "token-2"],
-  texto: "token-texto",
-  textoSecundario: "token-secundario",
-  divisor: "token-divisor",
-  fondo: "token-fondo",
-};
+const RESUMEN = { metrica: "caja" as const, desde: "2026-11-01", hasta: "2026-11-01", cohorteId: null, nombreDeSku: null, claveCloser: null };
 
-it("construye líneas, meta, cero y las filas de la tabla sin cambiar los valores", () => {
+it("la tabla lleva cada valor, la meta y su formato, sin cambiar las cifras", () => {
   const modelo = crearModeloGrafica({
     unidad: "cupos",
     dias: ["2026-10-01", "2026-10-02"],
@@ -18,21 +21,10 @@ it("construye líneas, meta, cero y las filas de la tabla sin cambiar los valore
       { clave: "Octubre", valores: [12, 15] },
       { clave: "Septiembre", valores: [10, 12], punteada: true },
     ],
-    comparacion: {
-      texto: "contra el mismo punto de septiembre",
-      pares: [{ actual: "Octubre", referencia: "Septiembre" }],
-    },
     meta: { etiqueta: "Meta del mes", valores: [20, 20] },
     escribir: (valor) => `${valor} cupos`,
   });
-  const opcion = crearOpcionGrafica(modelo, colores);
-
-  expect(opcion.series.map((serie) => [serie.name, serie.type, serie.data])).toEqual([
-    ["Octubre", "line", [12, 15]],
-    ["Septiembre", "line", [10, 12]],
-  ]);
   expect(modelo.meta).toEqual({ etiqueta: "Meta del mes", textos: ["20 cupos", "20 cupos"] });
-  expect([opcion.yAxis].flat()[0].min({ min: 12 })).toBe(0);
   expect(filasDeTabla(modelo)[1]).toEqual({
     dia: "2026-10-02",
     etiqueta: "Hábil 2",
@@ -44,80 +36,117 @@ it("construye líneas, meta, cero y las filas de la tabla sin cambiar los valore
   });
 });
 
-it("el tooltip muestra una línea corta por comparación y omite texto cuando no hay comparación", () => {
+// Falla si un día sin dato se dibuja (o se dice) como cero: gerencia leería «no hubo inversión» donde no se sabe.
+it("un punto sin dato es un hueco y un cero es un cero, en el dibujo y en el tooltip", () => {
   const modelo = crearModeloGrafica({
-    unidad: "cupos",
-    dias: ["2026-10-02"], etiquetas: ["Hábil 2"],
-    series: [{ clave: "Octubre", valores: [15] }, { clave: "Septiembre", valores: [12] }],
-    comparacion: { texto: "contra el mismo punto de septiembre", pares: [{ actual: "Octubre", referencia: "Septiembre" }] },
-    escribir: (valor) => String(valor),
-  });
-  const opcion = crearOpcionGrafica(modelo, colores);
-  const texto = opcion.tooltip.formatter([
-    { seriesName: "Octubre", dataIndex: 0, value: 15 },
-    { seriesName: "Septiembre", dataIndex: 0, value: 12 },
-  ]);
-  expect(texto).toContain("Hábil 2");
-  expect(texto).toContain("Septiembre: 12 cupos (+3, +25 %)");
-  expect([opcion.yAxis].flat()[0].name).toBe("cupos");
-  expect(texto).not.toContain("→");
-  expect(texto).not.toContain("Sin comparación");
-  const sinComparacion = crearOpcionGrafica(crearModeloGrafica({
-    unidad: "cupos", dias: ["2026-10-02"], etiquetas: ["Hábil 2"],
-    series: [{ clave: "Octubre", valores: [15] }], escribir: String,
-  }), colores).tooltip.formatter({ seriesName: "Octubre", dataIndex: 0, value: 15 });
-  expect(sinComparacion).not.toContain("Sin comparación");
-});
-
-it("el tooltip pinta los extras del punto después de su valor", () => {
-  const modelo = crearModeloGrafica({
-    unidad: "cupos", dias: ["2026-11-04"], etiquetas: ["4 nov"],
-    series: [{
-      clave: "Noviembre", valores: [2],
-      extras: [[{ etiqueta: "Vendido", texto: "USD 1.500,00" }, { etiqueta: "Entró a caja", texto: "COP 20.000" }]],
-    }],
+    unidad: "COP", dias: ["a", "b", "c"], etiquetas: ["a", "b", "c"],
+    series: [{ clave: "Inversión v1.0", valores: [5, null, 0] }, { clave: "Ventas", valores: [1, 2] }],
     escribir: String,
   });
-  const texto = crearOpcionGrafica(modelo, colores).tooltip.formatter({ seriesName: "Noviembre", dataIndex: 0, value: 2 });
-  expect(texto).toContain("Noviembre: 2 cupos<br>Vendido: USD 1.500,00<br>Entró a caja: COP 20.000");
+  expect(filasDeGrafica(modelo)).toEqual([{ punto: 0, s0: 5, s1: 1 }, { punto: 1, s0: null, s1: 2 }, { punto: 2, s0: 0, s1: null }]);
+  expect(detalleDePunto(modelo, 1, [0, 1]).series.map((s) => s.clave)).toEqual(["Ventas"]);
+  expect(detalleDePunto(modelo, 2, [0, 1]).series.map((s) => s.valor)).toEqual(["0 COP"]);
 });
 
-it("420: barra y línea en la misma gráfica, cada una en su eje, con su unidad y su formato", () => {
+// Falla si COP y USD quedan en el mismo eje: un peso y un dólar tendrían la misma altura.
+it("dos unidades van en dos ejes, aunque a la gráfica se le olvide nombrar la segunda", () => {
+  const entrada = {
+    unidad: "COP", dias: ["a"], etiquetas: ["a"],
+    series: [{ clave: "Inversión", valores: [900000], eje: 0 as const }, { clave: "Vendido", valores: [500], eje: 1 as const }],
+    escribir: String,
+  };
+  expect(ejesDeGrafica(crearModeloGrafica({ ...entrada, unidadSecundaria: "USD" }))).toEqual([
+    { id: 0, unidad: "COP", series: [0] },
+    { id: 1, unidad: "USD", series: [1] },
+  ]);
+  expect(ejesDeGrafica(crearModeloGrafica(entrada)).map((eje) => eje.series)).toEqual([[0], [1]]);
+  expect(ejesDeGrafica(crearModeloGrafica({ ...entrada, series: entrada.series.slice(0, 1) }))).toHaveLength(1);
+});
+
+// Falla si el clic abre el tramo de al lado o la otra serie: el resumen mostraría los registros de otro día.
+it("el clic abre la serie y el punto de su fila, también con la gráfica acercada", () => {
   const modelo = crearModeloGrafica({
-    tipo: "linea",
-    unidad: "COP",
-    unidadSecundaria: "agendas",
-    dias: ["2026-11-01", "2026-11-02"],
-    etiquetas: ["1 nov", "2 nov"],
+    unidad: "deals", dias: ["a", "b", "c"], etiquetas: ["a", "b", "c"],
     series: [
-      { clave: "Inversión", valores: [900000, null], tipo: "barra", eje: 0, unidad: "" },
-      { clave: "Agendadas", valores: [4, 2], tipo: "linea", eje: 1 },
+      { clave: "Noviembre", valores: [1, 2, null], resumenes: [RESUMEN, RESUMEN, null] },
+      { clave: "Octubre", valores: [3, 4, 5], resumenes: [RESUMEN, RESUMEN, null], punteada: true },
+      { clave: "Agendadas", valores: [6, 7, 8] },
+      { clave: "Agendadas antes", valores: [6, 7, 8], punteada: true },
+    ],
+    escribir: String,
+  });
+  const acercada = filasDeGrafica(modelo).slice(1);
+  expect(puntoDeClic(modelo, "s0", acercada[0])).toEqual({ serie: 0, punto: 1 });
+  expect(puntoDeClic(modelo, "s1", acercada[0])).toEqual({ serie: 1, punto: 1 });
+  expect(puntoDeClic(modelo, "s2", acercada[1])).toEqual({ serie: 2, punto: 2 });
+  // Sin valor, sin resumen o una comparación que no tiene qué abrir: nada.
+  expect(puntoDeClic(modelo, "s0", acercada[1])).toBeNull();
+  expect(puntoDeClic(modelo, "s1", acercada[1])).toBeNull();
+  expect(puntoDeClic(modelo, "s3", acercada[0])).toBeNull();
+});
+
+// Falla si el cambio sale al revés, en la serie equivocada, o si una serie apagada sigue en el tooltip.
+it("el tooltip dice el cambio en la línea de la referencia y solo si hay comparación", () => {
+  const entrada = {
+    unidad: "cupos", dias: ["2026-10-02"], etiquetas: ["Hábil 2"],
+    series: [{ clave: "Octubre", valores: [15] }, { clave: "Septiembre", valores: [12] }],
+    escribir: String,
+  };
+  const modelo = crearModeloGrafica({ ...entrada, comparacion: { texto: "", pares: [{ actual: "Octubre", referencia: "Septiembre" }] } });
+  expect(detalleDePunto(modelo, 0, [0, 1])).toEqual({
+    titulo: "Hábil 2",
+    series: [
+      { serie: 0, clave: "Octubre", valor: "15 cupos", cambio: null, extras: [] },
+      { serie: 1, clave: "Septiembre", valor: "12 cupos", cambio: "+3, +25 %", extras: [] },
+    ],
+  });
+  expect(detalleDePunto(modelo, 0, [0]).series.map((s) => s.clave)).toEqual(["Octubre"]);
+  expect(detalleDePunto(crearModeloGrafica(entrada), 0, [0, 1]).series.map((s) => s.cambio)).toEqual([null, null]);
+});
+
+// Falla si un valor sale con la unidad de la otra serie («900.000 agendas») o pierde los extras de su punto.
+it("cada serie escribe su valor con su formato, su unidad y sus extras", () => {
+  const modelo = crearModeloGrafica({
+    unidad: "COP", unidadSecundaria: "agendas", dias: ["1 nov", "2 nov"], etiquetas: ["1 nov", "2 nov"],
+    series: [
+      { clave: "Inversión", valores: [900000, null], tipo: "barra", unidad: "" },
+      { clave: "Agendadas", valores: [4, 2], eje: 1, extras: [[{ etiqueta: "Vendido", texto: "USD 1.500,00" }], []] },
     ],
     escribir: String,
     formatos: { "Inversión": (v) => `COP ${v}` },
-    zoom: true,
-    pista: "Clic para ver cómo se calcula",
   });
-  expect(modelo.series[0].textos).toEqual(["COP 900000", null]);
-  const opcion = crearOpcionGrafica(modelo, { ...colores, relleno: "token-suave" });
-  const ejes = [opcion.yAxis].flat();
-  expect(ejes.map((eje) => [eje.name, eje.position])).toEqual([["COP", "left"], ["agendas", "right"]]);
-  expect(opcion.series.map((s) => [s.type, s.yAxisIndex])).toEqual([["bar", 0], ["line", 1]]);
-  // Barras en el relleno suave con el borde del color de la serie; en una mixta no se escriben valores encima.
-  expect(opcion.series[0].itemStyle).toMatchObject({ color: "token-suave", borderColor: "token-1" });
-  expect(opcion.series.every((s) => s.label.show === false)).toBe(true);
-  expect(opcion.legend).toMatchObject({ left: "center" });
-  expect(opcion.dataZoom).toHaveLength(2);
-  const texto = opcion.tooltip.formatter([
-    { seriesName: "Inversión", dataIndex: 0, value: 900000 },
-    { seriesName: "Agendadas", dataIndex: 0, value: 4 },
+  expect(detalleDePunto(modelo, 0, [0, 1]).series.map((s) => [s.valor, s.extras])).toEqual([
+    ["COP 900000", []],
+    ["4 agendas", [{ etiqueta: "Vendido", texto: "USD 1.500,00" }]],
   ]);
-  expect(texto).toContain("Inversión: COP 900000<br>Agendadas: 4 agendas");
-  expect(texto).toContain("Clic para ver cómo se calcula");
 });
 
-it("420: sin unidad secundaria queda un solo eje y sin zoom, como antes", () => {
-  const opcion = crearOpcionGrafica(crearModeloGrafica({ unidad: "cupos", dias: ["a"], etiquetas: ["a"], series: [{ clave: "x", valores: [1] }], escribir: String }), colores);
-  expect(Array.isArray(opcion.yAxis)).toBe(false);
-  expect("dataZoom" in opcion).toBe(false);
+// Falla si en una gráfica mixta los valores se escriben unos sobre otros, o si la comparación compite con la serie que se mira.
+it("escribe los valores solo donde se leen", () => {
+  const dias = Array.from({ length: 9 }, (_, i) => String(i));
+  const escritos = (series: Parameters<typeof crearModeloGrafica>[0]["series"], cuantos = 9) =>
+    trazosDeGrafica(crearModeloGrafica({ unidad: "u", dias: dias.slice(0, cuantos), etiquetas: dias.slice(0, cuantos), series, escribir: String }))
+      .map((trazo) => trazo.escritos.filter((texto) => texto !== null));
+  const valores = [1, 2, 3, 4, 5, 6, 7, 8, null];
+  expect(escritos([{ clave: "a", valores }, { clave: "b", valores, punteada: true }])).toEqual([["8"], []]);
+  expect(escritos([{ clave: "a", valores: [1, 2] }], 2)).toEqual([["1", "2"]]);
+  expect(escritos([{ clave: "a", valores, tipo: "barra" }, { clave: "b", valores }])).toEqual([[], []]);
+});
+
+// Falla si una línea en cero tapa la barra baja del mismo día, o si de dos series empatadas solo se puede abrir una.
+it.each([
+  ["dos empatadas", [100, 100]],
+  ["barra baja con dos líneas en cero", [95, 100, 100]],
+  ["líneas primero y barra después", [100, 100, 95]],
+  ["una pegada a un empate", [80, 81, 81, 120]],
+])("cada serie que abre algo tiene su franja de clic: %s", (_, posiciones) => {
+  const franjas = franjasDeClic(posiciones, 14);
+  expect(franjas).toHaveLength(posiciones.length);
+  for (const { desde, hasta } of franjas) expect(hasta - desde).toBeGreaterThanOrEqual(8);
+  const enOrden = franjas.toSorted((a, b) => a.desde - b.desde);
+  enOrden.slice(1).forEach(({ desde }, i) => expect(desde).toBeGreaterThanOrEqual(enOrden[i].hasta));
+  // La de más arriba se abre desde su propio sitio.
+  const primera = posiciones.indexOf(Math.min(...posiciones));
+  expect(franjas[primera].desde).toBeLessThan(posiciones[primera]);
+  expect(franjas[primera].hasta).toBeGreaterThan(posiciones[primera]);
 });

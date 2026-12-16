@@ -74,6 +74,8 @@ movimiento diario se queda en Pauta**, porque depende del filtro de campaña («
 | El periodo por defecto es «Este mes» | «Ayer», el de Comercial y Dinero, daría un solo punto | Gerencia pide otro |
 | Sin ritmo cuando hay closer, SKU o canal elegido | La meta es del programa (ADR 0023): compararía una parte contra el todo | Hay metas por closer |
 | Deals por closer usa el dueño de hoy y muestra «Sin dueño» | Un deal nace sin dueño; la regla de `deals_creados` no cambia | No previsto |
+| Líneas rectas entre puntos, no curvas | Mani, 16-dic: la curva dibuja subidas y bajadas entre un punto y otro que no son datos | No previsto |
+| La unidad va en el eje y no se repite en el título | Mani, 16-dic: decía lo mismo dos veces | No previsto |
 | Nada de escalas logarítmicas ni cantidades y dinero en un mismo eje | Esconden los cambios; es lo que no se copia del tablero de referencia | No previsto |
 
 ## Huecos que las gráficas no resuelven

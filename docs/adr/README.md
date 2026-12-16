@@ -102,6 +102,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0157](./0157-el-lead-que-vuelve-pasa-al-sku-que-vende.md) | Si el lead completa otro formulario o reserva otra cita y el SKU de su deal abierto ya cerró ventas, el sistema lo pasa al SKU predeterminado; con abonos no se toca. Enmienda el 0140 y el 0147 |
 | [0158](./0158-crear-a-mano-avisa-a-quien-se-parece.md) | Crear un lead o un deal a mano avisa a quién se parece y de quién es, y pide confirmar; un enlace que vence no es comprobante y uno repetido en otro deal se confirma |
 | [0159](./0159-un-cupo-vendido-es-una-linea-no-un-deal.md) | Un cupo vendido es una línea vendida de un SKU que cuenta como cupo, no un deal: cinco puestos suman cinco a la meta y una a Ventas; el USD de la meta es el de esas líneas; una línea sin abono propio cuenta desde que se agregó si fue después de la venta. Enmienda el 0151 punto 4 y el 0137 |
+| [0160](./0160-las-graficas-se-dibujan-con-shadcn-y-recharts.md) | Las gráficas se dibujan con shadcn Chart sobre Recharts en una sola pieza; los colores son tokens y las reglas del dibujo, funciones puras. Reemplaza el 0091 |
 
 **Origen y atribución**
 
@@ -136,7 +137,6 @@ comentarios; esta tabla es la que los resuelve.
 | [0086](./0086-el-hub-reemplaza-al-dashboard-y-a-metas.md) | El Hub reemplaza al Dashboard y a Metas (Hoy · Comercial · Dinero · Pauta · Origen) y el periodo se compara "con" algo, sin A ni B |
 | [0089](./0089-el-crm-calcula-el-semaforo-y-juanito-lo-manda.md) | El CRM calcula el semáforo de pauta y Juanito lo manda; endpoint de máquina con secreto y sin datos personales (segunda excepción a "nada es público"). Enmendado 15-oct: el reporte (destino, horarios, métricas) se configura por programa en el CRM. 16-oct: el grupo vuelve al programa, opcional, con el de Juanito por defecto (274) |
 | [0090](./0090-los-planes-de-accion-viven-en-el-crm.md) | Los planes de acción viven en el CRM, y un rojo del semáforo se cierra con una acción |
-| [0091](./0091-las-graficas-son-echarts-con-una-pieza-propia.md) | Las gráficas del CRM son ECharts, siempre a través de una pieza propia (envoltorio, tema de Tinta y accesibilidad una sola vez) |
 | [0094](./0094-un-gerente-o-un-paid-trafficker-puede-quedar-limitado-a-sus-programas.md) | Un gerente o un paid trafficker puede quedar limitado a sus programas, con una tabla de alcance aparte de las membresías; un usuario limitado no administra lo global (`administraGlobal`); enmienda el 0048 y el 0052 (**enmendado por el 0118**) |
 | [0095](./0095-las-integraciones-de-un-programa-viven-en-una-tabla.md) | Las integraciones de un programa (Dapta, Typeform, Calendly, Meta) viven en `integraciones`, una fila por programa y tipo, con un solo molde de secreto en `lib/integraciones/`; Ajustes › Meta se retira; enmienda el 0057 y el 0062 |
 | [0096](./0096-el-crm-agenda-reagenda-y-cancela-en-calendly.md) | El CRM agenda, reagenda y cancela en Calendly: toda llamada del CRM es una cita real; en setteo se reserva en el round robin del programa (el webhook entrega el deal, ADR 0076), en otra etapa en el evento personal del dueño, guardado en la membresía; Calendly manda el orden; anular una cita también cancela su reserva, con pregunta; enmienda el 0049 |
@@ -228,6 +228,7 @@ El archivo sigue en la carpeta con su estado al inicio.
 | # | Qué decía | Por qué se retiró | Dónde quedó lo vigente |
 |---|---|---|---|
 | 0061 | El Estado de llegada lo manda el formulario y una tabla por programa lo lleva a su etapa | La etapa de entrada la decide el CRM con la agenda y la calidad | 0069 |
+| 0091 | Las gráficas del CRM son ECharts, siempre a través de una pieza propia | Solo se usaban líneas y barras, y no se parecían al resto del Hub | 0160 |
 | 0104 | Próxima cohorte es una pantalla del programa | Pasar a otro ciclo es cambiar el SKU | 0153 |
 | 0105 | Un envío falso se marca Sospechoso y se anula en cascada | Mani descartó el frente el 7-dic; no se construyó | No aplica |
 | 0113 | El abono adicional (1:1) suma a la caja sin ser venta | El 1:1 es la venta de su SKU | 0137 |
