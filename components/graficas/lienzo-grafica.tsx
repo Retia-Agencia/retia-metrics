@@ -174,7 +174,7 @@ export default function LienzoGrafica({ modelo, titulo, onPunto }: {
             }
             const linea = {
               ...comunes,
-              type: "monotone" as const,
+              type: "linear" as const,
               connectNulls: false,
               stroke: color,
               strokeWidth: trazo.comparacion ? 1.5 : 2,
