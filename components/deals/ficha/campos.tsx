@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { usd } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -8,6 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+/** La pregunta antes de repetir un SKU que el deal ya tiene; el servidor la exige como `confirmarRepetido`. */
+export function preguntaDeSkuRepetido(sku: { nombre: string; ciclo: string; precioListaUsd: string }, yaTiene: number): string {
+  const nombre = `${sku.nombre} · ${sku.ciclo}`;
+  return `Este deal ya tiene ${yaTiene === 1 ? nombre : `${yaTiene} líneas de ${nombre}`}. ¿Asignarlo otra vez? Se suma otra línea por ${usd(Number(sku.precioListaUsd))}. Hazlo solo si la persona compra otro cupo.`;
+}
 
 /** Estilos de los controles de formulario de la ficha: los mismos del dialogo de mover del Kanban. */
 export const claseInput =

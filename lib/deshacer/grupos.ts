@@ -46,7 +46,7 @@ interface RegistroDelDeal {
   anuladoEn: Date | null;
 }
 
-type LineaDelDeal = RegistroDelDeal & Pick<typeof dealLineas.$inferSelect, "skuId" | "valorVendidoUsd"> & { codigoSku: string };
+type LineaDelDeal = RegistroDelDeal & Pick<typeof dealLineas.$inferSelect, "skuId" | "valorVendidoUsd"> & { codigoSku: string; createdAt: Date };
 export type AbonoDelDeal = RegistroDelDeal & Pick<typeof abonos.$inferSelect, "lineaId" | "monto" | "moneda" | "fecha" | "createdAt" | "comprobanteUrl"> & { sha256DelComprobante: string | null };
 
 /** El deal con todos sus registros, anulados o no, y los eventos de su bitácora, del más reciente al más antiguo. */
@@ -72,7 +72,7 @@ export async function leerEventosDelDeal(db: Db, dealId: string, opciones: { blo
   if (!deal) return null;
   const [llamadas, lineas, pagos, actividades] = await Promise.all([
     db.select({ id: calls.id, anuladoEn: calls.anuladoEn, fechaAgenda: calls.fechaAgenda }).from(calls).where(and(eq(calls.dealId, dealId), incluyendoAnulados(calls))),
-    db.select({ id: dealLineas.id, anuladoEn: dealLineas.anuladaEn, skuId: dealLineas.skuId, valorVendidoUsd: dealLineas.valorVendidoUsd, codigoSku: skus.codigo })
+    db.select({ id: dealLineas.id, anuladoEn: dealLineas.anuladaEn, skuId: dealLineas.skuId, valorVendidoUsd: dealLineas.valorVendidoUsd, codigoSku: skus.codigo, createdAt: dealLineas.asignadaEn })
       .from(dealLineas).innerJoin(skus, eq(skus.id, dealLineas.skuId)).where(and(eq(dealLineas.dealId, dealId), incluyendoAnulados(dealLineas))),
     db.select({
       id: abonos.id, anuladoEn: abonos.anuladoEn, lineaId: abonos.lineaId, monto: abonos.monto, moneda: abonos.moneda, fecha: abonos.fecha, createdAt: abonos.createdAt,

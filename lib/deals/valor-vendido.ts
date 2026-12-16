@@ -6,7 +6,7 @@ import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { usd } from "@/lib/format";
 import { saldosDeLineas } from "@/lib/queries/saldo";
-import { asegurarLineaConCupo, editarValorDeLinea, lineaConCupoVigente, lineaVigente } from "./lineas";
+import { asegurarLineaConCupo, editarValorDeLinea, lineasConCupoVigentes, lineaVigente } from "./lineas";
 
 /** Descuento en USD escrito por el closer. Cero es un descuento válido. */
 const esquemaDescuentoUsd = z
@@ -45,9 +45,14 @@ export async function congelarValorVendido(
   },
 ): Promise<ValorVendidoCongelado> {
   const descuentoUsd = esquemaDescuentoUsd.parse(entrada.descuentoUsd);
+  const conCupo = entrada.lineaId ? [] : await lineasConCupoVigentes(tx, entrada.deal.id);
+  // Un descuento del deal entero no dice a cuál de varios cupos va: escribirlo en uno dejaría el total en otra cifra.
+  if (conCupo.length > 1) {
+    throw new ErrorDeApp("El deal tiene varias líneas con cupo: edita el valor de cada una con «Editar valor» en la sección SKUs.", 422);
+  }
   let linea = entrada.lineaId
     ? await lineaVigente(tx, entrada.deal.id, entrada.lineaId)
-    : await lineaConCupoVigente(tx, entrada.deal.id);
+    : conCupo[0] ?? null;
   if (!linea) {
     // Un deal con cohorte propia conserva su SKU con cupo; sin cohorte está "Sin SKU" (ADR 0140).
     if (entrada.deal.cohortId == null) {

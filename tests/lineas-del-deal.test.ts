@@ -95,9 +95,9 @@ async function crearDeal(etapa: typeof deals.$inferInsert.etapa = "compromiso_ve
   return { deal, correo };
 }
 
-async function asignar(deal: typeof deals.$inferSelect, skuId: string, valor?: number) {
+async function asignar(deal: typeof deals.$inferSelect, skuId: string, valor?: number, confirmarRepetido?: boolean) {
   return db.transaction((tx) => asignarLinea(tx as Db, {
-    deal, skuId, valorVendidoUsd: valor, ...contexto(),
+    deal, skuId, valorVendidoUsd: valor, confirmarRepetido, ...contexto(),
   }));
 }
 
@@ -509,6 +509,16 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
       expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, deal.id))).toMatchObject([{ tipo: "nota", userId: null }]);
     });
 
+    // Falla si de dos cupos del mismo SKU cerrado uno se queda en ese SKU.
+    it("dos cupos del mismo SKU cerrado pasan los dos al SKU que vende", async () => {
+      const { deal } = await crearDeal("registrado");
+      await propuesta(deal, virtual1);
+      await db.transaction((tx) => asignarLinea(tx as Db, { deal, skuId: virtual1, confirmarRepetido: true, actorId: null, etiqueta: "sistema" }));
+
+      expect(await volver(deal.id)).toBe(true);
+      expect(await skusDelDeal(deal.id)).toEqual([virtual2, virtual2]);
+    });
+
     // Falla si el sistema mueve dinero de cohorte, pisa lo que decidió una persona o mete un adicional en el programa.
     it("no toca un deal con abonos, el SKU cerrado que eligió una persona, un adicional sin equivalente ni un precio pactado", async () => {
       const conAbono = (await crearDeal()).deal;
@@ -689,6 +699,35 @@ describe("reglas de escritura de líneas (558)", () => {
     await asignar(deal, virtual1);
   });
 
+  // Falla si una persona que compra dos cupos del mismo SKU no puede asignarlo otra vez confirmando, o si el valor
+  // vendido del deal no suma las dos líneas.
+  it("el mismo SKU se asigna otra vez solo con confirmación, y el valor vendido suma las dos líneas", async () => {
+    const { deal } = await crearDeal("ganado_parcial");
+    await asignar(deal, virtual1, 90);
+    await expect(asignar(deal, virtual1, 90, false)).rejects.toMatchObject({ status: 409 });
+    await asignar(deal, virtual1, 90, true);
+
+    expect(await db.select().from(dealLineas).where(and(eq(dealLineas.dealId, deal.id), vigente(dealLineas)))).toHaveLength(2);
+    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].valorVendidoUsd).toBe("180.00");
+  });
+
+  // Falla si, con dos cupos de un SKU, el segundo no puede pasar al mismo SKU nuevo aunque se confirme.
+  it("dos cupos del mismo SKU pasan al mismo SKU nuevo, el segundo con confirmación", async () => {
+    const { deal, correo } = await crearDeal();
+    const primera = await asignar(deal, virtual1, 90);
+    const segunda = await asignar(deal, virtual1, 90, true);
+    const cambiar = (lineaId: string, confirmarRepetido?: boolean) => db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal, lineaId, skuId: virtual2, motivo: "Pasan al ciclo siguiente", abonos: "pasar", confirmarRepetido, actorId: closerId, etiqueta: correo,
+    }));
+
+    await cambiar(primera.id);
+    await expect(cambiar(segunda.id)).rejects.toMatchObject({ status: 409 });
+    await cambiar(segunda.id, true);
+
+    const vigentes = await db.select().from(dealLineas).where(and(eq(dealLineas.dealId, deal.id), vigente(dealLineas)));
+    expect(vigentes.map((linea) => linea.skuId)).toEqual([virtual2, virtual2]);
+  });
+
   // Falla si una venta a valor 0 entra por asignar o por editar: sin cobro es cortesía.
   it("el valor cero se rechaza al asignar y al editar, y apunta a la cortesía", async () => {
     const { deal } = await crearDeal();
@@ -725,6 +764,26 @@ describe("reglas de escritura de líneas (558)", () => {
     expect(linea.id).toBe(propia.id);
     expect((await db.select().from(abonos).where(eq(abonos.id, cobro.abonoId)))[0]).toMatchObject({ lineaId: propia.id, anuladoEn: null });
     expect((await db.select().from(dealLineas).where(eq(dealLineas.id, comodin.id)))[0].anuladaEn).not.toBeNull();
+  });
+
+  // Falla si un cobro sin clasificar se rechaza por sobrepago porque cayó en la línea ya pagada mientras otra línea
+  // del mismo SKU tiene saldo.
+  it("reclasificar a un SKU con dos cupos pasa los abonos a la línea cuyo saldo los admite", async () => {
+    const { deal, correo } = await crearDeal();
+    const pagada = await asignar(deal, virtual1, 90);
+    const conSaldo = await asignar(deal, virtual1, 90, true);
+    await pago(deal.id, "90", pagada.id);
+    const comodin = await lineaSinClasificar(deal, 40);
+    const cobro = await pago(deal.id, "40", comodin.id);
+    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
+
+    const { linea } = await db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
+      deal: actual, lineaId: comodin.id, skuId: virtual1, motivo: "Era el programa",
+      abonos: "pasar", actorId: closerId, etiqueta: correo,
+    }));
+
+    expect(linea.id).toBe(conSaldo.id);
+    expect((await db.select().from(abonos).where(eq(abonos.id, cobro.abonoId)))[0].lineaId).toBe(conSaldo.id);
   });
 
   // Falla si pasar abonos sin clasificar a una línea que ya está casi pagada deja un sobrepago sin avisar.
