@@ -597,8 +597,8 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   **Presupuesto usado**, **Agendas por día**, **Agendas por día necesarias**, **Inversión por día necesaria**,
   **Registros completos de pauta sin anuncio**, **Registros completos sin origen**, **Ventas sin anuncio identificado** y **Paso del formulario**
   tienen una ficha propia y conservan el predicado del diccionario.
-- **Hub:** la tab de métricas del CRM, por programa o "todos": Hoy (el reporte diario), Comercial, Dinero, Pauta y
-  Origen. Reemplazó al Dashboard y a Metas (ADR 0086). *Evitar: "dashboard".*
+- **Hub:** la tab de métricas del CRM, por programa o "todos": Comercial, Dinero, Pauta, Objetivos y, en
+  un programa, Gráficas. Reemplazó al Dashboard y a Metas (ADR 0086). *Evitar: "dashboard".*
 - **Acción:** lo que se decidió hacer, con dueño, estado y la cifra que lo justifica; vive en el programa (ADR 0090).
 - **Hecho:** una cosa que se cuenta (envío, agenda, cita, venta, abono, gasto), con sus dimensiones; toda métrica es una
   agregación sobre un hecho (`docs/_archivo/hub.md` §8, C-2).

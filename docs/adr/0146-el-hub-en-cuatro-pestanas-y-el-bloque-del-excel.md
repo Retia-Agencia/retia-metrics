@@ -44,3 +44,13 @@ Estado: **aceptada · 7-dic-2026 (Mani).** Decisión de Mani del 2-dic (`docs/_a
 - Su lista es la de Citas con el filtro `confirmacion=confirmada`; la cifra es el total de esa lista.
 - Con Citas en cero no se escribe «de N» ni porcentaje: nunca «0 %».
 - `resumen_del_hub` la devuelve como `cifras.citas_confirmadas` y `consultar_metrica` acepta el filtro `confirmacion` sobre `agendas`.
+
+## Enmienda del 16-dic (ticket 575): quinta pestaña, Gráficas
+
+Estado: **aceptada · 16-dic-2026 (Mani).**
+
+- El Hub de un programa suma **Gráficas** (`?seccion=graficas`), después de Objetivos: cómo se mueve la operación, en bloques que
+  responden una pregunta cada uno. Abre en Este mes, porque un solo día daría un solo punto.
+- «Todos los programas» conserva cuatro: una serie que suma programas con ventanas de venta distintas no dice si alguno va a llegar.
+- Las gráficas de Dinero se mudan allá. Dinero conserva cifras y tablas, y enlaza a Gráficas con los mismos filtros.
+- La pestaña no arma la vista de las tarjetas, y cada gráfica llega y falla por su cuenta.
