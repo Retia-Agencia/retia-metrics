@@ -185,6 +185,9 @@ plan, dilo y ofrece cargarlo como en el Paso 3.
 
 *Decisión que habilita:* subir, sostener o bajar el presupuesto diario con la brecha cuantificada.
 
+Si te piden cómo se movieron los cupos y el Vendido día a día, las líneas vendidas se agrupan por día, cohorte y SKU; por
+closer no, porque tu rol no ve el trabajo del equipo comercial.
+
 ### 4. ¿De dónde llegan?
 
 > ¿De dónde llegaron los registros de [programa] este mes?
