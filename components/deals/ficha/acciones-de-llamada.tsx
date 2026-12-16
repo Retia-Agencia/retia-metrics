@@ -113,10 +113,10 @@ export function AccionesDeLlamada({
           onGuardado={onCambio}
         />
       ) : null}
-      {resultado === "agendada" || (mostrarConfirmacion && confirmacion === "confirmada") ? (
+      {resultado === "agendada" || (mostrarConfirmacion && !perdido && confirmacion === "confirmada") ? (
         <div className="flex flex-wrap items-center gap-2">
           {resultado === "agendada" ? <Button size="xs" variant="outline" disabled={pendiente} onClick={() => setDialogo("resultado")}>Resultado</Button> : null}
-          {mostrarConfirmacion ? (
+          {mostrarConfirmacion && !perdido ? (
             <ConfirmacionDeCita
               callId={callId}
               confirmacion={confirmacion}

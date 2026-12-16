@@ -691,7 +691,7 @@ describe("acciones MCP ola 2", () => {
     expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0].pendiente).toBeNull();
   });
 
-  it.each(["agendado", "ganado_completo"] as const)(
+  it.each(["agendado", "ganado_completo", "cierre_perdido"] as const)(
     "marcar_fallida en %s: el pendiente de la vista previa es el que queda en la base",
     async (etapa) => {
       const dealId = await nuevoDeal(etapa);
@@ -703,8 +703,8 @@ describe("acciones MCP ola 2", () => {
       const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
       expect(fila.despues.pendiente).toBe(deal.pendiente);
       expect(fila.despues.etapa).toBe(deal.etapa);
-      if (etapa === "ganado_completo") expect(deal.pendiente).not.toBe("reagenda");
-      else expect(deal.pendiente).toBe("reagenda");
+      if (etapa === "agendado") expect(deal.pendiente).toBe("reagenda");
+      else expect(deal.pendiente).not.toBe("reagenda");
     },
   );
 

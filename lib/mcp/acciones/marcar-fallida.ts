@@ -100,7 +100,7 @@ export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
         resumen: unir([
           `marcar ${laLlamada(llamada?.fechaAgenda)} como ${nombreDeResultado(objetivo.resultado)}`,
           cambioDeResultado(llamada?.resultado, objetivo.resultado),
-          objetivo.motivoId && nombres.motivos.get(objetivo.motivoId) && `motivo: ${nombres.motivos.get(objetivo.motivoId)}`,
+          prueba.ok && prueba.resultado.deal?.pendiente === "reagenda" && objetivo.motivoId && nombres.motivos.get(objetivo.motivoId) && `motivo: ${nombres.motivos.get(objetivo.motivoId)}`,
         ]),
         aviso: "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
       },
