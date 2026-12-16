@@ -79,6 +79,7 @@ export interface EntradaDeVistaDeEscalera {
   /** El filtro de SKU del Hub: el mismo en A y en B. */
   nombreDeSku?: string | null;
   skuId?: string | null;
+  canal?: string | null;
   origen: string;
   /** Quien ve el trabajo del equipo (`veEquipoComercial`): sin él no hay closers ni listas. */
   conEquipo: boolean;
@@ -98,12 +99,14 @@ function fila(
   etiqueta: string,
   enlace: { claveCloser: string | null; calidad?: string },
 ): FilaDeEscalera {
+  // La lista de la escalera no admite canal: con uno elegido no se enlaza, porque abriría todos los canales.
+  const conLista = entrada.conEquipo && entrada.canal === undefined;
   const resumen = resumirEscalera(conjunto, cargada.corteDias);
   const previo = anterior ? resumirEscalera(conjuntoAnterior, anterior.corteDias) : null;
   const celdas = Object.fromEntries(ESCALONES.map((escalon) => {
     const linea = resumen.lineas.find((l: LineaDeEscalon) => l.escalon === escalon)!;
     const miembros = conjunto.filter((deal) => deal.escalon === escalon);
-    const detalle: DetalleDeCifra | null = entrada.conEquipo && miembros.length > 0
+    const detalle: DetalleDeCifra | null = conLista && miembros.length > 0
       ? (() => {
           const resumenDeLista = resumenDeDeals(entrada.programId, miembros, entrada.hoy);
           return {
@@ -133,7 +136,7 @@ function fila(
     const miembros = conjunto.filter((deal) => escalones.includes(deal.escalon));
     const anteriores = conjuntoAnterior.filter((deal) => escalones.includes(deal.escalon));
     const dias = miembros.flatMap((deal) => deal.diasCitaAPago === null ? [] : [deal.diasCitaAPago]);
-    const detalle: DetalleDeCifra | null = entrada.conEquipo && miembros.length > 0
+    const detalle: DetalleDeCifra | null = conLista && miembros.length > 0
       ? (() => {
           const resumenDeLista = resumenDeDeals(entrada.programId, miembros, entrada.hoy);
           return {
@@ -160,7 +163,7 @@ function fila(
     } satisfies CeldaDeEscalera];
   })) as Record<GrupoDeCierre, CeldaDeEscalera>;
   const sinResultado = conjunto.filter((deal) => deal.citaSinResultado);
-  const detalleSinResultado: DetalleDeCifra | null = entrada.conEquipo && sinResultado.length > 0
+  const detalleSinResultado: DetalleDeCifra | null = conLista && sinResultado.length > 0
     ? (() => {
         const resumenDeLista = resumenDeDeals(entrada.programId, sinResultado, entrada.hoy);
         return {
@@ -190,8 +193,8 @@ function fila(
 
 /** Arma la tarjeta: carga la escalera del periodo A (y la del B si hay comparación) una vez cada una. */
 export async function vistaDeEscalera(entrada: EntradaDeVistaDeEscalera, db: Db = dbDeLaApp): Promise<VistaDeEscalera> {
-  const { programId, cohorteId, nombreDeSku, skuId } = entrada;
-  const filtro = { programId, cohorteId, nombreDeSku, skuId };
+  const { programId, cohorteId, nombreDeSku, skuId, canal } = entrada;
+  const filtro = { programId, cohorteId, nombreDeSku, skuId, canal };
   const [cargada, anterior] = await Promise.all([
     cargarEscalera(db, { ...filtro, rango: entrada.periodo.a }, entrada.ahora),
     entrada.periodo.b ? cargarEscalera(db, { ...filtro, rango: entrada.periodo.b, cohorteId: entrada.cohorteIdDeB === undefined ? cohorteId : entrada.cohorteIdDeB }, entrada.ahora) : Promise.resolve(null),

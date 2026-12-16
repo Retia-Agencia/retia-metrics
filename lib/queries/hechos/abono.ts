@@ -56,7 +56,7 @@ export interface FilaAbono {
  */
 export async function gruposDeCajaPorCloser(
   db: Db,
-  opciones: { programId: string; rango: { desde: string; hasta: string }; cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null; hoy: string },
+  opciones: { programId: string; rango: { desde: string; hasta: string }; cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null; canal?: string | null; hoy: string },
 ) {
   const edad = sql<number>`greatest(0, ${opciones.hoy}::date - (${abonos.fecha})::date)`;
   const bucket = sql<string>`case
@@ -92,7 +92,7 @@ export async function gruposDeCajaPorCloser(
       ),
     )
     .where(and(
-      filtroCaja({ programId: opciones.programId, rango: opciones.rango, cohorteId: opciones.cohorteId, nombreDeSku: opciones.nombreDeSku, skuId: opciones.skuId }, db),
+      filtroCaja({ programId: opciones.programId, rango: opciones.rango, cohorteId: opciones.cohorteId, nombreDeSku: opciones.nombreDeSku, skuId: opciones.skuId, canal: opciones.canal }, db),
       vigente(abonos),
       vigente(deals),
     ))

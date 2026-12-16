@@ -7,7 +7,9 @@ import {
   showSql,
 } from "@/lib/deals/resultados-de-llamada";
 import {
+  claveDeCanal,
   closerDeAbono,
+  dealsDelCanal,
   fechaAnclaCall,
   filtroCaja,
   filtroCierres,
@@ -134,6 +136,8 @@ export interface AlcanceDePrograma {
    * = "Todas". Se filtra en SQL con la pertenencia por SKU (`dealEnCiclo`, ADR 0147), nunca en memoria.
    */
   cohorteId?: FiltroDeCohorte;
+  /** El canal del envío que abrió el deal (`dealsDelCanal`): ausente no filtra, `null` es «Sin UTM» y `sin_envio_origen`, sin envío. */
+  canal?: string | null;
   /** Solo las líneas de SKUs que cuentan como cupo: la lista de toda cifra de cupos. Solo lo lee `lineasVendidasDelRango`. */
   soloCupo?: boolean;
 }
@@ -163,6 +167,7 @@ export function claveDeAlcance(alcance: Alcance | Omit<Alcance, "claveCloser">):
     cohorteId: alcance.cohorteId ?? null,
     nombreDeSku: alcance.nombreDeSku ?? null,
     skuId: alcance.skuId ?? null,
+    canal: claveDeCanal(alcance.canal),
     soloDealsDe: claveDeSoloDeals(alcance.soloDealsDe),
     soloCupo: alcance.soloCupo ?? false,
   };
@@ -439,6 +444,7 @@ async function lineasVendidasSinCloserDelRango(
         alcance.cohorteId ? inArray(cohorts.id, [...cohortesDelFiltro(alcance.cohorteId)]) : undefined,
         alcance.nombreDeSku ? eq(skus.slug, alcance.nombreDeSku) : undefined,
         alcance.skuId ? eq(skus.id, alcance.skuId) : undefined,
+        alcance.canal === undefined ? undefined : inArray(deals.id, dealsDelCanal(db, alcance.programId, alcance.canal)),
         alcance.soloCupo ? eq(skus.cuentaComoCupo, true) : undefined,
       ));
     return filas.flatMap((fila): LineaVendidaDelRango[] => {

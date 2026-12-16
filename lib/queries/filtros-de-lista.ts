@@ -98,6 +98,15 @@ const METRICAS_CON_AREA: readonly string[] = [
 /** Las listas del grupo de citas aceptan solo el área Paid (`grupoDeCitas`), la de la tabla semanal de Pauta. */
 const METRICAS_DE_GRUPO_CON_AREA: readonly string[] = ["grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show", "grupo_pendientes"];
 
+/**
+ * Las listas que no son de origen y aceptan el canal del deal (`FiltroDeDeals`). Las de plata por perseguir, los grupos y
+ * los embudos no están: su cifra no se muestra por canal.
+ */
+const METRICAS_CON_CANAL: readonly string[] = [
+  "deals_creados", "agendas", "canceladas", "citas_debidas", "citas_sin_marcar", "shows", "no_shows", "agendas_futuras",
+  "cierres", "skus_vendidos", "contratado", "caja",
+];
+
 export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }: { esAdmin: boolean }): boolean {
   const { metrica, tramo, tipo, tipo_de_cita, tipo_de_cierre, resultado, area, canal, pago, source, medium, campaign, categoria, closer, orden, nivel, id, paso, escalon, grupo, calidad, moneda, origen, etapa, antiguedad } = filtros;
   const { esListaDePauta, esListaDeOrigen } = tipoDeLista(filtros);
@@ -110,7 +119,8 @@ export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }:
   if (resultado !== undefined && metrica !== "agendas_creadas") return false;
   if (metrica === "escalera" && (area !== undefined || canal !== undefined)) return false;
   if (pago !== undefined && metrica !== "escalera") return false;
-  if (!esListaDeOrigen && metrica !== "escalera" && (source !== undefined || medium !== undefined || campaign !== undefined || categoria !== undefined || canal !== undefined)) return false;
+  if (!esListaDeOrigen && metrica !== "escalera" && (source !== undefined || medium !== undefined || campaign !== undefined || categoria !== undefined)) return false;
+  if (canal !== undefined && !esListaDeOrigen && !METRICAS_CON_CANAL.includes(metrica)) return false;
   // El área sola sí la aplican las listas de ventas (419): la misma regla que la cifra de ventas de esa área.
   if (area !== undefined && !esListaDeOrigen && !METRICAS_CON_AREA.includes(metrica)
     && !(METRICAS_DE_GRUPO_CON_AREA.includes(metrica) && area === "paid")) return false;
@@ -123,6 +133,8 @@ export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }:
   if (moneda && metrica !== "caja") return false;
   if (origen && !metrica.startsWith("embudo_comercial_")) return false;
   const pide = esMetricaDeEmbudo(metrica) ? SUBCONJUNTO_DEL_EMBUDO[metrica] : null;
+  // Deals creados se abre por la etapa de hoy del deal, que es opcional; un paso del embudo no es una etapa.
+  if (metrica === "deals_creados" && etapa !== undefined) return (ETAPAS_EN_ORDEN as readonly string[]).includes(etapa) && antiguedad === undefined;
   return (pide === "etapa") === (etapa !== undefined)
     && (pide === "antiguedad") === (antiguedad !== undefined);
 }

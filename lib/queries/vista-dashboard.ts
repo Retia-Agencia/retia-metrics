@@ -81,6 +81,8 @@ export interface EntradaDeVista {
    */
   filtroDeCohorte?: { parametro?: string };
   filtrosDeSku?: FiltrosDeSku;
+  /** El canal de `FiltroDeDeals`; ausente no filtra. */
+  canal?: string | null;
   ahora?: Date;
 }
 
@@ -114,6 +116,7 @@ export interface VistaDelDashboard {
   anteriorDisponible: boolean;
   filtroDeCohorte: FiltroDeCohorteResuelto;
   filtrosDeSku: FiltrosDeSku;
+  canal?: string | null;
   /** El closer al que se acoto la vista (su `users.id`), o null si se mira todo. */
   claveCloser: string | null;
   /** Los closers CON CUENTA que puede elegir el selector (valor = `users.id`). */
@@ -159,6 +162,7 @@ export interface ContextoDeVista {
   anteriorDisponible: boolean;
   filtroDeCohorte: FiltroDeCohorteResuelto;
   filtrosDeSku: FiltrosDeSku;
+  canal?: string | null;
   claveCloser: string | null;
   cohorte: VistaDeCohorte | null;
   cohorteIdDeB: FiltroDeCohorte;
@@ -287,6 +291,7 @@ function armarContextoDeVista(
     anteriorDisponible: contexto.anterior !== null,
     filtroDeCohorte,
     filtrosDeSku: entrada.filtrosDeSku ?? {},
+    canal: entrada.canal,
     claveCloser,
     cohorte,
     cohorteIdDeB,
@@ -301,12 +306,12 @@ export async function armarVistaDelDashboard(
 ): Promise<VistaDelDashboard> {
   const { programId, hoy } = entrada;
   const contextoDeVista = await (contextoPrevio ?? resolverContextoDeVista(entrada, db));
-  const { seleccion, periodo, filtroDeCohorte, filtrosDeSku, claveCloser, cohorte, cohorteIdDeB } = contextoDeVista;
+  const { seleccion, periodo, filtroDeCohorte, filtrosDeSku, canal, claveCloser, cohorte, cohorteIdDeB } = contextoDeVista;
   const { cohorteId } = filtroDeCohorte;
   const rango = periodo.a;
 
   // El comparativo, los caminos y la comisión por closer muestran a todo el equipo (ADR 0023): el resto del filtro es el mismo.
-  const delPrograma = { programId, rango, cohorteId, ...filtrosDeSku };
+  const delPrograma = { programId, rango, cohorteId, ...filtrosDeSku, canal };
   const alcance = { ...delPrograma, claveCloser };
   const ahora = entrada.ahora ?? new Date();
 
@@ -343,9 +348,9 @@ export async function armarVistaDelDashboard(
     contextoDeVista.closers(),
     periodo.b
       ? Promise.all([
-          embudoDelRango({ programId, rango: periodo.b, claveCloser, cohorteId: cohorteIdDeB, ...filtrosDeSku }, db, ahora),
-          cajaRecaudada({ programId, rango: periodo.b, claveCloser, cohorteId: cohorteIdDeB, ...filtrosDeSku }, db),
-          dineroDelRango({ programId, rango: periodo.b, claveCloser, cohorteId: cohorteIdDeB, ...filtrosDeSku }, db),
+          embudoDelRango({ programId, rango: periodo.b, claveCloser, cohorteId: cohorteIdDeB, ...filtrosDeSku, canal }, db, ahora),
+          cajaRecaudada({ programId, rango: periodo.b, claveCloser, cohorteId: cohorteIdDeB, ...filtrosDeSku, canal }, db),
+          dineroDelRango({ programId, rango: periodo.b, claveCloser, cohorteId: cohorteIdDeB, ...filtrosDeSku, canal }, db),
         ]).then(([embudoAnterior, cajaAnterior, dineroAnterior]) => ({
           embudo: embudoAnterior,
           caja: cajaAnterior,
@@ -386,6 +391,7 @@ export async function armarVistaDelDashboard(
     anteriorDisponible: contextoDeVista.anteriorDisponible,
     filtroDeCohorte,
     filtrosDeSku,
+    canal,
     claveCloser,
     closers,
     embudo,

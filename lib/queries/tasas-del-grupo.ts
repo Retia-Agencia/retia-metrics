@@ -13,7 +13,7 @@ import {
   ocurrio,
 } from "@/lib/deals/resultados-de-llamada";
 import { diaDeCalendario, diasEntre } from "@/lib/dias-habiles";
-import { dealsConSku, fechaAnclaCall } from "@/lib/queries/metricas-filtros";
+import { claveDeCanal, dealsConSku, dealsDelCanal, fechaAnclaCall } from "@/lib/queries/metricas-filtros";
 import { vigente } from "@/lib/queries/vigente";
 import type { Rango } from "@/lib/queries/dashboard";
 import { razon, razonVacia, type RazonConCobertura } from "@/lib/cobertura";
@@ -257,10 +257,10 @@ export function tasasDelAlcance(grupo: GrupoDeCitas, claveCloser: string | null 
  */
 async function leerCitasDelGrupo(
   db: Db,
-  { programId, rango, cohorteId, nombreDeSku, skuId, area, corte }: { programId: string; rango: Rango; cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null; area?: "paid"; corte?: CortePauta | null },
+  { programId, rango, cohorteId, nombreDeSku, skuId, canal, area, corte }: { programId: string; rango: Rango; cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null; canal?: string | null; area?: "paid"; corte?: CortePauta | null },
 ): Promise<CitaParaTasas[]> {
   return unaVezPorSolicitud(db, claveDe("leerCitasDelGrupo", programId, rango.desde, rango.hasta,
-    cohorteId ?? null, nombreDeSku ?? null, skuId ?? null, area ?? null, ...(corte ? [corte.nivel, corte.id] : [])), async () => {
+    cohorteId ?? null, nombreDeSku ?? null, skuId ?? null, claveDeCanal(canal), area ?? null, ...(corte ? [corte.nivel, corte.id] : [])), async () => {
     const idsDelCorte = corte ? await idsDeDealsDelCorte(db, programId, corte) : null;
     const filas = await db
       .select({
@@ -281,6 +281,7 @@ async function leerCitasDelGrupo(
         eq(deals.cortesia, false),
         cohorteId ? dealEnCiclo(db, cohorteId) : undefined,
         nombreDeSku || skuId ? inArray(deals.id, dealsConSku(db, programId, { nombreDeSku, skuId, cohorteId })) : undefined,
+        canal === undefined ? undefined : inArray(deals.id, dealsDelCanal(db, programId, canal)),
         vigente(deals),
       ))
       .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
@@ -313,10 +314,10 @@ async function leerCitasDelGrupo(
 /** Lectura y cuenta juntas, para quien solo quiere el grupo del rango. */
 export async function grupoDeCitas(
   db: Db,
-  { programId, rango, ahora, cohorteId, nombreDeSku, skuId, area, corte }: { programId: string; rango: Rango; ahora: Date; cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null; area?: "paid"; corte?: CortePauta | null },
+  { programId, rango, ahora, cohorteId, nombreDeSku, skuId, canal, area, corte }: { programId: string; rango: Rango; ahora: Date; cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null; canal?: string | null; area?: "paid"; corte?: CortePauta | null },
 ): Promise<GrupoDeCitas> {
   const [citas, diasParaMadurar] = await Promise.all([
-    leerCitasDelGrupo(db, { programId, rango, cohorteId, nombreDeSku, skuId, area, corte }),
+    leerCitasDelGrupo(db, { programId, rango, cohorteId, nombreDeSku, skuId, canal, area, corte }),
     diasParaMadurarDe(db, programId),
   ]);
   return calcularTasasDelGrupo({ citas, rango, hoy: diaDeCalendario(ahora), ahora, diasParaMadurar });

@@ -14,6 +14,8 @@ import {
 } from "@/lib/queries/hechos/consultar";
 import type { ConsultaAgrupada, ConsultaDeLista, Filtros, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
 import { agrupacionPorSku, cohortesDeLinea, condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
+import { fueCancelada, fueReagendada } from "@/lib/deals/resultados-de-llamada";
 import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
 import { alias } from "drizzle-orm/pg-core";
@@ -21,8 +23,13 @@ import { alias } from "drizzle-orm/pg-core";
 /** El ciclo al que se abre cada fila al agrupar por cohorte (525 fase 1, `agrupacionPorCiclo`). */
 const cicloDelHecho = alias(cohorts, "ciclo_de_la_cita");
 
-export type DimensionCita = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "dueno" | "cohorte" | "etapa" | "ocurrio" | "tipo";
+export type DimensionCita = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "dueno" | "cohorte" | "etapa" | "ocurrio" | "resultado" | "tipo";
 export type MedidaCita = "citas" | "shows";
+
+/** Sin cancelada ni reagendada: este hecho no las trae (`cuenta_en_citas`), y ofrecerlas filtraría a cero. */
+export const VALORES_DE_RESULTADO_DE_CITA = Object.entries(ETIQUETA_DE_RESULTADO)
+  .filter(([valor]) => !fueCancelada(valor) && !fueReagendada(valor))
+  .map(([valor, etiqueta]) => ({ valor, etiqueta }));
 
 export const VALORES_DE_TIPO_DE_CITA = Object.entries(TIPOS_DE_CITA).map(([valor, ficha]) => ({ valor, etiqueta: ficha.nombre }));
 
@@ -42,6 +49,7 @@ const dimensiones = {
   cohorte: definicionCitas.cohorteId,
   etapa: definicionCitas.etapa,
   ocurrio: definicionCitas.ocurrio,
+  resultado: definicionCitas.resultado,
   tipo: definicionCitas.tipo,
 } as const;
 
@@ -61,6 +69,7 @@ export interface FilaCita {
   cohorte: string | null;
   etapa: string | null;
   ocurrio: string;
+  resultado: string;
   tipo: string;
 }
 
