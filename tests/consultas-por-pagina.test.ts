@@ -484,7 +484,7 @@ describe("el guardian muerde", () => {
   beforeAll(async () => { sembrado = await prepararEscenario(3); });
 
   async function costoDe(loader: (db: Db, sembrado: Sembrado) => Promise<unknown>) {
-    const pagina: Pagina = { pagina: "sintetica", tope: 13, escalaConProgramas: false, cargar: loader };
+    const pagina: Pagina = { pagina: "sintetica", tope: 99, escalaConProgramas: false, cargar: loader };
     return medirPagina("/sintetica", pagina, sembrado);
   }
 

@@ -61,7 +61,7 @@ it.each(["gerente", "developer"])("%s recibe el resumen del tramo, con el progra
 
 // Falla si Vendido abre la lista filtrada por cupo o si Entró a caja mezcla monedas: la lista no daría lo que dice el punto.
 it.each([
-  { metrica: "skus_vendidos" as const, soloCupo: false, moneda: null },
+  { metrica: "contratado" as const, soloCupo: false, moneda: null },
   { metrica: "caja" as const, soloCupo: false, moneda: "COP" },
 ])("el punto dice qué registros abre: $metrica", async (registros) => {
   mocks.rolDeVista.mockResolvedValue("gerente");

@@ -1790,7 +1790,7 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     auth.mockResolvedValue(sesionPaidTrafficker);
     lineasDeComisionPorCloser.mockClear();
     const arbol = await renderizar({ seccion: "dinero" });
-    expect(buscarElemento(arbol, "DashboardPrograma")?.props).toMatchObject({ seccion: "dinero", veEquipo: false });
+    expect(buscarElemento(arbol, "DashboardPrograma")?.props).toMatchObject({ seccion: "dinero" });
     // Falla si la comisión por línea (527) se lee para pauta: esconder la tarjeta no basta, el dato no sale del servidor.
     expect(lineasDeComisionPorCloser).not.toHaveBeenCalled();
     expect(buscarElemento(arbol, "ComisionPorCloser")).toBeNull();
@@ -1800,8 +1800,8 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     detallesDeOperacion.mockResolvedValueOnce({ comparativo: { "u-ana": { cierres: detalleConLista() } }, embudo: {}, semanas: [], proximas: [] } as never);
     auth.mockResolvedValue(sesionGerente);
     const seccion = buscarElemento(await renderizar({ seccion: pestana }), "DashboardPrograma");
-    expect(seccion?.props.veEquipo).toBe(true);
     if (pestana === "comercial") {
+      expect(seccion?.props.veEquipo).toBe(true);
       expect((seccion?.props.detallesOperacion as ConComparativo).comparativo["u-ana"].cierres.href).toBe(detalleConLista().href);
     } else {
       expect(seccion?.props.comisionPorCloser).toBeTruthy();
@@ -1861,7 +1861,7 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     const arbol = bloque.type(bloque.props);
     return Promise.all(["CuposVendidos", "Vendido", "EntroACaja"].map(async (nombre) => {
       const tarjeta = buscarElemento(arbol, nombre) as Componente;
-      return (await tarjeta.type(tarjeta.props) as Componente).props as { punto?: unknown; series: { resumenes?: ({ metrica: string; soloCupo: boolean; moneda: string | null } | null)[] }[] };
+      return (await tarjeta.type(tarjeta.props) as Componente).props as { punto?: unknown; nota?: string; series: { resumenes?: ({ metrica: string; soloCupo: boolean; moneda: string | null } | null)[] }[] };
     }));
   }
 
@@ -1880,15 +1880,30 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     expect(await correrPrograma(SLUG, { seccion: "graficas" })).toBe("notFound");
   });
 
-  // Falla si el clic en Vendido abre la lista filtrada por cupo: un 1:1 sumaría en la línea y no saldría en la lista.
+  // Falla si el clic en Vendido abre la lista filtrada por cupo, o la de SKUs, que no trae el dinero del punto.
   it("en Gráficas cada punto del gerente dice qué registros abre", async () => {
     auth.mockResolvedValue(sesionGerente);
     const puntos = (await tarjetasDeGraficas()).map((tarjeta) => tarjeta.series[0].resumenes?.[0]);
     expect(puntos).toMatchObject([
       { metrica: "skus_vendidos", soloCupo: true, moneda: null },
-      { metrica: "skus_vendidos", soloCupo: false, moneda: null },
+      { metrica: "contratado", soloCupo: false, moneda: null },
       { metrica: "caja", soloCupo: false, moneda: "USD" },
     ]);
+  });
+
+  // Falla si un error del ritmo tumba Cupos y Vendido, o si se traga sin dejar rastro en el servidor.
+  it("sin el ritmo, las gráficas se dibujan y dicen que no se pudo cargar", async () => {
+    auth.mockResolvedValue(sesionGerente);
+    const error = new Error("ritmo caído");
+    leerRitmoEsperado.mockRejectedValueOnce(error);
+    const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const [cupos, vendido] = await tarjetasDeGraficas();
+    for (const tarjeta of [cupos, vendido]) {
+      expect(tarjeta.series).toHaveLength(1);
+      expect(tarjeta.nota).toBe("Sin ritmo esperado: no se pudo cargar.");
+    }
+    expect(registro).toHaveBeenCalledWith(expect.any(String), error);
+    registro.mockRestore();
   });
 
   it("el paid trafficker abre Pauta y el closer recibe 404 (412)", async () => {

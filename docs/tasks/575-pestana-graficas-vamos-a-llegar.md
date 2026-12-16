@@ -21,7 +21,8 @@ Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Deja el marco que usan el 
 - **Solo en el Hub del programa.** `SeccionDelHub` (`lib/nav.ts`) lo comparten `/hub` y el MCP: se separa el tipo del programa, que
   suma `graficas`, del de todos. `/hub?seccion=graficas` abre Comercial, como cualquier sección desconocida.
 - Rama propia en `cargarDatosDelHubDelPrograma` **antes** de `armarVistaDelDashboard`: la pestaña no paga las consultas de las tarjetas.
-  Cada gráfica llega con su propio `<Suspense>` y esqueleto; si una falla, las demás se ven.
+  Cada gráfica llega con su propio `<Suspense>` y esqueleto. Las tres de dinero comparten una lectura y fallan
+  juntas; si solo falla el ritmo, Cupos y Vendido se ven sin él y lo dicen.
 - Marco reutilizable: bloque con su pregunta, y tarjeta con título, una línea que dice qué cuenta y con qué fecha, interruptores,
   gráfica y tabla. Dos columnas en escritorio, una en 375 px.
 
@@ -31,9 +32,8 @@ Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Deja el marco que usan el 
   resumen del punto, comparación alineada, frescura) pasa a una función que reciben todas las gráficas.
 - 🩸 **`usdPorDia` de hoy suma solo las líneas con cupo.** Sirve como detalle de Cupos, pero **no** es Vendido. La gráfica Vendido suma
   todas las líneas de `lineasVendidasDelRango`, igual que `dineroDeVentas`.
-- El clic en Vendido abre `skus_vendidos` **sin** el filtro de cupo: una fila por línea, con el día de la línea. `contratado` no sirve:
-  se ubica por el día de la venta del deal, y una línea agregada después caería en otro tramo. Hoy `detalleDePuntoAccion` fuerza
-  `soloCupo` en esa métrica; pasa a decirlo cada punto. Las métricas permitidas viven en un solo lugar.
+- El clic en Vendido abre `contratado` **sin** el filtro de cupo: las mismas líneas y fechas que `skus_vendidos`, una fila por línea,
+  y además su dinero, que es el del punto. Cupos abre `skus_vendidos` con el filtro. `soloCupo` lo dice cada punto, no la acción. Las métricas permitidas viven en un solo lugar.
 
 ## Las tres gráficas
 

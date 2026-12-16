@@ -17,7 +17,7 @@ interface PropsDeGrafica {
   cargarResumenDePunto: CargarResumenDePunto;
 }
 type ConDinero = PropsDeGrafica & { dinero: Promise<SeriesDeDinero> };
-type ConRitmo = ConDinero & { ritmo: Promise<RitmoEsperado> };
+type ConRitmo = ConDinero & { ritmo: Promise<RitmoEsperado | null> };
 
 const PARAMETRO_DE_MONEDA = "moneda_caja";
 const RITMO = "Ritmo esperado";
@@ -32,12 +32,16 @@ const POR_QUE_NO_HAY_RITMO: Record<RazonSinRitmo, string> = {
   sin_precio: "una cohorte que vende en este periodo no tiene precio",
 };
 
-function notaDelRitmo({ razon }: LineaDeRitmo, deDondeSale: string): string {
+/** Sin línea (`null`), su lectura falló: la gráfica se dibuja igual y lo dice. */
+function notaDelRitmo(linea: LineaDeRitmo | null, deDondeSale: string): string {
+  if (!linea) return "Sin ritmo esperado: no se pudo cargar.";
+  const { razon } = linea;
   return razon ? `Sin ritmo esperado: ${POR_QUE_NO_HAY_RITMO[razon]}.` : `${RITMO}: ${deDondeSale}`;
 }
 
 /** El ritmo viene acumulado desde el inicio del periodo; por paso es lo que suma cada tramo. */
-function serieDelRitmo({ porDia }: LineaDeRitmo, tramos: readonly Tramo[], { forma }: ConfigDeGrafica): SerieDeGrafica[] {
+export function serieDelRitmo(linea: LineaDeRitmo | null, tramos: readonly Tramo[], { forma }: Pick<ConfigDeGrafica, "forma">): SerieDeGrafica[] {
+  const porDia = linea?.porDia;
   if (!porDia) return [];
   return [{
     clave: RITMO, esperado: true, color: 0,
@@ -59,7 +63,8 @@ const objetivoDe = ({ meta }: SeriesDeDinero, valor: number | null, { forma }: C
     : undefined;
 
 async function CuposVendidos(p: ConRitmo & { titulo: string }) {
-  const [dinero, { cupos: ritmo }] = await Promise.all([p.dinero, p.ritmo]);
+  const [dinero, ritmos] = await Promise.all([p.dinero, p.ritmo]);
+  const ritmo = ritmos?.cupos ?? null;
   const { config, tramos, marco, titulosDePunto, series } = graficaDelPeriodo(p.filtros, "cupos");
   return <Grafica
     {...marco}
@@ -85,7 +90,8 @@ async function CuposVendidos(p: ConRitmo & { titulo: string }) {
 }
 
 async function Vendido(p: ConRitmo & { titulo: string }) {
-  const [dinero, { usd: ritmo }] = await Promise.all([p.dinero, p.ritmo]);
+  const [dinero, ritmos] = await Promise.all([p.dinero, p.ritmo]);
+  const ritmo = ritmos?.usd ?? null;
   const { config, tramos, marco, titulosDePunto, series } = graficaDelPeriodo(p.filtros, "vendido");
   return <Grafica
     {...marco}
@@ -100,7 +106,7 @@ async function Vendido(p: ConRitmo & { titulo: string }) {
         ventanas: dinero,
         porDia: (ventana) => ventana.vendidoPorDia,
         detalle: { etiqueta: nombreCorto("cupos_vendidos"), porDia: (ventana) => ventana.cuposPorDia, escribir: num },
-        registros: { metrica: "skus_vendidos", soloCupo: false, moneda: null },
+        registros: { metrica: "contratado", soloCupo: false, moneda: null },
       }),
       ...serieDelRitmo(ritmo, tramos, config),
     ].map((serie) => ({ ...serie, unidad: "" }))}

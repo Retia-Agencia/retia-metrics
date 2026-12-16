@@ -53,4 +53,5 @@ Estado: **aceptada · 16-dic-2026 (Mani).**
   responden una pregunta cada uno. Abre en Este mes, porque un solo día daría un solo punto.
 - «Todos los programas» conserva cuatro: una serie que suma programas con ventanas de venta distintas no dice si alguno va a llegar.
 - Las gráficas de Dinero se mudan allá. Dinero conserva cifras y tablas, y enlaza a Gráficas con los mismos filtros.
-- La pestaña no arma la vista de las tarjetas, y cada gráfica llega y falla por su cuenta.
+- La pestaña no arma la vista de las tarjetas. Las gráficas de dinero comparten una lectura: si falla, fallan juntas, cada una con su
+  «Reintentar». Si solo falla el ritmo esperado, se dibujan sin él y lo dicen.

@@ -186,7 +186,7 @@ export default function LienzoGrafica({ modelo, titulo, onPunto }: {
               strokeDasharray: modelo.series[i].punteada ? "4 4" : undefined,
               ...(trazo.esperado ? TRAZO_ESPERADO : {}),
               dot: (punto: DotItemDotProps) => <Punto key={punto.index} punto={punto} valores={modelo.series[i].valores} trazo={trazo} />,
-              activeDot: { r: 4, fill: color, stroke: "var(--card)", strokeWidth: 2, pointerEvents: "none" } satisfies ComponentProps<typeof Line>["activeDot"],
+              activeDot: trazo.esperado ? false : { r: 4, fill: color, stroke: "var(--card)", strokeWidth: 2, pointerEvents: "none" } satisfies ComponentProps<typeof Line>["activeDot"],
             };
             return trazo.area
               ? <Area key={i} {...linea} fill={color} fillOpacity={0.1}>{escritos}</Area>

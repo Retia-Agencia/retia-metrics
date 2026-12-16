@@ -9,7 +9,7 @@ function NoSePudoCargar({ titulo }: { titulo: string }, { retry }: ErrorInfo) {
     <Card className="min-w-0">
       <CardContent className="space-y-3" role="alert">
         <h3 className="font-medium">{titulo}</h3>
-        <p className="text-sm text-muted-foreground">No se pudo cargar esta gráfica. Las demás no se afectan.</p>
+        <p className="text-sm text-muted-foreground">No se pudo cargar esta gráfica.</p>
         <Button type="button" size="sm" variant="outline" onClick={() => retry()}>Reintentar</Button>
       </CardContent>
     </Card>

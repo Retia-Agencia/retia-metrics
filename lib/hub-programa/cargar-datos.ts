@@ -101,13 +101,16 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   }
 
   // Antes de `armarVistaDelDashboard`: esta pestaña no paga las consultas de las tarjetas. Sin esperar: cada gráfica
-  // llega en su `<Suspense>`; el `catch` vacío solo evita el aviso de rechazo sin manejar.
+  // llega en su `<Suspense>`; el `catch` vacío solo evita el aviso de rechazo sin manejar. Sin el ritmo, la gráfica sirve.
   if (seccion === "graficas") {
     const { periodo: { a, b }, filtroDeCohorte: { cohorteId, cohorteIdDeB } } = contexto;
     const base = { programId: programa.id, claveCloser: contexto.claveCloser, ...contexto.filtrosDeSku, hoy };
     const dinero = leerSeriesDeDinero({ ...base, a: { rango: a, cohorteId }, b: b ? { rango: b, cohorteId: cohorteIdDeB } : null }, db);
-    const ritmo = leerRitmoEsperado({ ...base, rango: a, cohorteId }, db);
-    for (const pendiente of [dinero, ritmo]) pendiente.catch(() => undefined);
+    const ritmo = leerRitmoEsperado({ ...base, rango: a, cohorteId }, db).catch((error: unknown) => {
+      console.error("[graficas] no se pudo leer el ritmo esperado", error);
+      return null;
+    });
+    dinero.catch(() => undefined);
     return { seccion, dinero, ritmo } as const;
   }
 

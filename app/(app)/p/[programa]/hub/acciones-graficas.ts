@@ -12,8 +12,8 @@ import { esquemaDeFiltroDeCohorte } from "@/lib/queries/cohorte-del-hub";
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const entrada = z.object({
   slug: z.string().min(1).max(200),
-  metrica: z.enum(["skus_vendidos", "caja"]),
-  /** Cada punto dice si abre solo lo que ocupa cupo: Cupos vendidos y Vendido leen la misma lista. */
+  metrica: z.enum(["skus_vendidos", "contratado", "caja"]),
+  /** Cada punto dice si abre solo lo que ocupa cupo: Cupos vendidos sí, Vendido no. */
   soloCupo: z.boolean(),
   moneda: z.string().regex(/^[A-Z]{3}$/).nullable(),
   desde: dia,
@@ -31,7 +31,7 @@ export async function detalleDePuntoAccion(input: EntradaDetalleDePunto) {
   const validado = entrada.parse(input);
   const session = await requireSessionDeLectura();
   const rol = await rolDeVista(session);
-  // La misma capacidad que la lista de "skus_vendidos" y "caja" (hub/lista/page.tsx): quien administra.
+  // La misma capacidad que la lista de estas métricas (hub/lista/page.tsx): quien administra.
   if (!esAdministrador(rol)) throw new AuthorizationError();
   const programa = await programaVisiblePorSlug(session.user.id, rol, validado.slug);
   if (!programa) throw new AuthorizationError();

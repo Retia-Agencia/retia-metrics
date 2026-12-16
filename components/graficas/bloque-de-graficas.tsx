@@ -11,7 +11,7 @@ export function BloqueDeGraficas({ pregunta, children }: { pregunta: string; chi
   );
 }
 
-/** Cada gráfica llega por su cuenta: con su esqueleto mientras carga y, si falla, sin tumbar a las demás. */
+/** Cada gráfica llega por su cuenta: con su esqueleto mientras carga y su propio error, con Reintentar. */
 export function GraficaPendiente({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <ErrorDeGrafica titulo={titulo}>
