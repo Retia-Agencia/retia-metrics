@@ -9,6 +9,8 @@ describe("capacidad compartida de las listas de métricas", () => {
     ["escalera", true, ["gerente", "developer", "paid_trafficker"]],
     ["no_agendaron", false, ["gerente", "closer", "developer"]],
     ["caja", false, ["gerente", "developer"]],
+    ["compromisos_verbales", false, ["gerente", "developer"]],
+    ["por_cobrar_hoy", false, ["gerente", "developer"]],
   ] as const)("%s usa la capacidad de la página", (metrica, tieneOrigen, permitidos) => {
     const capacidad = capacidadParaMetrica({ metrica, tieneOrigen });
     for (const rol of ["gerente", "closer", "developer", "paid_trafficker", "customer_success", "media"] as const) {

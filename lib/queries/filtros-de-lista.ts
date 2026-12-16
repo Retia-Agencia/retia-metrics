@@ -2,6 +2,8 @@ import { z } from "zod";
 import { ETAPAS_EN_ORDEN } from "@/lib/deals/etapas";
 import { BUCKETS_DE_ANTIGUEDAD, esMetricaDeEmbudo } from "@/lib/queries/embudo-con-filas";
 import { PASOS_DE_CONVERSION } from "@/lib/queries/embudo-etapas";
+import { TRAMOS_POR_COBRAR } from "@/lib/queries/cartera";
+import { TRAMOS_DE_COMPROMISO } from "@/lib/queries/compromisos-verbales";
 import { ESCALONES, GRUPOS_DE_CIERRE } from "@/lib/queries/escalera";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { camposMcpDeFiltrosDeSku, filtrosDeSkuDeLaUrl } from "@/lib/queries/filtros-de-sku";
@@ -14,7 +16,7 @@ export const METRICAS_DE_LISTA = [
   "shows_sin_grain", "cierres", "skus_vendidos", "cortesias", "leads", "deals_creados", "deals_que_agendaron",
   "deals_desde_completo", "deals_desde_parcial", "completos_que_agendaron", "parciales_que_agendaron",
   "agendas_creadas", "registros", "agendas_futuras", "contratado", "sin_resultado", "atendidos_sin_valor",
-  "atendidos_sin_grain", "perdidos_con_pagos", "grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show",
+  "atendidos_sin_grain", "perdidos_con_pagos", "compromisos_verbales", "por_cobrar_hoy", "grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show",
   "grupo_pendientes", "embudo_comercial_creados", "embudo_comercial_agendaron", "embudo_comercial_shows",
   "embudo_comercial_compraron", "etapa_entraron", "etapa_paso", "etapa_siguen", "etapa_perdidos",
   "etapa_otros", "etapa_tiempo", "etapa_abiertos", "etapa_sin_dueno", "no_agendaron", "pauta_meta", "escalera",
@@ -25,6 +27,12 @@ type Exigir<T extends true> = T;
 type _MetricasCubiertasEnAmbasDirecciones = Exigir<
   Iguales<Metrica, (typeof METRICAS_DE_LISTA)[number]>
 >;
+
+/** Los tramos que cada foto de plata por perseguir admite en `tramo`. */
+const TRAMOS_DE_LA_FOTO: Partial<Record<(typeof METRICAS_DE_LISTA)[number], readonly string[]>> = {
+  compromisos_verbales: TRAMOS_DE_COMPROMISO.map((tramo) => tramo.clave),
+  por_cobrar_hoy: TRAMOS_POR_COBRAR.map((tramo) => tramo.clave),
+};
 
 export const camposDeFiltrosDeLista = {
   ...camposMcpDeFiltrosDeSku,
@@ -55,6 +63,8 @@ export const camposDeFiltrosDeLista = {
   nivel: z.enum(["campana", "conjunto", "anuncio", "anuncio_sin_identificar", "sin_anuncio", "canal", "total"]).optional(),
   id: z.string().max(100).optional(),
   paso: z.enum(["registro", "agenda", "show", "no_show", "venta", "pendiente"]).optional(),
+  tramo: z.enum([...new Set([...TRAMOS_DE_COMPROMISO, ...TRAMOS_POR_COBRAR].map((tramo) => tramo.clave))] as [string, ...string[]]).optional()
+    .describe("Solo compromisos_verbales y por_cobrar_hoy: el tramo de la foto. Compromisos: vencidos, hoy, proximos_7_dias, mas_adelante, sin_fecha. Por cobrar: al_dia, vencido_1_a_7, vencido_8_a_30, vencido_mas_de_30, sin_fecha. Sin él, la lista trae todos."),
 };
 
 export type FiltrosDeLista = { metrica: (typeof METRICAS_DE_LISTA)[number] }
@@ -89,11 +99,12 @@ const METRICAS_CON_AREA: readonly string[] = [
 const METRICAS_DE_GRUPO_CON_AREA: readonly string[] = ["grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show", "grupo_pendientes"];
 
 export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }: { esAdmin: boolean }): boolean {
-  const { metrica, tipo, tipo_de_cita, tipo_de_cierre, resultado, area, canal, pago, source, medium, campaign, categoria, closer, orden, nivel, id, paso, escalon, grupo, calidad, moneda, origen, etapa, antiguedad } = filtros;
+  const { metrica, tramo, tipo, tipo_de_cita, tipo_de_cierre, resultado, area, canal, pago, source, medium, campaign, categoria, closer, orden, nivel, id, paso, escalon, grupo, calidad, moneda, origen, etapa, antiguedad } = filtros;
   const { esListaDePauta, esListaDeOrigen } = tipoDeLista(filtros);
   if (tipo !== undefined && metrica !== "registros") return false;
   if (tipo_de_cita !== undefined && metrica !== "agendas") return false;
   if (filtros.confirmacion !== undefined && metrica !== "agendas") return false;
+  if (tramo !== undefined && !TRAMOS_DE_LA_FOTO[metrica]?.includes(tramo)) return false;
   if (filtros.cupo !== undefined && metrica !== "skus_vendidos" && metrica !== "contratado") return false;
   if (tipo_de_cierre !== undefined && metrica !== "cierres") return false;
   if (resultado !== undefined && metrica !== "agendas_creadas") return false;
@@ -223,5 +234,6 @@ export function entradaDeLaUrl(
     nivel: filtros.nivel,
     idMeta: filtros.id,
     paso: filtros.paso,
+    tramo: filtros.tramo,
   };
 }

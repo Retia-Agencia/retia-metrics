@@ -27,6 +27,7 @@ import {
   type VistaDelTablero,
 } from "@/lib/deals/etapas";
 import { carteraVencida } from "@/lib/queries/cartera";
+import { compromisoVencido as compromisoVencidoDeDeal } from "@/lib/queries/compromisos-verbales";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import { saldosDeDeals, saldosDeLineas, type SaldoDeDeal, type SaldoDeLinea } from "@/lib/queries/saldo";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
@@ -652,8 +653,7 @@ export async function tableroKanban(
   const tarjetas: TarjetaDeal[] = filas.map((f) => {
     const saldo = saldos.get(f.dealId);
     const entrada = entradas.get(f.dealId) ?? f.createdAt;
-    const compromisoVencido =
-      f.etapa === "compromiso_verbal" && f.fechaLimitePago != null && f.fechaLimitePago < hoy;
+    const compromisoVencido = compromisoVencidoDeDeal(f, hoy);
     const seguimientoVencido = proximoContactoVencido(f, hoy);
     const llamadasDelDeal = llamadasPorDeal.get(f.dealId) ?? [];
     const { tieneLlamadaConFecha, llamadaSucedio } = hechosDeLlamadas(llamadasDelDeal);

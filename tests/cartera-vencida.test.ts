@@ -5,7 +5,7 @@ import { changeLog, cohorts, dealLineas, deals, leads, programs, users } from "@
 import { asignarLinea } from "@/lib/deals/lineas";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
-import { carteraVencida } from "@/lib/queries/cartera";
+import { cartera, carteraVencida, tramoPorCobrar, type TramoPorCobrar } from "@/lib/queries/cartera";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -190,5 +190,73 @@ describe("carteraVencida", () => {
     const viejo = await deal("ganado_parcial", "100", { fechaLimitePago: "2026-09-01" });
     const r = await carteraVencida(db, programId, HOY);
     expect(r.vencidos.map((v) => v.dealId)).toEqual([viejo.id, reciente.id]);
+  });
+});
+
+// Por cobrar hoy (577): toda la cartera, de la que la vencida es un filtro.
+describe("cartera completa", () => {
+  async function ciclo2() {
+    const [c2] = await insertarCiclosDePrueba(db, {
+      programId, codigo: "C2", metaCupos: 10, fechaInicioClases: "2026-11-15", fechaInicioVentas: "2026-10-11", fechaCierreVentas: "2026-10-31",
+    });
+    return c2;
+  }
+
+  // Falla si algún saldo se pierde o se cuenta en dos tramos, o si lo vencido de Students deja de ser la parte vencida de la cartera.
+  it("los tramos suman el saldo total y lo vencido es la parte vencida de la cartera", async () => {
+    const c2 = await ciclo2();
+    await deal("ganado_parcial", "400", { fechaLimitePago: HOY, cohortId: c2.id });
+    await deal("ganado_parcial", "500", { fechaLimitePago: "2026-10-17" });
+    await deal("ganado_parcial", "700", { fechaLimitePago: "2026-10-10" });
+    await deal("ganado_parcial", "100", { fechaLimitePago: "2026-09-10" });
+    const { conSaldo } = await cartera(db, { programId }, HOY);
+    const porTramo = new Map<TramoPorCobrar, number>();
+    for (const d of conSaldo) porTramo.set(tramoPorCobrar(d.diasDeAtraso), (porTramo.get(tramoPorCobrar(d.diasDeAtraso)) ?? 0) + d.saldo);
+    expect(Object.fromEntries(porTramo)).toEqual({ al_dia: 600, vencido_1_a_7: 500, vencido_8_a_30: 300, vencido_mas_de_30: 900 });
+    expect([...porTramo.values()].reduce((a, b) => a + b, 0)).toBe(conSaldo.reduce((a, d) => a + d.saldo, 0));
+    const vencidas = (await carteraVencida(db, programId, HOY)).vencidos.map((d) => d.dealId).sort();
+    expect(vencidas).toEqual(conSaldo.filter((d) => d.diasDeAtraso !== null && d.diasDeAtraso >= 1).map((d) => d.dealId).sort());
+    expect(tramoPorCobrar(null)).toBe("sin_fecha");
+  });
+
+  // Falla si un deal sin total vendido suma cero en un tramo, o si un anulado o perdido entra a la foto.
+  it("un saldo no calculable va aparte y los anulados y perdidos no entran", async () => {
+    await deal("ganado_parcial", "400", { fechaLimitePago: "2026-10-10" });
+    await deal("ganado_parcial", "0", { fechaLimitePago: "2026-10-10" });
+    await deal("ganado_parcial", "0", { fechaLimitePago: "2026-10-10", anuladoEn: new Date(), anuladoPor: closer, motivoAnulacion: "error" });
+    await deal("cierre_perdido", "400", { fechaLimitePago: "2026-10-10" });
+    const r = await cartera(db, { programId }, HOY);
+    expect(r.conSaldo).toHaveLength(1);
+    expect(r.conSaldo[0].saldo).toBe(600);
+    expect(r.sinSaldoCalculable).toBe(1);
+  });
+
+  // Falla si, con un SKU elegido, el saldo de un deal de dos líneas suma la otra línea.
+  it("con un SKU elegido el saldo es solo el de su línea", async () => {
+    const [c3, c4] = await insertarCiclosDePrueba(db, [
+      { programId, codigo: "C3", metaCupos: 10, fechaInicioClases: "2026-10-12", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-07-31" },
+      { programId, codigo: "C4", metaCupos: 10, fechaInicioClases: "2026-10-18", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31" },
+    ]);
+    const [skuC3, skuC4] = [await skuVirtualDePrueba(db, c3.id), await skuVirtualDePrueba(db, c4.id)];
+    const d = await deal("ganado_parcial", "0", { cohortId: c3.id });
+    const [lineaC3, lineaC4] = await db.insert(dealLineas).values([
+      { dealId: d.id, programId, skuId: skuC3.id, precioListaUsd: "1000", valorVendidoUsd: "1000" },
+      { dealId: d.id, programId, skuId: skuC4.id, precioListaUsd: "1000", valorVendidoUsd: "1000" },
+    ]).returning();
+    await abonoDePrueba(db, [
+      { dealId: d.id, programId, fecha: "2026-10-01", monto: "700", lineaId: lineaC3.id },
+      { dealId: d.id, programId, fecha: "2026-10-01", monto: "400", lineaId: lineaC4.id },
+    ]);
+    expect((await cartera(db, { programId, skuId: skuC4.id }, HOY)).conSaldo[0].saldo).toBe(600);
+    expect((await cartera(db, { programId, skuId: skuC3.id }, HOY)).conSaldo[0].saldo).toBe(300);
+    expect((await cartera(db, { programId }, HOY)).conSaldo[0].saldo).toBe(900);
+  });
+
+  // Falla si el closer elegido deja de ser el dueño del deal.
+  it("con closer elegido solo trae los deals de ese dueño", async () => {
+    const [otro] = await db.insert(users).values({ email: "jose@retiagrowth.com", rol: "closer", closerId: "Jose" }).returning();
+    const suyo = await deal("ganado_parcial", "400", { fechaLimitePago: "2026-10-10" });
+    await deal("ganado_parcial", "400", { fechaLimitePago: "2026-10-10", ownerUserId: otro.id });
+    expect((await cartera(db, { programId, claveCloser: closer }, HOY)).conSaldo.map((d) => d.dealId)).toEqual([suyo.id]);
   });
 });

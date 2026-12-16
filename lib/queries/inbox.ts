@@ -14,6 +14,7 @@ import { aceptaAbono, type EtapaDeal } from "@/lib/deals/etapas";
 import { diaDeCalendario, diasHabilesEntre } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
 import { carteraVencida } from "@/lib/queries/cartera";
+import { compromisoVencido } from "@/lib/queries/compromisos-verbales";
 import { vigente } from "@/lib/queries/vigente";
 import { ultimaActividadPorDeal } from "@/lib/queries/ultima-actividad";
 import { citaSinCloserConHost, explicarSuelta, sueltaPorAsignar, type ExplicacionDeSuelta } from "@/lib/calendly/suelta";
@@ -623,7 +624,7 @@ async function seccionAtencion(
     }
 
     // (b) Compromiso Verbal vencido: fecha límite de pago estrictamente anterior a hoy.
-    if (d.etapa === "compromiso_verbal" && d.fechaLimitePago !== null && d.fechaLimitePago < hoy) {
+    if (compromisoVencido(d, hoy)) {
       filas.push({ ...base, motivo: "compromiso_vencido", fecha: d.fechaLimitePago });
       continue;
     }

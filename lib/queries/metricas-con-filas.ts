@@ -47,6 +47,8 @@ import { cargarEscalera, ESCALONES_QUE_PAGARON, GRUPOS_DE_CIERRE, esEscalon, esG
 import { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { cargarRoasDePauta, filtrarEnviosDePauta, type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { diasEntre } from "@/lib/dias-habiles";
+import { cartera, TRAMOS_POR_COBRAR, tramoPorCobrar } from "@/lib/queries/cartera";
+import { compromisosVerbales, TRAMOS_DE_COMPROMISO, tramoDeCompromiso } from "@/lib/queries/compromisos-verbales";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
 import type { TipoDeCierre, TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import { ventasConTipoDeCierreDelAlcance } from "@/lib/queries/tipo-de-cita";
@@ -87,6 +89,7 @@ export type Metrica =
   | "atendidos_sin_valor"
   | "atendidos_sin_grain"
   | "perdidos_con_pagos"
+  | MetricaDeFotoDeCartera
   | MetricaDeGrupo
   | MetricaDeEmbudo
   | MetricaDeEmbudoFormulario
@@ -100,7 +103,15 @@ export type Metrica =
  */
 const METRICAS_DE_GRUPO = ["grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show", "grupo_pendientes"] as const;
 type MetricaDeGrupo = (typeof METRICAS_DE_GRUPO)[number];
-type MetricaSql = Exclude<Metrica, MetricaDeGrupo | MetricaDeEmbudo | MetricaDeEmbudoFormulario | MetricaDelEmbudoComercial | "escalera" | "pauta_meta" | "skus_vendidos">;
+type MetricaSql = Exclude<Metrica, MetricaDeGrupo | MetricaDeEmbudo | MetricaDeEmbudoFormulario | MetricaDelEmbudoComercial | MetricaDeFotoDeCartera | "escalera" | "pauta_meta" | "skus_vendidos">;
+
+/** Las dos fotos de hoy de plata por perseguir: sus deals y tramos salen de `compromisos-verbales.ts` y `cartera.ts`. */
+const METRICAS_DE_FOTO_DE_CARTERA = ["compromisos_verbales", "por_cobrar_hoy"] as const;
+type MetricaDeFotoDeCartera = (typeof METRICAS_DE_FOTO_DE_CARTERA)[number];
+
+function esMetricaDeFotoDeCartera(metrica: Metrica): metrica is MetricaDeFotoDeCartera {
+  return (METRICAS_DE_FOTO_DE_CARTERA as readonly string[]).includes(metrica);
+}
 
 function esMetricaDeGrupo(metrica: Metrica): metrica is MetricaDeGrupo {
   return (METRICAS_DE_GRUPO as readonly string[]).includes(metrica);
@@ -113,7 +124,7 @@ export const METRICAS_SIN_CLOSER: readonly Metrica[] = [
   "embudo_comercial_creados", "embudo_comercial_agendaron", "embudo_comercial_shows", "embudo_comercial_compraron",
 ];
 /** Las métricas que son una foto de hoy: el periodo no las acota (las banderas del 191). */
-export const METRICAS_FOTO_DE_HOY: readonly Metrica[] = ["atendidos_sin_valor", "atendidos_sin_grain", "perdidos_con_pagos"];
+export const METRICAS_FOTO_DE_HOY: readonly Metrica[] = ["atendidos_sin_valor", "atendidos_sin_grain", "perdidos_con_pagos", ...METRICAS_DE_FOTO_DE_CARTERA];
 export const TAMANO_PAGINA = 50;
 /** Una página de filas: su número (desde 1) y cuántas trae; la pantalla usa `TAMANO_PAGINA`. */
 export interface PaginaDeMetrica { numero: number; tamano: number }
@@ -173,6 +184,8 @@ export interface FiltrosDeMetrica {
   etapa?: string;
   /** Solo el embudo por etapas (ticket 188): el tramo de "sin dueño por antigüedad". */
   antiguedad?: string;
+  /** Solo Compromisos verbales y Por cobrar hoy: el tramo de la foto; sin él, todos. */
+  tramo?: string;
   /** Solo registros y agendas creadas: filtros de la misma dimensión que pinta Hub › Origen. */
   source?: string | null;
   medium?: string | null;
@@ -213,7 +226,7 @@ export interface FiltrosDeMetrica {
  */
 const CAMPOS_DE_LA_CLAVE = {
   programId: true, rango: true, claveCloser: true, moneda: true, cohorteId: true, nombreDeSku: true, skuId: true, soloCupo: true, origenDeal: true, ahora: true,
-  hoy: true, etapa: true, antiguedad: true, source: true, medium: true, categoria: true, tipo: true, tipoDeCita: true, confirmacion: true, tipoDeCierre: true, area: true, canal: true,
+  hoy: true, etapa: true, antiguedad: true, tramo: true, source: true, medium: true, categoria: true, tipo: true, tipoDeCita: true, confirmacion: true, tipoDeCierre: true, area: true, canal: true,
   campaign: true, resultado: true, orden: true, escalon: true, grupo: true, pago: true, calidad: true, nivel: true,
   idMeta: true, paso: true, corte: true, alcanceDelRol: true,
 } as const satisfies Record<keyof FiltrosDeMetrica, true>;
@@ -265,6 +278,8 @@ export interface ResumenDeMetrica {
   subtotal: SubtotalDeMetrica;
   /** Solo en listas de ventas (369): Vendido, Recaudado y Por cobrar de TODAS las ventas de la lista. */
   dinero?: DineroDeVentas;
+  /** Solo Por cobrar hoy: deals en Abonado cuyo saldo no se puede calcular. Van aparte: no suman cero ni caen en un tramo. */
+  sinSaldoCalculable?: number;
   /** Cruce de las tres dimensiones, agregado en SQL; nunca contiene filas de negocio. */
   grupos: Array<
     Pick<FilaDeMetrica, "closer" | "claveCloser" | "etapa" | "bucket" | "moneda" | "monto" | "cantidad">
@@ -917,6 +932,46 @@ function coincideConOrigen(envio: EnvioDeOrigen | null, f: FiltrosDeMetrica): bo
 }
 
 /**
+ * Las dos fotos de hoy de plata por perseguir: Compromisos verbales (deals por su fecha límite) y Por cobrar hoy (saldo en USD de
+ * los deals en Abonado). Cada fila lleva su tramo en `bucket`; el periodo no las mueve.
+ */
+async function leerFotoDeCartera(
+  metrica: MetricaDeFotoDeCartera,
+  alcance: Alcance,
+  filtros: FiltrosDeMetrica,
+  pagina: PaginaDeMetrica | null,
+  db: Db,
+): Promise<FilaDeMetrica[]> {
+  const { programId, cohorteId, nombreDeSku, skuId, claveCloser } = alcance;
+  const filtro = { programId, cohorteId, nombreDeSku, skuId, claveCloser };
+  const base = { dealId: "", etapa: null, moneda: null, monto: null, concepto: null, nota: null, cantidad: 1, ultimaActividad: null };
+  const filas: FilaDeMetrica[] = metrica === "compromisos_verbales"
+    ? (await compromisosVerbales(db, filtro)).map((deal): FilaDeMetrica => {
+      const tramo = tramoDeCompromiso(deal.fechaLimitePago, filtros.hoy);
+      return {
+        ...base, id: deal.dealId, dealId: deal.dealId, fecha: deal.fechaLimitePago ?? "", closer: deal.closer, claveCloser: deal.claveCloser,
+        etapa: deal.etapa, antiguedad: deal.fechaLimitePago === null ? 0 : Math.max(0, diasEntre(deal.fechaLimitePago, filtros.hoy)),
+        bucket: TRAMOS_DE_COMPROMISO.find((t) => t.clave === tramo)!.nombre, persona: { nombre: deal.nombreLead, leadId: deal.leadId },
+      };
+    })
+    : (await cartera(db, filtro, filtros.hoy)).conSaldo.map((deal): FilaDeMetrica => ({
+      ...base, id: deal.dealId, dealId: deal.dealId, fecha: deal.fechaLimite ?? "", closer: deal.closer, claveCloser: deal.claveCloser,
+      etapa: "ganado_parcial", antiguedad: Math.max(0, deal.diasDeAtraso ?? 0), moneda: deal.moneda, monto: deal.saldo,
+      bucket: TRAMOS_POR_COBRAR.find((t) => t.clave === tramoPorCobrar(deal.diasDeAtraso))!.nombre, persona: { nombre: deal.nombreLead, leadId: deal.leadId },
+    }));
+  const delTramo = filtros.tramo === undefined ? filas : filas.filter((fila) => fila.bucket === nombreDeTramo(metrica, filtros.tramo!));
+  // Lo más vencido primero; lo que no tiene fecha, al final.
+  delTramo.sort((a, b) => (a.fecha === "") === (b.fecha === "") ? a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id) : a.fecha === "" ? 1 : -1);
+  return paginarOAgrupar(delTramo, pagina);
+}
+
+/** El nombre legible de un tramo de la foto, que es la etiqueta con la que sus filas entran al desglose por antigüedad. */
+function nombreDeTramo(metrica: MetricaDeFotoDeCartera, clave: string): string | undefined {
+  const tramos: readonly { clave: string; nombre: string }[] = metrica === "compromisos_verbales" ? TRAMOS_DE_COMPROMISO : TRAMOS_POR_COBRAR;
+  return tramos.find((tramo) => tramo.clave === clave)?.nombre;
+}
+
+/**
  * La lista de la escalera de conversión (ticket 320, ADR 0109): los deals de la cifra, del MISMO
  * cálculo que la pinta (`cargarEscalera`). Sin escalón son todos los del universo del periodo.
  * Un escalón que no existe da una lista vacía, nunca la escalera entera.
@@ -1096,6 +1151,7 @@ async function leerMetricaSinMemoria(
   if (esMetricaDelEmbudoComercial(metrica)) return leerMetricaDelEmbudoComercial(metrica, alcance, filtros, pagina, db);
   if (esMetricaDeEmbudoFormulario(metrica)) return leerMetricaNoAgendaron(alcance, filtros, pagina, db);
   if (metrica === "escalera") return leerMetricaDeEscalera(alcance, filtros, pagina, db);
+  if (esMetricaDeFotoDeCartera(metrica)) return leerFotoDeCartera(metrica, alcance, filtros, pagina, db);
   const resumen = pagina === null;
   const fuente = fuenteDe(metrica);
   const campos = camposDe(metrica, fuente, filtros.hoy, resumen);
@@ -1277,6 +1333,9 @@ export async function resumenDeMetrica(metrica: Metrica, filtros: FiltrosDeMetri
         : esListaDeVentas(metrica, filtros)
         ? await dineroDeVentas(db, await dealsDeLaListaDeVentas(metrica, alcance, filtros, db))
         : undefined;
+      const sinSaldoCalculable = metrica === "por_cobrar_hoy"
+        ? (await cartera(db, { programId, cohorteId: alcance.cohorteId, nombreDeSku: alcance.nombreDeSku, skuId: alcance.skuId, claveCloser: alcance.claveCloser }, filtros.hoy)).sinSaldoCalculable
+        : undefined;
       const subtotalSinMonedas = subtotal(grupos);
       // D-3: la lista de «Entró a caja» sin abonos es 0 en la moneda del programa, igual que la cifra.
       const subtotalDelResumen = metrica === "caja" ? { ...subtotalSinMonedas, caja: cajaConMonedaDelPrograma(subtotalSinMonedas.caja) } : subtotalSinMonedas;
@@ -1288,6 +1347,7 @@ export async function resumenDeMetrica(metrica: Metrica, filtros: FiltrosDeMetri
         disponible: !(METRICAS_SIN_CLOSER.includes(metrica) && filtros.claveCloser),
         subtotal: subtotalCentralizado,
         ...(dinero ? { dinero } : {}),
+        ...(sinSaldoCalculable === undefined ? {} : { sinSaldoCalculable }),
         grupos: grupos.map(({ closer, claveCloser, etapa, bucket, moneda, monto, cantidad }) => ({
           dealId: null,
           closer,
@@ -1393,7 +1453,7 @@ export interface DesglosesDelResumen {
   porAntiguedad: LineaDeDesglose[];
 }
 
-const ORDEN_DE_BUCKETS = ["0-7", "8-30", "31-90", ">90"];
+const ORDEN_DE_BUCKETS = ["0-7", "8-30", "31-90", ">90", ...[...TRAMOS_DE_COMPROMISO, ...TRAMOS_POR_COBRAR].map((tramo) => tramo.nombre)];
 
 /**
  * Parte el resumen en los tres desgloses que pide el ADR 0067 (closer, etapa, antigüedad).
