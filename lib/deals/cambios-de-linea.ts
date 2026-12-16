@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { esAdministrador, type Rol } from "@/lib/auth/roles";
 import { abonos, cohorts, dealActividades, dealLineas, deals, skus } from "@/lib/db/schema";
@@ -39,6 +39,7 @@ const esquemaCambiarSkuDeLinea = z.object({
   skuId: z.string().uuid("El SKU no es válido."),
   motivo: z.string().trim().min(1, "El motivo es obligatorio."),
   abonos: z.enum(["pasar", "descartar"]),
+  confirmarRepetido: z.boolean().optional(),
 });
 
 /** Reemplaza una línea conservando la fuente de verdad en líneas, abonos y derivados. */
@@ -48,6 +49,7 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
   skuId: string;
   motivo: string;
   abonos: "pasar" | "descartar";
+  confirmarRepetido?: boolean;
 } & Actor) {
   exigirQueNoSeaCortesia(entrada.deal);
   const validacion = esquemaCambiarSkuDeLinea.safeParse(entrada);
@@ -66,15 +68,24 @@ export async function cambiarSkuDeLinea(tx: Db, entrada: {
   // Sin reajuste intermedio: con la vieja y la nueva vigentes a la vez, el tope sería el inicio más temprano de
   // las dos y podría bajar una fecha que el SKU nuevo sí admite. Se reajusta una vez, al final.
   // Reclasificar un cobro «Sin clasificar» a un SKU que el deal ya tiene: los abonos pasan a esa línea, sin crear otra.
-  const [existente] = origen.slug === "sin_clasificar"
-    ? await tx.select().from(dealLineas).where(and(
+  let existente: typeof dealLineas.$inferSelect | undefined;
+  if (origen.slug === "sin_clasificar") {
+    const candidatas = await tx.select().from(dealLineas).where(and(
       eq(dealLineas.dealId, entrada.deal.id), eq(dealLineas.skuId, datos.skuId), vigente(dealLineas),
-    )).limit(1)
-    : [];
+    )).orderBy(asc(dealLineas.asignadaEn), asc(dealLineas.id));
+    existente = candidatas[0];
+    if (candidatas.length > 1 && datos.abonos === "pasar") {
+      // Con varios cupos del mismo SKU, el pago va al primero que lo admite; si ninguno, a la más antigua y se rechaza abajo.
+      const total = await totalDeAbonosVigentes(tx, vieja.id);
+      const saldos = await saldosDeLineas(tx, [entrada.deal.id]);
+      existente = candidatas.find((linea) => {
+        const saldo = saldos.get(linea.id)?.saldo ?? null;
+        return saldo === null || total <= saldo;
+      }) ?? candidatas[0];
+    }
+  }
   if (existente && datos.abonos === "pasar") {
-    const movidos = await tx.select({ monto: abonos.monto }).from(abonos)
-      .where(and(eq(abonos.lineaId, vieja.id), vigente(abonos)));
-    const total = movidos.reduce((suma, fila) => suma + Number(fila.monto), 0);
+    const total = await totalDeAbonosVigentes(tx, vieja.id);
     const saldo = (await saldosDeLineas(tx, [entrada.deal.id])).get(existente.id)?.saldo ?? null;
     if (saldo !== null && total > saldo) {
       throw new ErrorDeApp(
@@ -157,6 +168,12 @@ export async function anularLinea(tx: Db, entrada: { deal: FilaDeal; lineaId: st
   await reajustarFechaLimiteAlInicio(tx, entrada.deal.id, operacion);
 }
 
+async function totalDeAbonosVigentes(tx: Db, lineaId: string) {
+  const filas = await tx.select({ monto: abonos.monto }).from(abonos)
+    .where(and(eq(abonos.lineaId, lineaId), vigente(abonos)));
+  return filas.reduce((suma, fila) => suma + Number(fila.monto), 0);
+}
+
 async function anularLineaSinReajuste(tx: Db, entrada: {
   deal: FilaDeal; lineaId: string; operacionId: string; quitaCortesia?: boolean;
 } & Actor) {
@@ -213,6 +230,7 @@ export async function asignarLineaYRecalcular(tx: Db, entrada: {
   skuId: string;
   valorVendidoUsd?: number;
   reemplazaLineaId?: string;
+  confirmarRepetido?: boolean;
 } & Actor) {
   const { reemplazaLineaId, ...alta } = entrada;
   if (reemplazaLineaId) exigirQueNoSeaCortesia(entrada.deal);

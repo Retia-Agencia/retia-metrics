@@ -167,6 +167,18 @@ describe("cohorte y descuento del deal", () => {
     expect((await db.select().from(deals).where(eq(deals.id, vendido.id)))[0].valorVendidoUsd).toBe("797.00");
   });
 
+  // Falla si el descuento del deal entero se escribe en una de dos líneas con cupo en vez de rechazarse.
+  it("con dos cupos del mismo SKU el descuento del deal se rechaza y no toca ninguna línea", async () => {
+    const deal = await dealDirecto();
+    const [sku] = await db.select().from(skus).where(eq(skus.cohortId, cohortId));
+    await db.insert(dealLineas).values([sku, sku].map((fila) => ({
+      dealId: deal.id, programId, skuId: fila.id, precioListaUsd: "797", valorVendidoUsd: "797",
+    })));
+
+    expect(await capturar(editarDeal(db, actor(), { dealId: deal.id, descuentoUsd: 100 }))).toMatchObject({ status: 422, message: expect.stringContaining("Editar valor") });
+    expect((await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id))).map((linea) => linea.valorVendidoUsd)).toEqual(["797.00", "797.00"]);
+  });
+
   it("una venta exige motivo, deja actividad y reconcilia Abonado ↔ Completo", async () => {
     const abonado = await dealDirecto("ganado_parcial", { valorVendidoUsd: "697" });
     await abonoDePrueba(db, {

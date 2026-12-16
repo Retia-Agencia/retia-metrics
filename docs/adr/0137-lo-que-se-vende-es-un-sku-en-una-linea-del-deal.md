@@ -63,6 +63,14 @@ demás (cohorte, precio, producto) se lea del SKU.
     `insertarLinea` lo rechaza. Si la persona pagó de más, el pago extra se registra como sobrepago de la línea que ya
     existe (ADR 0117 y 0157 ya contemplaban «el mismo SKU ya está»). Una línea anulada no cuenta; «Sin clasificar» queda
     fuera porque el cobro de pasarela nunca se rechaza.
+    **Enmienda del 16-dic-2026 (Mani):** el mismo SKU sí puede repetirse, pero solo con confirmación explícita: una
+    persona puede comprar varios cupos del mismo programa (por ejemplo cinco puestos). Sin confirmar, el servidor sigue
+    rechazando con 409, así que un doble clic o un reintento no duplican la línea. La confirmación (`confirmarRepetido`,
+    como `confirmarSobrepago`) la llevan «Asignar SKU» y «Agregar» del formulario de abono, «Cambiar SKU» (dos cupos de C3
+    deben poder pasar a C4) y, en el MCP, `confirmar_repetido` de `asignar_sku` y `cambiar_sku`. El sistema nunca la
+    envía: las propuestas por defecto, la pasarela y el re-colgado no repiten SKU por su cuenta; solo el cambio de SKU
+    del ADR 0157 mueve juntos dos cupos vencidos del mismo SKU. Reclasificar un cobro «Sin clasificar» a un SKU que el
+    deal ya tiene funde los abonos en una línea sin confirmación, y con varias elige la primera cuyo saldo los admite.
     **Enmienda del 6-dic-2026 (Mani, ticket 510):** anular una línea anula sus abonos vigentes, como anular un deal
     anula los suyos (ADR 0026), con motivo «Se anuló su línea». Antes el abono quedaba colgado de la línea anulada:
     fuera de Recaudado y Por cobrar pero dentro de Entró a caja (4 abonos, USD 1.574, en Comunicarte el 3-dic). Si la

@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { saldoLegible, usd } from "@/lib/format";
 import type { LineaDeDealVisible } from "@/lib/queries/lineas-de-deal";
-import { Campo, claseTextarea, DialogoForm } from "./campos";
+import { Campo, claseTextarea, DialogoForm, preguntaDeSkuRepetido } from "./campos";
 import { useAccion } from "./uso-accion";
 
 type SkuActivo = { id: string; nombre: string; codigo: string; ciclo: string; precioListaUsd: string };
@@ -88,14 +88,19 @@ export function FichaSkus({ dealId, lineas, skus, puedeTrabajar, rutaCatalogoSku
           <select className="h-8 min-w-0 max-w-full flex-1 rounded-md border bg-background px-2 text-sm" value={skuId} onChange={(e) => setSkuId(e.target.value)}>
             {skus.map((sku) => <option key={sku.id} value={sku.id}>{sku.nombre} · {sku.ciclo} · {usd(Number(sku.precioListaUsd))}</option>)}
           </select>
-          <Button size="sm" disabled={pendiente || !skuId} onClick={() => void ejecutar(
-            () => asignarSkuAccion({ dealId, skuId }), "SKU asignado",
-          )}>Asignar SKU</Button>
+          <Button size="sm" disabled={pendiente || !skuId} onClick={() => {
+            const sku = skus.find((fila) => fila.id === skuId);
+            const yaTiene = lineas.filter((linea) => linea.estado !== "anulada" && linea.skuId === skuId).length;
+            const repetido = yaTiene > 0 && sku !== undefined;
+            if (repetido && !window.confirm(preguntaDeSkuRepetido(sku, yaTiene))) return;
+            void ejecutar(() => asignarSkuAccion({ dealId, skuId, confirmarRepetido: repetido }), "SKU asignado");
+          }}>Asignar SKU</Button>
         </div>
       </div> : null}
       {lineaCambiando ? <DialogoCambiarSku
         dealId={dealId}
         linea={lineaCambiando}
+        lineas={lineas}
         skus={skus.filter((sku) => sku.id !== lineaCambiando.skuId)}
         rutaCatalogoSkus={rutaCatalogoSkus}
         onCerrar={() => setLineaCambiando(null)}
@@ -104,9 +109,10 @@ export function FichaSkus({ dealId, lineas, skus, puedeTrabajar, rutaCatalogoSku
   </Card>;
 }
 
-function DialogoCambiarSku({ dealId, linea, skus, rutaCatalogoSkus, onCerrar }: {
+function DialogoCambiarSku({ dealId, linea, lineas, skus, rutaCatalogoSkus, onCerrar }: {
   dealId: string;
   linea: LineaDeDealVisible;
+  lineas: LineaDeDealVisible[];
   skus: SkuActivo[];
   rutaCatalogoSkus: string | null;
   onCerrar: () => void;
@@ -129,10 +135,17 @@ function DialogoCambiarSku({ dealId, linea, skus, rutaCatalogoSkus, onCerrar }: 
     confirmar={{
       texto: "Cambiar",
       enCurso: "Guardando…",
-      onClick: () => correr(
-        () => cambiarSkuDeLineaAccion({ dealId, lineaId: linea.id, skuId: skuId!, motivo, abonos: abonos! }),
-        { exito: "SKU cambiado.", alExito: onCerrar },
-      ),
+      onClick: () => {
+        const sku = skus.find((fila) => fila.id === skuId);
+        // Una línea sin clasificar se funde con la que el deal ya tiene: no es repetir el SKU.
+        const yaTiene = linea.sinClasificar ? 0 : lineas.filter((fila) => fila.estado !== "anulada" && fila.skuId === skuId).length;
+        const repetido = yaTiene > 0 && sku !== undefined;
+        if (repetido && !window.confirm(preguntaDeSkuRepetido(sku, yaTiene))) return;
+        correr(
+          () => cambiarSkuDeLineaAccion({ dealId, lineaId: linea.id, skuId: skuId!, motivo, abonos: abonos!, confirmarRepetido: repetido }),
+          { exito: "SKU cambiado.", alExito: onCerrar },
+        );
+      },
     }}
   >
     <Campo etiqueta="SKU nuevo">
