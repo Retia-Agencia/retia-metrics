@@ -664,7 +664,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   **Leads que hacen falta** los leads por día que exige el objetivo, y **Objetivo de leads** el que declara la cohorte.
   **Días para medir el ritmo** y **Mínimo para confiar en una tasa** son ajustes, no cifras. Definiciones en `docs/metricas.md`.
 - **Deals (completo) y Deals (parcial):** los deals abiertos por un formulario terminado y por uno que quedó a medias
-  (ADR 0069). **Cupos con caja:** las ventas con al menos un abono en el periodo, una vez cada una.
+  (ADR 0069). **Ventas con caja:** las ventas con al menos un abono en el periodo, una vez cada una.
 - **Agendas según Meta:** las que cuenta el pixel de Meta (`invitee_meeting_scheduled`). Son el denominador del costo
   por agenda del semáforo; contra las del CRM, la diferencia es un control (ADR 0088, 249).
 - **TRM del día:** la tasa oficial COP/USD de una fecha, guardada; toda cifra convertida dice la que usó.

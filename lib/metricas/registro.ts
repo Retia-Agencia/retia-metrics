@@ -29,7 +29,7 @@ type TipoDeMetrica =
   | "derivada";
 
 /** Qué se cuenta. Cerrado a propósito: una unidad nueva es una decisión de vocabulario, no un string suelto. */
-export type UnidadDeMetrica = "cupos" | "personas" | "citas" | "deals" | "dinero" | "porcentaje" | "veces" | "dias";
+export type UnidadDeMetrica = "cupos" | "lineas" | "personas" | "citas" | "deals" | "dinero" | "porcentaje" | "veces" | "dias";
 
 export type MonedaDeMetrica = "usd" | "cop";
 
@@ -336,7 +336,7 @@ const REGISTRO_BASE = {
   skus_vendidos: ficha("venta", {
     filaDelDiccionario: "SKUs vendidos",
     tipo: "simple",
-    unidad: "cupos",
+    unidad: "lineas",
     monedas: [],
     anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: DIMENSIONES_DE_VENTA,
@@ -805,12 +805,12 @@ const REGISTRO_BASE = {
     funcionSql: { archivo: "lib/queries/metricas-filtros.ts", nombre: "filtroDealsDesde" },
     listas: ["deals_desde_parcial"],
   }),
-  // Cupos con caja (370): cada venta con un abono vigente en el periodo cuenta UNA vez, el día de su primer abono del periodo.
+  // Ventas con caja (370): cada venta con un abono vigente en el periodo cuenta UNA vez, el día de su primer abono del periodo.
   cupos_con_caja: ficha("abono", {
-    filaDelDiccionario: "Cupos con caja",
+    filaDelDiccionario: "Ventas con caja",
     tipo: "derivada",
     de: ["ventas", "entro_a_caja"],
-    unidad: "cupos",
+    unidad: "deals",
     monedas: [],
     anclaDeFecha: "fecha_del_abono",
     dimensiones: ["dia", "semana", "mes", "dueno", "cohorte"],
@@ -1491,7 +1491,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
   ),
   cupos_con_caja: texto(
     "Cuántas ventas recibieron al menos un pago en el periodo.", "conteo", ["ventas con al menos un abono en el periodo"],
-    [{ nombre: "Cupo con caja", explicacion: "Cada venta cuenta una vez, el día de su primer abono del periodo. Los anulados no cuentan." }],
+    [{ nombre: "Venta con caja", explicacion: "Cada venta cuenta una vez, el día de su primer abono del periodo. Los anulados no cuentan." }],
   ),
   ventas_por_escalon: texto(
     "Cómo se distribuyen los deals entre los siete escalones de la conversión.", "conteo", ["deals de cada escalón"],

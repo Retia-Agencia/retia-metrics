@@ -184,7 +184,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
         {periodo.aviso ? <p role="status" className="text-sm text-muted-foreground">{periodo.aviso}</p> : null}
         <p className="cifra">{lista.disponible ? num(lista.subtotal.cantidad) : "—"} {metrica === "no_agendaron" ? "personas" : "registros"}</p>
         {conVentas ? null : lista.subtotal.caja.map((c) => <p className="cifra" key={c.moneda}>{monto(c.total, c.moneda)}</p>)}
-        {conVentas ? <p className="text-sm text-muted-foreground">Vendido, Recaudado y Por cobrar de estas ventas. Lo recaudado es a hoy, sin importar cuándo se abonó.</p> : null}
+        {conVentas ? <p className="text-sm text-muted-foreground">Vendido, Recaudado y Por cobrar de {soloCupo ? "estos cupos; los SKUs que no ocupan cupo, como un 1:1, no están" : "estas ventas"}. Lo recaudado es a hoy, sin importar cuándo se abonó.</p> : null}
         <p className="text-sm text-muted-foreground">
           Más antiguos primero. Antigüedad en días calendario de Bogotá; fechas futuras: 0 días.
           {esMetricaDeEmbudo(metrica) ? " En el embudo por etapas, la fecha es la entrada del deal al embudo." : null}

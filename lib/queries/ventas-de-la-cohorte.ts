@@ -112,15 +112,15 @@ function consultaDePedido(db: Db, pedido: PedidoDeVentasOCupos, indice: number) 
   }
   const cupos = cuposVendidosEn(db).as("filas_del_pedido");
   const { cohorteId, hasta, claveCloser } = pedido;
-  const delCiclo = and(eq(cupos.cicloId, cohorteId), lte(cupos.dia, hasta), incluyendoAnulados(cupos));
+  const delCiclo = and(eq(cupos.cicloId, cohorteId), lte(cupos.dia, hasta));
   return claveCloser == null
     ? db.select(columnas(cupos)).from(cupos)
         .innerJoin(deals, and(eq(deals.id, cupos.dealId), vigente(deals)))
-        .where(delCiclo)
+        .where(and(delCiclo, incluyendoAnulados(cupos)))
     : db.select(columnas(cupos)).from(cupos)
         .innerJoin(deals, and(eq(deals.id, cupos.dealId), vigente(deals)))
         .innerJoin(users, eq(users.id, deals.ownerUserId))
-        .where(and(delCiclo, porClaveDeDeal(claveCloser)));
+        .where(and(delCiclo, porClaveDeDeal(claveCloser), incluyendoAnulados(cupos)));
 }
 
 /**

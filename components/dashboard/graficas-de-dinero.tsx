@@ -122,7 +122,7 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
       etiqueta: nombreCorto("entro_a_caja"), texto: monto(porMoneda.get(moneda)![indice] ?? 0, moneda),
     })));
   };
-  const cajaA = serie(a, nombreA, cohorteA, "caja", a.cuposConAbonoPorDia, valoresDeCaja(a));
+  const cajaA = serie(a, nombreA, cohorteA, "caja", a.ventasConAbonoPorDia, valoresDeCaja(a));
 
   let ventasB: ReturnType<typeof serie> | null = null;
   let cajaB: ReturnType<typeof serie> | null = null;
@@ -132,7 +132,7 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
     ventasB = serie(b, nombreB, cohorteB, "skus_vendidos", cupos.porDia,
       valoresPorTramo(vendido.porDia, tramos, config.forma, vendido.hastaDatos)
         .map((valor) => [{ etiqueta: nombreCorto("vendido"), texto: usd(valor ?? 0) }]), cupos.hastaDatos);
-    const cuposCaja = desplazarAlEjeDeA(b.cuposConAbonoPorDia, a.rango, b.rango);
+    const ventasConCaja = desplazarAlEjeDeA(b.ventasConAbonoPorDia, a.rango, b.rango);
     const cajaAlineada = new Map(monedas.map((moneda) => [moneda,
       desplazarAlEjeDeA(b.cajaPorMoneda.get(moneda) ?? new Map(), a.rango, b.rango)]));
     const extrasCajaB = tramos.map((_, indice) => monedas.map((moneda) => {
@@ -140,14 +140,14 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
       const valor = valoresPorTramo(alineada.porDia, tramos, config.forma, alineada.hastaDatos)[indice] ?? 0;
       return { etiqueta: nombreCorto("entro_a_caja"), texto: monto(valor, moneda) };
     }));
-    cajaB = serie(b, nombreB, cohorteB, "caja", cuposCaja.porDia, extrasCajaB, cuposCaja.hastaDatos);
+    cajaB = serie(b, nombreB, cohorteB, "caja", ventasConCaja.porDia, extrasCajaB, ventasConCaja.hastaDatos);
   }
 
-  const grafica = (titulo: string, series: Array<ReturnType<typeof serie>>, conMeta: boolean) => <Card className="min-w-0">
+  const grafica = (titulo: string, series: Array<ReturnType<typeof serie>>, unidad: "cupos" | "deals", conMeta: boolean) => <Card className="min-w-0">
     <CardContent className="pt-6">
       <Grafica
         titulo={titulo}
-        unidad="cupos"
+        unidad={unidad}
         frescura={frescuraDe(tramos, config, a.rango.hasta)}
         etiquetas={etiquetas}
         formato={(valor) => num(valor)}
@@ -164,8 +164,8 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
   return <div className="space-y-4">
     <InterruptoresDeGrafica origen={origen} clave="dinero" config={config} sinUnidad />
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-      {grafica("Cupos vendidos", [ventasA, ...(ventasB ? [ventasB] : [])], true)}
-      {grafica(nombreCorto("cupos_con_caja"), [cajaA, ...(cajaB ? [cajaB] : [])], false)}
+      {grafica("Cupos vendidos", [ventasA, ...(ventasB ? [ventasB] : [])], "cupos", true)}
+      {grafica(nombreCorto("cupos_con_caja"), [cajaA, ...(cajaB ? [cajaB] : [])], "deals", false)}
     </div>
   </div>;
 }

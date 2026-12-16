@@ -103,6 +103,7 @@ describe("371: las cuatro combinaciones", () => {
     const [skuC3, skuC4] = [await skuVirtualDePrueba(db, cohortId), await skuVirtualDePrueba(db, c4.id)];
     const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: `l${++n}@t371.test` }).returning();
     const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId, etapa: "ganado_parcial", valorVendidoUsd: "2400", ownerUserId: await duenoDePrueba(db, programId) }).returning();
+    await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date("2026-10-14T11:00:00-05:00") });
     for (const [skuId, dia, valor] of [[skuC3.id, "2026-10-14", "900"], [skuC3.id, "2026-11-03", "800"], [skuC4.id, "2026-11-03", "700"]] as const) {
       const [linea] = await db.insert(dealLineas).values({ dealId: deal.id, programId, skuId, precioListaUsd: "1000", valorVendidoUsd: valor }).returning();
       await abonoDePrueba(db, { programId, dealId: deal.id, lineaId: linea.id, fecha: dia, monto: "100", moneda: "USD" });

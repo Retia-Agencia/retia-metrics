@@ -10,7 +10,7 @@ export const MARCA_INICIO = "<!-- registro:inicio (generado por `npm run docs:me
 export const MARCA_FIN = "<!-- registro:fin -->";
 
 const UNIDADES = {
-  cupos: "cupos", personas: "personas", citas: "citas", deals: "deals", dinero: "dinero", porcentaje: "%", veces: "veces", dias: "días hábiles",
+  cupos: "cupos", lineas: "líneas", personas: "personas", citas: "citas", deals: "deals", dinero: "dinero", porcentaje: "%", veces: "veces", dias: "días hábiles",
 } as const;
 const ANCLAS = {
   primer_pago_del_deal: "día de su primer pago (abono vigente más antiguo; sin abono, el día de su entrada a Abonado o Completo)",

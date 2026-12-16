@@ -31,11 +31,11 @@ export function GraficaConResumen({ modelo, titulo, slug, origen, titulos, carga
   const onPunto = useCallback((serieIndex: number, puntoIndex: number) => {
     const resumen = modelo.series[serieIndex]?.resumenes?.[puntoIndex];
     if (!resumen) return;
-    const cupos = modelo.series[serieIndex]?.valores[puntoIndex];
+    const valor = modelo.series[serieIndex]?.valores[puntoIndex];
     setSeleccion({
       titulo: titulos[puntoIndex] ?? titulo,
       descripcionCantidad: resumen.metrica === "caja"
-        ? cupos === null || cupos === undefined ? "abonos" : `abonos de ${num(cupos)} cupos con caja`
+        ? valor === null || valor === undefined ? "abonos" : `abonos de ${num(valor)} ventas con caja`
         : undefined,
     });
     setDetalle(null);

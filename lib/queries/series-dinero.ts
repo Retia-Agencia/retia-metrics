@@ -18,13 +18,13 @@ export interface VentanaDeDinero {
   rango: Rango;
   /** Cupos vendidos: cada línea que ocupa un cupo, en su propio día (ADR 0159). */
   cuposPorDia: Map<string, number>;
-  /** Vendido (D-23): cada línea, ocupe o no un cupo, en su propio día. */
+  /** El Vendido de esos mismos cupos, en el día de cada uno: un 1:1 no suma, porque no está en su lista. */
   usdPorDia: Map<string, number>;
   /**
-   * Cupos con caja: cada deal con al menos un abono vigente en la ventana cuenta UNA vez, el día de su
-   * primer abono de la ventana. Un cupo es un cupo: un segundo abono del mismo deal no suma otro.
+   * Ventas con caja: cada deal con al menos un abono vigente en la ventana cuenta UNA vez, el día de su
+   * primer abono de la ventana. Un segundo abono del mismo deal no suma otra.
    */
-  cuposConAbonoPorDia: Map<string, number>;
+  ventasConAbonoPorDia: Map<string, number>;
   /** Lo que entró a caja por moneda y día de abono. Nunca se convierte. */
   cajaPorMoneda: Map<string, Map<string, number>>;
 }
@@ -75,18 +75,19 @@ async function leerVentana(
   const cuposPorDia = new Map<string, number>();
   const usdPorDia = new Map<string, number>();
   for (const linea of lineas) {
+    if (!linea.cuentaComoCupo) continue;
     sumarEn(usdPorDia, linea.dia, linea.precio);
-    if (linea.cuentaComoCupo) sumarEn(cuposPorDia, linea.dia, 1);
+    sumarEn(cuposPorDia, linea.dia, 1);
   }
-  const cuposConAbonoPorDia = new Map<string, number>();
-  for (const fila of primerosAbonos) if (fila.dia) sumarEn(cuposConAbonoPorDia, fila.dia, 1);
+  const ventasConAbonoPorDia = new Map<string, number>();
+  for (const fila of primerosAbonos) if (fila.dia) sumarEn(ventasConAbonoPorDia, fila.dia, 1);
   const cajaPorMoneda = new Map<string, Map<string, number>>();
   for (const fila of caja) {
     const dias = cajaPorMoneda.get(fila.moneda) ?? new Map<string, number>();
     sumarEn(dias, fila.dia, Number(fila.total));
     cajaPorMoneda.set(fila.moneda, dias);
   }
-  return { rango, cuposPorDia, usdPorDia, cuposConAbonoPorDia, cajaPorMoneda };
+  return { rango, cuposPorDia, usdPorDia, ventasConAbonoPorDia, cajaPorMoneda };
 }
 
 /**

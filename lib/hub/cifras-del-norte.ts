@@ -34,10 +34,10 @@ interface ContextoDeCelda {
   dias: string;
   notas?: ReadonlyArray<readonly [string, string]>;
   /**
-   * Qué mide cada concepto cuando la celda no es de la cohorte (un SKU del desglose): el registro dice «la cohorte»,
-   * y «Cómo se calcula» de un SKU tiene que nombrar al SKU. Sin esto se usa el texto del registro.
+   * Qué mide cada concepto cuando el texto del registro no describe esta celda: un SKU del desglose tiene que nombrar al
+   * SKU, y el USD suma solo cupos. Sin esto se usa el texto del registro.
    */
-  textos?: Partial<Record<keyof ExplicacionesDelNorte, Pick<ExplicacionDeConcepto, "que"> & Partial<Pick<ExplicacionDeConcepto, "variables">>>>;
+  textos?: Partial<Record<keyof ExplicacionesDelNorte, Pick<ExplicacionDeConcepto, "que"> & Partial<Pick<ExplicacionDeConcepto, "formula" | "variables">>>>;
 }
 
 /**
@@ -69,6 +69,15 @@ function cifrasDeCelda(c: CeldaDeMeta, moneda: boolean, x: ContextoDeCelda): Cif
   };
 }
 
+/** El Vendido del norte se compara con una meta de cupos: no es el Vendido de Dinero, que suma también los 1:1. */
+const TEXTOS_DEL_USD: NonNullable<ContextoDeCelda["textos"]> = {
+  vendido: {
+    que: "Cuánto suman, en dólares, los cupos vendidos que cuenta Llevamos: el valor pactado, no lo que ya entró a caja.",
+    formula: { forma: "suma", terminos: ["valor vendido de cada cupo"] },
+    variables: [{ nombre: "Solo cupos", explicacion: "Un SKU que no ocupa cupo, como un 1:1, no suma aquí. Si hubo ventas de esas, esta cifra es menor que el Vendido de Dinero." }],
+  },
+};
+
 export function cifrasDelNorte(e: { datos: VamosALlegar; programa: string; explicaciones: ExplicacionesDelNorte; listas?: ListasDelNorte }) {
   const filtros = [["Programa", e.programa]] as const;
   const cuadrante = (q: CuadranteDeMeta, periodo: string, proyectar: boolean, conPorDiaHabil: boolean, razon: string | null, listas?: ListasDelHorizonte) => {
@@ -76,7 +85,7 @@ export function cifrasDelNorte(e: { datos: VamosALlegar; programa: string; expli
       explicaciones: e.explicaciones, filtros, periodo, proyectar, conPorDiaHabil, razon,
       origenDeLaMeta: "La meta configurada para este horizonte de ventas.", dias: "días hábiles de la ventana de ventas",
     };
-    return { cupos: cifrasDeCelda(q.cupos, false, { ...contexto, lista: listas?.cupos }), usd: cifrasDeCelda(q.usd, true, { ...contexto, lista: listas?.usd }) };
+    return { cupos: cifrasDeCelda(q.cupos, false, { ...contexto, lista: listas?.cupos }), usd: cifrasDeCelda(q.usd, true, { ...contexto, lista: listas?.usd, textos: TEXTOS_DEL_USD }) };
   };
   return {
     mes: cuadrante(e.datos.mes.cuadrante, `mes de ${e.datos.mes.nombre}`, false, false, null, e.listas?.mes),

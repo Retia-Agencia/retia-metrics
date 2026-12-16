@@ -1,7 +1,7 @@
-import { abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { ASIGNADA_ANTES_DE_LA_VENTA, abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
-import { deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { dealLineas, deals, dealEtapaHistorial, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { leerSeriesDeDinero } from "@/lib/queries/series-dinero";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
@@ -103,7 +103,7 @@ it("los días del periodo cuadran con las cifras; anulación, reversa y otro pro
   const vista = await armarVistaDelDashboard({ programId, hoy, preset: "custom", desde: rango.desde, hasta: rango.hasta }, db);
   const metas = await leerMetasDelMes(programId, "2026-10", hoy, db);
   expect(serie.programId).toBe(programId);
-  // Unidad Cupos cuenta puestos vendidos (aquí uno por venta); unidad Plata suma Vendido: cuadran con el periodo y con Metas.
+  // Unidad Cupos cuenta puestos vendidos (aquí uno por venta); la plata es la de esos cupos: sin un 1:1 en la siembra, cuadra con el Vendido del periodo.
   expect(total(serie.a.cuposPorDia)).toBe(vista.embudo.cierres);
   expect(total(serie.a.cuposPorDia)).toBe(metas.vendidos);
   expect(total(serie.a.usdPorDia)).toBe(vista.contratadoUsd);
@@ -115,7 +115,20 @@ it("los días del periodo cuadran con las cifras; anulación, reversa y otro pro
   expect(serie.meta).toMatchObject({ cupos: 22, usd: 2200 });
 });
 
-it("cupos con caja: cada deal cuenta una vez, el día de su primer abono vigente del periodo", async () => {
+// Falla si el Vendido del tooltip de «Cupos vendidos» suma un 1:1: no cuadraría con los cupos de la lista que abre el punto.
+it("un 1:1 no suma cupos ni plata en la gráfica de Cupos vendidos", async () => {
+  const dealId = await venta({ dia: "2026-10-02", valor: "600" });
+  await lineaConCupoDePrueba(db, dealId);
+  const [unoAUno] = await db.insert(skus).values({
+    programId, cohortId, nombre: "Uno a uno", slug: "uno_a_uno", codigo: "serie_a_uno_a_uno", precioListaUsd: "500", cuentaComoCupo: false, comisionPorcentaje: "0",
+  }).returning();
+  await db.insert(dealLineas).values({ dealId, programId, skuId: unoAUno.id, precioListaUsd: "500", valorVendidoUsd: "500", asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA });
+  await abonoDePrueba(db, { programId, dealId, registradoPorUserId: ana, fecha: "2026-10-02", moneda: "USD", monto: "10" });
+  const serie = await pedir();
+  expect([total(serie.a.cuposPorDia), total(serie.a.usdPorDia)]).toEqual([1, 600]);
+});
+
+it("ventas con caja: cada deal cuenta una vez, el día de su primer abono vigente del periodo", async () => {
   const dosAbonos = await venta({ dia: "2026-10-01" });
   const anulado = await venta({ dia: "2026-10-01" });
   await abonoDePrueba(db, [
@@ -125,11 +138,11 @@ it("cupos con caja: cada deal cuenta una vez, el día de su primer abono vigente
     { programId, dealId: anulado, registradoPorUserId: ana, fecha: "2026-10-03", moneda: "USD", monto: "10", anuladoEn: new Date(), anuladoPor: ana, motivoAnulacion: "Error" },
   ]);
   const serie = await pedir();
-  expect([...serie.a.cuposConAbonoPorDia]).toEqual([["2026-10-02", 1]]);
-  // Acumulado y por paso no inventan un segundo cupo por el segundo abono.
+  expect([...serie.a.ventasConAbonoPorDia]).toEqual([["2026-10-02", 1]]);
+  // Acumulado y por paso no inventan una segunda venta por el segundo abono.
   const tramos = tramosDe(rango, "dia", hoy);
-  expect(valoresPorTramo(serie.a.cuposConAbonoPorDia, tramos, "acum").at(-1)).toBe(1);
-  expect(valoresPorTramo(serie.a.cuposConAbonoPorDia, tramos, "paso").reduce<number>((n, v) => n + (v ?? 0), 0)).toBe(1);
+  expect(valoresPorTramo(serie.a.ventasConAbonoPorDia, tramos, "acum").at(-1)).toBe(1);
+  expect(valoresPorTramo(serie.a.ventasConAbonoPorDia, tramos, "paso").reduce<number>((n, v) => n + (v ?? 0), 0)).toBe(1);
 });
 
 it("respeta el closer como las tarjetas: dueño en ventas y registrador en caja, sin repartir meta", async () => {
