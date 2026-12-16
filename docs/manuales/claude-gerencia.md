@@ -136,6 +136,8 @@ Antes de darle la frase, explícale qué es la meta, porque puede que no la haya
   la meta que le corresponde al mes y si el ritmo actual alcanza.
 - **Qué cuenta:** cupos vendidos, no plata recaudada. Si una persona compra cinco puestos, son cinco cupos y una sola venta.
   Un SKU que no cuenta como cupo, como un 1:1, no suma.
+  Para ver cómo se movieron los cupos y el Vendido día a día (por closer, cohorte o SKU), usa las líneas vendidas: el Vendido
+  suma todas, con o sin cupo, y los cupos solo las que ocupan uno.
 
 Luego muéstrale la meta y las fechas que tiene hoy la cohorte activa y pregúntale: «¿Esta es la meta que ustedes
 quieren?». Que haya un número no significa que gerencia lo haya decidido. Si no hay meta o no es la correcta, se cambia en

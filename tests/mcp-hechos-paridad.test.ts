@@ -15,7 +15,7 @@ import { METRICAS_DE_LISTA } from "@/lib/queries/filtros-de-lista";
 import { vistaDeLista } from "@/lib/queries/vista-metrica";
 import { armarVistaDelDashboard, resolverContextoDeVista } from "@/lib/queries/vista-dashboard";
 import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
-import { cajaRecaudada, ventasDelRangoConValor } from "@/lib/queries/dashboard";
+import { cajaRecaudada, dineroDelRango, ventasDelRangoConValor } from "@/lib/queries/dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
@@ -207,6 +207,28 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
       const hub = (await ventasDelRangoConValor({ programId: id, rango: RANGO, cohorteId: cohorte, nombreDeSku: nombre }, db)).length;
       expect([mcp, hub], `${nombre} en ${cohorte === p1.id ? "P-1" : "P-2"}`).toEqual([esperado, esperado]);
     }
+  });
+
+  // Falla si el hecho `linea` deja por fuera una línea sin cupo (el Vendido del Hub la suma), cuenta un 1:1 como cupo, o con
+  // los mismos filtros da otra cifra que `dineroDelRango`.
+  it("el hecho linea reparte el Vendido del Hub: suma todas las líneas, cuenta solo las de cupo y respeta el SKU", async () => {
+    const id = await programaId();
+    const [deal] = await db.select().from(deals).where(eq(deals.programId, id));
+    const [ciclo] = await db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.programId, id));
+    const [unoAUno] = await db.insert(skus).values({
+      programId: id, cohortId: ciclo.id, nombre: "Uno a uno", slug: "uno_a_uno", codigo: "paridad_uno_a_uno", precioListaUsd: "500", cuentaComoCupo: false, comisionPorcentaje: "0",
+    }).returning();
+    await db.insert(dealLineas).values({ dealId: deal.id, programId: id, skuId: unoAUno.id, precioListaUsd: "500", valorVendidoUsd: "500" });
+
+    const lineas = async (filtros: Record<string, string[]> = {}) => (await ejecutarHerramienta(consultarHechosMcp, contexto(),
+      consultarHechosMcp.entrada.parse({ programa: slug, hecho: "linea", ...periodo, agrupar_por: ["nombre_del_sku"], filtros, tamano_de_pagina: 200 }))).estructurado.filas as Array<{ nombre_del_sku: string; cupos: number; lineas: number; vendido: number }>;
+    const suma = (filas: Array<{ vendido: number }>) => filas.reduce((total, fila) => total + fila.vendido, 0);
+
+    const todas = await lineas();
+    expect(suma(todas)).toBeCloseTo((await dineroDelRango({ programId: id, rango: RANGO }, db)).vendido, 2);
+    expect(todas.find((fila) => fila.nombre_del_sku === "uno_a_uno")).toMatchObject({ cupos: 0, lineas: 1, vendido: 500 });
+    expect(todas.reduce((total, fila) => total + fila.cupos, 0)).toBe(1);
+    expect(suma(await lineas({ nombre_del_sku: ["uno_a_uno"] }))).toBeCloseTo((await dineroDelRango({ programId: id, rango: RANGO, nombreDeSku: "uno_a_uno" }, db)).vendido, 2);
   });
 
   it("agendas y citas por consultar_hechos suman lo mismo que su lista paginada", async () => {
