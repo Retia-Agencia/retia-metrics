@@ -3,7 +3,7 @@ id: 576
 etapa: hub
 serves: "docs/graficas/plan.md · ADR 0155 (un solo filtro de deals) · ADR 0115 (N3, el dato que falta se ve)"
 depends: [575]
-status: todo
+status: en curso # datos en main (PR 357); falta la pantalla, ola 3
 pedido_por: "Mani, 16-dic: origen de los deals por UTM, deals del mes, llamadas agendadas y ocurridas, y el estado de llamadas y deals. Problema: no se ve si entra suficiente ni cuántas citas quedan sin resultado"
 usuarios: "gerencia y developer; el paid trafficker sin datos por closer"
 pantalla: "Hub del programa, pestaña «Gráficas», bloques 2 y 3"
