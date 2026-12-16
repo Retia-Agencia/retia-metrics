@@ -257,9 +257,13 @@ const argumentosCambiar = z.object({
   confirmar_repetido: z.boolean().optional(),
 }).strict();
 
+/** Reclasificar un cobro «Sin clasificar» a un SKU que el deal ya tiene no crea otra línea. */
+const seFunde = (objetivo: ObjetivoAccionMcp, nombres: NombresDeLinea) =>
+  nombres.desdeSinClasificar && nombres.valoresDeLineasDelSku(objetivo.skuId).length > 0;
+
 function textoDelValor(objetivo: ObjetivoAccionMcp, nombres: NombresDeLinea): string {
   const existentes = nombres.valoresDeLineasDelSku(objetivo.skuId);
-  if (nombres.desdeSinClasificar && existentes.length > 0) {
+  if (seFunde(objetivo, nombres)) {
     // Con varios cupos del mismo SKU no se sabe de antemano a cuál van los abonos: no se nombra un valor que podría ser otro.
     return existentes.length === 1
       ? `el deal ya tiene una línea de ese SKU: conserva su valor vendido (${existentes[0]}) y no se crea otra`
@@ -282,7 +286,7 @@ export const cambiarSkuMcp = accionDeLinea<typeof argumentosCambiar, Awaited<Ret
   describir: (objetivo, nombres) => unir([
     `cambiar la línea ${nombres.linea(objetivo.lineaId) ?? "elegida"} al SKU ${nombres.sku(objetivo.skuId) ?? "elegido"}`,
     textoDelValor(objetivo, nombres),
-    `abonos${nombres.abonosDeLinea ? ` (${nombres.abonosDeLinea})` : ""}: ${objetivo.abonos === "pasar" ? "pasan a la línea nueva" : "se anulan"}`,
+    `abonos${nombres.abonosDeLinea ? ` (${nombres.abonosDeLinea})` : ""}: ${objetivo.abonos !== "pasar" ? "se anulan" : seFunde(objetivo, nombres) ? "pasan a la línea que ya existe" : "pasan a la línea nueva"}`,
     `motivo: ${entreComillas(objetivo.motivo as string)}`,
   ], ", "),
   async ejecutar(db, actor, objetivo) {

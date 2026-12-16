@@ -976,19 +976,17 @@ describe("deshacer una anulación", () => {
   });
 
   // Falla si, con dos cupos anulados del mismo SKU, solo se puede recuperar uno, en cualquiera de los dos órdenes.
-  it("dos cupos del mismo SKU que se anularon se recuperan los dos, en cualquier orden", async () => {
-    for (const alReves of [false, true]) {
-      const { dealId, lineaId } = await venta([]);
-      const skuId = (await db.select({ id: dealLineas.skuId }).from(dealLineas).where(eq(dealLineas.id, lineaId)))[0].id;
-      const segunda = await asignarSku(dealId, skuId, true);
-      await anularSuLinea(dealId, lineaId);
-      await anularSuLinea(dealId, segunda);
+  it.each([false, true])("dos cupos del mismo SKU que se anularon se recuperan los dos (al revés: %s)", async (alReves) => {
+    const { dealId, lineaId } = await venta([]);
+    const [{ skuId }] = await db.select({ skuId: dealLineas.skuId }).from(dealLineas).where(eq(dealLineas.id, lineaId));
+    const segunda = await asignarSku(dealId, skuId, true);
+    await anularSuLinea(dealId, lineaId);
+    await anularSuLinea(dealId, segunda);
 
-      for (const registroId of alReves ? [segunda, lineaId] : [lineaId, segunda]) await recuperar({ dealId, registroId });
+    for (const registroId of alReves ? [segunda, lineaId] : [lineaId, segunda]) await recuperar({ dealId, registroId });
 
-      expect((await db.select().from(dealLineas).where(and(eq(dealLineas.dealId, dealId), vigente(dealLineas)))).map((linea) => linea.id).sort())
-        .toEqual([lineaId, segunda].sort());
-    }
+    expect((await db.select().from(dealLineas).where(and(eq(dealLineas.dealId, dealId), vigente(dealLineas)))).map((linea) => linea.id).sort())
+      .toEqual([lineaId, segunda].sort());
   });
 
   // Falla si un sobrepago que ya existía antes de anular se lee como que otro pago ocupó el lugar, y el segundo no vuelve.
@@ -1228,6 +1226,16 @@ describe("deshacer una anulación", () => {
       const registroId = await asignarSku(dealId, sku.id);
       await anularSuLinea(dealId, registroId);
       await asignarSku(dealId, sku.id);
+      return { dealId, registroId };
+    }],
+    ["una línea de reemplazo cuando la reemplazada ya volvió", async () => {
+      const { dealId } = await venta();
+      const sku = await otroSku();
+      const reemplazada = await asignarSku(dealId, sku.id);
+      await anularSuLinea(dealId, reemplazada);
+      const registroId = await asignarSku(dealId, sku.id);
+      await anularSuLinea(dealId, registroId);
+      await recuperar({ dealId, registroId: reemplazada });
       return { dealId, registroId };
     }],
     ["una línea cuando la otra del deal pasó a su SKU", async () => {
