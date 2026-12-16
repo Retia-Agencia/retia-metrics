@@ -13,6 +13,7 @@
  */
 import type { DimensionAgenda } from "@/lib/queries/hechos/agenda";
 import type { DimensionCita } from "@/lib/queries/hechos/cita";
+import type { DimensionDeal as DimensionDelHechoDeal } from "@/lib/queries/hechos/deal";
 import type { DimensionEnvio } from "@/lib/queries/hechos/envio";
 import type { DimensionVenta } from "@/lib/queries/hechos/venta";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
@@ -42,8 +43,8 @@ export type HechoDeMetrica = "venta" | "abono" | "envio" | "agenda" | "lead" | "
 /** Dimensiones del gasto de pauta. `hechos/gasto.ts` no tiene lista blanca propia: la tabla semanal solo agrupa por día y semana. */
 type DimensionGasto = "dia" | "semana";
 
-/** Deals creados desde un formulario: se ubican por el día del envío que los abrió y se filtran por cohorte. Sin módulo propio en `hechos/`. */
-type DimensionDeal = "dia" | "semana" | "mes" | "cohorte" | "escalon" | "etapa" | "dueno";
+/** Las del hecho `deal` más el escalón de la conversión, que lo calcula la escalera y no el hecho. */
+type DimensionDeal = DimensionDelHechoDeal | "escalon";
 
 /** Objetivos y su reparto (cohorte, mes, semana, día): se leen por cohorte o por mes. Sin módulo propio en `hechos/`. */
 type DimensionPlan = "cohorte" | "mes";
@@ -232,7 +233,7 @@ const REGISTRO_BASE = {
     unidad: "citas",
     monedas: [],
     anclaDeFecha: "hora_de_la_cita",
-    dimensiones: ["dia", "semana", "mes", "area", "canal", "cuenta", "dueno", "cohorte", "etapa", "ocurrio", "tipo"],
+    dimensiones: ["dia", "semana", "mes", "area", "canal", "cuenta", "dueno", "cohorte", "etapa", "ocurrio", "resultado", "tipo"],
     criterioDeCloser: "quien_tomo_la_llamada",
     vigencia: ["calls"],
     sumaEntreProgramas: true,
