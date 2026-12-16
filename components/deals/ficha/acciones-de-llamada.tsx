@@ -13,7 +13,7 @@ import {
 } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { Badge } from "@/components/ui/badge";
 import { ETIQUETA_DE_CONFIRMACION, ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
-import { NOMBRE_DE_PENDIENTE, type EtapaDeal } from "@/lib/deals/etapas";
+import { NOMBRE_DE_PENDIENTE, transicionPendiente, type EtapaDeal } from "@/lib/deals/etapas";
 import type { calls } from "@/lib/db/schema";
 import type { OpcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { Campo, claseTextarea, DialogoForm } from "./campos";
@@ -43,7 +43,7 @@ type ResultadoCorregible = "show" | "no_show" | "cancelada";
  * en una cita que sigue `agendada` (el servidor rechaza un resultado sobre una ya resuelta),
  * y el Grain solo en una llamada show o que ya lo tiene.
  *
- * Con el deal en Cierre perdido solo quedan No show y Cancelada: resuelven la cita sin mover el deal.
+ * Con el deal en Cierre perdido solo quedan No show y Cancelada, también al corregir: el servidor rechaza Show.
  *
  * Los motivos que piden texto ("Otro") no se ofrecen aquí, porque marcar la llamada no
  * escribe un comentario; ese caso entra por Anotar.
@@ -66,7 +66,7 @@ export function AccionesDeLlamada({
   callId: string;
   /** El deal de la cita: Reagendada agrega una nueva cita sobre él. `null` cuelga esa opción. */
   dealId: string | null;
-  /** La etapa del deal: en uno cerrado el resultado no deja Re-agenda. */
+  /** La etapa del deal: decide si el resultado deja Re-agenda. */
   etapa: EtapaDeal | null;
   linkGrain: string | null;
   resultado: string;
@@ -89,6 +89,7 @@ export function AccionesDeLlamada({
   const [dialogo, setDialogo] = useState<DialogoLlamada>(abrirInicial);
   const perdido = etapa === "cierre_perdido";
   const cerrado = perdido || etapa === "ganado_completo";
+  const dejaReagenda = etapa == null || transicionPendiente(etapa, "reagenda") != null;
 
   function marcarShow() {
     setDialogo(null);
@@ -127,7 +128,7 @@ export function AccionesDeLlamada({
           {resultado === "agendada" ? <span className="text-xs text-muted-foreground">{perdido ? "No asistió o cancelada." : "Realizada, no asistió, cancelada o reagendada."}</span> : null}
         </div>
       ) : null}
-      {resultado === "show" || resultado === "no_show" || resultado === "cancelada" ? (
+      {(resultado === "show" && !perdido) || resultado === "no_show" || resultado === "cancelada" ? (
         <Button size="xs" variant="outline" disabled={pendiente} onClick={() => setDialogo("corregir")}>Corregir resultado</Button>
       ) : null}
 
@@ -135,7 +136,7 @@ export function AccionesDeLlamada({
         <DialogoResultado
           conShow={!perdido}
           conReagenda={dealId != null && puedeReagendar && !cerrado}
-          dejaReagenda={!cerrado}
+          dejaReagenda={dejaReagenda}
           onCerrar={() => setDialogo(null)}
           onShow={marcarShow}
           puedeMarcarAtendida={puedeMarcarAtendida}
@@ -145,7 +146,7 @@ export function AccionesDeLlamada({
         />
       ) : null}
       {dialogo === "no_show" || dialogo === "cancelada" ? (
-        <DialogoFallida callId={callId} resultado={dialogo} motivos={motivosReagenda} dejaReagenda={!cerrado} onCerrar={() => setDialogo(null)} onCambio={onCambio} />
+        <DialogoFallida callId={callId} resultado={dialogo} motivos={motivosReagenda} dejaReagenda={dejaReagenda} onCerrar={() => setDialogo(null)} onCambio={onCambio} />
       ) : null}
       {dialogo === "reagendar" ? (
         <DialogoReagendar callId={callId} dealId={dealId!} onCerrar={() => setDialogo(null)} onCambio={onCambio} />
@@ -154,6 +155,7 @@ export function AccionesDeLlamada({
         <DialogoCorregir
           callId={callId}
           actual={resultado as ResultadoCorregible}
+          conShow={!perdido}
           motivos={motivosReagenda}
           onCerrar={() => setDialogo(null)}
           onCambio={onCambio}
@@ -205,12 +207,14 @@ export function ConfirmacionDeCita({
 function DialogoCorregir({
   callId,
   actual,
+  conShow,
   motivos,
   onCerrar,
   onCambio,
 }: {
   callId: string;
   actual: ResultadoCorregible;
+  conShow: boolean;
   motivos: OpcionesDeFicha["motivos"];
   onCerrar: () => void;
   onCambio?: () => void;
@@ -219,7 +223,7 @@ function DialogoCorregir({
     { value: "show", label: ETIQUETA_DE_RESULTADO.show },
     { value: "no_show", label: ETIQUETA_DE_RESULTADO.no_show },
     { value: "cancelada", label: "Avisó y canceló" },
-  ] as const).filter((opcion) => opcion.value !== actual);
+  ] as const).filter((opcion) => opcion.value !== actual && (conShow || opcion.value !== "show"));
   const [resultado, setResultado] = useState<ResultadoCorregible>(opciones[0].value);
   const [motivo, setMotivo] = useState("");
   const [motivoReagendaId, setMotivoReagendaId] = useState<string | null>(null);

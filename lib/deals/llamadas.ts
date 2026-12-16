@@ -889,8 +889,8 @@ export interface LlamadaFallidaSinCalendly {
 
 /**
  * Marca una llamada como `no_show` o `cancelada` y pone Re-agenda mediante PR1,
- * sin cambiar la etapa Agendado. En un deal cerrado (Ganado completo o Cierre perdido)
- * solo escribe el resultado: no hay nada que reagendar.
+ * sin cambiar la etapa Agendado. En una etapa sin flecha a Re-agenda solo escribe el
+ * resultado, y solo sobre una cita que sigue `agendada`.
  *
  * En las dos, el requisito de dato es `llamada_fallida`, que mira la ÚLTIMA llamada del
  * deal (`mover-etapa.ts`); por eso el `resultado` se escribe ANTES de mover, en la
@@ -931,8 +931,9 @@ export async function marcarFallidaSinCalendly(
 
     const escrito = await (db as unknown as Transaccion).transaction(async (db) => {
       const { call, deal } = await llamadaVigenteDeDealCompletable(db, callId, actor, ["ganado_completo", "cierre_perdido"]);
-      if (deal.etapa === "cierre_perdido" && !estaAgendada(call.resultado)) {
-        throw new ErrorDeApp("La llamada de un deal en Cierre perdido solo se marca si sigue agendada. Si el resultado quedó mal, usa Corregir resultado.", 409);
+      const flecha = transicionPendiente(deal.etapa, "reagenda");
+      if (!flecha && !estaAgendada(call.resultado)) {
+        throw new ErrorDeApp(`Con el deal en ${NOMBRE_DE_ETAPA[deal.etapa]} solo se marca una llamada que sigue agendada. Si el resultado quedó mal, usa Corregir resultado.`, 409);
       }
       if (motivoId) await motivoDeLaLista(db, motivoId, "reagenda");
 
@@ -952,12 +953,13 @@ export async function marcarFallidaSinCalendly(
         { resultado },
       );
 
-      if (deal.etapa === "ganado_completo" || deal.etapa === "cierre_perdido") {
+      // Sin flecha a Re-agenda el resultado se guarda solo: el deal ya avanzó, se cerró o espera, y la cita no lo devuelve.
+      if (!flecha) {
         await dejarNotaDelActor(
           db,
           deal.id,
           actor.userId,
-          `Se marcó el resultado de la llamada (${resultado}) con el deal ya en ${deal.etapa === "cierre_perdido" ? "Cierre perdido" : "Ganado completo"}.`,
+          `Se marcó el resultado de la llamada (${resultado}) con el deal en ${NOMBRE_DE_ETAPA[deal.etapa]}.`,
           undefined,
           opciones.origen ?? "app",
         );
@@ -966,13 +968,11 @@ export async function marcarFallidaSinCalendly(
 
       // La flecha a Re-agenda decide quién la toma: desde Agendado es del sistema (PR1, el
       // resultado de la llamada es el hecho), desde Atendido es del closer con motivo (PR2).
-      // Se pregunta a la tabla; si no hay flecha, el motor rechaza y no se inventa nada.
-      const t = transicionPendiente(deal.etapa, "reagenda");
       const hecho = await moverEtapa(db, {
         dealId: deal.id,
         a: deal.etapa,
         pendiente: "reagenda",
-        actor: t?.quien === "sistema"
+        actor: flecha.quien === "sistema"
           ? { tipo: "sistema" }
           : { tipo: "usuario", userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
         ...(motivoId !== undefined ? { motivoId } : {}),

@@ -375,21 +375,21 @@ describe("marcarFallida: no_show y cancelada mandan a Pendiente Re-agenda", () =
       {
         tipo: "nota",
         userId: closer,
-        nota: "Se marcó el resultado de la llamada (no_show) con el deal ya en Ganado completo.",
+        nota: "Se marcó el resultado de la llamada (no_show) con el deal en Ganado Pagado Completo.",
       },
     ]);
   });
 
-  // Falla si la cita de un deal perdido queda sin resultado para siempre, o si marcarla revive el deal con Re-agenda.
-  it("en Cierre perdido resuelve la cita agendada sin mover etapa ni pendiente", async () => {
-    const dealId = await nuevoDeal("cierre_perdido");
+  // Falla si la cita de un deal que ya avanzó o se cerró queda sin resultado para siempre, o si marcarla le pone Re-agenda.
+  it.each(["compromiso_verbal", "ganado_parcial", "a_futuro", "cierre_perdido"] as const)("en %s resuelve la cita agendada sin mover etapa ni pendiente", async (etapa) => {
+    const dealId = await nuevoDeal(etapa);
     const call = await agendadaDe(dealId);
 
     expect(await marcarFallida(db, comoCloser(), { callId: call.id, resultado: "cancelada" }))
-      .toMatchObject({ etapa: "cierre_perdido" });
+      .toMatchObject({ etapa });
 
     const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
-    expect(deal).toMatchObject({ etapa: "cierre_perdido", pendiente: null });
+    expect(deal).toMatchObject({ etapa, pendiente: null });
     expect(await callPorId(call.id).then((fila) => fila.resultado)).toBe("cancelada");
     expect(await historial(dealId)).toHaveLength(0);
   });
@@ -471,9 +471,9 @@ describe("marcarFallida: rechazos", () => {
     expect(err.status).toBe(409);
   });
 
-  // Falla si marcar la cita de un deal perdido borra un show que ya contaba.
-  it("en Cierre perdido no cambia una llamada que ya sucedió", async () => {
-    const dealId = await nuevoDeal("cierre_perdido");
+  // Falla si marcar la cita de un deal ganado o perdido borra un show que ya contaba.
+  it.each(["ganado_completo", "cierre_perdido"] as const)("en %s no cambia una llamada que ya sucedió", async (etapa) => {
+    const dealId = await nuevoDeal(etapa);
     const call = await agendadaDe(dealId, { resultado: "show" });
     const err = await capturar(marcarFallida(db, comoCloser(), { callId: call.id, resultado: "cancelada" }));
     expect(err.status).toBe(409);
