@@ -50,8 +50,11 @@ export async function recolgarAbonos(db: Db, opciones: OpcionesDeRecolgado = {})
     if (fila.productoSlug === "sin_clasificar") {
       const sku = skuDestino.find((x) => x.programId === fila.programId);
       if (!sku) return { deal: fila.dealId, abono: fila.abonoId, de: fila.lineaId, a: null, motivo: "sin_destino", mover: false };
-      const destino = vigentes.find((x) => x.linea.dealId === fila.dealId && x.linea.skuId === sku.id)?.linea;
-      return { deal: fila.dealId, abono: fila.abonoId, de: fila.lineaId, a: destino?.id ?? null, motivo: "sin_clasificar", mover: true };
+      const destinosSku = vigentes.filter((x) => x.linea.dealId === fila.dealId && x.linea.skuId === sku.id).map((x) => x.linea);
+      if (destinosSku.length > 1 && !opciones.lineaVigenteMasAntigua) {
+        return { deal: fila.dealId, abono: fila.abonoId, de: fila.lineaId, a: null, motivo: "ambiguo", mover: false };
+      }
+      return { deal: fila.dealId, abono: fila.abonoId, de: fila.lineaId, a: destinosSku[0]?.id ?? null, motivo: "sin_clasificar", mover: true };
     }
     const destinos = vigentes.filter((x) => x.linea.dealId === fila.dealId && x.linea.skuId === fila.skuId).map((x) => x.linea);
     if (destinos.length === 0) return { deal: fila.dealId, abono: fila.abonoId, de: fila.lineaId, a: null, motivo: "sin_destino", mover: false };

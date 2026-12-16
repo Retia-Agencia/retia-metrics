@@ -24,7 +24,7 @@ const volvioDespues = (eventos: EventosDelDeal, grupo: Grupo, registroId: string
   eventos.grupos.some((otro) => otro[0].registroId === registroId && otro[0].detectadoEn > grupo[0].detectadoEn && esRecuperacion(otro));
 
 /** ¿Contaron los dos a la vez alguna vez? Si el más viejo ya estaba anulado cuando se registró el otro, uno reemplazó al otro. */
-function convivieron(eventos: EventosDelDeal, a: AbonoDelDeal, b: AbonoDelDeal): boolean {
+function convivieron(eventos: EventosDelDeal, a: { id: string; createdAt: Date }, b: { id: string; createdAt: Date }): boolean {
   const [viejo, nuevo] = a.createdAt < b.createdAt ? [a, b] : [b, a];
   const anterior = eventos.grupos.find((otro) =>
     otro[0].registroId === viejo.id && otro[0].detectadoEn < nuevo.createdAt && (esAnulacion(otro) || esRecuperacion(otro)));
@@ -48,10 +48,12 @@ export function loQueTomoSuLugar(eventos: EventosDelDeal, grupo: Grupo): string 
   const { deal } = eventos;
   const lineas = queVuelven(eventos.lineas, eventos, grupo);
   // Dos líneas del mismo SKU pueden convivir: solo estorba la que llegó a ese SKU, o volvió, después de esta anulación.
-  const llegoDespues = (otra: (typeof lineas)[number]) => volvioDespues(eventos, grupo, otra.id) || eventos.grupos.flat().some((fila) =>
-    fila.registroId === otra.id && fila.detectadoEn > grupo[0].detectadoEn && fila.campo === "skuId" && fila.valorNuevo === otra.skuId);
+  // Dos cupos que alguna vez contaron juntos no se reemplazan: que uno vuelva no estorba al otro.
+  const llegoDespues = (otra: (typeof lineas)[number], linea: (typeof lineas)[number]) =>
+    (volvioDespues(eventos, grupo, otra.id) && !convivieron(eventos, otra, linea)) || eventos.grupos.flat().some((fila) =>
+      fila.registroId === otra.id && fila.detectadoEn > grupo[0].detectadoEn && fila.campo === "skuId" && fila.valorNuevo === otra.skuId);
   const otraLinea = eventos.lineas.find((otra) =>
-    otra.anuladoEn == null && lineas.some((linea) => linea.skuId === otra.skuId) && llegoDespues(otra));
+    otra.anuladoEn == null && lineas.some((linea) => linea.skuId === otra.skuId && llegoDespues(otra, linea)));
   if (otraLinea) {
     return `El deal ya tiene otra línea vigente del mismo SKU (${otraLinea.codigoSku}, ${monto(Number(otraLinea.valorVendidoUsd), "USD")}): anula esa primero si la que vale es esta. Si son dos cupos, asigna el SKU otra vez.`;
   }

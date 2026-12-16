@@ -263,7 +263,7 @@ function textoDelValor(objetivo: ObjetivoAccionMcp, nombres: NombresDeLinea): st
     // Con varios cupos del mismo SKU no se sabe de antemano a cuál van los abonos: no se nombra un valor que podría ser otro.
     return existentes.length === 1
       ? `el deal ya tiene una línea de ese SKU: conserva su valor vendido (${existentes[0]}) y no se crea otra`
-      : "el deal ya tiene varias líneas de ese SKU: los abonos pasan a la primera que los admite y no se crea otra";
+      : `el deal ya tiene varias líneas de ese SKU${objetivo.abonos === "pasar" ? ": los abonos pasan a la primera que los admite" : ""} y no se crea otra`;
   }
   const valorNuevo = `valor vendido de la línea: ${nombres.valorDeLinea(objetivo.lineaId) ?? "sin valor"} → ${nombres.precioDeLista(objetivo.skuId) ?? "el precio de lista del SKU nuevo"} (precio de lista)`;
   return objetivo.confirmarRepetido && existentes.length > 0 ? `${valorNuevo}, ${FRASE_DE_REPETIDO}` : valorNuevo;
