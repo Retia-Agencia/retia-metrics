@@ -25,7 +25,7 @@ import {
 } from "@/lib/calendly/una-cita-activa";
 import { hechosDeLlamadas, moverEtapa, RESULTADOS_FALLIDOS } from "./mover-etapa";
 import { puedeTrabajarDeal } from "./permiso";
-import { NOMBRE_DE_ETAPA, esEtapaVendida, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
+import { NOMBRE_DE_ETAPA, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
 import { ETIQUETA_DE_RESULTADO, porQueAunNoOcurrio } from "./estado-de-llamada";
 import { estaAgendada } from "./resultados-de-llamada";
 
@@ -397,7 +397,7 @@ export async function pegarGrain(
     // `marcarComoShow`; aquí solo se le suma el campo del enlace.
     return (db as unknown as Transaccion).transaction(async (db) => {
       const { call, deal } = await llamadaVigenteDeDealCompletable(db, callId, actor);
-      return marcarComoShow(db, actor, call, deal, { linkGrain }, "Se pegó el link de Grain con el deal ya en Ganado completo.", opciones.origen ?? "app");
+      return marcarComoShow(db, actor, call, deal, { linkGrain }, "Se pegó el link de Grain", opciones.origen ?? "app");
     });
   });
 }
@@ -509,11 +509,6 @@ export async function corregirResultado(
         throw new ErrorDeApp("El resultado nuevo es igual al actual.", 409);
       }
 
-      const cambiaSiSucedio = call.resultado === "show" || resultado === "show";
-      if (cambiaSiSucedio && ["compromiso_verbal", "ganado_parcial", "ganado_completo", "cierre_perdido"].includes(deal.etapa)) {
-        throw new ErrorDeApp(`El deal ya avanzó (está en ${NOMBRE_DE_ETAPA[deal.etapa]}): corrígelo primero desde el deal${esEtapaVendida(deal.etapa) ? ", anulando antes sus abonos vigentes" : ""}.`, 409);
-      }
-
       await editarConRastro(
         {
           db: tx,
@@ -576,7 +571,7 @@ export async function corregirResultado(
 /**
  * Marcar una llamada como **show** en un clic (ticket 177, decisión de Mani del 3-oct),
  * sin pegar el link de Grain. Hermana de `pegarGrain`: mismo molde (transacción,
- * `llamadaVigenteDeDealAbierto`, `editarConRastro`), misma regla de `fecha_llamada` (se
+ * `llamadaVigenteDeDealCompletable`, `editarConRastro`), misma regla de `fecha_llamada` (se
  * llena solo si estaba vacía) y el mismo movimiento a **Atendido** por `moverEtapa()` si
  * el deal está en Agendado.
  *
@@ -604,14 +599,14 @@ export async function marcarShow(
       if (call.resultado !== "agendada") {
         throw new ErrorDeApp("Solo se marca como show una llamada agendada.", 409);
       }
-      return marcarComoShow(db, actor, call, deal, {}, "Se marcó el resultado de la llamada (show) con el deal ya en Ganado completo.", opciones.origen ?? "app");
+      return marcarComoShow(db, actor, call, deal, {}, "Se marcó el resultado de la llamada (show)", opciones.origen ?? "app");
     });
   });
 }
 
 /**
  * El cuerpo COMÚN de `pegarGrain` y `marcarShow` (ticket 058, 177): sobre una llamada
- * vigente de un deal abierto del actor (ya leídos por el llamador), escribe
+ * vigente de un deal del actor, en cualquier etapa (ya leídos por el llamador), escribe
  * `resultado = "show"`, llena `fecha_llamada` SOLO si estaba vacía, y mueve el deal a
  * **Atendido** por `moverEtapa()` solo si está en Agendado. El
  * movimiento lo toma el SISTEMA: el hecho (la llamada sucedió) lo observa el CRM.
@@ -626,7 +621,7 @@ async function marcarComoShow(
   call: typeof calls.$inferSelect,
   deal: FilaDeal,
   extra: { linkGrain?: string },
-  notaSiCompleto: string,
+  hecho: string,
   origen: OrigenOperativo,
 ): Promise<GrainPegado> {
   const ahora = new Date();
@@ -650,8 +645,8 @@ async function marcarComoShow(
     },
   );
 
-  if (deal.etapa === "ganado_completo") {
-    await dejarNotaDelActor(db, deal.id, actor.userId, notaSiCompleto, undefined, origen);
+  if (deal.etapa === "ganado_completo" || deal.etapa === "cierre_perdido") {
+    await dejarNotaDelActor(db, deal.id, actor.userId, `${hecho} con el deal en ${NOMBRE_DE_ETAPA[deal.etapa]}.`, undefined, origen);
     return { movioAAtendido: false, etapa: deal.etapa };
   }
 
@@ -927,7 +922,7 @@ export async function marcarFallidaSinCalendly(
     exigirQueTrabajeLeads(actor);
 
     const escrito = await (db as unknown as Transaccion).transaction(async (db) => {
-      const { call, deal } = await llamadaVigenteDeDealCompletable(db, callId, actor, ["ganado_completo", "cierre_perdido"]);
+      const { call, deal } = await llamadaVigenteDeDealCompletable(db, callId, actor);
       const flecha = transicionPendiente(deal.etapa, "reagenda");
       if (!flecha && !estaAgendada(call.resultado)) {
         throw new ErrorDeApp(`Con el deal en ${NOMBRE_DE_ETAPA[deal.etapa]} solo se marca una llamada que sigue agendada. Si el resultado quedó mal, usa Corregir resultado.`, 409);
@@ -1015,12 +1010,11 @@ async function llamadaVigenteDeDealAbierto(
   return { call, deal };
 }
 
-/** La variante para completar datos faltantes: permite Ganado completo, y Cierre perdido solo si el llamador lo pide. */
+/** La variante para decir qué pasó con una cita: vale en cualquier etapa, también con el deal cerrado. */
 async function llamadaVigenteDeDealCompletable(
   db: Db,
   callId: string,
   actor: ActorDeLlamada,
-  cerradasPermitidas: readonly EtapaDeal[] = ["ganado_completo"],
 ): Promise<{ call: typeof calls.$inferSelect; deal: FilaDeal }> {
   const [call] = await db
     .select()
@@ -1033,11 +1027,11 @@ async function llamadaVigenteDeDealCompletable(
       409,
     );
   }
-  const { deal } = await dealDelActor(db, call.dealId, actor, cerradasPermitidas);
+  const { deal } = await dealDelActor(db, call.dealId, actor, true);
   return { call, deal };
 }
 
-/** Una corrección también puede distinguir No show de Cancelada en Cierre perdido. */
+/** Un resultado se corrige en cualquier etapa: corregirlo no mueve un deal que ya avanzó. */
 async function llamadaVigenteDeDealCorregible(
   db: Db,
   callId: string,
@@ -1088,8 +1082,8 @@ interface DealDelActor {
  * Lee el deal por su id y exige que cuente y que el actor pueda trabajarlo:
  *  - existe (`incluyendoAnulados` para verlo aunque esté anulado y dar el mensaje justo),
  *  - no está anulado (un deal anulado no cuenta en ninguna métrica, ADR 0038),
- *  - está abierto (no `completo` ni `cierre_perdido`): sobre un deal cerrado no se
- *    registran llamadas nuevas,
+ *  - está abierto (no `ganado_completo` ni `cierre_perdido`), salvo con `permiteCerrado`: un deal cerrado no
+ *    recibe llamadas nuevas, pero sí el resultado de las que ya tiene,
  *  - tiene dueño y es el actor —salvo que el actor administre (ADR 0025)—. Un deal sin
  *    dueño no se toca aquí: reclamarlo es el ticket 070.
  *
@@ -1103,14 +1097,14 @@ async function dealAbiertoDelActor(
   dealId: string,
   actor: ActorDeLlamada,
 ): Promise<DealDelActor> {
-  return dealDelActor(db, dealId, actor, []);
+  return dealDelActor(db, dealId, actor, false);
 }
 
 async function dealDelActor(
   db: Db,
   dealId: string,
   actor: ActorDeLlamada,
-  cerradasPermitidas: readonly EtapaDeal[],
+  permiteCerrado: boolean,
 ): Promise<DealDelActor> {
   const [fila] = await db
     .select({ deal: deals, emailLead: leads.emailNormalizado })
@@ -1125,7 +1119,7 @@ async function dealDelActor(
       409,
     );
   }
-  if ((deal.etapa === "ganado_completo" || deal.etapa === "cierre_perdido") && !cerradasPermitidas.includes(deal.etapa)) {
+  if (!permiteCerrado && (deal.etapa === "ganado_completo" || deal.etapa === "cierre_perdido")) {
     throw new ErrorDeApp(
       "El deal está cerrado: no se le agregan llamadas nuevas.",
       409,
