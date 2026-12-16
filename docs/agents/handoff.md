@@ -22,6 +22,20 @@ mergear, y los que tocan dinero o permisos con un revisor nuevo antes. Todo camb
 Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
 ```
 
+Para las gráficas del Hub (olas 1 y 2 construidas; falta mergear el PR 358 y abrir la ola 3):
+
+```
+Eres la sesión orquestadora de Gráficas del Hub. Lee AGENTS.md, docs/agents/handoff.md (fila "Gráficas del Hub"),
+docs/graficas/plan.md entero y los tickets 575, 576 y 577. Usa /implement.
+Primero: el PR 358 espera mi visto bueno; si no te lo doy en este mensaje, pídemelo. Con él, integra main, espera el CI verde del
+último commit y mergéalo. Después abre Gráficas, Dinero y Pauta en producción y cierra el 574 y el 575. Luego abre la ola 3: pantalla del 576 y datos que faltan del 577.
+Tú no implementas: cortas el trabajo, escribes los briefs, lees cada diff e integras. Un subagente por PR en su worktree, un
+revisor nuevo por PR y Codex en segundo plano. Nada de tests en local.
+Merge: te autorizo los PR de solo datos con CI verde y revisión cerrada. Los de pantalla, solo con mi visto bueno. Al final de la
+ola, para y muéstrame la pantalla con dev:local: claro, oscuro, 375 px, hover, clic y filtros. Si algo cambia una cifra, una regla
+o lo que se ve, pregúntame con tu recomendación. Cuadra con producción en solo lectura; las cifras, solo en el chat.
+```
+
 Para los pushes al lead por WhatsApp oficial (aprobado el 15-dic, sin construir):
 
 ```
@@ -64,6 +78,7 @@ Los números no se tocan ni se envía nada a un lead real: las pruebas van a nú
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
+| Gráficas del Hub | [plan](../graficas/plan.md), tickets [574](../tasks/574-graficas-con-shadcn.md) a [577](../tasks/577-graficas-plata-y-closers.md), [PR 358](https://github.com/Retia-Agencia/retia-metrics/pull/358) | En main: 574 y los datos de 575, 576 y parte del 577. El 358 (pantalla del 575) está revisado y cuadrado con producción, y espera el ok de Mani para mergear; el #359 entró a main después, así que se integra antes. Sigue la ola 3: la lista «Falta» del 576 dice qué conectar y qué listas rechazan el canal |
 | Pushes al lead | [plan](../pushes/plan.md), tickets [570](../tasks/570-pushes-numero-y-plantillas.md) a [573](../tasks/573-juanito-avisa-y-suelta-los-pushes.md) | Empezar por el 570, que no espera a gerencia. Para encender faltan: pushes confirmados por gerencia, correo de cada closer para Kapso, quién paga el Meta de cada creador y quién recibe este frente cuando salga Mani |
 | MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md), [554 cerrado](../_archivo/tasks/554-barrido-del-mcp-antes-del-onboarding.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Listo para el onboarding (14-dic): #314, #316, #320, #325 y #327 en main con revisión y CI verde; 0190 y 0191 aplicadas en producción. El barrido final sobre `88b1f109` no dejó errores internos con ningún rol. Siguen 544, 546 y 547. El 543 está en main pero su archivo sigue `todo`: falta medir 100 deals en menos de 60 s y el lote con una fila inválida antes de cerrarlo. El 552 quedó a medias (#314 cerró los puntos 3, 4, 7, 9, 10, 11, 12 y 15) |
 
@@ -103,6 +118,12 @@ el del repo, que tiene secretos reales). Tokens del MCP por usuario sembrado: cr
 - `docs/pruebas-operacion-comercial.md` está desactualizado.
 
 Salen de las entradas del 8 y 9-dic; antes de arreglar uno, reproducirlo.
+
+## Al probar gráficas en el navegador
+
+- Con el panel oculto las gráficas se quedan en gris: el navegador no pinta cuadros. Basta un hover o abrir el panel; no es un error.
+- Dos `dev:local` a la vez se sacan la sesión, porque comparten las cookies de `localhost`. El segundo va en otro puerto y por un
+  subdominio: `npm run dev:local -- -p 3576` y `http://otro.localhost:3576`.
 
 ## Reglas de trabajo que se olvidan
 
