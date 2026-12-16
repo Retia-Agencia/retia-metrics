@@ -14,9 +14,45 @@ medida_de_uso: "la del 575, y en `mcp_llamadas` las consultas a `compromisos_ver
 
 Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Cierra la pestaña. Cada gráfica termina en una lista de personas a quienes llamar.
 
+## Antes de «Cuándo cierran»: una sola forma de medir el cierre (Mani, 16-dic)
+
+Hoy el Hub clasifica la misma venta de dos maneras, una al lado de la otra en Comercial. Mani pidió dejar **una sola, fundamentada y
+confiable**. Bloquea solo la gráfica 1; las demás de este ticket no dependen de esto.
+
+| | Grupo de cierre (escalera, ADR 0109) | Tipo de cierre (503b) |
+|---|---|---|
+| Qué responde | cuánto pasó entre la llamada y el pago | qué cita de la secuencia fue la última antes de la venta |
+| Valores | Cerró en la llamada, Cerró días después, No cerró; aparte, sin llamada registrada y no llegó a la llamada | Primera, Setting, Reagenda, Seguimiento, Sin definir, Sin llamada |
+| Regla | última cita ocurrida hasta el primer abono: mismo día = en la llamada; después = días después | última cita ocurrida hasta el día de la venta; su tipo sale del resultado de la cita **anterior** |
+| Universo | ventas del periodo, más deals **creados** en el periodo sin vender | solo ventas del periodo |
+| Función | `escalonDeDeal`, `grupoDeCierre` | `ventasConTipoDeCierreDelAlcance`, `tiposDeCitasDelDeal` |
+
+Lo que se encontró al cruzarlas venta por venta en producción (16-dic, solo lectura; las cifras no van aquí, el repo es público):
+
+- Las dos usan la misma cita, así que no se contradicen en cuál fue la llamada. Se contradicen en **lo que se entiende**: una venta que
+  pagó días después de su única llamada sale «Cerró días después» en una y «Primera» en la otra.
+- **«Seguimiento» no tiene ninguna venta.** Probablemente el seguimiento se hace sin crear otra cita (inferencia, por confirmar
+  con las closers); hoy ese tipo no mide el cierre con seguimiento. Al revés, una venta pagada el día de una segunda llamada saldría «Cerró en la llamada».
+- **Una parte grande de las ventas no tiene llamada**, y casi todas porque el deal no tiene ninguna cita, no porque falte marcarla.
+  Ninguna clasificación es confiable mientras eso siga así.
+- «No cerró» cuenta deals por su fecha de creación y los otros dos grupos por fecha de venta: no son partes de un mismo total.
+
+**Propuesta, por confirmar con Mani:** queda el **grupo de cierre**. Es lo que pidió Daniel Tovar el 3-nov (en la llamada, con
+seguimiento, no cerró) y es la clasificación que usarán los insights de llamadas (329 y 330). El tipo de cita queda solo para contar
+**Citas**; deja de clasificar Ventas.
+
+Por hacer:
+
+- [ ] Explicarle a Mani con casos reales cómo cae cada deal y cada cita, y qué métricas mueve cada regla. Él decide la medida única.
+- [ ] Validar «mismo día = en la llamada» y «días después» contra una muestra de ventas revisada con las closers.
+- [ ] Decidir el universo de «No cerró» y qué pasa con una venta pagada el día de una segunda llamada.
+- [ ] Revisar por qué hay ventas sin ninguna cita en el deal y cómo se registra esa llamada. Siguen visibles aparte, nunca repartidas.
+- [ ] Dejar una sola en el Hub, las listas, el CSV, el MCP y las definiciones; borrar la otra en el mismo PR. ADR que enmiende el 0109.
+- [ ] Reescribir con la medida elegida la gráfica 1, la dimensión `tipo_de_cierre` del MCP y el primer test de este ticket.
+
 ## ¿Dónde está la plata?
 
-1. **Cuándo cierran.** Ventas por el tipo de la cita en la que cerraron, barras apiladas por día de la venta. Sale de
+1. **Cuándo cierran** *(en espera de la medida única de arriba; lo que sigue es el diseño anterior)*. Ventas por el tipo de la cita en la que cerraron, barras apiladas por día de la venta. Sale de
    `ventasConTipoDeCierreDelAlcance` (`lib/queries/tipo-de-cita.ts`), que ya trae deal, día y tipo: primera, setting, reagenda,
    seguimiento, sin definir y sin llamada. Suma Ventas. **«Sin llamada» siempre visible**: es una venta sin cita marcada como ocurrida,
    casi siempre un dato que falta, y la tarjeta lo dice. «Cuánto después de la llamada pagó» es otra pregunta, la de la escalera de
