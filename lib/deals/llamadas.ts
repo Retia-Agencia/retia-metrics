@@ -571,7 +571,7 @@ export async function corregirResultado(
 /**
  * Marcar una llamada como **show** en un clic (ticket 177, decisión de Mani del 3-oct),
  * sin pegar el link de Grain. Hermana de `pegarGrain`: mismo molde (transacción,
- * `llamadaVigenteDeDealAbierto`, `editarConRastro`), misma regla de `fecha_llamada` (se
+ * `llamadaVigenteDeDealCompletable`, `editarConRastro`), misma regla de `fecha_llamada` (se
  * llena solo si estaba vacía) y el mismo movimiento a **Atendido** por `moverEtapa()` si
  * el deal está en Agendado.
  *
@@ -606,7 +606,7 @@ export async function marcarShow(
 
 /**
  * El cuerpo COMÚN de `pegarGrain` y `marcarShow` (ticket 058, 177): sobre una llamada
- * vigente de un deal abierto del actor (ya leídos por el llamador), escribe
+ * vigente de un deal del actor, en cualquier etapa (ya leídos por el llamador), escribe
  * `resultado = "show"`, llena `fecha_llamada` SOLO si estaba vacía, y mueve el deal a
  * **Atendido** por `moverEtapa()` solo si está en Agendado. El
  * movimiento lo toma el SISTEMA: el hecho (la llamada sucedió) lo observa el CRM.
@@ -1082,8 +1082,8 @@ interface DealDelActor {
  * Lee el deal por su id y exige que cuente y que el actor pueda trabajarlo:
  *  - existe (`incluyendoAnulados` para verlo aunque esté anulado y dar el mensaje justo),
  *  - no está anulado (un deal anulado no cuenta en ninguna métrica, ADR 0038),
- *  - está abierto (no `completo` ni `cierre_perdido`): sobre un deal cerrado no se
- *    registran llamadas nuevas,
+ *  - está abierto (no `ganado_completo` ni `cierre_perdido`), salvo con `permiteCerrado`: un deal cerrado no
+ *    recibe llamadas nuevas, pero sí el resultado de las que ya tiene,
  *  - tiene dueño y es el actor —salvo que el actor administre (ADR 0025)—. Un deal sin
  *    dueño no se toca aquí: reclamarlo es el ticket 070.
  *

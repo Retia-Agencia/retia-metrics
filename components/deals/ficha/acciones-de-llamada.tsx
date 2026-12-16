@@ -28,15 +28,12 @@ type ResultadoCorregible = "show" | "no_show" | "cancelada";
  * (ticket 176, decisión 3; pulido en el 177): el **Link de Grain** siempre visible y **un
  * solo botón "Resultado"** con Show, No show, Cancelada y Reagendada.
  *
- * - **Show** se marca en un clic (`marcarShowAccion`, ticket 177): el deal pasa a Atendido
+ * - **Show** se marca en un clic (`marcarShowAccion`, ticket 177): un deal Agendado pasa a Atendido
  *   y el Grain queda opcional. Ya no abre un sub-flujo ni pone el foco en el campo de Grain.
- * - **No show** y **Cancelada** van a `marcarFallidaAccion` (deal a Re-agenda).
+ * - **No show** y **Cancelada** van a `marcarFallidaAccion` (Re-agenda solo en Agendado y Atendido).
  * - **Reagendada** cierra la cita vieja (`reagendada`) y crea una nueva, en un solo acto
  *   (`reagendarLlamadaAccion`, ticket 177): la vieja deja de salir en "ya pasaron sin
  *   resultado" del Inbox.
- *
- * No conocemos la etapa del deal aquí, así que el motivo de re-agenda se ofrece siempre que
- * la lista tenga alguno; el servidor lo exige (desde Atendido) o lo ignora.
  *
  * Vuelve el 9-oct (A-137): el 219 lo había quitado porque Mover y Anotar ya lo cubren, pero
  * los closers resuelven citas a diario y lo quieren en la llamada misma. El botón solo sale

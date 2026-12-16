@@ -55,7 +55,7 @@ export function FichaLlamadas({
   opciones: OpcionesDeFicha;
   /** Trabaja leads Y es el dueño (o administra) Y el deal esta abierto. Proyeccion: la reja es el servidor. */
   puedeRegistrar: boolean;
-  /** Puede completar resultados y Grain de llamadas existentes, incluso en Ganado completo. */
+  /** Puede completar resultados y Grain de llamadas existentes, en cualquier etapa. */
   puedeCompletar: boolean;
 }) {
   const { programa: programaSlug } = useParams<{ programa: string }>();
