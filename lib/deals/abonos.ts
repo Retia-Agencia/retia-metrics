@@ -8,6 +8,8 @@ import { fecha, monto, usd } from "@/lib/format";
 import { normalizando } from "@/lib/errors-zod";
 import { trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { esquemaAbono } from "@/lib/abonos/esquema";
+import { avisoDeTasaImplicita } from "@/lib/abonos/cobro-en-cop";
+import { fijarCedula } from "@/lib/leads/fijar-cedula";
 import { dejarRastroDeRepetido, exigirComprobanteSinRepetir } from "@/lib/abonos/comprobante-repetido";
 import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
 import { exigirPlataformaActiva } from "@/lib/abonos/plataforma";
@@ -34,7 +36,8 @@ import { congelarComisionDeLineas, soltarComisionDeLineas } from "./comision-de-
  *   inflada de esta familia.
  *
  * Decisiones de Mani, 28-sep: todo en USD, el monto es lo que pago el cliente (bruto, las
- * comisiones de la plataforma no se modelan). El primer abono congela el ticket de la
+ * comisiones de la plataforma no se modelan). Si se cobro en pesos, `montoCop` guarda los del
+ * comprobante y el closer teclea el USD que cuenta (ADR 0161): ninguna cifra suma los pesos. El primer abono congela el ticket de la
  * cohorte sin descuento cuando el closer todavía no lo hizo.
  *
  * ## El saldo por línea es de `lib/queries/saldo.ts`
@@ -62,6 +65,8 @@ type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> 
 const esquemaRegistrarAbono = esquemaAbono.omit({ programId: true }).extend({
   confirmarSobrepago: z.boolean().optional().default(false),
   confirmarComprobanteRepetido: z.boolean().optional().default(false),
+  /** La cédula que el closer tecleó en el mismo formulario porque el lead no tenía; vacía no escribe nada. */
+  cedula: z.string().max(60, "La cédula es demasiado larga.").optional(),
 });
 export type DatosRegistrarAbono = z.input<typeof esquemaRegistrarAbono> & {
   archivo?: ArchivoVerificado;
@@ -204,6 +209,10 @@ export async function registrarAbono(
   return normalizando(async () => {
     const entrada = esquemaRegistrarAbono.parse(datos);
     const archivo = datos.archivo;
+    if (entrada.montoCop) {
+      const aviso = avisoDeTasaImplicita(Number(entrada.montoCop), Number(entrada.monto));
+      if (aviso) throw new ErrorDeApp(aviso, 422);
+    }
 
     return (db as unknown as Transaccion).transaction(async (tx) => {
       const { deal, emailLead } = await dealBloqueado(tx, entrada.dealId);
@@ -244,6 +253,7 @@ export async function registrarAbono(
       }
       const cohorteAsignada: string | null = null;
       await exigirPlataformaActiva(entrada.plataformaId, tx);
+      if (entrada.cedula?.trim()) await fijarCedula(tx, actor, { leadId: deal.leadId, cedula: entrada.cedula });
 
       // La reja del sobrepago usa la MISMA cifra que ve el closer (`saldosDeDeals`) y exige
       // confirmación explícita para excederla. El deal bloqueado impide que otro abono cambie
@@ -279,6 +289,7 @@ export async function registrarAbono(
           fecha: entrada.fecha,
           monto: entrada.monto,
           moneda: entrada.moneda,
+          montoCop: entrada.montoCop ?? null,
           plataformaId: entrada.plataformaId,
           enlacePagoId: null,
           comprobanteUrl: entrada.comprobanteUrl ?? null,

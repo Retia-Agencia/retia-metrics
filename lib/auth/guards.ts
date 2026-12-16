@@ -37,6 +37,7 @@ export const ACCIONES_DE_SOLO_LECTURA = [
   "revisarMovimientoAccion",
   "masTarjetasDeColumnaAccion",
   "opcionesDeSkuDelDealAccion",
+  "trmDeLaFechaAccion",
   "buscarDealsAbiertosAccion",
   "detalleDePuntoAccion",
   "evidenciaDeCeldaSemanalAccion",

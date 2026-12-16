@@ -1,6 +1,7 @@
 import { and, asc, count, eq, gte, inArray } from "drizzle-orm";
 import { recibeAvisosDeEstudianteNuevo } from "@/lib/auth/roles";
 import {
+  abonos,
   avisosEstudianteNuevo,
   avisosEstudianteNuevoEnvios,
   cohorts,
@@ -17,6 +18,8 @@ import { rutaDePrograma } from "@/lib/nav";
 import { etapaVendida } from "@/lib/queries/metricas-filtros";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
+import { copDeAbono } from "@/lib/students/moneda";
+import { tasasDelRango } from "@/lib/trm/consultar";
 import type { RespuestaEstudiantesNuevos } from "./contrato";
 import { textoDeAvisoEstudianteNuevo } from "./texto";
 
@@ -70,6 +73,7 @@ export async function estudiantesNuevosPendientes(
         nombre: leads.nombre,
         telefono: leads.telefono,
         correo: leads.emailNormalizado,
+        cedula: leads.cedula,
         cohorte: cohorts.codigo,
       })
       .from(avisosEstudianteNuevo)
@@ -94,7 +98,7 @@ export async function estudiantesNuevosPendientes(
 
   const ids = avisos.map((aviso) => aviso.avisoId);
   const dealIds = avisos.map((aviso) => aviso.dealId);
-  const [confirmadas, saldos, historiales] = await Promise.all([
+  const [confirmadas, saldos, historiales, abonosVigentes] = await Promise.all([
     ids.length === 0
       ? Promise.resolve([])
       : db.select({ avisoId: avisosEstudianteNuevoEnvios.avisoId, telefono: avisosEstudianteNuevoEnvios.telefono })
@@ -107,7 +111,13 @@ export async function estudiantesNuevosPendientes(
         .from(dealEtapaHistorial)
         .where(inArray(dealEtapaHistorial.dealId, dealIds))
         .orderBy(asc(dealEtapaHistorial.fecha), asc(dealEtapaHistorial.id)),
+    dealIds.length === 0
+      ? Promise.resolve([])
+      : db.select({ dealId: abonos.dealId, fecha: abonos.fecha, monto: abonos.monto, moneda: abonos.moneda, montoCop: abonos.montoCop, anuladoEn: abonos.anuladoEn })
+        .from(abonos)
+        .where(and(inArray(abonos.dealId, dealIds), vigente(abonos))),
   ]);
+  const pesosPorDeal = await pesosDeLosAbonos(db, abonosVigentes);
   const yaConfirmadas = new Set(confirmadas.map((fila) => `${fila.avisoId}:${fila.telefono}`));
   const primeraVenta = new Map<string, "ganado_parcial" | "ganado_completo">();
   for (const fila of historiales) {
@@ -129,10 +139,12 @@ export async function estudiantesNuevosPendientes(
       nombre: aviso.nombre,
       telefono: aviso.telefono,
       correo: aviso.correo,
+      cedula: aviso.cedula,
       cohorte: aviso.cohorte,
       etapa,
       abonado: saldo?.sinSaldoPorque === "moneda_distinta" ? null : saldo?.abonado ?? 0,
       moneda: saldo?.moneda ?? "USD",
+      pesos: saldo?.sinSaldoPorque === "moneda_distinta" ? null : pesosPorDeal.get(aviso.dealId) ?? null,
       enlace: `${input.origen}${rutaDePrograma(encodeURIComponent(aviso.slug), "deals")}/${aviso.dealId}`,
     });
     for (const telefono of telefonos) {
@@ -142,6 +154,31 @@ export async function estudiantesNuevosPendientes(
     }
   }
   return { entregas, sinDestinatario, telefonosCs };
+}
+
+/**
+ * Los pesos que el aviso muestra por deal: los del comprobante donde existen y, donde no, el USD a la TRM del día del pago
+ * (`copDeAbono`, la misma cuenta de Students). Sin TRM para algún pago, el deal no lleva pesos.
+ */
+async function pesosDeLosAbonos(
+  db: Db,
+  filas: readonly { dealId: string; fecha: string; monto: string; moneda: string; montoCop: string | null; anuladoEn: Date | null }[],
+): Promise<Map<string, { valor: number; aproximado: boolean }>> {
+  if (filas.length === 0) return new Map();
+  const dias = filas.map((fila) => fila.fecha).sort();
+  const tasas = await tasasDelRango(db, dias[0], dias[dias.length - 1]);
+  const vista = { moneda: "cop" as const, trm: "pago" as const, trmHoy: null, tasasPorDia: Object.fromEntries(tasas.porDia) };
+  const porDeal = new Map<string, { valor: number; aproximado: boolean } | null>();
+  for (const fila of filas) {
+    const cifra = copDeAbono(fila, vista);
+    const acumulado = porDeal.get(fila.dealId);
+    if (acumulado === null || cifra.valor == null) {
+      porDeal.set(fila.dealId, null);
+    } else {
+      porDeal.set(fila.dealId, { valor: (acumulado?.valor ?? 0) + cifra.valor, aproximado: (acumulado?.aproximado ?? false) || !cifra.real });
+    }
+  }
+  return new Map([...porDeal].flatMap(([dealId, pesos]) => (pesos ? [[dealId, pesos] as const] : [])));
 }
 
 export async function confirmarEstudiantesNuevos(

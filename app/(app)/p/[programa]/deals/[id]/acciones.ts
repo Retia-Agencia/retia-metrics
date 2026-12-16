@@ -49,6 +49,7 @@ import { actualizarVentaTrasCambiarLineas, anularLinea, asignarLineaYRecalcular,
 import { editarValorDeLinea } from "@/lib/deals/lineas";
 import { lineasVisiblesDelDeal, skusActivosDelPrograma } from "@/lib/queries/lineas-de-deal";
 import { rutaDelCatalogoDeSkus } from "@/lib/programas/rutas";
+import { tasasDelRango } from "@/lib/trm/consultar";
 
 /**
  * Server actions de la ficha del deal (ticket 074). Mismo patron que `../acciones.ts`:
@@ -153,6 +154,7 @@ export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): P
     lineas: Array<{ id: string; skuId: string; skuNombre: string; skuCodigo: string; cohorte: string; valorVendidoUsd: number; porCobrarUsd: number | null; sobrepagoUsd: number; estado: "propuesta" | "vendida" | "anulada" }>;
     skusActivos: Array<{ id: string; nombre: string; codigo: string; ciclo: string; precioListaUsd: string }>;
     rutaCatalogoSkus: string | null;
+    leadSinCedula: boolean;
   }
   | { ok: false; error: string }
 > {
@@ -174,7 +176,21 @@ export async function opcionesDeSkuDelDealAccion(entrada: { dealId: string }): P
       lineas: lineas.map(({ id, skuId, skuNombre, skuCodigo, cohorte, valorVendidoUsd, porCobrarUsd, sobrepagoUsd, estado }) => ({ id, skuId, skuNombre, skuCodigo, cohorte, valorVendidoUsd, porCobrarUsd, sobrepagoUsd, estado })),
       skusActivos: skusActivos.map(({ id, nombre, codigo, ciclo, precioListaUsd }) => ({ id, nombre, codigo, ciclo, precioListaUsd })),
       rutaCatalogoSkus: rutaDelCatalogoDeSkus(rol, deal.programaSlug),
+      leadSinCedula: deal.leadSinCedula,
     };
+  } catch (error) {
+    return aError(error);
+  }
+}
+
+/** La TRM de un día, para sugerir los USD de un abono cobrado en pesos; `null` si ese día no tiene TRM publicada. */
+export async function trmDeLaFechaAccion(entrada: { fecha: string }): Promise<{ ok: true; trm: number | null } | { ok: false; error: string }> {
+  try {
+    const session = await requireOperacionDeLectura();
+    const { fecha } = await normalizando(async () => z.object({ fecha: esquemaDiaDeAgenda }).parse(entrada));
+    const rol = await rolDeVista(session);
+    if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
+    return { ok: true, trm: (await tasasDelRango(db, fecha, fecha)).porDia.get(fecha) ?? null };
   } catch (error) {
     return aError(error);
   }
@@ -305,6 +321,8 @@ const esquemaHecho = z.discriminatedUnion("tipo", [
     fecha: dia,
     monto: z.string(),
     moneda: z.literal("USD"),
+    montoCop: textoOpcional(z.string()),
+    cedula: textoOpcional(z.string()),
     plataformaId: plataformaObligatoria(),
     comprobanteUrl: textoOpcional(esquemaEnlaceComprobante()),
     archivoId: textoOpcional(id("Archivo inválido.")),
@@ -482,6 +500,8 @@ const esquemaAbonoAccion = z.object({
   fecha: dia,
   monto: z.string(),
   moneda: z.literal("USD").default("USD"),
+  montoCop: textoOpcional(z.string()),
+  cedula: textoOpcional(z.string()),
   plataformaId: plataformaObligatoria(),
   comprobanteUrl: textoOpcional(esquemaEnlaceComprobante()),
   archivoId: textoOpcional(id("Archivo inválido.")),

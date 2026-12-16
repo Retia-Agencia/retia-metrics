@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { abonoIgualEnElDeal } from "@/lib/abonos/comprobante-repetido";
+import { esquemaAbono } from "@/lib/abonos/esquema";
 import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
 import { registrarAbono, type AbonoRegistrado } from "@/lib/deals/abonos";
 import { esquemaDiaDeAgenda } from "@/lib/deals/agendar-llamada";
@@ -9,7 +10,7 @@ import {
   huellaDeAccionAbonos,
   nombresDeCatalogosParaAccion,
 } from "@/lib/deals/estado-para-accion";
-import { fecha, monto, usd } from "@/lib/format";
+import { cop, fecha, monto, usd } from "@/lib/format";
 import { TOPE_ABONO_USD } from "@/lib/db/limites-de-dinero";
 import { ensayar } from "./ensayo";
 import { cambioDeEtapa, elAbono, unir } from "./resumen";
@@ -26,6 +27,7 @@ const argumentos = z.object({
   fecha: esquemaDiaDeAgenda,
   monto: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Monto inválido: escribe un número positivo en USD, con punto y hasta dos decimales (por ejemplo 500.00).").max(30)
     .refine((texto) => Number(texto) <= TOPE_ABONO_USD, `El monto no puede pasar de ${usd(TOPE_ABONO_USD)}.`),
+  monto_cop: esquemaAbono.shape.montoCop,
   linea_id: z.string().uuid("Línea inválida.").optional(),
   plataforma_id: z.string().uuid("Plataforma inválida."),
   confirmar_sobrepago: z.boolean().optional(),
@@ -48,6 +50,7 @@ async function ejecutar(
     fecha: objetivo.datos.fecha,
     monto: objetivo.datos.monto,
     moneda: "USD",
+    montoCop: objetivo.datos.monto_cop,
     lineaId: objetivo.datos.linea_id,
     plataformaId: objetivo.datos.plataforma_id,
     confirmarSobrepago: objetivo.datos.confirmar_sobrepago,
@@ -59,7 +62,7 @@ async function ejecutar(
 export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = {
   clave: "registrar_abono",
   titulo: "Registrar abono",
-  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. El monto es siempre en USD: no hay otra moneda. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. confirmar_comprobante_repetido: true lo registra aunque el mismo comprobante ya esté en otro deal del programa; la vista previa dice de quién es, y solo se usa cuando la persona lo confirma. ${MENSAJE_COMPROBANTE_MCP}`,
+  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. monto es siempre el USD con el que el abono cuenta en ventas, saldos y caja. Si el cliente pagó en pesos, monto_cop (opcional, solo dígitos, por ejemplo 1700000) son los pesos que dice el comprobante y monto el USD que cuentan para el closer: no se convierten solos, y los pesos entre los USD deben dar entre 1.000 y 10.000 pesos por dólar o se rechaza. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. confirmar_comprobante_repetido: true lo registra aunque el mismo comprobante ya esté en otro deal del programa; la vista previa dice de quién es, y solo se usa cuando la persona lo confirma. ${MENSAJE_COMPROBANTE_MCP}`,
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
@@ -98,7 +101,7 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
       detalle: {
         resumen: unir([
           unir([
-            `registrar un abono de ${monto(Number(datos.monto), "USD")} del ${fecha(datos.fecha)}`,
+            `registrar un abono de ${monto(Number(datos.monto), "USD")}${datos.monto_cop ? ` (comprobante en ${cop(Number(datos.monto_cop))})` : ""} del ${fecha(datos.fecha)}`,
             nombres.plataformas.get(datos.plataforma_id) && `por ${nombres.plataformas.get(datos.plataforma_id)}`,
             datos.linea_id && nombres.lineas.get(datos.linea_id) && `en la línea ${nombres.lineas.get(datos.linea_id)}`,
             `comprobante ${datos.comprobante_url}`,

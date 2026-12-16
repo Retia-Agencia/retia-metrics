@@ -11,6 +11,7 @@ import {
   leads,
   miembrosPrograma,
   programs,
+  tasasCambio,
   users,
   usuariosWhatsapp,
 } from "@/lib/db/schema";
@@ -101,12 +102,13 @@ async function crearDeal(programId = programaA, conCohorte = true) {
   return deal.id;
 }
 
-async function abonar(dealId: string, monto: string) {
+async function abonar(dealId: string, monto: string, montoCop?: string) {
   await abonoDePrueba(db, {
     dealId,
     programId: programaA,
     fecha: hoyEnBogota(),
     monto,
+    montoCop,
     moneda: "USD",
     comprobanteUrl: `https://example.test/${crypto.randomUUID()}`,
   });
@@ -142,6 +144,27 @@ describe("avisos de estudiante nuevo", () => {
     expect(respuesta.entregas[0].texto).toContain("Cohorte: C-2026");
     expect(respuesta.entregas[0].texto).toContain("Monto abonado: USD 500,00");
     expect(respuesta.entregas[0].texto).toContain(`/p/programa-a/deals/${dealId}`);
+  });
+
+  // Falla si el aviso presenta como pesos del comprobante unos que salieron de una TRM, o si omite la cédula del cliente.
+  it("lleva la cédula y los pesos: los del comprobante tal cual y, si alguno salió de la TRM, marcados aprox.", async () => {
+    await db.insert(tasasCambio).values({ vigenteDesde: hoyEnBogota(), vigenteHasta: hoyEnBogota(), pesosPorDolar: "4000", fuente: "prueba" });
+    const conComprobante = await crearDeal();
+    await abonar(conComprobante, "500", "1700000");
+    await moverEtapa(db, { dealId: conComprobante, a: "ganado_parcial", actor: sistema });
+    await db.update(leads).set({ cedula: "1020304050" }).where(eq(leads.id, (await db.select({ id: deals.leadId }).from(deals).where(eq(deals.id, conComprobante)))[0].id));
+    const mezclado = await crearDeal();
+    await abonar(mezclado, "500", "1700000");
+    await abonar(mezclado, "100");
+    await moverEtapa(db, { dealId: mezclado, a: "ganado_parcial", actor: sistema });
+
+    const { entregas } = await estudiantesNuevosPendientes(db, { origen: "https://crm.retia.test" });
+    const textoDe = (dealId: string) => entregas.find((fila) => fila.texto.includes(dealId))!.texto;
+
+    expect(textoDe(conComprobante)).toContain("Cédula: 1020304050");
+    expect(textoDe(conComprobante)).toContain("Monto abonado: USD 500,00 (COP 1.700.000)");
+    expect(textoDe(mezclado)).toContain("Cédula: —");
+    expect(textoDe(mezclado)).toContain("Monto abonado: USD 600,00 (aprox. COP 2.100.000 a TRM)");
   });
 
   // Falla si Customer Success recibe «estudiante nuevo» de una venta que se deshizo antes de entregar el aviso.

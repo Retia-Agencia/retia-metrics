@@ -210,6 +210,8 @@ export async function moverConHecho(
         fecha: entrada.hecho.fecha,
         monto: entrada.hecho.monto,
         moneda: entrada.hecho.moneda,
+        montoCop: entrada.hecho.montoCop,
+        cedula: entrada.hecho.cedula,
         plataformaId: entrada.hecho.plataformaId,
         comprobanteUrl: entrada.hecho.comprobanteUrl,
         archivo: entrada.hecho.archivo,

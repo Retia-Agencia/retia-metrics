@@ -122,6 +122,7 @@ Filtrar por cohorte usa la pertenencia al ciclo (ADR 0147: cohorte derivada o l�
 - **Cuenta:** abonos vigentes del programa, cada uno atribuido a su línea.
 - **Fecha:** `abonos.fecha` (la fecha del pago, no la del registro).
 - **Moneda:** USD en la app; la base acepta COP o USD (ADR 0124, `CHECK` de la migración 0126). Un abono en COP deja el saldo de su venta sin calcular, nunca lo resta contra dólares.
+- **Pesos del comprobante (ADR 0161):** si el pago se cobró en pesos, `abonos.monto_cop` guarda los del comprobante y `monto` los USD con los que cuenta (los teclea el closer). Ventas, saldo, caja y metas solo suman `monto`; los pesos solo se guardan y se muestran, y los pesos entre los USD deben dar de 1.000 a 10.000 por dólar (`lib/abonos/cobro-en-cop.ts`).
 - **Función:** `filtroCaja` y `cajaRecaudada`; lo abonado y el saldo de un deal, en `lib/queries/saldo.ts`, cuentan solo abonos de ticket.
 - **Hecho:** `lib/queries/hechos/abono.ts` (411 F1) agrupa, cuenta y lista la caja sobre `filtroCaja` y suma con `sumaDeAbonos` (`saldo.ts`), siempre separada por moneda: nunca suma COP con USD. Dimensiones: `dia`, `semana`, `mes`, `moneda`, `plataforma`, `registrado_por`, `dueno`, `cohorte`; `dueno` y `registrado_por` solo para quien ve el trabajo del equipo comercial. Lo lee `consultar_hechos` del MCP.
 - **Ojo:** caja y ventas son métricas separadas: un abono no es una venta ni al revés (ADR 0013).
@@ -156,7 +157,7 @@ Filtrar por cohorte usa la pertenencia al ciclo (ADR 0147: cohorte derivada o l�
 ### 1.8 TRM
 
 - **Tabla:** `tasas_cambio`, cargada de datos.gov.co (`32sa-8pi3`, la TRM oficial).
-- **Uso:** convertir a COP el gasto de una cuenta en USD con la tasa vigente **ese día**.
+- **Uso:** convertir a COP el gasto de una cuenta en USD con la tasa vigente **ese día**, y sugerir los USD de un abono cobrado en pesos (el closer los confirma; ADR 0161).
 - **Función:** `tasasDelRango` en `lib/trm/consultar.ts` (la tasa de cada día de un rango, con sus faltantes y la etiqueta).
 - **Ojo:** si falta la TRM de un día, esas filas en USD **no se suman** y la cifra lo dice con una nota
   ("Sin TRM del ...: N filas en USD no se sumaron"). Nunca se inventa una tasa.
@@ -620,7 +621,7 @@ son una foto de ahora (la **cartera vencida** también, §3.6: existe aparte de 
 |---|---|---|---|---|---|
 | Cartera vencida | deals vigentes en **Abonado** con saldo > 0 cuya fecha límite de pago ya pasó (estrictamente anterior a hoy, Bogotá). Fecha efectiva = `fecha_limite_pago` del deal; sin ella, el inicio de clases de su cohorte o de la activa; sin ninguna, se cuenta aparte en `sinFechaDeReferencia`. El saldo sale de `saldosDeDeals`. **No es Por cobrar** (§3.1): Por cobrar suma el saldo de las ventas del periodo sin mirar fechas; la cartera vencida es una lista con fecha, foto de hoy (ADR 0053) | deals y USD/COP | no: por programa | `carteraVencida` en `lib/queries/cartera.ts:55` (la usan Students, Kanban, Inbox, notificaciones y la tool `cartera_vencida` del MCP) | ✅ |
 | Students (lista) | deals en etapa vendida (`etapaVendida()`, la misma de una venta) con su saldo, acuerdo de pago, si están vencidos y su onboarding; filtros por cohorte, closer, búsqueda y onboarding | estudiantes | no | `estudiantesDe` en `lib/queries/estudiantes.ts:36`, `studentsDelPrograma` | ✅ |
-| Students (totales) | sobre las **mismas líneas visibles (tras el filtro de SKU)**: Σ abonado y Σ saldo > 0 por moneda, y cuántas no tienen valor vendido; no consulta ni recalcula saldos; en COP, × TRM de hoy (Recaudado a la TRM de cada pago con el interruptor) | USD · COP por moneda | no | `totalesDeStudents` en `lib/queries/estudiantes-totales.ts:20` | ✅ |
+| Students (totales) | sobre las **mismas líneas visibles (tras el filtro de SKU)**: Σ abonado y Σ saldo > 0 por moneda, y cuántas no tienen valor vendido; no consulta ni recalcula saldos; en COP, × TRM de hoy (Recaudado a la TRM de cada pago con el interruptor); un abono con pesos del comprobante (`monto_cop`) suma esos pesos tal cual en las dos vistas (`copDeAbono`, ADR 0161) | USD · COP por moneda | no | `totalesDeStudents` en `lib/queries/estudiantes-totales.ts:20` | ✅ |
 | Cortesías | deals del programa marcados `cortesia` que entran al rango; **no son ventas** ni entran al grupo de citas ni a las banderas (llevan valor 0) | deals | sí | `contarCortesias` (`lib/queries/dashboard.ts:211`) sobre `filtroCortesias` (`metricas-filtros.ts:301`) | ✅ |
 | Descuento promedio en USD (`descuento_promedio`) | por venta, ticket de la cohorte − valor vendido, y su promedio simple en el rango; una venta sin ticket o sin valor no entra | USD | sí, en la misma unidad | `descuentoDeDeal` en `lib/queries/saldo.ts:72`; promedio en `lib/queries/vista-dashboard.ts:299` | ✅ 419 |
 | Descuento promedio en porcentaje (`descuento_promedio_porcentaje`) | por venta, (ticket de la cohorte − valor vendido) ÷ ticket, y su promedio simple en el rango; una venta sin ticket o sin valor no entra | % | no, nunca | `descuentoDeDeal` en `lib/queries/saldo.ts:72`; promedio en `lib/queries/vista-dashboard.ts:299` | ✅ 419 |

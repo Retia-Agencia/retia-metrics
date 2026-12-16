@@ -212,6 +212,44 @@ describe("abono a una línea sin clasificar", () => {
 
 });
 
+describe("registrarAbono: cobro en pesos (ADR 0161)", () => {
+  it("guarda los pesos del comprobante y el saldo en USD sale solo del monto", async () => {
+    const dealId = await nuevoDeal("atendido");
+
+    const r = await registrarAbono(db, comoCloser(), abono(dealId, "500", { montoCop: "1700000" }));
+
+    expect(r).toMatchObject({ etapa: "ganado_parcial", saldo: 500 });
+    expect((await abonosDe(dealId))[0]).toMatchObject({ monto: "500.00", moneda: "USD", montoCop: "1700000.00" });
+    expect((await saldosDeDeals(db, [dealId])).get(dealId)).toMatchObject({ abonado: 500, saldo: 500 });
+  });
+
+  it.each([
+    { nombre: "faltan ceros", montoCop: "170000" },
+    { nombre: "sobran ceros", montoCop: "17000000" },
+  ])("pesos a los que $nombre: se rechaza con 422 y no escribe nada", async ({ montoCop }) => {
+    const dealId = await nuevoDeal("atendido");
+
+    const e = await capturar(registrarAbono(db, comoCloser(), abono(dealId, "500", { montoCop })));
+
+    expect(e.status).toBe(422);
+    expect(e.message).toContain("pesos por dólar");
+    expect(await abonosDe(dealId)).toHaveLength(0);
+  });
+
+  it("la cédula tecleada junto al pago se guarda con él y no sobrevive a un pago rechazado", async () => {
+    const dealId = await nuevoDeal("atendido");
+    const [{ leadId }] = await db.select({ leadId: deals.leadId }).from(deals).where(eq(deals.id, dealId));
+    const cedulaDelLead = async () => (await db.select({ cedula: leads.cedula }).from(leads).where(eq(leads.id, leadId)))[0].cedula;
+
+    const e = await capturar(registrarAbono(db, comoCloser(), abono(dealId, "1000.01", { cedula: "1.020.304.050" })));
+    expect(e.status).toBe(422);
+    expect(await cedulaDelLead()).toBeNull();
+
+    await registrarAbono(db, comoCloser(), abono(dealId, "300", { cedula: "1.020.304.050" }));
+    expect(await cedulaDelLead()).toBe("1020304050");
+  });
+});
+
 describe("registrarAbono: las rejas", () => {
   it("un sobrepago se rechaza y no escribe nada", async () => {
     const dealId = await nuevoDeal("atendido");

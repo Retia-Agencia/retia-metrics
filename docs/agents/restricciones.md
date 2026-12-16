@@ -121,7 +121,8 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   closers **no** da el total del programa: la pantalla lo dice en vez de cuadrarlo a la fuerza.
 <a id="moneda-visible"></a>
 - **Nunca convertir moneda en silencio.** Tickets en USD, pauta en COP, sin TRM historica unica.
-  Siempre mostrar la moneda al lado del numero.
+  Siempre mostrar la moneda al lado del numero. Los pesos que dice un comprobante se guardan en `abonos.monto_cop` y nunca
+  se suman al USD (ADR 0161); los pesos calculados con una TRM se rotulan «aprox.».
 <a id="fechas-de-bogota"></a>
 - **TODA fecha de este sistema es de Bogotá, con `-05:00` explícito, y se construye solo en cuatro módulos:**
   `lib/format.ts` (instantes, días y hora en TypeScript: `hoyEnBogota`, `instanteDeBogota`, `fechaDeInstanteEnBogota`),
@@ -230,7 +231,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   responde `{ texto: null }` y Juanito calla (28-oct).
   **Tercera excepcion: `POST /api/semaforo/estudiantes-nuevos` y su `/confirmar`** (ticket 408): Juanito usa el
   mismo secreto para leer durante 48 h los avisos pendientes por numero de Customer Success y confirmar cada par.
-  Lleva datos personales: solo dentro del `texto` ya armado y en los telefonos de CS declarados por su contrato
+  Lleva datos personales (nombre, celular, correo, cedula y montos): solo dentro del `texto` ya armado y en los telefonos de CS declarados por su contrato
   `.strict()`; sin secreto responde 401 sin cuerpo.
   **`POST /api/pendientes/avisos` y su `/confirmar`** (ticket 428): Juanito usa el mismo secreto para pedir y
   confirmar los avisos personales de registros pendientes de cada closer y de quien opera como closer (ADR 0154); el texto ya armado solo lleva el nombre

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { EtapaDeal, PendienteDeal } from "@/lib/deals/etapas";
 import { DialogoMover, type DatosDialogo, type MovimientoDelDialogo } from "./dialogo-mover";
+import { cobroDelAbono } from "./formulario-abono";
 import { moverConHechoAccion, registrarActividadAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { DialogoFallida, DialogoReagendar } from "./ficha/acciones-de-llamada";
 import { Campo, claseInput, claseTextarea, DialogoForm } from "./ficha/campos";
@@ -177,7 +178,7 @@ export function useResponder(
       : tipoDeHecho === "agendado" && datos.horaElegida
         ? { tipo: "agendado" as const, horaElegida: datos.horaElegida }
         : tipoDeHecho === "abono" && datos.abono?.lineaId
-          ? { tipo: "abono" as const, lineaId: datos.abono.lineaId, fecha: datos.abono.fecha, monto: datos.abono.monto.trim(), moneda: datos.abono.moneda, plataformaId: datos.abono.plataformaId ?? "", comprobanteUrl: datos.abono.comprobanteUrl, archivoId: datos.abono.archivoId ?? undefined, confirmarSobrepago: datos.abono.confirmarSobrepago, confirmarComprobanteRepetido: datos.abono.avisoDeRepetido != null }
+          ? { tipo: "abono" as const, lineaId: datos.abono.lineaId, fecha: datos.abono.fecha, ...cobroDelAbono(datos.abono), moneda: datos.abono.moneda, plataformaId: datos.abono.plataformaId ?? "", comprobanteUrl: datos.abono.comprobanteUrl, archivoId: datos.abono.archivoId ?? undefined, confirmarSobrepago: datos.abono.confirmarSobrepago, confirmarComprobanteRepetido: datos.abono.avisoDeRepetido != null }
           : undefined;
     const r = await moverConHechoAccion({
       dealId: deal.dealId,

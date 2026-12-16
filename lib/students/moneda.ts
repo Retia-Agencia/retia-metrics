@@ -9,6 +9,8 @@ export type AbonoParaConversion = {
   fecha: string;
   monto: string | number;
   moneda: string;
+  /** Los pesos que dice el comprobante (ADR 0161): si existen, son los pesos del abono en cualquier vista. */
+  montoCop?: string | number | null;
   anuladoEn: Date | string | null;
 };
 
@@ -21,6 +23,8 @@ export type LineaParaConversion = {
 };
 
 export type CifraConvertida = { valor: number | null; tasa: number | null };
+/** `real`: son pesos que dijo el comprobante o el abono nativo en COP; si no, salen de multiplicar por una TRM (aproximados). */
+export type CifraDeAbonoEnCop = CifraConvertida & { real: boolean };
 
 export function convertirUsdACop(valorUsd: number, tasa: number | null | undefined): CifraConvertida {
   return tasa == null ? { valor: null, tasa: null } : { valor: valorUsd * tasa, tasa };
@@ -50,27 +54,23 @@ export function resumenMonetarioDeLinea(
   }
 
   const tasaVenta = tasaDeVenta(linea, vista);
-  const pagos = vigentes.map((abono) => {
-    if (abono.moneda === "COP") return Number(abono.monto);
-    const tasa = vista.trm === "pago" ? vista.tasasPorDia[abono.fecha] : vista.trmHoy;
-    return tasa == null ? null : Number(abono.monto) * tasa;
-  });
-  const tasaComunDePagos = vista.trm === "hoy" && vigentes.every((abono) => abono.moneda === "USD")
-    ? vista.trmHoy
-    : null;
+  const pagos = vigentes.map((abono) => copDeAbono(abono, vista));
+  // Una tasa común solo existe si TODOS los pagos son USD convertidos a la misma TRM de hoy.
+  const tasaComunDePagos = vista.trm === "hoy" && pagos.every((pago) => pago.tasa != null) ? vista.trmHoy : null;
   return {
     lista: convertirUsdACop(linea.precioListaUsd, tasaVenta),
     vendido: convertirUsdACop(linea.valorVendidoUsd, tasaVenta),
-    pagado: { valor: pagos.some((pago) => pago == null) ? null : sumar(pagos as number[]), tasa: tasaComunDePagos },
+    pagado: { valor: pagos.some((pago) => pago.valor == null) ? null : sumar(pagos.map((pago) => pago.valor as number)), tasa: tasaComunDePagos },
     // El saldo y Por cobrar siempre se presentan a la TRM de hoy.
     saldo: linea.saldoUsd == null ? { valor: null, tasa: vista.trmHoy } : convertirUsdACop(linea.saldoUsd, vista.trmHoy),
   };
 }
 
-export function copDeAbono(abono: AbonoParaConversion, vista: VistaMonedaStudents): CifraConvertida {
-  if (abono.moneda === "COP") return { valor: Number(abono.monto), tasa: null };
+export function copDeAbono(abono: AbonoParaConversion, vista: VistaMonedaStudents): CifraDeAbonoEnCop {
+  if (abono.moneda === "COP") return { valor: Number(abono.monto), tasa: null, real: true };
+  if (abono.montoCop != null) return { valor: Number(abono.montoCop), tasa: null, real: true };
   const tasa = vista.trm === "pago" ? vista.tasasPorDia[abono.fecha] : vista.trmHoy;
-  return convertirUsdACop(Number(abono.monto), tasa);
+  return { ...convertirUsdACop(Number(abono.monto), tasa), real: false };
 }
 
 export function totalesMonetariosDeStudents<

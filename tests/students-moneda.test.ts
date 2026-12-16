@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resumenMonetarioDeLinea, totalesMonetariosDeStudents, type VistaMonedaStudents } from "@/lib/students/moneda";
+import { copDeAbono, resumenMonetarioDeLinea, totalesMonetariosDeStudents, type VistaMonedaStudents } from "@/lib/students/moneda";
 
 const linea = {
   lineaId: "vendida", precioListaUsd: 1200, valorVendidoUsd: 1000, saldoUsd: 400,
@@ -40,5 +40,19 @@ describe("moneda de Students", () => {
     expect(sinTasa.saldo.valor).toBeNull();
     const nativo = resumenMonetarioDeLinea(linea, [{ ...abonos[0], monto: 1_500_000, moneda: "COP" }], { ...base, trm: "hoy" });
     expect(nativo.pagado.valor).toBe(1_500_000);
+  });
+
+  // Falla si un abono cobrado en pesos se muestra o suma a la TRM (en cualquiera de las dos vistas) en vez de con los pesos del comprobante.
+  it("un abono con los pesos del comprobante va tal cual en las dos vistas de TRM y no se marca como calculado", () => {
+    const conComprobante = { ...abonos[0], monto: 500, montoCop: "1700000" };
+    for (const trm of ["hoy", "pago"] as const) {
+      const vista: VistaMonedaStudents = { ...base, trm };
+      expect(copDeAbono(conComprobante, vista)).toEqual({ valor: 1_700_000, tasa: null, real: true });
+      expect(copDeAbono(abonos[1], vista).real).toBe(false);
+      const resumen = resumenMonetarioDeLinea(linea, [conComprobante, abonos[1]], vista);
+      expect(resumen.pagado.valor).toBe(1_700_000 + 200 * (trm === "hoy" ? 4000 : 3950));
+      expect(resumen.pagado.tasa).toBeNull();
+    }
+    expect(copDeAbono(conComprobante, { ...base, trm: "hoy", trmHoy: null }).valor).toBe(1_700_000);
   });
 });

@@ -87,6 +87,8 @@ export interface FichaDeAbono {
   fecha: string;
   monto: string;
   moneda: string;
+  /** Los pesos que dice el comprobante (ADR 0161); nulo si se cobró en USD o no se sabe. */
+  montoCop: string | null;
   nota: string | null;
   /** La línea (SKU) del deal que paga este abono. */
   lineaId: string;
@@ -778,6 +780,7 @@ export async function fichaDeDeal(
       fecha: a.fecha,
       monto: a.monto,
       moneda: a.moneda,
+      montoCop: a.montoCop,
       nota: a.nota,
       lineaId: a.lineaId,
       plataformaId: a.plataformaId,

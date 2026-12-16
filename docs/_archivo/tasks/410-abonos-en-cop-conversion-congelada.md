@@ -3,10 +3,12 @@ id: 410
 etapa: dinero
 serves: "Pedido de Mani del 9-nov (conversión «perfecta, que nunca falle y que ninguna métrica mienta») · ADR 0124 · AGENTS.md (nunca convertir moneda en silencio) · ADR 0115 N1, N2, N3, N6"
 depends: [395]
-status: idea  # 8-dic (decisión de Mani): reconfirmada; no se construye sin pagos reales en COP
+status: reemplazado  # 16-dic (Mani): el abono guarda los pesos del comprobante y el closer fija los USD; sin conversión automática (ADR 0161)
 ---
 
 # 410 — Abonos en COP: la conversión a USD se congela al registrar
+
+**Reemplazado el 16-dic por el [ADR 0161](../../adr/0161-el-abono-guarda-los-pesos-del-comprobante.md):** los closers pactan su propia tasa, así que convertir solo con la TRM dejaría una deuda falsa. El abono guarda los pesos del comprobante (`abonos.monto_cop`) y el closer teclea los USD con los que cuenta.
 
 **Estado (9-nov, Mani): «maybe muy maybe». Todo sigue en USD y este ticket no se construye mientras no haya pagos reales en COP.** Respondió D1 (es previsión, hoy todo entra en USD), D2 (la TRM del día del pago) y D3 (bloquear si no hay TRM); lo demás queda abierto. Mientras tanto un closer **no puede** abonar en COP: `esquemaAbono` exige `z.literal("USD")` (`lib/abonos/esquema.ts`). El `CHECK` del 395 (ADR 0124) solo deja la puerta abierta en la base; nada la usa.
 

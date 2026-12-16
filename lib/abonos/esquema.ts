@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PATRON_DE_PESOS } from "./cobro-en-cop";
 import { esquemaEnlaceComprobante } from "./enlace-comprobante";
 
 /**
@@ -7,9 +8,9 @@ import { esquemaEnlaceComprobante } from "./enlace-comprobante";
  * ya no existe. La funcion que escribe abonos la trae el ticket 060.
  *
  * La moneda vive al lado del monto para que nunca se convierta en silencio
- * (restriccion dura de AGENTS.md). Por decision de Michael (16-sep) hoy solo se
- * acepta `USD`; se usa `z.literal` para que agregar otra moneda sea un cambio
- * explicito de codigo y no un valor que se cuele.
+ * (restriccion dura de AGENTS.md). `monto` es siempre USD (`z.literal`): lo que el abono
+ * vale para ventas, saldos y caja. Si se cobro en pesos, `montoCop` guarda los que dice el
+ * comprobante (ADR 0161); no se calcula a partir de la TRM y nunca se suma al USD.
  *
  * El monto se recibe como texto (la columna es `numeric`, que Drizzle mapea a
  * string): un adelanto POSITIVO con hasta dos decimales. Cero o negativo no es un
@@ -32,6 +33,11 @@ export const esquemaAbono = z.object({
     .regex(/^\d+(\.\d{1,2})?$/, "El monto debe ser un número (por ejemplo 750 o 750.00).")
     .refine((v) => Number(v) > 0, "El monto debe ser mayor que cero."),
   moneda: z.literal("USD").default("USD"),
+  montoCop: z
+    .string()
+    .trim()
+    .regex(PATRON_DE_PESOS, "Los pesos son un número entero sin puntos ni signos (por ejemplo 1700000).")
+    .optional(),
   plataformaId: z
     .string({ error: "Elige la plataforma por la que entró el pago." })
     .uuid("Plataforma inválida."),

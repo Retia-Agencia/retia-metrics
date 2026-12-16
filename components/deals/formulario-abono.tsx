@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -9,16 +9,25 @@ import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { hoyEnBogota, saldoLegible, usd } from "@/lib/format";
-import { asignarSkuAccion, crearPlataformaParaAbonoAccion, editarValorLineaAccion, opcionesDeSkuDelDealAccion, pedirSubidaParaAbonoAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
+import { avisoDeTasaImplicita, digitosDePesos, PATRON_DE_PESOS, tasaImplicita, usdSugeridoDePesos } from "@/lib/abonos/cobro-en-cop";
+import { cop, fecha as fechaLegible, hoyEnBogota, num, saldoLegible, usd } from "@/lib/format";
+import { asignarSkuAccion, crearPlataformaParaAbonoAccion, editarValorLineaAccion, opcionesDeSkuDelDealAccion, pedirSubidaParaAbonoAccion, trmDeLaFechaAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { EleccionDeReemplazo } from "./eleccion-de-reemplazo";
 import { Campo, claseInput, preguntaDeSkuRepetido } from "./ficha/campos";
 
 export interface DatosFormularioAbono {
   lineaId: string | null;
   fecha: string;
+  /** Los USD con los que el abono cuenta en ventas, saldos y caja; con cobro en pesos, los teclea o confirma el closer. */
   monto: string;
   moneda: "USD";
+  /** En qué moneda se cobró. Con `COP`, `montoCop` son los pesos del comprobante (ADR 0161). */
+  cobroEn: "USD" | "COP";
+  montoCop: string;
+  /** El closer fijó los USD a mano o con el botón: cambiar los pesos o la fecha ya no los pisa. */
+  usdEditado: boolean;
+  /** Solo se pide si el lead no tiene cédula; vacía no escribe nada. */
+  cedula: string;
   plataformaId: string | null;
   comprobanteUrl: string;
   archivoId: string | null;
@@ -41,8 +50,32 @@ export function conAvisoDeRepetido(actual: DatosFormularioAbono, enviado: DatosF
   return esElMismo ? { ...actual, avisoDeRepetido } : actual;
 }
 
+/** Lo que viaja al servidor del cobro: los pesos solo si se cobró en pesos, ya como dígitos, y la cédula solo si se tecleó. */
+export function cobroDelAbono(datos: DatosFormularioAbono): { monto: string; montoCop?: string; cedula?: string } {
+  const montoCop = datos.cobroEn === "COP" ? digitosDePesos(datos.montoCop) : "";
+  return { monto: datos.monto.trim(), ...(montoCop ? { montoCop } : {}), ...(datos.cedula.trim() ? { cedula: datos.cedula.trim() } : {}) };
+}
+
+function avisoDeCeros(datos: DatosFormularioAbono): string | null {
+  return datos.cobroEn === "COP" ? avisoDeTasaImplicita(Number(digitosDePesos(datos.montoCop)), Number(datos.monto)) : null;
+}
+
+/** Lo que falta para registrar el abono: UNA lista para la ficha y el diálogo de mover, que bloquean el botón con ella. */
+export function faltanDelAbono(datos: DatosFormularioAbono): string[] {
+  const enPesos = datos.cobroEn === "COP";
+  return [
+    !datos.lineaId && "qué SKU está pagando",
+    !datos.fecha && "fecha del pago",
+    enPesos && !PATRON_DE_PESOS.test(digitosDePesos(datos.montoCop)) && "pesos del comprobante",
+    !(Number(datos.monto) > 0) && (enPesos ? "USD con los que cuenta el pago" : "monto"),
+    avisoDeCeros(datos) && "revisar los ceros de los pesos",
+    !datos.plataformaId && "plataforma de pago",
+    faltaComprobante(datos) && "comprobante",
+  ].filter((falta): falta is string => Boolean(falta));
+}
+
 export function datosInicialesDeAbono(moneda: string = "USD"): DatosFormularioAbono {
-  return { lineaId: null, fecha: hoyEnBogota(), monto: "", moneda: moneda as "USD", plataformaId: null, comprobanteUrl: "", archivoId: null, confirmarSobrepago: false, subidaFallo: false, avisoDeRepetido: null };
+  return { lineaId: null, fecha: hoyEnBogota(), monto: "", moneda: moneda as "USD", cobroEn: "USD", montoCop: "", usdEditado: false, cedula: "", plataformaId: null, comprobanteUrl: "", archivoId: null, confirmarSobrepago: false, subidaFallo: false, avisoDeRepetido: null };
 }
 
 type Plataforma = { id: string; nombre: string };
@@ -122,6 +155,31 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
   const cambiarComprobante = (cambio: Partial<DatosFormularioAbono>) => cambiar({ ...cambio, avisoDeRepetido: null });
   const lineaElegida = vigentes.find((linea) => linea.id === datos.lineaId);
   const monto = Number(datos.monto);
+  const enPesos = datos.cobroEn === "COP";
+  const pesos = Number(digitosDePesos(datos.montoCop));
+  const [trmDeUnDia, setTrmDeUnDia] = useState<{ fecha: string; valor: number | null } | null>(null);
+  useEffect(() => {
+    if (!enPesos || !datos.fecha) return;
+    const dia = datos.fecha;
+    let vigente = true;
+    trmDeLaFechaAccion({ fecha: dia }).then(
+      (r) => { if (vigente) setTrmDeUnDia({ fecha: dia, valor: r.ok ? r.trm : null }); },
+      () => { if (vigente) setTrmDeUnDia({ fecha: dia, valor: null }); },
+    );
+    return () => { vigente = false; };
+  }, [enPesos, datos.fecha]);
+  // `undefined`: aún no responde la TRM de ESTA fecha (la de otra fecha nunca sirve); `null`: ese día no tiene TRM.
+  const trm = trmDeUnDia?.fecha === datos.fecha ? trmDeUnDia.valor : undefined;
+  // Mientras el closer no fije los USD, salen de los pesos a la TRM de la fecha; sin TRM no se sugiere nada.
+  const usdSugerido = enPesos && !datos.usdEditado ? usdSugeridoDePesos(pesos, trm) ?? "" : null;
+  useEffect(() => {
+    if (usdSugerido != null && usdSugerido !== datosActuales.current.monto) cambiar({ monto: usdSugerido });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usdSugerido]);
+  const tasaDelPago = enPesos ? tasaImplicita(pesos, monto) : null;
+  const avisoDePesos = avisoDeCeros(datos);
+  const porCobrarDeLaLinea = lineaElegida?.porCobrarUsd != null && lineaElegida.porCobrarUsd > 0 ? lineaElegida.porCobrarUsd : null;
+  const idMoneda = useId();
   const pagoSuperaSaldo = lineaElegida?.porCobrarUsd != null && Number.isFinite(monto) && monto > lineaElegida.porCobrarUsd;
   useEffect(() => {
     if (datosDelPadre.confirmarSobrepago !== pagoSuperaSaldo) onChange({ ...datos, confirmarSobrepago: pagoSuperaSaldo });
@@ -183,11 +241,36 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
         ? <Enlace precarga="nunca" href={opcionesSku.rutaCatalogoSkus} className="inline-block text-xs text-marca-texto underline-offset-2 hover:underline">¿Falta el SKU? Créalo en el catálogo</Enlace>
         : <p className="text-xs text-muted-foreground">¿Falta el SKU? Pídele a gerencia que lo cree.</p>) : null}
     </fieldset>
+    <fieldset className="space-y-1">
+      <legend className="text-xs font-medium text-muted-foreground">¿En qué moneda se cobró el pago?</legend>
+      <div className="flex gap-4">
+        {(["USD", "COP"] as const).map((moneda) => <label key={moneda} className="flex min-h-9 items-center gap-2 text-sm">
+          <input
+            type="radio"
+            name={idMoneda}
+            value={moneda}
+            checked={datos.cobroEn === moneda}
+            onChange={() => cambiar(moneda === "COP"
+              ? { cobroEn: "COP", usdEditado: datos.monto.trim() !== "" }
+              : { cobroEn: "USD", montoCop: "", usdEditado: false })}
+          />
+          <span>{moneda === "USD" ? "Dólares (USD)" : "Pesos (COP)"}</span>
+        </label>)}
+      </div>
+    </fieldset>
     <div className="grid grid-cols-2 gap-3">
       <Campo etiqueta="Fecha del pago">
         <input type="date" className={claseInput} value={datos.fecha} onChange={(e) => cambiar({ fecha: e.target.value })} />
       </Campo>
-      <Campo etiqueta={`Monto (${datos.moneda || moneda})`}>
+      {enPesos ? <Campo etiqueta="Pesos del comprobante (COP)" ayuda={pesos > 0 ? cop(pesos) : undefined}>
+        <input
+          className={`${claseInput} cifra`}
+          inputMode="numeric"
+          value={datos.montoCop}
+          onChange={(e) => cambiar({ montoCop: e.target.value })}
+          placeholder="1.700.000"
+        />
+      </Campo> : <Campo etiqueta={`Monto (${datos.moneda || moneda})`}>
         <input
           className={`${claseInput} cifra`}
           inputMode="decimal"
@@ -195,8 +278,27 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
           onChange={(e) => cambiar({ monto: e.target.value })}
           placeholder="750.00"
         />
-      </Campo>
+      </Campo>}
     </div>
+    {enPesos ? <div className="space-y-2">
+      <Campo etiqueta="USD con los que cuenta el pago" ayuda="Los pesos se guardan tal cual; ventas, saldo y caja cuentan estos USD.">
+        <input
+          className={`${claseInput} cifra`}
+          inputMode="decimal"
+          value={datos.monto}
+          onChange={(e) => cambiar({ monto: e.target.value, usdEditado: e.target.value.trim() !== "" })}
+          placeholder="500.00"
+        />
+      </Campo>
+      {porCobrarDeLaLinea != null ? <Button type="button" variant="outline" size="sm" onClick={() => cambiar({ monto: porCobrarDeLaLinea.toFixed(2), usdEditado: true })}>
+        Pagó todo lo que falta ({usd(porCobrarDeLaLinea)})
+      </Button> : null}
+      <p className="cifra text-xs text-muted-foreground" role="status">
+        {tasaDelPago != null ? `Tasa de este pago: COP ${num(tasaDelPago, 2)} por USD. ` : ""}
+        {trm === undefined ? "Buscando la TRM de la fecha…" : trm === null ? `No hay TRM publicada para el ${fechaLegible(datos.fecha)}: escribe tú los USD con los que cuenta el pago.` : `TRM del ${fechaLegible(datos.fecha)}: COP ${num(trm, 2)}.`}
+      </p>
+      {avisoDePesos ? <p role="alert" className="text-sm text-tono-alerta">{avisoDePesos}</p> : null}
+    </div> : null}
     {pagoSuperaSaldo && lineaElegida && lineaElegida.porCobrarUsd != null ? <AjusteValorVendido
       key={`${lineaElegida.id}:${datos.monto}`}
       dealId={dealId}
@@ -214,6 +316,9 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
         onValueChange={(plataformaId) => cambiar({ plataformaId })}
       />
     </Campo>
+    {opcionesSku?.leadSinCedula ? <Campo etiqueta="Cédula del cliente (opcional)" ayuda="Este cliente aún no tiene cédula. Si la tienes, queda guardada con el pago; no es obligatoria.">
+      <input className={`${claseInput} cifra`} autoComplete="off" value={datos.cedula} onChange={(e) => cambiar({ cedula: e.target.value })} />
+    </Campo> : null}
     <Campo etiqueta="Comprobante (link o archivo)" ayuda={`${datos.subidaFallo ? "" : "Obligatorio. "}Sube el archivo o pega un link. ${AYUDA_ENLACE_COMPROBANTE}`}>
       <div className="space-y-3">
         <input type="url" className={claseInput} value={datos.comprobanteUrl} onChange={(e) => cambiarComprobante({ comprobanteUrl: e.target.value })} placeholder="https://…" />

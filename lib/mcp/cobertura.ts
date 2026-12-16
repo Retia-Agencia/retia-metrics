@@ -105,6 +105,7 @@ const COBERTURA_DECLARADA = {
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#asignarSkuAccion": { clase: "expuesta", accion: "asignar_sku" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#cambiarSkuDeLineaAccion": { clase: "expuesta", accion: "cambiar_sku" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#opcionesDeSkuDelDealAccion": { clase: "lectura", herramienta: "ficha_de_deal" },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#trmDeLaFechaAccion": { clase: "lectura", herramienta: null, razon: "Solo sugiere los USD de un abono en pesos en el formulario; por MCP el closer manda el USD que cuenta." },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#editarValorLineaAccion": { clase: "expuesta", accion: "editar_valor_linea" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#quitarLineaAccion": { clase: "expuesta", accion: "quitar_linea" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#anularLineaAccion": { clase: "expuesta", accion: "anular_linea" },
