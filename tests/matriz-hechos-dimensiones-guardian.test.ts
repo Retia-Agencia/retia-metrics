@@ -31,6 +31,7 @@ type Celda = "si" | "aun" | `no:${string}`;
 
 const SOLO_DIA = "no:el hecho se ancla por día de negocio; no tiene hora";
 const DEL_DEAL = "no:es del deal, no del hecho";
+const ORIGEN_DE_LA_VENTA = "no:la línea mide el Vendido por SKU; el origen del lead es de la venta";
 const CUENTA_POR_CORTE = "no:la pantalla corta por cuenta con «Ver solo › Cuenta de Meta» (420): los deals que heredan el envío de las campañas de la cuenta (`perteneceAlCorte`); el hecho no la agrupa";
 
 const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
@@ -83,6 +84,21 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     moneda: "no:este hecho cuenta ventas; no mide su valor",
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la venta",
+    objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
+    cuenta_meta: CUENTA_POR_CORTE,
+  },
+  Linea: {
+    tipo: "no:solo el envío tiene parcialidad (429)",
+    dia: "si", semana: "si", mes: "si", hora: SOLO_DIA,
+    area: ORIGEN_DE_LA_VENTA, canal: ORIGEN_DE_LA_VENTA, cuenta: ORIGEN_DE_LA_VENTA, campana: ORIGEN_DE_LA_VENTA,
+    fuente: ORIGEN_DE_LA_VENTA, utm_source: ORIGEN_DE_LA_VENTA, utm_medium: ORIGEN_DE_LA_VENTA, conjunto: ORIGEN_DE_LA_VENTA,
+    anuncio: ORIGEN_DE_LA_VENTA, categoria: ORIGEN_DE_LA_VENTA, tiene_envio: ORIGEN_DE_LA_VENTA,
+    dueno: "si", cohorte: "si",
+    etapa: "no:una línea vendida ya es de un deal Abonado o Completo; la etapa no la separa",
+    ocurrio: "no:solo las citas ocurren",
+    moneda: "no:la línea vale USD siempre; la moneda pertenece al abono",
+    plataforma: "no:la plataforma de pago pertenece al abono",
+    registrado_por: "no:quien registra pertenece al abono, no a la línea",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
     cuenta_meta: CUENTA_POR_CORTE,
   },

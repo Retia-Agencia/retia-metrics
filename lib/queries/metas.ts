@@ -231,6 +231,13 @@ export function armarMetasDelMes(args: {
   };
 }
 
+/** Las cohortes del programa con su precio de referencia: lo que `armarMetasDelMes` necesita sin leer ventas. */
+export async function leerCohortesParaMetas(db: Db, programId: string): Promise<CohorteParaMetas[]> {
+  const filasCohortes = await cohortesParaMetas(db, programId);
+  const precios = await preciosDeReferenciaDeCiclos(db, filasCohortes.map((cohorte) => cohorte.id));
+  return filasCohortes.map<CohorteParaMetas>((cohorte) => ({ ...cohorte, precioUsd: precios.get(cohorte.id) ?? null }));
+}
+
 /**
  * Las cohortes del programa y sus cupos vendidos en el rango: lo que `armarMetasDelMes` necesita.
  * Lo usan la meta del mes y las alertas por persistencia (147), así que las dos cuentan lo mismo.
@@ -241,15 +248,10 @@ export async function leerCohortesYCupos(
   rangoLectura: Rango,
 ): Promise<{ cohortes: CohorteParaMetas[]; cupos: CupoVendido[] }> {
   return unaVezPorSolicitud(db, claveDe("leerCohortesYCupos", programId, rangoLectura.desde, rangoLectura.hasta), async () => {
-    const [filasCohortes, cuposDeTodos] = await Promise.all([
-      cohortesParaMetas(db, programId),
+    const [cohortes, cuposDeTodos] = await Promise.all([
+      leerCohortesParaMetas(db, programId),
       leerCuposVendidos(db, rangoLectura),
     ]);
-    const precios = await preciosDeReferenciaDeCiclos(db, filasCohortes.map((cohorte) => cohorte.id));
-    const cohortes = filasCohortes.map<CohorteParaMetas>((cohorte) => ({
-      ...cohorte,
-      precioUsd: precios.get(cohorte.id) ?? null,
-    }));
     return { cohortes, cupos: cuposDeTodos.filter((cupo) => cupo.programId === programId) };
   });
 }
