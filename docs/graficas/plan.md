@@ -22,7 +22,7 @@ referencia es el tablero de HubSpot que usa Daniel Tovar; se toma su cobertura, 
 | | **Agendas creadas y llamadas realizadas** | Agendas: día en que se agendó. Realizadas: día de la cita | `agendas_creadas`, `shows` | 576 |
 | 3. ¿Qué pasa con las citas y los deals? | **Resultado de las citas** | Las de la tarjeta Citas, día de la cita | la lista de cada resultado | 576 |
 | | **Deals por etapa** | Los creados en el periodo, en su etapa de hoy | `deals_creados` de esa etapa | 576 |
-| 4. ¿Dónde está la plata? | **Cuándo cierran** | Ventas por tipo de cierre, día de la venta (por consolidar con la escalera antes de construir, ver 577) | `cierres` de ese tipo | 577 |
+| 4. ¿Dónde está la plata? | **Cuándo cierran** | Ventas por grupo de cierre (en la llamada, días después, sin llamada registrada), día de la venta | `cierres` de ese tipo | 577 |
 | | **Compromisos verbales por vencimiento** | Foto de hoy, por fecha límite de pago | los deals del tramo | 577 |
 | | **Por cobrar hoy, por antigüedad** | Foto de hoy, saldo por fecha límite | los deals del tramo | 577 |
 | 5. ¿Quién? | **Por closer**, con selector de métrica | La métrica elegida, con su propio criterio de closer | la lista de ese closer | 577 |

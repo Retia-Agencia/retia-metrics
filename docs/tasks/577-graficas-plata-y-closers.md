@@ -37,26 +37,25 @@ Lo que se encontró al cruzarlas venta por venta en producción (16-dic, solo le
   Ninguna clasificación es confiable mientras eso siga así.
 - «No cerró» cuenta deals por su fecha de creación y los otros dos grupos por fecha de venta: no son partes de un mismo total.
 
-**Propuesta, por confirmar con Mani:** queda el **grupo de cierre**. Es lo que pidió Daniel Tovar el 3-nov (en la llamada, con
+**Decidido (Mani, 16-dic):** queda el **grupo de cierre** como única medida. Es lo que pidió Daniel Tovar el 3-nov (en la llamada, con
 seguimiento, no cerró) y es la clasificación que usarán los insights de llamadas (329 y 330). El tipo de cita queda solo para contar
 **Citas**; deja de clasificar Ventas.
 
 Por hacer:
 
-- [ ] Explicarle a Mani con casos reales cómo cae cada deal y cada cita, y qué métricas mueve cada regla. Él decide la medida única.
+- [x] Mani elige la medida única: los 3 grupos (16-dic).
 - [ ] Validar «mismo día = en la llamada» y «días después» contra una muestra de ventas revisada con las closers.
 - [ ] Decidir el universo de «No cerró» y qué pasa con una venta pagada el día de una segunda llamada.
 - [ ] Revisar por qué hay ventas sin ninguna cita en el deal y cómo se registra esa llamada. Siguen visibles aparte, nunca repartidas.
-- [ ] Dejar una sola en el Hub, las listas, el CSV, el MCP y las definiciones; borrar la otra en el mismo PR. ADR que enmiende el 0109.
-- [ ] Reescribir con la medida elegida la gráfica 1, la dimensión `tipo_de_cierre` del MCP y el primer test de este ticket.
+- [ ] Quitar el tipo de cierre de las Ventas en el Hub, las listas, el CSV, el MCP y las definiciones, en el mismo PR que pone los grupos.
+  El tipo de cita sigue en Citas. ADR que enmiende el 0109.
 
 ## ¿Dónde está la plata?
 
-1. **Cuándo cierran** *(en espera de la medida única de arriba; lo que sigue es el diseño anterior)*. Ventas por el tipo de la cita en la que cerraron, barras apiladas por día de la venta. Sale de
-   `ventasConTipoDeCierreDelAlcance` (`lib/queries/tipo-de-cita.ts`), que ya trae deal, día y tipo: primera, setting, reagenda,
-   seguimiento, sin definir y sin llamada. Suma Ventas. **«Sin llamada» siempre visible**: es una venta sin cita marcada como ocurrida,
-   casi siempre un dato que falta, y la tarjeta lo dice. «Cuánto después de la llamada pagó» es otra pregunta, la de la escalera de
-   Comercial: se enlaza, no se repite.
+1. **Cuándo cierran.** Ventas por grupo de cierre, barras apiladas por día de la venta: Cerró en la llamada, Cerró días después y
+   Ventas sin llamada registrada. Sale de `cargarEscalera` y `grupoDeCierre` (`lib/queries/escalera.ts`), nunca de una regla propia.
+   Suma Ventas. **«Sin llamada registrada» siempre visible**: es un dato que falta y la tarjeta lo dice. «No cerró» no es una venta:
+   no entra en las barras, y cómo se muestra depende de la decisión de universo de arriba.
 2. **Compromisos verbales por vencimiento.** Foto de hoy de los deals vigentes en `compromiso_verbal`, por `fecha_limite_pago`:
    vencidos, hoy, próximos 7 días, más adelante y sin fecha. Los vencidos en tono `peligro` y primero. «Vencido» es anterior a hoy, la
    regla del Inbox (`compromiso_vencido`): se saca a una función que usan los dos.
@@ -92,11 +91,11 @@ no la carga.
 
 - `METRICAS_DE_LISTA` suma `compromisos_verbales`, `por_cobrar_hoy` y `deals_por_dueno`; con eso entran a `consultar_metrica`, al CSV y a
   las definiciones. Las dos primeras son fotos: van en `METRICAS_FOTO_DE_HOY`.
-- `venta` suma la dimensión `tipo_de_cierre`. `docs/mcp.md`, `docs/metricas.md`, `lib/metricas/registro.ts` y la guía de gerencia.
+- `venta` suma la dimensión grupo de cierre, no `tipo_de_cierre`. `docs/mcp.md`, `docs/metricas.md`, `lib/metricas/registro.ts` y la guía de gerencia.
 
 ## Tests
 
-- Falla si los tipos de cierre no suman Ventas, o si una venta sin llamada desaparece.
+- Falla si los grupos de cierre de las ventas no suman Ventas, o si una venta sin llamada desaparece.
 - Falla si un compromiso que vence hoy sale vencido, o si el Inbox y la gráfica no coinciden.
 - Falla si la cartera vencida de Students cambia, o si los tramos no suman el saldo total.
 - Falla si un saldo no calculable suma cero, o si un deal anulado o perdido entra a una de las dos fotos.
