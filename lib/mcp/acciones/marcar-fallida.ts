@@ -58,7 +58,7 @@ async function escribir(
 export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
   clave: "marcar_fallida",
   titulo: "Marcar llamada fallida",
-  cuandoUsarla: "Cuando una llamada terminó en no show o fue cancelada.",
+  cuandoUsarla: "Cuando una llamada terminó en no show o fue cancelada, también si el deal ya avanzó o se cerró: ahí solo se guarda el resultado.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
@@ -100,7 +100,7 @@ export const marcarFallidaMcp: AccionMcp<typeof argumentos> = {
         resumen: unir([
           `marcar ${laLlamada(llamada?.fechaAgenda)} como ${nombreDeResultado(objetivo.resultado)}`,
           cambioDeResultado(llamada?.resultado, objetivo.resultado),
-          objetivo.motivoId && nombres.motivos.get(objetivo.motivoId) && `motivo: ${nombres.motivos.get(objetivo.motivoId)}`,
+          prueba.ok && prueba.resultado.deal?.pendiente === "reagenda" && objetivo.motivoId && nombres.motivos.get(objetivo.motivoId) && `motivo: ${nombres.motivos.get(objetivo.motivoId)}`,
         ]),
         aviso: "No se deshace en un paso; si el resultado quedó mal, corrígelo con corregir resultado.",
       },

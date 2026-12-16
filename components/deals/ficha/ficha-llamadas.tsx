@@ -67,10 +67,11 @@ export function FichaLlamadas({
   const activaId = citaActiva(llamadas);
   const activa = llamadas.find((llamada) => llamada.id === activaId) ?? null;
   const sinActiva = llamadas.filter((llamada) => llamada.id !== activaId);
+  const puedePegarGrain = puedeCompletar && etapa !== "cierre_perdido";
   // Tras marcar Show la cita deja de ser activa y cae al colapsable: la última con Show y
   // sin Grain se queda a la vista con su campo, porque es justo cuando se tiene el link (180).
   const pendienteDeGrain =
-    puedeCompletar
+    puedePegarGrain
       ? sinActiva
           .filter((llamada) => llamada.sinGrain && llamada.anuladoEn == null)
           .sort((a, b) => instanteDe(b) - instanteDe(a))[0] ?? null
@@ -112,6 +113,7 @@ export function FichaLlamadas({
             <AccionesDeLlamada
               callId={c.id}
               dealId={dealId}
+              etapa={etapa}
               linkGrain={c.linkGrain}
               resultado={c.resultado}
               confirmacion={c.confirmacion}
@@ -122,7 +124,7 @@ export function FichaLlamadas({
             />
           </div>
         ) : null}
-        {puedeCompletarEnEsta && !esActiva && c.resultado === "show" && !c.linkGrain ? (
+        {puedePegarGrain && !anulada && !esActiva && c.resultado === "show" && !c.linkGrain ? (
           <div className="pt-1">
             <CampoGrain
               callId={c.id}

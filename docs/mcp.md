@@ -188,6 +188,7 @@ Lo que sorprende al mantenerlas:
   tiene vigente, salvo con `confirmar_repetido: true` (varios cupos del mismo SKU, ADR 0137): el pago extra de una sola persona se registra como sobrepago de esa línea. `asignar_sku` y `editar_valor_linea` rechazan el valor 0: una venta sin
   cobro es `marcar_cortesia`. `editar_valor_linea` con un valor por debajo de lo ya abonado pide `confirmar_sobrepago: true` y la razón nombra el
   exceso en USD. `marcar_fallida` y `mover_etapa` validan el motivo contra la lista que pide la flecha y la razón lista los motivos válidos.
+  `marcar_fallida` deja Re-agenda solo en Agendado y Atendido; en las demás etapas guarda el resultado sin tocar el deal, y solo si la llamada sigue agendada.
   `editar_programa` rechaza el nombre de otro programa (sin distinguir mayúsculas) y `guardar_objetivo` no deja una métrica en porcentaje sobre 100.
   Una acción que no cambiaría nada se rechaza con «no cambia nada» y no es aplicable: `marcar_confirmacion` (ya confirmada o con resultado), `marcar_fallida` con el resultado
   que la llamada ya tiene, `editar_sku`, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
