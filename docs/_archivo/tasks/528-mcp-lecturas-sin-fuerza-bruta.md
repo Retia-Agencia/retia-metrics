@@ -3,7 +3,7 @@ id: 528
 etapa: mcp
 serves: "restricciones.md (escala real, diseña para diez veces) · docs/mcp.md §4 regla 7 (listas largas se paginan en SQL) · pedido de Mani del 9-dic: todo el equipo usará el MCP y no puede estar hecho a fuerza bruta"
 depends: [526]
-status: en main  # 9-dic: PR #260 mergeado y ADR 0119 punto 15; solo falta el p95 en producción (16-dic)
+status: done  # 16-dic: p95 medido
 ---
 
 # 528 · Las lecturas del MCP sin fuerza bruta: el Hub y las listas a la escala del equipo
@@ -50,7 +50,7 @@ peticiones.
   función de su pantalla para no tener una segunda definición; su costo en consultas es fijo y tiene tope, y el ADR fija
   cuándo revisarlo (bandeja con más de 10.000 filas de atención o p95 de más de 3 s).
 - [x] Paridad con el Hub verde en el CI (#260, 9-dic, medida con la memoria de producción).
-- [ ] Una semana después del merge, p95 de `resumen_del_hub` en producción medido y anotado aquí.
+- [x] Una semana después del merge, p95 de `resumen_del_hub` en producción medido y anotado aquí (16-dic: 2,1 s, antes 6,8 s).
 
 ## Avance
 - **9-dic, primera entrega (PR de la rama `528-mcp-lecturas-sin-fuerza-bruta`).** Medido en PGlite con la siembra del guardián
@@ -169,8 +169,20 @@ peticiones.
   743 llamadas, 0 fallas, la salida cumple su esquema. Salió un hueco: `pauta_roas` pedía un id que ninguna herramienta
   entregaba; desde el #289 lista campañas, conjuntos y anuncios. Media solo veía
   `programas_visibles` y `capacidades`; desde el #290 también consulta su pantalla (`contenido_de_media`, solo lectura).
-- **Falta:** p95 de `resumen_del_hub` en producción una semana después del merge (16-dic). Consulta, solo lectura:
-  `select herramienta, count(*), percentile_cont(0.5) within group (order by duracion_ms)::int, percentile_cont(0.95) within
-  group (order by duracion_ms)::int, max(consultas) from mcp_llamadas where creado_en > '2026-12-09 06:50:00+00' group by 1;`
-  Se cierra si `resumen_del_hub` tiene al menos 20 llamadas, p95 menor que 6,8 s y no más de 120 consultas, y `bandeja`
-  queda en 3 s o menos de p95 (disparador del ADR 0119 punto 15).
+- **16-dic, medición en producción.** `mcp_llamadas` desde el 9-dic 06:50 UTC hasta el 16-dic 14:27 UTC, solo lectura. Antes: los 30
+  días al 9-dic.
+
+  | Herramienta | Llamadas | Mediana antes → después | p95 antes → después | Consultas antes → después |
+  |---|---|---|---|---|
+  | `resumen_del_hub` | 203 | 0,9 → 0,8 s | 6,8 → 2,1 s | mediana 207, máx. 470 → mediana 84, máx. 100 |
+  | `ficha_de_deal` | 58 | 1,5 → 0,2 s | 2,8 → 0,4 s | 73 → mediana 48, máx. 68 |
+  | `tablero_de_deals` | 97 | 0,7 → 0,1 s | 2,0 → 0,2 s | 27 → mediana 23, máx. 36 |
+  | `bandeja` | 54 | sin medir → 0,25 s | sin medir → 0,6 s | mediana 31, máx. 38 |
+  | `students` | 42 | sin medir → 0,1 s | sin medir → 0,2 s | mediana 17, máx. 20 |
+  | `cartera_vencida` | 38 | sin medir → 0,1 s | sin medir → 0,2 s | mediana 13, máx. 16 |
+  | `consultar_hechos` | 89 | sin medir → 0,1 s | sin medir → 0,2 s | mediana 8, máx. 14 |
+
+  Se cumplen los cuatro criterios de cierre: `resumen_del_hub` con 20 llamadas o más (203), p95 menor que 6,8 s (2,1 s) y máximo de
+  120 consultas o menos (100); `bandeja` con p95 de 3 s o menos (0,6 s), así que no se dispara la revisión del ADR 0119 punto 15.
+  Sesgo revisado: 150 de las 203 llamadas son del 14-dic y 31 hacen menos de 10 consultas o no las registran. Sin el 14-dic
+  ni esas 31 quedan 52 llamadas con p95 de 2,8 s, que también cumple.
