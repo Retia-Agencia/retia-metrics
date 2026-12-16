@@ -229,8 +229,8 @@ describe("Metas y cohorte", () => {
     expect(m.esperado).toBe(20);
     expect(m.deuda).toBe(16);
     expect(m.cumplimiento).toBeCloseTo(0.2, 10);
-    expect(m.contratadoUsd).toBe(4120);
-    expect(m.ventasSinValorVendido).toBe(0);
+    // Solo los cupos de octubre: la línea adicional de a2 (USD 120) no ocupa cupo y se vendió en noviembre.
+    expect(m.contratadoUsd).toBe(4000);
   });
 
   it("ADR 0137 puntos 8, 11 y 12: los abonos materializan valor y cohorte", async () => {
@@ -242,7 +242,6 @@ describe("Metas y cohorte", () => {
     expect(m.deuda).toBeCloseTo((20 * 5) / 15 - 3, 10);
     expect(m.cumplimiento).toBeCloseTo(3 / ((20 * 5) / 15), 10);
     expect(m.contratadoUsd).toBe(3000);
-    expect(m.ventasSinValorVendido).toBe(0);
   });
 
   it("B: la meta del mes se prorratea por habiles de la ventana de la cohorte", async () => {

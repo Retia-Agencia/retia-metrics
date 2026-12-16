@@ -87,7 +87,7 @@ const total = (mapa: Map<string, number>) => [...mapa.values()].reduce((n, v) =>
 it("los días del periodo cuadran con las cifras; anulación, reversa y otro programa no se cuelan", async () => {
   const septiembre = await venta({ dia: "2026-09-30", valor: "80", completa: true });
   const octubre = await venta({ dia: "2026-10-02", valor: "120.35" });
-  await venta({ dia: "2026-10-03", valor: null });
+  await lineaConCupoDePrueba(db, await venta({ dia: "2026-10-03" }));
   await venta({ dia: "2026-10-01", valor: "900", anulada: true });
   await venta({ dia: "2026-10-01", valor: "800", revertida: true });
   const ajena = await venta({ dia: "2026-10-02", valor: "700", programa: otroPrograma });
@@ -103,11 +103,10 @@ it("los días del periodo cuadran con las cifras; anulación, reversa y otro pro
   const vista = await armarVistaDelDashboard({ programId, hoy, preset: "custom", desde: rango.desde, hasta: rango.hasta }, db);
   const metas = await leerMetasDelMes(programId, "2026-10", hoy, db);
   expect(serie.programId).toBe(programId);
-  // Unidad Cupos cuenta ventas; unidad Plata suma Vendido: las dos cuadran con la cifra del periodo y con Metas.
+  // Unidad Cupos cuenta puestos vendidos (aquí uno por venta); unidad Plata suma Vendido: cuadran con el periodo y con Metas.
   expect(total(serie.a.cuposPorDia)).toBe(vista.embudo.cierres);
   expect(total(serie.a.cuposPorDia)).toBe(metas.vendidos);
   expect(total(serie.a.usdPorDia)).toBe(vista.contratadoUsd);
-  expect(serie.a.sinValorVendido).toBe(vista.sinValorVendido);
   // `octubre` pasó a etapa el 02-oct pero su primer pago vigente (el del 02-oct está anulado) es del 04-oct: la venta cae ahí.
   expect(serie.a.cuposPorDia.get("2026-10-04")).toBe(1);
   expect([...serie.a.cajaPorMoneda].map(([moneda, dias]) => ({ moneda, total: total(dias) })).sort((x, y) => x.moneda.localeCompare(y.moneda)))
@@ -155,9 +154,10 @@ it("la cohorte elegida filtra A y B con su propia cohorte, y su meta es cupos po
     fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31",
     fechaInicioClases: "2026-09-01", });
   await skuVirtualDePrueba(db, otra.id, "50");
-  await venta({ dia: "2026-10-02", valor: "100" });
+  await lineaConCupoDePrueba(db, await venta({ dia: "2026-10-02", valor: "100" }));
   const deAntes = await venta({ dia: "2026-08-05", valor: "50" });
   await db.update(deals).set({ cohortId: otra.id }).where(eq(deals.id, deAntes));
+  await lineaConCupoDePrueba(db, deAntes);
   const enB = { desde: "2026-08-01", hasta: "2026-08-31" };
   const serie = await pedir({ a: { rango, cohorteId: cohortId }, b: { rango: enB, cohorteId: otra.id } });
   expect(total(serie.a.cuposPorDia)).toBe(1);

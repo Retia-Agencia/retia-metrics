@@ -116,7 +116,7 @@ export function urlDeLista({
   cohorteId?: FiltroDeCohorte;
   nombreDeSku?: string | null;
   skuId?: string | null;
-  /** Solo Ventas con cohorte: las que ocupan un cupo (`?cupo=ocupa`), la lista de Llevamos de «¿Vamos a llegar?». */
+  /** Solo SKUs vendidos y Vendido: las líneas que ocupan un cupo (`?cupo=ocupa`), la lista de toda cifra de cupos. */
   soloCupo?: boolean;
   subconjunto?: SubconjuntoDelEmbudo;
   filtrosDeOrigen?: { source?: string | null; medium?: string | null; campaign?: string | null; resultado?: "show" | "no_show"; categoria?: "con_utm" | "sin_utm" | "macro" | "pieza_desconocida"; tipo?: "completo" | "parcial"; area?: string; canal?: string | null };
@@ -196,6 +196,8 @@ export interface EntradaDeDetalles {
   tipoDeCita?: TipoDeCita;
   tipoDeCierre?: TipoDeCierre;
   area?: string;
+  /** Como `FiltrosDeMetrica.soloCupo`: acota la cifra y viaja a su lista. */
+  soloCupo?: boolean;
   /**
    * El origen de la pantalla que arma estos detalles (ticket 174, 197): se pega como
    * `?desde=` al href de cada lista para que su "Volver" regrese a la pestaña y el filtro
@@ -217,7 +219,7 @@ export async function detalleDeCifra(metrica: Metrica, entrada: EntradaDeDetalle
   const [resumen] = await resumenDeMetrica(metrica, { ...entrada, rango: entrada.periodo.a, claveCloser }, db);
   const href = urlDeLista({
     slug: entrada.slug, metrica, periodo: entrada.periodo, origen: entrada.origen, claveCloser,
-    cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, origenDeal: entrada.origenDeal,
+    cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, origenDeal: entrada.origenDeal, soloCupo: entrada.soloCupo,
     filtrosDeOrigen: entrada.area ? { area: entrada.area } : undefined,
   });
   return {
@@ -469,7 +471,7 @@ export interface EntradaDeLista {
   cohorteId?: FiltroDeCohorte;
   nombreDeSku?: string | null;
   skuId?: string | null;
-  /** `?cupo=ocupa`: solo aplica a Ventas con una cohorte aplicada (`FiltrosDeMetrica.soloCupo`). */
+  /** `?cupo=ocupa`: solo aplica a las listas de líneas (`FiltrosDeMetrica.soloCupo`). */
   soloCupo?: boolean;
   origenDeal?: OrigenEmbudoComercial;
   tipoDeCita?: TipoDeCita;
@@ -506,13 +508,11 @@ export interface EntradaDeLista {
 
 /** Resuelve el mismo periodo del dashboard, sin cargar el resto de sus métricas. */
 export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) {
-  const { programId, hoy, metrica, codigoCloser, moneda, cohorteId, nombreDeSku, skuId, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, pagina } = entrada;
+  const { programId, hoy, metrica, codigoCloser, moneda, cohorteId, nombreDeSku, skuId, soloCupo, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, pagina } = entrada;
   const seleccion = parsearPeriodoUrl(entrada.busqueda);
   // Un id de cohorte que no es de este programa se ignora: la lista no se filtra (el programa es frontera).
   const delHub = await cohorteDelHub(db, programId, { parametro: parametroDeCohortes(cohorteId) ?? undefined, cohorteVieja: seleccion.cohorteVieja });
   const cohorteAplicada = cohorteId ? delHub.filtro : null;
-  // Sin cohorte aplicada «ocupa un cupo» no tiene ciclo que preguntar: no filtra, y la pantalla no lo anuncia.
-  const soloCupo = entrada.soloCupo === true && metrica === "cierres" && cohorteAplicada !== null;
   const contexto = seleccion.preset === "desde_el_inicio" || seleccion.comparaciones?.length
     ? await contextoDelFiltro(db, programId, delHub.cohortes, hoy)
     : { inicio: null, anterior: null };
@@ -524,7 +524,7 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
   // «Ver solo › Canal» ES el área de la lista: el área fija de la tabla (Paid) no la recorta otra vez (ver `filtros`).
   const corte = (metrica === "pauta_meta" || listaDeTablaAdmiteCorte(metrica, area) || listaDelEmbudoComercialAdmiteCorte(metrica)) && typeof entrada.busqueda.corte === "string" && typeof entrada.busqueda.corte_id === "string"
     ? resolverCorteDePauta(await opcionesDeCorteDePauta(db, programId), entrada.busqueda.corte, entrada.busqueda.corte_id) : null;
-  const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, ...(soloCupo ? { soloCupo } : {}), origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area: corte?.nivel === "canal" ? undefined : area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date(), ...(entrada.alcanceDelRol ? { alcanceDelRol: entrada.alcanceDelRol } : {}) };
+  const filtros = { ...(corte ? { corte } : {}), programId, hoy, rango: periodo.a, moneda, cohorteId: cohorteAplicada, nombreDeSku, skuId, soloCupo, origenDeal, tipoDeCita, confirmacion, tipoDeCierre, etapa, antiguedad, source, medium, campaign, resultado, categoria, tipo, area: corte?.nivel === "canal" ? undefined : area, canal, orden, escalon, grupo, calidad, pago, nivel, idMeta, paso, ahora: entrada.ahora ?? new Date(), ...(entrada.alcanceDelRol ? { alcanceDelRol: entrada.alcanceDelRol } : {}) };
   let claveCloser: string | null = null;
   let closerAplicado: FiltroAplicado | null = null;
   if (entrada.nombreDeCloser) {
@@ -550,7 +550,7 @@ export async function vistaDeLista(entrada: EntradaDeLista, db: Db = dbDeLaApp) 
     closerAplicado = { campo: "closer", id: claveCloser, nombre: nombre ?? "Sin nombre", origen: "pedido" };
   }
   const [lista] = await listaDeMetrica(metrica, { ...filtros, claveCloser }, pagina, db, entrada.tamanoDePagina);
-  return { lista, periodo, claveCloser, closerAplicado, soloCupo };
+  return { lista, periodo, claveCloser, closerAplicado };
 }
 
 function esDetalleDeCifra(valor: unknown): valor is DetalleDeCifra {

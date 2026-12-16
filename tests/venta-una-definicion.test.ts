@@ -2,10 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { dealEtapaHistorial, deals, leads, programs } from "@/lib/db/schema";
+import { dealEtapaHistorial, dealLineas, deals, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { metaDeHoy } from "@/lib/dias-habiles";
+import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { vistaDeCohorteActiva } from "@/lib/queries/dashboard";
 import { embudoPorEtapas } from "@/lib/queries/embudo-etapas";
 import { ventasDelPrograma } from "@/lib/queries/escalera";
@@ -13,17 +14,17 @@ import { leerMetasDelMes } from "@/lib/queries/metas";
 import { and, eq } from "drizzle-orm";
 import { filtroCierres, idsDeVentasEn, ventasDelAlcance } from "@/lib/queries/metricas-filtros";
 import { leerProyeccion } from "@/lib/queries/proyeccion";
-import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
+import { cuposDeLaCohorte, cuposPorSku } from "@/lib/queries/ventas-de-la-cohorte";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
-import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { ASIGNADA_ANTES_DE_LA_VENTA, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
  * Ticket 352 (ADR 0115 N1, N2): la venta tiene UNA definicion (deal hoy en Abonado o Completo, dia de su
- * primera entrada) y la cohorte UNA cuenta (`ventasDeLaCohorte`, sin limite inferior).
+ * primera entrada) y la cohorte UNA cuenta, la de cupos (`cuposDeLaCohorte`, sin limite inferior).
  */
 
 let db: Db;
@@ -62,6 +63,7 @@ async function venta(etapa: EtapaDeal, dia: string, historialExtra: Array<{ de: 
     { dealId: deal.id, a: "ganado_parcial" as EtapaDeal, fecha: new Date(`${dia}T11:00:00-05:00`) },
     ...historialExtra.map((h) => ({ dealId: deal.id, de: h.de, a: h.a, fecha: new Date(`${h.dia}T12:00:00-05:00`) })),
   ]);
+  await lineaConCupoDePrueba(db, deal.id);
   return deal.id;
 }
 
@@ -73,12 +75,38 @@ describe("DA-1: Abonado que pasa a Cierre Perdido deja de ser venta en toda metr
     expect((await idsDeVentasEn(db, SIEMPRE)).map((f) => f.dealId)).toEqual([buena]);
     expect((await leerMetasDelMes(programId, "2026-10", HOY, db)).vendidos).toBe(1);
     expect((await vistaDeCohorteActiva({ programId }, HOY, db))!.vendidos).toBe(1);
-    expect((await ventasDeLaCohorte(db, cohortId, HOY)).map((v) => v.dealId)).toEqual([buena]);
+    expect((await cuposDeLaCohorte(db, cohortId, HOY)).map((v) => v.dealId)).toEqual([buena]);
     expect((await leerProyeccion({ programId, hoy: HOY }, db)).vendidos).toBe(1);
     const embudo = await embudoPorEtapas(db, { programId, rango: SIEMPRE });
     expect(embudo.conversion.todas.pasos.find((p) => p.paso === "vendido")!.dealIds).toEqual([buena]);
     expect((await ventasDelPrograma(db, programId)).map((v) => v.dealId)).toEqual([buena]);
     expect(perdida).toBeTruthy();
+  });
+});
+
+describe("ADR 0159: cada puesto es un cupo y el deal sigue siendo una venta", () => {
+  // Falla si algun lector de la meta cuenta deals en vez de lineas: quien paga cinco puestos movia la meta en uno.
+  it("cinco puestos del mismo SKU en un deal son cinco cupos en cohorte, mes, semana, hoy, SKU y lista, y una venta", async () => {
+    const dealId = await venta("ganado_parcial", HOY);
+    const sku = await skuVirtualDePrueba(db, cohortId);
+    await db.insert(dealLineas).values(Array.from({ length: 4 }, () => ({
+      dealId, programId, skuId: sku.id, precioListaUsd: "1000", valorVendidoUsd: "1000", asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA,
+    })));
+
+    const metas = await leerMetasDelMes(programId, "2026-10", HOY, db);
+    const [desglose] = await cuposPorSku(db, cohortId, HOY);
+    const [lista] = await listaDeMetrica("skus_vendidos", {
+      programId, rango: { desde: HOY, hasta: HOY }, cohorteId: cohortId, hoy: HOY, soloCupo: true,
+    }, 1, db);
+    expect({
+      cohorte: (await cuposDeLaCohorte(db, cohortId, HOY)).length,
+      mes: metas.vendidos,
+      semana: metas.compensacionSemanal?.vendidos,
+      hoy: metas.compensacionSemanal?.vendidosHoy,
+      sku: desglose.cuposPorDia,
+      lista: [lista.subtotal.cantidad, lista.filas.length],
+    }).toEqual({ cohorte: 5, mes: 5, semana: 5, hoy: 5, sku: [{ dia: HOY, cantidad: 5 }], lista: [5, 5] });
+    expect((await idsDeVentasEn(db, SIEMPRE)).map((f) => f.dealId)).toEqual([dealId]);
   });
 });
 

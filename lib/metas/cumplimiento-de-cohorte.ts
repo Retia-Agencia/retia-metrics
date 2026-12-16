@@ -8,13 +8,13 @@ import type { Db } from "@/lib/db/tipos";
 import { diasHabilesEntre, esperadoLineal } from "@/lib/dias-habiles";
 import { cohorteActiva, type Cohorte } from "@/lib/queries/cohortes";
 import { columnasCohorteConEstado } from "@/lib/cohortes/estado";
-import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
+import { dineroDeConjuntosDeLineas } from "@/lib/queries/dinero-de-ventas";
 import { agendasDeLaCohorte, agendasDePauta } from "@/lib/queries/hechos/agenda";
 import { gastoConvertido } from "@/lib/queries/hechos/gasto";
 import { listaDeMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
 import type { NivelPauta, PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { leerProyeccion, type ValorDeProyeccion } from "@/lib/queries/proyeccion";
-import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
+import { cuposDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
 
 import { UMBRAL_EN_META, UMBRAL_EN_SEGUIMIENTO } from "@/lib/metricas/cifra";
 import { precioDeReferenciaDelCiclo } from "@/lib/cohortes/precio-de-referencia";
@@ -55,10 +55,11 @@ export interface CumplimientoDeCohorteLeido {
     codigo: string;
     cierre: string | null;
     cerrada: boolean;
-    /** El primer día que la lista de ventas de la cohorte tiene que cubrir: el inicio de ventas o una venta anterior (DA-2). */
+    /** El primer día que la lista de cupos de la cohorte tiene que cubrir: el inicio de ventas o un cupo anterior (DA-2). */
     desdeLista: string;
   } | null;
   agendas: BarraDeCumplimiento | null;
+  /** Los cupos vendidos de la cohorte y su Vendido (USD). */
   ventasTotales: BarraDeCumplimiento | null;
   inversion: { llevamos: number; meta: number } | null;
   /**
@@ -89,7 +90,7 @@ export interface EntradaDeCumplimiento {
   metas: { agendas: number | null; costoPorAgenda: number | null; inversion: number | null };
   gastoCop: number;
   proyeccion: { agendasRequeridasDia: ValorDeProyeccion; faltan: number } | null;
-  /** Los días de las ventas de la cohorte, para que su lista arranque en la más vieja. */
+  /** Los días de los cupos de la cohorte, para que su lista arranque en el más viejo. */
   diasDeVenta?: readonly string[];
 }
 
@@ -190,8 +191,8 @@ export async function leerCumplimientoDeCohorte(
   const rangoAgendas = cohorte.fechaInicioVentas ? { desde: cohorte.fechaInicioVentas, hasta: hoy } : null;
   const esActiva = activa?.id === cohorte.id;
   const cerrada = cohorte.fechaCierreVentas !== null && hoy > cohorte.fechaCierreVentas;
-  const [ventasTotales, agendas, agendasPauta, objetivos, proyeccion, precioUsd] = await Promise.all([
-    ventasDeLaCohorte(db, cohorte.id, hoy),
+  const [cupos, agendas, agendasPauta, objetivos, proyeccion, precioUsd] = await Promise.all([
+    cuposDeLaCohorte(db, cohorte.id, hoy),
     rangoAgendas ? agendasDeLaCohorte(db, { programId, rango: rangoAgendas, cohorteId: cohorte.id }) : Promise.resolve(0),
     rangoAgendas ? agendasDePauta(db, { programId, rango: rangoAgendas, cohorteId: cohorte.id, agruparPor: [] })
       .then((filas) => filas.reduce((total, fila) => total + fila.agendas, 0)) : Promise.resolve(0),
@@ -202,10 +203,9 @@ export async function leerCumplimientoDeCohorte(
   const activos = objetivos.filter((o) => o.activo);
   const meta = (metrica: typeof activos[number]["metrica"], area: typeof activos[number]["area"]) =>
     activos.find((o) => o.metrica === metrica && o.area === area)?.meta ?? null;
-  const idsTotales = ventasTotales.map((venta) => venta.dealId);
   const necesitaGasto = cohorte.fechaInicioVentas !== null;
-  const [dineroTotal, gasto] = await Promise.all([
-    dineroDeVentas(db, idsTotales),
+  const [[dineroTotal], gasto] = await Promise.all([
+    dineroDeConjuntosDeLineas(db, [cupos]),
     necesitaGasto
       ? gastoConvertido(db, programId, { desde: cohorte.fechaInicioVentas!, hasta: hoy }, "COP")
       : Promise.resolve(null),
@@ -214,7 +214,7 @@ export async function leerCumplimientoDeCohorte(
     hoy,
     cohorte: { ...cohorte, precioUsd },
     esActiva,
-    ventasTotales: { cantidad: ventasTotales.length, vendidoUsd: dineroTotal.vendido },
+    ventasTotales: { cantidad: cupos.length, vendidoUsd: dineroTotal.vendido },
     agendas,
     agendasPauta,
     metas: {
@@ -225,34 +225,21 @@ export async function leerCumplimientoDeCohorte(
     // `gastoConvertido` conserva el nombre historico `totalUsd`, aunque el valor esta en `destino` (COP aqui).
     gastoCop: gasto?.totalUsd ?? 0,
     proyeccion: proyeccion ? { agendasRequeridasDia: proyeccion.agendasRequeridasDia, faltan: proyeccion.faltan } : null,
-    diasDeVenta: ventasTotales.map((venta) => venta.dia),
+    diasDeVenta: cupos.map((cupo) => cupo.dia),
   });
-}
-
-/**
- * La evidencia de una cifra de ventas (419): la primera página de la lista de ventas, del `desde` al `hasta` (hoy si
- * no se da), con la cohorte y el área si la cifra las tiene. La usan las barras del cumplimiento (desde la venta más
- * vieja de la cohorte) y las celdas de ventas de la tabla semanal de Pauta (cada semana). Cuenta lo mismo que la
- * cifra: lo vigilan `tests/cumplimiento-evidencia.test.ts` y `tests/pauta-semanal.test.ts`. Solo para quien
- * abre la lista de ventas (la llama la pantalla con esa capacidad ya decidida).
- */
-export async function leerEvidenciaDeVentas(
-  args: ArgsDeEvidencia,
-  db: Db = dbDeLaApp,
-) {
-  return leerEvidencia("cierres", args, db);
 }
 
 type ArgsDeEvidencia = {
   programId: string; cohorteId: FiltroDeCohorte; desde: string; hasta?: string; hoy: string; area?: "paid"; corte?: CortePauta | null; pauta?: { nivel: NivelPauta; paso: PasoPauta };
-  /** Con la cohorte, solo las ventas que ocupan un cupo: la evidencia de Llevamos (`FiltrosDeMetrica.soloCupo`). */
+  /** Solo las líneas que ocupan un cupo: la evidencia de toda cifra de cupos (`FiltrosDeMetrica.soloCupo`). */
   soloCupo?: boolean;
 };
 
 /**
- * La primera página de cualquier lista del Hub, con los mismos filtros que la cifra que la abre (419): la usan las
- * celdas de la tabla semanal de Pauta (agendas, ventas y el grupo de citas de Paid). Que cuente lo mismo que su celda
- * lo vigila `tests/pauta-semanal.test.ts`.
+ * La primera página de cualquier lista del Hub, del `desde` al `hasta` (hoy si no se da), con los mismos filtros que la
+ * cifra que la abre (419): la usan las celdas de la tabla semanal de Pauta (agendas, ventas y el grupo de citas de Paid)
+ * y los cupos de «¿Vamos a llegar?». Que cuente lo mismo que su cifra lo vigilan `tests/pauta-semanal.test.ts` y
+ * `tests/norte-evidencia.test.ts`. Solo para quien abre la lista (la pantalla ya decidió esa capacidad).
  */
 export async function leerEvidencia(metrica: Metrica, args: ArgsDeEvidencia, db: Db = dbDeLaApp) {
   const [seccion] = await listaDeMetrica(metrica, {

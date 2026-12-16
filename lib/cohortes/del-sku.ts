@@ -77,7 +77,7 @@ const DEAL_DE_LA_TABLA: DealDeLaFilaParaClases = { id: deals.id, cohorteDerivada
  * tope y la sugerencia de su fecha límite de pago (`fechaLimiteMaxima`) y la fecha de la cartera.
  *
  * Un deal sin ninguna línea vigente (legado, o al que le quitaron la última) usa el inicio del ciclo de su cohorte
- * derivada, que es la única pista que tiene: la misma regla de `dealEnCiclo` con `soloCupo` (ADR 0147).
+ * derivada, que es la única pista que tiene.
  *
  * `cicloId` acota la respuesta a las líneas de ESE ciclo, o de cualquiera de varios (la cartera filtrada por cohorte): un
  * deal con Virtual C3 y Virtual C4 mira C4 solo con su línea C4.

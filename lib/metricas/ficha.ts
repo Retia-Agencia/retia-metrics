@@ -14,7 +14,7 @@ const UNIDADES = {
 } as const;
 const ANCLAS = {
   primer_pago_del_deal: "día de su primer pago (abono vigente más antiguo; sin abono, el día de su entrada a Abonado o Completo)",
-  primer_pago_de_la_linea: "día de la línea (primer abono vigente propio; sin abono propio, día de la venta del deal)",
+  primer_pago_de_la_linea: "día de la línea (primer abono vigente propio; sin abono propio, el día de la venta del deal, o el día en que se agregó la línea si fue después)",
   fecha_del_abono: "fecha del abono",
   fecha_del_envio: "fecha del envío",
   fecha_de_creacion_de_la_cita: "fecha de creación de la cita",

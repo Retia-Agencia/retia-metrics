@@ -12,7 +12,7 @@ import { esquemaDeFiltroDeCohorte } from "@/lib/queries/cohorte-del-hub";
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const entrada = z.object({
   slug: z.string().min(1).max(200),
-  metrica: z.enum(["cierres", "caja"]),
+  metrica: z.enum(["skus_vendidos", "caja"]),
   desde: dia,
   hasta: dia,
   cohorteId: esquemaDeFiltroDeCohorte,
@@ -28,7 +28,7 @@ export async function detalleDePuntoAccion(input: EntradaDetalleDePunto) {
   const validado = entrada.parse(input);
   const session = await requireSessionDeLectura();
   const rol = await rolDeVista(session);
-  // La misma capacidad que la lista de "cierres" y "caja" (hub/lista/page.tsx): quien administra.
+  // La misma capacidad que la lista de "skus_vendidos" y "caja" (hub/lista/page.tsx): quien administra.
   if (!esAdministrador(rol)) throw new AuthorizationError();
   const programa = await programaVisiblePorSlug(session.user.id, rol, validado.slug);
   if (!programa) throw new AuthorizationError();
@@ -41,5 +41,7 @@ export async function detalleDePuntoAccion(input: EntradaDetalleDePunto) {
     cohorteId: validado.cohorteId,
     nombreDeSku: validado.nombreDeSku,
     origen: validado.origen,
+    // Los puntos de SKUs vendidos son los de la gráfica de cupos.
+    soloCupo: validado.metrica === "skus_vendidos",
   });
 }

@@ -62,7 +62,7 @@ export async function opcionesDeFiltrosDeSku(db: Db, programId: string): Promise
 
 /**
  * Lo que una línea de deal debe cumplir para un filtro de SKU (512, 514): su SKU por nombre o por id y, con cohorte, ser
- * de un SKU de ese ciclo (con `soloCupo`, que además cuente como cupo). Todos los filtros casan en la MISMA línea: «Virtual
+ * de un SKU de ese ciclo. Todos los filtros casan en la MISMA línea: «Virtual
  * + C4» es una venta de Virtual C4, y un deal con Virtual C3 y Presencial C4 no sale. Una sola regla para el Hub (un
  * valor por filtro) y el MCP (varios); `dealsConSku` y `lineasDelFiltro` de `metricas-filtros.ts` la usan.
  */
@@ -70,7 +70,6 @@ export interface FiltroDeLinea {
   nombresDeSku?: readonly (string | null | undefined)[];
   skuIds?: readonly (string | null | undefined)[];
   cohorteIds?: readonly (string | null | undefined)[];
-  soloCupo?: boolean;
 }
 
 function valores(lista: readonly (string | null | undefined)[] | undefined): string[] {
@@ -91,7 +90,6 @@ function condicionDeLaLinea(filtro: FiltroDeLinea): SQL | undefined {
     nombres.length ? inArray(skus.slug, nombres) : undefined,
     ids.length ? inArray(skus.id, ids) : undefined,
     cohortes.length ? inArray(skus.cohortId, cohortes) : undefined,
-    cohortes.length && filtro.soloCupo ? eq(skus.cuentaComoCupo, true) : undefined,
   );
 }
 

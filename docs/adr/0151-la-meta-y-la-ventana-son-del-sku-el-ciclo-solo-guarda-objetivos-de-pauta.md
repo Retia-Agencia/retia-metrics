@@ -1,6 +1,7 @@
 # 0151: La meta, la ventana y el inicio de clases son del SKU; el ciclo solo guarda los objetivos de pauta
 
 - **Estado:** aceptado, 8-dic-2026 (Mani, grill del ticket 525). Se construye por fases en el ticket 525.
+- **Enmendado por:** ADR 0159 (16-dic-2026): el avance de la meta del punto 4 cuenta cada línea vendida con cupo, no cada deal.
 - **Enmienda:** ADR 0139 punto 3 (el ciclo guardaba ventana, meta de cupos, meta de leads por día e inicio de clases) y
   su fila «Ventana y meta en cada SKU» de Descartado; ADR 0140 punto 7 (la ventana se quedaba en el ciclo); ADR 0123
   punto 1 (no solape entre cohortes del programa) y su meta de leads por cohorte; restricción `meta-de-cohorte`.
@@ -86,7 +87,8 @@ Decisiones tomadas al construir, dentro de lo que Mani decidió arriba; ninguna 
   Llevamos y su ritmo cuentan solo las ventas que ocupan un cupo (un 1:1 no acelera la proyección), y la lista de cada
   cifra cuenta exactamente lo mismo. Una venta con dos SKUs con cupo del ciclo ocupa uno en cada SKU y uno en el total:
   los Llevamos del desglose pueden sumar más que el total; las metas siempre cuadran. Filtrar por SKU y ciclo exige una
-  misma línea del deal con ese SKU en ese ciclo.
+  misma línea del deal con ese SKU en ese ciclo. **[Reemplazado en parte por el ADR 0159:** cada línea es un cupo, así que
+  los Llevamos de los SKUs suman el total.**]**
 - **Punto 6.** `cohorts.meta_cupos`, `fecha_inicio_clases` y `meta_leads_dia` se borraron (0176). El periodo
   (`fecha_inicio_ventas`, `fecha_cierre_ventas`) se queda en `cohorts`, derivado por `sincronizarCiclo`, porque lo
   protege la `EXCLUDE` del punto 2. Un ciclo nace solo con su primer SKU (`crearCohorte` retirado).

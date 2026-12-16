@@ -88,6 +88,22 @@ export async function dineroDeConjuntosDeVentas(db: Db, conjuntos: ReadonlyArray
   });
 }
 
+/**
+ * El dinero de VARIOS conjuntos de líneas (los cupos del mes y de la cohorte) con una sola lectura de saldos: cada uno
+ * suma solo sus líneas, nunca las otras del mismo deal. Es la misma suma de `dineroDeVentas`.
+ */
+export async function dineroDeConjuntosDeLineas(
+  db: Db, conjuntos: ReadonlyArray<ReadonlyArray<Pick<SaldoDeLinea, "lineaId" | "dealId">>>,
+): Promise<DineroDeVentas[]> {
+  const dealIds = [...new Set(conjuntos.flat().map((linea) => linea.dealId))];
+  if (dealIds.length === 0) return conjuntos.map(() => ({ ...SIN_DINERO }));
+  const saldos = await saldosDeLineas(db, dealIds);
+  return Promise.all(conjuntos.map((conjunto) => {
+    const lineas = conjunto.flatMap(({ lineaId }) => saldos.get(lineaId) ?? []);
+    return dineroDeVentas(db, lineas.map((linea) => linea.dealId), lineas, { elConjuntoSonLasLineas: true });
+  }));
+}
+
 function sumarDinero(filasDeal: readonly FilaDeDeal[], lineas: readonly SaldoDeLinea[]): DineroDeVentas {
   const porDeal = new Map<string, SaldoDeLinea[]>();
   for (const linea of lineas) {

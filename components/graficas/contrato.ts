@@ -35,7 +35,7 @@ export interface ExplicacionDeSerie {
 }
 
 interface ResumenDePunto {
-  metrica: "cierres" | "caja";
+  metrica: "skus_vendidos" | "caja";
   desde: string;
   hasta: string;
   cohorteId: FiltroDeCohorte;

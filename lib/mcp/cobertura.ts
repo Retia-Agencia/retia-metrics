@@ -227,8 +227,8 @@ type RazonSinLista =
 
 /** Conceptos que no abren filas propias, con la ruta de consulta que conserva su definición canónica. */
 export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
-  cupos_vendidos: "Cifra de resumen_del_hub: son las ventas de hoy.",
-  llevamos: "Cifra de resumen_del_hub: es el acumulado del periodo, no otro conjunto de filas.",
+  cupos_vendidos: "Se pide por consultar_metrica: son las líneas de skus_vendidos que ocupan un cupo, hoy.",
+  llevamos: "Cifra de resumen_del_hub: es el acumulado del periodo; sus filas son las de skus_vendidos con cupo ocupa.",
   recaudado: "Cifra de resumen_del_hub: acompaña a las ventas elegidas y no tiene filas distintas.",
   por_cobrar: "Cifra de resumen_del_hub: es vendido menos recaudado para las mismas ventas.",
   comision: "Cifra de resumen_del_hub: es un porcentaje sobre lo vendido, no una población aparte.",
@@ -243,7 +243,7 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
   objetivo_mes: "Cifra de resumen_del_hub: reparte el objetivo de las cohortes sobre el mes.",
   objetivo_semana: "Cifra de resumen_del_hub: reparte el objetivo mensual sobre la semana.",
   esperado_a_hoy: "Cifra de resumen_del_hub: es el objetivo proporcional a los días transcurridos.",
-  faltan: "Cifra de resumen_del_hub: es objetivo menos ventas de la cohorte.",
+  faltan: "Cifra de resumen_del_hub: es objetivo menos cupos vendidos de la cohorte.",
   por_dia_habil: "Cifra de resumen_del_hub: reparte lo que falta entre los días hábiles restantes.",
   objetivo_del_dia: "Cifra de resumen_del_hub: reparte el objetivo mensual sobre el día.",
   proyeccion: "Cifra de resumen_del_hub: proyecta el cierre a partir del ritmo medido.",
@@ -300,7 +300,6 @@ export const TOPE_DE_CONCEPTOS_PENDIENTES_DEL_MCP = 1;
 
 /** Ruta estable de cada concepto que resumen_del_hub ya devuelve; `pauta` es la fila cuya clave es la del concepto. */
 export const CIFRAS_EN_EL_RESUMEN = {
-  cupos_vendidos: "cifras.ventas.valor",
   citas_del_dia: "cifras.citas.valor",
   llevamos: "norte.cohorte.vendidos",
   recaudado: "cifras.recaudado.valor",
@@ -396,10 +395,10 @@ const PEDIDOS_PROPIOS: Partial<Record<ClaveRegistrada, Partial<PedidoDeConcepto>
   entro_a_caja: delResumen("entro_a_caja[].total", "Viene un total por moneda, sin convertir."),
   leads: delResumen("cifras_derivadas.leads.total"),
   ventas_cohorte: delResumen(filaDePauta("ventas_cohorte")),
-  cupos_vendidos: { argumentos: [{ periodo: "hoy" }] },
+  cupos_vendidos: { argumentos: [{ metrica: "skus_vendidos", cupo: "ocupa", periodo: "hoy" }], campo: "resumen.total" },
   citas_del_dia: { argumentos: [{ periodo: "hoy" }] },
   citas_canceladas: { argumentos: [{ metrica: "canceladas", periodo: "hoy" }] },
-  llevamos: { nota: "Es de la cohorte activa; lo del mes en curso, en norte.metas_del_mes.vendidos, y lo de otro periodo es Ventas de ese periodo." },
+  llevamos: { nota: "Es de la cohorte activa; lo del mes en curso, en norte.metas_del_mes.vendidos, y lo de otro periodo o de un SKU, en consultar_metrica con skus_vendidos y cupo ocupa." },
   dias_cita_a_pago: { nota: "Son dos medianas: pago_rapido y pago_despues." },
   perdidos_por_motivo: { nota: "Viene una fila por motivo, con sus `deals`." },
   ticket_perdido: { nota: "Viene por motivo en `ticket_perdido_usd`: el total es la suma." },

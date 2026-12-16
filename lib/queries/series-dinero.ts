@@ -1,14 +1,14 @@
 import { and, asc, eq, inArray, min } from "drizzle-orm";
 import { db as dbDeLaApp } from "@/lib/db";
-import { abonos, cohorts, deals } from "@/lib/db/schema";
+import { abonos, cohorts } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { nombreDeMes } from "@/lib/series-pasos";
 import { lineasVendidasDelRango, type Rango } from "@/lib/queries/dashboard";
-import { filtroCaja, ventasDelAlcance } from "@/lib/queries/metricas-filtros";
+import { filtroCaja } from "@/lib/queries/metricas-filtros";
 import type { FiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { leerMetasDelMes } from "@/lib/queries/metas";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
-import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import { vigente } from "@/lib/queries/vigente";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
 import { metaCuposDelCicloSql } from "@/lib/cohortes/del-sku";
 import { type FiltroDeCohorte, cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
@@ -16,11 +16,10 @@ import { type FiltroDeCohorte, cohortesDelFiltro } from "@/lib/queries/deal-en-c
 /** Lo que pasó cada día de una ventana: el insumo de toda gráfica de Dinero (ticket 370). */
 export interface VentanaDeDinero {
   rango: Rango;
-  /** Ventas (deals en Abonado o Completo) por el día de la venta. */
+  /** Cupos vendidos: cada línea que ocupa un cupo, en su propio día (ADR 0159). */
   cuposPorDia: Map<string, number>;
-  /** Vendido (D-23): cada línea cuenta en su propio día. */
+  /** Vendido (D-23): cada línea, ocupe o no un cupo, en su propio día. */
   usdPorDia: Map<string, number>;
-  sinValorVendido: number;
   /**
    * Cupos con caja: cada deal con al menos un abono vigente en la ventana cuenta UNA vez, el día de su
    * primer abono de la ventana. Un cupo es un cupo: un segundo abono del mismo deal no suma otro.
@@ -62,12 +61,7 @@ async function leerVentana(
   { rango, cohorteId }: VentanaPedida,
 ): Promise<VentanaDeDinero> {
   const alcance = { ...base, rango, cohorteId };
-  const ventasDelPeriodo = ventasDelAlcance(alcance, db).as("ventas_de_la_serie");
-  const [ventas, lineas, caja, primerosAbonos] = await Promise.all([
-    // El valor vendido del deal viaja en la misma lectura: es la alarma «sin valor vendido» de cada venta.
-    db.select({ dealId: ventasDelPeriodo.dealId, dia: ventasDelPeriodo.dia, valorVendidoUsd: deals.valorVendidoUsd })
-      .from(ventasDelPeriodo)
-      .innerJoin(deals, and(eq(deals.id, ventasDelPeriodo.dealId), vigente(deals), incluyendoAnulados(ventasDelPeriodo))),
+  const [lineas, caja, primerosAbonos] = await Promise.all([
     lineasVendidasDelRango(alcance, db),
     db.select({ dia: abonos.fecha, moneda: abonos.moneda, total: sumaDeAbonos() })
       .from(abonos)
@@ -80,12 +74,10 @@ async function leerVentana(
   ]);
   const cuposPorDia = new Map<string, number>();
   const usdPorDia = new Map<string, number>();
-  let sinValorVendido = 0;
-  for (const venta of ventas) {
-    sumarEn(cuposPorDia, venta.dia, 1);
-    if (venta.valorVendidoUsd === null) sinValorVendido += 1;
+  for (const linea of lineas) {
+    sumarEn(usdPorDia, linea.dia, linea.precio);
+    if (linea.cuentaComoCupo) sumarEn(cuposPorDia, linea.dia, 1);
   }
-  for (const linea of lineas) sumarEn(usdPorDia, linea.dia, linea.precio);
   const cuposConAbonoPorDia = new Map<string, number>();
   for (const fila of primerosAbonos) if (fila.dia) sumarEn(cuposConAbonoPorDia, fila.dia, 1);
   const cajaPorMoneda = new Map<string, Map<string, number>>();
@@ -94,7 +86,7 @@ async function leerVentana(
     sumarEn(dias, fila.dia, Number(fila.total));
     cajaPorMoneda.set(fila.moneda, dias);
   }
-  return { rango, cuposPorDia, usdPorDia, sinValorVendido, cuposConAbonoPorDia, cajaPorMoneda };
+  return { rango, cuposPorDia, usdPorDia, cuposConAbonoPorDia, cajaPorMoneda };
 }
 
 /**

@@ -112,7 +112,7 @@ export async function CuerpoDelHub({
     const semana = rangoDeLaSemana(hoy);
     const periodoDeLaSemana = { preset: "custom" as const, a: semana, b: null };
     const enlacesDeLaSemana = veEquipo ? {
-      cupos: urlDeLista({ slug, metrica: "cierres", periodo: periodoDeLaSemana, origen }),
+      cupos: urlDeLista({ slug, metrica: "skus_vendidos", soloCupo: true, periodo: periodoDeLaSemana, origen }),
       leads: urlDeLista({ slug, metrica: "registros", periodo: periodoDeLaSemana, origen }),
     } : undefined;
     const cifras = cifrasDeObjetivosDelPrograma({

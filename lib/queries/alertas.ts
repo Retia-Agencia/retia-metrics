@@ -5,12 +5,11 @@ import { sumarDias } from "@/lib/dias-habiles";
 import { cohorteActiva } from "@/lib/queries/cohortes";
 import {
   armarMetasDelMes,
-  leerCohortesYVentas,
+  leerCohortesYCupos,
   type CohorteParaMetas,
-  type VentaParaMetas,
 } from "@/lib/queries/metas";
 import { umbralesDelPrograma, type MetricaConUmbral, type UmbralDeAlerta } from "@/lib/catalogo/umbrales";
-import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
+import { cuposDeLaCohorte, type CupoVendido } from "@/lib/queries/ventas-de-la-cohorte";
 
 /**
  * Las alertas por persistencia (ticket 147, GC-40, QD-6): una métrica del semáforo de la meta caída
@@ -30,14 +29,14 @@ const RACHA_MAXIMA = 30;
 
 export interface DatosDeAlertas {
   cohortes: readonly CohorteParaMetas[];
-  /** Las ventas con día, como las cuenta la meta del mes (146). */
-  ventas: readonly VentaParaMetas[];
+  /** Los cupos vendidos con su día, como los cuenta la meta del mes (146). */
+  cupos: readonly CupoVendido[];
   /**
-   * Los deals de la cohorte activa que HOY están vendidos, con el día de su venta: el mismo conjunto
+   * Los cupos de la cohorte activa que HOY están vendidos, con su día: el mismo conjunto
    * que cuenta el Pulso (`vistaDeCohorteActiva`), así el cumplimiento de un día cuadra con la tarjeta.
    * Un deal que pasó de Abonado a Cierre Perdido ya no está (352, DA-1).
    */
-  ventasDeLaCohorte: readonly { dealId: string; dia: string }[];
+  cuposDeLaCohorte: readonly CupoVendido[];
   /** La cohorte activa de hoy: la meta de la cohorte se mide siempre contra ella. */
   cohorteActivaId: string | null;
 }
@@ -63,8 +62,8 @@ export interface Alerta {
 /** El cumplimiento de una métrica al cierre de un día, con la cuenta de su meta. */
 export function cumplimientoAlCierre(metrica: MetricaConUmbral, datos: DatosDeAlertas, dia: string): number | null {
   if (metrica === "meta_mes") {
-    const ventasHasta = datos.ventas.filter((venta) => venta.dia <= dia);
-    return armarMetasDelMes({ cohortes: datos.cohortes, ventas: ventasHasta, mes: dia.slice(0, 7), hoy: dia }).cumplimiento;
+    const cuposHasta = datos.cupos.filter((cupo) => cupo.dia <= dia);
+    return armarMetasDelMes({ cohortes: datos.cohortes, cupos: cuposHasta, mes: dia.slice(0, 7), hoy: dia }).cumplimiento;
   }
   const cohorte = datos.cohortes.find((c) => c.id === datos.cohorteActivaId);
   if (!cohorte?.fechaInicioVentas || !cohorte.fechaCierreVentas) return null;
@@ -75,7 +74,7 @@ export function cumplimientoAlCierre(metrica: MetricaConUmbral, datos: DatosDeAl
     hasta: dia,
   });
   if (esperado === 0) return null;
-  return datos.ventasDeLaCohorte.filter((venta) => venta.dia <= dia).length / esperado;
+  return datos.cuposDeLaCohorte.filter((cupo) => cupo.dia <= dia).length / esperado;
 }
 
 /** El día hábil anterior a `dia`. */
@@ -113,7 +112,7 @@ export function evaluarAlerta(umbral: Pick<UmbralDeAlerta, "metrica" | "aceptabl
 
 /**
  * Las alertas de un programa: una por umbral ACTIVO, disparada o no (la pantalla decide qué
- * mostrar). Sin umbrales no lee nada más. Las ventas se leen desde el primer día del mes más viejo
+ * mostrar). Sin umbrales no lee nada más. Los cupos se leen desde el primer día del mes más viejo
  * que mira la racha, o desde el inicio de la cohorte activa si es anterior.
  */
 export async function alertasDelPrograma(programId: string, hoy: string, db: Db = dbDeLaApp): Promise<Alerta[]> {
@@ -121,10 +120,10 @@ export async function alertasDelPrograma(programId: string, hoy: string, db: Db 
   if (umbrales.length === 0) return [];
   const masViejo = habilesCerradosAntesDe(hoy, Math.max(RACHA_MAXIMA, ...umbrales.map((u) => u.diasSeguidos))).at(-1)!;
   const activa = await cohorteActiva(programId, db, hoy);
-  const [{ cohortes, ventas }, ventasCohorte] = await Promise.all([
-    leerCohortesYVentas(db, programId, { desde: `${masViejo.slice(0, 7)}-01`, hasta: hoy }),
-    activa ? ventasDeLaCohorte(db, activa.id, hoy) : Promise.resolve([]),
+  const [{ cohortes, cupos }, deLaCohorte] = await Promise.all([
+    leerCohortesYCupos(db, programId, { desde: `${masViejo.slice(0, 7)}-01`, hasta: hoy }),
+    activa ? cuposDeLaCohorte(db, activa.id, hoy) : Promise.resolve([]),
   ]);
-  const datos: DatosDeAlertas = { cohortes, ventas, ventasDeLaCohorte: ventasCohorte, cohorteActivaId: activa?.id ?? null };
+  const datos: DatosDeAlertas = { cohortes, cupos, cuposDeLaCohorte: deLaCohorte, cohorteActivaId: activa?.id ?? null };
   return umbrales.map((umbral) => evaluarAlerta(umbral, datos, hoy));
 }

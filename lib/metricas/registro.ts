@@ -189,7 +189,7 @@ const PAUTA_SEMANAL: ReferenciaAFuncion = { archivo: "lib/queries/hechos/pauta-s
 const LEER_PROYECCION: ReferenciaAFuncion = { archivo: "lib/queries/proyeccion.ts", nombre: "leerProyeccion" };
 const META_DE_HOY: ReferenciaAFuncion = { archivo: "lib/dias-habiles.ts", nombre: "metaDeHoy" };
 const ARMAR_METAS_DEL_MES: ReferenciaAFuncion = { archivo: "lib/queries/metas.ts", nombre: "armarMetasDelMes" };
-const LEER_COHORTES_Y_VENTAS: ReferenciaAFuncion = { archivo: "lib/queries/metas.ts", nombre: "leerCohortesYVentas" };
+const LEER_COHORTES_Y_CUPOS: ReferenciaAFuncion = { archivo: "lib/queries/metas.ts", nombre: "leerCohortesYCupos" };
 
 const CITA_SIN_RESULTADO: ReferenciaAFuncion = { archivo: "lib/queries/metricas-filtros.ts", nombre: "citaVencidaSinResultado" };
 const CITA_SIN_RESULTADO_EN_MEMORIA: ReferenciaAFuncion = { archivo: "lib/deals/resultados-de-llamada.ts", nombre: "citaCuentaComoPorMarcar" };
@@ -321,7 +321,7 @@ const REGISTRO_BASE = {
   ventas: ficha("venta", {
     filaDelDiccionario: "Ventas",
     tipo: "simple",
-    unidad: "cupos",
+    unidad: "deals",
     monedas: [],
     anclaDeFecha: "primer_pago_del_deal",
     dimensiones: DIMENSIONES_DE_VENTA,
@@ -348,36 +348,38 @@ const REGISTRO_BASE = {
     gemelaTs: { archivo: "lib/deals/linea-vendida.ts", nombre: "esLineaVendida" },
     listas: ["skus_vendidos"],
   }),
-  // Cupos vendidos y Llevamos (392): la misma venta, leída en el día y acumulada hasta hoy. No tienen consulta propia.
+  // Cupos vendidos y Llevamos (ADR 0159): las líneas vendidas que ocupan un cupo, hoy y acumuladas. Sus filas son las de
+  // SKUs vendidos con `soloCupo`; la lista es del concepto base, por eso aquí no se repite.
   cupos_vendidos: ficha("venta", {
     filaDelDiccionario: "Cupos vendidos (hoy)",
     tipo: "derivada",
-    de: ["ventas"],
+    de: ["skus_vendidos"],
     unidad: "cupos",
     monedas: [],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: [],
     criterioDeCloser: "dueno_del_deal",
-    vigencia: ["deals"],
+    vigencia: ["deals", "deal_lineas", "abonos"],
     sumaEntreProgramas: true,
     cobertura: "no_aplica",
-    funcionSql: { archivo: "lib/queries/metricas-filtros.ts", nombre: "ventasConDiaEn" },
-    gemelaTs: { archivo: "lib/deals/etapas.ts", nombre: "esEtapaVendida" },
+    funcionSql: { archivo: "lib/queries/ventas-de-la-cohorte.ts", nombre: "leerCuposVendidos" },
+    gemelaTs: LINEA_VENDIDA,
     listas: [],
   }),
   llevamos: ficha("venta", {
     filaDelDiccionario: "Llevamos (a hoy)",
     tipo: "derivada",
-    de: ["ventas"],
+    de: ["skus_vendidos"],
     unidad: "cupos",
     monedas: [],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: [],
     criterioDeCloser: "dueno_del_deal",
-    vigencia: ["deals"],
+    vigencia: ["deals", "deal_lineas", "abonos"],
     sumaEntreProgramas: true,
     cobertura: "no_aplica",
-    funcionSql: { archivo: "lib/queries/ventas-de-la-cohorte.ts", nombre: "ventasDeLaCohorte" },
+    funcionSql: { archivo: "lib/queries/ventas-de-la-cohorte.ts", nombre: "cuposDeLaCohorte" },
+    gemelaTs: LINEA_VENDIDA,
     listas: [],
   }),
   vendido: ficha("venta", {
@@ -606,7 +608,7 @@ const REGISTRO_BASE = {
     vigencia: [],
     sumaEntreProgramas: false,
     cobertura: "no_aplica",
-    funcionSql: LEER_COHORTES_Y_VENTAS,
+    funcionSql: LEER_COHORTES_Y_CUPOS,
     listas: [],
   }),
   objetivo_cohorte: ficha("plan", {
@@ -619,7 +621,7 @@ const REGISTRO_BASE = {
     vigencia: [],
     sumaEntreProgramas: false,
     cobertura: "no_aplica",
-    funcionSql: LEER_COHORTES_Y_VENTAS,
+    funcionSql: LEER_COHORTES_Y_CUPOS,
     listas: [],
   }),
   // Leads por día que se propuso el programa (ADR 0151 punto 5), para todo periodo y con o sin cohorte activa; la
@@ -680,7 +682,7 @@ const REGISTRO_BASE = {
   objetivo_semana: ficha("plan", {
     filaDelDiccionario: "Objetivo de la semana",
     tipo: "derivada",
-    de: ["objetivo_mes", "ventas"],
+    de: ["objetivo_mes", "llevamos"],
     unidad: "cupos",
     monedas: [],
     anclaDeFecha: "sin_fecha",
@@ -708,12 +710,12 @@ const REGISTRO_BASE = {
   faltan: ficha("plan", {
     filaDelDiccionario: "Faltan",
     tipo: "derivada",
-    de: ["objetivo_cohorte", "ventas"],
+    de: ["objetivo_cohorte", "llevamos"],
     unidad: "cupos",
     monedas: [],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: ["cohorte"],
-    vigencia: ["deals"],
+    vigencia: ["deals", "deal_lineas", "abonos"],
     sumaEntreProgramas: false,
     cobertura: "no_aplica",
     funcionSql: LEER_PROYECCION,
@@ -725,9 +727,9 @@ const REGISTRO_BASE = {
     de: ["faltan"],
     unidad: "cupos",
     monedas: [],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: ["cohorte"],
-    vigencia: ["deals"],
+    vigencia: ["deals", "deal_lineas", "abonos"],
     sumaEntreProgramas: false,
     cobertura: "no_aplica",
     funcionSql: META_DE_HOY,
@@ -737,12 +739,12 @@ const REGISTRO_BASE = {
   objetivo_del_dia: ficha("plan", {
     filaDelDiccionario: "Objetivo del día",
     tipo: "derivada",
-    de: ["objetivo_mes", "ventas"],
+    de: ["objetivo_mes", "llevamos"],
     unidad: "cupos",
     monedas: [],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: ["cohorte"],
-    vigencia: ["deals"],
+    vigencia: ["deals", "deal_lineas", "abonos"],
     sumaEntreProgramas: false,
     cobertura: "no_aplica",
     funcionSql: META_DE_HOY,
@@ -751,12 +753,12 @@ const REGISTRO_BASE = {
   proyeccion: ficha("plan", {
     filaDelDiccionario: "Proyección",
     tipo: "derivada",
-    de: ["ventas", "faltan"],
+    de: ["llevamos", "faltan"],
     unidad: "cupos",
     monedas: [],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: ["cohorte"],
-    vigencia: ["deals"],
+    vigencia: ["deals", "deal_lineas", "abonos"],
     sumaEntreProgramas: false,
     cobertura: "razon_con_cobertura",
     funcionSql: LEER_PROYECCION,
@@ -769,9 +771,9 @@ const REGISTRO_BASE = {
     de: ["objetivo_cohorte", "asistencia", "cierre_de_ventas"],
     unidad: "personas",
     monedas: [],
-    anclaDeFecha: "primer_pago_del_deal",
+    anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: ["cohorte"],
-    vigencia: ["deals", "calls"],
+    vigencia: ["deals", "deal_lineas", "abonos", "calls"],
     sumaEntreProgramas: false,
     cobertura: "razon_con_cobertura",
     funcionSql: LEER_PROYECCION,
@@ -989,7 +991,7 @@ const REGISTRO_BASE = {
   }),
   ventas_sin_anuncio: ficha("venta", {
     filaDelDiccionario: "Ventas sin anuncio identificado",
-    tipo: "derivada", de: ["ventas", "envios_sin_id"], unidad: "cupos", monedas: [], anclaDeFecha: "fecha_del_envio",
+    tipo: "derivada", de: ["ventas", "envios_sin_id"], unidad: "deals", monedas: [], anclaDeFecha: "fecha_del_envio",
     dimensiones: DIMENSIONES_DE_VENTA, criterioDeCloser: "dueno_del_deal", vigencia: ["deals"], sumaEntreProgramas: true, cobertura: "no_aplica",
     funcionSql: { archivo: "lib/queries/roas-de-pauta.ts", nombre: "cargarRoasDePauta" }, listas: [],
   }),
@@ -1135,7 +1137,7 @@ const REGISTRO_BASE = {
   ventas_cohorte: ficha("gasto", {
     filaDelDiccionario: "Ventas de esta cohorte de registro",
     tipo: "simple",
-    unidad: "cupos",
+    unidad: "deals",
     monedas: [],
     anclaDeFecha: "fecha_del_envio",
     dimensiones: ["dia", "semana"],
@@ -1237,6 +1239,9 @@ const texto = (
   extras: Omit<Partial<CamposDeExplicacion>, "que" | "formula" | "variables"> = {},
 ): CamposDeExplicacion => ({ que, formula: { forma, terminos }, variables, ...extras });
 
+const CUPO_VENDIDO: VariableDeMetrica = {
+  nombre: "Cupo vendido", explicacion: "Cada puesto vendido de un SKU que cuenta como cupo. Si una persona compra cinco, suma cinco; un SKU que no cuenta como cupo, como un 1:1, no suma.",
+};
 const ABONADO_O_COMPLETO: VariableDeMetrica = {
   nombre: "Abonado o Completo",
   explicacion: "El cliente ya pagó al menos un abono. Un deal en cualquier otra etapa no es venta.",
@@ -1309,15 +1314,15 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
   ),
   skus_vendidos: texto(
     "Cuántas líneas se vendieron. Cada línea cuenta el día en que se vendió. Un deal puede aportar varias líneas: no suman Ventas.", "conteo", ["líneas vendidas en el periodo"],
-    [{ nombre: "Línea vendida", explicacion: "Cada SKU cuenta una vez, en el día de su primer abono vigente; sin abono propio, cuenta el día de la venta del deal." }],
+    [{ nombre: "Línea vendida", explicacion: "Cada línea cuenta una vez, en el día de su primer abono vigente. Sin abono propio cuenta el día de la venta del deal, o el día en que se agregó la línea si fue después." }],
   ),
   cupos_vendidos: texto(
-    "Cuántas ventas se cerraron hoy.", "conteo", ["ventas de hoy"],
-    [{ nombre: "Venta", explicacion: "Cada deal vendido cuenta como un cupo." }],
+    "Cuántos cupos se vendieron hoy.", "conteo", ["cupos vendidos hoy"],
+    [CUPO_VENDIDO],
   ),
   llevamos: texto(
-    "Cuántas ventas lleva el periodo desde que empezó hasta hoy.", "conteo", ["ventas desde el inicio del periodo hasta hoy"],
-    [{ nombre: "Periodo", explicacion: "Puede ser la semana, el mes o la cohorte; para una cohorte cuenta también ventas anteriores a la apertura de su venta." }],
+    "Cuántos cupos lleva vendidos el periodo desde que empezó hasta hoy.", "conteo", ["cupos vendidos desde el inicio del periodo hasta hoy"],
+    [CUPO_VENDIDO, { nombre: "Periodo", explicacion: "Puede ser la semana, el mes o la cohorte; para una cohorte cuenta también los cupos vendidos antes de la apertura de su venta." }],
   ),
   vendido: texto(
     "Cuánto se vendió, en dólares: el valor pactado con el cliente, no lo que ya entró a caja.", "suma", ["valor vendido de cada venta de pauta"],
@@ -1419,7 +1424,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
   ),
   meta: texto(
     "Cuántos cupos quiere vender la empresa en la cohorte.", "suma", ["la meta de cada SKU de la cohorte que cuenta como cupo, que se cambia en el SKU (pestaña Ventas del programa)"],
-    [{ nombre: "Cupos", explicacion: "Ventas. No se reparte entre closers: un closer aporta ventas, no tiene objetivo propio." }],
+    [{ nombre: "Cupos", explicacion: "Puestos por vender. No se reparte entre closers: un closer aporta cupos, no tiene objetivo propio." }],
   ),
   objetivo_cohorte: texto(
     "Cuántos cupos quiere vender la empresa en toda la cohorte.", "suma", ["la meta de cada SKU de la cohorte que cuenta como cupo, que se cambia en el SKU (pestaña Ventas del programa)"],
@@ -1443,36 +1448,37 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
   ),
   objetivo_semana: texto(
     "Cuántos cupos toca vender de lunes a domingo.", "suma", ["parte de cada Objetivo de la cohorte que cae en los días hábiles de la semana"],
-    [{ nombre: "Compensación", explicacion: "Al abrir cada día, toma lo que falta del objetivo semanal después de las ventas de días anteriores y lo reparte entre los días hábiles que quedan, contando hoy. Ejemplo: objetivo semanal 10, 3 ventas antes del miércoles y 3 días hábiles restantes: 7 ÷ 3 = 2,33 por día. Las ventas de hoy no se descuentan." }],
+    [{ nombre: "Compensación", explicacion: "Al abrir cada día, toma lo que falta del objetivo semanal después de los cupos vendidos en días anteriores y lo reparte entre los días hábiles que quedan, contando hoy. Ejemplo: objetivo semanal 10, 3 cupos vendidos antes del miércoles y 3 días hábiles restantes: 7 ÷ 3 = 2,33 por día. Los cupos de hoy no se descuentan." }],
   ),
   esperado_a_hoy: texto(
-    "Cuántas ventas debería llevar la cohorte hoy si vendiera parejo.", "producto", ["Objetivo ÷ Días hábiles de la venta", "Días hábiles transcurridos"],
+    "Cuántos cupos debería llevar la cohorte hoy si vendiera parejo.", "producto", ["Objetivo ÷ Días hábiles de la venta", "Días hábiles transcurridos"],
     [{ nombre: "Días hábiles de la venta", explicacion: "Los lunes a viernes entre apertura y cierre. Antes de abrir es 0; después del cierre es el objetivo entero." }],
   ),
   faltan: texto(
-    "Cuántas ventas faltan para el objetivo.", "resta", ["Objetivo", "Llevamos"],
-    [{ nombre: "Faltan", explicacion: "No baja de cero. Llevamos son las ventas de la cohorte hasta hoy." }],
+    "Cuántos cupos faltan para el objetivo.", "resta", ["Objetivo", "Llevamos"],
+    [{ nombre: "Faltan", explicacion: "No baja de cero. Llevamos son los cupos vendidos de la cohorte hasta hoy." }],
   ),
   por_dia_habil: texto(
-    "Cuántas ventas hay que cerrar por día hábil que queda para llegar.", "razon", ["Faltan al abrir hoy", "Días hábiles que quedan, contando hoy"],
-    [{ nombre: "Al abrir hoy", explicacion: "Las ventas de hoy no se descuentan. Pasado el cierre da el faltante entero." }, DIAS_HABILES],
+    "Cuántos cupos hay que vender por día hábil que queda para llegar.", "razon", ["Faltan al abrir hoy", "Días hábiles que quedan, contando hoy"],
+    [{ nombre: "Al abrir hoy", explicacion: "Los cupos de hoy no se descuentan. Pasado el cierre da el faltante entero." }, DIAS_HABILES],
     { decimales: 1, unidadesDePartes: ["conteo", "conteo"] },
   ),
   objetivo_del_dia: texto(
-    "Cuántas ventas hay que cerrar hoy para ir al ritmo del objetivo.", "razon", ["Objetivo menos ventas hasta ayer", "Días hábiles que quedan, contando hoy"],
-    [{ nombre: "Objetivo", explicacion: "El del mes. Las ventas de hoy no se descuentan; el último día hábil da el faltante entero." }, DIAS_HABILES],
+    "Cuántos cupos hay que vender hoy para ir al ritmo del objetivo.", "razon", ["Objetivo menos cupos vendidos hasta ayer", "Días hábiles que quedan, contando hoy"],
+    [{ nombre: "Objetivo", explicacion: "El del mes. Los cupos de hoy no se descuentan; el último día hábil da el faltante entero." }, DIAS_HABILES],
     { decimales: 1 },
   ),
   proyeccion: texto(
-    "Cuántas ventas tendrá la cohorte al cierre si se mantiene el ritmo de hoy.", "suma", ["Llevamos más Ritmo × Días hábiles que quedan"],
+    "Cuántos cupos tendrá vendidos la cohorte al cierre si se mantiene el ritmo de hoy.", "suma", ["Llevamos más Ritmo × Días hábiles que quedan"],
     [
-      { nombre: "Llevamos", explicacion: "Las ventas que ocupan un cupo. La venta de un SKU que no cuenta como cupo, como un 1:1, no suma." },
-      { nombre: "Ritmo", explicacion: "Las mismas ventas de Llevamos (las que ocupan un cupo) por día hábil de los últimos 5, 10 o 20 días hábiles, recortados a la apertura de la venta. Un 1:1 vendido en esos días no acelera la proyección." },
+      { nombre: "Llevamos", explicacion: "Los cupos vendidos de la cohorte hasta hoy. La venta de un SKU que no cuenta como cupo, como un 1:1, no suma." },
+      { nombre: "Ritmo", explicacion: "Los mismos cupos de Llevamos por día hábil de los últimos 5, 10 o 20 días hábiles, recortados a la apertura de la venta. Un 1:1 vendido en esos días no acelera la proyección." },
     ],
   ),
   leads_que_hacen_falta: texto(
-    "Cuántos leads por día se necesitan para llegar al objetivo de cupos, con las tasas que se miden hoy.", "razon", ["Ventas por día necesarias", "Cierre de ventas × Asistencia × Conversión de lead a cita"],
-    [{ nombre: "Tasas", explicacion: "Se miden en la ventana de Días para medir el ritmo. Con menos que el mínimo, no se usan y la cifra sale «—» con su razón." }],
+    "Cuántos leads por día se necesitan para llegar al objetivo de cupos, con las tasas que se miden hoy.", "razon", ["Cupos por día necesarios", "Cierre de ventas × Asistencia × Conversión de lead a cita"],
+    [{ nombre: "Tasas", explicacion: "Se miden en la ventana de Días para medir el ritmo. Con menos que el mínimo, no se usan y la cifra sale «—» con su razón." },
+      { nombre: "Compras de varios cupos", explicacion: "Las tasas cuentan personas y el objetivo cuenta cupos. Si una persona compra varios cupos, la cifra puede pedir más leads de los necesarios." }],
     { decimales: 1 },
   ),
   deals_desde_completo: texto(
@@ -1682,8 +1688,8 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     [DIAS_HABILES], { decimales: 1, unidadesDePartes: ["conteo", "conteo"] },
   ),
   agendas_req: texto(
-    "Cuántas citas por día hacen falta, de hoy al cierre, para llegar al objetivo de ventas de la cohorte.", "razon", ["Ventas por día necesarias", "Cierre de ventas × Asistencia"],
-    [{ nombre: "Ventas por día necesarias", explicacion: "Las ventas que faltaban al abrir hoy, repartidas entre los días hábiles que quedan." }, DIAS_HABILES],
+    "Cuántas citas por día hacen falta, de hoy al cierre, para llegar al objetivo de cupos de la cohorte.", "razon", ["Cupos por día necesarios", "Cierre de ventas × Asistencia"],
+    [{ nombre: "Cupos por día necesarios", explicacion: "Los cupos que faltaban al abrir hoy, repartidos entre los días hábiles que quedan." }, DIAS_HABILES],
     { decimales: 1 },
   ),
   inversion_req: texto(

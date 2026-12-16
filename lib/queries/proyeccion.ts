@@ -5,7 +5,7 @@ import { cohorts } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaHabilAnterior, diaHabilSiguiente, diasHabilesEntre, esDiaHabil, lunesDe, metaDeHoy } from "@/lib/dias-habiles";
-import { ventasDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
+import { cuposDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
 import { agrupar as agruparAgendas } from "@/lib/queries/hechos/agenda";
 import { agrupar as agruparEnvios } from "@/lib/queries/hechos/envio";
 import { grupoDeCitas, type TasasDelGrupo } from "@/lib/queries/tasas-del-grupo";
@@ -285,15 +285,15 @@ export function ritmoYProyeccion(datos: {
 }
 
 /**
- * Cuántas de estas ventas caen en la ventana del ritmo (inclusive). El ritmo se mide sobre la MISMA lista que
- * Llevamos (las ventas que ocupan un cupo de la cohorte o del SKU), filtrada por su día: nunca con otra consulta.
- * Cada elemento es una venta, o `cantidad` ventas de un mismo día (el desglose por SKU las trae agregadas por día).
+ * Cuántos de estos cupos caen en la ventana del ritmo (inclusive). El ritmo se mide sobre la MISMA lista que
+ * Llevamos (los cupos de la cohorte o del SKU), filtrada por su día: nunca con otra consulta.
+ * Cada elemento es un cupo, o `cantidad` cupos de un mismo día (el desglose por SKU los trae agregados por día).
  */
-export function ventasEnLaVentana(
-  ventas: readonly { dia: string; cantidad?: number }[], ventana: { desde: string; hasta: string },
+export function cuposEnLaVentana(
+  cupos: readonly { dia: string; cantidad?: number }[], ventana: { desde: string; hasta: string },
 ): number {
-  return ventas.reduce((total, venta) =>
-    venta.dia >= ventana.desde && venta.dia <= ventana.hasta ? total + (venta.cantidad ?? 1) : total, 0);
+  return cupos.reduce((total, cupo) =>
+    cupo.dia >= ventana.desde && cupo.dia <= ventana.hasta ? total + (cupo.cantidad ?? 1) : total, 0);
 }
 
 /**
@@ -505,10 +505,9 @@ export async function leerProyeccion(
   });
   const rangoVentana = { desde: ventanaDesde, hasta: ventanaHasta };
   const [objetivo] = await metaActivaDeObjetivo(db, cohorte.id, "conversion_agenda_venta", null);
-  // El ritmo cuenta las MISMAS ventas que Llevamos (las que ocupan un cupo, `ventasDeLaCohorte`): la proyección es de
-  // cupos, y un 1:1 vendido en la ventana no puede acelerarla (525 fase 4b; antes contaba toda venta de la cohorte).
-  const [ventasDeLaCohorteHoy, agendasVentana, registrosVentana] = await Promise.all([
-    ventasDeLaCohorte(db, cohorte.id, hoy),
+  // El ritmo cuenta los MISMOS cupos que Llevamos: un 1:1 vendido en la ventana no puede acelerar una proyección de cupos.
+  const [cupos, agendasVentana, registrosVentana] = await Promise.all([
+    cuposDeLaCohorte(db, cohorte.id, hoy),
     // Mismo universo que los registros (C-18): el programa entero, no solo la cohorte.
     agruparAgendas(db, { programId, rango: rangoVentana, agruparPor: [] }),
     agruparEnvios(db, { programId, rango: rangoVentana, agruparPor: [], universo: "completos" }),
@@ -537,9 +536,9 @@ export async function leerProyeccion(
       metaLeadsDia: cohorte.metaLeadsDia,
       fechaCierreVentas: cohorte.fechaCierreVentas,
     },
-    vendidos: ventasDeLaCohorteHoy.length,
-    vendidosAntesDeHoy: ventasDeLaCohorteHoy.filter((venta) => venta.dia < hoy).length,
-    ventasVentana: ventasEnLaVentana(ventasDeLaCohorteHoy, rangoVentana),
+    vendidos: cupos.length,
+    vendidosAntesDeHoy: cupos.filter((cupo) => cupo.dia < hoy).length,
+    ventasVentana: cuposEnLaVentana(cupos, rangoVentana),
     agendasVentana: total(agendasVentana, "agendas"),
     registrosVentana: total(registrosVentana, "envios"),
     diasHabilesVentana,

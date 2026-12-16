@@ -9,7 +9,7 @@ import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { duenoDePrueba } from "./helpers/dueno-de-prueba";
-import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { ASIGNADA_ANTES_DE_LA_VENTA, abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 // La cohorte activa se deduce de su ventana y del día de hoy (ADR 0137 punto 5): el test fija
@@ -54,10 +54,10 @@ beforeEach(async () => {
   await skuVirtualDePrueba(db, cohortId);
 });
 
-async function venta(dia: string, valorVendidoUsd: string | null = "900") {
+async function venta(dia: string, valorVendidoUsd = "900") {
   const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: `l${++n}@t371.test` }).returning();
   const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId, etapa: "ganado_parcial", valorVendidoUsd, ownerUserId: await duenoDePrueba(db, programId) }).returning();
-  if (valorVendidoUsd !== null) await lineaConCupoDePrueba(db, deal.id);
+  await lineaConCupoDePrueba(db, deal.id);
   await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date(`${dia}T11:00:00-05:00`) });
 }
 
@@ -96,11 +96,20 @@ describe("371: las cuatro combinaciones", () => {
     expect(datos.cohorte!.cuadrante.cupos.llevamos).toBe(2);
   });
 
-  it("una venta sin valor vendido se avisa y no cuenta como cero silencioso", async () => {
-    await venta("2026-11-03", null);
+  // Falla si el USD de un objetivo suma el deal entero: el puesto de octubre y el de la otra cohorte contarían su plata
+  // en los dos objetivos y los dos avances saldrían inflados (ADR 0159).
+  it("un deal con puestos de dos meses y dos cohortes pone en cada objetivo solo la plata de sus puestos", async () => {
+    const [c4] = await insertarCiclosDePrueba(db, { programId, codigo: "C4", metaCupos: 10, fechaInicioVentas: "2026-11-10", fechaCierreVentas: "2026-11-30" });
+    const [skuC3, skuC4] = [await skuVirtualDePrueba(db, cohortId), await skuVirtualDePrueba(db, c4.id)];
+    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId, emailNormalizado: `l${++n}@t371.test` }).returning();
+    const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId, etapa: "ganado_parcial", valorVendidoUsd: "2400", ownerUserId: await duenoDePrueba(db, programId) }).returning();
+    for (const [skuId, dia, valor] of [[skuC3.id, "2026-10-14", "900"], [skuC3.id, "2026-11-03", "800"], [skuC4.id, "2026-11-03", "700"]] as const) {
+      const [linea] = await db.insert(dealLineas).values({ dealId: deal.id, programId, skuId, precioListaUsd: "1000", valorVendidoUsd: valor }).returning();
+      await abonoDePrueba(db, { programId, dealId: deal.id, lineaId: linea.id, fecha: dia, monto: "100", moneda: "USD" });
+    }
     const datos = await leerVamosALlegar(programId, CIERRE, db);
-    expect(datos.cohorte!.cuadrante.ventasSinValorVendido).toBe(1);
-    expect(datos.mes.cuadrante.ventasSinValorVendido).toBe(1);
+    expect([datos.cohorte!.cuadrante.cupos.llevamos, datos.cohorte!.cuadrante.usd.llevamos]).toEqual([2, 900 + 800]);
+    expect([datos.mes.cuadrante.cupos.llevamos, datos.mes.cuadrante.usd.llevamos]).toEqual([2, 800 + 700]);
   });
 
   it("sin cohorte activa la cohorte es nula; el mes sigue con la meta de 146", async () => {
@@ -176,7 +185,7 @@ describe("525: desglose por SKU de «¿Vamos a llegar?»", () => {
     const ventaDe = async (skuId: string, dia: string) => {
       const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: p.id, emailNormalizado: `l${++n}@t525.test` }).returning();
       const [deal] = await db.insert(deals).values({ programId: p.id, leadId: lead.id, cohortId: ciclo.id, etapa: "ganado_parcial", valorVendidoUsd: "1000", ownerUserId: await duenoDePrueba(db, p.id) }).returning();
-      await db.insert(dealLineas).values({ dealId: deal.id, programId: p.id, skuId, precioListaUsd: "1000", valorVendidoUsd: "1000" });
+      await db.insert(dealLineas).values({ dealId: deal.id, programId: p.id, skuId, precioListaUsd: "1000", valorVendidoUsd: "1000", asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA });
       await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date(`${dia}T11:00:00-05:00`) });
     };
     await ventaDe(virtual.id, "2026-11-03");
@@ -208,8 +217,8 @@ describe("525: desglose por SKU de «¿Vamos a llegar?»", () => {
     expect(presencial.cupos.proyeccion).toBeCloseTo(1 + (1 / 7) * 14);
   });
 
-  // Falla si la lista de un SKU cruza la cohorte y el nombre del SKU por separado (`dealEnCiclo` y `dealsConSku` cada
-  // uno por su lado): un deal con Virtual C3 y Presencial C4 salía al abrir «Virtual C4», y su total pasaba el Llevamos.
+  // Falla si la lista de un SKU cruza la cohorte y el nombre del SKU por separado en vez de sobre la misma línea: un deal
+  // con Virtual C3 y Presencial C4 salía al abrir «Virtual C4», y su total pasaba el Llevamos.
   it("un deal con líneas en dos ciclos no sale en la lista del SKU del otro ciclo, y su total es el Llevamos del SKU", async () => {
     const { programId: id, cicloId, presencialId } = await sembrarCicloConDosSkus();
     const [c3] = await insertarCiclosDePrueba(db, { programId: id, codigo: "C3", metaCupos: 10 });
@@ -219,14 +228,14 @@ describe("525: desglose por SKU de «¿Vamos a llegar?»", () => {
     const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: id, emailNormalizado: `l${++n}@t525.test` }).returning();
     const [dosCiclos] = await db.insert(deals).values({ programId: id, leadId: lead.id, cohortId: cicloId, etapa: "ganado_parcial", valorVendidoUsd: "2000", ownerUserId: await duenoDePrueba(db, id) }).returning();
     await db.insert(dealLineas).values([
-      { dealId: dosCiclos.id, programId: id, skuId: virtualC3.id, precioListaUsd: "1000", valorVendidoUsd: "1000" },
-      { dealId: dosCiclos.id, programId: id, skuId: presencialId, precioListaUsd: "1000", valorVendidoUsd: "1000" },
+      { dealId: dosCiclos.id, programId: id, skuId: virtualC3.id, precioListaUsd: "1000", valorVendidoUsd: "1000", asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA },
+      { dealId: dosCiclos.id, programId: id, skuId: presencialId, precioListaUsd: "1000", valorVendidoUsd: "1000", asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA },
     ]);
     await db.insert(dealEtapaHistorial).values({ dealId: dosCiclos.id, a: "ganado_parcial", fecha: new Date("2026-11-06T11:00:00-05:00") });
     const desglose = await leerDesglosePorSku(cicloId, HOY, db);
     const virtualC4 = desglose!.filas.find((fila) => fila.sku.slug === "virtual")!;
-    const [lista] = await listaDeMetrica("cierres", {
-      programId: id, rango: { desde: "2026-11-02", hasta: HOY }, cohorteId: cicloId, nombreDeSku: "virtual", hoy: HOY,
+    const [lista] = await listaDeMetrica("skus_vendidos", {
+      programId: id, rango: { desde: "2026-11-02", hasta: HOY }, cohorteId: cicloId, nombreDeSku: "virtual", soloCupo: true, hoy: HOY,
     }, 1, db);
     expect(lista.filas.map((fila) => fila.dealId)).not.toContain(dosCiclos.id);
     expect(lista.subtotal.cantidad).toBe(virtualC4.cupos.llevamos);

@@ -273,7 +273,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
   descripcion:
     "Úsala cuando necesites explicar una métrica del Hub, filtrarla o abrir sus filas. Devuelve su total, desgloses por responsable, etapa y antigüedad, y 50 filas por página (tamano_de_pagina cambia cuántas). " +
     "Programa y periodo son obligatorios; las fechas son días de Bogotá. La cohorte acepta nombre o id, una o varias separadas por coma (C3, C4); sin pedirla son todas. Admite los mismos filtros semánticos de las listas del Hub: origen " +
-    "(fuente, medio, categoría, área, canal y campaña), escalera de conversión y jerarquía de pauta; cada filtro solo existe para las métricas donde tiene sentido. " +
+    "(fuente, medio, categoría, área, canal y campaña), escalera de conversión, jerarquía de pauta y cupo (las líneas de skus_vendidos o contratado que ocupan un cupo, las que cuenta el objetivo); cada filtro solo existe para las métricas donde tiene sentido. " +
     "El filtro closer acepta el nombre del closer o el código de una fila (`codigo_del_responsable`), y falla en las métricas que no se atribuyen a un closer (registros, leads, deals creados, agendas creadas y los embudos de deals); un canal, fuente, medio o campaña que no existe falla con sus opciones. " +
     "Los montos siempre incluyen moneda, — significa que no se puede calcular y la respuesta indica si existe una página siguiente. No mezcla programas ni modifica datos.",
   entrada: entradaMetrica,
@@ -336,6 +336,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
       moneda: entrada.moneda,
       nombreDeSku: filtroDeNombreDeSku?.id ?? undefined,
       skuId: filtroDeSku?.id ?? undefined,
+      soloCupo: entrada.cupo === "ocupa",
       origenDeal: entrada.origen,
       tipoDeCita: entrada.tipo_de_cita,
       confirmacion: entrada.confirmacion,

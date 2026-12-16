@@ -63,6 +63,12 @@ export async function skuVirtualDePrueba(
   return sku;
 }
 
+/**
+ * Con qué `asignada_en` sembrar una línea sin abono propio para que cuente el día de la venta de su deal. Sin él la base
+ * pone el reloj real, posterior a las fechas fijas de los tests, y la línea contaría ese día (ADR 0159).
+ */
+export const ASIGNADA_ANTES_DE_LA_VENTA = new Date("2020-01-01T12:00:00-05:00");
+
 /** Completa el modelo B1 de un deal sembrado directamente como venta sin abono. */
 export async function lineaConCupoDePrueba(db: Db, dealId: string) {
   return (db as { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> })
@@ -79,6 +85,7 @@ export async function lineaConCupoDePrueba(db: Db, dealId: string) {
         deal,
         cohortId: cohorte.id,
         valorVendidoUsd: Number(deal.valorVendidoUsd ?? sku.precioListaUsd),
+        asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA,
         ...actor,
       });
       await congelarComisionDeLineas(tx, deal.id, actor);

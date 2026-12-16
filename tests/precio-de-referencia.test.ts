@@ -102,7 +102,7 @@ describe("precio de referencia y descuento por línea", () => {
 
     const precio = await precioDeReferenciaDelCiclo(db, cohorte.id);
     expect(precio).toBe(797);
-    expect(armarMetasDelMes({ cohortes: [cohorteParaMetas(cohorte.id, precio)], ventas: [], mes: "2026-11", hoy: "2026-11-30" }).metaUsd).toBe(7_970);
+    expect(armarMetasDelMes({ cohortes: [cohorteParaMetas(cohorte.id, precio)], cupos: [], mes: "2026-11", hoy: "2026-11-30" }).metaUsd).toBe(7_970);
     expect(perdida(precio)).toMatchObject({ ticketPerdidoUsd: 797, dealsSinTicket: 0 });
     expect(proyeccion(precio)).toMatchObject({ valor: 8.376, esperadoUsd: 318.8, motivo: null });
   });
@@ -122,7 +122,7 @@ describe("precio de referencia y descuento por línea", () => {
 
     const precio = await precioDeReferenciaDelCiclo(db, cohorte.id);
     expect(precio).toBeNull();
-    expect(armarMetasDelMes({ cohortes: [cohorteParaMetas(cohorte.id, precio)], ventas: [], mes: "2026-11", hoy: "2026-11-30" }).metaUsd).toBeNull();
+    expect(armarMetasDelMes({ cohortes: [cohorteParaMetas(cohorte.id, precio)], cupos: [], mes: "2026-11", hoy: "2026-11-30" }).metaUsd).toBeNull();
     expect(perdida(precio)).toMatchObject({ dealsSinTicket: 1 });
     expect(proyeccion(precio).valor).toBeNull();
   });

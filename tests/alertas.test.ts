@@ -8,7 +8,7 @@ import { vistaDeCohorteActiva } from "@/lib/queries/dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
-import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
@@ -20,13 +20,13 @@ import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 const cohorte = {
   id: "c1", codigo: "C1", metaCupos: 22, precioUsd: 100, fechaInicioVentas: "2026-10-01", fechaCierreVentas: "2026-10-30",
 };
-const datos = (ventas: DatosDeAlertas["ventas"]): DatosDeAlertas => ({
+const datos = (cupos: DatosDeAlertas["cupos"]): DatosDeAlertas => ({
   cohortes: [cohorte],
-  ventas,
-  ventasDeLaCohorte: ventas.map(({ dealId, dia }) => ({ dealId, dia })),
+  cupos,
+  cuposDeLaCohorte: cupos,
   cohorteActivaId: "c1",
 });
-const venta = (dia: string, n: number) => ({ dealId: `${dia}-${n}`, ciclosIds: ["c1"], dia });
+const venta = (dia: string, n: number) => ({ lineaId: `${dia}-${n}`, dealId: `${dia}-${n}`, cicloId: "c1", dia });
 
 describe("la cuenta de las alertas", () => {
   it("solo mira días hábiles cerrados: hoy no cuenta y el fin de semana se salta", () => {
@@ -94,6 +94,7 @@ describe("los umbrales y las alertas del programa", () => {
     const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "l@a147.test" }).returning();
     const [deal] = await db.insert(deals).values({ programId: programaA, leadId: lead.id, ownerUserId: closer, etapa: "ganado_completo", cohortId: c.id }).returning();
     await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_completo", fecha: new Date("2026-10-01T15:00:00-05:00") });
+    await lineaConCupoDePrueba(db, deal.id);
   }, 120_000);
   afterAll(async () => cerrar());
 
@@ -131,6 +132,7 @@ describe("los umbrales y las alertas del programa", () => {
       { dealId: deal.id, a: "ganado_parcial", fecha: new Date("2026-10-02T10:00:00-05:00") },
       { dealId: deal.id, de: "ganado_parcial", a: "cierre_perdido", fecha: new Date("2026-10-05T10:00:00-05:00") },
     ]);
+    await lineaConCupoDePrueba(db, deal.id);
     await guardarUmbral(db, { id: gerente, rol: "gerente" }, { programId: programaA, metrica: "meta_cohorte", aceptable: 70, diasSeguidos: 3, activo: true });
     // El día 9-oct cerrado es el último que mira la alerta del 12-oct; el Pulso de ese día es la referencia.
     const [alerta] = await alertasDelPrograma(programaA, "2026-10-12", db);

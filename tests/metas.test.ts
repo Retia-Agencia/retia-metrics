@@ -23,14 +23,14 @@ describe("146: cálculo puro de metas mensuales", () => {
     ["2026-09", 44, 88_000],
     ["2026-10", 14, 28_000],
   ] as const)("reparte la ventana larga en %s sin redondear", (mes, cupos, usd) => {
-    const resultado = armarMetasDelMes({ cohortes: [cohorteBase], ventas: [], mes, hoy: "2026-10-03" });
+    const resultado = armarMetasDelMes({ cohortes: [cohorteBase], cupos: [], mes, hoy: "2026-10-03" });
     expect(resultado.metaCupos).toBe(cupos);
     expect(resultado.metaUsd).toBe(usd);
   });
 
   it("suma dos cohortes que tocan el mismo mes", () => {
     const otra = { ...cohorteBase, id: "c-2", codigo: "C2", metaCupos: 30, precioUsd: 1_000 };
-    const resultado = armarMetasDelMes({ cohortes: [cohorteBase, otra], ventas: [], mes: "2026-09", hoy: "2026-09-30" });
+    const resultado = armarMetasDelMes({ cohortes: [cohorteBase, otra], cupos: [], mes: "2026-09", hoy: "2026-09-30" });
     expect(resultado.metaCupos).toBe(66);
     expect(resultado.metaUsd).toBe(110_000);
   });
@@ -41,7 +41,7 @@ describe("146: cálculo puro de metas mensuales", () => {
     const sinVentana = { ...cohorteBase, id: "sin-ventana", codigo: "Sin ventana", fechaInicioVentas: null };
     const resultado = armarMetasDelMes({
       cohortes: [cohorteBase, anterior, futuraConVenta, sinVentana],
-      ventas: [{ dealId: "venta-1", ciclosIds: ["futura"], dia: "2026-09-10" }],
+      cupos: [{ lineaId: "cupo-1", dealId: "venta-1", cicloId: "futura", dia: "2026-09-10" }],
       mes: "2026-09",
       hoy: "2026-09-30",
     });
@@ -50,38 +50,38 @@ describe("146: cálculo puro de metas mensuales", () => {
     expect(resultado.cohortesSinVentana).toEqual([{ id: "sin-ventana", codigo: "Sin ventana" }]);
   });
 
-  // Falla si la fila de cada cohorte vuelve a contar por la cohorte derivada del deal (`deals.cohort_id`): una venta con
-  // cupo en C3 y en C4 solo sumaba a una de las dos filas (bug de Maru, ADR 0147, 525 fase 1).
-  it("una venta con cupo en dos ciclos suma a la fila de cada uno y una sola vez al total", () => {
+  // Falla si el mes cuenta deals en vez de cupos: con puestos en dos cohortes, sus filas sumaban más que el total.
+  it("un deal con puestos en dos cohortes suma cada puesto a la suya, y el total del mes es la suma de las filas", () => {
     const otra = { ...cohorteBase, id: "c-2", codigo: "C2" };
     const resultado = armarMetasDelMes({
       cohortes: [cohorteBase, otra],
-      ventas: [{ dealId: "venta-1", ciclosIds: ["c-1", "c-2"], dia: "2026-09-10" }],
+      cupos: (["c-1", "c-1", "c-2"] as const).map((cicloId, i) => ({ lineaId: `cupo-${i}`, dealId: "venta-1", cicloId, dia: "2026-09-10" })),
       mes: "2026-09",
       hoy: "2026-09-30",
     });
 
-    expect(resultado.filas.map((fila) => [fila.cohorteId, fila.vendidos])).toEqual([["c-1", 1], ["c-2", 1]]);
-    expect(resultado.vendidos).toBe(1);
+    expect(resultado.filas.map((fila) => [fila.cohorteId, fila.vendidos])).toEqual([["c-1", 2], ["c-2", 1]]);
+    expect(resultado.vendidos).toBe(3);
   });
 
   it("una cohorte 'por definir' sin cierre de ventas no tiene ventana ni rompe la meta (ticket 227)", () => {
     // Inicio de ventas puesto pero sin cierre (futura por definir): antes `diasHabilesEntre`
     // recibía un cierre nulo. Ahora cuenta como sin ventana: meta 0, y aparece en cohortesSinVentana.
     const sinCierre = { ...cohorteBase, id: "sin-cierre", codigo: "Sin cierre", fechaInicioVentas: "2026-09-01", fechaCierreVentas: null };
-    const resultado = armarMetasDelMes({ cohortes: [sinCierre], ventas: [], mes: "2026-09", hoy: "2026-09-30" });
+    const resultado = armarMetasDelMes({ cohortes: [sinCierre], cupos: [], mes: "2026-09", hoy: "2026-09-30" });
     expect(resultado.metaCupos).toBe(0);
     expect(resultado.mesSinVentana).toBe(true);
     expect(resultado.cohortesSinVentana).toEqual([{ id: "sin-cierre", codigo: "Sin cierre" }]);
   });
 
   it("calcula avance, cumplimiento y faltante semanal en septiembre", () => {
-    const ventas = Array.from({ length: 11 }, (_, indice) => ({
+    const cupos = Array.from({ length: 11 }, (_, indice) => ({
+      lineaId: `cupo-${indice}`,
       dealId: `venta-${indice}`,
-      ciclosIds: [cohorteBase.id],
+      cicloId: cohorteBase.id,
       dia: indice < 3 ? "2026-09-14" : "2026-09-01",
     }));
-    const resultado = armarMetasDelMes({ cohortes: [cohorteBase], ventas, mes: "2026-09", hoy: "2026-09-14" });
+    const resultado = armarMetasDelMes({ cohortes: [cohorteBase], cupos, mes: "2026-09", hoy: "2026-09-14" });
 
     expect(resultado.avancePct).toBe(11 / 44);
     expect(resultado.cumplimiento).toBe(11 / 20);
@@ -91,14 +91,14 @@ describe("146: cálculo puro de metas mensuales", () => {
 
   it("marca un mes fuera de las ventanas y separa las cohortes sin ventana", () => {
     const sinVentana = { ...cohorteBase, id: "c-2", codigo: "Histórica", fechaInicioVentas: null };
-    const resultado = armarMetasDelMes({ cohortes: [cohorteBase, sinVentana], ventas: [], mes: "2027-01", hoy: "2026-10-03" });
+    const resultado = armarMetasDelMes({ cohortes: [cohorteBase, sinVentana], cupos: [], mes: "2027-01", hoy: "2026-10-03" });
     expect(resultado.metaCupos).toBe(0);
     expect(resultado.mesSinVentana).toBe(true);
     expect(resultado.cohortesSinVentana).toEqual([{ id: "c-2", codigo: "Histórica" }]);
   });
 
   it("un sábado conserva el esperado hasta el viernes y no divide por cero", () => {
-    const resultado = armarMetasDelMes({ cohortes: [cohorteBase], ventas: [], mes: "2026-10", hoy: "2026-10-03" });
+    const resultado = armarMetasDelMes({ cohortes: [cohorteBase], cupos: [], mes: "2026-10", hoy: "2026-10-03" });
     expect(resultado.esperado).toBe(4);
     expect(resultado.compensacionSemanal).toMatchObject({
       diasHabilesRestantes: 0,
@@ -142,7 +142,7 @@ describe("146: lectura de metas con ventas reales", () => {
       programId?: string;
       cohortId?: string | null;
       dia: string;
-      valor?: string | null;
+      valor?: string;
       cortesia?: boolean;
       anulada?: boolean;
       completoEn?: string;
@@ -162,7 +162,7 @@ describe("146: lectura de metas con ventas reales", () => {
         ownerUserId: ownerId,
         cohortId: args.cohortId === undefined ? cohorte2 : args.cohortId,
         etapa: args.completoEn ? "ganado_completo" : "ganado_parcial",
-        valorVendidoUsd: args.valor === undefined ? "1200" : args.valor,
+        valorVendidoUsd: args.valor ?? "1200",
         cortesia: args.cortesia ?? false,
         anuladoEn: anuladaEn,
         anuladoPor: anuladaEn ? ownerId : null,
@@ -181,13 +181,11 @@ describe("146: lectura de metas con ventas reales", () => {
           fecha: new Date(`${args.completoEn}T11:00:00-05:00`),
         });
       }
-      // ADR 0137 punto 8: toda venta con valor tiene una línea; el nulo conserva
-      // el caso histórico de cobertura incompleta que este test mide.
-      if (deal.valorVendidoUsd != null) await lineaConCupoDePrueba(db, deal.id);
+      await lineaConCupoDePrueba(db, deal.id);
     }
 
     await venta({ cohortId: cohorte1, dia: "2026-10-05", valor: "1200" });
-    await venta({ cohortId: cohorte2, dia: "2026-10-06", valor: null });
+    await venta({ cohortId: cohorte2, dia: "2026-10-06", valor: "800" });
     await venta({ cohortId: cohorte2, dia: "2026-10-07", anulada: true });
     await venta({ cohortId: cohorte2, dia: "2026-10-08", cortesia: true });
     await venta({ programId: programaB, cohortId: null, dia: "2026-10-09" });
@@ -196,21 +194,20 @@ describe("146: lectura de metas con ventas reales", () => {
 
   afterAll(async () => cerrar());
 
-  it("agrupa por la cohorte del deal y aplica programa, vigencia, cortesía y primera venta", async () => {
+  it("agrupa por la cohorte del cupo y aplica programa, vigencia, cortesía y primera venta", async () => {
     const octubre = await leerMetasDelMes(programaA, "2026-10", "2026-10-10", db);
     expect(octubre.vendidos).toBe(2);
     expect(octubre.filas.find((fila) => fila.cohorteId === cohorte1)?.vendidos).toBe(1);
     expect(octubre.filas.find((fila) => fila.cohorteId === cohorte1)?.metaCupos).toBe(0);
     expect(octubre.filas.find((fila) => fila.cohorteId === cohorte2)?.vendidos).toBe(1);
-    expect(octubre.contratadoUsd).toBe(1_200);
-    expect(octubre.ventasSinValorVendido).toBe(1);
+    expect(octubre.contratadoUsd).toBe(1_200 + 800);
 
     const septiembre = await leerMetasDelMes(programaA, "2026-09", "2026-10-10", db);
     expect(septiembre.vendidos).toBe(1);
 
     const [lista] = await listaDeMetrica(
-      "cierres",
-      { programId: programaA, rango: octubre.periodoMes, hoy: "2026-10-10" },
+      "skus_vendidos",
+      { programId: programaA, rango: octubre.periodoMes, hoy: "2026-10-10", soloCupo: true },
       1,
       db,
     );

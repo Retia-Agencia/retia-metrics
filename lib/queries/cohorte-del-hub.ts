@@ -6,7 +6,7 @@ import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-sol
 import { diaDeCalendario } from "@/lib/dias-habiles";
 import type { CohorteVieja } from "@/lib/periodo";
 import { ventanasAnterioresEn } from "@/lib/queries/ventanas-de-cohortes";
-import { ventasDelFiltro, type VentaDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
+import { ventasDelFiltro, type VentaConDia } from "@/lib/queries/ventas-de-la-cohorte";
 import { columnasCohorteConEstado, type CohorteConEstado } from "@/lib/cohortes/estado";
 import { inicioClasesDelCicloSql } from "@/lib/cohortes/del-sku";
 import { hoyEnBogota } from "@/lib/format";
@@ -181,7 +181,7 @@ export function armarContextoDelFiltro(leido: {
   cohortes: readonly CohorteConEstado[];
   /** Todas las del programa, en el orden de `cohortesDelHub`: de ahí sale la anterior a la elegida. */
   delPrograma: readonly CohorteConEstado[];
-  ventas: VentaDeLaCohorte[];
+  ventas: VentaConDia[];
   /** Solo sin cohorte que ponga las fechas. */
   deLaVidaDelPrograma: InicioDeLaVida | null;
 }): ContextoDelFiltro {

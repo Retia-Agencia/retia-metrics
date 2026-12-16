@@ -40,7 +40,7 @@ function metricasDeLaVista(vista: VistaDeLectura) {
 
 const ANCLAS_EN_PALABRAS = {
   primer_pago_del_deal: "día de su primer pago vigente (o de su entrada a Abonado o Completo si no tiene abono)",
-  primer_pago_de_la_linea: "día de su primer abono vigente propio (o día de la venta del deal si no tiene abono propio)",
+  primer_pago_de_la_linea: "día de su primer abono vigente propio (sin abono propio, el día de la venta del deal, o el día en que se agregó la línea si fue después)",
   fecha_del_abono: "fecha del abono",
   fecha_del_envio: "fecha del envío",
   fecha_de_creacion_de_la_cita: "fecha de creación de la cita",

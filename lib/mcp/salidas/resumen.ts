@@ -57,7 +57,7 @@ export const salidaDeResumen = z.object({
   periodo,
   filtros_aplicados: salidaDeFiltrosAplicados("Filtros de la barra del Hub, incluida la cohorte por defecto. Cada filtro dice en no_aplica_a los bloques que no alcanza; el de closer dice además a quién se atribuye cada cifra."),
   cifras: z.object({
-    ventas: campoDeMetrica("ventas", { unidad: "cupos", monedas: [] }),
+    ventas: campoDeMetrica("ventas", { unidad: "deals", monedas: [] }),
     skus_vendidos: campoDeMetrica("skus_vendidos", { unidad: "cupos", monedas: [] }),
     vendido: campoDeMetrica("vendido", { unidad: "dinero", monedas: ["usd"] }),
     recaudado: campoDeMetrica("recaudado", { unidad: "dinero", monedas: ["usd"] }),
@@ -113,7 +113,7 @@ export const salidaDeResumen = z.object({
     desglose_por_sku: z.array(z.object({
       sku: z.string().describe("Nombre del SKU que cuenta como cupo."),
       meta: numeroNulo("Meta de cupos del SKU (sus metas suman la meta de la cohorte activa)"),
-      vendidos: z.number().int().describe("Ventas que ocupan un cupo de este SKU, acumuladas hasta hoy."),
+      vendidos: z.number().int().describe("Cupos vendidos de este SKU (uno por línea), acumulados hasta hoy."),
       faltan: numeroNulo("Cupos que le faltan al SKU para su meta"),
       esperado: numeroNulo("Cupos esperados a hoy dentro de la ventana de ventas del SKU"),
       por_dia_habil: numeroNulo("Cupos por día hábil que le quedan al SKU hasta su cierre de ventas"),
@@ -256,7 +256,7 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
     periodo: { desde: vista.periodo.a.desde, hasta: vista.periodo.a.hasta },
     filtros_aplicados: filtrosAplicados,
     cifras: {
-      ventas: { valor: elDia.ventas.valor, unidad: "cupos" as const },
+      ventas: { valor: elDia.ventas.valor, unidad: "deals" as const },
       skus_vendidos: { valor: vista.dinero.lineas, unidad: "cupos" as const },
       vendido: { valor: vista.dinero.vendido, unidad: "dinero" as const, moneda: "USD" as const },
       recaudado: { valor: vista.dinero.recaudado, unidad: "dinero" as const, moneda: "USD" as const },

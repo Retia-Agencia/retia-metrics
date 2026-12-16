@@ -72,22 +72,22 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   const veEquipo = veEquipoComercial(rol);
   const proyectar = <T,>(valor: T): T => proyectarDashboardSegunRol(valor, rol);
   const periodoDelDia = { preset: "custom" as const, a: { desde: hoy, hasta: hoy }, b: null };
-  const listaDelDia = (metrica: "cierres" | "leads") =>
+  const listaDelDia = (metrica: "skus_vendidos" | "leads") =>
     detalleDeCifra(metrica, {
       programId: programa.id, slug, hoy, periodo: periodoDelDia,
-      claveCloser: null, origen,
+      claveCloser: null, origen, soloCupo: metrica === "skus_vendidos",
     }, db);
 
   if (seccion === "objetivos") {
     if (!datosDeObjetivos) throw new Error("Objetivos necesita sus datos");
-    const [objetivos, detalleVentas, detalleRegistros, configuracionCruda, ventasDelDia] = await Promise.all([
+    const [objetivos, detalleCupos, detalleRegistros, configuracionCruda, cuposDelDia] = await Promise.all([
       datosDeObjetivos,
-      listaDelDia("cierres"),
+      listaDelDia("skus_vendidos"),
       listaDelDia("leads"),
       configurar ? leerConfiguracionDeHoy(programa.id, db) : null,
-      // Las cinco ventas del día en el panel de Cupos vendidos; solo para quien abre listas.
-      veEquipo ? datosDeObjetivos.then(({ corte }) => listaDeMetrica("cierres", {
-        programId: programa.id, hoy, rango: periodoDelDia.a,
+      // Los cinco primeros cupos del día en el panel de Cupos vendidos; solo para quien abre listas.
+      veEquipo ? datosDeObjetivos.then(({ corte }) => listaDeMetrica("skus_vendidos", {
+        programId: programa.id, hoy, rango: periodoDelDia.a, soloCupo: true,
         claveCloser: null, cohorteId: null, ahora: corte,
       }, 1, db)) : null,
     ]);
@@ -95,12 +95,9 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
       seccion: "objetivos",
       objetivos,
       configuracionCruda,
-      detalles: proyectar({ cierres: detalleVentas, leads: detalleRegistros }),
-      evidencia: ventasDelDia ? {
-        cierres: ventasDelDia[0].filas.slice(0, 5).map((fila) => [
-          fila.persona?.nombre ?? "Sin nombre", fechaCorta(fila.fecha),
-          fila.monto === null ? "—" : monto(fila.monto, fila.moneda ?? "USD"),
-        ]),
+      detalles: proyectar({ cupos: detalleCupos, leads: detalleRegistros }),
+      evidencia: cuposDelDia ? {
+        cupos: cuposDelDia[0].filas.slice(0, 5).map((fila) => [fila.persona?.nombre ?? "Sin nombre", fila.concepto ?? "—"]),
       } : undefined,
     } as const;
   }

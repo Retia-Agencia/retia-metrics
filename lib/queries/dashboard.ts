@@ -40,7 +40,7 @@ import { inicioClasesDelCicloSql, metaLeadsDiaDelProgramaSql } from "@/lib/cohor
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaHabilDe, diasHabilesEntre, esperadoLineal, metaDeHoy, metaLineal } from "@/lib/dias-habiles";
-import { ventasDeLaCohorte, type VentaDeLaCohorte } from "@/lib/queries/ventas-de-la-cohorte";
+import { cuposDeLaCohorte, diaDeLaLinea, type VentaConDia } from "@/lib/queries/ventas-de-la-cohorte";
 import { claveCloserSql, claveDeCloserSql, claveHistorica, etiquetaDeCloserSql, parsearClaveCloser } from "@/lib/closers/identidad";
 import { cohorteActiva, type Cohorte } from "@/lib/queries/cohortes";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
@@ -134,11 +134,7 @@ export interface AlcanceDePrograma {
    * = "Todas". Se filtra en SQL con la pertenencia por SKU (`dealEnCiclo`, ADR 0147), nunca en memoria.
    */
   cohorteId?: FiltroDeCohorte;
-  /**
-   * Con `cohorteId`, solo los deals que ocupan un cupo de ese ciclo (`dealEnCiclo` con `soloCupo`): la lista de Llevamos
-   * de «¿Vamos a llegar?» (525 fase 4b). Solo lo leen las ventas (`filtroCierres`, `ventasDelAlcance`); toda clave
-   * memorizada de esas lecturas lo incluye.
-   */
+  /** Solo las líneas de SKUs que cuentan como cupo: la lista de toda cifra de cupos. Solo lo lee `lineasVendidasDelRango`. */
   soloCupo?: boolean;
 }
 
@@ -156,7 +152,7 @@ export function claveDeSoloDeals(soloDealsDe: AlcanceDePrograma["soloDealsDe"]):
 
 /**
  * La clave de memoria de una lectura por alcance (528): TODOS los campos de `Alcance`. Cada campo puede cambiar el SQL
- * (`soloDealsDe` recorta las llamadas, `soloCupo` el SKU de un ciclo), y una clave que olvida uno devuelve la cifra de otro
+ * (`soloDealsDe` recorta las llamadas, `soloCupo` las líneas), y una clave que olvida uno devuelve la cifra de otro
  * alcance sin error. El tipo obliga a sumar aquí todo campo nuevo de `Alcance`.
  */
 export function claveDeAlcance(alcance: Alcance | Omit<Alcance, "claveCloser">): string {
@@ -226,10 +222,10 @@ export interface EmbudoDelRango {
 export interface VistaDeCohorte {  cohorteId: string;
   codigo: string;
   meta: number;
-  /** Ventas de la cohorte completa hasta el día de la vista. La meta se mide contra este número. */
+  /** Cupos vendidos de la cohorte completa hasta el día de la vista. La meta se mide contra este número. */
   vendidos: number;
   /**
-   * Ventas de la cohorte hechas por el closer del alcance: su contribucion. `null`
+   * Cupos de la cohorte vendidos por el closer del alcance: su contribucion. `null`
    * cuando el alcance no trae closer. NO existe meta individual (ADR 0022).
    */
   vendidosDelCloser: number | null;
@@ -366,6 +362,7 @@ export interface LineaVendidaDelRango extends SaldoDeLinea {
   etapa: (typeof deals.$inferSelect)["etapa"];
   /** Inicio de clases del ciclo del SKU de la línea: ordena "Ventas por cohorte". */
   cicloFechaInicioClases: string | null;
+  cuentaComoCupo: boolean;
   closer: string | null;
   claveCloser: string;
   claveCloserHistorica: string | null;
@@ -377,8 +374,7 @@ export interface DesgloseDeSkuVendido {
 }
 
 /**
- * Líneas vendidas cuyo propio día cae en el rango: primer abono vigente de la línea y, si no tiene,
- * día de la venta del deal. La lateral trae fecha y saldo de cada línea en la misma lectura SQL.
+ * Líneas vendidas cuyo propio día (`diaDeLaLinea`) cae en el rango. La lateral trae fecha y saldo de cada línea en la misma lectura SQL.
  */
 export async function lineasVendidasDelRango(
   alcance: Alcance,
@@ -408,7 +404,7 @@ async function lineasVendidasSinCloserDelRango(
       cuantos: sql<number>`count(*)::int`.as("abonos_vigentes_de_la_linea"),
       monedaDistinta: sql<boolean>`coalesce(bool_or(${abonos.moneda} <> 'USD'), false)`.as("moneda_distinta"),
     }).from(abonos).where(and(eq(abonos.lineaId, dealLineas.id), vigente(abonos))).as("abonos_de_la_linea");
-    const dia = sql<string>`coalesce(${abonosDeLinea.dia}, ${ventas.dia})`;
+    const dia = diaDeLaLinea(abonosDeLinea.dia, ventas.dia);
     const filas = await db.select({
       lineaId: dealLineas.id, dealId: dealLineas.dealId, skuId: skus.id, skuSlug: skus.slug,
       skuNombre: skus.nombre, skuCodigo: skus.codigo, cicloId: cohorts.id, cicloCodigo: cohorts.codigo,
@@ -441,6 +437,7 @@ async function lineasVendidasSinCloserDelRango(
         alcance.cohorteId ? inArray(cohorts.id, [...cohortesDelFiltro(alcance.cohorteId)]) : undefined,
         alcance.nombreDeSku ? eq(skus.slug, alcance.nombreDeSku) : undefined,
         alcance.skuId ? eq(skus.id, alcance.skuId) : undefined,
+        alcance.soloCupo ? eq(skus.cuentaComoCupo, true) : undefined,
       ));
     return filas.flatMap((fila): LineaVendidaDelRango[] => {
       const abonosVigentes = Number(fila.abonosVigentes ?? 0);
@@ -459,7 +456,7 @@ async function lineasVendidasSinCloserDelRango(
         saldo: fila.monedaDistinta ? null : Math.round((precio - abonado) * 100) / 100,
         sinSaldoPorque: fila.monedaDistinta ? "moneda_distinta" : null, vendida, dia: fila.dia,
         etapa: fila.etapa, cicloFechaInicioClases: fila.cicloFechaInicioClases,
-        closer: fila.closer, claveCloser: fila.claveCloser,
+        cuentaComoCupo: fila.cuentaComoCupo, closer: fila.closer, claveCloser: fila.claveCloser,
         claveCloserHistorica: fila.claveCloserHistorica,
       }];
     });
@@ -956,7 +953,7 @@ async function leerEmbudoPorCloser(
  * Vista de la cohorte activa de un programa a fecha `hoy` ('YYYY-MM-DD', Bogota), o
  * `null` si el programa no tiene cohorte activa.
  *
- * `vendidos` es el conteo de deals VENDIDOS de TODA la cohorte hasta `hoy`, no del rango. Los dias
+ * `vendidos` es el conteo de CUPOS vendidos de TODA la cohorte hasta `hoy`, no del rango. Los dias
  * habiles de la ventana salen SIEMPRE de `fechaInicioVentas` y `fechaCierreVentas`
  * (ADR 0022), inclusive en ambos extremos, nunca de un calculo. Si la cohorte no
  * tiene `fechaInicioVentas` (cohortes cerradas viejas), `ventana` es `null`: no se
@@ -973,26 +970,25 @@ export async function vistaDeCohorteActiva(
   // `vendidos` es SIEMPRE el de la cohorte completa: toda la matematica de meta
   // (dinamica, lineal, esperado, cumplimiento) se mide contra la cohorte, nunca
   // contra un closer. Lo del closer va aparte, como contribucion.
-  // Una sola definicion de venta y de cohorte (352): `ventasDeLaCohorte`, sin limite inferior (DA-2).
-  const ventasDeLaCohorteHoy = await ventasDeLaCohorte(db, cohorte.id, hoy);
-  const ventasDelCloser = claveCloser == null ? null : await ventasDeLaCohorte(db, cohorte.id, hoy, claveCloser);
-  return armarVistaDeCohorte(cohorte, hoy, ventasDeLaCohorteHoy, ventasDelCloser);
+  const cupos = await cuposDeLaCohorte(db, cohorte.id, hoy);
+  const cuposDelCloser = claveCloser == null ? null : await cuposDeLaCohorte(db, cohorte.id, hoy, claveCloser);
+  return armarVistaDeCohorte(cohorte, hoy, cupos, cuposDelCloser);
 }
 
 /**
- * El armado puro de `vistaDeCohorteActiva` sobre la cohorte y sus ventas ya leidas: la vista de varios programas
- * (438) lo llama con sus lecturas por conjunto. `ventasDelCloser` es `null` cuando el alcance no trae closer.
+ * El armado puro de `vistaDeCohorteActiva` sobre la cohorte y sus cupos ya leidos: la vista de varios programas
+ * (438) lo llama con sus lecturas por conjunto. `cuposDelCloser` es `null` cuando el alcance no trae closer.
  */
 export function armarVistaDeCohorte(
   cohorte: Cohorte,
   hoy: string,
-  ventasDeLaCohorteHoy: VentaDeLaCohorte[],
-  ventasDelCloser: VentaDeLaCohorte[] | null,
+  cupos: readonly VentaConDia[],
+  cuposDelCloser: readonly VentaConDia[] | null,
 ): VistaDeCohorte {
   const meta = cohorte.metaCupos;
-  const vendidos = ventasDeLaCohorteHoy.length;
-  const vendidosDelCloser = ventasDelCloser === null ? null : ventasDelCloser.length;
-  const vendidosAntesDeHoy = ventasDeLaCohorteHoy.filter((venta) => venta.dia < hoy).length;
+  const vendidos = cupos.length;
+  const vendidosDelCloser = cuposDelCloser === null ? null : cuposDelCloser.length;
+  const vendidosAntesDeHoy = cupos.filter((cupo) => cupo.dia < hoy).length;
   const faltan = Math.max(meta - vendidos, 0);
 
   const base: VistaDeCohorte = {

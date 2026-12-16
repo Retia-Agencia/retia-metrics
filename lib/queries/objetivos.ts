@@ -7,7 +7,7 @@ import { armarVistaDelDashboard, type ContextoDeVista, type VistaDelDashboard } 
 
 /**
  * Los datos de la pestaña Objetivos (505): el programa entero, hoy en Bogotá, sin filtros del Hub. No
- * calcula ninguna métrica nueva: toma de `armarVistaDelDashboard` (periodo Hoy) las ventas contra sus
+ * calcula ninguna métrica nueva: toma de `armarVistaDelDashboard` (periodo Hoy) los cupos contra sus
  * metas, de `leerProyeccion` lo que falta y suma los leads de la semana.
  */
 
@@ -35,14 +35,14 @@ export interface CuposContraMeta {
 }
 
 /**
- * Las ventas del día y de la semana contra su meta, tal cual vienen de la vista (no se recuentan): el día
+ * Los cupos del día y de la semana contra su meta, tal cual vienen de la vista (no se recuentan): el día
  * contra la meta dinámica de la cohorte (020: faltan ÷ hábiles que quedan), la semana contra la
  * compensación semanal de las metas del mes (146).
  */
-export function cuposContraMeta(vista: Pick<VistaDelDashboard, "cohorte" | "embudo" | "metasDelMes">): { dia: CuposContraMeta; semana: CuposContraMeta } {
+export function cuposContraMeta(vista: Pick<VistaDelDashboard, "cohorte" | "metasDelMes">): { dia: CuposContraMeta; semana: CuposContraMeta } {
   const semana = vista.metasDelMes.compensacionSemanal;
   return {
-    dia: { real: vista.embudo.cierres, meta: vista.cohorte?.ventana?.metaDinamica ?? null },
+    dia: { real: semana?.vendidosHoy ?? 0, meta: vista.cohorte?.ventana?.metaDinamica ?? null },
     semana: { real: semana?.vendidos ?? 0, meta: semana?.meta ?? null },
   };
 }

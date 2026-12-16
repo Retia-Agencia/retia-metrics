@@ -17,7 +17,7 @@ import { AuthorizationError } from "@/lib/auth/roles";
 
 const input = {
   slug: "programa-a",
-  metrica: "cierres" as const,
+  metrica: "skus_vendidos" as const,
   desde: "2026-11-01",
   hasta: "2026-11-04",
   cohorteId: null, nombreDeSku: null,
@@ -30,7 +30,7 @@ beforeEach(() => {
   mocks.requireSessionDeLectura.mockResolvedValue({ user: { id: "u-1" } });
 });
 
-// La capacidad es la de la lista de "cierres" y "caja" (hub/lista/page.tsx): quien administra.
+// La capacidad es la de la lista de "skus_vendidos" y "caja" (hub/lista/page.tsx): quien administra.
 it.each(["closer", "paid_trafficker"])("rechaza a %s y no consulta datos", async (rol) => {
   mocks.rolDeVista.mockResolvedValue(rol);
   await expect(detalleDePuntoAccion(input)).rejects.toBeInstanceOf(AuthorizationError);
@@ -50,8 +50,9 @@ it.each(["gerente", "developer"])("%s recibe el resumen del tramo, con el progra
   mocks.programaVisiblePorSlug.mockResolvedValue({ id: "p-1", slug: "programa-a" });
   mocks.detalleDeCifra.mockResolvedValue({ ok: true });
   await expect(detalleDePuntoAccion(input)).resolves.toEqual({ ok: true });
-  expect(mocks.detalleDeCifra).toHaveBeenCalledWith("cierres", expect.objectContaining({
+  expect(mocks.detalleDeCifra).toHaveBeenCalledWith("skus_vendidos", expect.objectContaining({
     programId: "p-1",
+    soloCupo: true,
     periodo: { preset: "custom", a: { desde: "2026-11-01", hasta: "2026-11-04" }, b: null },
   }));
 });

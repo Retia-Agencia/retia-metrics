@@ -44,7 +44,7 @@ export const CONCEPTO_DE_PAUTA_SEMANAL: Record<ClavePautaSemanal, ClaveDeConcept
 };
 
 export const CONCEPTO_DE_OBJETIVO: Record<MetricaObjetivo, ClaveDeConcepto> = {
-  cupos: "ventas",
+  cupos: "llevamos",
   agendas: "agendadas",
   conversion_agenda_venta: "cita_a_venta",
   costo_por_agenda: "costo_agenda_meta",

@@ -9,7 +9,7 @@ import type { CeldaDeMeta, VamosALlegar } from "@/lib/queries/vamos-a-llegar";
 
 const explicaciones = explicacionesDelNorte();
 const celda: CeldaDeMeta = { llevamos: 3, meta: 10, pct: 0.3, faltan: 7, esperado: 5, porDiaHabil: 1.25, proyeccion: null, tono: "neutro" };
-const cuadrante = { cupos: celda, usd: { ...celda, llevamos: 2700, meta: 10000, faltan: 7300, esperado: 5000 }, ventasSinValorVendido: 1, diasHabilesQueQuedan: 5 };
+const cuadrante = { cupos: celda, usd: { ...celda, llevamos: 2700, meta: 10000, faltan: 7300, esperado: 5000 }, diasHabilesQueQuedan: 5 };
 const datos: VamosALlegar = {
   hoy: "2026-11-16",
   mes: { clave: "2026-11", nombre: "noviembre 2026", cierre: "2026-11-30", sinMeta: false, cuadrante },
@@ -43,9 +43,7 @@ describe("419 E-3: explicaciones y presentación del norte del programa", () => 
     expect(html.match(/role="progressbar"/g)).toHaveLength(4);
     expect(html).toContain("USD 2.700,00");
     expect(html).toContain("Falta historial para proyectar");
-    // Una advertencia por horizonte, desde la propia Cifra en USD.
-    expect(html.match(/1 ventas no tienen valor vendido/g)).toHaveLength(2);
-    expect(html).not.toContain("metrica=cierres");
+    expect(html).not.toContain("metrica=");
   });
 
   it("conserva Configurar y Sin cohorte activa; sin meta no dibuja barras", () => {
