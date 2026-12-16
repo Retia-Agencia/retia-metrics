@@ -58,6 +58,21 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 343 | [La confirmación de la llamada llega desde Juanito](./343-confirmacion-desde-juanito.md) |
 | 346 | [Juanito entrega los avisos y reenvía las confirmaciones](./346-juanito-entrega-los-avisos.md) |
 | 366 | [El CRM cancela en Calendly a quien no confirmó, en los casos seguros](./366-cancelar-a-quien-no-confirmo.md) |
+| 570 | [Pushes al lead: conectar el número y que gerencia los arme](./570-pushes-numero-y-plantillas.md) ([plan](../pushes/plan.md)) |
+| 571 | [Pushes al lead: enviar cada uno a su hora y ver qué pasó](./571-pushes-enviar-y-ver.md) |
+| 572 | [Pushes al lead: la respuesta actualiza el CRM y llega al closer](./572-pushes-respuestas-y-avisos.md) |
+| 573 | [Juanito entrega los avisos y deja de mandar los pushes de Comunicarte](./573-juanito-avisa-y-suelta-los-pushes.md) |
+
+## Gráficas del Hub
+
+El orden y lo que va en paralelo están en el [plan](../graficas/plan.md).
+
+| # | Ticket |
+|---|---|
+| 574 | [Las gráficas del CRM se dibujan con shadcn](./574-graficas-con-shadcn.md) ([plan](../graficas/plan.md)) |
+| 575 | [La pestaña Gráficas y «¿Vamos a llegar?»](./575-pestana-graficas-vamos-a-llegar.md) |
+| 576 | [Gráficas de entrada, citas y deals, y el filtro de canal](./576-graficas-entrada-citas-y-deals.md) |
+| 577 | [Gráficas de la plata y por closer](./577-graficas-plata-y-closers.md) |
 
 ## Pauta y atribución
 

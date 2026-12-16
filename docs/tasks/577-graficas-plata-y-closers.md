@@ -1,0 +1,78 @@
+---
+id: 577
+etapa: hub
+serves: "docs/graficas/plan.md · ADR 0053 (cartera) · criterios de closer de docs/metricas.md"
+depends: [576]
+status: todo
+pedido_por: "Mani, 16-dic: cuándo se cierran los deals (en llamada, reagenda, después, setteo), compromisos verbales, por cobrar, y agendas, ventas y deals por closer. Problema: los compromisos vencidos y lo que falta cobrar no se ven juntos en ninguna parte"
+usuarios: "gerencia y developer; el paid trafficker ve el bloque 4 sin listas y no recibe el 5"
+pantalla: "Hub del programa, pestaña «Gráficas», bloques 4 y 5"
+medida_de_uso: "la del 575, y en `mcp_llamadas` las consultas a `compromisos_verbales` y `por_cobrar_hoy`; a los 30 días"
+---
+
+# 577 · «¿Dónde está la plata?» y «¿Quién?»
+
+Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Cierra la pestaña. Cada gráfica termina en una lista de personas a quienes llamar.
+
+## ¿Dónde está la plata?
+
+1. **Cuándo cierran.** Ventas por el tipo de la cita en la que cerraron, barras apiladas por día de la venta. Sale de
+   `ventasConTipoDeCierreDelAlcance` (`lib/queries/tipo-de-cita.ts`), que ya trae deal, día y tipo: primera, setting, reagenda,
+   seguimiento, sin definir y sin llamada. Suma Ventas. **«Sin llamada» siempre visible**: es una venta sin cita marcada como ocurrida,
+   casi siempre un dato que falta, y la tarjeta lo dice. «Cuánto después de la llamada pagó» es otra pregunta, la de la escalera de
+   Comercial: se enlaza, no se repite.
+2. **Compromisos verbales por vencimiento.** Foto de hoy de los deals vigentes en `compromiso_verbal`, por `fecha_limite_pago`:
+   vencidos, hoy, próximos 7 días, más adelante y sin fecha. Los vencidos en tono `peligro` y primero. «Vencido» es anterior a hoy, la
+   regla del Inbox (`compromiso_vencido`): se saca a una función que usan los dos.
+3. **Por cobrar hoy, por antigüedad.** Foto de hoy en USD: al día, vencido de 1 a 7 días, de 8 a 30, más de 30, y sin fecha.
+   - `carteraVencida` (`lib/queries/cartera.ts`) ya calcula saldo y fecha efectiva, pero devuelve solo lo vencido. Se extiende para dar
+     toda la cartera; lo vencido es un filtro de ella. Students y la herramienta `cartera_vencida` no cambian de resultado.
+   - Hoy filtra por cohorte; suma closer (el dueño), SKU y canal con `FiltroDeDeals`.
+   - Un deal con saldo no calculable se cuenta aparte, en texto; nunca como cero.
+   - 🩸 **No es «Por cobrar» de Dinero**, que mira solo las ventas del periodo. Por eso se llama «Por cobrar **hoy**» y lo explica.
+
+En las fotos, el periodo y la comparación no aplican y la tarjeta dice «Hoy»; los demás filtros sí.
+
+## ¿Quién?
+
+**Por closer**, barras horizontales de mayor a menor y un selector de métrica en la URL. Solo con `veEquipoComercial`: sin él, el servidor
+no la carga.
+
+| Métrica | A quién se le cuenta |
+|---|---|
+| Citas, Llamadas realizadas | quien tomó la llamada |
+| Ventas, Cupos, Vendido | el dueño del deal |
+| Entró a caja | quien registró el abono; una moneda a la vez |
+| Deals | el dueño de hoy, con «Sin dueño» como barra propia |
+
+- El criterio va escrito en la tarjeta y cambia con el selector (`criterioDeCloser`). Los valores salen de las funciones que alimentan
+  el comparativo del Hub (`embudoPorCloser`, `lib/queries/dashboard.ts`). Lo que falte se agrega ahí, no en la gráfica.
+- Con Citas o Realizadas, cada closer muestra cuántas de las suyas siguen sin resultado. **No se calcula ninguna tasa por closer.**
+- «Deals» es una métrica nueva, `deals_por_dueno`, con su ficha y su lista. `deals_creados` sigue sin atribuirse a un closer.
+- Con closer elegido se ve a todo el equipo y se resalta el suyo: el comparativo no se filtra por closer (ADR 0023). Los demás
+  filtros sí aplican. «Sin dueño» abre la lista para repartir.
+
+## MCP
+
+- `METRICAS_DE_LISTA` suma `compromisos_verbales`, `por_cobrar_hoy` y `deals_por_dueno`; con eso entran a `consultar_metrica`, al CSV y a
+  las definiciones. Las dos primeras son fotos: van en `METRICAS_FOTO_DE_HOY`.
+- `venta` suma la dimensión `tipo_de_cierre`. `docs/mcp.md`, `docs/metricas.md`, `lib/metricas/registro.ts` y la guía de gerencia.
+
+## Tests
+
+- Falla si los tipos de cierre no suman Ventas, o si una venta sin llamada desaparece.
+- Falla si un compromiso que vence hoy sale vencido, o si el Inbox y la gráfica no coinciden.
+- Falla si la cartera vencida de Students cambia, o si los tramos no suman el saldo total.
+- Falla si un saldo no calculable suma cero, o si un deal anulado o perdido entra a una de las dos fotos.
+- Falla si el paid trafficker recibe datos por closer, en la pantalla, la acción del punto o el MCP.
+- Falla si «Deals» pierde los que no tienen dueño.
+- `tests/consultas-por-pagina.test.ts` con el tope exacto nuevo.
+
+**Fuera:** proyectar caja futura (no hay cuotas pactadas), metas y tasas por closer, cobrar o avisar desde la gráfica.
+
+## Done cuando
+
+- [ ] Cada gráfica cuadra con la cifra del Hub que le corresponde, su lista y el MCP, en dos programas. Las cifras se muestran a Mani.
+- [ ] Desde un compromiso vencido se llega a la ficha del deal en dos clics.
+- [ ] Recorrido por rol: gerente, developer, paid trafficker y closer, forjando también la acción del punto.
+- [ ] Recorrido en claro, oscuro y 375 px. Los cuatro criterios de «Se acepta cuando» del plan están revisados uno por uno.

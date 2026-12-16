@@ -22,6 +22,15 @@ mergear, y los que tocan dinero o permisos con un revisor nuevo antes. Todo camb
 Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
 ```
 
+Para los pushes al lead por WhatsApp oficial (aprobado el 15-dic, sin construir):
+
+```
+/implement el ticket 570 de los pushes. Lee AGENTS.md, docs/agents/handoff.md (fila "Pushes al lead") y docs/pushes/plan.md entero.
+Orden: 570 → 571 → 572; el 573 (repo de Juanito) va a la vez que el 572 y se enciende de último. Solo Comunicarte. Los pushes son
+datos que crea gerencia: ningún texto, hora ni archivo va en el código. Antes de construir, comprueba los supuestos del plan.
+Los números no se tocan ni se envía nada a un lead real: las pruebas van a números autorizados.
+```
+
 ## Contexto que no está en el código
 
 - **Mani sale de Retia.** La entrega es a más tardar la segunda semana de enero de 2027.
@@ -55,6 +64,7 @@ Las migraciones las genera y aplica la sesión principal, con el SQL leído y el
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
+| Pushes al lead | [plan](../pushes/plan.md), tickets [570](../tasks/570-pushes-numero-y-plantillas.md) a [573](../tasks/573-juanito-avisa-y-suelta-los-pushes.md) | Empezar por el 570, que no espera a gerencia. Para encender faltan: pushes confirmados por gerencia, correo de cada closer para Kapso, quién paga el Meta de cada creador y quién recibe este frente cuando salga Mani |
 | MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md), [554 cerrado](../_archivo/tasks/554-barrido-del-mcp-antes-del-onboarding.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Listo para el onboarding (14-dic): #314, #316, #320, #325 y #327 en main con revisión y CI verde; 0190 y 0191 aplicadas en producción. El barrido final sobre `88b1f109` no dejó errores internos con ningún rol. Siguen 544, 546 y 547. El 543 está en main pero su archivo sigue `todo`: falta medir 100 deals en menos de 60 s y el lote con una fila inválida antes de cerrarlo. El 552 quedó a medias (#314 cerró los puntos 3, 4, 7, 9, 10, 11, 12 y 15) |
 
 ## Con fecha
