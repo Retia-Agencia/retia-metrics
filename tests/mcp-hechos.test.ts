@@ -77,7 +77,7 @@ const periodo = { periodo: "custom" as const, desde: "2026-11-01", hasta: "2026-
 describe("consultar_hechos", () => {
   it.each([
     ["envio", "dia", "envios"], ["agenda", "dia", "agendas"], ["cita", "dia", "citas"],
-    ["venta", "dia", "ventas"], ["abono", "dia", "abonos"], ["gasto", "dia", "monto"],
+    ["venta", "dia", "ventas"], ["linea", "dia", "vendido"], ["abono", "dia", "abonos"], ["gasto", "dia", "monto"],
   ] as const)("%s lista y agrupa con totales paginados", async (hecho, dimension, medida) => {
     const base = { programa: slug, hecho, ...periodo, pagina: 1, tamano_de_pagina: 1 };
     const lista = (await ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse(base))).estructurado;
@@ -201,6 +201,11 @@ describe("consultar_hechos", () => {
     await expect(ejecutarHerramienta(consultarHechosMcp, contexto(paidId, "paid_trafficker"), consultarHechosMcp.entrada.parse({ programa: "hechos-b", hecho: "envio", ...periodo }))).rejects.toThrow("No existe ese programa");
     await expect(ejecutarHerramienta(consultarHechosMcp, contexto(paidId, "paid_trafficker"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, agrupar_por: ["dueno"] }))).rejects.toThrow("Tu rol no ve el trabajo por closer");
     await expect(ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "venta", ...periodo, agrupar_por: ["dueno"] }))).resolves.toBeDefined();
+    // Falla si `linea` deja agrupar o filtrar por dueño a quien no ve al equipo comercial.
+    for (const extra of [{ agrupar_por: ["dueno"] }, { filtros: { dueno: [closerId] } }]) {
+      await expect(ejecutarHerramienta(consultarHechosMcp, contexto(paidId, "paid_trafficker"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "linea", ...periodo, ...extra }))).rejects.toThrow("Tu rol no ve el trabajo por closer");
+    }
+    await expect(ejecutarHerramienta(consultarHechosMcp, contexto(paidId, "paid_trafficker"), consultarHechosMcp.entrada.parse({ programa: slug, hecho: "linea", ...periodo, agrupar_por: ["cohorte"] }))).resolves.toBeDefined();
     expect(consultarHechosMcp.puede(contexto(closerId, "closer"))).toBe(false);
   });
 

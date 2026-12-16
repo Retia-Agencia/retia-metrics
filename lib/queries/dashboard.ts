@@ -363,6 +363,8 @@ export interface LineaVendidaDelRango extends SaldoDeLinea {
   /** Inicio de clases del ciclo del SKU de la línea: ordena "Ventas por cohorte". */
   cicloFechaInicioClases: string | null;
   cuentaComoCupo: boolean;
+  /** Dueño del deal de la línea; nulo si el deal no tiene. */
+  ownerUserId: string | null;
   closer: string | null;
   claveCloser: string;
   claveCloserHistorica: string | null;
@@ -412,7 +414,7 @@ async function lineasVendidasSinCloserDelRango(
       cicloFechaInicioClases: inicioClasesDelCicloSql(cohorts.id),
       precioListaUsd: dealLineas.precioListaUsd, precio: dealLineas.valorVendidoUsd,
       comisionPorcentaje: dealLineas.comisionPorcentaje, etapa: deals.etapa, cortesia: deals.cortesia,
-      cuentaComoCupo: skus.cuentaComoCupo, dia,
+      cuentaComoCupo: skus.cuentaComoCupo, ownerUserId: deals.ownerUserId, dia,
       abonado: abonosDeLinea.abonado, abonosVigentes: abonosDeLinea.cuantos,
       abonosVigentesDelDeal: abonosDelDeal.cuantos, monedaDistinta: abonosDeLinea.monedaDistinta,
       closer: etiquetaDeCloserSql(),
@@ -456,7 +458,7 @@ async function lineasVendidasSinCloserDelRango(
         saldo: fila.monedaDistinta ? null : Math.round((precio - abonado) * 100) / 100,
         sinSaldoPorque: fila.monedaDistinta ? "moneda_distinta" : null, vendida, dia: fila.dia,
         etapa: fila.etapa, cicloFechaInicioClases: fila.cicloFechaInicioClases,
-        cuentaComoCupo: fila.cuentaComoCupo, closer: fila.closer, claveCloser: fila.claveCloser,
+        cuentaComoCupo: fila.cuentaComoCupo, ownerUserId: fila.ownerUserId, closer: fila.closer, claveCloser: fila.claveCloser,
         claveCloserHistorica: fila.claveCloserHistorica,
       }];
     });
