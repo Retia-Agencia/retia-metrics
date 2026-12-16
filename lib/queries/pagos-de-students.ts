@@ -17,6 +17,8 @@ interface AbonoDeStudent {
   fecha: string;
   monto: string;
   moneda: string;
+  /** Los pesos que dice el comprobante (ADR 0161); nulo si se cobró en USD o no se sabe. */
+  montoCop: string | null;
   nota: string | null;
   plataformaNombre: string | null;
   enlacePagoNombre: string | null;
@@ -90,6 +92,7 @@ export async function pagosDeStudents(
         fecha: abonos.fecha,
         monto: abonos.monto,
         moneda: abonos.moneda,
+        montoCop: abonos.montoCop,
         nota: abonos.nota,
         plataformaId: abonos.plataformaId,
         enlacePagoId: abonos.enlacePagoId,
@@ -152,6 +155,7 @@ export async function pagosDeStudents(
             fecha: abono.fecha,
             monto: abono.monto,
             moneda: abono.moneda,
+            montoCop: abono.montoCop,
             nota: abono.nota,
             plataformaNombre: abono.plataformaId ? plataformasPorId.get(abono.plataformaId) ?? null : null,
             enlacePagoNombre: abono.enlacePagoId ? enlacesPorId.get(abono.enlacePagoId) ?? null : null,

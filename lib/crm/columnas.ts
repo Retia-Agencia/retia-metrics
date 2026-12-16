@@ -179,7 +179,7 @@ const COLUMNAS = {
     columnas: {
       id: deshacer("abonos", "id"), dealId: deshacer("abonos", "dealId"), lineaId: accion("registrar_abono", "cambiar_sku"),
       programId: deshacer("abonos", "programId"), fecha: accion("anular_abono", "registrar_abono"),
-      monto: accion("anular_abono", "registrar_abono"), moneda: accion("anular_abono", "registrar_abono"), plataformaId: DIRECTA,
+      monto: accion("anular_abono", "registrar_abono"), moneda: accion("anular_abono", "registrar_abono"), montoCop: accion("anular_abono", "registrar_abono"), plataformaId: DIRECTA,
       enlacePagoId: fija("Ningún pago nuevo lo guarda: solo lo traen los importados"), comprobanteUrl: DIRECTA, comprobanteArchivoId: fija(RAZON.alSubir),
       registradoPorUserId: deshacer("abonos", "registradoPorUserId"), closerId: deshacer("abonos", "closerId"),
       origen: deshacer("abonos", "origen"), referenciaExterna: deshacer("abonos", "referenciaExterna"), nota: DIRECTA,
@@ -868,7 +868,7 @@ const AUDIENCIA: {
     huellaFila: TODOS, raw: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
   },
   abonos: {
-    id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, plataformaId: TODOS,
+    id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, montoCop: TODOS, plataformaId: TODOS,
     enlacePagoId: TODOS, comprobanteUrl: CARTERA, comprobanteArchivoId: CARTERA, registradoPorUserId: EQUIPO, closerId: EQUIPO,
     origen: TODOS, referenciaExterna: TODOS, nota: CARTERA, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
     // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe

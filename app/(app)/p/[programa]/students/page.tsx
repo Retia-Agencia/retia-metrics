@@ -126,15 +126,17 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
   const totalUsd = totalesUsd.porMoneda.find((total) => total.moneda === "USD")
     ?? { recaudado: 0, porCobrar: 0 };
   const abonosVigentes = abonosVisibles.filter((abono) => abono.anuladoEn == null);
-  const recaudadoCopPorPago = abonosVigentes.map((abono) => copDeAbono(abono, vistaMoneda).valor);
+  const pesosPorPago = abonosVigentes.map((abono) => copDeAbono(abono, vistaMoneda));
+  const recaudadoCopPorPago = pesosPorPago.map((pesos) => pesos.valor);
+  const hayPesosDelComprobante = abonosVigentes.some((abono) => abono.montoCop != null);
   const totales = moneda === "usd"
     ? totalUsd
     : {
-        recaudado: modoTrm === "pago"
-          ? (recaudadoCopPorPago.some((valor) => valor == null) ? null : recaudadoCopPorPago.reduce<number>((suma, valor) => suma + valor!, 0))
-          : (vistaMoneda.trmHoy == null ? null : totalUsd.recaudado * vistaMoneda.trmHoy),
+        // Los pesos que dice un comprobante van tal cual en las dos vistas de TRM; el resto, a la TRM de la vista.
+        recaudado: recaudadoCopPorPago.some((valor) => valor == null) ? null : recaudadoCopPorPago.reduce<number>((suma, valor) => suma + valor!, 0),
         porCobrar: vistaMoneda.trmHoy == null ? null : totalUsd.porCobrar * vistaMoneda.trmHoy,
       };
+  const recaudadoAproximado = moneda === "cop" && totales.recaudado != null && pesosPorPago.some((pesos) => !pesos.real);
   const resumen = (
     <>
       <span>Completos <span className="cifra font-semibold text-foreground">{num(completos)}</span></span>
@@ -297,7 +299,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                   <span>
                     Recaudado{" "}
                     <span className="cifra whitespace-nowrap font-semibold text-foreground">
-                      {formatearTotalStudents(totales.recaudado, vistaMoneda)}
+                      {recaudadoAproximado ? "aprox. " : ""}{formatearTotalStudents(totales.recaudado, vistaMoneda)}
                     </span>
                   </span>
                   <span>
@@ -308,7 +310,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                   </span>
                 </div>
               {totalesUsd.sinValorVendido > 0 ? <p className="text-right">{num(totalesUsd.sinValorVendido)} sin valor vendido</p> : null}
-              {moneda === "cop" ? <p className="text-right">{etiquetaTrm(trmHoy, modoTrm)}</p> : null}
+              {moneda === "cop" ? <p className="text-right">{etiquetaTrm(trmHoy, modoTrm, hayPesosDelComprobante)}</p> : null}
             </CardFooter>
           ) : null}
         </Card>
@@ -329,7 +331,7 @@ function SelectorDeMoneda({ slug, query, moneda, modoTrm }: {
       activa={moneda}
       grupos={[{ titulo: "Ver en", pestanas: [
         { id: "usd", etiqueta: "USD", descripcion: "Cifras en dólares", href: urlDeStudents(slug, query, { moneda: null, trm: null }) },
-        { id: "cop", etiqueta: "COP", descripcion: "Cifras en pesos colombianos a la TRM", href: urlDeStudents(slug, query, { moneda: "cop", trm: null }) },
+        { id: "cop", etiqueta: "COP", descripcion: "Cifras en pesos colombianos a la TRM; los pagos con los pesos del comprobante van sin convertir", href: urlDeStudents(slug, query, { moneda: "cop", trm: null }) },
       ] }]}
     />
     {moneda === "cop" ? <Pestanas
@@ -388,14 +390,16 @@ function formatearTotalStudents(valor: number | null, vista: VistaMonedaStudents
 function etiquetaTrm(
   trm: { pesosPorDolar: number; vigenteDesde: string; cubreHoy: boolean } | null,
   modo: "hoy" | "pago",
+  hayPesosDelComprobante: boolean,
 ) {
   if (!trm) return "COP sin TRM";
-  if (modo === "pago") return trm.cubreHoy
+  const sinConvertir = hayPesosDelComprobante ? " Los pagos con los pesos del comprobante van sin convertir." : "";
+  if (modo === "pago") return (trm.cubreHoy
     ? `Recaudado a la TRM de cada pago; Por cobrar a TRM ${num(trm.pesosPorDolar, 2)} vigente hoy, ${fecha(hoyEnBogota())}.`
-    : `Recaudado a la TRM de cada pago; Por cobrar a TRM ${num(trm.pesosPorDolar, 2)} publicada el ${fecha(trm.vigenteDesde)}.`;
-  return trm.cubreHoy
-    ? `COP a TRM ${num(trm.pesosPorDolar, 2)} vigente hoy, ${fecha(hoyEnBogota())} (Superintendencia Financiera)`
-    : `COP a TRM ${num(trm.pesosPorDolar, 2)} publicada el ${fecha(trm.vigenteDesde)} (Superintendencia Financiera)`;
+    : `Recaudado a la TRM de cada pago; Por cobrar a TRM ${num(trm.pesosPorDolar, 2)} publicada el ${fecha(trm.vigenteDesde)}.`) + sinConvertir;
+  return (trm.cubreHoy
+    ? `COP a TRM ${num(trm.pesosPorDolar, 2)} vigente hoy, ${fecha(hoyEnBogota())} (Superintendencia Financiera).`
+    : `COP a TRM ${num(trm.pesosPorDolar, 2)} publicada el ${fecha(trm.vigenteDesde)} (Superintendencia Financiera).`) + sinConvertir;
 }
 
 /**

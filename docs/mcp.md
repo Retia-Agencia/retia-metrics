@@ -217,6 +217,10 @@ Lo que sorprende al mantenerlas:
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
   `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
   `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.
+- **`registrar_abono` cuenta en USD y guarda los pesos del comprobante.** `monto` es el USD con el que cuenta el abono; si el cliente
+  pagó en pesos, `monto_cop` (solo dígitos) son los del comprobante, y `ficha_de_deal` los devuelve en `abonos[].monto_cop`. Los pesos entre
+  los USD deben dar de 1.000 a 10.000 por dólar (la misma reja de la app, `lib/abonos/cobro-en-cop.ts`); no se convierten solos. La
+  cédula no viaja por esta acción (ADR 0161).
 - **`comprobante_url` es obligatorio solo en el `registrar_abono` del MCP.** Sin enlace, el abono se registra en la app, donde se
   adjunta el archivo y se revisa antes de mover el deal. La regla de la app no cambia.
 - **Todo enlace que se guarda y se pinta (`link_reunion`, `link_calendly`, `link_grain`, `comprobante_url`, recursos, enlaces de pago)

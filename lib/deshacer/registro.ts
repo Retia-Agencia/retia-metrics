@@ -211,6 +211,7 @@ const registroAbonos = {
   fecha: no("Un pago mal registrado se deshace anulando el abono."),
   monto: no("Un pago mal registrado se deshace anulando el abono."),
   moneda: no("Un pago mal registrado se deshace anulando el abono."),
+  montoCop: no("Un pago mal registrado se deshace anulando el abono."),
   plataformaId: no("Un pago mal registrado se deshace anulando el abono."),
   enlacePagoId: restaurar(abonos, "abonos", "enlacePagoId"),
   comprobanteUrl: restaurar(abonos, "abonos", "comprobanteUrl"),

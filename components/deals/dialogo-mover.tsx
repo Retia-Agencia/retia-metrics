@@ -32,7 +32,7 @@ import { sumarDias } from "@/lib/dias-habiles";
 import { fechaHoraEnBogota, hoyEnBogota, monto } from "@/lib/format";
 import { proximoContactoSugerido } from "@/lib/deals/proximo-contacto";
 import { Campo, claseTextarea } from "./ficha/campos";
-import { FormularioAbono, conAvisoDeRepetido, datosInicialesDeAbono, faltaComprobante, type DatosFormularioAbono } from "./formulario-abono";
+import { FormularioAbono, conAvisoDeRepetido, datosInicialesDeAbono, faltanDelAbono, type DatosFormularioAbono } from "./formulario-abono";
 import { horaElegidaCompleta, SelectorDeHora, type HoraElegida } from "@/components/calendly/selector-de-hora";
 
 /**
@@ -268,13 +268,7 @@ export function DialogoMover({
       : movimiento.hecho === "agendado"
         ? horaElegidaCompleta(datos.horaElegida ?? null)
       : true;
-  const abonoCompleto = movimiento.hecho !== "abono" || Boolean(
-    datos.abono?.lineaId
-    && datos.abono.fecha
-    && datos.abono.monto.trim()
-    && datos.abono.plataformaId
-    && !faltaComprobante(datos.abono)
-  );
+  const abonoCompleto = movimiento.hecho !== "abono" || (datos.abono != null && faltanDelAbono(datos.abono).length === 0);
   const motivoElegido = motivos.find((m) => m.id === datos.motivoId);
   const motivoLibreCompleto = !datos.motivoLibre || Boolean(datos.motivoLibre.texto.trim());
   if (datos.motivoLibre && motivoLibreCompleto) {

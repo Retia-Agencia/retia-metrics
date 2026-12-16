@@ -103,6 +103,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0158](./0158-crear-a-mano-avisa-a-quien-se-parece.md) | Crear un lead o un deal a mano avisa a quién se parece y de quién es, y pide confirmar; un enlace que vence no es comprobante y uno repetido en otro deal se confirma |
 | [0159](./0159-un-cupo-vendido-es-una-linea-no-un-deal.md) | Un cupo vendido es una línea vendida de un SKU que cuenta como cupo, no un deal: cinco puestos suman cinco a la meta y una a Ventas; el USD de la meta es el de esas líneas; una línea sin abono propio cuenta desde que se agregó si fue después de la venta. Enmienda el 0151 punto 4 y el 0137 |
 | [0160](./0160-las-graficas-se-dibujan-con-shadcn-y-recharts.md) | Las gráficas se dibujan con shadcn Chart sobre Recharts en una sola pieza; los colores son tokens y las reglas del dibujo, funciones puras. Reemplaza el 0091 |
+| [0161](./0161-el-abono-guarda-los-pesos-del-comprobante.md) | El abono guarda los pesos del comprobante (`abonos.monto_cop`) y el closer fija los USD con los que cuenta; sin conversión automática; los pesos entre los USD deben dar de 1.000 a 10.000 por dólar; los pesos reales mandan sobre cualquier TRM y los calculados se rotulan aprox.; la cédula se pide en el mismo formulario. Enmienda el 0124 y descarta el ticket 410 |
 
 **Origen y atribución**
 

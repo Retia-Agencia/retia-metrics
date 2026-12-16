@@ -26,7 +26,7 @@ import {
 import { Campo, claseInput, claseTextarea, DialogoForm, Vacio } from "./campos";
 import { useAccion } from "./uso-accion";
 import { cn } from "@/lib/utils";
-import { AYUDA_ENLACE_COMPROBANTE, ControlPlataforma, FormularioAbono, conAvisoDeRepetido, datosInicialesDeAbono, faltaComprobante } from "../formulario-abono";
+import { AYUDA_ENLACE_COMPROBANTE, ControlPlataforma, FormularioAbono, cobroDelAbono, conAvisoDeRepetido, datosInicialesDeAbono, faltanDelAbono } from "../formulario-abono";
 import { SubirArchivo } from "@/components/archivos/subir-archivo";
 import { DialogoDeshacer } from "./dialogo-deshacer";
 import { hrefSeguro } from "@/lib/enlaces/guardados";
@@ -221,6 +221,7 @@ export function FichaPago({
               <li key={a.id} className={anulada ? "space-y-1 px-4 py-3 text-sm opacity-60" : "space-y-1 px-4 py-3 text-sm"}>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={anulada ? "cifra line-through" : "cifra font-medium"}>{monto(Number(a.monto), a.moneda)}</span>
+                  {a.montoCop != null ? <span className="cifra text-xs text-muted-foreground">{monto(Number(a.montoCop), "COP")} según el comprobante</span> : null}
                   <span className="text-xs text-muted-foreground">{fecha(a.fecha)}</span>
                   {a.plataformaNombre ? <span className="text-xs text-muted-foreground">· {a.plataformaNombre}</span> : null}
                   {!a.plataformaId && !anulada ? <Badge variant="alerta">Sin plataforma</Badge> : null}
@@ -309,13 +310,7 @@ function DialogoRegistrarAbono({
 }) {
   const { pendiente, correr } = useAccion();
   const [datos, setDatos] = useState(() => ({ ...datosInicialesDeAbono("USD"), fecha: hoy }));
-  const faltan = [
-    !datos.lineaId && "qué SKU está pagando",
-    !datos.fecha && "fecha del pago",
-    !datos.monto.trim() && "monto",
-    !datos.plataformaId && "plataforma de pago",
-    faltaComprobante(datos) && "comprobante",
-  ].filter((f): f is string => Boolean(f));
+  const faltan = faltanDelAbono(datos);
   const completo = faltan.length === 0;
   return (
     <DialogoForm
@@ -335,7 +330,7 @@ function DialogoRegistrarAbono({
             () => registrarAbonoAccion({
               dealId: ficha.dealId,
               fecha: datos.fecha,
-              monto: datos.monto.trim(),
+              ...cobroDelAbono(datos),
               moneda: datos.moneda,
               lineaId,
               plataformaId: datos.plataformaId!,
