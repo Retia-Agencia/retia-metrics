@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ComponentProps } from "react";
-import { Area, Bar, Brush, CartesianGrid, ComposedChart, LabelList, Line, useYAxisScale, XAxis, YAxis, type DotItemDotProps } from "recharts";
+import { Area, Bar, Brush, CartesianGrid, ComposedChart, LabelList, Line, Rectangle, useYAxisScale, XAxis, YAxis, type BarShapeProps, type DotItemDotProps } from "recharts";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import {
   detalleDePunto,
@@ -31,7 +31,7 @@ function Muestra({ trazo, punteada }: { trazo: TrazoDeGrafica; punteada?: boolea
     : <span aria-hidden className={cn("w-4 shrink-0 border-t-2", punteada && "border-dashed")} style={{ borderColor: color }} />;
 }
 
-/** El círculo de un punto y su zona de clic: tan ancha como el paso y sin pisar la de otra serie del mismo día. */
+/** El círculo de un punto y su zona de clic: tan ancha como el paso y sin pisar la de otra serie que abra algo ese día (si empatan, se reparten el alto). */
 function Punto({ punto: { cx, cy, points, payload, dataKey }, modelo, trazos, visibles, onAbrir }: {
   punto: DotItemDotProps;
   modelo: ModeloDeGrafica;
@@ -49,19 +49,22 @@ function Punto({ punto: { cx, cy, points, payload, dataKey }, modelo, trazos, vi
   const conCirculo = !trazos[i].comparacion && (points.length <= CIRCULOS_HASTA || ultimo);
 
   const ancho = points.length > 1 ? Math.abs((points[1].x ?? 0) - (points[0].x ?? 0)) : ALCANCE_DEL_CLIC * 2;
-  const vecinos = visibles.flatMap((otra) => {
-    const valor = fila[trazoDeSerie(otra)];
-    const y = otra === i || trazos[otra].tipo === "barra" || valor === null ? undefined : escalas[modelo.series[otra].eje ?? 0]?.(valor);
-    return y === undefined || y === cy ? [] : [(y - cy) / 2];
+  const distancias = visibles.flatMap((serie) => {
+    const valor = fila[trazoDeSerie(serie)];
+    if (trazos[serie].tipo === "barra" || valor === null || !puntoDeClic(modelo, trazoDeSerie(serie), fila)) return [];
+    const y = escalas[modelo.series[serie].eje ?? 0]?.(valor);
+    return y === undefined ? [] : [{ serie, dy: y - cy }];
   });
-  const arriba = Math.min(ALCANCE_DEL_CLIC, ...vecinos.filter((d) => d < 0).map((d) => -d));
-  const abajo = Math.min(ALCANCE_DEL_CLIC, ...vecinos.filter((d) => d > 0));
+  const empatadas = distancias.filter(({ dy }) => Math.abs(dy) < 1).map(({ serie }) => serie);
+  const arriba = Math.min(ALCANCE_DEL_CLIC, ...distancias.filter(({ dy }) => dy <= -1).map(({ dy }) => -dy / 2));
+  const abajo = Math.min(ALCANCE_DEL_CLIC, ...distancias.filter(({ dy }) => dy >= 1).map(({ dy }) => dy / 2));
+  const alto = (arriba + abajo) / empatadas.length;
 
   return (
     <g>
       {conCirculo || suelto ? <circle cx={cx} cy={cy} r={3} fill="var(--card)" stroke={colorDe(trazos[i])} strokeWidth={2} /> : null}
-      {onAbrir && puntoDeClic(modelo, dataKey as string, fila)
-        ? <rect data-punto={`${dataKey}-${fila.punto}`} x={cx - ancho / 2} y={cy - arriba} width={ancho} height={arriba + abajo} fill="transparent" className="cursor-pointer" onClick={() => onAbrir(dataKey as string, fila)} />
+      {onAbrir && empatadas.includes(i)
+        ? <rect data-punto={`${dataKey}-${fila.punto}`} x={cx - ancho / 2} y={cy - arriba + empatadas.indexOf(i) * alto} width={ancho} height={alto} fill="transparent" className="cursor-pointer" onClick={() => onAbrir(dataKey as string, fila)} />
         : null}
     </g>
   );
@@ -78,16 +81,17 @@ function Detalle({ active, payload, modelo, trazos, visibles }: {
   if (!active || !fila) return null;
   const { titulo, series } = detalleDePunto(modelo, fila.punto, visibles);
   return (
-    <div role="status" className="grid max-w-64 min-w-40 gap-1.5 rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-flotante">
+    <div role="status" className="grid max-w-72 min-w-40 gap-1.5 rounded-lg border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-flotante">
       <p className="font-medium">{titulo}</p>
       {series.map(({ serie, clave, valor, cambio, extras }) => (
         <div key={serie} className="grid gap-0.5">
           <div className="flex items-center gap-2">
             <Muestra trazo={trazos[serie]} punteada={modelo.series[serie].punteada} />
-            <span className="mr-auto text-muted-foreground">{clave}</span>
-            <span className="cifra pl-2 font-medium whitespace-nowrap">{valor}</span>
+            <span className="mr-auto min-w-0 text-muted-foreground">{clave}</span>
+            <span className="cifra pl-2 font-medium whitespace-nowrap">
+              {valor}{cambio ? <span className="font-normal text-muted-foreground"> ({cambio})</span> : null}
+            </span>
           </div>
-          {cambio ? <p className="cifra text-right text-muted-foreground">({cambio})</p> : null}
           {extras.map((extra) => (
             <p key={`${extra.etiqueta} ${extra.texto}`} className="flex justify-between gap-3 pl-5 text-muted-foreground">
               {extra.etiqueta}<span className="cifra whitespace-nowrap">{extra.texto}</span>
@@ -158,7 +162,8 @@ export default function LienzoGrafica({ modelo, titulo, onPunto }: {
             const escritos = <LabelList dataKey={(fila: FilaDeGrafica) => trazo.escritos[fila.punto] ?? undefined} position="top" offset={8} fill="var(--foreground)" />;
             if (trazo.tipo === "barra") {
               return <Bar key={i} {...comunes} fill={trazo.suave ? "var(--marca-suave)" : color} stroke={trazo.suave ? color : undefined} radius={[4, 4, 0, 0]} maxBarSize={40}
-                cursor={onPunto ? "pointer" : undefined} onClick={(barra) => abrir(trazoDeSerie(i), barra.payload as FilaDeGrafica)}>{escritos}</Bar>;
+                shape={(barra: BarShapeProps) => <Rectangle {...barra} cursor={onPunto && puntoDeClic(modelo, trazoDeSerie(i), barra.payload as FilaDeGrafica) ? "pointer" : undefined} />}
+                onClick={(barra) => abrir(trazoDeSerie(i), barra.payload as FilaDeGrafica)}>{escritos}</Bar>;
             }
             const linea = {
               ...comunes,
