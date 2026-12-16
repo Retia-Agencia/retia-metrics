@@ -1,9 +1,10 @@
 import { ASIGNADA_ANTES_DE_LA_VENTA, abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { dealLineas, deals, dealEtapaHistorial, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { leerSeriesDeDinero } from "@/lib/queries/series-dinero";
+import { armarRitmoEsperado, leerRitmoEsperado, leerSeriesDeDinero } from "@/lib/queries/series-dinero";
+import { dineroDelRango } from "@/lib/queries/dashboard";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { leerMetasDelMes } from "@/lib/queries/metas";
 import { tramosDe, valoresPorTramo } from "@/lib/series-pasos";
@@ -107,6 +108,7 @@ it("los días del periodo cuadran con las cifras; anulación, reversa y otro pro
   expect(total(serie.a.cuposPorDia)).toBe(vista.embudo.cierres);
   expect(total(serie.a.cuposPorDia)).toBe(metas.vendidos);
   expect(total(serie.a.usdPorDia)).toBe(vista.contratadoUsd);
+  expect(total(serie.a.vendidoPorDia)).toBeCloseTo((await dineroDelRango({ programId, rango }, db)).vendido, 2);
   // `octubre` pasó a etapa el 02-oct pero su primer pago vigente (el del 02-oct está anulado) es del 04-oct: la venta cae ahí.
   expect(serie.a.cuposPorDia.get("2026-10-04")).toBe(1);
   expect([...serie.a.cajaPorMoneda].map(([moneda, dias]) => ({ moneda, total: total(dias) })).sort((x, y) => x.moneda.localeCompare(y.moneda)))
@@ -126,6 +128,9 @@ it("un 1:1 no suma cupos ni plata en la gráfica de Cupos vendidos", async () =>
   await abonoDePrueba(db, { programId, dealId, registradoPorUserId: ana, fecha: "2026-10-02", moneda: "USD", monto: "10" });
   const serie = await pedir();
   expect([total(serie.a.cuposPorDia), total(serie.a.usdPorDia)]).toEqual([1, 600]);
+  // Falla si Vendido deja por fuera la línea sin cupo: la suma de sus días tiene que ser el Vendido de Dinero.
+  expect(total(serie.a.vendidoPorDia)).toBe(1100);
+  expect(total(serie.a.vendidoPorDia)).toBe((await dineroDelRango({ programId, rango }, db)).vendido);
 });
 
 it("ventas con caja: cada deal cuenta una vez, el día de su primer abono vigente del periodo", async () => {
@@ -193,4 +198,66 @@ it("no hay historia fija: un periodo de un año trae sus días y un mes sin vent
   expect(total(serie.a.cuposPorDia)).toBe(2);
   expect(total(serie.a.usdPorDia)).toBe(100);
   expect(serie.meta).toMatchObject({ cupos: null, usd: null });
+});
+
+describe("ritmo esperado", () => {
+  const pedirRitmo = (extra: Partial<Parameters<typeof leerRitmoEsperado>[0]> = {}) =>
+    leerRitmoEsperado({ programId, rango, cohorteId: null, claveCloser: null, hoy, ...extra }, db);
+
+  // Falla si el último punto, con el periodo desde el inicio de ventas, no es lo esperado de Objetivos, con o sin cohorte.
+  it("su último punto es el esperado de Objetivos, con cohorte y sin ella, en cupos y en USD", async () => {
+    const metas = await leerMetasDelMes(programId, "2026-10", hoy, db);
+    for (const cohorteId of [cohortId, null]) {
+      const ritmo = await pedirRitmo({ cohorteId });
+      expect(ritmo.cupos.porDia?.get(hoy)).toBeCloseTo(metas.esperado, 6);
+      expect(ritmo.usd.porDia?.get(hoy)).toBeCloseTo(metas.esperado * 100, 6);
+      expect(ritmo.cupos.porDia?.get("2026-10-01")).toBeCloseTo(1, 6);
+      // No pasa de hoy: el periodo llega hasta fin de mes y después de hoy no hay punto.
+      const largo = await pedirRitmo({ cohorteId, rango: { desde: "2026-10-01", hasta: "2026-10-31" } });
+      expect(largo.cupos.porDia?.has(hoy)).toBe(true);
+      expect(largo.cupos.porDia?.has("2026-10-06")).toBe(false);
+    }
+  });
+
+  // Falla si un periodo de dos meses no suma la parte de cada mes, o si no empieza descontando lo esperado antes del inicio.
+  it("un periodo de dos meses suma la parte de cada mes, descontando lo esperado antes de su inicio", async () => {
+    const [noviembre] = await insertarCiclosDePrueba(db, {
+      programId, codigo: "NOV", metaCupos: 20,
+      fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01",
+    });
+    await skuVirtualDePrueba(db, noviembre.id, "50");
+    const hoyNov = "2026-11-10";
+    const desde = "2026-10-15";
+    const ritmo = await pedirRitmo({ rango: { desde, hasta: hoyNov }, hoy: hoyNov });
+    const esperado = async (mes: string, al: string) => (await leerMetasDelMes(programId, mes, al, db)).esperado;
+    const parteDeOctubre = (await esperado("2026-10", hoyNov)) - (await esperado("2026-10", "2026-10-14"));
+    const parteDeNoviembre = await esperado("2026-11", hoyNov);
+    expect(ritmo.cupos.porDia?.get(hoyNov)).toBeCloseTo(parteDeOctubre + parteDeNoviembre, 6);
+    expect(ritmo.cupos.porDia?.get("2026-10-15")).toBeCloseTo(1, 6);
+    expect(ritmo.usd.porDia?.get(hoyNov)).toBeCloseTo(parteDeOctubre * 100 + parteDeNoviembre * 50, 6);
+  });
+
+  // Falla si el ritmo se dibuja con un closer, un SKU o dos cohortes elegidos (la meta es del programa, ADR 0023).
+  it("no hay ritmo con closer, SKU o varias cohortes, y cada caso dice su razón", async () => {
+    const [otra] = await insertarCiclosDePrueba(db, {
+      programId, codigo: "OTRA", metaCupos: 10,
+      fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31", fechaInicioClases: "2026-09-01",
+    });
+    expect(await pedirRitmo({ claveCloser: ana })).toMatchObject({ cupos: { porDia: null, razon: "closer_elegido" }, usd: { porDia: null, razon: "closer_elegido" } });
+    expect(await pedirRitmo({ nombreDeSku: "programa_virtual" })).toMatchObject({ cupos: { porDia: null, razon: "sku_elegido" } });
+    expect(await pedirRitmo({ skuId: cohortId })).toMatchObject({ cupos: { porDia: null, razon: "sku_elegido" } });
+    expect(await pedirRitmo({ cohorteId: [cohortId, otra.id] })).toMatchObject({ cupos: { porDia: null, razon: "varias_cohortes" } });
+    expect(await pedirRitmo({ rango: { desde: "2025-09-01", hasta: "2025-09-30" } })).toMatchObject({ cupos: { porDia: null, razon: "sin_ventana" } });
+  });
+
+  // Falla si una cohorte que aporta al ritmo y no tiene precio deja una línea en USD parcial: se vería como el ritmo entero.
+  it("sin el precio de una cohorte que aporta no hay ritmo en USD, pero sí en cupos", () => {
+    const sinPrecio = { id: "c", codigo: "C", metaCupos: 10, precioUsd: null, fechaInicioVentas: "2026-08-03", fechaCierreVentas: "2026-08-31" };
+    const ritmo = armarRitmoEsperado({
+      rango: { desde: "2026-08-01", hasta: "2026-08-31" }, hoy: "2026-08-31",
+      cohortes: [sinPrecio], cohortesElegidas: ["c"], closerElegido: false, skuElegido: false,
+    });
+    expect(ritmo.usd).toMatchObject({ porDia: null, razon: "sin_precio" });
+    expect(ritmo.cupos.porDia?.get("2026-08-31")).toBeCloseTo(10, 6);
+  });
 });
