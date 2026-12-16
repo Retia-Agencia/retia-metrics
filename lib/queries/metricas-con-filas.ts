@@ -12,6 +12,7 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma, type Rol } from "@/lib/auth/roles";
 import { dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
+import type { EtapaDeal } from "@/lib/deals/etapas";
 import { abonos, calls, deals, definicionCitas, dealEtapaHistorial, leads, piezas, sources, submissions, users } from "@/lib/db/schema";
 import { cajaConMonedaDelPrograma, claveDeAlcance, lineasVendidasDelRango, ventasDelRangoConValor, type Alcance, type CajaPorMoneda, type LineaVendidaDelRango, type Rango } from "@/lib/queries/dashboard";
 import { claveCloserSql, claveDeCloser, claveDeCloserSql, etiquetaDeCloserSql } from "@/lib/closers/identidad";
@@ -180,7 +181,7 @@ export interface FiltrosDeMetrica {
   ahora?: Date;
   /** Fecha de calendario que entrega hoyEnBogota(), nunca el reloj del navegador. */
   hoy: string;
-  /** Solo el embudo por etapas (ticket 188): el paso o la etapa de la cifra. */
+  /** El paso o la etapa de la cifra en el embudo por etapas; en Deals creados, la etapa de hoy del deal. */
   etapa?: string;
   /** Solo el embudo por etapas (ticket 188): el tramo de "sin dueño por antigüedad". */
   antiguedad?: string;
@@ -199,6 +200,7 @@ export interface FiltrosDeMetrica {
   /** Solo Ventas: tipo de la última cita ocurrida hasta el día de venta. */
   tipoDeCierre?: TipoDeCierre;
   area?: string;
+  /** El canal de `FiltroDeDeals`: `null` es «Sin UTM»; ausente no filtra. En registros es el del propio envío. */
   canal?: string | null;
   /** Solo registros y agendas creadas: el `utm_campaign` crudo (Pauta profundiza canal, campaña y contenido). */
   campaign?: string | null;
@@ -688,7 +690,11 @@ function consultaDe(
         .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
         .leftJoin(leads, and(eq(leads.id, deals.leadId), eq(leads.programId, deals.programId)))
         .leftJoin(users, eq(users.id, deals.ownerUserId))
-        .where(and(filtroDealsCreados(alcance, db), vigente(deals)));
+        .where(and(
+          filtroDealsCreados(alcance, db),
+          filtros.etapa ? eq(deals.etapa, filtros.etapa as EtapaDeal) : undefined,
+          vigente(deals),
+        ));
     case "deals_que_agendaron":
       return db
         .select(campos)
@@ -737,7 +743,6 @@ function consultaDe(
             ...(filtros.campaign !== undefined ? { campana: [filtros.campaign] } : {}),
             ...(filtros.categoria && filtros.categoria !== "pieza_desconocida" ? { categoria: [filtros.categoria] } : {}),
             ...(filtros.area && !idsDelCorte ? { area: [filtros.area] } : {}),
-            ...(filtros.canal !== undefined ? { canal: [filtros.canal] } : {}),
           }),
           // Sin envío de origen, las columnas UTM llegan nulas y la regla diría "sin_utm"; la tabla de
           // Pauta la pone en su propia fila, así que una categoría pedida exige el envío.
@@ -839,6 +844,7 @@ async function leerMetricaDeGrupo(
     cohorteId: alcance.cohorteId,
     nombreDeSku: alcance.nombreDeSku,
     skuId: alcance.skuId,
+    canal: alcance.canal,
     // El grupo de citas de Paid (D-A, tabla semanal de Pauta): la misma lectura que la cifra de esa tabla.
     area: filtros.area === "paid" ? "paid" : undefined,
     corte: filtros.corte,
@@ -942,8 +948,8 @@ async function leerFotoDeCartera(
   pagina: PaginaDeMetrica | null,
   db: Db,
 ): Promise<FilaDeMetrica[]> {
-  const { programId, cohorteId, nombreDeSku, skuId, claveCloser } = alcance;
-  const filtro = { programId, cohorteId, nombreDeSku, skuId, claveCloser };
+  const { programId, cohorteId, nombreDeSku, skuId, canal, claveCloser } = alcance;
+  const filtro = { programId, cohorteId, nombreDeSku, skuId, canal, claveCloser };
   const base = { dealId: "", etapa: null, moneda: null, monto: null, concepto: null, nota: null, cantidad: 1, ultimaActividad: null };
   const filas: FilaDeMetrica[] = metrica === "compromisos_verbales"
     ? (await compromisosVerbales(db, filtro)).map((deal): FilaDeMetrica => {
@@ -1334,7 +1340,7 @@ export async function resumenDeMetrica(metrica: Metrica, filtros: FiltrosDeMetri
         ? await dineroDeVentas(db, await dealsDeLaListaDeVentas(metrica, alcance, filtros, db))
         : undefined;
       const sinSaldoCalculable = metrica === "por_cobrar_hoy"
-        ? (await cartera(db, { programId, cohorteId: alcance.cohorteId, nombreDeSku: alcance.nombreDeSku, skuId: alcance.skuId, claveCloser: alcance.claveCloser }, filtros.hoy)).sinSaldoCalculable
+        ? (await cartera(db, { programId, cohorteId: alcance.cohorteId, nombreDeSku: alcance.nombreDeSku, skuId: alcance.skuId, canal: alcance.canal, claveCloser: alcance.claveCloser }, filtros.hoy)).sinSaldoCalculable
         : undefined;
       const subtotalSinMonedas = subtotal(grupos);
       // D-3: la lista de «Entró a caja» sin abonos es 0 en la moneda filtrada o, sin filtro, en la del programa, igual que la cifra.

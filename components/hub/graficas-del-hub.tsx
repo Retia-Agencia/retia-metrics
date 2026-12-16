@@ -25,6 +25,7 @@ const RITMO = "Ritmo esperado";
 const POR_QUE_NO_HAY_RITMO: Record<RazonSinRitmo, string> = {
   closer_elegido: "el objetivo es de todo el programa, no de un closer",
   sku_elegido: "el objetivo es de todo el programa, y aquí solo se ve un SKU",
+  canal_elegido: "el objetivo es de todo el programa, no de un canal",
   varias_cohortes: "se dibuja con una sola cohorte o con todas",
   periodo_futuro: "el periodo aún no empieza",
   sin_ventana: "ninguna cohorte tiene fechas de venta en este periodo",

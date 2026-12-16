@@ -1,6 +1,7 @@
 import * as abono from "@/lib/queries/hechos/abono";
 import * as agenda from "@/lib/queries/hechos/agenda";
 import * as cita from "@/lib/queries/hechos/cita";
+import * as deal from "@/lib/queries/hechos/deal";
 import * as envio from "@/lib/queries/hechos/envio";
 import * as gasto from "@/lib/queries/hechos/gasto";
 import * as linea from "@/lib/queries/hechos/linea";
@@ -8,6 +9,7 @@ import * as venta from "@/lib/queries/hechos/venta";
 import type { DimensionAbono, MedidaAbono } from "@/lib/queries/hechos/abono";
 import type { DimensionAgenda, MedidaAgenda } from "@/lib/queries/hechos/agenda";
 import type { DimensionCita, MedidaCita } from "@/lib/queries/hechos/cita";
+import type { DimensionDeal, MedidaDeal } from "@/lib/queries/hechos/deal";
 import type { DimensionEnvio, MedidaEnvio } from "@/lib/queries/hechos/envio";
 import type { DimensionGasto, MedidaGasto } from "@/lib/queries/hechos/gasto";
 import type { DimensionLinea, MedidaLinea } from "@/lib/queries/hechos/linea";
@@ -15,12 +17,12 @@ import type { DimensionVenta, MedidaVenta } from "@/lib/queries/hechos/venta";
 import type { Db } from "@/lib/db/tipos";
 import type { ConsultaAgrupada, ConsultaDeLista, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
 import { FILTROS_DE_SKU } from "@/lib/queries/filtros-de-sku";
-import { VALORES_DE_TIPO_DE_CITA } from "@/lib/queries/hechos/cita";
+import { VALORES_DE_RESULTADO_DE_CITA, VALORES_DE_TIPO_DE_CITA } from "@/lib/queries/hechos/cita";
 import { AREAS, NOMBRE_DE_AREA } from "@/lib/atribucion/canal";
 import { ETAPAS, NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { MONEDAS_GUARDADAS } from "@/lib/monedas";
 
-export type HechoConsultable = "envio" | "agenda" | "cita" | "venta" | "abono" | "gasto" | "linea";
+export type HechoConsultable = "envio" | "agenda" | "cita" | "venta" | "abono" | "gasto" | "linea" | "deal";
 
 function listaExacta<U extends string>() {
   return <A extends readonly U[]>(valores: A & (Exclude<U, A[number]> extends never ? unknown : never)) => valores;
@@ -36,17 +38,18 @@ const envioConsultable = {
 
 const dimensionesEnvio = listaExacta<DimensionEnvio>()(["tipo", "dia", "semana", "mes", "area", "canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "conjunto", "anuncio", "categoria"] as const);
 const dimensionesAgenda = [...listaExacta<DimensionAgenda>()(["dia", "semana", "mes", "hora", "area", "canal", "cuenta", "campana", "utm_source", "utm_medium", "conjunto", "anuncio", "categoria", "tiene_envio", "dueno", "cohorte", "etapa"] as const), ...FILTROS_DE_SKU];
-const dimensionesCita = [...listaExacta<DimensionCita>()(["dia", "semana", "mes", "area", "canal", "cuenta", "dueno", "cohorte", "etapa", "ocurrio", "tipo"] as const), ...FILTROS_DE_SKU];
+const dimensionesCita = [...listaExacta<DimensionCita>()(["dia", "semana", "mes", "area", "canal", "cuenta", "dueno", "cohorte", "etapa", "ocurrio", "resultado", "tipo"] as const), ...FILTROS_DE_SKU];
 const dimensionesVenta = [...listaExacta<DimensionVenta>()(["dia", "semana", "mes", "area", "canal", "cuenta", "campana", "conjunto", "anuncio", "dueno", "cohorte"] as const), ...FILTROS_DE_SKU];
 const dimensionesAbono = [...listaExacta<DimensionAbono>()(["dia", "semana", "mes", "moneda", "plataforma", "registrado_por", "dueno", "cohorte"] as const), ...FILTROS_DE_SKU];
 const dimensionesLinea = [...listaExacta<Exclude<DimensionLinea, (typeof FILTROS_DE_SKU)[number]>>()(["dia", "semana", "mes", "dueno", "cohorte"] as const), ...FILTROS_DE_SKU];
+const dimensionesDeal = [...listaExacta<DimensionDeal>()(["dia", "semana", "mes", "area", "canal", "cuenta", "dueno", "cohorte", "etapa"] as const), ...FILTROS_DE_SKU];
 const dimensionesGasto = listaExacta<DimensionGasto>()(["dia", "semana", "mes", "moneda", "objeto_de_pauta", "cuenta_meta"] as const);
 
 type ValorDeDimension = { valor: string; etiqueta: string };
 
 const SI_NO: ValorDeDimension[] = [{ valor: "si", etiqueta: "Sí" }, { valor: "no", etiqueta: "No" }];
 const AREAS_DE_ORIGEN: ValorDeDimension[] = AREAS.map((area) => ({ valor: area, etiqueta: NOMBRE_DE_AREA[area] }));
-// Un deal sin envío de origen no tiene UTM que clasificar: las vistas de agenda, cita y venta lo dicen con este valor.
+// Un deal sin envío de origen no tiene UTM que clasificar: agenda, cita, venta y deal lo dicen con este valor.
 const AREAS_CON_DEAL_SIN_ENVIO: ValorDeDimension[] = [...AREAS_DE_ORIGEN, { valor: "sin_envio_origen", etiqueta: "Sin envío de origen" }];
 const ETAPAS_DEL_DEAL: ValorDeDimension[] = ETAPAS.map((etapa) => ({ valor: etapa, etiqueta: NOMBRE_DE_ETAPA[etapa] }));
 const HORAS_DEL_DIA: ValorDeDimension[] = Array.from({ length: 24 }, (_, hora) => String(hora).padStart(2, "0")).map((hora) => ({ valor: hora, etiqueta: `${hora}:00` }));
@@ -89,7 +92,7 @@ const definiciones = {
     dimensiones: dimensionesCita,
     medidas: ["citas", "shows"] as const satisfies readonly MedidaCita[],
     camposDeLista: ["id_de_la_llamada", "id_del_deal", ...dimensionesCita],
-    valoresDeDimensiones: { tipo: VALORES_DE_TIPO_DE_CITA, area: AREAS_CON_DEAL_SIN_ENVIO, ocurrio: SI_NO, etapa: ETAPAS_DEL_DEAL },
+    valoresDeDimensiones: { tipo: VALORES_DE_TIPO_DE_CITA, resultado: VALORES_DE_RESULTADO_DE_CITA, area: AREAS_CON_DEAL_SIN_ENVIO, ocurrio: SI_NO, etapa: ETAPAS_DEL_DEAL },
     modulo: cita,
   },
   venta: {
@@ -111,6 +114,13 @@ const definiciones = {
     medidas: ["cupos", "lineas", "vendido"] as const satisfies readonly MedidaLinea[],
     camposDeLista: ["id_de_la_linea", "id_del_deal", ...dimensionesLinea, "cupos", "vendido"],
     modulo: linea,
+  },
+  deal: {
+    dimensiones: dimensionesDeal,
+    medidas: ["deals"] as const satisfies readonly MedidaDeal[],
+    camposDeLista: ["id_del_deal", ...dimensionesDeal],
+    valoresDeDimensiones: { area: AREAS_CON_DEAL_SIN_ENVIO, etapa: ETAPAS_DEL_DEAL },
+    modulo: deal,
   },
   gasto: {
     dimensiones: dimensionesGasto,

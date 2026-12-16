@@ -77,7 +77,7 @@ const periodo = { periodo: "custom" as const, desde: "2026-11-01", hasta: "2026-
 describe("consultar_hechos", () => {
   it.each([
     ["envio", "dia", "envios"], ["agenda", "dia", "agendas"], ["cita", "dia", "citas"],
-    ["venta", "dia", "ventas"], ["linea", "dia", "vendido"], ["abono", "dia", "abonos"], ["gasto", "dia", "monto"],
+    ["venta", "dia", "ventas"], ["linea", "dia", "vendido"], ["deal", "dia", "deals"], ["abono", "dia", "abonos"], ["gasto", "dia", "monto"],
   ] as const)("%s lista y agrupa con totales paginados", async (hecho, dimension, medida) => {
     const base = { programa: slug, hecho, ...periodo, pagina: 1, tamano_de_pagina: 1 };
     const lista = (await ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse(base))).estructurado;
@@ -110,7 +110,7 @@ describe("consultar_hechos", () => {
   // Atrapa: registrado_por por nombre rompía con un error interno de uuid, y un enum mal escrito (etapa, hora, moneda…) filtraba
   // a cero sin aviso; una etapa válida sin filas tiene que seguir respondiendo 0 (554, revisión de #319).
   it("registrado_por acepta el nombre y los enums cerrados se validan contra la lista del código, no contra los datos", async () => {
-    const pedir = (hecho: "abono" | "agenda" | "cita" | "envio", filtros: Record<string, (string | null)[]>) =>
+    const pedir = (hecho: "abono" | "agenda" | "cita" | "deal" | "envio", filtros: Record<string, (string | null)[]>) =>
       ejecutarHerramienta(consultarHechosMcp, contexto(gerenteId, "gerente"), consultarHechosMcp.entrada.parse({ programa: slug, hecho, ...periodo, filtros }));
     const total = async (...args: Parameters<typeof pedir>) => (await pedir(...args)).estructurado.total;
     expect(await total("abono", { registrado_por: ["Nicolas"] })).toBe(await total("abono", { registrado_por: [closerId] }));
@@ -120,7 +120,7 @@ describe("consultar_hechos", () => {
     expect(await total("agenda", { etapa: ["calificado"] })).toBe(0);
     const invalidos: Array<[Parameters<typeof pedir>[0], string, string]> = [
       ["abono", "moneda", "EUR"], ["agenda", "etapa", "no_existe"], ["agenda", "hora", "25"], ["agenda", "tiene_envio", "quizas"],
-      ["cita", "ocurrio", "tal_vez"], ["cita", "tipo", "no_existe"], ["envio", "area", "no_existe"], ["envio", "tipo", "no_existe"],
+      ["cita", "ocurrio", "tal_vez"], ["cita", "tipo", "no_existe"], ["cita", "resultado", "cancelada"], ["deal", "etapa", "no_existe"], ["envio", "area", "no_existe"], ["envio", "tipo", "no_existe"],
     ];
     for (const [hecho, dimension, valor] of invalidos) {
       await expect(pedir(hecho, { [dimension]: [valor] }), `${hecho}.${dimension}`).rejects.toMatchObject({ status: 422, message: expect.stringContaining("Opciones:") });

@@ -24,7 +24,8 @@ describe("filtros compartidos de las listas del Hub", () => {
     ["resultado", { metrica: "cierres", resultado: "show" }, { metrica: "agendas_creadas", resultado: "show" }],
     ["área de escalera", { metrica: "escalera", area: "paid" }, { metrica: "registros", area: "paid" }],
     ["área fuera de ventas y llamadas de Pauta", { metrica: "no_shows", area: "paid" }, { metrica: "shows", area: "paid" }],
-    ["canal en ventas", { metrica: "cierres", canal: "instagram" }, { metrica: "contratado", area: "paid" }],
+    ["canal fuera de las listas que lo muestran", { metrica: "por_cobrar_hoy", canal: "instagram" }, { metrica: "cierres", canal: "instagram" }],
+    ["un paso del embudo como etapa de deals creados", { metrica: "deals_creados", etapa: "ganado" }, { metrica: "deals_creados", etapa: "agendado" }],
     ["pago", { metrica: "caja", pago: "completo" }, { metrica: "escalera", pago: "completo" }],
     ["origen ajeno", { metrica: "caja", source: "meta" }, { metrica: "registros", source: "meta" }],
     ["closer de pauta", { metrica: "pauta_meta", closer: "a".repeat(64), nivel: "total", paso: "registro" }, { metrica: "pauta_meta", nivel: "total", paso: "registro" }],
@@ -46,7 +47,7 @@ describe("filtros compartidos de las listas del Hub", () => {
 
   // Falla si el error deja de nombrar el filtro que estorba o falta: quien pregunta vuelve a adivinar a ciegas.
   it.each<[FiltrosDeLista, string, string]>([
-    [{ metrica: "caja", pago: "completo" }, "no admite pago", "closer, moneda."],
+    [{ metrica: "caja", pago: "completo" }, "no admite pago", "closer, moneda, canal."],
     [{ metrica: "grupo_citas", area: "organico" }, "no admite area organico", "closer, area."],
     [{ metrica: "etapa_paso" }, "necesita etapa", "etapa, closer."],
     [{ metrica: "pauta_meta", nivel: "campana", paso: "venta" }, "con esos filtros necesita id", "nivel, id, paso."],
@@ -60,7 +61,7 @@ describe("filtros compartidos de las listas del Hub", () => {
 
   // Falla si «no admite etapa» deja de decir en qué listas sí cabe la etapa.
   it("nombra las listas que admiten la etapa cuando una no la admite", () => {
-    expect(porQueNoHayLista({ metrica: "agendas", etapa: "agendado" }, { esAdmin: true })).toContain("no admite etapa (la admiten: etapa_paso");
+    expect(porQueNoHayLista({ metrica: "agendas", etapa: "agendado" }, { esAdmin: true })).toContain("no admite etapa (la admiten: deals_creados, etapa_paso");
   });
 
   it("trata la escalera con filtros de origen como lista de origen", () => {

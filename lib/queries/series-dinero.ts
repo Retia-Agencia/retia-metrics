@@ -4,8 +4,7 @@ import { abonos, cohorts } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { nombreDeMes } from "@/lib/series-pasos";
 import { lineasVendidasDelRango, type Rango } from "@/lib/queries/dashboard";
-import { filtroCaja } from "@/lib/queries/metricas-filtros";
-import type { FiltrosDeSku } from "@/lib/queries/filtros-de-sku";
+import { filtroCaja, type FiltroDeDeals } from "@/lib/queries/metricas-filtros";
 import { leerCohortesParaMetas, leerMetasDelMes, type CohorteParaMetas } from "@/lib/queries/metas";
 import { diasDelRango, esperadoLineal, sumarDias } from "@/lib/dias-habiles";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
@@ -52,8 +51,8 @@ interface VentanaPedida {
   cohorteId: FiltroDeCohorte;
 }
 
-/** Lo que A y B comparten: el programa, el closer y el SKU. La cohorte es de cada ventana. */
-type BaseDeLaSerie = FiltrosDeSku & { programId: string; claveCloser: string | null };
+/** Lo que A y B comparten: el programa, el closer, el SKU y el canal. La cohorte es de cada ventana. */
+type BaseDeLaSerie = Omit<FiltroDeDeals, "cohorteId"> & { claveCloser: string | null };
 
 const sumarEn = (mapa: Map<string, number>, clave: string, valor: number) =>
   mapa.set(clave, (mapa.get(clave) ?? 0) + valor);
@@ -143,8 +142,8 @@ export async function leerSeriesDeDinero(
   },
   db: Db = dbDeLaApp,
 ): Promise<SeriesDeDinero> {
-  const { programId, claveCloser, nombreDeSku, skuId } = entrada;
-  const base = { programId, claveCloser, nombreDeSku, skuId };
+  const { programId, claveCloser, nombreDeSku, skuId, canal } = entrada;
+  const base = { programId, claveCloser, nombreDeSku, skuId, canal };
   const [a, b, meta] = await Promise.all([
     leerVentana(db, base, entrada.a),
     entrada.b ? leerVentana(db, base, entrada.b) : Promise.resolve(null),
@@ -158,6 +157,7 @@ export async function leerSeriesDeDinero(
 export type RazonSinRitmo =
   | "closer_elegido"
   | "sku_elegido"
+  | "canal_elegido"
   | "varias_cohortes"
   | "periodo_futuro"
   | "sin_ventana"
@@ -181,7 +181,7 @@ const sinRitmo = (razon: RazonSinRitmo): RitmoEsperado => ({
 /**
  * El ritmo esperado de cada día del periodo, sin base ni reloj. El valor de un día es lo esperado a ese día menos lo esperado
  * al día anterior al inicio: empieza en cero como la serie. Cada cohorte con ventana aporta su `esperadoLineal`; sin cohorte
- * se suman todas, que es lo esperado de `armarMetasDelMes` mes por mes, así que el de hoy es el de Objetivos. No pasa de hoy. La meta es del programa (ADR 0023): con closer, SKU o varias cohortes no hay ritmo.
+ * se suman todas, que es lo esperado de `armarMetasDelMes` mes por mes, así que el de hoy es el de Objetivos. No pasa de hoy. La meta es del programa (ADR 0023): con closer, SKU, canal o varias cohortes no hay ritmo.
  */
 export function armarRitmoEsperado(args: {
   rango: Rango;
@@ -190,10 +190,12 @@ export function armarRitmoEsperado(args: {
   cohortesElegidas: readonly string[];
   closerElegido: boolean;
   skuElegido: boolean;
+  canalElegido: boolean;
 }): RitmoEsperado {
   const { rango, hoy, cohortes, cohortesElegidas } = args;
   if (args.closerElegido) return sinRitmo("closer_elegido");
   if (args.skuElegido) return sinRitmo("sku_elegido");
+  if (args.canalElegido) return sinRitmo("canal_elegido");
   if (cohortesElegidas.length > 1) return sinRitmo("varias_cohortes");
 
   const elegida = cohortesElegidas.length === 1 ? cohortes.find(({ id }) => id === cohortesElegidas[0]) : undefined;
@@ -247,6 +249,7 @@ export async function leerRitmoEsperado(
     claveCloser: string | null;
     nombreDeSku?: string | null;
     skuId?: string | null;
+    canal?: string | null;
     hoy: string;
   },
   db: Db = dbDeLaApp,
@@ -255,8 +258,9 @@ export async function leerRitmoEsperado(
   const filtros = {
     closerElegido: entrada.claveCloser !== null,
     skuElegido: Boolean(entrada.nombreDeSku || entrada.skuId),
+    canalElegido: entrada.canal !== undefined,
   };
-  const sinLectura = filtros.closerElegido || filtros.skuElegido || cohortesElegidas.length > 1;
+  const sinLectura = filtros.closerElegido || filtros.skuElegido || filtros.canalElegido || cohortesElegidas.length > 1;
   const cohortes = sinLectura ? [] : await leerCohortesParaMetas(db, entrada.programId);
   return armarRitmoEsperado({ rango: entrada.rango, hoy: entrada.hoy, cohortes, cohortesElegidas, ...filtros });
 }

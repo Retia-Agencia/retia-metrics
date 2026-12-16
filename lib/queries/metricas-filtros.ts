@@ -346,11 +346,33 @@ export function porCohorteDeDeal(db: Db, cohorteId: FiltroDeCohorte | undefined)
   return cohorteId ? dealEnCiclo(db, cohorteId) : undefined;
 }
 
+/** El canal de un deal que ningún envío abrió (alta manual), como lo nombra `dimensionesDeOrigen`. */
+export const CANAL_SIN_ENVIO = "sin_envio_origen";
+
+/** La columna del deal (`deals.id`, o la FK de un hecho) es de un deal del canal pedido; sin canal no filtra. */
+function porCanal(dealId: PgColumn, { programId, canal }: Pick<FiltroDeDeals, "programId" | "canal">, db: Db) {
+  return canal === undefined ? undefined : inArray(dealId, dealsDelCanal(db, programId, canal));
+}
+
 /**
- * Qué deals mira una pantalla del Hub, sin fecha ni closer: programa, cohorte y SKU (ADR 0155). Toda lectura de deals del
+ * El canal de una llamada es el de su deal. La que no tiene deal tampoco tiene envío: cae en «Sin envío de origen», como
+ * en el hecho `cita`, y así los canales suman todas las citas.
+ */
+function porCanalDeLlamada(filtro: Pick<FiltroDeDeals, "programId" | "canal">, db: Db) {
+  const delDeal = porCanal(calls.dealId, filtro, db);
+  return filtro.canal === CANAL_SIN_ENVIO ? or(isNull(calls.dealId), delDeal) : delDeal;
+}
+
+/** El canal en una clave de memoria: «Sin UTM» (`null`) no es lo mismo que no filtrar. */
+export function claveDeCanal(canal: string | null | undefined): string {
+  return canal === undefined ? "todos" : JSON.stringify([canal]);
+}
+
+/**
+ * Qué deals mira una pantalla del Hub, sin fecha ni closer: programa, cohorte, SKU y canal (ADR 0155). Toda lectura de deals del
  * Hub recibe ESTE filtro entero; pasar solo la cohorte dejaba la cifra de todos los SKUs junto a otras de uno solo.
  */
-export type FiltroDeDeals = Pick<AlcanceDePrograma, "programId" | "cohorteId" | "nombreDeSku" | "skuId">;
+export type FiltroDeDeals = Pick<AlcanceDePrograma, "programId" | "cohorteId" | "nombreDeSku" | "skuId" | "canal">;
 
 /** El predicado de `FiltroDeDeals` sobre `deals`. */
 export function delFiltroDeDeals(filtro: FiltroDeDeals, db: Db) {
@@ -358,6 +380,7 @@ export function delFiltroDeDeals(filtro: FiltroDeDeals, db: Db) {
     eq(deals.programId, filtro.programId),
     porCohorteDeDeal(db, filtro.cohorteId),
     porSkuDeDeal(filtro, db),
+    porCanal(deals.id, filtro, db),
   );
 }
 
@@ -368,6 +391,7 @@ export function claveDeFiltroDeDeals(filtro: FiltroDeDeals): string {
     cohorteId: filtro.cohorteId ?? null,
     nombreDeSku: filtro.nombreDeSku ?? null,
     skuId: filtro.skuId ?? null,
+    canal: claveDeCanal(filtro.canal),
   };
   return claveDe(campos);
 }
@@ -380,6 +404,7 @@ export function filtroCaja(alcance: Alcance, db: Db) {
     between(abonos.fecha, rango.desde, rango.hasta),
     porClaveConFk(abonos.registradoPorUserId, abonos.closerId, claveCloser, db),
     cohorteId || nombreDeSku || skuId ? inArray(abonos.lineaId, lineasDelFiltro(db, programId, { cohorteId, nombreDeSku, skuId })) : undefined,
+    porCanal(abonos.dealId, alcance, db),
   );
 }
 
@@ -411,6 +436,7 @@ export function filtroLlamadas(alcance: Alcance, db: Db) {
           ? sql`false`
           : inArray(calls.dealId, soloDealsDe.ids)
       : undefined,
+    porCanalDeLlamada(alcance, db),
     llamadaSinDealAnulado(db),
   );
 }
@@ -433,6 +459,19 @@ export function dealsDelArea(db: Db, programId: string, area: string) {
     .from(deals)
     .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
     .where(and(eq(deals.programId, programId), eq(areaDelDeal, area), vigente(deals)));
+}
+
+/**
+ * Los deals del programa cuyo envío de origen es del canal dado, con la regla de `dealsDelArea`. `null` es «Sin UTM» (hubo
+ * envío, sin fuente) y `CANAL_SIN_ENVIO` es el deal sin envío: dos grupos distintos.
+ */
+export function dealsDelCanal(db: Db, programId: string, canal: string | null) {
+  const { canal: canalDelDeal } = dimensionesDeOrigen(submissions.id, submissions.utmSource, submissions.utmMedium, deals.programId);
+  return db
+    .select({ id: deals.id })
+    .from(deals)
+    .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
+    .where(and(eq(deals.programId, programId), canal === null ? isNull(canalDelDeal) : eq(canalDelDeal, canal), vigente(deals)));
 }
 
 export function filtroCierres(alcance: Alcance, db: Db) {
@@ -471,6 +510,7 @@ export function filtroCortesias(alcance: Alcance, db: Db) {
     porClaveDeDeal(alcance.claveCloser),
     porCohorteDeDeal(db, alcance.cohorteId),
     porSkuDeDeal(alcance, db),
+    porCanal(deals.id, alcance, db),
   );
 }
 
@@ -508,6 +548,10 @@ export function filtroLeads(alcance: Alcance, db: Db) {
     nombreDeSku || skuId
       ? inArray(leads.id, db.select({ id: deals.leadId }).from(deals).where(and(
           eq(deals.programId, programId), porSkuDeDeal(alcance, db), vigente(deals))))
+      : undefined,
+    alcance.canal !== undefined
+      ? inArray(leads.id, db.select({ id: deals.leadId }).from(deals).where(and(
+          eq(deals.programId, programId), porCanal(deals.id, alcance, db), vigente(deals))))
       : undefined,
   );
 }
@@ -547,6 +591,7 @@ export function filtroDealsCreados(alcance: Alcance, db: Db) {
     claveCloser ? sql`false` : undefined,
     porCohorteDeDeal(db, cohorteId),
     porSkuDeDeal(alcance, db),
+    porCanal(deals.id, alcance, db),
   );
 }
 
@@ -558,6 +603,7 @@ export function filtroAgendasCreadas(alcance: Alcance, db: Db) {
     claveCloser ? sql`false` : undefined,
     cohorteId ? inArray(calls.dealId, dealsDeLaCohorte(db, programId, cohorteId)) : undefined,
     nombreDeSku || skuId ? inArray(calls.dealId, dealsConSku(db, programId, { nombreDeSku, skuId, cohorteId })) : undefined,
+    porCanalDeLlamada(alcance, db),
     llamadaSinDealAnulado(db),
   );
 }

@@ -380,13 +380,14 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
 const PROYECCION_DE_LA_COHORTE_ACTIVA = ["proyeccion.ventas", "proyeccion.leads_que_hacen_falta", "proyeccion.presupuesto", "proyeccion.agendas_dia", "proyeccion.agendas_req", "proyeccion.inversion_req"];
 
 /**
- * Los bloques del resumen que cada filtro de la barra no alcanza (557, H-MET-4): Pauta y su ROAS no reciben closer ni SKU;
+ * Los bloques del resumen que cada filtro de la barra no alcanza (557, H-MET-4): Pauta y su ROAS no reciben closer, SKU ni canal;
  * Norte y la proyección son de la cohorte activa; las pérdidas son del equipo (ADR 0023) y los leads no tienen closer.
  */
-export const BLOQUES_QUE_NO_FILTRA: Readonly<Record<"cohorte" | "closer" | "nombre_del_sku", readonly string[]>> = {
+export const BLOQUES_QUE_NO_FILTRA: Readonly<Record<"cohorte" | "closer" | "nombre_del_sku" | "canal", readonly string[]>> = {
   cohorte: ["norte", ...PROYECCION_DE_LA_COHORTE_ACTIVA],
   closer: ["pauta", "perdidos", "norte", "cifras_derivadas.leads", "proyeccion"],
   nombre_del_sku: ["pauta", "norte", "proyeccion"],
+  canal: ["pauta", "norte", "proyeccion"],
 };
 
 /** Las cifras del resumen filtrables por closer, de las que sale su criterio de atribución. */

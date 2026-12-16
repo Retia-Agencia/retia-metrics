@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { calls, deals, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
-import { showPorCitaDelRango, showPorCitaDeRangos } from "@/lib/queries/tasa-show-por-cita";
+import { agendasCreadasPorDia, resultadoDeCitasPorDia, showPorCitaDelRango, showPorCitaDeRangos } from "@/lib/queries/tasa-show-por-cita";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -138,6 +138,47 @@ describe("% de show por cita", () => {
     ]);
     const showPorCita = await showPorCitaDelRango({ programId: programa.id, rango: { desde: dia, hasta: dia }, claveCloser: null }, ahora, db);
     expect(showPorCita).toMatchObject({ citasQueYaDebianOcurrir: 2, realizadas: 0, sinMarcar: 2, porcentaje: null });
+  });
+
+  // Falla si los cuatro grupos no suman Citas (una reagendada o una anulada que entra, una cita suelta que se pierde, una de
+  // hoy en el grupo equivocado), o si una vencida sin resultado se cuenta como No asistió o desaparece.
+  it("el resultado por día reparte las Citas en cuatro grupos y deja aparte canceladas y reagendadas", async () => {
+    const [ayer, hoy] = ["2026-10-13", "2026-10-14"];
+    const ahora = new Date(`${hoy}T12:00:00-05:00`);
+    const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "resultado", nombre: "Resultado" }).returning();
+    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa.id, emailNormalizado: "resultado@retia.co" }).returning();
+    const [deal] = await db.insert(deals).values({ programId: programa.id, leadId: lead.id, etapa: "agendado" }).returning();
+    const quienAnula = await duenoDePrueba(db, programa.id);
+    const cita = (dia: string, hora: string, resultado: typeof calls.$inferInsert.resultado, extra: Partial<typeof calls.$inferInsert> = {}) => ({
+      programId: programa.id, dealId: deal.id, resultado, fechaAgenda: new Date(`${dia}T${hora}:00-05:00`), createdAt: new Date(`${ayer}T07:00:00-05:00`), ...extra,
+    });
+    await db.insert(calls).values([
+      cita(ayer, "09:00", "show"),
+      cita(ayer, "10:00", "agendada"),
+      cita(ayer, "11:00", "reagendada"),
+      cita(ayer, "12:00", "show", { dealId: null }),
+      cita(ayer, "13:00", "show", { anuladoEn: new Date(), anuladoPor: quienAnula }),
+      cita(hoy, "09:00", "agendada"),
+      cita(hoy, "10:00", "no_show"),
+      cita(hoy, "11:00", "cancelada"),
+      cita(hoy, "15:00", "agendada"),
+    ]);
+
+    const alcance = { programId: programa.id, rango: { desde: ayer, hasta: hoy } };
+    const dias = await resultadoDeCitasPorDia(alcance, ahora, db);
+    expect(dias).toEqual([
+      { dia: ayer, realizadas: 2, noAsistio: 0, sinResultado: 1, porVenir: 0, canceladas: 0, reagendadas: 1, citasQueYaDebianOcurrir: 3 },
+      { dia: hoy, realizadas: 0, noAsistio: 1, sinResultado: 1, porVenir: 1, canceladas: 1, reagendadas: 0, citasQueYaDebianOcurrir: 2 },
+    ]);
+    const suma = (campo: Exclude<keyof (typeof dias)[number], "dia">) => dias.reduce((total, dia) => total + dia[campo], 0);
+    const total = async (metrica: "agendas" | "citas_sin_marcar" | "citas_debidas") =>
+      (await listaDeMetrica(metrica, { ...alcance, hoy, ahora }, 1, db))[0]!.subtotal.cantidad;
+    expect(suma("realizadas") + suma("noAsistio") + suma("sinResultado") + suma("porVenir")).toBe(await total("agendas"));
+    expect(suma("sinResultado")).toBe(await total("citas_sin_marcar"));
+    expect(suma("citasQueYaDebianOcurrir")).toBe(await total("citas_debidas"));
+    // Agendar se cuenta el día en que se creó la cita, y con closer no hay cifra en vez de un cero.
+    expect(await agendasCreadasPorDia(alcance, db)).toEqual(new Map([[ayer, 8]]));
+    expect(await agendasCreadasPorDia({ ...alcance, claveCloser: quienAnula }, db)).toBeNull();
   });
 
   it("leído por conjunto da lo mismo que cada rango solo, sin cruzar programas (438)", async () => {

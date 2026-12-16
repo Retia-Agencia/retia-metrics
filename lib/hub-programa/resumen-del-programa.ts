@@ -33,7 +33,7 @@ interface ProgramaDelResumen {
 
 /**
  * Las tres lecturas comerciales del periodo de una vista ya armada: show por cita y conteos de citas y ventas por tipo,
- * con el mismo alcance (programa, rango A, closer, cohorte y filtros de SKU). La pantalla Comercial y el resumen
+ * con el mismo alcance (programa, rango A, closer, cohorte, SKU y canal). La pantalla Comercial y el resumen
  * del MCP las piden aquí.
  */
 export async function lecturasComercialesDelPeriodo(
@@ -42,7 +42,7 @@ export async function lecturasComercialesDelPeriodo(
 ) {
   const alcance = {
     programId, rango: vista.periodo.a, claveCloser: vista.claveCloser,
-    cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku,
+    cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku, canal: vista.canal,
   };
   const [showPorCita, conteosDeCitas, conteosDeVentas] = await Promise.all([
     showPorCitaDelRango(alcance, ahora, db),
@@ -72,6 +72,7 @@ export function escaleraDeLaVista(
     cohorteId: vista.filtroDeCohorte.cohorteId,
     cohorteIdDeB: vista.filtroDeCohorte.cohorteIdDeB,
     ...vista.filtrosDeSku,
+    canal: vista.canal,
     origen,
     conEquipo,
   }, db);

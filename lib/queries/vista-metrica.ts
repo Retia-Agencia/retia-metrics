@@ -196,6 +196,10 @@ export interface EntradaDeDetalles {
   cohorteId?: FiltroDeCohorte;
   nombreDeSku?: string | null;
   skuId?: string | null;
+  /** El canal de `FiltroDeDeals`; acota la cifra y viaja a su lista. */
+  canal?: string | null;
+  /** Solo Deals creados: la etapa de hoy del deal. Acota la cifra y viaja a su lista. */
+  etapa?: EtapaDeal;
   origenDeal?: OrigenEmbudoComercial;
   tipoDeCita?: TipoDeCita;
   tipoDeCierre?: TipoDeCierre;
@@ -214,9 +218,9 @@ export interface EntradaDeDetalles {
   ahora?: Date;
 }
 
-/** Programa, cohorte y SKU de la entrada: lo que toda lectura de deals recibe entero (`FiltroDeDeals`). */
-function filtroDeLaEntrada({ programId, cohorteId, nombreDeSku, skuId }: Omit<EntradaDeDetalles, "claveCloser">): FiltroDeDeals {
-  return { programId, cohorteId, nombreDeSku, skuId };
+/** Programa, cohorte, SKU y canal de la entrada: lo que toda lectura de deals recibe entero (`FiltroDeDeals`). */
+function filtroDeLaEntrada({ programId, cohorteId, nombreDeSku, skuId, canal }: Omit<EntradaDeDetalles, "claveCloser">): FiltroDeDeals {
+  return { programId, cohorteId, nombreDeSku, skuId, canal };
 }
 
 /** El resumen de UNA cifra del periodo A y el enlace a su lista. Solo agregados SQL. */
@@ -226,7 +230,8 @@ export async function detalleDeCifra(metrica: Metrica, entrada: EntradaDeDetalle
   const href = urlDeLista({
     slug: entrada.slug, metrica, periodo: entrada.periodo, origen: entrada.origen, claveCloser,
     cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, origenDeal: entrada.origenDeal, soloCupo: entrada.soloCupo, moneda: entrada.moneda,
-    filtrosDeOrigen: entrada.area ? { area: entrada.area } : undefined,
+    filtrosDeOrigen: { area: entrada.area, canal: entrada.canal },
+    subconjunto: { etapa: entrada.etapa },
   });
   return {
     resumen,
@@ -378,6 +383,7 @@ function detalleDelResumen(
       claveCloser,
       cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId,
       origenDeal: entrada.origenDeal,
+      filtrosDeOrigen: { canal: entrada.canal },
     }),
     fotoDeHoy: METRICAS_FOTO_DE_HOY.includes(metrica),
   };
@@ -391,7 +397,7 @@ function detalleDeDeals(
   claveCloser: string | null,
   subconjunto?: SubconjuntoDelEmbudo,
 ): DetalleDeCifra {
-  const href = urlDeLista({ slug: entrada.slug, metrica, periodo: entrada.periodo, origen: entrada.origen, claveCloser, cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, subconjunto });
+  const href = urlDeLista({ slug: entrada.slug, metrica, periodo: entrada.periodo, origen: entrada.origen, claveCloser, cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, subconjunto, filtrosDeOrigen: { canal: entrada.canal } });
   return {
     resumen,
     desgloses: desglosesDelResumen(resumen.grupos, nombreDeEtapa),
