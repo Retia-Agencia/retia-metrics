@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { graficaDelPeriodo, type FiltrosDeGrafica } from "@/components/graficas/series-del-periodo";
-import { serieDelRitmo } from "@/components/hub/graficas-del-hub";
+import { objetivoDe, serieDelRitmo } from "@/components/hub/graficas-del-hub";
 import { tramosDe } from "@/lib/series-pasos";
 
 const HOY = "2026-11-30";
@@ -48,4 +48,17 @@ it("el ritmo por paso es lo que suma cada semana, y todo junto es el acumulado",
   const valores = (forma: "paso" | "acum") => serieDelRitmo({ porDia, razon: null }, tramos, { forma })[0].valores;
   expect(valores("paso")).toEqual([5, 7, 2]);
   expect(valores("acum")).toEqual([5, 12, 14]);
+});
+
+// Falla si el objetivo de un mes sale junto a varios meses, o el del programa junto a un closer o un SKU.
+it.each([
+  ["un periodo dentro de un mes", {}, true],
+  ["varios meses", { periodo: { a: { desde: "2026-09-28", hasta: "2026-10-20" } } }, false],
+  ["varios meses con una cohorte", { periodo: { a: { desde: "2026-09-28", hasta: "2026-10-20" } }, filtroDeCohorte: { cohorteId: "c-2" } }, true],
+  ["un closer", { claveCloser: "u-ana" }, false],
+  ["un SKU", { filtrosDeSku: { nombreDeSku: "Grupal" } }, false],
+])("el objetivo junto al título con %s", (_caso, cambio, seMuestra) => {
+  const filtros = { periodo: { a: A }, filtroDeCohorte: { cohorteId: null }, claveCloser: null, filtrosDeSku: {}, ...cambio } as unknown as FiltrosDeGrafica;
+  const objetivo = objetivoDe(filtros, { meta: { etiqueta: "Meta de octubre", cupos: 9, usd: null } }, 9, { forma: "acum" }, tramosDe(A, "semana", HOY));
+  expect(objetivo !== undefined).toBe(seMuestra);
 });

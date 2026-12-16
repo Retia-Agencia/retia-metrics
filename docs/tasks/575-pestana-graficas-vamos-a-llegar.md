@@ -37,6 +37,8 @@ Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Deja el marco que usan el 
 
 ## Las tres gráficas
 
+El objetivo junto al título sale solo si mide lo mismo que la serie: sin closer ni SKU, y con cohorte o dentro de un mes.
+
 1. **Cupos vendidos.** El USD de esas líneas va en el hover.
 2. **Vendido**, en USD.
 3. **Entró a caja.** La serie principal es dinero; el hover dice cuántas ventas tuvieron caja. USD por defecto y selector solo si hay

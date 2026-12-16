@@ -76,6 +76,8 @@ movimiento diario se queda en Pauta**, porque depende del filtro de campaña («
 | Deals por closer usa el dueño de hoy y muestra «Sin dueño» | Un deal nace sin dueño; la regla de `deals_creados` no cambia | No previsto |
 | Líneas rectas entre puntos, no curvas | Mani, 16-dic: la curva dibuja subidas y bajadas entre un punto y otro que no son datos | No previsto |
 | La unidad va en el eje y no se repite en el título | Mani, 16-dic: decía lo mismo dos veces | No previsto |
+| El objetivo acompaña al título solo con todo el programa (sin closer ni SKU) y una cohorte o un periodo dentro de un mes | Mani, 16-dic: «Objetivo de diciembre» junto a varios meses o a un closer compara cosas distintas | Hay metas por closer |
+| La gráfica que queda sola en su fila ocupa todo el ancho | Mani, 16-dic: dejaba un hueco al lado | No previsto |
 | Nada de escalas logarítmicas ni cantidades y dinero en un mismo eje | Esconden los cambios; es lo que no se copia del tablero de referencia | No previsto |
 
 ## Huecos que las gráficas no resuelven

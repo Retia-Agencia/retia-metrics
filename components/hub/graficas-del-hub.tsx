@@ -57,11 +57,20 @@ export function serieDelRitmo(linea: LineaDeRitmo | null, tramos: readonly Tramo
 const puntoDe = ({ filtros: { slug, origen, conListas }, cargarResumenDePunto }: PropsDeGrafica, titulos: string[]) =>
   conListas ? { slug, origen, titulos, cargar: cargarResumenDePunto } : undefined;
 
-/** El objetivo va como número al lado del título, nunca como línea (ADR 0106). */
-const objetivoDe = ({ meta }: SeriesDeDinero, valor: number | null, { forma }: ConfigDeGrafica, tramos: readonly Tramo[]) =>
-  forma === "acum" && valor !== null
+/**
+ * El objetivo va como número al lado del título, nunca como línea (ADR 0106), y solo si mide lo mismo que la serie: es de
+ * todo el programa (sin closer ni SKU) y de una cohorte o de un mes, así que no acompaña a un periodo de varios meses.
+ */
+export function objetivoDe(
+  { periodo: { a }, filtroDeCohorte, claveCloser, filtrosDeSku }: Pick<FiltrosDeGrafica, "periodo" | "filtroDeCohorte" | "claveCloser" | "filtrosDeSku">,
+  { meta }: Pick<SeriesDeDinero, "meta">, valor: number | null, { forma }: Pick<ConfigDeGrafica, "forma">, tramos: readonly Tramo[],
+) {
+  const mideLoMismo = !claveCloser && !filtrosDeSku.nombreDeSku && !filtrosDeSku.skuId
+    && (Boolean(filtroDeCohorte.cohorteId) || a.desde.slice(0, 7) === a.hasta.slice(0, 7));
+  return forma === "acum" && valor !== null && mideLoMismo
     ? { etiqueta: meta.etiqueta.replace("Meta", nombreCorto("meta")), valores: tramos.map(() => valor) }
     : undefined;
+}
 
 async function CuposVendidos(p: ConRitmo & { titulo: string }) {
   const [dinero, ritmos] = await Promise.all([p.dinero, p.ritmo]);
@@ -75,7 +84,7 @@ async function CuposVendidos(p: ConRitmo & { titulo: string }) {
     unidad="cupos"
     formato={num}
     formatos={{ [RITMO]: (valor) => num(valor, 1) }}
-    meta={objetivoDe(dinero, dinero.meta.cupos, config, tramos)}
+    meta={objetivoDe(p.filtros, dinero, dinero.meta.cupos, config, tramos)}
     series={[
       ...series({
         ventanas: dinero,
@@ -101,7 +110,7 @@ async function Vendido(p: ConRitmo & { titulo: string }) {
     interruptores={<InterruptoresDeGrafica origen={p.filtros.origen} clave="vendido" config={config} sinUnidad />}
     unidad="USD"
     formato={usd}
-    meta={objetivoDe(dinero, dinero.meta.usd, config, tramos)}
+    meta={objetivoDe(p.filtros, dinero, dinero.meta.usd, config, tramos)}
     series={[
       ...series({
         ventanas: dinero,

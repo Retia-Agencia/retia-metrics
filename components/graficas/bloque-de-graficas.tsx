@@ -1,12 +1,12 @@
 import { Suspense, type ReactNode } from "react";
 import { ErrorDeGrafica } from "@/components/graficas/error-de-grafica";
 
-/** Un bloque de la pestaña Gráficas: la pregunta que responde y sus gráficas, dos por fila en escritorio. */
+/** Un bloque de la pestaña Gráficas: la pregunta que responde y sus gráficas, dos por fila en escritorio; la que queda sola ocupa la fila. */
 export function BloqueDeGraficas({ pregunta, children }: { pregunta: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">{pregunta}</h2>
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">{children}</div>
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-2">{children}</div>
     </section>
   );
 }
