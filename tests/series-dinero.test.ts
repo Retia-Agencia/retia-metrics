@@ -117,6 +117,18 @@ it("los días del periodo cuadran con las cifras; anulación, reversa y otro pro
   expect(serie.meta).toMatchObject({ cupos: 22, usd: 2200 });
 });
 
+// Falla si la serie ignora el canal: con un canal elegido dibujaría los cupos, el Vendido y la caja de todo el programa.
+it("la serie por canal solo trae las ventas de ese canal", async () => {
+  const dealId = await venta({ dia: "2026-10-02" });
+  await abonoDePrueba(db, { programId, dealId, registradoPorUserId: ana, fecha: "2026-10-02", moneda: "USD", monto: "40" });
+  const porCanal = async (canal: string | null) => {
+    const { a } = await pedir({ canal });
+    return [total(a.cuposPorDia), total(a.vendidoPorDia), total(a.cajaPorMoneda.get("USD") ?? new Map())];
+  };
+  expect(await porCanal("sin_envio_origen")).toEqual([1, 100, 40]);
+  expect(await porCanal(null)).toEqual([0, 0, 0]);
+});
+
 // Falla si el Vendido del tooltip de «Cupos vendidos» suma un 1:1: no cuadraría con los cupos de la lista que abre el punto.
 it("un 1:1 no suma cupos ni plata en la gráfica de Cupos vendidos", async () => {
   const dealId = await venta({ dia: "2026-10-02", valor: "600" });
@@ -237,8 +249,8 @@ describe("ritmo esperado", () => {
     expect(ritmo.usd.porDia?.get(hoyNov)).toBeCloseTo(parteDeOctubre * 100 + parteDeNoviembre * 50, 6);
   });
 
-  // Falla si el ritmo se dibuja con un closer, un SKU o dos cohortes elegidos (la meta es del programa, ADR 0023).
-  it("no hay ritmo con closer, SKU o varias cohortes, y cada caso dice su razón", async () => {
+  // Falla si el ritmo se dibuja con un closer, un SKU, un canal o dos cohortes elegidos (la meta es del programa, ADR 0023).
+  it("no hay ritmo con closer, SKU, canal o varias cohortes, y cada caso dice su razón", async () => {
     const [otra] = await insertarCiclosDePrueba(db, {
       programId, codigo: "OTRA", metaCupos: 10,
       fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31", fechaInicioClases: "2026-09-01",
@@ -246,6 +258,8 @@ describe("ritmo esperado", () => {
     expect(await pedirRitmo({ claveCloser: ana })).toMatchObject({ cupos: { porDia: null, razon: "closer_elegido" }, usd: { porDia: null, razon: "closer_elegido" } });
     expect(await pedirRitmo({ nombreDeSku: "programa_virtual" })).toMatchObject({ cupos: { porDia: null, razon: "sku_elegido" } });
     expect(await pedirRitmo({ skuId: cohortId })).toMatchObject({ cupos: { porDia: null, razon: "sku_elegido" } });
+    // `null` es el canal «Sin UTM», no la falta de canal.
+    expect(await pedirRitmo({ canal: null })).toMatchObject({ cupos: { porDia: null, razon: "canal_elegido" }, usd: { porDia: null, razon: "canal_elegido" } });
     expect(await pedirRitmo({ cohorteId: [cohortId, otra.id] })).toMatchObject({ cupos: { porDia: null, razon: "varias_cohortes" } });
     expect(await pedirRitmo({ rango: { desde: "2025-09-01", hasta: "2025-09-30" } })).toMatchObject({ cupos: { porDia: null, razon: "sin_ventana" } });
     expect(await pedirRitmo({ rango: { desde: "2026-10-06", hasta: "2026-10-31" } })).toMatchObject({ cupos: { porDia: null, razon: "periodo_futuro" } });
@@ -256,7 +270,7 @@ describe("ritmo esperado", () => {
     const sinPrecio = { id: "c", codigo: "C", metaCupos: 10, precioUsd: null, fechaInicioVentas: "2026-08-03", fechaCierreVentas: "2026-08-31" };
     const ritmo = armarRitmoEsperado({
       rango: { desde: "2026-08-01", hasta: "2026-08-31" }, hoy: "2026-08-31",
-      cohortes: [sinPrecio], cohortesElegidas: ["c"], closerElegido: false, skuElegido: false,
+      cohortes: [sinPrecio], cohortesElegidas: ["c"], closerElegido: false, skuElegido: false, canalElegido: false,
     });
     expect(ritmo.usd).toMatchObject({ porDia: null, razon: "sin_precio" });
     expect(ritmo.cupos.porDia?.get("2026-08-31")).toBeCloseTo(10, 6);
