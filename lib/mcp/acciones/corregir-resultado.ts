@@ -52,7 +52,7 @@ async function ejecutar(
 export const corregirResultadoMcp: AccionMcp<typeof argumentos> = {
   clave: "corregir_resultado",
   titulo: "Corregir resultado",
-  cuandoUsarla: "Cuando el resultado registrado de una llamada es incorrecto.",
+  cuandoUsarla: "Cuando el resultado registrado de una llamada es incorrecto, en cualquier etapa del deal.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",

@@ -1,6 +1,6 @@
 # 0101: Un resultado de llamada se corrige con rastro, y una cita se resuelve en un solo lugar
 
-- **Estado:** aceptado, 21-oct-2026 (Mani).
+- **Estado:** aceptado, 21-oct-2026 (Mani). Enmendado el 16-dic-2026 (Mani): punto 4.
 - **Confirma:** ADR 0026 (nada se borra; se corrige con quién, cuándo y por qué), ADR 0042 (toda escritura del CRM
   deja rastro), ADR 0096 (Calendly manda el orden; el CRM cancela en Calendly), ADR 0100 (un deal tiene una sola cita
   activa).
@@ -42,9 +42,11 @@ cuándo) y la ficha lo muestra con `cambioLegible`. La documentación del cambio
    con Resultado.
 4. **La etapa del deal sigue al resultado corregido por el motor, nunca a mano** (`moverEtapa()`):
    - **Show → No show o Cancelada:** si el deal está en **Atendido**, queda en Atendido con pendiente **Re-agenda**
-     (PR2, con el motivo de re-agenda si se elige). Si la cita era de un deal que ya avanzó (Compromiso Verbal,
-     Ganado parcial o completo, Cierre perdido), **se rechaza** con el porqué: corregir una llamada no deshace una
-     venta en silencio; primero se corrige el deal.
+     (PR2, con el motivo de re-agenda si se elige).
+   - **En cualquier otra etapa** (Compromiso Verbal, Ganado, A futuro, Cierre perdido) el resultado se marca y se corrige
+     a cualquiera de los tres y **el deal no se mueve**: qué pasó con la llamada y en qué quedó el deal son hechos
+     distintos, y así corregir no deshace una venta en silencio. Antes se rechazaba, y una llamada que sí se hizo solo
+     podía quedar como No show o Cancelada si el deal ya estaba perdido.
    - **No show o Cancelada → Show:** si el deal está en Agendado o en Atendido con pendiente Re-agenda, pasa a
      **Atendido** y se limpia el pendiente (E8, o la flecha que la tabla tenga). Si la tabla no tiene la flecha, se
      agrega en `lib/deals/etapas.ts` con su test, nunca se escribe la etapa a mano.

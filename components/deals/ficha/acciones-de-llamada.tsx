@@ -43,7 +43,7 @@ type ResultadoCorregible = "show" | "no_show" | "cancelada";
  * en una cita que sigue `agendada` (el servidor rechaza un resultado sobre una ya resuelta),
  * y el Grain solo en una llamada show o que ya lo tiene.
  *
- * Con el deal en Cierre perdido solo quedan No show y Cancelada, también al corregir: el servidor rechaza Show.
+ * El resultado se marca y se corrige en cualquier etapa; Reagendada solo con el deal abierto.
  *
  * Los motivos que piden texto ("Otro") no se ofrecen aquí, porque marcar la llamada no
  * escribe un comentario; ese caso entra por Anotar.
@@ -104,7 +104,7 @@ export function AccionesDeLlamada({
 
   return (
     <div className="space-y-2">
-      {!perdido && (resultado === "show" || linkGrain) ? (
+      {resultado === "show" || linkGrain ? (
         <CampoGrain
           callId={callId}
           valor={linkGrain}
@@ -125,16 +125,15 @@ export function AccionesDeLlamada({
               onCambio={onCambio}
             />
           ) : null}
-          {resultado === "agendada" ? <span className="text-xs text-muted-foreground">{perdido ? "No asistió o cancelada." : "Realizada, no asistió, cancelada o reagendada."}</span> : null}
+          {resultado === "agendada" ? <span className="text-xs text-muted-foreground">{cerrado ? "Realizada, no asistió o cancelada." : "Realizada, no asistió, cancelada o reagendada."}</span> : null}
         </div>
       ) : null}
-      {(resultado === "show" && !perdido) || resultado === "no_show" || resultado === "cancelada" ? (
+      {resultado === "show" || resultado === "no_show" || resultado === "cancelada" ? (
         <Button size="xs" variant="outline" disabled={pendiente} onClick={() => setDialogo("corregir")}>Corregir resultado</Button>
       ) : null}
 
       {dialogo === "resultado" ? (
         <DialogoResultado
-          conShow={!perdido}
           pasaAAtendido={etapa === "agendado"}
           conReagenda={dealId != null && puedeReagendar && !cerrado}
           dejaReagenda={dejaReagenda}
@@ -156,7 +155,7 @@ export function AccionesDeLlamada({
         <DialogoCorregir
           callId={callId}
           actual={resultado as ResultadoCorregible}
-          conShow={!perdido}
+          dejaReagenda={etapa === "atendido"}
           motivos={motivosReagenda}
           onCerrar={() => setDialogo(null)}
           onCambio={onCambio}
@@ -208,14 +207,14 @@ export function ConfirmacionDeCita({
 function DialogoCorregir({
   callId,
   actual,
-  conShow,
+  dejaReagenda,
   motivos,
   onCerrar,
   onCambio,
 }: {
   callId: string;
   actual: ResultadoCorregible;
-  conShow: boolean;
+  dejaReagenda: boolean;
   motivos: OpcionesDeFicha["motivos"];
   onCerrar: () => void;
   onCambio?: () => void;
@@ -224,13 +223,13 @@ function DialogoCorregir({
     { value: "show", label: ETIQUETA_DE_RESULTADO.show },
     { value: "no_show", label: ETIQUETA_DE_RESULTADO.no_show },
     { value: "cancelada", label: "Avisó y canceló" },
-  ] as const).filter((opcion) => opcion.value !== actual && (conShow || opcion.value !== "show"));
+  ] as const).filter((opcion) => opcion.value !== actual);
   const [resultado, setResultado] = useState<ResultadoCorregible>(opciones[0].value);
   const [motivo, setMotivo] = useState("");
   const [motivoReagendaId, setMotivoReagendaId] = useState<string | null>(null);
   const { pendiente, correr } = useAccion();
   const deReagenda = motivos.filter((m) => m.tipo === "reagenda" && !m.pideTexto);
-  const pideReagenda = actual === "show" && resultado !== "show";
+  const pideReagenda = dejaReagenda && actual === "show" && resultado !== "show";
 
   return (
     <DialogoForm
@@ -280,7 +279,6 @@ function DialogoCorregir({
 
 /** Las cuatro salidas de una cita, cada una un botón con la línea de lo que provoca. */
 function DialogoResultado({
-  conShow,
   pasaAAtendido,
   conReagenda,
   dejaReagenda,
@@ -291,7 +289,6 @@ function DialogoResultado({
   onFallida,
   onReagendada,
 }: {
-  conShow: boolean;
   pasaAAtendido: boolean;
   conReagenda: boolean;
   dejaReagenda: boolean;
@@ -304,14 +301,12 @@ function DialogoResultado({
 }) {
   const efecto = dejaReagenda ? `el deal queda con el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}` : "el deal sigue en su etapa";
   const opciones: { etiqueta: string; linea: string; onClick: () => void; disabled?: boolean }[] = [
-    ...(conShow
-      ? [{
-        etiqueta: ETIQUETA_DE_RESULTADO.show,
-        linea: mensajeNoPuedeMarcarAtendida ?? `Se marca en un clic; el deal ${pasaAAtendido ? "pasa a Atendido" : "sigue en su etapa"}. El link de Grain es opcional.`,
-        onClick: onShow,
-        disabled: !puedeMarcarAtendida,
-      }]
-      : []),
+    {
+      etiqueta: ETIQUETA_DE_RESULTADO.show,
+      linea: mensajeNoPuedeMarcarAtendida ?? `Se marca en un clic; el deal ${pasaAAtendido ? "pasa a Atendido" : "sigue en su etapa"}. El link de Grain es opcional.`,
+      onClick: onShow,
+      disabled: !puedeMarcarAtendida,
+    },
     { etiqueta: ETIQUETA_DE_RESULTADO.no_show, linea: `No apareció; ${efecto}.`, onClick: () => onFallida("no_show") },
     { etiqueta: "Cancelada", linea: `Avisó y canceló; ${efecto}.`, onClick: () => onFallida("cancelada") },
     ...(conReagenda

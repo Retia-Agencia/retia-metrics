@@ -414,7 +414,7 @@ describe("marcarShow: show en un clic, sin Grain (ticket 177)", () => {
   });
 
   // Falla si la llamada realizada de un deal que ya avanzó se rechaza o devuelve el deal a Atendido.
-  it.each(["compromiso_verbal", "ganado_parcial", "a_futuro"] as const)("en %s guarda el show sin mover el deal", async (etapa) => {
+  it.each(["compromiso_verbal", "ganado_parcial", "a_futuro", "cierre_perdido"] as const)("en %s guarda el show sin mover el deal", async (etapa) => {
     const dealId = await nuevoDeal(etapa);
     const { callId } = await agregarLlamada(db, comoCloser(), { dealId, fechaAgenda: haceUnaHora() });
     expect(await marcarShow(db, comoCloser(), { callId })).toEqual({ movioAAtendido: false, etapa });
