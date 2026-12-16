@@ -206,6 +206,7 @@ export function armarRitmoEsperado(args: {
   if (cohortesElegidas.length > 1) return sinRitmo("varias_cohortes");
 
   const elegida = cohortesElegidas.length === 1 ? cohortes.find(({ id }) => id === cohortesElegidas[0]) : undefined;
+  if (cohortesElegidas.length === 1 && !elegida) return sinRitmo("sin_ventana");
   const ventana = (cohorte: CohorteParaMetas) => cohorte.fechaInicioVentas && cohorte.fechaCierreVentas
     ? { inicio: cohorte.fechaInicioVentas, cierre: cohorte.fechaCierreVentas }
     : null;
