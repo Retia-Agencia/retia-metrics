@@ -134,7 +134,8 @@ Antes de darle la frase, explícale qué es la meta, porque puede que no la haya
   con las fechas de inicio y cierre de ventas. La de la cohorte es la suma de sus SKUs.
 - **Para qué sirve:** con la meta y las fechas, el CRM calcula cuántos cupos faltan, cuántos tocan por día hábil, la parte de
   la meta que le corresponde al mes y si el ritmo actual alcanza.
-- **Qué cuenta:** ventas (deals en Abonado o Completo), no plata recaudada.
+- **Qué cuenta:** cupos vendidos, no plata recaudada. Si una persona compra cinco puestos, son cinco cupos y una sola venta.
+  Un SKU que no cuenta como cupo, como un 1:1, no suma.
 
 Luego muéstrale la meta y las fechas que tiene hoy la cohorte activa y pregúntale: «¿Esta es la meta que ustedes
 quieren?». Que haya un número no significa que gerencia lo haya decidido. Si no hay meta o no es la correcta, se cambia en
@@ -145,8 +146,8 @@ una meta sin confirmar.
 > ¿Vamos a llegar a la meta de la cohorte? ¿Qué tendría que pasar?
 
 Del «Resumen del Hub»: meta de la cohorte, cuántos llevamos, cuántos faltan, la proyección al ritmo actual y lo que
-haría falta por día hábil. Traduce la brecha en palabras: cuántas ventas más por día hábil, o cuántas citas o leads
-más con la conversión actual. Propón dos o tres palancas (más leads, más citas, mejor cierre) con lo que exige cada
+haría falta por día hábil. Traduce la brecha en palabras: cuántos cupos más por día hábil, o cuántas citas o leads
+más con la conversión actual (si hay compras de varios puestos, harían falta menos). Propón dos o tres palancas (más leads, más citas, mejor cierre) con lo que exige cada
 una en números.
 
 *Decisión que habilita:* si se mueve la pauta, el equipo o nada, con la brecha ya cuantificada.

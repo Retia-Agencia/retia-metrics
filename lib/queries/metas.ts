@@ -1,15 +1,13 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db as dbDeLaApp } from "@/lib/db";
-import { cohorts, deals } from "@/lib/db/schema";
+import { cohorts } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaDeCalendario, diasHabilesEntre, lunesDe, metaDeHoy, metaLineal, sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
 import type { Rango } from "@/lib/queries/dashboard";
-import { leerVentasConDiaEn } from "@/lib/queries/metricas-filtros";
 import { vistaDeCohorteActiva } from "@/lib/queries/dashboard";
-import { dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
-import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { ciclosPorDeal } from "@/lib/queries/deal-en-ciclo";
+import { dineroDeConjuntosDeLineas } from "@/lib/queries/dinero-de-ventas";
+import { leerCuposVendidos, type CupoVendido } from "@/lib/queries/ventas-de-la-cohorte";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
 import { metaCuposDelCicloSql } from "@/lib/cohortes/del-sku";
 
@@ -23,18 +21,8 @@ export interface CohorteParaMetas {
   fechaCierreVentas: string | null;
 }
 
-export interface VentaParaMetas {
-  dealId: string;
-  /**
-   * Los ciclos en los que la venta ocupa cupo (`dealEnCiclo` con `soloCupo`, 525): una venta C3+C4 suma a la
-   * fila de cada uno; vacío = "Sin cohorte". El total del mes cuenta la venta una vez.
-   */
-  ciclosIds: readonly string[];
-  dia: string;
-}
-
 interface FilaMetaDelMes {
-  cohorteId: string | null;
+  cohorteId: string;
   codigo: string;
   metaCupos: number;
   metaUsd: number | null;
@@ -50,6 +38,8 @@ interface CompensacionSemanal {
   hasta: string;
   meta: number;
   vendidos: number;
+  /** Los de hoy, del mismo conjunto: lo que se compara con el objetivo del día. */
+  vendidosHoy: number;
   faltan: number;
   porDia: number;
   diasHabilesRestantes: number;
@@ -78,8 +68,8 @@ export interface MetasDelMesCalculadas {
 }
 
 export interface MetasDelMes extends MetasDelMesCalculadas {
+  /** Vendido (USD) de los cupos del mes: solo esas líneas, no el resto de sus deals. */
   contratadoUsd: number;
-  ventasSinValorVendido: number;
   compensacionCohorte: CompensacionDeCohorte | null;
 }
 
@@ -127,17 +117,16 @@ export function nombreDelMes(mes: string): string {
 /** Arma la meta mensual sin base, reloj ni I/O. Todas las fechas son días de Bogotá. */
 export function armarMetasDelMes(args: {
   cohortes: readonly CohorteParaMetas[];
-  ventas: readonly VentaParaMetas[];
+  cupos: readonly CupoVendido[];
   mes: string;
   hoy: string;
 }): MetasDelMesCalculadas {
   const periodoMes = rangoDelMes(args.mes);
   const hoy = diaDeCalendario(args.hoy);
-  const ventasDelMes = args.ventas.filter((venta) => venta.dia >= periodoMes.desde && venta.dia <= periodoMes.hasta);
+  const cuposEntre = (desde: string, hasta: string) => args.cupos.filter((cupo) => cupo.dia >= desde && cupo.dia <= hasta);
+  const cuposDelMes = cuposEntre(periodoMes.desde, periodoMes.hasta);
   const vendidosPorCohorte = new Map<string, number>();
-  for (const venta of ventasDelMes) {
-    for (const ciclo of venta.ciclosIds) vendidosPorCohorte.set(ciclo, (vendidosPorCohorte.get(ciclo) ?? 0) + 1);
-  }
+  for (const { cicloId } of cuposDelMes) vendidosPorCohorte.set(cicloId, (vendidosPorCohorte.get(cicloId) ?? 0) + 1);
 
   // Una cohorte "por definir" (sin inicio o sin cierre de ventas, ticket 227) NO tiene
   // ventana: no se le cuentan dias habiles ni meta dinamica, nunca se inventa una fecha.
@@ -184,26 +173,11 @@ export function armarMetasDelMes(args: {
     };
   });
 
-  const vendidosSinCohorte = ventasDelMes.filter((venta) => venta.ciclosIds.length === 0).length;
-  if (vendidosSinCohorte > 0) {
-    filas.push({
-      cohorteId: null,
-      codigo: "Sin cohorte",
-      metaCupos: 0,
-      metaUsd: 0,
-      vendidos: vendidosSinCohorte,
-      esperado: 0,
-      deuda: 0,
-      deudaPct: null,
-      cumplimiento: null,
-    });
-  }
-
   const metaCupos = filas.reduce((total, fila) => total + fila.metaCupos, 0);
   const metaUsd = filas.some((fila) => fila.metaUsd === null)
     ? null
     : filas.reduce((total, fila) => total + fila.metaUsd!, 0);
-  const vendidos = ventasDelMes.length;
+  const vendidos = cuposDelMes.length;
   const esperado = filas.reduce((total, fila) => total + fila.esperado, 0);
   const deuda = Math.max(esperado - vendidos, 0);
   const semana = rangoDeLaSemana(hoy);
@@ -219,17 +193,18 @@ export function armarMetasDelMes(args: {
       });
       return total + ritmo * habilesDeInterseccion(v.inicio, v.cierre, semana);
     }, 0);
-    const ventasSemana = args.ventas.filter((venta) => venta.dia >= semana.desde && venta.dia <= semana.hasta).length;
+    const cuposDeLaSemana = cuposEntre(semana.desde, semana.hasta);
     const diasHabilesRestantes = diasHabilesEntre(hoy, semana.hasta);
-    const ventasAntesDeHoy = args.ventas.filter((venta) => venta.dia >= semana.desde && venta.dia < hoy).length;
+    const vendidosAntesDeHoy = cuposDeLaSemana.filter((cupo) => cupo.dia < hoy).length;
     compensacionSemanal = {
       ...semana,
       meta: metaSemana,
-      vendidos: ventasSemana,
-      faltan: Math.max(metaSemana - ventasSemana, 0),
+      vendidos: cuposDeLaSemana.length,
+      vendidosHoy: cuposEntre(hoy, hoy).length,
+      faltan: Math.max(metaSemana - cuposDeLaSemana.length, 0),
       diasHabilesRestantes,
       // Meta de apertura de hoy, con el mismo borde que la del dia (352, DA-5).
-      porDia: metaDeHoy({ meta: metaSemana, vendidosAntesDeHoy: ventasAntesDeHoy, hoy, cierre: semana.hasta }),
+      porDia: metaDeHoy({ meta: metaSemana, vendidosAntesDeHoy, hoy, cierre: semana.hasta }),
     };
   }
 
@@ -257,35 +232,25 @@ export function armarMetasDelMes(args: {
 }
 
 /**
- * Las cohortes del programa y sus ventas con día en el rango: lo que `armarMetasDelMes` necesita.
+ * Las cohortes del programa y sus cupos vendidos en el rango: lo que `armarMetasDelMes` necesita.
  * Lo usan la meta del mes y las alertas por persistencia (147), así que las dos cuentan lo mismo.
  */
-export async function leerCohortesYVentas(
+export async function leerCohortesYCupos(
   db: Db,
   programId: string,
   rangoLectura: Rango,
-): Promise<{ cohortes: CohorteParaMetas[]; ventas: VentaParaMetas[] }> {
-  return unaVezPorSolicitud(db, claveDe("leerCohortesYVentas", programId, rangoLectura.desde, rangoLectura.hasta), async () => {
-    const [filasCohortes, ventasConDia] = await Promise.all([
+): Promise<{ cohortes: CohorteParaMetas[]; cupos: CupoVendido[] }> {
+  return unaVezPorSolicitud(db, claveDe("leerCohortesYCupos", programId, rangoLectura.desde, rangoLectura.hasta), async () => {
+    const [filasCohortes, cuposDeTodos] = await Promise.all([
       cohortesParaMetas(db, programId),
-      leerVentasConDiaEn(db, rangoLectura),
+      leerCuposVendidos(db, rangoLectura),
     ]);
-    const idsVendidos = ventasConDia.map((venta) => venta.dealId);
-    const dealsVendidos = idsVendidos.length === 0
-      ? []
-      : await cohortesDeDealsVendidos(db, programId, idsVendidos);
-
     const precios = await preciosDeReferenciaDeCiclos(db, filasCohortes.map((cohorte) => cohorte.id));
     const cohortes = filasCohortes.map<CohorteParaMetas>((cohorte) => ({
       ...cohorte,
       precioUsd: precios.get(cohorte.id) ?? null,
     }));
-    const diaPorDeal = new Map(ventasConDia.map((venta) => [venta.dealId, diaDeCalendario(venta.dia)]));
-    const ventas = dealsVendidos.map<VentaParaMetas>((venta) => ({
-      ...venta,
-      dia: diaPorDeal.get(venta.dealId)!,
-    }));
-    return { cohortes, ventas };
+    return { cohortes, cupos: cuposDeTodos.filter((cupo) => cupo.programId === programId) };
   });
 }
 
@@ -303,16 +268,6 @@ async function cohortesParaMetas(db: Db, programId: string) {
     .where(eq(cohorts.programId, programId)));
 }
 
-/** Los ciclos de cupo de cada deal vendido: la meta del mes compara cupos (`soloCupo`), como Llevamos. */
-async function cohortesDeDealsVendidos(db: Db, programId: string, dealIds: readonly string[]) {
-  const delDeal = ciclosPorDeal(db, programId, { soloCupo: true });
-  return unaVezPorSolicitud(db, claveDe("cohortesDeDealsVendidos", programId, dealIds), () => db
-    .select({ dealId: deals.id, ciclosIds: delDeal.ciclos })
-    .from(deals)
-    .innerJoin(delDeal, and(eq(delDeal.dealId, deals.id), incluyendoAnulados(delDeal)))
-    .where(and(inArray(deals.id, [...dealIds]), eq(deals.programId, programId), vigente(deals))));
-}
-
 export async function leerMetasDelMes(
   programId: string,
   mes: string,
@@ -324,21 +279,18 @@ export async function leerMetasDelMes(
   const rangoLectura = mes === hoy.slice(0, 7)
     ? { desde: minFecha(periodoMes.desde, semana.desde), hasta: maxFecha(periodoMes.hasta, semana.hasta) }
     : periodoMes;
-  const { cohortes, ventas } = await leerCohortesYVentas(db, programId, rangoLectura);
-  const ventasHastaHoy = ventas.filter((venta) => venta.dia <= hoy);
-  const resultado = armarMetasDelMes({ cohortes, ventas: ventasHastaHoy, mes, hoy });
-  const idsDelMes = ventasHastaHoy
-    .filter((venta) => venta.dia >= resultado.periodoMes.desde && venta.dia <= resultado.periodoMes.hasta)
-    .map((venta) => venta.dealId);
-  const [dinero, cohorteActiva] = await Promise.all([
-    dineroDeVentas(db, idsDelMes),
+  const { cohortes, cupos } = await leerCohortesYCupos(db, programId, rangoLectura);
+  const cuposHastaHoy = cupos.filter((cupo) => cupo.dia <= hoy);
+  const resultado = armarMetasDelMes({ cohortes, cupos: cuposHastaHoy, mes, hoy });
+  const delMes = cuposHastaHoy.filter((cupo) => cupo.dia >= resultado.periodoMes.desde && cupo.dia <= resultado.periodoMes.hasta);
+  const [[dinero], cohorteActiva] = await Promise.all([
+    dineroDeConjuntosDeLineas(db, [delMes]),
     vistaDeCohorteActiva({ programId, claveCloser: null }, hoy, db),
   ]);
 
   return {
     ...resultado,
     contratadoUsd: dinero.vendido,
-    ventasSinValorVendido: dinero.sinValorVendido,
     compensacionCohorte: cohorteActiva?.ventana
       ? { codigo: cohorteActiva.codigo, porDia: cohorteActiva.ventana.metaDinamica }
       : null,

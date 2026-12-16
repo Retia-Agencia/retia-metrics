@@ -6,6 +6,7 @@ import type { Db } from "@/lib/db/tipos";
 import { cajaRecaudada, dineroDelRango, dineroYSkusDelRango, lineasVendidasDelRango, ventasDelRangoConValor } from "@/lib/queries/dashboard";
 import { dineroDeConjuntosDeVentas, dineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import { listaDeMetrica, resumenDeMetrica, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
+import { leerCuposVendidos } from "@/lib/queries/ventas-de-la-cohorte";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -119,6 +120,24 @@ describe("las tres cifras (369)", () => {
     }, 1, db);
     expect(listaDeDinero.filas.map((fila) => [fila.id, fila.fecha])).toEqual([[linea.id, "2026-12-03"]]);
     expect(listaDeDinero.dinero).toEqual(diciembreConSkus.dinero);
+  });
+
+  // Falla si una línea sin abono propio hereda sin más el día de la venta: el puesto de diciembre reescribiría octubre.
+  // Se asigna de noche para que también falle si su día se lee en UTC y no en Bogotá.
+  it("un puesto agregado después y sin abono propio cuenta el día en que se agregó, en cupos y en Vendido", async () => {
+    const deal = await vender("1000", [1000], { dia: "2026-10-05", etapa: "ganado_completo" });
+    const [primera] = await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id));
+    const [agregada] = await db.insert(dealLineas).values({
+      dealId: deal.id, programId, skuId: primera.skuId, precioListaUsd: "1000", valorVendidoUsd: "900",
+      asignadaEn: new Date("2026-12-02T21:30:00-05:00"),
+    }).returning();
+    const del = async (rango: { desde: string; hasta: string }) => ({
+      cupos: (await leerCuposVendidos(db, rango)).map((cupo) => [cupo.lineaId, cupo.dia]),
+      vendido: (await dineroDelRango({ programId, rango }, db)).vendido,
+    });
+
+    expect(await del({ desde: "2026-10-01", hasta: "2026-10-31" })).toEqual({ cupos: [[primera.id, "2026-10-05"]], vendido: 1000 });
+    expect(await del({ desde: "2026-12-01", hasta: "2026-12-31" })).toEqual({ cupos: [[agregada.id, "2026-12-02"]], vendido: 900 });
   });
 
   it("ADR 0137 punto 14: un abono anulado no cuenta y una línea aparte suma su propia venta", async () => {

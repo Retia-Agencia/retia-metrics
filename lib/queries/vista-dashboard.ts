@@ -12,7 +12,7 @@ import {
   type OpcionDeCohorte,
 } from "@/lib/queries/cohorte-del-hub";
 import { cohortesActivasDeProgramas, type Cohorte } from "@/lib/queries/cohortes";
-import { ventasDePedidos, type PedidoDeVentas } from "@/lib/queries/ventas-de-la-cohorte";
+import { ventasYCuposDePedidos, type PedidoDeVentasOCupos } from "@/lib/queries/ventas-de-la-cohorte";
 import { filtroDeCohortes, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 import {
   armarVistaDeCohorte,
@@ -194,22 +194,22 @@ export async function resolverContextosDeVista(entradas: readonly EntradaDeVista
   const delHub = entradas.map((entrada, i) =>
     elegirCohorteDelHub(cohortesPorEntrada[i], { parametro: entrada.filtroDeCohorte?.parametro, cohorteVieja: pedidos[i].cohorteVieja }));
 
-  // Cada entrada pide las ventas de su activa (y las de su closer, aparte) y las de su filtro: una sola sentencia.
-  const pedidosDeVentas: PedidoDeVentas[] = [];
-  const pedir = (pedido: PedidoDeVentas) => pedidosDeVentas.push(pedido) - 1;
+  // Cada entrada pide los cupos de su activa (y los de su closer, aparte) y las ventas de su filtro: una sola sentencia.
+  const porLeer: PedidoDeVentasOCupos[] = [];
+  const pedir = (pedido: PedidoDeVentasOCupos) => porLeer.push(pedido) - 1;
   const posiciones = entradas.map((entrada, i) => {
     const activa = activas[i];
     const claveCloser = entrada.claveCloser ?? null;
     return {
-      activa: activa ? pedir({ de: "cohorte", cohorteId: activa.id, hasta: entrada.hoy }) : null,
-      delCloser: activa && claveCloser != null ? pedir({ de: "cohorte", cohorteId: activa.id, hasta: entrada.hoy, claveCloser }) : null,
-      filtro: pedir({ de: "filtro", programId: entrada.programId, cohorteId: filtroDeCohortes(delHub[i].cohortes.map((c) => c.id)), hasta: entrada.hoy }),
+      activa: activa ? pedir({ de: "cupos", cohorteId: activa.id, hasta: entrada.hoy }) : null,
+      delCloser: activa && claveCloser != null ? pedir({ de: "cupos", cohorteId: activa.id, hasta: entrada.hoy, claveCloser }) : null,
+      filtro: pedir({ de: "ventas", programId: entrada.programId, cohorteId: filtroDeCohortes(delHub[i].cohortes.map((c) => c.id)), hasta: entrada.hoy }),
     };
   });
   // Solo sin cohorte elegida "Desde el inicio" mira la vida del programa (`contextoDelFiltro`).
   const sinCohorte = entradas.flatMap((_, i) => (delHub[i].cohorte ? [] : [i]));
-  const [ventas, vidas] = await Promise.all([
-    ventasDePedidos(db, pedidosDeVentas),
+  const [leidos, vidas] = await Promise.all([
+    ventasYCuposDePedidos(db, porLeer),
     iniciosDeLaVidaDeProgramas(db, sinCohorte.map((i) => entradas[i].programId)),
   ]);
   const vidaDe = new Map(sinCohorte.map((i, j) => [i, vidas[j]]));
@@ -218,12 +218,12 @@ export async function resolverContextosDeVista(entradas: readonly EntradaDeVista
     const activa = activas[i];
     const { activa: deLaActiva, delCloser, filtro } = posiciones[i];
     const cohorte = activa && deLaActiva !== null
-      ? armarVistaDeCohorte(activa, entrada.hoy, ventas[deLaActiva], delCloser === null ? null : ventas[delCloser])
+      ? armarVistaDeCohorte(activa, entrada.hoy, leidos[deLaActiva], delCloser === null ? null : leidos[delCloser])
       : null;
     const contexto = armarContextoDelFiltro({
       cohortes: delHub[i].cohortes,
       delPrograma: cohortesPorEntrada[i],
-      ventas: ventas[filtro],
+      ventas: leidos[filtro],
       deLaVidaDelPrograma: vidaDe.get(i) ?? null,
     });
     return armarContextoDeVista(entrada, pedidos[i], cohorte, delHub[i], contexto, db);

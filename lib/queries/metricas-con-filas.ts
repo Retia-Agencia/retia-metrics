@@ -159,8 +159,8 @@ export interface FiltrosDeMetrica {
   nombreDeSku?: string | null;
   skuId?: string | null;
   /**
-   * Solo Ventas, con `cohorteId`: los deals que ocupan un cupo del ciclo (`dealEnCiclo` con `soloCupo`), la lista de
-   * Llevamos de «¿Vamos a llegar?». Sin él, la cohorte acota por pertenencia y un 1:1 vendido sí sale (Ventas del Hub).
+   * Solo SKUs vendidos y Vendido: las líneas de SKUs que cuentan como cupo, una fila por cupo. Es la lista de toda cifra
+   * de cupos (Llevamos, hoy, la semana, el mes, cada SKU). Sin él entra también un 1:1 vendido.
    */
   soloCupo?: boolean;
   /** Mitad opcional del embudo comercial; manual es el deal sin envío de origen. */

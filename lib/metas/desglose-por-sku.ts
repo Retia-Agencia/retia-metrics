@@ -2,11 +2,9 @@ import { db as dbDeLaApp } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
 import { esperadoLineal } from "@/lib/dias-habiles";
 import { fecha } from "@/lib/format";
-import { ritmoYProyeccion, ventanaDelRitmo, ventasEnLaVentana, VENTANA_RITMO_POR_DEFECTO, type VentanaRitmo } from "@/lib/queries/proyeccion";
+import { ritmoYProyeccion, ventanaDelRitmo, cuposEnLaVentana, VENTANA_RITMO_POR_DEFECTO, type VentanaRitmo } from "@/lib/queries/proyeccion";
 import { celdaDeMeta, type CeldaDeMeta } from "@/lib/queries/vamos-a-llegar";
-import { dineroDeUnaVenta } from "@/lib/queries/dinero-de-ventas";
-import { saldosDeDeals } from "@/lib/queries/saldo";
-import { primerasVentasPorSku, ventasPorSkuConCupo, type SkuConSusVentas } from "@/lib/queries/ventas-de-la-cohorte";
+import { cuposPorSku, primerosCuposPorSku, type SkuConSusCupos } from "@/lib/queries/ventas-de-la-cohorte";
 
 /**
  * El avance de cada SKU con cupo del ciclo que vende (ADR 0151 punto 4): «La meta del programa es la suma de las metas
@@ -15,8 +13,8 @@ import { primerasVentasPorSku, ventasPorSkuConCupo, type SkuConSusVentas } from 
  * esto es su desglose, y lo leen la tarjeta y `resumen_del_hub` de aquí, con la misma condición.
  *
  * Cada cifra es la de la cohorte con otra meta, otro «llevamos» y otra ventana: la celda es `celdaDeMeta`, el esperado
- * `esperadoLineal`, y el ritmo y la proyección `ventanaDelRitmo` + `ritmoYProyeccion`. Solo cupos: el Vendido (USD) de
- * un deal no se parte por SKU en esta tarjeta.
+ * `esperadoLineal`, y el ritmo y la proyección `ventanaDelRitmo` + `ritmoYProyeccion`. Solo cupos: esta tarjeta
+ * no muestra el Vendido (USD) por SKU.
  */
 export interface FilaDelDesglose {
   sku: { id: string; nombre: string; slug: string; inicioVentas: string | null; cierreVentas: string | null };
@@ -34,12 +32,12 @@ export interface DesglosePorSku {
 /** Con un solo SKU con cupo el desglose repetiría el total: no se muestra (restricción ui-ux, sin ruido). */
 const SKUS_MINIMOS_PARA_DESGLOSE = 2;
 
-/** Las filas que pinta la evidencia de una cifra (`evidenciaDeLista` y `listaDeVentas` muestran cinco). */
+/** Las filas que pinta la evidencia de una cifra (`evidenciaDeLista` y `listaDeCupos` muestran cinco). */
 const FILAS_DE_LA_VISTA_PREVIA = 5;
 
-function filaDelSku(sku: SkuConSusVentas, hoy: string, ventanaDiasHabiles: VentanaRitmo): FilaDelDesglose {
-  const llevamos = sku.ventasPorDia.reduce((total, dia) => total + dia.cantidad, 0);
-  const antesDeHoy = sku.ventasPorDia.reduce((total, dia) => dia.dia < hoy ? total + dia.cantidad : total, 0);
+function filaDelSku(sku: SkuConSusCupos, hoy: string, ventanaDiasHabiles: VentanaRitmo): FilaDelDesglose {
+  const llevamos = sku.cuposPorDia.reduce((total, dia) => total + dia.cantidad, 0);
+  const antesDeHoy = sku.cuposPorDia.reduce((total, dia) => dia.dia < hoy ? total + dia.cantidad : total, 0);
   // La meta de un SKU legado sin meta suma 0 al ciclo (`metaCuposDelCicloSql`): aquí también es 0, «sin meta».
   const meta = sku.metaCupos ?? 0;
   const ventana = sku.fechaInicioVentas && sku.fechaCierreVentas
@@ -56,7 +54,7 @@ function filaDelSku(sku: SkuConSusVentas, hoy: string, ventanaDiasHabiles: Venta
           hoy,
           cierre: ventana.cierre,
           vendidos: llevamos,
-          ventasVentana: ventasEnLaVentana(sku.ventasPorDia, delRitmo),
+          ventasVentana: cuposEnLaVentana(sku.cuposPorDia, delRitmo),
           diasHabilesVentana: delRitmo.diasHabiles,
           ventanaDiasHabiles,
           ventanaRecortada: delRitmo.recortada,
@@ -85,7 +83,7 @@ function filaDelSku(sku: SkuConSusVentas, hoy: string, ventanaDiasHabiles: Venta
 function armarDesglosePorSku(entrada: {
   cicloId: string;
   hoy: string;
-  skus: readonly SkuConSusVentas[];
+  skus: readonly SkuConSusCupos[];
   ventanaDiasHabiles?: VentanaRitmo;
 }): DesglosePorSku | null {
   if (entrada.skus.length < SKUS_MINIMOS_PARA_DESGLOSE) return null;
@@ -101,35 +99,30 @@ function armarDesglosePorSku(entrada: {
  * «¿Vamos a llegar?» proyecta la cohorte (`leerProyeccion` sin `?ritmo=`). Una sola consulta.
  */
 export async function leerDesglosePorSku(cicloId: string, hoy: string, db: Db = dbDeLaApp): Promise<DesglosePorSku | null> {
-  return armarDesglosePorSku({ cicloId, hoy, skus: await ventasPorSkuConCupo(db, cicloId, hoy) });
+  return armarDesglosePorSku({ cicloId, hoy, skus: await cuposPorSku(db, cicloId, hoy) });
 }
 
-/** La vista previa de las ventas de un SKU: la forma de una página de la lista de ventas que lee `listaDeVentas`. */
+/** La vista previa de los cupos de un SKU: la forma de una página de su lista que lee `listaDeCupos`. */
 export interface VistaPreviaDelSku {
   subtotal: { cantidad: number };
-  filas: Array<{ persona: { nombre: string | null }; etapa: string; monto: number | null }>;
+  filas: Array<{ persona: { nombre: string | null }; fecha: string }>;
 }
 
 /**
- * Las filas de la vista previa de cada SKU del desglose, en su orden. Total = Llevamos del SKU; filas = sus primeras
- * ventas de TODAS las suyas (`primerasVentasPorSku`, `row_number()` por SKU) con el Vendido de cada una, la misma cifra
- * de la columna de la lista (`saldosDeDeals` + `dineroDeUnaVenta`, como `listaDeMetrica`). Solo cuando hay desglose y
- * quien mira abre listas: una consulta de primeras ventas y una lectura de saldos de esas filas.
+ * Las filas de la vista previa de cada SKU del desglose, en su orden. Total = Llevamos del SKU; filas = sus primeros
+ * cupos de TODOS los suyos (`primerosCuposPorSku`, `row_number()` por SKU). Solo cuando hay desglose y quien mira abre
+ * listas: una consulta.
  */
 export async function leerVistaPreviaPorSku(
   desglose: DesglosePorSku, hoy: string, db: Db = dbDeLaApp,
 ): Promise<Array<{ sku: FilaDelDesglose["sku"]; vista: VistaPreviaDelSku }>> {
-  const primeras = await primerasVentasPorSku(db, desglose.cicloId, hoy, FILAS_DE_LA_VISTA_PREVIA);
-  const saldos = await saldosDeDeals(db, [...new Set(primeras.map((venta) => venta.dealId))]);
+  const primeros = await primerosCuposPorSku(db, desglose.cicloId, hoy, FILAS_DE_LA_VISTA_PREVIA);
   return desglose.filas.map((fila) => ({
     sku: fila.sku,
     vista: {
       subtotal: { cantidad: fila.cupos.llevamos },
-      filas: primeras.filter((venta) => venta.skuId === fila.sku.id).map((venta) => ({
-        persona: { nombre: venta.nombre },
-        etapa: venta.etapa,
-        monto: dineroDeUnaVenta(saldos.get(venta.dealId))?.vendido ?? null,
-      })),
+      filas: primeros.filter((cupo) => cupo.skuId === fila.sku.id)
+        .map((cupo) => ({ persona: { nombre: cupo.nombre }, fecha: cupo.dia })),
     },
   }));
 }

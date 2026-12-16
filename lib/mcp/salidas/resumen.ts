@@ -57,8 +57,8 @@ export const salidaDeResumen = z.object({
   periodo,
   filtros_aplicados: salidaDeFiltrosAplicados("Filtros de la barra del Hub, incluida la cohorte por defecto. Cada filtro dice en no_aplica_a los bloques que no alcanza; el de closer dice además a quién se atribuye cada cifra."),
   cifras: z.object({
-    ventas: campoDeMetrica("ventas", { unidad: "cupos", monedas: [] }),
-    skus_vendidos: campoDeMetrica("skus_vendidos", { unidad: "cupos", monedas: [] }),
+    ventas: campoDeMetrica("ventas", { unidad: "deals", monedas: [] }),
+    skus_vendidos: campoDeMetrica("skus_vendidos", { unidad: "lineas", monedas: [] }),
     vendido: campoDeMetrica("vendido", { unidad: "dinero", monedas: ["usd"] }),
     recaudado: campoDeMetrica("recaudado", { unidad: "dinero", monedas: ["usd"] }),
     por_cobrar: campoDeMetrica("por_cobrar", { unidad: "dinero", monedas: ["usd"] }),
@@ -101,7 +101,7 @@ export const salidaDeResumen = z.object({
     cohorte: z.object({
       rotulo: z.string().describe("Aviso de que esta cohorte es la activa de HOY, aunque el periodo pedido sea otro."),
       meta: z.number().describe("Meta de cupos declarada para la cohorte activa."),
-      vendidos: z.number().describe("Ventas acumuladas de la cohorte activa."),
+      vendidos: z.number().describe("Cupos vendidos acumulados de la cohorte activa."),
       faltan: z.number().describe("Cupos que faltan para la meta de la cohorte."),
       ventana: z.object({
         esperado: z.number().describe("Cupos esperados a hoy dentro de la ventana de ventas."),
@@ -113,14 +113,14 @@ export const salidaDeResumen = z.object({
     desglose_por_sku: z.array(z.object({
       sku: z.string().describe("Nombre del SKU que cuenta como cupo."),
       meta: numeroNulo("Meta de cupos del SKU (sus metas suman la meta de la cohorte activa)"),
-      vendidos: z.number().int().describe("Ventas que ocupan un cupo de este SKU, acumuladas hasta hoy."),
+      vendidos: z.number().int().describe("Cupos vendidos de este SKU (uno por línea), acumulados hasta hoy."),
       faltan: numeroNulo("Cupos que le faltan al SKU para su meta"),
       esperado: numeroNulo("Cupos esperados a hoy dentro de la ventana de ventas del SKU"),
       por_dia_habil: numeroNulo("Cupos por día hábil que le quedan al SKU hasta su cierre de ventas"),
       proyeccion: z.object({
         valor: numeroNulo("Cupos proyectados al cierre de ventas del SKU con su propio ritmo"),
         razon: z.string().nullable().describe("Razón cuando la proyección del SKU no se puede calcular."),
-      }).strict().describe("Proyección del SKU: sus ventas más su ritmo por los días hábiles que le quedan."),
+      }).strict().describe("Proyección del SKU: sus cupos vendidos más su ritmo por los días hábiles que le quedan."),
       ventana: z.object({
         inicio: z.string().nullable().describe("Primer día de venta del SKU, AAAA-MM-DD en Bogotá."),
         cierre: z.string().nullable().describe("Último día de venta del SKU, AAAA-MM-DD en Bogotá."),
@@ -131,8 +131,8 @@ export const salidaDeResumen = z.object({
       mes_en_curso: z.string().describe("El mes al que pertenecen estas metas, AAAA-MM en Bogotá."),
       meta_cupos: z.number().describe("Objetivo de cupos del mes."),
       meta_usd: z.number().nullable().describe("Objetivo monetario del mes, en USD; null si la cohorte no tiene precio."),
-      vendidos: z.number().describe("Ventas acumuladas del mes."),
-      esperado: z.number().describe("Ventas esperadas a hoy para el mes."),
+      vendidos: z.number().describe("Cupos vendidos acumulados del mes."),
+      esperado: z.number().describe("Cupos esperados a hoy para el mes."),
       deuda: z.number().describe("Cupos de atraso frente a lo esperado del mes."),
       objetivo_semana: numeroNulo("Objetivo compensado de la semana"),
       por_dia_habil: numeroNulo("Cupos diarios requeridos para compensar la cohorte activa"),
@@ -177,7 +177,7 @@ export const salidaDeResumen = z.object({
     ventas: z.object({
       valor: numeroNulo("Ventas proyectadas al cierre de la cohorte"),
       razon: z.string().nullable().describe("Razón cuando la proyección no se puede calcular."),
-      unidad: z.literal("cupos").describe("Unidad de la proyección de ventas."),
+      unidad: z.literal("cupos").describe("Unidad de la proyección: cupos vendidos."),
     }).strict().describe("Proyección de cierre calculada por Planeación."),
     leads_que_hacen_falta: z.object({
       valor: numeroNulo("Leads requeridos por día"),
@@ -256,8 +256,8 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
     periodo: { desde: vista.periodo.a.desde, hasta: vista.periodo.a.hasta },
     filtros_aplicados: filtrosAplicados,
     cifras: {
-      ventas: { valor: elDia.ventas.valor, unidad: "cupos" as const },
-      skus_vendidos: { valor: vista.dinero.lineas, unidad: "cupos" as const },
+      ventas: { valor: elDia.ventas.valor, unidad: "deals" as const },
+      skus_vendidos: { valor: vista.dinero.lineas, unidad: "lineas" as const },
       vendido: { valor: vista.dinero.vendido, unidad: "dinero" as const, moneda: "USD" as const },
       recaudado: { valor: vista.dinero.recaudado, unidad: "dinero" as const, moneda: "USD" as const },
       por_cobrar: { valor: vista.dinero.porCobrar, unidad: "dinero" as const, moneda: "USD" as const },

@@ -73,8 +73,8 @@ const PRESUPUESTOS = {
     llamar: (db, s) => cargarEmbudoComercial(db, { programId: s.programaId, rango: RANGO, claveCloser: null, cohorteId: null }),
   },
   "hub/series-de-dinero": {
-    // 7 (503d): Vendido por día lee las líneas por su propio día; reemplaza valoresVendidosDeDeals, que se saltaba sin ventas.
-    tope: 7,
+    // Los cupos y el Vendido de cada día salen de una sola lectura: las líneas vendidas, por su propio día.
+    tope: 6,
     identicas: 0,
     llamar: (db, s) => leerSeriesDeDinero({
       programId: s.programaId,

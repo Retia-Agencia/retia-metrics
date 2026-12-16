@@ -88,10 +88,10 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
   const rangoDe = (tramo: Tramo, ventana: VentanaDeDinero) => rangoDelTramo(
     tramo, config, ventana.rango.desde, ventana === b ? saltoB : 0,
   );
-  const enlace = (metrica: "cierres" | "caja", rango: Rango, cohorteId: FiltroDeCohorte) => conListas
-    ? urlDeLista({ slug, metrica, periodo: { preset: "custom", a: rango, b: null }, origen, claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku })
+  const enlace = (metrica: "skus_vendidos" | "caja", rango: Rango, cohorteId: FiltroDeCohorte) => conListas
+    ? urlDeLista({ slug, metrica, periodo: { preset: "custom", a: rango, b: null }, origen, claveCloser: vista.claveCloser, cohorteId, soloCupo: metrica === "skus_vendidos", ...vista.filtrosDeSku })
     : null;
-  const resumen = (metrica: "cierres" | "caja", rango: Rango, cohorteId: FiltroDeCohorte) => conListas
+  const resumen = (metrica: "skus_vendidos" | "caja", rango: Rango, cohorteId: FiltroDeCohorte) => conListas
     ? { metrica, desde: rango.desde, hasta: rango.hasta, cohorteId, nombreDeSku: vista.filtrosDeSku.nombreDeSku ?? null, claveCloser: vista.claveCloser }
     : null;
 
@@ -99,7 +99,7 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
     ventana: VentanaDeDinero,
     nombre: string,
     cohorteId: FiltroDeCohorte,
-    metrica: "cierres" | "caja",
+    metrica: "skus_vendidos" | "caja",
     porDia: ReadonlyMap<string, number>,
     extras: Array<Array<{ etiqueta: string; texto: string }>>,
     hastaDatos?: string,
@@ -112,7 +112,7 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
     ...(ventana === b ? { punteada: true } : {}),
   });
 
-  const ventasA = serie(a, nombreA, cohorteA, "cierres", a.cuposPorDia,
+  const ventasA = serie(a, nombreA, cohorteA, "skus_vendidos", a.cuposPorDia,
     valoresPorTramo(a.usdPorDia, tramos, config.forma)
       .map((valor) => [{ etiqueta: nombreCorto("vendido"), texto: usd(valor ?? 0) }]));
   const valoresDeCaja = (ventana: VentanaDeDinero) => {
@@ -122,17 +122,17 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
       etiqueta: nombreCorto("entro_a_caja"), texto: monto(porMoneda.get(moneda)![indice] ?? 0, moneda),
     })));
   };
-  const cajaA = serie(a, nombreA, cohorteA, "caja", a.cuposConAbonoPorDia, valoresDeCaja(a));
+  const cajaA = serie(a, nombreA, cohorteA, "caja", a.ventasConAbonoPorDia, valoresDeCaja(a));
 
   let ventasB: ReturnType<typeof serie> | null = null;
   let cajaB: ReturnType<typeof serie> | null = null;
   if (b && nombreB) {
     const cupos = desplazarAlEjeDeA(b.cuposPorDia, a.rango, b.rango);
     const vendido = desplazarAlEjeDeA(b.usdPorDia, a.rango, b.rango);
-    ventasB = serie(b, nombreB, cohorteB, "cierres", cupos.porDia,
+    ventasB = serie(b, nombreB, cohorteB, "skus_vendidos", cupos.porDia,
       valoresPorTramo(vendido.porDia, tramos, config.forma, vendido.hastaDatos)
         .map((valor) => [{ etiqueta: nombreCorto("vendido"), texto: usd(valor ?? 0) }]), cupos.hastaDatos);
-    const cuposCaja = desplazarAlEjeDeA(b.cuposConAbonoPorDia, a.rango, b.rango);
+    const ventasConCaja = desplazarAlEjeDeA(b.ventasConAbonoPorDia, a.rango, b.rango);
     const cajaAlineada = new Map(monedas.map((moneda) => [moneda,
       desplazarAlEjeDeA(b.cajaPorMoneda.get(moneda) ?? new Map(), a.rango, b.rango)]));
     const extrasCajaB = tramos.map((_, indice) => monedas.map((moneda) => {
@@ -140,14 +140,14 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
       const valor = valoresPorTramo(alineada.porDia, tramos, config.forma, alineada.hastaDatos)[indice] ?? 0;
       return { etiqueta: nombreCorto("entro_a_caja"), texto: monto(valor, moneda) };
     }));
-    cajaB = serie(b, nombreB, cohorteB, "caja", cuposCaja.porDia, extrasCajaB, cuposCaja.hastaDatos);
+    cajaB = serie(b, nombreB, cohorteB, "caja", ventasConCaja.porDia, extrasCajaB, ventasConCaja.hastaDatos);
   }
 
-  const grafica = (titulo: string, series: Array<ReturnType<typeof serie>>, conMeta: boolean) => <Card className="min-w-0">
+  const grafica = (titulo: string, series: Array<ReturnType<typeof serie>>, unidad: "cupos" | "deals", conMeta: boolean) => <Card className="min-w-0">
     <CardContent className="pt-6">
       <Grafica
         titulo={titulo}
-        unidad="cupos"
+        unidad={unidad}
         frescura={frescuraDe(tramos, config, a.rango.hasta)}
         etiquetas={etiquetas}
         formato={(valor) => num(valor)}
@@ -163,10 +163,9 @@ export function GraficasDeDinero({ datos, vista, slug, origen, hoy, conListas, c
 
   return <div className="space-y-4">
     <InterruptoresDeGrafica origen={origen} clave="dinero" config={config} sinUnidad />
-    {a.sinValorVendido > 0 ? <p className="text-sm text-muted-foreground">{num(a.sinValorVendido)} cupos sin valor vendido no suman al {nombreCorto("vendido")}.</p> : null}
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-      {grafica("Cupos vendidos", [ventasA, ...(ventasB ? [ventasB] : [])], true)}
-      {grafica(nombreCorto("cupos_con_caja"), [cajaA, ...(cajaB ? [cajaB] : [])], false)}
+      {grafica("Cupos vendidos", [ventasA, ...(ventasB ? [ventasB] : [])], "cupos", true)}
+      {grafica(nombreCorto("cupos_con_caja"), [cajaA, ...(cajaB ? [cajaB] : [])], "deals", false)}
     </div>
   </div>;
 }

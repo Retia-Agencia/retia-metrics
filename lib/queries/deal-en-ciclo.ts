@@ -1,4 +1,4 @@
-import { and, eq, inArray, notExists, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, eq, inArray, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { dealLineas, deals, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -11,14 +11,10 @@ import { vigente } from "@/lib/queries/vigente";
  * "Todas" no se filtra y cada deal cuenta una vez. El ciclo es de un solo programa, así que no cruza
  * la frontera de programa.
  *
- * `soloCupo` responde otra pregunta, "¿ocupa un cupo de este ciclo?" (Cupos, Llevamos y Faltan): solo
- * cuentan las líneas de SKUs que cuentan como cupo, porque un SKU que no cuenta como cupo (un 1:1 de C4) no ocupa un cupo de C4.
- * Con `soloCupo` la cohorte derivada solo cuenta si el deal no tiene NINGUNA línea vigente: `escribirDerivados`
- * (`lib/deals/lineas.ts`) conserva el `cohort_id` viejo cuando el deal se queda sin líneas de cupo, así que un deal que
- * cambió Virtual C3 por un 1:1 C3 seguía ocupando un cupo de C3 (revisión de Codex del PR #222). Un deal con líneas lo
- * deciden solo sus líneas; el deal sin líneas conserva la derivada, que es la única pista que tiene.
+ * "¿Cuántos cupos de este ciclo ocupa?" es otra pregunta y no se contesta aquí: los cupos son líneas
+ * (`cuposDeLaCohorte`, ADR 0159) y la cohorte derivada no cuenta para ellos.
  *
- * Ese deal no es solo legado: quitar o anular su última línea (pantalla, MCP o deshacer una asignación) llama a
+ * El OR con la derivada no es solo por el legado: quitar o anular la última línea de un deal (pantalla, MCP o deshacer) llama a
  * `escribirDerivados`, que sin líneas de cupo no toca `cohort_id`. El OR lo mantiene en el ciclo donde se trabajaba en
  * vez de sacarlo de todo filtro mientras su tarjeta sigue diciendo C3. Medido el 8-dic (525 fase 5): 0 de 5.602 deals
  * vigentes están así hoy, pero el camino existe.
@@ -26,14 +22,13 @@ import { vigente } from "@/lib/queries/vigente";
  * `deals.cohort_id` es un derivado con UNA sola cohorte: comparar contra él fuera de este archivo deja fuera a
  * los deals multi-SKU (bug de Maru, ADR 0147). La regla de ESLint de `REGLAS_DE_ARQUITECTURA` en `eslint.config.mjs` lo vigila.
  */
-function idsDeDealsConLineaEnCiclos(db: Db, cohorteIds: readonly string[], soloCupo = false) {
+function idsDeDealsConLineaEnCiclos(db: Db, cohorteIds: readonly string[]) {
   return db.select({ dealId: dealLineas.dealId })
     .from(dealLineas)
     .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
     .where(and(
       vigente(dealLineas),
       inArray(skus.cohortId, [...cohorteIds]),
-      soloCupo ? eq(skus.cuentaComoCupo, true) : undefined,
     ));
 }
 
@@ -53,13 +48,9 @@ export function cohortesDelFiltro(filtro: FiltroDeCohorte | undefined): readonly
   return typeof filtro === "string" ? [filtro] : filtro;
 }
 
-export function dealEnCiclo(db: Db, filtro: NonNullable<FiltroDeCohorte>, opciones: { soloCupo?: boolean } = {}) {
+export function dealEnCiclo(db: Db, filtro: NonNullable<FiltroDeCohorte>) {
   const cohorteIds = [...cohortesDelFiltro(filtro)];
-  const conLinea = idsDeDealsConLineaEnCiclos(db, cohorteIds, opciones.soloCupo);
-  const porDerivada = opciones.soloCupo
-    ? and(inArray(deals.cohortId, cohorteIds), sinLineasVigentes(db, DEAL_DE_LA_TABLA))
-    : inArray(deals.cohortId, cohorteIds);
-  return or(porDerivada, inArray(deals.id, conLinea))!;
+  return or(inArray(deals.cohortId, cohorteIds), inArray(deals.id, idsDeDealsConLineaEnCiclos(db, cohorteIds)))!;
 }
 
 /** La pertenencia ADR 0147 aplicada a una columna de deal de una tabla o vista cualquiera. */
@@ -89,28 +80,14 @@ export interface DealDeLaFila {
 
 const DEAL_DE_LA_TABLA: DealDeLaFila = { id: deals.id, cohorteDerivada: deals.cohortId };
 
-/** El deal de la fila no tiene ninguna línea vigente (de ningún SKU): solo entonces su derivada decide un cupo. */
-function sinLineasVigentes(db: Db, deal: DealDeLaFila) {
-  return notExists(db.select({ uno: sql`1` }).from(dealLineas)
-    .where(and(eq(dealLineas.dealId, sql`${deal.id}`), vigente(dealLineas))));
-}
-
-/** La cohorte derivada que vale como ciclo del deal: con `soloCupo`, solo la del deal sin líneas vigentes. */
-function derivadaQueCuenta(db: Db, deal: DealDeLaFila, soloCupo = false): SQL {
-  return soloCupo
-    ? sql`case when ${sinLineasVigentes(db, deal)} then ${deal.cohorteDerivada} end`
-    : sql`${deal.cohorteDerivada}`;
-}
-
-/** Los ciclos de las líneas vigentes del deal de la fila (con `soloCupo`, solo las de SKUs que cuentan como cupo). */
-function ciclosDeSusLineas(db: Db, deal: DealDeLaFila, soloCupo = false) {
+/** Los ciclos de las líneas vigentes del deal de la fila. */
+function ciclosDeSusLineas(db: Db, deal: DealDeLaFila) {
   return db.select({ cicloId: skus.cohortId })
     .from(dealLineas)
     .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
     .where(and(
       eq(dealLineas.dealId, sql`${deal.id}`),
       vigente(dealLineas),
-      soloCupo ? eq(skus.cuentaComoCupo, true) : undefined,
     ));
 }
 
@@ -124,11 +101,10 @@ export function cicloDelDeal(
   db: Db,
   cicloId: SQLWrapper | PgColumn,
   deal: DealDeLaFila = DEAL_DE_LA_TABLA,
-  opciones: { soloCupo?: boolean } = {},
 ): SQL {
   return or(
-    eq(sql`${cicloId}`, derivadaQueCuenta(db, deal, opciones.soloCupo)),
-    inArray(sql`${cicloId}`, ciclosDeSusLineas(db, deal, opciones.soloCupo)),
+    eq(sql`${cicloId}`, sql`${deal.cohorteDerivada}`),
+    inArray(sql`${cicloId}`, ciclosDeSusLineas(db, deal)),
   )!;
 }
 
@@ -139,21 +115,14 @@ export function cicloDelDeal(
  * vez por consulta: correlacionada, recorría los SKUs una vez por deal (2.214 veces por resumen, ticket 528). Viaja como
  * texto y se parte aquí: así no depende de cómo cada driver lee un `uuid[]` (igual que `roas-de-pauta`).
  */
-export function ciclosPorDeal(db: Db, programId: string, opciones: { soloCupo?: boolean } = {}) {
-  const derivada = opciones.soloCupo
-    ? sql`case when count(${dealLineas.id}) = 0 then ${deals.cohortId} end`
-    : sql`${deals.cohortId}`;
+export function ciclosPorDeal(db: Db, programId: string) {
   // `concat_ws` salta los nulos: un deal sin ningún ciclo da '' y no null, que drizzle no pasaría por `mapWith`.
-  const ciclos = sql<string[]>`concat_ws(',', ${derivada}, string_agg(distinct ${skus.cohortId}::text, ','))`
+  const ciclos = sql<string[]>`concat_ws(',', ${deals.cohortId}, string_agg(distinct ${skus.cohortId}::text, ','))`
     .mapWith((texto: string) => [...new Set(texto ? String(texto).split(",") : [])].sort());
   return db.select({ dealId: sql<string>`${deals.id}`.as("ciclos_deal_id"), ciclos: ciclos.as("ciclos_del_deal") })
     .from(deals)
     .leftJoin(dealLineas, and(eq(dealLineas.dealId, deals.id), vigente(dealLineas)))
-    .leftJoin(skus, and(
-      eq(skus.id, dealLineas.skuId),
-      eq(skus.programId, dealLineas.programId),
-      opciones.soloCupo ? eq(skus.cuentaComoCupo, true) : undefined,
-    ))
+    .leftJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
     .where(and(eq(deals.programId, programId), vigente(deals)))
     .groupBy(deals.id)
     .as("ciclos_por_deal");

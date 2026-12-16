@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { calls, dealEtapaHistorial, deals, leads, objetivos, programs, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { leerCumplimientoDeCohorte, leerEvidenciaDeVentas } from "@/lib/metas/cumplimiento-de-cohorte";
+import { leerCumplimientoDeCohorte, leerEvidencia } from "@/lib/metas/cumplimiento-de-cohorte";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -101,12 +101,12 @@ describe("419: la lista de cada barra del cumplimiento cuenta lo mismo que la ba
     expect(lista).toBe(datos.agendas?.cupos.llevamos);
   });
 
-  it("ventas totales: la barra y la lista de ventas de la cohorte desde la venta más vieja", async () => {
+  it("ventas totales: la barra y la lista de cupos de la cohorte desde la venta más vieja", async () => {
     await sembrar();
     const datos = await leerCumplimientoDeCohorte(programId, c1, HOY, db);
     // La lista arranca en la venta más vieja (anterior al inicio de ventas), como la que abre la pantalla.
     expect(datos.cohorte?.desdeLista).toBe("2026-10-28");
-    const lista = await leerEvidenciaDeVentas({ programId, cohorteId: c1, desde: datos.cohorte!.desdeLista, hoy: HOY }, db);
+    const lista = await leerEvidencia("skus_vendidos", { programId, cohorteId: c1, desde: datos.cohorte!.desdeLista, hoy: HOY, soloCupo: true }, db);
     expect(datos.ventasTotales?.cupos.llevamos).toBe(3);
     expect(lista.subtotal.cantidad).toBe(datos.ventasTotales?.cupos.llevamos);
     expect(lista.filas).toHaveLength(3);

@@ -10,8 +10,8 @@ const explicaciones = Object.fromEntries(CONCEPTOS_DEL_NORTE.map((k): [string, E
 const celda = (o: Partial<CeldaDeMeta> = {}): CeldaDeMeta => ({
   llevamos: 3, meta: 10, esperado: 4.5, faltan: 7, porDiaHabil: 1.25, proyeccion: 8, pct: 0.3, tono: "neutro", ...o,
 });
-function entrada(o: Partial<CeldaDeMeta> = {}, sinValor = 0) {
-  const cuadrante = { cupos: celda(o), usd: celda({ ...o, llevamos: 3000 }), ventasSinValorVendido: sinValor, diasHabilesQueQuedan: 5 };
+function entrada(o: Partial<CeldaDeMeta> = {}) {
+  const cuadrante = { cupos: celda(o), usd: celda({ ...o, llevamos: 3000 }), diasHabilesQueQuedan: 5 };
   const datos: VamosALlegar = {
     hoy: "2026-11-13", mes: { clave: "2026-11", nombre: "noviembre 2026", cierre: "2026-11-30", sinMeta: false, cuadrante },
     cohorte: { id: "opaca", codigo: "C6", cierre: null, desdeLista: "2026-11-01", sinMeta: false, razonProyeccion: "Falta historial", cuadrante },
@@ -38,11 +38,15 @@ describe("419 E-2: el norte", () => {
     expect(c.mes.usd.esperado.textoDelValor).toBe("USD 4,60");
   });
   it("la lista de cada horizonte va solo en Llevamos y Vendido", () => {
-    const lista = (n: number) => ({ href: `/lista-${n}`, nombre: "ventas", total: n, filas: [["Ana", "Ganado", "USD 900,00"]] as string[][] });
+    const lista = (n: number) => {
+      const deLineas = { nombre: "cupos", total: n, filas: [["Ana", "Virtual", "USD 900,00"]] as string[][] };
+      return { cupos: { ...deLineas, href: `/cupos-${n}` }, usd: { ...deLineas, href: `/vendido-${n}` } };
+    };
     const c = cifrasDelNorte({ ...entrada(), listas: { mes: lista(2), cohorte: lista(3) } });
     expect(c.mes.cupos.llevamos.explicacion.evidencia).not.toBeNull();
     expect(c.mes.usd.llevamos.explicacion.evidencia).not.toBeNull();
-    expect(JSON.stringify(c.cohorte!.cupos.llevamos.explicacion.evidencia)).toContain("/lista-3");
+    expect(JSON.stringify(c.cohorte!.cupos.llevamos.explicacion.evidencia)).toContain("/cupos-3");
+    expect(JSON.stringify(c.cohorte!.usd.llevamos.explicacion.evidencia)).toContain("/vendido-3");
     expect(c.mes.cupos.faltan.explicacion.evidencia).toBeNull();
   });
   it.each([[2, "peligro"], [3, "alerta"], [5, "exito"]])("el estado de %s sale de lo esperado, sin usar el tono viejo", (llevamos, tono) => {
@@ -61,11 +65,8 @@ describe("419 E-2: el norte", () => {
     expect(c.mes.cupos.llevamos.estado).toBeNull();
     expect(cifrasDelNorte(entrada({ llevamos: 12 })).mes.cupos.llevamos.valor).toBe(12);
   });
-  it("solo USD es parcial cuando hay ventas sin valor; sin cohorte no inventa una", () => {
-    const e = entrada({}, 1);
-    const c = cifrasDelNorte(e);
-    expect(c.mes.usd.llevamos.etiquetas).toContain("Parcial");
-    expect(c.mes.cupos.llevamos.etiquetas).not.toContain("Parcial");
+  it("sin cohorte no inventa una", () => {
+    const e = entrada();
     expect(cifrasDelNorte({ ...e, datos: { ...e.datos, cohorte: null } }).cohorte).toBeNull();
   });
   it("no muta la entrada ni escribe jerga o puntos repetidos; sin lista probada no hay evidencia", () => {

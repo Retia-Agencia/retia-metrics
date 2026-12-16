@@ -9,6 +9,7 @@ import type { FiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { resumenDeMetrica, type Metrica } from "@/lib/queries/metricas-con-filas";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { ASIGNADA_ANTES_DE_LA_VENTA } from "./helpers/catalogo-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
@@ -52,7 +53,7 @@ beforeEach(async () => {
     const [lead] = await db.insert(leads).values({ programId, emailNormalizado: `sku-${numero}@retia.test`, entrada: "crm" }).returning();
     const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, cohortId: cohorte.id, ownerUserId, etapa: "ganado_parcial", valorVendidoUsd: total }).returning();
     await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date(`2026-11-0${numero + 4}T10:00:00-05:00`) });
-    await db.insert(dealLineas).values(lineas.map((linea) => ({ dealId: deal.id, programId, skuId: linea.skuId, precioListaUsd: linea.valor, valorVendidoUsd: linea.valor })));
+    await db.insert(dealLineas).values(lineas.map((linea) => ({ dealId: deal.id, programId, skuId: linea.skuId, precioListaUsd: linea.valor, valorVendidoUsd: linea.valor, asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA })));
   };
   await crearVenta(1, [{ skuId: skuVirtual, valor: "200" }, { skuId: skuUnoAUno, valor: "100" }], "300");
   await crearVenta(2, [{ skuId: skuVirtual, valor: "200" }], "200");
@@ -107,7 +108,7 @@ describe("filtros de SKU del Hub", () => {
         const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId, etapa, createdAt: new Date("2026-11-09T10:00:00-05:00") }).returning();
         await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: etapa, fecha: new Date("2026-11-10T11:00:00-05:00") });
         await db.insert(dealLineas).values(lineas.map((linea) => ({
-          dealId: deal.id, programId, skuId: linea.skuId, precioListaUsd: linea.lista, valorVendidoUsd: linea.valor, comisionPorcentaje: "10",
+          dealId: deal.id, programId, skuId: linea.skuId, precioListaUsd: linea.lista, valorVendidoUsd: linea.valor, comisionPorcentaje: "10", asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA,
         })));
         return deal.id;
       };

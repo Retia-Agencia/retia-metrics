@@ -33,9 +33,8 @@ describe("los cupos del día y la semana contra su meta (252)", () => {
   });
   const vista = (cambios: Partial<VistaDelDashboard> = {}) => ({
     cohorte: cohorte(1.5),
-    embudo: { cierres: 3 },
     metasDelMes: {
-      compensacionSemanal: { desde: "2026-10-12", hasta: "2026-10-18", meta: 8, vendidos: 4, faltan: 4, porDia: 2, diasHabilesRestantes: 2 },
+      compensacionSemanal: { desde: "2026-10-12", hasta: "2026-10-18", meta: 8, vendidos: 4, vendidosHoy: 3, faltan: 4, porDia: 2, diasHabilesRestantes: 2 },
     },
     ...cambios,
   }) as unknown as VistaDelDashboard;
@@ -46,7 +45,7 @@ describe("los cupos del día y la semana contra su meta (252)", () => {
 
   it("sin cohorte, sin ventana o sin semana: meta nula, nunca cero", () => {
     expect(cuposContraMeta(vista({ cohorte: null, metasDelMes: { compensacionSemanal: null } as never })))
-      .toEqual({ dia: { real: 3, meta: null }, semana: { real: 0, meta: null } });
+      .toEqual({ dia: { real: 0, meta: null }, semana: { real: 0, meta: null } });
     expect(cuposContraMeta(vista({ cohorte: cohorte(null) })).dia.meta).toBeNull();
   });
 

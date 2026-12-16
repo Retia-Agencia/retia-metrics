@@ -428,8 +428,8 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   cuál quedará; el motivo es opcional y el log conserva quién lo hizo y cuándo. Un deshacer no se deshace; una
   anulación sí, y el registro vuelve.
 - **Venta (Ventas):** un deal en Abonado o Completo; cuenta una vez, el día en que entró a ese estado por primera vez (hora de Bogotá), y
-  deja de ser venta si pasa a Cierre Perdido. Cada venta es un cupo. *No es «Cierre» ni «% de cierre»: ese es otro universo (deals con show).*
-- **SKUs vendidos:** líneas vendidas; cada línea cuenta una vez. Un deal con dos SKUs vendidos cuenta como una Venta y dos SKUs vendidos.
+  deja de ser venta si pasa a Cierre Perdido. Una venta puede ocupar varios cupos o ninguno. *No es «Cierre» ni «% de cierre»: ese es otro universo (deals con show).*
+- **SKUs vendidos:** líneas vendidas; cada línea cuenta una vez. Un deal con dos SKUs vendidos cuenta como una Venta y dos SKUs vendidos. El día de una línea es el de su primer abono; sin abono propio, el de la venta, o el día en que se agregó si fue después.
 - **Vendido, Recaudado, Por cobrar, Entró a caja:** los cuatro nombres del dinero, uno por pregunta (ticket 374).
   **Vendido**, **Recaudado** y **Por cobrar** son tres cifras del MISMO conjunto de ventas (las que dejan pasar cohorte,
   periodo y closer) y van siempre juntas, en ese orden (369): Vendido es el valor que el closer escribió; Recaudado, lo
@@ -444,9 +444,10 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   confundir con Leads que hacen falta*.
 - **Leads que hacen falta:** cuántos leads por día calcula la proyección para alcanzar el objetivo de cupos con los
   días y conversiones disponibles. Su cadena (cupos que faltan ÷ días hábiles ÷ cierre ÷ asistencia ÷ citas por lead)
-  y el origen de cada tasa viven en el Info de Hoy. Es un requerido calculado, no un objetivo. *Antes: "Necesarios para llegar".*
-- **Cupos vendidos:** las ventas del día, un cupo cada una (`ventasConDiaEn` con un rango de un día).
-- **Llevamos:** lo acumulado desde que empezó el periodo hasta hoy; llena la barra de avance. Cuenta ventas (`ventasConDiaEn`, una sola consulta). *Antes: "Real".*
+  y el origen de cada tasa viven en el Info de Hoy. Es un requerido calculado, no un objetivo. Si alguien compra varios puestos, pide más leads de los necesarios. *Antes: "Necesarios para llegar".*
+- **Cupos vendidos:** las líneas vendidas de SKUs que cuentan como cupo, una por puesto: quien compra cinco puestos suma cinco
+  (ADR 0159). Un 1:1 no suma. «Cupos vendidos hoy» son los del día.
+- **Llevamos:** lo acumulado desde que empezó el periodo hasta hoy; llena la barra de avance. Cuenta cupos vendidos. *Antes: "Real".*
 - **Realizadas, Personas que asistieron y No asistió:** Realizadas cuenta las citas ocurridas; Personas que asistieron es el porcentaje por persona (deal): quienes asistieron ÷ personas con una cita que ya ocurrió y resultado marcado; No asistió es el complemento marcado por el closer. La cita cancelada y la cita sin marcar no son No asistió. *Evitar: “Show”, “Shows”, “No-show”, “No show”, “Llamadas atendidas”.*
 - **Se conectó sin confirmar:** la tasa de Personas que asistieron entre quienes no confirmaron su cita antes de su hora (confirmar después de la hora no cuenta como confirmada). Conserva el mismo grupo y cobertura.
 - **Cita pasada sin resultado («Sin resultado»):** una cita que sigue «agendada» aunque su hora ya pasó: un dato que falta, no un no show. El Inbox y la bandera del Hub la cuentan sin los negocios ya cerrados; la escalera la muestra aparte de sus escalones. Se empuja al closer a marcarla sin bloquearlo: chip «Sin resultado» en Mi espacio y, en el Inbox del equipo, el conteo por closer (390). La cita suelta no cuenta como por marcar (decidido por Mani, 7-nov).
@@ -455,7 +456,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Realizadas sin Grain, Realizadas sin valor vendido, Realizadas sin Grain a hoy y Cierre perdido con pagos:** los controles de calidad del Pulso, cada uno un concepto con su ficha. «Realizadas sin Grain» cuenta las citas realizadas del periodo sin enlace de grabación; «Realizadas sin valor vendido» y «Realizadas sin Grain a hoy» cuentan deals realizados, en foto de hoy; «Cierre perdido con pagos» es la inconsistencia descrita arriba. *Antes: «Atendidos sin valor vendido» y «Atendidos sin Grain».*
 - **Agendadas, Citas y Agendas de Meta:** Agendadas cuenta citas creadas en el periodo (el MCP la llama «agendadas», no «citas»); Citas cuenta por la fecha de la cita, sin canceladas ni reagendadas; Agendas de Meta es el universo del pixel. Cada reagenda crea una nueva Agendada, pero la cita vieja reagendada no cuenta en Citas. Meta se muestra aparte y puede diferir. *“Agendas” suelto no se usa.*
 - **Envíos y Leads:** **Envíos (completos y parciales)** cuenta los formularios completos y los parciales de quien se fue a mitad sin completar (429, decidido por Mani el 14-nov), y se muestran las dos cifras, cada una con su lista. Leads cuenta personas distintas, una por programa, incluyendo a quien solo dejó un parcial. La ficha Objetivo de leads se mide contra Leads del día; Envíos conserva sus otras lecturas. Pauta, el costo por registro y la conversión de la landing cuentan solo **Registros completos** (lo que cuentan Meta y el Excel): otra pregunta con su propio nombre. *“Registros” no se usa como rótulo.*
-- **Ventas, Ventas del periodo y Vendidas del grupo con cita:** Ventas es el conteo canónico; Ventas del periodo usa fecha de venta (el día del primer pago, ADR 0136) y Vendidas del grupo con cita es el numerador de Compraron tras asistir. En Hub › Hoy también se permite Cupos vendidos. *Evitar: “Cierres” y “Ventas cerradas”.*
+- **Ventas, Ventas del periodo y Vendidas del grupo con cita:** Ventas es el conteo canónico; Ventas del periodo usa fecha de venta (el día del primer pago, ADR 0136) y Vendidas del grupo con cita es el numerador de Compraron tras asistir. Cupos vendidos es otra cifra: cuenta puestos, no ventas. *Evitar: “Cierres” y “Ventas cerradas”.*
 - **Compraron tras asistir:** asistentes que compraron ÷ asistentes.
 - **Personas con cita que compraron:** personas que compraron después de agendar ÷ personas del grupo de citas.
 - **Ventas sobre llamadas:** Ventas del periodo ÷ Realizadas del periodo; cada parte usa su propia fecha.
@@ -658,12 +659,12 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Objetivo, Objetivo de la cohorte, Objetivo del mes, Objetivo de la semana y Objetivo del día (403):** el objetivo de la
   cohorte son los cupos que la empresa quiere vender en toda la cohorte (lo escribe una persona); el del mes es la parte que
   cae en el mes, el de la semana la que toca de lunes a domingo y el del día lo que hay que vender hoy. **Faltan** es el
-  objetivo menos las ventas; **Esperado a hoy** lo que el objetivo pedía a esta fecha; **Por día hábil** lo que falta
-  repartido entre los días hábiles que quedan; **Proyección** las ventas esperadas al cierre con el ritmo actual;
+  objetivo menos los cupos vendidos; **Esperado a hoy** lo que el objetivo pedía a esta fecha; **Por día hábil** lo que falta
+  repartido entre los días hábiles que quedan; **Proyección** los cupos esperados al cierre con el ritmo actual;
   **Leads que hacen falta** los leads por día que exige el objetivo, y **Objetivo de leads** el que declara la cohorte.
   **Días para medir el ritmo** y **Mínimo para confiar en una tasa** son ajustes, no cifras. Definiciones en `docs/metricas.md`.
 - **Deals (completo) y Deals (parcial):** los deals abiertos por un formulario terminado y por uno que quedó a medias
-  (ADR 0069). **Cupos con caja:** las ventas con al menos un abono en el periodo, una vez cada una.
+  (ADR 0069). **Ventas con caja:** las ventas con al menos un abono en el periodo, una vez cada una.
 - **Agendas según Meta:** las que cuenta el pixel de Meta (`invitee_meeting_scheduled`). Son el denominador del costo
   por agenda del semáforo; contra las del CRM, la diferencia es un control (ADR 0088, 249).
 - **TRM del día:** la tasa oficial COP/USD de una fecha, guardada; toda cifra convertida dice la que usó.

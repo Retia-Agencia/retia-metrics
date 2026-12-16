@@ -1,4 +1,4 @@
-import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { ASIGNADA_ANTES_DE_LA_VENTA, abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { dealLineas, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import { medir } from "@/lib/db/medidor";
@@ -308,7 +308,7 @@ describe("los contextos de varios programas se resuelven juntos (438)", () => {
       }).returning();
       await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: "ganado_parcial", fecha: new Date(`${dia}T10:00:00-05:00`) });
       if (skuIds.length > 0) {
-        await db.insert(dealLineas).values(skuIds.map((skuId) => ({ dealId: deal.id, programId, skuId, precioListaUsd: "100", valorVendidoUsd: "100" })));
+        await db.insert(dealLineas).values(skuIds.map((skuId) => ({ dealId: deal.id, programId, skuId, precioListaUsd: "100", valorVendidoUsd: "100", asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA })));
       }
     };
     // El primer envío del programa sin cohortes es anterior a su primera venta: "Desde el inicio" arranca en él.

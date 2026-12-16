@@ -293,9 +293,9 @@ function comparativo(datos: DatosDelHubDeTodos, hoy: string) {
     })));
   }
   // Objetivos repite rótulos entre bloques (Hoy y La semana dicen «Llevamos» y «Leads»): aquí la cabecera dice el horizonte.
-  const titulos = ["Ventas de hoy", "Leads de hoy", "Leads que hacen falta hoy", "Cupos de la semana", "Leads de la semana"];
+  const titulos = ["Cupos vendidos hoy", "Leads de hoy", "Leads que hacen falta hoy", "Cupos de la semana", "Leads de la semana"];
   return tabla(titulos, datos.programas.map((p) => ({ programa: p.programa, celdas: {
-    "Ventas de hoy": p.cifras.cuposVendidos,
+    "Cupos vendidos hoy": p.cifras.cuposVendidos,
     "Leads de hoy": p.cifras.leads,
     "Leads que hacen falta hoy": p.cifras.leadsQueHacenFalta,
     "Cupos de la semana": p.cifras.semana.cupos,

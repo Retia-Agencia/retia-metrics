@@ -36,6 +36,9 @@ export const camposDeFiltrosDeLista = {
   source: z.string().max(300).optional(),
   medium: z.string().max(300).optional(),
   tipo: z.enum(["completo", "parcial"]).optional(),
+  /** Solo las líneas que ocupan un cupo: la lista de toda cifra de cupos (`FiltrosDeMetrica.soloCupo`). */
+  cupo: z.enum(["ocupa"]).optional()
+    .describe("Solo skus_vendidos y contratado: con «ocupa» deja las líneas que ocupan un cupo, una por puesto vendido, las que cuenta el objetivo de cupos. Sin él también salen las que no ocupan cupo, como un 1:1."),
   tipo_de_cita: z.enum(Object.keys(TIPOS_DE_CITA) as [keyof typeof TIPOS_DE_CITA, ...(keyof typeof TIPOS_DE_CITA)[]]).optional(),
   confirmacion: z.enum(["confirmada"]).optional(),
   tipo_de_cierre: z.enum(Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as [keyof typeof NOMBRE_DE_TIPO_DE_CIERRE, ...(keyof typeof NOMBRE_DE_TIPO_DE_CIERRE)[]]).optional(),
@@ -91,6 +94,7 @@ export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }:
   if (tipo !== undefined && metrica !== "registros") return false;
   if (tipo_de_cita !== undefined && metrica !== "agendas") return false;
   if (filtros.confirmacion !== undefined && metrica !== "agendas") return false;
+  if (filtros.cupo !== undefined && metrica !== "skus_vendidos" && metrica !== "contratado") return false;
   if (tipo_de_cierre !== undefined && metrica !== "cierres") return false;
   if (resultado !== undefined && metrica !== "agendas_creadas") return false;
   if (metrica === "escalera" && (area !== undefined || canal !== undefined)) return false;
@@ -186,7 +190,7 @@ export function listaDelEmbudoComercialAdmiteCorte(metrica: Metrica): boolean {
  * (el SKU por nombre lo era) no puede volver a pasar. El SKU sale de `filtrosDeSkuDeLaUrl` (514: solo por nombre).
  */
 export function entradaDeLaUrl(
-  filtros: FiltrosDeLista & { cohorte?: FiltroDeCohorte; cupo?: "ocupa" },
+  filtros: FiltrosDeLista & { cohorte?: FiltroDeCohorte },
   busqueda: Record<string, unknown>,
 ): Omit<EntradaDeLista, "programId" | "hoy" | "pagina" | "busqueda"> {
   const origen = normalizarFiltrosDeOrigen(filtros);

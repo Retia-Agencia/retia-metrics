@@ -6,7 +6,7 @@ import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
 export const CONCEPTOS_DE_OBJETIVOS = ["cupos_vendidos", "leads", "leads_que_hacen_falta", "llevamos"] as const;
 type ConceptoDeObjetivos = (typeof CONCEPTOS_DE_OBJETIVOS)[number];
 export type ExplicacionesDeObjetivos = Record<ConceptoDeObjetivos, ExplicacionDeConcepto>;
-type ListaDeObjetivos = "cierres" | "leads";
+type ListaDeObjetivos = "cupos" | "leads";
 
 export interface DatosParaCifrasDeObjetivos {
   leadsDeHoy: number | null;
@@ -50,7 +50,7 @@ export function cifrasDeObjetivos(e: EntradaDeCifrasDeObjetivos): CifrasDeObjeti
     listaDeDetalle(e.detalles?.[clave], e.evidencia?.[clave], { nombre, articulo });
   const cuposVendidos = armarCifra({
     concepto: "cupos_vendidos", explicacion: e.explicaciones.cupos_vendidos, valor: d.dia.real,
-    lista: lista("cierres", "ventas", "las"),
+    lista: lista("cupos", "cupos", "los"),
     estado: d.dia.meta !== null && d.dia.meta > 0 ? { fuente: "esperado", llevamos: d.dia.real, esperado: d.dia.meta } : undefined,
     linea: d.dia.meta === null
       ? { antes: "Sin objetivo del día: la cohorte no tiene ventana de ventas" }
@@ -87,7 +87,7 @@ export function cifrasDeObjetivos(e: EntradaDeCifrasDeObjetivos): CifrasDeObjeti
   const metaDeCupos = d.semana.meta !== null && d.semana.meta > 0 && diasHabiles > 0 ? d.semana.meta : null;
   const cupos = armarCifra({
     concepto: "llevamos", explicacion: e.explicaciones.llevamos, valor: d.semana.real,
-    lista: soloEnlace(e.enlacesDeLaSemana?.cupos, "ventas de la semana", "las"),
+    lista: soloEnlace(e.enlacesDeLaSemana?.cupos, "cupos de la semana", "los"),
     avance: metaDeCupos === null ? undefined : avance(d.semana.real, metaDeCupos, "cupos", "Se calcula: es la parte del objetivo del mes que toca esta semana."),
     estado: metaDeCupos === null || tiempo === 0 ? undefined : { fuente: "esperado", llevamos: d.semana.real, esperado: metaDeCupos * tiempo },
     linea: d.semana.meta === null ? { antes: "Sin objetivo de la semana: el mes no tiene ventana de ventas" } : undefined,

@@ -13,7 +13,7 @@ import { marcarCortesia } from "@/lib/deals/cortesia";
 import { asignarLinea, asignarLineasPredeterminadas, editarValorDeLinea, pasarAlSkuQueVende } from "@/lib/deals/lineas";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { tableroKanban } from "@/lib/queries/kanban";
-import { cajaRecaudada, dineroDelRango, ventasDelRangoConValor, ventasPorCohorte } from "@/lib/queries/dashboard";
+import { cajaRecaudada, dineroDelRango, lineasVendidasDelRango, ventasPorCohorte } from "@/lib/queries/dashboard";
 import { ciclosPorDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 import * as hechoAbono from "@/lib/queries/hechos/abono";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
@@ -205,8 +205,8 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     const hoy = { desde: "2026-11-19", hasta: "2026-11-19" };
     const cifras = async () => ({
       dinero: await dineroDelRango({ programId, rango: hoy }, db),
-      cuposC1: await ventasDelRangoConValor({ programId, rango: hoy, cohorteId: cohortId, soloCupo: true }, db),
-      cuposC2: await ventasDelRangoConValor({ programId, rango: hoy, cohorteId: cohort2Id, soloCupo: true }, db),
+      cuposC1: await lineasVendidasDelRango({ programId, rango: hoy, cohorteId: cohortId, soloCupo: true }, db),
+      cuposC2: await lineasVendidasDelRango({ programId, rango: hoy, cohorteId: cohort2Id, soloCupo: true }, db),
       comision: (await comisionesDeDeals(db, [nacido.id])).get(nacido.id),
     });
 
@@ -580,50 +580,22 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(await ids(cohort2Id)).toContain(deal.id);
   });
   const ciclosDe = async (dealId: string) => {
-    const leer = async (soloCupo: boolean) => {
-      const delDeal = ciclosPorDeal(db, programId, { soloCupo });
-      return (await db.select({ ciclos: delDeal.ciclos }).from(delDeal).where(eq(delDeal.dealId, dealId)))[0].ciclos;
-    };
-    return { todos: await leer(false), deCupo: await leer(true) };
+    const delDeal = ciclosPorDeal(db, programId);
+    return (await db.select({ ciclos: delDeal.ciclos }).from(delDeal).where(eq(delDeal.dealId, dealId)))[0].ciclos;
   };
 
-  it("un deal pertenece a cada ciclo de sus líneas, pero solo ocupa cupo donde su SKU es cupo", async () => {
+  it("un deal pertenece a cada ciclo de sus líneas, también al de un SKU que no es cupo", async () => {
     const { deal } = await crearDeal("atendido");
     await asignar(deal, virtual2);
     await asignar((await db.select().from(deals).where(eq(deals.id, deal.id)))[0], unoAUno1);
-    const esta = async (cohorte: string, soloCupo = false) => (await db.select({ id: deals.id }).from(deals)
-      .where(and(eq(deals.id, deal.id), dealEnCiclo(db, cohorte, { soloCupo })))).length === 1;
+    const esta = async (cohorte: string) => (await db.select({ id: deals.id }).from(deals)
+      .where(and(eq(deals.id, deal.id), dealEnCiclo(db, cohorte)))).length === 1;
 
     expect(await esta(cohortId)).toBe(true);
     expect(await esta(cohort2Id)).toBe(true);
-    expect(await esta(cohortId, true)).toBe(false);
-    expect(await esta(cohort2Id, true)).toBe(true);
-    // Falla si `ciclosPorDeal` (la lista que usan la meta del mes y la escalera en memoria) deja de decir lo mismo que
+    // Falla si `ciclosPorDeal` (la lista que usa la escalera en memoria) deja de decir lo mismo que
     // `dealEnCiclo`: serían dos definiciones de pertenencia (525 fase 1).
-    const ciclos = await ciclosDe(deal.id);
-    expect([...ciclos.todos].sort()).toEqual([cohortId, cohort2Id].sort());
-    expect(ciclos.deCupo).toEqual([cohort2Id]);
-  });
-
-  // Falla si un deal que pasó a un SKU sin cupo sigue ocupando un cupo de su ciclo viejo: `escribirDerivados` conserva
-  // la cohorte derivada cuando el deal se queda sin líneas de cupo, y con `soloCupo` esa derivada no debe contar
-  // (revisión de Codex del PR #222, 525 fase 1).
-  it("un deal que cambió su SKU con cupo por uno sin cupo deja de ocupar el cupo de ese ciclo", async () => {
-    const { deal, correo } = await crearDeal("atendido");
-    const virtual = await asignar(deal, virtual1);
-    const actual = (await db.select().from(deals).where(eq(deals.id, deal.id)))[0];
-    await db.transaction((tx) => cambiarSkuDeLinea(tx as Db, {
-      deal: actual, lineaId: virtual.id, skuId: unoAUno1, motivo: "Prefiere el uno a uno",
-      abonos: "descartar", actorId: closerId, etiqueta: correo,
-    }));
-
-    expect((await db.select().from(deals).where(eq(deals.id, deal.id)))[0].cohortId).toBe(cohortId);
-    const esta = async (soloCupo: boolean) => (await db.select({ id: deals.id }).from(deals)
-      .where(and(eq(deals.id, deal.id), dealEnCiclo(db, cohortId, { soloCupo })))).length === 1;
-    expect(await esta(false)).toBe(true);
-    expect(await esta(true)).toBe(false);
-    const ciclos = await ciclosDe(deal.id);
-    expect(ciclos).toEqual({ todos: [cohortId], deCupo: [] });
+    expect([...await ciclosDe(deal.id)].sort()).toEqual([cohortId, cohort2Id].sort());
   });
 
   // Falla si la lista de la escalera vuelve a filtrar en memoria por la cohorte derivada: la cifra (SQL, `dealEnCiclo`)

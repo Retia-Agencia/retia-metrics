@@ -1,4 +1,4 @@
-import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { abonoDePrueba, lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
@@ -80,12 +80,13 @@ async function sembrarDeal(
 }
 
 /**
- * Un deal ya vendido, con el movimiento de venta que `moverEtapa` siempre escribe: la cohorte cuenta
- * sus ventas hasta el día de la vista (299), así que una venta sin historial no tiene día.
+ * Un deal ya vendido, con su línea de cupo y el movimiento de venta que `moverEtapa` siempre escribe: la cohorte
+ * cuenta los cupos hasta el día de la vista, así que una venta sin historial no tiene día y una sin línea no es cupo.
  */
 async function sembrarVenta(programId: string, extra: Record<string, unknown> & { etapa: "ganado_parcial" | "ganado_completo" }) {
   const dealId = await sembrarDeal(programId, extra);
   await db.insert(dealEtapaHistorial).values({ dealId, de: null, a: extra.etapa, fecha: new Date("2026-09-01T10:00:00-05:00") });
+  await lineaConCupoDePrueba(db, dealId);
   return dealId;
 }
 

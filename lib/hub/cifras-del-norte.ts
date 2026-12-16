@@ -1,5 +1,5 @@
 /** El norte recibe los cuatro cuadrantes ya calculados. No sigue los filtros del Hub. Módulo puro (419 E-2). */
-import { fecha, num } from "@/lib/format";
+import { fecha } from "@/lib/format";
 import type { DesglosePorSku, FilaDelDesglose } from "@/lib/metas/desglose-por-sku";
 import { armarCifra, type CifraDeMetrica, type EntradaDeCifra, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
 import type { CeldaDeMeta, CuadranteDeMeta, VamosALlegar } from "@/lib/queries/vamos-a-llegar";
@@ -17,8 +17,9 @@ export interface CifrasDeMeta {
 /** Los conceptos de cupos que se escriben con su decimal, como la barra ("de 8,8 · a hoy 4,6"): la misma cantidad, una forma. */
 const CUPOS_CON_DECIMAL = new Set<keyof ExplicacionesDelNorte>(["faltan", "esperado_a_hoy", "por_dia_habil"]);
 type ListaDelNorte = NonNullable<EntradaDeCifra["lista"]>;
-/** La lista de cierres de cada horizonte; cuenta lo mismo que Llevamos (`tests/norte-evidencia.test.ts`). */
-export interface ListasDelNorte { mes?: ListaDelNorte; cohorte?: ListaDelNorte }
+/** Los cupos de cada horizonte y los mismos con su precio; cuentan lo mismo que Llevamos (`tests/norte-evidencia.test.ts`). */
+type ListasDelHorizonte = Record<"cupos" | "usd", ListaDelNorte>;
+export interface ListasDelNorte { mes?: ListasDelHorizonte; cohorte?: ListasDelHorizonte }
 
 /** Lo que una celda del norte necesita además de sus números: el horizonte, sus chips y de dónde sale su meta. */
 interface ContextoDeCelda {
@@ -29,17 +30,14 @@ interface ContextoDeCelda {
   conPorDiaHabil: boolean;
   razon: string | null;
   lista?: ListaDelNorte;
-  ventasSinValorVendido: number;
   origenDeLaMeta: string;
   dias: string;
   notas?: ReadonlyArray<readonly [string, string]>;
-  /** Notas solo de Llevamos (y Vendido): lo que su conteo incluye y el resto de la celda no necesita decir. */
-  notasDeLlevamos?: ReadonlyArray<readonly [string, string]>;
   /**
-   * Qué mide cada concepto cuando la celda no es de la cohorte (un SKU del desglose): el registro dice «la cohorte»,
-   * y «Cómo se calcula» de un SKU tiene que nombrar al SKU. Sin esto se usa el texto del registro.
+   * Qué mide cada concepto cuando el texto del registro no describe esta celda: un SKU del desglose tiene que nombrar al
+   * SKU, y el USD suma solo cupos. Sin esto se usa el texto del registro.
    */
-  textos?: Partial<Record<keyof ExplicacionesDelNorte, Pick<ExplicacionDeConcepto, "que"> & Partial<Pick<ExplicacionDeConcepto, "variables">>>>;
+  textos?: Partial<Record<keyof ExplicacionesDelNorte, Pick<ExplicacionDeConcepto, "que"> & Partial<Pick<ExplicacionDeConcepto, "formula" | "variables">>>>;
 }
 
 /**
@@ -47,13 +45,11 @@ interface ContextoDeCelda {
  * Una sola forma de armarlas, para que el SKU explique sus cifras con las mismas palabras que el total.
  */
 function cifrasDeCelda(c: CeldaDeMeta, moneda: boolean, x: ContextoDeCelda): CifrasDeMeta {
-  const parcial = moneda && x.ventasSinValorVendido > 0
-    ? `${num(x.ventasSinValorVendido)} ventas no tienen valor vendido: el total está incompleto.` : undefined;
   const cifra = (concepto: keyof ExplicacionesDelNorte, valor: number | null, motivo?: string) => armarCifra({
     concepto, explicacion: { ...x.explicaciones[concepto], ...x.textos?.[concepto], unidad: moneda ? "usd" : CUPOS_CON_DECIMAL.has(concepto) ? "decimal" : x.explicaciones[concepto].unidad },
     valor, motivo: valor === null ? motivo ?? (c.meta === null ? "Sin meta configurada" : "Faltan las fechas de la ventana de ventas") : undefined,
-    filtros: x.filtros, periodo: x.periodo, parcial: concepto === "esperado_a_hoy" ? undefined : parcial,
-    notas: concepto === "llevamos" || concepto === "vendido" ? [...(x.notas ?? []), ...(x.notasDeLlevamos ?? [])] : x.notas,
+    filtros: x.filtros, periodo: x.periodo,
+    notas: x.notas,
     ...(concepto === "llevamos" || concepto === "vendido" ? {
       estado: c.esperado === null ? undefined : { fuente: "esperado" as const, llevamos: c.llevamos, esperado: c.esperado },
       avance: c.meta !== null && c.meta > 0 && c.esperado !== null ? {
@@ -73,15 +69,23 @@ function cifrasDeCelda(c: CeldaDeMeta, moneda: boolean, x: ContextoDeCelda): Cif
   };
 }
 
+/** El Vendido del norte se compara con una meta de cupos: no es el Vendido de Dinero, que suma también los 1:1. */
+const TEXTOS_DEL_USD: NonNullable<ContextoDeCelda["textos"]> = {
+  vendido: {
+    que: "Cuánto suman, en dólares, los cupos vendidos que cuenta Llevamos: el valor pactado, no lo que ya entró a caja.",
+    formula: { forma: "suma", terminos: ["valor vendido de cada cupo"] },
+    variables: [{ nombre: "Solo cupos", explicacion: "Un SKU que no ocupa cupo, como un 1:1, no suma aquí. Si hubo ventas de esas, esta cifra es menor que el Vendido de Dinero." }],
+  },
+};
+
 export function cifrasDelNorte(e: { datos: VamosALlegar; programa: string; explicaciones: ExplicacionesDelNorte; listas?: ListasDelNorte }) {
   const filtros = [["Programa", e.programa]] as const;
-  const cuadrante = (q: CuadranteDeMeta, periodo: string, proyectar: boolean, conPorDiaHabil: boolean, razon: string | null, lista?: ListaDelNorte) => {
+  const cuadrante = (q: CuadranteDeMeta, periodo: string, proyectar: boolean, conPorDiaHabil: boolean, razon: string | null, listas?: ListasDelHorizonte) => {
     const contexto: ContextoDeCelda = {
-      explicaciones: e.explicaciones, filtros, periodo, proyectar, conPorDiaHabil, razon, lista,
-      ventasSinValorVendido: q.ventasSinValorVendido,
+      explicaciones: e.explicaciones, filtros, periodo, proyectar, conPorDiaHabil, razon,
       origenDeLaMeta: "La meta configurada para este horizonte de ventas.", dias: "días hábiles de la ventana de ventas",
     };
-    return { cupos: cifrasDeCelda(q.cupos, false, contexto), usd: cifrasDeCelda(q.usd, true, contexto) };
+    return { cupos: cifrasDeCelda(q.cupos, false, { ...contexto, lista: listas?.cupos }), usd: cifrasDeCelda(q.usd, true, { ...contexto, lista: listas?.usd, textos: TEXTOS_DEL_USD }) };
   };
   return {
     mes: cuadrante(e.datos.mes.cuadrante, `mes de ${e.datos.mes.nombre}`, false, false, null, e.listas?.mes),
@@ -92,16 +96,16 @@ export function cifrasDelNorte(e: { datos: VamosALlegar; programa: string; expli
 /** Lo que mide cada cifra de un SKU del desglose, con el SKU como sujeto (el registro habla de la cohorte). */
 const TEXTOS_DEL_SKU: NonNullable<ContextoDeCelda["textos"]> = {
   llevamos: {
-    que: "Cuántas ventas lleva el SKU desde que empezó su venta hasta hoy.",
-    variables: [{ nombre: "Ventas del SKU", explicacion: "Las ventas que ocupan un cupo de este SKU. La venta de un SKU que no cuenta como cupo, como un 1:1, no suma." }],
+    que: "Cuántos cupos lleva vendidos el SKU desde que empezó su venta hasta hoy.",
+    variables: [{ nombre: "Cupos del SKU", explicacion: "Cada puesto vendido de este SKU. Si una persona compra cinco, suma cinco." }],
   },
   faltan: {
-    que: "Cuántas ventas le faltan al SKU para su meta.",
-    variables: [{ nombre: "Faltan", explicacion: "No baja de cero. Llevamos son las ventas del SKU hasta hoy." }],
+    que: "Cuántos cupos le faltan al SKU para su meta.",
+    variables: [{ nombre: "Faltan", explicacion: "No baja de cero. Llevamos son los cupos vendidos del SKU hasta hoy." }],
   },
-  esperado_a_hoy: { que: "Cuántas ventas debería llevar el SKU hoy si vendiera parejo en su ventana de ventas." },
-  por_dia_habil: { que: "Cuántas ventas del SKU hay que cerrar por día hábil que le queda para llegar a su meta." },
-  proyeccion: { que: "Cuántas ventas tendrá el SKU al cierre de su venta si se mantiene el ritmo de hoy." },
+  esperado_a_hoy: { que: "Cuántos cupos debería llevar el SKU hoy si vendiera parejo en su ventana de ventas." },
+  por_dia_habil: { que: "Cuántos cupos del SKU hay que vender por día hábil que le queda para llegar a su meta." },
+  proyeccion: { que: "Cuántos cupos tendrá vendidos el SKU al cierre de su venta si se mantiene el ritmo de hoy." },
 };
 
 /** Un SKU del desglose con sus cifras de cupos, listas para la tarjeta. */
@@ -119,7 +123,7 @@ export function cifrasDelDesglose(e: {
   desglose: DesglosePorSku | null;
   programa: string;
   explicaciones: ExplicacionesDelNorte;
-  /** La lista de ventas de cada SKU, por id: sus primeras ventas y su Llevamos (`leerVistaPreviaPorSku`). */
+  /** La lista de cupos de cada SKU, por id: sus primeros cupos y su Llevamos (`leerVistaPreviaPorSku`). */
   listas?: ReadonlyMap<string, ListaDelNorte>;
 }): CifrasDeSku[] {
   return (e.desglose?.filas ?? []).map((fila) => {
@@ -135,14 +139,12 @@ export function cifrasDelDesglose(e: {
         conPorDiaHabil: true,
         razon: fila.razonProyeccion,
         lista: e.listas?.get(sku.id),
-        ventasSinValorVendido: 0,
         origenDeLaMeta: "La meta de cupos de este SKU. La meta de la cohorte es la suma de las metas de sus SKUs con cupo.",
         dias: ventana ? `días hábiles de la ventana de ventas del SKU (${ventana})` : "días hábiles de la ventana de ventas del SKU",
         notas: [["Ventana del SKU", ventana
           ? `Vende ${ventana}. Esperado a hoy, por día hábil y proyección de este SKU usan solo sus días hábiles, no los de la cohorte.`
           : "Este SKU no tiene fechas de venta: sin ellas no hay esperado a hoy, por día hábil ni proyección."]],
         textos: TEXTOS_DEL_SKU,
-        notasDeLlevamos: [["Venta con dos SKUs", "Una venta que lleva dos SKUs con cupo de esta cohorte (por ejemplo Virtual y Presencial) ocupa un cupo en cada uno, pero en el total de la cohorte cuenta una sola vez. Por eso lo que llevan los SKUs puede sumar más que lo que lleva la cohorte."]],
       }),
     };
   });

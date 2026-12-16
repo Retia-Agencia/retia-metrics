@@ -282,7 +282,7 @@ export function ventasConDiaEn(db: Db, rango?: Rango) {
 
 /**
  * `ventasConDiaEn` ejecutada, una vez por solicitud y rango. No lleva programa: quien la lee filtra el suyo
- * después (como `leerCohortesYVentas`), así que dos programas comparten la lectura sin cruzar cifras.
+ * después, así que dos programas comparten la lectura sin cruzar cifras.
  */
 export function leerVentasConDiaEn(db: Db, rango: Rango): Promise<{ dealId: string; dia: string }[]> {
   return unaVezPorSolicitud(db, claveDe("ventasConDiaEn", rango.desde, rango.hasta), () => ventasConDiaEn(db, rango));
@@ -323,15 +323,15 @@ function dealsDeLaCohorte(db: Db, programId: string, cohorteId: NonNullable<Filt
 /**
  * Deals con una línea vigente del SKU pedido; todos los filtros casan en esa MISMA línea. Con la cohorte, la línea es
  * de un SKU de ese ciclo: «Virtual + C4» es una venta de Virtual C4, así que un deal con Virtual C3 y Presencial C4 no
- * sale (cada filtro por separado lo dejaba pasar). Con `soloCupo`, además, el SKU cuenta como cupo. Un SKU es nombre +
+ * sale (cada filtro por separado lo dejaba pasar). Un SKU es nombre +
  * cohorte (`skus_programa_slug_cohorte_idx`, 514): la URL no cambia, solo cómo se resuelve.
  */
 export function dealsConSku(
   db: Db,
   programId: string,
-  { nombreDeSku, skuId, cohorteId, soloCupo }: { nombreDeSku?: string | null; skuId?: string | null; cohorteId?: FiltroDeCohorte; soloCupo?: boolean },
+  { nombreDeSku, skuId, cohorteId }: { nombreDeSku?: string | null; skuId?: string | null; cohorteId?: FiltroDeCohorte },
 ) {
-  return dealsConLinea(db, programId, { nombresDeSku: [nombreDeSku], skuIds: [skuId], cohorteIds: cohortesDelFiltro(cohorteId), soloCupo });
+  return dealsConLinea(db, programId, { nombresDeSku: [nombreDeSku], skuIds: [skuId], cohorteIds: cohortesDelFiltro(cohorteId) });
 }
 
 /** El filtro de SKU de un deal; con la cohorte del alcance, la línea es de ese ciclo (`dealsConSku`). */
@@ -341,25 +341,22 @@ function porSkuDeDeal(alcance: FiltroDeDeals, db: Db) {
     : undefined;
 }
 
-/**
- * El filtro de cohorte de un deal: pertenece al ciclo (`dealEnCiclo`, ADR 0147). Con `soloCupo`, solo si ocupa un cupo
- * del ciclo: la pregunta de Llevamos (`ventasDeLaCohorte`), que deja fuera la venta de un SKU sin cupo, como un 1:1.
- */
-export function porCohorteDeDeal(db: Db, cohorteId: FiltroDeCohorte | undefined, opciones: { soloCupo?: boolean } = {}) {
-  return cohorteId ? dealEnCiclo(db, cohorteId, opciones) : undefined;
+/** El filtro de cohorte de un deal: pertenece al ciclo (`dealEnCiclo`, ADR 0147). */
+export function porCohorteDeDeal(db: Db, cohorteId: FiltroDeCohorte | undefined) {
+  return cohorteId ? dealEnCiclo(db, cohorteId) : undefined;
 }
 
 /**
  * Qué deals mira una pantalla del Hub, sin fecha ni closer: programa, cohorte y SKU (ADR 0155). Toda lectura de deals del
  * Hub recibe ESTE filtro entero; pasar solo la cohorte dejaba la cifra de todos los SKUs junto a otras de uno solo.
  */
-export type FiltroDeDeals = Pick<AlcanceDePrograma, "programId" | "cohorteId" | "nombreDeSku" | "skuId" | "soloCupo">;
+export type FiltroDeDeals = Pick<AlcanceDePrograma, "programId" | "cohorteId" | "nombreDeSku" | "skuId">;
 
 /** El predicado de `FiltroDeDeals` sobre `deals`. */
 export function delFiltroDeDeals(filtro: FiltroDeDeals, db: Db) {
   return and(
     eq(deals.programId, filtro.programId),
-    porCohorteDeDeal(db, filtro.cohorteId, { soloCupo: filtro.soloCupo }),
+    porCohorteDeDeal(db, filtro.cohorteId),
     porSkuDeDeal(filtro, db),
   );
 }
@@ -371,7 +368,6 @@ export function claveDeFiltroDeDeals(filtro: FiltroDeDeals): string {
     cohorteId: filtro.cohorteId ?? null,
     nombreDeSku: filtro.nombreDeSku ?? null,
     skuId: filtro.skuId ?? null,
-    soloCupo: filtro.soloCupo ?? false,
   };
   return claveDe(campos);
 }

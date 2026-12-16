@@ -43,6 +43,7 @@ export function unidadDeCifra(ficha: FichaDeMetrica, moneda?: MonedaDeMetrica): 
     case "veces": return "veces";
     case "dias": return "dias";
     case "cupos":
+    case "lineas":
     case "personas":
     case "citas":
     case "deals": return "conteo";

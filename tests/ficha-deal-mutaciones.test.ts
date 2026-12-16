@@ -29,7 +29,7 @@ import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
-import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { lineaConCupoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
@@ -331,6 +331,7 @@ describe("anularDeal", () => {
     const vendido = await nuevoDeal("ganado_completo");
     // El movimiento de venta que `moverEtapa` siempre escribe: la cohorte cuenta ventas con día (299).
     await db.insert(dealEtapaHistorial).values({ dealId: vendido, de: null, a: "ganado_completo", fecha: new Date("2026-09-10T10:00:00-05:00") });
+    await lineaConCupoDePrueba(db, vendido);
     await nuevoDeal("atendido");
 
     const antes = await vistaDeCohorteActiva({ programId }, "2026-09-15", db);
