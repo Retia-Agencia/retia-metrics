@@ -77,3 +77,28 @@ un día supera por mucho a los demás, la gráfica lo muestra; no se recorta ni 
 - [ ] Al salir de Gráficas con un canal elegido, las otras pestañas no cambian ni lo llevan en la URL.
 - [ ] El plan de las consultas nuevas está medido con datos reales, en solo lectura; si una recorre la tabla entera, se corrige.
 - [ ] Recorrido en claro, oscuro y 375 px, con un canal de nombre largo y un periodo sin datos.
+
+## Para la pantalla
+
+Los datos y el MCP ya están. En toda firma, `canal` es `undefined` sin filtro, `null` en «Sin UTM», `"sin_envio_origen"` sin envío, y
+el texto del canal en los demás. En la URL, `null` viaja como `__null__`.
+
+| Para | Se llama |
+|---|---|
+| Opciones de la barra | `opcionesDeCanalDelHub(db, programId)`, `id` listo para `?canal=` |
+| Validar `?canal=` | `resolverCanalDelHub(db, programId, nombre, valor)`: uno que no existe lanza `ErrorDeApp` con las opciones, que la pantalla muestra como aviso |
+| Deals por canal y por etapa | `agrupar(db, { programId, rango, agruparPor: ["dia", "canal"] \| ["etapa"], filtros, filtrosDeSku })` de `hechos/deal.ts`; con canal elegido, `filtros: { canal: [canal] }` |
+| Citas por resultado | `resultadoDeCitasPorDia(alcance, ahora, db)` |
+| Agendas por día | `agendasCreadasPorDia(alcance, db)`, `null` con closer; las realizadas salen de la fila de arriba |
+| Gráficas del 575 y ritmo | `leerSeriesDeDinero` y `leerRitmoEsperado` con `canal`; la razón nueva es `canal_elegido` |
+| Enlaces | `urlDeLista` con `filtrosDeOrigen: { canal }` y, en `deals_creados`, `subconjunto: { etapa }`; `detalleDeCifra` acepta `canal` y `etapa` |
+
+Falta:
+
+- El cargador del Hub pasa `canal` a la vista, las series, el ritmo y los detalles; las otras pestañas lo quitan de la URL.
+- La acción que abre la lista de un punto acepta `canal` y `etapa`, y las métricas de estas cuatro gráficas.
+- El texto de `canal_elegido` en la gráfica, y la insignia del canal activo en `hub/lista/page.tsx`.
+- Cartera y compromisos ya reciben el canal por `FiltroDeDeals`, pero sus listas lo rechazan: para mostrarlos por canal se suman a
+  `METRICAS_CON_CANAL` (`lib/queries/filtros-de-lista.ts`).
+- `Meta` de la serie (`serie.meta`) sigue siendo la del programa: con canal elegido no se dibuja.
+- `tests/consultas-por-pagina.test.ts` con el tope nuevo, y el plan de las consultas medido con datos reales.
