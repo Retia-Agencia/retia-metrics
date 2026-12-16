@@ -23,13 +23,14 @@ const RAIZ = process.cwd();
 const DIMENSIONES = [
   "dia", "semana", "mes", "hora", "tipo",
   "area", "canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "conjunto", "anuncio", "categoria", "tiene_envio",
-  "dueno", "cohorte", "etapa", "ocurrio",
+  "dueno", "cohorte", "etapa", "ocurrio", "resultado",
   "moneda", "plataforma", "registrado_por", "objeto_de_pauta", "cuenta_meta",
 ] as const;
 type DimensionConforme = (typeof DIMENSIONES)[number];
 type Celda = "si" | "aun" | `no:${string}`;
 
 const SOLO_DIA = "no:el hecho se ancla por día de negocio; no tiene hora";
+const SOLO_DE_LA_CITA = "no:el resultado es de la cita";
 const DEL_DEAL = "no:es del deal, no del hecho";
 const ORIGEN_DE_LA_VENTA = "no:la línea mide el Vendido por SKU; el origen del lead es de la venta";
 const CUENTA_POR_CORTE = "no:la pantalla corta por cuenta con «Ver solo › Cuenta de Meta» (420): los deals que heredan el envío de las campañas de la cuenta (`perteneceAlCorte`); el hecho no la agrupa";
@@ -41,7 +42,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     area: "si", canal: "si", cuenta: "si", campana: "si", fuente: "si", utm_source: "si", utm_medium: "si", conjunto: "si", anuncio: "si",
     categoria: "si", tiene_envio: "no:todo envío es un envío",
     dueno: DEL_DEAL, cohorte: DEL_DEAL, etapa: DEL_DEAL,
-    ocurrio: "no:solo las citas ocurren",
+    ocurrio: "no:solo las citas ocurren", resultado: SOLO_DE_LA_CITA,
     moneda: "no:el envío no es un hecho de dinero",
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no al envío",
@@ -54,7 +55,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     area: "si", canal: "si", cuenta: "si", campana: "si", fuente: "aun", utm_source: "si", utm_medium: "si", conjunto: "si", anuncio: "si",
     categoria: "si", tiene_envio: "si",
     dueno: "si", cohorte: "si", etapa: "si",
-    ocurrio: "no:la agenda es la cita creada, no la ocurrida",
+    ocurrio: "no:la agenda es la cita creada, no la ocurrida", resultado: SOLO_DE_LA_CITA,
     moneda: "no:la agenda no es un hecho de dinero",
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la agenda",
@@ -67,10 +68,23 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     area: "si", canal: "si", cuenta: "si", campana: "aun", fuente: "aun", utm_source: "aun", utm_medium: "aun", conjunto: "aun", anuncio: "aun",
     categoria: "aun", tiene_envio: "aun",
     dueno: "si", cohorte: "si", etapa: "si",
-    ocurrio: "si",
+    ocurrio: "si", resultado: "si",
     moneda: "no:la cita no es un hecho de dinero",
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la cita",
+    objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
+    cuenta_meta: CUENTA_POR_CORTE,
+  },
+  Deal: {
+    tipo: "no:solo el envío tiene parcialidad (429)",
+    dia: "si", semana: "si", mes: "si", hora: SOLO_DIA,
+    area: "si", canal: "si", cuenta: "si", campana: "aun", fuente: "aun", utm_source: "aun", utm_medium: "aun", conjunto: "aun", anuncio: "aun",
+    categoria: "aun", tiene_envio: "no:el canal ya separa el deal sin envío («sin_envio_origen»)",
+    dueno: "si", cohorte: "si", etapa: "si",
+    ocurrio: "no:solo las citas ocurren", resultado: SOLO_DE_LA_CITA,
+    moneda: "no:este hecho cuenta deals; no mide su valor",
+    plataforma: "no:la plataforma de pago pertenece al abono",
+    registrado_por: "no:quien registra pertenece al abono, no al deal",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
     cuenta_meta: CUENTA_POR_CORTE,
   },
@@ -80,7 +94,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     area: "si", canal: "si", cuenta: "si", campana: "si", fuente: "aun", utm_source: "aun", utm_medium: "aun", conjunto: "si", anuncio: "si",
     categoria: "aun", tiene_envio: "aun",
     dueno: "si", cohorte: "si", etapa: "no:una venta ya es Abonado o Completo; la etapa no la separa",
-    ocurrio: "no:solo las citas ocurren",
+    ocurrio: "no:solo las citas ocurren", resultado: SOLO_DE_LA_CITA,
     moneda: "no:este hecho cuenta ventas; no mide su valor",
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la venta",
@@ -95,7 +109,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     anuncio: ORIGEN_DE_LA_VENTA, categoria: ORIGEN_DE_LA_VENTA, tiene_envio: ORIGEN_DE_LA_VENTA,
     dueno: "si", cohorte: "si",
     etapa: "no:una línea vendida ya es de un deal Abonado o Completo; la etapa no la separa",
-    ocurrio: "no:solo las citas ocurren",
+    ocurrio: "no:solo las citas ocurren", resultado: SOLO_DE_LA_CITA,
     moneda: "no:la línea vale USD siempre; la moneda pertenece al abono",
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la línea",
@@ -118,7 +132,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     tiene_envio: "no:el abono mide caja, no la existencia de un envío",
     dueno: "si", cohorte: "si",
     etapa: "no:el abono no conserva la etapa vigente cuando se registró",
-    ocurrio: "no:solo las citas ocurren",
+    ocurrio: "no:solo las citas ocurren", resultado: SOLO_DE_LA_CITA,
     moneda: "si", plataforma: "si", registrado_por: "si",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
     cuenta_meta: "no:el abono mide caja, no el origen del lead",
@@ -140,7 +154,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     dueno: "no:el gasto es de la pauta, no de un deal",
     cohorte: "aun",
     etapa: "no:el gasto es de la pauta, no de un deal",
-    ocurrio: "no:solo las citas ocurren",
+    ocurrio: "no:solo las citas ocurren", resultado: SOLO_DE_LA_CITA,
     moneda: "si",
     cuenta_meta: "si",
     plataforma: "no:la plataforma es la del pago de un abono",

@@ -102,6 +102,7 @@ export function cifrasComercialesDelPrograma(e: {
     claveCloser: vista.claveCloser,
     cohorteId: datos.cohorteId,
     ...vista.filtrosDeSku,
+    filtrosDeOrigen: { canal: vista.canal },
     ...(metrica === "agendas" ? { tipoDeCita: tipo as TipoDeCita } : { tipoDeCierre: tipo }),
   });
   const tipos = cifrasPorTipoDeCita({

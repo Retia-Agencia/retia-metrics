@@ -186,7 +186,8 @@ plan, dilo y ofrece cargarlo como en el Paso 3.
 *Decisión que habilita:* subir, sostener o bajar el presupuesto diario con la brecha cuantificada.
 
 Si te piden cómo se movieron los cupos y el Vendido día a día, las líneas vendidas se agrupan por día, cohorte y SKU; por
-closer no, porque tu rol no ve el trabajo del equipo comercial.
+closer no, porque tu rol no ve el trabajo del equipo comercial. Los deals creados se agrupan igual, además por canal y por la
+etapa en que están hoy, y las citas por su resultado.
 
 ### 4. ¿De dónde llegan?
 

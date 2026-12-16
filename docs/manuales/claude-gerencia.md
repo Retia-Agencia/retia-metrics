@@ -138,6 +138,8 @@ Antes de darle la frase, explícale qué es la meta, porque puede que no la haya
   Un SKU que no cuenta como cupo, como un 1:1, no suma.
   Para ver cómo se movieron los cupos y el Vendido día a día (por closer, cohorte o SKU), usa las líneas vendidas: el Vendido
   suma todas, con o sin cupo, y los cupos solo las que ocupan uno.
+  Para ver de dónde llegan las oportunidades, agrupa los deals creados por canal o por la etapa en que están hoy, y pide el
+  resumen de un solo canal: los deals que llegaron sin UTM y los creados a mano son dos grupos distintos.
 
 Luego muéstrale la meta y las fechas que tiene hoy la cohorte activa y pregúntale: «¿Esta es la meta que ustedes
 quieren?». Que haya un número no significa que gerencia lo haya decidido. Si no hay meta o no es la correcta, se cambia en

@@ -62,7 +62,7 @@ const siguientePaso = z.object({
     z.string(),
     z.number(),
     z.array(z.string()),
-    z.record(z.string(), z.array(z.string())),
+    z.record(z.string(), z.array(z.string().nullable())),
   ]))
     .describe("Argumentos listos para pasar a la herramienta; vacío cuando el paso es un enlace."),
   enlace: z.string().url().nullable().describe("Enlace al CRM cuando el paso es abrir el Hub; null en los demás."),

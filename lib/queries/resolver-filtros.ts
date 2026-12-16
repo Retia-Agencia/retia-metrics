@@ -8,6 +8,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { duenosConDealsDelPrograma, type OpcionCatalogo } from "@/lib/queries/kanban";
 import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { hoyEnBogota } from "@/lib/format";
+import { CANAL_SIN_ENVIO } from "@/lib/queries/metricas-filtros";
 import { HECHOS_CONSULTABLES, type HechoConsultable } from "@/lib/queries/hechos/registro";
 
 export interface FiltroAplicado {
@@ -238,6 +239,28 @@ export async function resolverValoresDeHecho(
     const elegido = resolverCatalogo(valor, opciones, campo, programaNombre, campo);
     return { campo, id: elegido.id, nombre: elegido.nombre, origen: "pedido" as const };
   });
+}
+
+/** «Sin UTM» en la URL y en el MCP: el filtro de canal lo lleva como `null`. */
+const CANAL_SIN_UTM = "__null__";
+
+/**
+ * Los canales por los que se filtra el Hub: los de los deals del programa en toda su historia, más «Sin UTM» (hubo envío, sin
+ * fuente) y «Sin envío de origen» (ningún envío abrió el deal). El `id` es el valor de `canal=`.
+ */
+export async function opcionesDeCanalDelHub(db: Db, programId: string): Promise<OpcionCatalogo[]> {
+  const canales = (await opcionesDeValorAbierto(db, "deal", programId, "canal")).filter((opcion) => opcion.id !== CANAL_SIN_ENVIO);
+  return [
+    ...canales.sort((a, b) => a.nombre.localeCompare(b.nombre)),
+    { id: CANAL_SIN_UTM, nombre: "Sin UTM" },
+    { id: CANAL_SIN_ENVIO, nombre: "Sin envío de origen" },
+  ];
+}
+
+/** Un canal del Hub por id o nombre; uno que no existe falla con las opciones, nunca filtra a cero. */
+export async function resolverCanalDelHub(db: Db, programId: string, programaNombre: string, valor: string): Promise<FiltroAplicado> {
+  const elegido = resolverCatalogo(valor, await opcionesDeCanalDelHub(db, programId), "canal", programaNombre, "canal");
+  return { campo: "canal", id: elegido.id, nombre: elegido.nombre, origen: "pedido" };
 }
 
 /**
