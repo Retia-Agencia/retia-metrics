@@ -30,14 +30,14 @@ const lineaDeDesglose = z.object({
 }).strict();
 
 const fila = z.object({
-  fecha: z.string().describe("Fecha de negocio de la fila, en Bogotá."),
+  fecha: z.string().nullable().describe("Fecha de negocio de la fila, en Bogotá; en Compromisos verbales y Por cobrar hoy es la fecha límite de pago, y null si no tiene."),
   cita_en: z.string().nullable().describe("Instante de la cita en formato ISO, o null cuando la fila no es una cita."),
   resultado: z.string().nullable().describe("Resultado legible de la cita, cuando aplica."),
   responsable: z.string().nullable().describe("Nombre del responsable visible para el rol actual."),
   codigo_del_responsable: z.string().nullable().describe("Código opaco que puede usarse en el filtro closer de otra consulta; null cuando el rol no ve al responsable (pauta)."),
   etapa: z.string().nullable().describe("Etapa de negocio del deal, cuando aplica."),
-  dias_sin_actividad: z.number().describe("Días transcurridos desde la actividad que rige esta fila."),
-  rango_de_antiguedad: z.string().describe("Rango legible de días sin actividad."),
+  dias_sin_actividad: z.number().describe("Días transcurridos desde la actividad que rige esta fila; en Compromisos verbales y Por cobrar hoy, los días de atraso de la fecha límite (0 si aún no vence)."),
+  rango_de_antiguedad: z.string().describe("Rango legible de días sin actividad; en Compromisos verbales y Por cobrar hoy, el tramo de vencimiento."),
   valor: dinero.nullable().describe("Valor principal de la fila, o null cuando la métrica no lleva dinero."),
   recaudado: dinero.nullable().describe("Recaudado de esta venta, o null cuando no aplica o no se puede calcular."),
   por_cobrar: dinero.nullable().describe("Por cobrar de esta venta, o null cuando no aplica o no se puede calcular."),

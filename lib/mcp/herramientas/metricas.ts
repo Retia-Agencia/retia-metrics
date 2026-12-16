@@ -105,14 +105,17 @@ function siguientesPasosDeMetrica(
     if (["periodo", "desde", "hasta", "pagina"].includes(clave)) continue;
     if (typeof valor === "string" || typeof valor === "number") filtros[clave] = valor;
   }
-  const anterior = periodoAnteriorDe(vista.desde, vista.hasta);
-  pasos.push({
-    clave: "comparar_periodo_anterior",
-    texto: `Comparar con el periodo anterior (${anterior.desde} a ${anterior.hasta}, ${anterior.mesCompleto ? "el mes anterior completo" : "misma duración"})`,
-    herramienta: "consultar_metrica",
-    argumentos: { ...filtros, periodo: "custom", desde: anterior.desde, hasta: anterior.hasta, pagina: 1 },
-    enlace: null,
-  });
+  // Una foto de hoy no tiene periodo anterior con el que comparar.
+  if (!METRICAS_FOTO_DE_HOY.includes(entrada.metrica)) {
+    const anterior = periodoAnteriorDe(vista.desde, vista.hasta);
+    pasos.push({
+      clave: "comparar_periodo_anterior",
+      texto: `Comparar con el periodo anterior (${anterior.desde} a ${anterior.hasta}, ${anterior.mesCompleto ? "el mes anterior completo" : "misma duración"})`,
+      herramienta: "consultar_metrica",
+      argumentos: { ...filtros, periodo: "custom", desde: anterior.desde, hasta: anterior.hasta, pagina: 1 },
+      enlace: null,
+    });
+  }
   const desglose = DESGLOSE_DE_ORIGEN[entrada.metrica];
   if (desglose && consultarHechosMcp.puede(contexto)) {
     pasos.push({
@@ -385,7 +388,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
         ? null
         : { valor: fila.porCobrar, moneda: fila.moneda };
       return {
-        fecha: fila.fecha,
+        fecha: fila.fecha === "" ? null : fila.fecha,
         cita_en: fila.citaEn?.toISOString() ?? null,
         resultado: fila.resultado ?? null,
         responsable: fila.closer,

@@ -11,7 +11,7 @@ import { cohorteActiva } from "@/lib/queries/cohortes";
 import { claveDeFiltroDeDeals, delFiltroDeDeals, porClaveDeDeal, type FiltroDeDeals } from "@/lib/queries/metricas-filtros";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { vigente } from "@/lib/queries/vigente";
-import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
+import { cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 /**
  * La cartera vencida de un programa (ticket 061, ADR 0053): los deals vigentes en Abonado con
@@ -121,7 +121,7 @@ async function leerCartera(db: Db, filtro: FiltroDeCartera, hoy: string, dealId?
       claveCloser: claveCloserSql(users.id, users.closerId),
       fechaLimitePago: deals.fechaLimitePago,
       acuerdoPago: deals.acuerdoPago,
-      inicioDelDeal: inicioClasesDelDealSql(undefined, { cicloId: filtro.cohorteId }),
+      inicioDelDeal: inicioClasesDelDealSql(undefined, { cicloId: filtro.cohorteId, nombreDeSku: filtro.nombreDeSku, skuId: filtro.skuId }),
       nombreLead: leads.nombre,
       emailLead: leads.emailNormalizado,
     })
@@ -138,11 +138,13 @@ async function leerCartera(db: Db, filtro: FiltroDeCartera, hoy: string, dealId?
 
   const conSaldo: DealPorCobrar[] = [];
   let sinSaldoCalculable = 0;
+  const conFiltroDeLineas = cohortesDelFiltro(filtro.cohorteId).length > 0 || Boolean(filtro.nombreDeSku || filtro.skuId);
   for (const f of filas) {
     const saldo = saldos.get(f.dealId);
     // Sin total vendido o con abonos en otra moneda no hay saldo que medir: se cuenta aparte, nunca como cero.
     if (!saldo || saldo.saldo === null) {
-      sinSaldoCalculable++;
+      // Con filtro, un deal que entró por su cohorte derivada sin línea vendida del filtro no tiene qué medir: no es un saldo roto.
+      if (!conFiltroDeLineas || saldo?.sinSaldoPorque === "moneda_distinta") sinSaldoCalculable++;
       continue;
     }
     // El saldo en cero es un deal pagado: no es cartera.

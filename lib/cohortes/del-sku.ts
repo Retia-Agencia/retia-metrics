@@ -80,11 +80,11 @@ const DEAL_DE_LA_TABLA: DealDeLaFilaParaClases = { id: deals.id, cohorteDerivada
  * derivada, que es la única pista que tiene.
  *
  * `cicloId` acota la respuesta a las líneas de ESE ciclo, o de cualquiera de varios (la cartera filtrada por cohorte): un
- * deal con Virtual C3 y Virtual C4 mira C4 solo con su línea C4.
+ * deal con Virtual C3 y Virtual C4 mira C4 solo con su línea C4. `nombreDeSku` y `skuId` acotan igual, por el SKU de la línea.
  */
 export function inicioClasesDelDealSql(
   deal: DealDeLaFilaParaClases = DEAL_DE_LA_TABLA,
-  opciones: { cicloId?: FiltroDeCohorte } = {},
+  opciones: { cicloId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null } = {},
 ): SQL<string | null> {
   const ciclos = [...cohortesDelFiltro(opciones.cicloId)];
   const deSusLineas = qb.select({ inicio: min(skus.fechaInicioClases) })
@@ -94,6 +94,8 @@ export function inicioClasesDelDealSql(
       eq(dealLineas.dealId, sql`${deal.id}`),
       vigente(dealLineas),
       ciclos.length > 0 ? inArray(skus.cohortId, ciclos) : undefined,
+      opciones.nombreDeSku ? eq(skus.slug, opciones.nombreDeSku) : undefined,
+      opciones.skuId ? eq(skus.id, opciones.skuId) : undefined,
     ));
   const tieneLineas = exists(qb.select({ uno: sql`1` }).from(dealLineas)
     .where(and(eq(dealLineas.dealId, sql`${deal.id}`), vigente(dealLineas))));
