@@ -253,7 +253,7 @@ export async function registrarAbono(
       }
       const cohorteAsignada: string | null = null;
       await exigirPlataformaActiva(entrada.plataformaId, tx);
-      if (entrada.cedula?.trim()) await fijarCedula(tx, actor, { leadId: deal.leadId, cedula: entrada.cedula });
+      if (entrada.cedula?.trim()) await fijarCedula(tx, actor, { leadId: deal.leadId, cedula: entrada.cedula }, { soloSiFalta: true });
 
       // La reja del sobrepago usa la MISMA cifra que ve el closer (`saldosDeDeals`) y exige
       // confirmación explícita para excederla. El deal bloqueado impide que otro abono cambie

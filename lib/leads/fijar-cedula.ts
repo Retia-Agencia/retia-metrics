@@ -20,13 +20,15 @@ export type DatosFijarCedula = z.input<typeof esquemaFijarCedula>;
  * Escribe (o borra) la cédula de un lead y deja rastro en `change_log` con el actor, el valor
  * anterior y el nuevo. Es la ÚNICA escritura de `leads.cedula`. El actor sale de la sesión, nunca
  * del input; el lead de un programa fuera del alcance responde 404 igual que uno inexistente
- * (ADR 0048). Devuelve la cédula guardada, o `null` si quedó vacía.
+ * (ADR 0048). Devuelve la cédula guardada, o `null` si quedó vacía. Con `soloSiFalta` respeta la que ya
+ * exista: se decide con el lead bloqueado, porque el formulario que la pidió pudo abrirse antes de que otro la guardara.
  */
-export async function fijarCedula(db: Db, actor: ActorEnLaPersona, datos: DatosFijarCedula): Promise<{ cedula: string | null }> {
+export async function fijarCedula(db: Db, actor: ActorEnLaPersona, datos: DatosFijarCedula, opciones: { soloSiFalta?: boolean } = {}): Promise<{ cedula: string | null }> {
   return normalizando(async () => {
     const { leadId, cedula } = esquemaFijarCedula.parse(datos);
     return (db as unknown as Transaccion).transaction(async (tx) => {
       const lead = await bloquearLeadParaEscribir(tx, actor, leadId);
+      if (opciones.soloSiFalta && lead.cedula) return { cedula: lead.cedula };
       const valor = cedula === "" ? null : cedula;
       await editarConRastro(
         { db: tx, tabla: leads, nombreTabla: "leads", actorId: actor.userId, etiqueta: lead.email },

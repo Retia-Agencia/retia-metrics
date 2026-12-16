@@ -9,6 +9,7 @@ import {
   dealEtapaHistorial,
   deals,
   leads,
+  miembrosPrograma,
   plataformasPago,
   programs,
   skus,
@@ -236,9 +237,10 @@ describe("registrarAbono: cobro en pesos (ADR 0161)", () => {
     expect(await abonosDe(dealId)).toHaveLength(0);
   });
 
-  it("la cédula tecleada junto al pago se guarda con él y no sobrevive a un pago rechazado", async () => {
+  it("la cédula tecleada junto al pago se guarda con él, no sobrevive a un pago rechazado y no pisa la que ya existe", async () => {
     const dealId = await nuevoDeal("atendido");
     const [{ leadId }] = await db.select({ leadId: deals.leadId }).from(deals).where(eq(deals.id, dealId));
+    await db.insert(miembrosPrograma).values({ userId: closer, programId }).onConflictDoNothing();
     const cedulaDelLead = async () => (await db.select({ cedula: leads.cedula }).from(leads).where(eq(leads.id, leadId)))[0].cedula;
 
     const e = await capturar(registrarAbono(db, comoCloser(), abono(dealId, "1000.01", { cedula: "1.020.304.050" })));
@@ -246,6 +248,9 @@ describe("registrarAbono: cobro en pesos (ADR 0161)", () => {
     expect(await cedulaDelLead()).toBeNull();
 
     await registrarAbono(db, comoCloser(), abono(dealId, "300", { cedula: "1.020.304.050" }));
+    expect(await cedulaDelLead()).toBe("1020304050");
+
+    await registrarAbono(db, comoCloser(), abono(dealId, "100", { cedula: "999" }));
     expect(await cedulaDelLead()).toBe("1020304050");
   });
 });

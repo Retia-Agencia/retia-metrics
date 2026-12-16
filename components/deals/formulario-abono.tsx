@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { avisoDeTasaImplicita, digitosDePesos, PATRON_DE_PESOS, tasaImplicita, usdSugeridoDePesos } from "@/lib/abonos/cobro-en-cop";
+import { LARGO_MAXIMO_DE_CEDULA } from "@/lib/leads/cedula";
 import { cop, fecha as fechaLegible, hoyEnBogota, num, saldoLegible, usd } from "@/lib/format";
 import { asignarSkuAccion, crearPlataformaParaAbonoAccion, editarValorLineaAccion, opcionesDeSkuDelDealAccion, pedirSubidaParaAbonoAccion, trmDeLaFechaAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { EleccionDeReemplazo } from "./eleccion-de-reemplazo";
@@ -67,7 +68,7 @@ export function faltanDelAbono(datos: DatosFormularioAbono): string[] {
     !datos.lineaId && "qué SKU está pagando",
     !datos.fecha && "fecha del pago",
     enPesos && !PATRON_DE_PESOS.test(digitosDePesos(datos.montoCop)) && "pesos del comprobante",
-    !(Number(datos.monto) > 0) && (enPesos ? "USD con los que cuenta el pago" : "monto"),
+    !(Number(datos.monto) > 0) && `${enPesos ? "USD con los que cuenta el pago" : "monto"}${datos.monto.trim() ? " con punto decimal (por ejemplo 750.00)" : ""}`,
     avisoDeCeros(datos) && "revisar los ceros de los pesos",
     !datos.plataformaId && "plataforma de pago",
     faltaComprobante(datos) && "comprobante",
@@ -151,7 +152,11 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
   // Una subida tarda: al terminar parte de los datos de ese momento, no de los que había al elegir el archivo.
   const datosActuales = useRef(datos);
   useEffect(() => { datosActuales.current = datos; });
-  const cambiar = (cambio: Partial<DatosFormularioAbono>) => onChange({ ...datosActuales.current, ...cambio });
+  const cambiar = (cambio: Partial<DatosFormularioAbono>) => {
+    // Dos efectos del mismo render pueden cambiar campos distintos: el segundo parte de lo que dejó el primero.
+    datosActuales.current = { ...datosActuales.current, ...cambio };
+    onChange(datosActuales.current);
+  };
   const cambiarComprobante = (cambio: Partial<DatosFormularioAbono>) => cambiar({ ...cambio, avisoDeRepetido: null });
   const lineaElegida = vigentes.find((linea) => linea.id === datos.lineaId);
   const monto = Number(datos.monto);
@@ -182,7 +187,7 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
   const idMoneda = useId();
   const pagoSuperaSaldo = lineaElegida?.porCobrarUsd != null && Number.isFinite(monto) && monto > lineaElegida.porCobrarUsd;
   useEffect(() => {
-    if (datosDelPadre.confirmarSobrepago !== pagoSuperaSaldo) onChange({ ...datos, confirmarSobrepago: pagoSuperaSaldo });
+    if (datosDelPadre.confirmarSobrepago !== pagoSuperaSaldo) cambiar({ confirmarSobrepago: pagoSuperaSaldo });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pagoSuperaSaldo]);
   return <>
@@ -252,7 +257,7 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
             checked={datos.cobroEn === moneda}
             onChange={() => cambiar(moneda === "COP"
               ? { cobroEn: "COP", usdEditado: datos.monto.trim() !== "" }
-              : { cobroEn: "USD", montoCop: "", usdEditado: false })}
+              : { cobroEn: "USD", montoCop: "", monto: datos.usdEditado ? datos.monto : "", usdEditado: false })}
           />
           <span>{moneda === "USD" ? "Dólares (USD)" : "Pesos (COP)"}</span>
         </label>)}
@@ -290,7 +295,7 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
           placeholder="500.00"
         />
       </Campo>
-      {porCobrarDeLaLinea != null ? <Button type="button" variant="outline" size="sm" onClick={() => cambiar({ monto: porCobrarDeLaLinea.toFixed(2), usdEditado: true })}>
+      {porCobrarDeLaLinea != null ? <Button type="button" variant="outline" size="sm" onClick={() => cambiar({ monto: String(porCobrarDeLaLinea), usdEditado: true })}>
         Pagó todo lo que falta ({usd(porCobrarDeLaLinea)})
       </Button> : null}
       <p className="cifra text-xs text-muted-foreground" role="status">
@@ -317,7 +322,7 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
       />
     </Campo>
     {opcionesSku?.leadSinCedula ? <Campo etiqueta="Cédula del cliente (opcional)" ayuda="Este cliente aún no tiene cédula. Si la tienes, queda guardada con el pago; no es obligatoria.">
-      <input className={`${claseInput} cifra`} autoComplete="off" value={datos.cedula} onChange={(e) => cambiar({ cedula: e.target.value })} />
+      <input className={`${claseInput} cifra`} autoComplete="off" maxLength={LARGO_MAXIMO_DE_CEDULA} value={datos.cedula} onChange={(e) => cambiar({ cedula: e.target.value })} />
     </Campo> : null}
     <Campo etiqueta="Comprobante (link o archivo)" ayuda={`${datos.subidaFallo ? "" : "Obligatorio. "}Sube el archivo o pega un link. ${AYUDA_ENLACE_COMPROBANTE}`}>
       <div className="space-y-3">

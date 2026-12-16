@@ -24,7 +24,7 @@ falsa: el cliente pagó lo acordado y el saldo en USD seguía abierto.
    (`lib/abonos/cobro-en-cop.ts`). Fuera del rango, el formulario avisa y no deja confirmar, y `registrarAbono` responde 422.
 4. **Los pesos reales mandan sobre cualquier vista de TRM** (Students, ficha del deal, aviso a Customer Success). Los pesos que
    salen de multiplicar por una TRM se rotulan «aprox.».
-5. **La cédula se pide en el mismo formulario** solo si el lead no la tiene, es opcional y no bloquea el pago. Se escribe dentro
+5. **La cédula se pide en el mismo formulario** solo si el lead no la tiene y es opcional. Si alguien guardó una entretanto, se respeta. Se escribe dentro
    de la transacción de `registrarAbono` con `fijarCedula`, el único escritor de `leads.cedula`.
 6. **El MCP** acepta `monto_cop` en `registrar_abono` y lo devuelve por abono en la ficha del deal; la cédula no se agrega a la
    acción.

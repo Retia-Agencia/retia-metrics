@@ -126,7 +126,8 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
   const totalUsd = totalesUsd.porMoneda.find((total) => total.moneda === "USD")
     ?? { recaudado: 0, porCobrar: 0 };
   const abonosVigentes = abonosVisibles.filter((abono) => abono.anuladoEn == null);
-  const recaudadoCopPorPago = abonosVigentes.map((abono) => copDeAbono(abono, vistaMoneda).valor);
+  const pesosPorPago = abonosVigentes.map((abono) => copDeAbono(abono, vistaMoneda));
+  const recaudadoCopPorPago = pesosPorPago.map((pesos) => pesos.valor);
   const hayPesosDelComprobante = abonosVigentes.some((abono) => abono.montoCop != null);
   const totales = moneda === "usd"
     ? totalUsd
@@ -135,6 +136,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
         recaudado: recaudadoCopPorPago.some((valor) => valor == null) ? null : recaudadoCopPorPago.reduce<number>((suma, valor) => suma + valor!, 0),
         porCobrar: vistaMoneda.trmHoy == null ? null : totalUsd.porCobrar * vistaMoneda.trmHoy,
       };
+  const recaudadoAproximado = moneda === "cop" && totales.recaudado != null && pesosPorPago.some((pesos) => !pesos.real);
   const resumen = (
     <>
       <span>Completos <span className="cifra font-semibold text-foreground">{num(completos)}</span></span>
@@ -297,7 +299,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                   <span>
                     Recaudado{" "}
                     <span className="cifra whitespace-nowrap font-semibold text-foreground">
-                      {formatearTotalStudents(totales.recaudado, vistaMoneda)}
+                      {recaudadoAproximado ? "aprox. " : ""}{formatearTotalStudents(totales.recaudado, vistaMoneda)}
                     </span>
                   </span>
                   <span>

@@ -37,7 +37,6 @@ export function PagosDeStudentCelda({ nombre, pagos, slug, lineaId, vista }: {
             const abonos = pagos.abonos.filter((a) => a.lineaId === linea.lineaId);
             const resumen = resumenMonetarioDeLinea(linea, abonos, vista);
             const tasaVenta = tasaDeVenta(linea, vista);
-            const pagadoAproximado = vista.moneda === "cop" && abonos.some((a) => a.anuladoEn == null && !copDeAbono(a, vista).real);
             const descuento = linea.descuento == null ? null : vista.moneda === "cop"
               ? convertirUsdACop(linea.descuento.usd, tasaVenta)
               : { valor: linea.descuento.usd, tasa: null };
@@ -47,11 +46,11 @@ export function PagosDeStudentCelda({ nombre, pagos, slug, lineaId, vista }: {
                   <div><h3 className="font-medium">{linea.skuNombre} · {linea.cicloCodigo}</h3><p className="text-xs text-muted-foreground">{linea.skuCodigo}</p></div>
                   <Badge variant={linea.estado === "vendida" ? "exito" : "outline"}>{linea.estado === "vendida" ? "Vendida" : "Propuesto · sin abonos"}</Badge>
                 </div>
-                <dl className="grid gap-3 bg-muted/40 p-3 text-sm sm:grid-cols-5">
+                <dl className="grid gap-3 bg-muted/40 p-3 text-sm sm:grid-cols-3">
                   <Resumen etiqueta="Lista" valor={formatearCifra(resumen.lista, vista)} />
                   <Resumen etiqueta="Vendido" valor={formatearCifra(resumen.vendido, vista)} />
                   <Resumen etiqueta="Descuento" valor={descuento ? formatearCifra(descuento, vista) : "Sin definir"} detalle={descuento ? pct(linea.descuento!.porcentaje) : undefined} />
-                  <Resumen etiqueta="Pagado" valor={`${pagadoAproximado ? "aprox. " : ""}${formatearCifra(resumen.pagado, vista)}`} />
+                  <Resumen etiqueta="Pagado" valor={prefijoDePagado(abonos, resumen.pagado.valor, vista) + formatearCifra(resumen.pagado, vista)} />
                   <Resumen etiqueta="Saldo" valor={linea.sinSaldoPorque === "moneda_distinta" ? "Moneda distinta" : formatearCifra(resumen.saldo, vista)} />
                 </dl>
                 {vista.moneda === "cop" && vista.trm === "pago" ? (
@@ -80,7 +79,7 @@ export function PagosDeStudentCelda({ nombre, pagos, slug, lineaId, vista }: {
                                 </p>
                               ) : null}
                               {vista.moneda === "usd" && abono.montoCop != null ? (
-                                <p className="cifra whitespace-nowrap text-xs text-muted-foreground">Cobrado: {cop(Number(abono.montoCop))}</p>
+                                <p className="cifra whitespace-nowrap text-xs text-muted-foreground">{cop(Number(abono.montoCop))} según el comprobante</p>
                               ) : null}
                             </div>
                             {vista.moneda === "cop" && vista.trm === "pago" && abono.moneda === "USD" && !enCop.real && enCop.tasa != null
@@ -111,7 +110,7 @@ export function PagosDeStudentCelda({ nombre, pagos, slug, lineaId, vista }: {
           <h3 className="mb-3 font-medium">Total del estudiante</h3>
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
             <Resumen etiqueta="Valor vendido" valor={formatearTotal(totales.vendido, vista)} />
-            <Resumen etiqueta="Pagado" valor={formatearTotal(totales.pagado, vista)} />
+            <Resumen etiqueta="Pagado" valor={prefijoDePagado(pagos.abonos, totales.pagado, vista) + formatearTotal(totales.pagado, vista)} />
             <Resumen etiqueta="Saldo" valor={formatearTotal(totales.saldo, vista)} />
           </dl>
           {vista.moneda === "cop" && vista.trm === "pago" ? (
@@ -136,6 +135,10 @@ function Comprobante({ href, linea }: { href: string | undefined; linea: PagosDe
   return <a className="text-xs text-marca-texto underline-offset-2 hover:underline" href={href} target="_blank" rel="noreferrer">Ver comprobante · {linea.skuNombre} {linea.cicloCodigo}</a>;
 }
 
+/** "aprox. " si algún abono vigente de la suma salió de una TRM y no de su comprobante. */
+function prefijoDePagado(abonos: PagosDeStudent["abonos"], valor: number | null, vista: VistaMonedaStudents): string {
+  return vista.moneda === "cop" && valor != null && abonos.some((a) => a.anuladoEn == null && !copDeAbono(a, vista).real) ? "aprox. " : "";
+}
 function formatearCifra(cifra: CifraConvertida, vista: VistaMonedaStudents): string {
   if (vista.moneda === "usd") return cifra.valor == null ? "USD sin definir" : usd(cifra.valor);
   return cifra.valor == null ? "COP sin TRM" : cop(cifra.valor);

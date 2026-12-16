@@ -42,7 +42,7 @@ export function puedeEscribirEnElLead(
  */
 export async function bloquearLeadParaEscribir(tx: Db, actor: ActorEnLaPersona, leadId: string) {
   const [lead] = await tx
-    .select({ id: leads.id, programId: leads.programId, email: leads.emailNormalizado })
+    .select({ id: leads.id, programId: leads.programId, email: leads.emailNormalizado, cedula: leads.cedula })
     .from(leads)
     .where(eq(leads.id, leadId))
     .for("update");
