@@ -157,8 +157,9 @@ async function capturar(p: Promise<unknown>): Promise<ErrorDeApp> {
 // ───────────────────────────────────────────────────────────── 058 · pegarGrain
 
 describe("pegarGrain: pegar el link es decir que la llamada sucedió", () => {
-  it("completa un Ganado completo sin moverlo y deja la nota firmada por el actor", async () => {
-    const dealId = await nuevoDeal("ganado_completo");
+  // Falla si la llamada realizada de un deal cerrado se rechaza, lo mueve o no deja nota.
+  it.each([["ganado_completo", "Ganado Pagado Completo"], ["cierre_perdido", "Cierre perdido"]] as const)("completa un deal en %s sin moverlo y deja la nota firmada por el actor", async (etapa, nombre) => {
+    const dealId = await nuevoDeal(etapa);
     const call = await agendadaDe(dealId);
 
     const resultado = await pegarGrain(db, comoCloser(), {
@@ -166,14 +167,14 @@ describe("pegarGrain: pegar el link es decir que la llamada sucedió", () => {
       linkGrain: "https://grain.com/share/completo",
     });
 
-    expect(resultado).toEqual({ movioAAtendido: false, etapa: "ganado_completo" });
-    expect(await etapaDe(dealId)).toBe("ganado_completo");
+    expect(resultado).toEqual({ movioAAtendido: false, etapa });
+    expect(await etapaDe(dealId)).toBe(etapa);
     expect(await callPorId(call.id)).toMatchObject({ resultado: "show", linkGrain: "https://grain.com/share/completo" });
     expect(await db.select().from(dealActividades).where(eq(dealActividades.dealId, dealId))).toMatchObject([
       {
         tipo: "nota",
         userId: closer,
-        nota: "Se pegó el link de Grain con el deal ya en Ganado completo.",
+        nota: `Se pegó el link de Grain con el deal en ${nombre}.`,
       },
     ]);
   });
@@ -330,13 +331,6 @@ describe("pegarGrain: rechazos", () => {
     expect(err.status).toBe(409);
     const guardada = await callPorId(call.id);
     expect(guardada.linkGrain).toBeNull();
-  });
-
-  it("un deal en Cierre perdido se rechaza", async () => {
-    const dealId = await nuevoDeal("cierre_perdido");
-    const call = await agendadaDe(dealId);
-    const err = await capturar(pegarGrain(db, comoCloser(), { callId: call.id, linkGrain: "https://grain.com/x" }));
-    expect(err.status).toBe(409);
   });
 
   it("un link que no es URL es entrada inválida (400)", async () => {

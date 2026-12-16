@@ -243,7 +243,7 @@ cambios de etapa y otro para los siguientes pasos. Cada lote lleva su vista prev
 pasos se preparan después de aplicar los resultados. Al final, di cuántos registros quedaron y qué falló.
 
 Si una cita sin resultado es de un deal que ya está en Compromiso Verbal, Ganado, A futuro o Cierre perdido, también se
-marca (no llegó o canceló) y el deal sigue en su etapa.
+marca (asistió, no llegó o canceló) y el deal sigue en su etapa. Un resultado que quedó mal se corrige igual, con su motivo.
 
 Marcar asistencia o inasistencia no se deshace en un paso: en la guía, confírmalo solo si las llamadas son reales.
 

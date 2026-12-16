@@ -200,13 +200,13 @@ describe("corregirResultado", () => {
     expect(await estado(deal.id, call.id)).toMatchObject({ call: { resultado: "show" }, historial: [], notas: [] });
   });
 
-  it("rechaza show → no_show cuando el deal ya avanzó", async () => {
-    const { deal, call } = await crearCaso("ganado_completo", "show");
-    const error = await rechaza(corregirResultado(db, actor(), {
-      callId: call.id, resultado: "no_show", motivo: "No asistió", motivoReagendaId: motivoReagenda,
-    }));
-    expect(error).toMatchObject({ status: 409, message: expect.stringContaining("El deal ya avanzó") });
-    expect(await estado(deal.id, call.id)).toMatchObject({ call: { resultado: "show" }, historial: [], notas: [] });
+  // Falla si corregir una llamada de un deal que ya avanzó se rechaza, o si lo mueve o le pone Re-agenda.
+  it.each(["compromiso_verbal", "ganado_parcial", "ganado_completo", "a_futuro", "cierre_perdido"] as const)("en %s corrige de show y hacia show sin mover el deal", async (etapa) => {
+    const { deal, call } = await crearCaso(etapa, "show");
+    for (const resultado of ["no_show", "show"] as const) {
+      await corregirResultado(db, actor(), { callId: call.id, resultado, motivo: "Quedó mal marcada" });
+      expect(await estado(deal.id, call.id)).toMatchObject({ call: { resultado }, deal: { etapa, pendiente: null }, historial: [] });
+    }
   });
 
   it("rechaza una llamada anulada y a otro closer sin mover nada", async () => {

@@ -55,7 +55,7 @@ export function FichaLlamadas({
   opciones: OpcionesDeFicha;
   /** Trabaja leads Y es el dueño (o administra) Y el deal esta abierto. Proyeccion: la reja es el servidor. */
   puedeRegistrar: boolean;
-  /** Puede completar resultados y Grain de llamadas existentes, incluso en Ganado completo. */
+  /** Puede completar resultados y Grain de llamadas existentes, en cualquier etapa. */
   puedeCompletar: boolean;
 }) {
   const { programa: programaSlug } = useParams<{ programa: string }>();
@@ -67,11 +67,10 @@ export function FichaLlamadas({
   const activaId = citaActiva(llamadas);
   const activa = llamadas.find((llamada) => llamada.id === activaId) ?? null;
   const sinActiva = llamadas.filter((llamada) => llamada.id !== activaId);
-  const puedePegarGrain = puedeCompletar && etapa !== "cierre_perdido";
   // Tras marcar Show la cita deja de ser activa y cae al colapsable: la última con Show y
   // sin Grain se queda a la vista con su campo, porque es justo cuando se tiene el link (180).
   const pendienteDeGrain =
-    puedePegarGrain
+    puedeCompletar
       ? sinActiva
           .filter((llamada) => llamada.sinGrain && llamada.anuladoEn == null)
           .sort((a, b) => instanteDe(b) - instanteDe(a))[0] ?? null
@@ -124,7 +123,7 @@ export function FichaLlamadas({
             />
           </div>
         ) : null}
-        {puedePegarGrain && !anulada && !esActiva && c.resultado === "show" && !c.linkGrain ? (
+        {puedeCompletarEnEsta && !esActiva && c.resultado === "show" && !c.linkGrain ? (
           <div className="pt-1">
             <CampoGrain
               callId={c.id}
