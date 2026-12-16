@@ -3,7 +3,7 @@ id: 575
 etapa: hub
 serves: "docs/graficas/plan.md · enmienda los ADR 0106 (punto 6) y 0146 · ADR 0155 y 0159"
 depends: [574]
-status: en curso
+status: en main # falta abrir la pestaña en producción
 pedido_por: "Mani, 16-dic: una pestaña con gráficas de toda la operación, conectadas a los filtros del Hub. Problema: gerencia ve cuánto va, pero no cómo se mueve ni si alcanza"
 usuarios: "gerencia y developer; el paid trafficker sin datos por closer"
 pantalla: "Hub del programa, pestaña nueva «Gráficas»"
