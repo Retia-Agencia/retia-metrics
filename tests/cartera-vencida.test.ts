@@ -5,6 +5,8 @@ import { changeLog, cohorts, dealLineas, deals, leads, programs, users } from "@
 import { asignarLinea } from "@/lib/deals/lineas";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
+import { desglosesDelResumen } from "@/lib/queries/metricas-con-filas";
+import { nombreDeEtapa, urlDeLista, vistaDeLista } from "@/lib/queries/vista-metrica";
 import { cartera, carteraVencida, tramoPorCobrar, type TramoPorCobrar } from "@/lib/queries/cartera";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -247,9 +249,9 @@ describe("cartera completa", () => {
       { dealId: d.id, programId, fecha: "2026-10-01", monto: "700", lineaId: lineaC3.id },
       { dealId: d.id, programId, fecha: "2026-10-01", monto: "400", lineaId: lineaC4.id },
     ]);
-    expect((await cartera(db, { programId, skuId: skuC4.id }, HOY)).conSaldo[0].saldo).toBe(600);
-    expect((await cartera(db, { programId, skuId: skuC3.id }, HOY)).conSaldo[0].saldo).toBe(300);
-    expect((await cartera(db, { programId }, HOY)).conSaldo[0].saldo).toBe(900);
+    expect((await cartera(db, { programId, skuId: skuC4.id }, HOY)).conSaldo[0]).toMatchObject({ saldo: 600, fechaLimite: "2026-10-18" });
+    expect((await cartera(db, { programId, skuId: skuC3.id }, HOY)).conSaldo[0]).toMatchObject({ saldo: 300, fechaLimite: "2026-10-12" });
+    expect((await cartera(db, { programId }, HOY)).conSaldo[0]).toMatchObject({ saldo: 900, fechaLimite: "2026-10-12" });
   });
 
   // Falla si el closer elegido deja de ser el dueño del deal.
@@ -258,5 +260,46 @@ describe("cartera completa", () => {
     const suyo = await deal("ganado_parcial", "400", { fechaLimitePago: "2026-10-10" });
     await deal("ganado_parcial", "400", { fechaLimitePago: "2026-10-10", ownerUserId: otro.id });
     expect((await cartera(db, { programId, claveCloser: closer }, HOY)).conSaldo.map((d) => d.dealId)).toEqual([suyo.id]);
+  });
+
+  // Falla si, con cohorte elegida, un deal cuya única línea es de otro ciclo se reporta como saldo roto, o si uno con
+  // abonos en otra moneda deja de contarse.
+  it("con filtro, sin línea del filtro no es saldo no calculable; con moneda distinta sí", async () => {
+    const [c3, c4] = await insertarCiclosDePrueba(db, [
+      { programId, codigo: "C3", metaCupos: 10, fechaInicioClases: "2026-10-12", fechaInicioVentas: "2026-07-01", fechaCierreVentas: "2026-07-31" },
+      { programId, codigo: "C4", metaCupos: 10, fechaInicioClases: "2026-10-18", fechaInicioVentas: "2026-08-01", fechaCierreVentas: "2026-08-31" },
+    ]);
+    const skuC4 = await skuVirtualDePrueba(db, c4.id);
+    const ajeno = await deal("ganado_parcial", "0", { cohortId: c3.id });
+    await db.insert(dealLineas).values({ dealId: ajeno.id, programId, skuId: skuC4.id, precioListaUsd: "1000", valorVendidoUsd: "1000" });
+    expect((await cartera(db, { programId, cohorteId: c3.id }, HOY)).sinSaldoCalculable).toBe(0);
+
+    const enCop = await deal("ganado_parcial", "400");
+    await abonoDePrueba(db, { dealId: enCop.id, programId, fecha: "2026-10-02", monto: "400000", moneda: "COP" });
+    expect((await cartera(db, { programId, cohorteId: cohortId }, HOY)).sinSaldoCalculable).toBe(1);
+  });
+
+  // Falla si un borde de tramo cae en el tramo vecino.
+  it("los bordes de los tramos de Por cobrar hoy", () => {
+    expect([0, 1, 7, 8, 30, 31].map(tramoPorCobrar)).toEqual([
+      "al_dia", "vencido_1_a_7", "vencido_1_a_7", "vencido_8_a_30", "vencido_8_a_30", "vencido_mas_de_30",
+    ]);
+  });
+
+  // Falla si la lista, su resumen y su tramo discrepan, o si los tramos no suman el total sin filtro.
+  it("vistaDeLista de Por cobrar hoy: un tramo coincide en filas, subtotal y desglose, y los tramos suman el total", async () => {
+    await deal("ganado_parcial", "500", { fechaLimitePago: "2026-10-17" });
+    await deal("ganado_parcial", "700", { fechaLimitePago: "2026-10-10" });
+    await deal("ganado_parcial", "100", { fechaLimitePago: "2026-09-10" });
+    const leer = async (tramo?: string) => (await vistaDeLista({ programId, metrica: "por_cobrar_hoy", busqueda: {}, hoy: HOY, pagina: 1, tramo }, db))!;
+    const todo = await leer();
+    const partes = await Promise.all(["al_dia", "vencido_1_a_7", "vencido_8_a_30", "vencido_mas_de_30", "sin_fecha"].map(async (t) => (await leer(t)).lista));
+    expect(partes.reduce((a, l) => a + l.subtotal.cantidad, 0)).toBe(todo.lista.subtotal.cantidad);
+    expect(partes.reduce((a, l) => a + (l.subtotal.caja[0]?.total ?? 0), 0)).toBe(todo.lista.subtotal.caja[0].total);
+    const vencido8 = partes[2];
+    expect(vencido8.filas.map((f) => f.monto)).toEqual([300]);
+    expect(vencido8.subtotal).toEqual({ cantidad: 1, caja: [{ moneda: "USD", total: 300 }] });
+    expect(desglosesDelResumen(vencido8.grupos, nombreDeEtapa).porAntiguedad).toMatchObject([{ etiqueta: "Vencido 8 a 30 días", cantidad: 1 }]);
+    expect(urlDeLista({ slug: "p", metrica: "por_cobrar_hoy", periodo: todo.periodo, origen: "/p/p/hub", tramo: "vencido_8_a_30" })).toContain("tramo=vencido_8_a_30");
   });
 });
