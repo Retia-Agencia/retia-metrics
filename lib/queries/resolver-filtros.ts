@@ -242,7 +242,13 @@ export async function resolverValoresDeHecho(
 }
 
 /** «Sin UTM» en la URL y en el MCP: el filtro de canal lo lleva como `null`. */
-const CANAL_SIN_UTM = "__null__";
+export const CANAL_SIN_UTM = "__null__";
+
+/** Cómo se lee un canal del filtro (`null` es «Sin UTM»): el nombre de la barra, de las gráficas y de la lista. */
+export function nombreDeCanalDelHub(canal: string | null): string {
+  if (canal === null) return "Sin UTM";
+  return canal === CANAL_SIN_ENVIO ? "Sin envío de origen" : canal;
+}
 
 /**
  * Los canales por los que se filtra el Hub: los de los deals del programa en toda su historia, más «Sin UTM» (hubo envío, sin
@@ -252,8 +258,8 @@ export async function opcionesDeCanalDelHub(db: Db, programId: string): Promise<
   const canales = (await opcionesDeValorAbierto(db, "deal", programId, "canal")).filter((opcion) => opcion.id !== CANAL_SIN_ENVIO);
   return [
     ...canales.sort((a, b) => a.nombre.localeCompare(b.nombre)),
-    { id: CANAL_SIN_UTM, nombre: "Sin UTM" },
-    { id: CANAL_SIN_ENVIO, nombre: "Sin envío de origen" },
+    { id: CANAL_SIN_UTM, nombre: nombreDeCanalDelHub(null) },
+    { id: CANAL_SIN_ENVIO, nombre: nombreDeCanalDelHub(CANAL_SIN_ENVIO) },
   ];
 }
 

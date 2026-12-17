@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import type { EntradaDetalleDePunto } from "@/app/(app)/p/[programa]/hub/acciones-graficas";
 import { ResumenDeCifra } from "@/components/cifra-con-lista";
-import type { ModeloDeGrafica } from "@/components/graficas/contrato";
+import type { ModeloDeGrafica, ResumenDePunto } from "@/components/graficas/contrato";
 import { GraficaDinamica } from "@/components/graficas/grafica-dinamica";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
@@ -14,26 +14,17 @@ import type { DetalleDeCifra } from "@/lib/queries/vista-metrica";
  */
 export type CargarResumenDePunto = (entrada: EntradaDetalleDePunto) => Promise<DetalleDeCifra>;
 
-export function GraficaConResumen({ modelo, titulo, slug, origen, titulos, cargar }: {
-  modelo: ModeloDeGrafica;
-  titulo: string;
-  slug: string;
-  origen: string;
-  titulos: string[];
-  cargar: CargarResumenDePunto;
-}) {
+/** El diálogo que abre los registros de un punto: `abrir` lo muestra y carga su resumen por la acción. */
+export function useResumenDePunto(punto: { slug: string; origen: string; cargar: CargarResumenDePunto } | undefined) {
   const [abierto, setAbierto] = useState(false);
   const [detalle, setDetalle] = useState<DetalleDeCifra | null>(null);
   const [error, setError] = useState(false);
   const [seleccion, setSeleccion] = useState<{ titulo: string; descripcionCantidad?: string } | null>(null);
   const [, iniciar] = useTransition();
-  const onPunto = useCallback((serieIndex: number, puntoIndex: number) => {
-    const resumen = modelo.series[serieIndex]?.resumenes?.[puntoIndex];
-    if (!resumen) return;
-    setSeleccion({
-      titulo: titulos[puntoIndex] ?? titulo,
-      descripcionCantidad: resumen.metrica === "caja" ? "abonos del periodo elegido." : undefined,
-    });
+  const abrir = useCallback((titulo: string, resumen: ResumenDePunto) => {
+    if (!punto) return;
+    const { slug, origen, cargar } = punto;
+    setSeleccion({ titulo, descripcionCantidad: resumen.metrica === "caja" ? "abonos del periodo elegido." : undefined });
     setDetalle(null);
     setError(false);
     setAbierto(true);
@@ -44,19 +35,39 @@ export function GraficaConResumen({ modelo, titulo, slug, origen, titulos, carga
         setError(true);
       }
     });
-  }, [cargar, modelo, origen, slug, titulo, titulos]);
+  }, [punto]);
 
-  const tituloDelDialogo = seleccion?.titulo ?? titulo;
-
-  return <>
-    <GraficaDinamica modelo={modelo} titulo={titulo} onPunto={onPunto} />
+  const titulo = seleccion?.titulo ?? "";
+  const dialogo = (
     <Dialog open={abierto} onOpenChange={setAbierto}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
-        {detalle ? <ResumenDeCifra titulo={tituloDelDialogo} detalle={detalle} descripcionCantidad={seleccion?.descripcionCantidad} /> : <>
-          <DialogTitle>{tituloDelDialogo}</DialogTitle>
+        {detalle ? <ResumenDeCifra titulo={titulo} detalle={detalle} descripcionCantidad={seleccion?.descripcionCantidad} /> : <>
+          <DialogTitle>{titulo}</DialogTitle>
           <p className="text-sm text-muted-foreground">{error ? "No se pudo cargar el resumen." : "Cargando…"}</p>
         </>}
       </DialogContent>
     </Dialog>
+  );
+  return { abrir, dialogo };
+}
+
+export function GraficaConResumen({ modelo, titulo, slug, origen, titulos, cargar }: {
+  modelo: ModeloDeGrafica;
+  titulo: string;
+  slug: string;
+  origen: string;
+  titulos: string[];
+  cargar: CargarResumenDePunto;
+}) {
+  const punto = useMemo(() => ({ slug, origen, cargar }), [cargar, origen, slug]);
+  const { abrir, dialogo } = useResumenDePunto(punto);
+  const onPunto = useCallback((serieIndex: number, puntoIndex: number) => {
+    const resumen = modelo.series[serieIndex]?.resumenes?.[puntoIndex];
+    if (resumen) abrir(titulos[puntoIndex] ?? titulo, resumen);
+  }, [abrir, modelo, titulo, titulos]);
+
+  return <>
+    <GraficaDinamica modelo={modelo} titulo={titulo} onPunto={onPunto} />
+    {dialogo}
   </>;
 }

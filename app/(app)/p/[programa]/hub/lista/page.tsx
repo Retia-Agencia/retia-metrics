@@ -26,6 +26,7 @@ import { filtrosDeSkuDeLaUrl } from "@/lib/queries/filtros-de-sku";
 import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 import { cohortesDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 import { cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
+import { nombreDeCanalDelHub } from "@/lib/queries/resolver-filtros";
 
 export const dynamic = "force-dynamic";
 
@@ -165,6 +166,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
           {cohorte ? <Badge variant="secondary">{cohortesDelFiltro(cohorte).length > 1 ? "Cohortes filtradas" : "Cohorte filtrada"}</Badge> : null}
           {soloCupo ? <Badge variant="secondary">Solo los que ocupan un cupo</Badge> : null}
           {area ? <Badge variant="secondary">Área: {NOMBRE_DE_AREA[area]}</Badge> : null}
+          {canalNormalizado !== undefined ? <Badge variant="secondary">Canal: {nombreDeCanalDelHub(canalNormalizado)}</Badge> : null}
           {corteQuery ? <Badge variant="secondary">{busqueda.corte === "campana" ? "Campaña del corte" : busqueda.corte === "anuncio" ? "Anuncio del corte" : "Corte de pauta"}</Badge> : null}
           {calidad ? <Badge variant="secondary">Calidad: {calidad}</Badge> : null}
           {resultado ? <Badge variant="secondary">{`Resultado: ${ETIQUETA_DE_RESULTADO[resultado === "no_show" ? "no_show" : "show"]}`}</Badge> : null}

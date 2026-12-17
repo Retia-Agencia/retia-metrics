@@ -167,6 +167,21 @@ vi.mock("@/lib/queries/tipo-de-cita", async (importOriginal) => ({
 vi.mock("@/lib/queries/tasa-show-por-cita", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/tasa-show-por-cita")>(),
   showPorCitaDelRango: vi.fn(async () => ({ citasDelDia: 0, citasQueYaDebianOcurrir: 0, realizadas: 0, sinMarcar: 0, porcentaje: null })),
+  resultadoDeCitasPorDia: vi.fn(async () => [{
+    dia: "2026-09-15", realizadas: 1, noAsistio: 1, sinResultado: 1, porVenir: 0, canceladas: 1, reagendadas: 0, citasQueYaDebianOcurrir: 3,
+  }]),
+  agendasCreadasPorDia: vi.fn(async () => new Map([["2026-09-15", 2]])),
+}));
+// Gráficas lee los deals del periodo por canal y por etapa, y las opciones del filtro de canal: aquí sin base.
+vi.mock("@/lib/queries/hechos/deal", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/queries/hechos/deal")>(),
+  agrupar: vi.fn(async (_db: unknown, { agruparPor }: { agruparPor: readonly string[] }) => agruparPor.includes("canal")
+    ? [{ dia: "2026-09-15", canal: "Instagram", deals: 2 }]
+    : [{ etapa: "agendado", deals: 2 }]),
+}));
+vi.mock("@/lib/queries/resolver-filtros", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/queries/resolver-filtros")>(),
+  opcionesDeCanalDelHub: vi.fn(async () => []),
 }));
 vi.mock("@/lib/queries/embudo-comercial", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/embudo-comercial")>(),
@@ -1854,13 +1869,16 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
   });
 
   /** Lo que cada tarjeta de Gráficas le entrega al navegador. */
-  async function tarjetasDeGraficas() {
+  async function tarjetasDeGraficas(nombres = ["CuposVendidos", "Vendido", "EntroACaja"]) {
     type Componente = { type: (props: unknown) => unknown; props: Record<string, unknown> };
     const bloque = buscarElemento(await renderizar({ seccion: "graficas" }), "GraficasDelHub") as Componente;
     const arbol = bloque.type(bloque.props);
-    return Promise.all(["CuposVendidos", "Vendido", "EntroACaja"].map(async (nombre) => {
+    return Promise.all(nombres.map(async (nombre) => {
       const tarjeta = buscarElemento(arbol, nombre) as Componente;
-      return (await tarjeta.type(tarjeta.props) as Componente).props as { punto?: unknown; nota?: string; series: { resumenes?: ({ metrica: string; soloCupo: boolean; moneda: string | null } | null)[] }[] };
+      return (await tarjeta.type(tarjeta.props) as Componente).props as {
+        punto?: unknown; nota?: string; grupos?: unknown;
+        series: { resumenes?: ({ metrica: string; soloCupo: boolean; moneda: string | null } | null)[] }[];
+      };
     }));
   }
 
@@ -1868,11 +1886,11 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
   it("en Gráficas pauta recibe las cifras sin enlaces ni registros, y sin pagar las tarjetas del Hub", async () => {
     detallesDelDashboard.mockClear();
     auth.mockResolvedValue(sesionPaidTrafficker);
-    const tarjetas = await tarjetasDeGraficas();
-    expect(tarjetas).toHaveLength(3);
+    const tarjetas = await tarjetasDeGraficas(["CuposVendidos", "Vendido", "EntroACaja", "DealsPorCanal", "AgendasYRealizadas", "ResultadoDeLasCitas", "DealsPorEtapa"]);
+    expect(tarjetas).toHaveLength(7);
     for (const tarjeta of tarjetas) {
       expect(tarjeta.punto).toBeUndefined();
-      expect(JSON.stringify(tarjeta.series)).not.toMatch(/enlaces|resumenes|hub\/lista/);
+      expect(JSON.stringify(tarjeta.series ?? tarjeta.grupos)).not.toMatch(/enlaces|resumenes|"resumen":\{|hub\/lista/);
     }
     expect(detallesDelDashboard).not.toHaveBeenCalled();
     auth.mockResolvedValue(sesionCloser);

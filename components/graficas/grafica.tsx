@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { GraficaDinamica } from "@/components/graficas/grafica-dinamica";
 import { GraficaConResumen, type CargarResumenDePunto } from "@/components/graficas/resumen-de-punto";
-import { crearModeloGrafica, filasDeTabla, type EntradaDeGrafica } from "@/components/graficas/contrato";
+import { crearModeloGrafica, filasDeTabla, type EntradaDeGrafica, type SerieDeGrafica } from "@/components/graficas/contrato";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface GraficaProps extends Omit<EntradaDeGrafica, "escribir" | "pista" | "zoom"> {
@@ -14,11 +14,14 @@ interface GraficaProps extends Omit<EntradaDeGrafica, "escribir" | "pista" | "zo
   /** Lo que hay que saber para no leerla mal: de dónde sale el ritmo o por qué no está. */
   nota?: string;
   punto?: { slug: string; origen: string; titulos: string[]; cargar: CargarResumenDePunto };
+  /** Lo que la tabla muestra en lugar de las series dibujadas: cada grupo que la gráfica junta en «Otros», con su enlace. */
+  seriesDeLaTabla?: SerieDeGrafica[];
 }
 
 /** La tarjeta de una gráfica del Hub: título, qué cuenta, interruptores, gráfica y tabla (ADR 0160). */
-export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota, punto, ...entrada }: GraficaProps) {
+export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota, punto, seriesDeLaTabla, ...entrada }: GraficaProps) {
   const modelo = crearModeloGrafica({ ...entrada, escribir: formato });
+  const deLaTabla = seriesDeLaTabla ? crearModeloGrafica({ ...entrada, series: seriesDeLaTabla, escribir: formato }) : modelo;
   const { unidad } = modelo;
   const ultimaMeta = modelo.meta?.textos.findLast((texto) => texto !== null);
   const tieneDatos = modelo.series.some((serie) => serie.valores.some((valor) => valor !== null));
@@ -50,8 +53,8 @@ export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota
               <div className="overflow-x-auto">
                 <table className="w-full cifra text-xs">
                   <caption>{titulo}, {unidad}</caption>
-                  <thead><tr><th>Punto</th>{modelo.series.map((serie) => <th key={serie.clave}>{serie.clave}</th>)}{modelo.meta ? <th>{modelo.meta.etiqueta}</th> : null}</tr></thead>
-                  <tbody>{filasDeTabla(modelo).map((fila) => (
+                  <thead><tr><th>Punto</th>{deLaTabla.series.map((serie) => <th key={serie.clave}>{serie.clave}</th>)}{deLaTabla.meta ? <th>{deLaTabla.meta.etiqueta}</th> : null}</tr></thead>
+                  <tbody>{filasDeTabla(deLaTabla).map((fila) => (
                     <tr key={fila.dia}>
                       <th>{fila.etiqueta}</th>
                       {fila.celdas.map((celda) => <td key={celda.clave} className="px-2 py-1 text-right whitespace-nowrap">

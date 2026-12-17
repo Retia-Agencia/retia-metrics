@@ -589,8 +589,7 @@ function consultaDe(
         );
     case "agendas_futuras":
       // El deal se une SIN la vigencia en el join: así un deal anulado queda presente y `vigente`
-      // del where lo saca, en vez de convertirlo en una llamada suelta. Una futura de un deal anulado
-      // o de cortesía no viene a nada: cuando pase, el grupo de citas tampoco la contará (ADR 0079).
+      // del where lo saca, en vez de convertirlo en una llamada suelta.
       return db
         .select(campos)
         .from(calls)
@@ -600,7 +599,6 @@ function consultaDe(
         .where(
           and(
             filtroAgendasFuturas(alcance, db, filtros.ahora ?? new Date()),
-            or(isNull(deals.id), eq(deals.cortesia, false)),
             vigente(calls),
             vigente(deals),
           ),

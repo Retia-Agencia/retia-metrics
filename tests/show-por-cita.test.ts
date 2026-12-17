@@ -141,13 +141,16 @@ describe("% de show por cita", () => {
   });
 
   // Falla si los cuatro grupos no suman Citas (una reagendada o una anulada que entra, una cita suelta que se pierde, una de
-  // hoy en el grupo equivocado), o si una vencida sin resultado se cuenta como No asistió o desaparece.
+  // hoy en el grupo equivocado), o si una vencida sin resultado se cuenta como No asistió o desaparece. También si la lista de
+// citas futuras deja fuera la de un deal de cortesía que Por venir sí cuenta.
   it("el resultado por día reparte las Citas en cuatro grupos y deja aparte canceladas y reagendadas", async () => {
     const [ayer, hoy] = ["2026-10-13", "2026-10-14"];
     const ahora = new Date(`${hoy}T12:00:00-05:00`);
     const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "resultado", nombre: "Resultado" }).returning();
     const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa.id, emailNormalizado: "resultado@retia.co" }).returning();
     const [deal] = await db.insert(deals).values({ programId: programa.id, leadId: lead.id, etapa: "agendado" }).returning();
+    const [leadDeCortesia] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa.id, emailNormalizado: "cortesia@retia.co" }).returning();
+    const [cortesia] = await db.insert(deals).values({ programId: programa.id, leadId: leadDeCortesia.id, etapa: "agendado", cortesia: true }).returning();
     const quienAnula = await duenoDePrueba(db, programa.id);
     const cita = (dia: string, hora: string, resultado: typeof calls.$inferInsert.resultado, extra: Partial<typeof calls.$inferInsert> = {}) => ({
       programId: programa.id, dealId: deal.id, resultado, fechaAgenda: new Date(`${dia}T${hora}:00-05:00`), createdAt: new Date(`${ayer}T07:00:00-05:00`), ...extra,
@@ -162,22 +165,24 @@ describe("% de show por cita", () => {
       cita(hoy, "10:00", "no_show"),
       cita(hoy, "11:00", "cancelada"),
       cita(hoy, "15:00", "agendada"),
+      cita(hoy, "16:00", "agendada", { dealId: cortesia.id }),
     ]);
 
     const alcance = { programId: programa.id, rango: { desde: ayer, hasta: hoy } };
     const dias = await resultadoDeCitasPorDia(alcance, ahora, db);
     expect(dias).toEqual([
       { dia: ayer, realizadas: 2, noAsistio: 0, sinResultado: 1, porVenir: 0, canceladas: 0, reagendadas: 1, citasQueYaDebianOcurrir: 3 },
-      { dia: hoy, realizadas: 0, noAsistio: 1, sinResultado: 1, porVenir: 1, canceladas: 1, reagendadas: 0, citasQueYaDebianOcurrir: 2 },
+      { dia: hoy, realizadas: 0, noAsistio: 1, sinResultado: 1, porVenir: 2, canceladas: 1, reagendadas: 0, citasQueYaDebianOcurrir: 2 },
     ]);
     const suma = (campo: Exclude<keyof (typeof dias)[number], "dia">) => dias.reduce((total, dia) => total + dia[campo], 0);
-    const total = async (metrica: "agendas" | "citas_sin_marcar" | "citas_debidas") =>
+    const total = async (metrica: "agendas" | "citas_sin_marcar" | "citas_debidas" | "agendas_futuras") =>
       (await listaDeMetrica(metrica, { ...alcance, hoy, ahora }, 1, db))[0]!.subtotal.cantidad;
     expect(suma("realizadas") + suma("noAsistio") + suma("sinResultado") + suma("porVenir")).toBe(await total("agendas"));
     expect(suma("sinResultado")).toBe(await total("citas_sin_marcar"));
     expect(suma("citasQueYaDebianOcurrir")).toBe(await total("citas_debidas"));
+    expect(suma("porVenir")).toBe(await total("agendas_futuras"));
     // Agendar se cuenta el día en que se creó la cita, y con closer no hay cifra en vez de un cero.
-    expect(await agendasCreadasPorDia(alcance, db)).toEqual(new Map([[ayer, 8]]));
+    expect(await agendasCreadasPorDia(alcance, db)).toEqual(new Map([[ayer, 9]]));
     expect(await agendasCreadasPorDia({ ...alcance, claveCloser: quienAnula }, db)).toBeNull();
   });
 

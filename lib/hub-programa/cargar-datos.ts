@@ -24,7 +24,10 @@ import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { origenDelPrograma } from "@/lib/queries/origen";
 import type { DatosDeObjetivos } from "@/lib/queries/objetivos";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
+import { agrupar as agruparDeals, type DimensionDeal } from "@/lib/queries/hechos/deal";
+import type { Filtros } from "@/lib/queries/hechos/dimensiones";
 import { leerRitmoEsperado, leerSeriesDeDinero } from "@/lib/queries/series-dinero";
+import { agendasCreadasPorDia, resultadoDeCitasPorDia } from "@/lib/queries/tasa-show-por-cita";
 import {
   armarVistaDelDashboard,
   cohorteDeLaPauta,
@@ -42,7 +45,7 @@ import {
 } from "@/lib/queries/vista-metrica";
 import type { VentanaRitmo } from "@/lib/queries/proyeccion";
 import { escaleraDeLaVista, lecturasComercialesDelPeriodo, roasConProyeccion } from "@/lib/hub-programa/resumen-del-programa";
-import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
+import { cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export interface EntradaDeDatosDelHubDelPrograma {
   programa: { id: string; slug: string; nombre: string };
@@ -103,15 +106,27 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   // Antes de `armarVistaDelDashboard`: esta pestaña no paga las consultas de las tarjetas. Sin esperar: cada gráfica
   // llega en su `<Suspense>`; el `catch` vacío solo evita el aviso de rechazo sin manejar. Sin el ritmo, la gráfica sirve.
   if (seccion === "graficas") {
-    const { periodo: { a, b }, filtroDeCohorte: { cohorteId, cohorteIdDeB } } = contexto;
-    const base = { programId: programa.id, claveCloser: contexto.claveCloser, ...contexto.filtrosDeSku, hoy };
+    const { periodo: { a, b }, filtroDeCohorte: { cohorteId, cohorteIdDeB }, claveCloser, filtrosDeSku: { nombreDeSku, skuId }, canal } = contexto;
+    const base = { programId: programa.id, claveCloser, nombreDeSku, skuId, canal, hoy };
     const dinero = leerSeriesDeDinero({ ...base, a: { rango: a, cohorteId }, b: b ? { rango: b, cohorteId: cohorteIdDeB } : null }, db);
     const ritmo = leerRitmoEsperado({ ...base, rango: a, cohorteId }, db).catch((error: unknown) => {
       console.error("[graficas] no se pudo leer el ritmo esperado", error);
       return null;
     });
-    dinero.catch(() => undefined);
-    return { seccion, dinero, ritmo } as const;
+    const alcance = { programId: programa.id, rango: a, claveCloser, cohorteId, nombreDeSku, skuId, canal };
+    const citas = resultadoDeCitasPorDia(alcance, entradaDeVista.ahora ?? new Date(), db);
+    const agendas = agendasCreadasPorDia(alcance, db);
+    // Un deal no es de un closer (`METRICAS_SIN_CLOSER`): con closer no se lee, la tarjeta dice «—».
+    const cohortes = cohortesDelFiltro(cohorteId);
+    const filtros: Filtros<DimensionDeal> = { ...(cohortes.length ? { cohorte: cohortes } : {}), ...(canal !== undefined ? { canal: [canal] } : {}) };
+    const delHecho = {
+      programId: programa.id, rango: a, filtros,
+      filtrosDeSku: { nombresDeSku: nombreDeSku ? [nombreDeSku] : undefined, skuIds: skuId ? [skuId] : undefined },
+    };
+    const dealsPorCanal = claveCloser ? null : agruparDeals(db, { ...delHecho, agruparPor: ["dia", "canal"] as const });
+    const dealsPorEtapa = claveCloser ? null : agruparDeals(db, { ...delHecho, agruparPor: ["etapa"] as const });
+    for (const promesa of [dinero, citas, agendas, dealsPorCanal, dealsPorEtapa]) promesa?.catch(() => undefined);
+    return { seccion, dinero, ritmo, citas, agendas, dealsPorCanal, dealsPorEtapa } as const;
   }
 
   const vista = await armarVistaDelDashboard(entradaDeVista, db, contexto);
