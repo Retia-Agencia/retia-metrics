@@ -379,7 +379,7 @@ const enlaceDeEscalera = ({ slug, origen, claveCloser, filtroDeCohorte: { cohort
 
 /**
  * Cómo se dibuja cada grupo de cierre en «Cuándo cierran», que recorre `GRUPOS_DE_VENTA`: juntos suman Ventas. Sin llamada
- * registrada va aparte, con trama: es un dato que falta. Los grupos de deals sin vender (`null`) no son ventas y no se dibujan.
+ * registrada va aparte, con trama: no se sabe cuándo cerró. Los grupos de deals sin vender (`null`) no son ventas y no se dibujan.
  */
 const DIBUJO_DE_GRUPO: Record<GrupoDeCierre, { color: number | TonoDeSerie; trama?: TramaDeSerie } | null> = {
   cerro_en_la_llamada: { color: 0 },
@@ -424,12 +424,12 @@ async function CuandoCierran(p: PropsDeGrafica & { titulo: string; ventas: Venta
   </p> : <p className="text-sm">Además, ningún deal creado en el periodo tuvo llamada y se quedó sin comprar.</p>;
   return <Grafica
     {...sinComparar(p, marco, [
-      "«Ventas sin llamada registrada» es un dato que falta: el deal no tiene una cita ocurrida antes del pago, así que no se sabe cuándo cerró.",
+      "«Ventas sin llamada registrada»: el deal no tiene una llamada atendida antes del pago, así que no se sabe cuándo cerró. Algunas cerraron solo por setteo (por ejemplo, por WhatsApp) y otras no tienen la llamada anotada.",
       conListas && !conEnlaces ? SIN_LISTA_POR_CANAL : null,
     ])}
     tipo="barra"
     titulo={p.titulo}
-    cuenta="Las ventas del periodo, el día de la venta, por cuándo pagaron respecto a la última llamada. Juntas suman Ventas."
+    cuenta="Las ventas del periodo, el día de la venta, por cuándo pagaron respecto a la primera llamada atendida. Juntas suman Ventas."
     interruptores={<InterruptoresDeGrafica origen={p.filtros.origen} clave="cierran" config={config} sinUnidad />}
     unidad="ventas"
     formato={num}

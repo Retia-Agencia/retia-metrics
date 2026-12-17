@@ -31,7 +31,7 @@ export function Escalera({ vista, programa, cifras }: { cifras?: CifrasDeEscaler
     <CardHeader><div className="flex flex-wrap items-center gap-2">
       <CardTitle id={idDelTitulo} className="flex items-center gap-1.5 text-base">{titulo}{programa ? ` · ${programa}` : ""}</CardTitle>
       {vista.sinCorte ? <Badge variant="alerta">Sin corte de pago rápido</Badge> : null}
-    </div>{cifras ? <p className="text-xs text-muted-foreground">Cerró en la llamada: el primer pago cae el mismo día (Bogotá) que la llamada con show. Cerró días después: el primer pago llega días hábiles después de esa llamada. Perdido: tuvo show, no hay venta y el deal está en Cierre perdido. Sigue abierto: tuvo show, no hay venta y el deal sigue en otra etapa. Nadie lo etiqueta: se calcula con la llamada marcada y el primer abono. Una cita sin marcar no entra. Las ventas sin llamada registrada van aparte. Cada deal lo dice en su ficha.</p> : null}</CardHeader>
+    </div>{cifras ? <p className="text-xs text-muted-foreground">Cerró en la llamada: el primer pago cae el mismo día (Bogotá) que la primera llamada con show. Cerró días después: el primer pago llega días hábiles después de esa primera llamada. Perdido: tuvo show, no hay venta y el deal está en Cierre perdido. Sigue abierto: tuvo show, no hay venta y el deal sigue en otra etapa. Nadie lo etiqueta: se calcula con la llamada marcada y el primer abono. Una cita sin marcar no entra. Las ventas sin llamada registrada van aparte. Cada deal lo dice en su ficha.</p> : null}</CardHeader>
     <CardContent><BarraDeCierre fila={vista.principal} cifras={cifras?.principal} leyenda /></CardContent>
   </Card>;
 }

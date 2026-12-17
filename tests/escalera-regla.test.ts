@@ -32,9 +32,9 @@ describe("escalonDeDeal: la regla y su precedencia", () => {
     expect(escalonDeDeal({ ...base, vendido: true, primerAbono: "2026-10-06", citasAtendidas: ["2026-10-05"] }, null))
       .toMatchObject({ escalon: "pago_despues", diasCitaAPago: 1 });
   });
-  it("la cita atendida que cuenta es la última anterior al abono, no una posterior", () => {
+  it("la cita atendida que cuenta es la primera anterior al abono: pagar el día de la segunda es pagar días después", () => {
     const h = { ...base, vendido: true, primerAbono: "2026-10-06", citasAtendidas: ["2026-09-28", "2026-10-06", "2026-10-09"] };
-    expect(escalonDeDeal(h, 3).escalon).toBe("pago_en_llamada");
+    expect(escalonDeDeal(h, 3)).toMatchObject({ escalon: "pago_despues", diasCitaAPago: 6 });
     expect(escalonDeDeal({ ...h, citasAtendidas: ["2026-09-28", "2026-10-09"] }, 3)).toMatchObject({ escalon: "pago_despues", diasCitaAPago: 6 });
   });
   it("pagó sin cita atendida anterior: escalón aparte, sin días", () => {

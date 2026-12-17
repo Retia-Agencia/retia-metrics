@@ -468,10 +468,10 @@ un escalón, y el escalón se calcula al leer, nunca se guarda.
 
 | Escalón | Regla (en este orden) |
 |---|---|
-| 1 · Pagó en la llamada | primer abono vigente de ticket el **mismo día (Bogotá)** de la última cita atendida que no es posterior a él |
+| 1 · Pagó en la llamada | primer abono vigente de ticket el **mismo día (Bogotá)** de la **primera** cita atendida que no es posterior a él. Pagar el día de una segunda llamada es escalón 2 o 3, contado desde la primera (Mani, 17-dic) |
 | 2 · Pagó rápido | primer abono hasta `programs.corte_pago_rapido_dias` días hábiles **después** de esa cita (sábado y domingo no cuentan; el mismo día es 0) |
 | 3 · Pagó después | primer abono más tarde que el corte. **Sin corte** (nulo) los escalones 2 y 3 se juntan aquí y la tarjeta lo dice |
-| 4 · Pagó sin llamada registrada | venta sin una cita atendida anterior o igual al primer abono (enmienda del ADR 0109, 28-oct): ventas migradas de las hojas o creadas a mano. Sin días medianos; si se carga la llamada, el deal sube solo. Una venta **sin abono vigente de ticket** (sin fecha de pago) cae aquí también, **aunque tenga llamadas atendidas** |
+| 4 · Pagó sin llamada registrada | venta sin una cita atendida anterior o igual al primer abono (enmienda del ADR 0109, 28-oct): ventas migradas de las hojas, cerradas solo por setteo (por ejemplo, por WhatsApp; Mani, 17-dic: se quedan así) o cuya llamada no se anotó. Sin días medianos; si se carga la llamada, el deal sube solo. Una venta **sin abono vigente de ticket** (sin fecha de pago) cae aquí también, **aunque tenga llamadas atendidas** |
 | 5 · Atendió y no compró | alguna cita atendida (`RESULTADOS_QUE_OCURRIERON`), sin venta |
 | 6 · Agendó y no se presentó | alguna cita **vencida sin atender** (hora pasada, resultado no show o cancelada), ninguna atendida, sin venta. Las citas **pendientes** (futura, agendada sin resultado, reagendada) no cuentan: no han sucedido (enmienda del ADR 0109, 28-oct) |
 | 7 · Dejó datos y sin cita ocurrida | ninguna cita atendida ni vencida, sin venta: incluye al deal que solo tiene citas pendientes, que sube solo cuando la cita sucede |
