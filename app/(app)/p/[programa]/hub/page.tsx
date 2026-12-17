@@ -52,8 +52,8 @@ function texto(valor: string | string[] | undefined): string | undefined {
 }
 
 /**
- * El canal de `?canal=` contra los del programa: `undefined` sin filtro, `null` es «Sin UTM». Uno que no existe no filtra a
- * cero en silencio: no filtra y lo avisa con las opciones.
+ * El canal de `?canal=` contra los del programa: `undefined` sin filtro, `null` es «Sin UTM». Uno que no existe (o que
+ * nombra a varios) no filtra a cero en silencio: no filtra y lo avisa; las opciones ya están en la barra.
  */
 async function canalDeLaUrl(programa: { id: string; nombre: string }, valor: string | undefined): Promise<{ canal: string | null | undefined; aviso?: string }> {
   if (!valor) return { canal: undefined };
@@ -61,7 +61,7 @@ async function canalDeLaUrl(programa: { id: string; nombre: string }, valor: str
     const { id } = await resolverCanalDelHub(db, programa.id, programa.nombre, valor);
     return { canal: id === CANAL_SIN_UTM ? null : id };
   } catch (error) {
-    if (error instanceof ErrorDeApp) return { canal: undefined, aviso: `${error.message} Se muestra el programa sin filtrar por canal.` };
+    if (error instanceof ErrorDeApp) return { canal: undefined, aviso: "Ese canal no existe en este programa; se muestra sin filtrar por canal." };
     throw error;
   }
 }
@@ -129,11 +129,12 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   ] satisfies (Pestana & { id: SeccionDelHubDelPrograma })[];
   const seccion = pestanaActiva(texto(busqueda.seccion), pestanas, "comercial") as SeccionDelHubDelPrograma;
   const opcionesDeCorte = seccion === "pauta" ? await opcionesDeCorteDePauta(db, programa.id) : [];
+  // El canal solo existe en Gráficas. Se lee a la par del contexto, que no lo usa para leer: solo lo lleva.
   const conCanal = seccion === "graficas";
-  const [opcionesDeCanal, canalPedido] = await Promise.all([
-    conCanal ? opcionesDeCanalDelHub(db, programa.id) : [],
-    conCanal ? canalDeLaUrl(programa, texto(busqueda.canal)) : { canal: undefined, aviso: undefined },
-  ]);
+  const opcionesDeCanalPendientes = conCanal ? opcionesDeCanalDelHub(db, programa.id) : Promise.resolve([]);
+  const canalPendiente = conCanal ? canalDeLaUrl(programa, texto(busqueda.canal)) : Promise.resolve({ canal: undefined, aviso: undefined });
+  opcionesDeCanalPendientes.catch(() => undefined);
+  canalPendiente.catch(() => undefined);
   const corte = resolverCorteDePauta(opcionesDeCorte, busqueda.corte, busqueda.corte_id);
 
   // El filtro sale de la URL, nunca de la sesion: un closer que entra sin filtro ve
@@ -151,7 +152,7 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   // contexto (no se resuelve dos veces) y se espera en el cuerpo; los `catch` vacíos
   // solo evitan el aviso de "rechazo sin manejar" si algo falla antes: quien espera la promesa sigue viendo el error.
   // Objetivos usa el programa entero con el periodo "hoy".
-  const entradaDeVista: EntradaDeVista = esObjetivos
+  const entradaSinCanal: EntradaDeVista = esObjetivos
     ? { programId: programa.id, hoy, periodo: { preset: "hoy" }, preset: "hoy", claveCloser: null }
     : {
         programId: programa.id,
@@ -164,14 +165,15 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
         desde: texto(busqueda.desde),
         hasta: texto(busqueda.hasta),
         claveCloser: veEquipo ? esquemaFiltroCloser.parse(texto(busqueda.closer)) ?? null : null,
-        canal: canalPedido.canal,
       };
   // Una sola resolución del contexto: la cabecera la espera y Objetivos la reutiliza.
-  const contextoPendiente = resolverContextoDeVista(entradaDeVista);
+  const contextoPendiente = resolverContextoDeVista(entradaSinCanal);
   contextoPendiente.catch(() => undefined);
   const datosDeObjetivos = esObjetivos ? armarDatosDeObjetivos({ programId: programa.id, hoy, ventanaRitmo, contexto: contextoPendiente }) : null;
   datosDeObjetivos?.catch(() => undefined);
-  const contexto = await contextoPendiente;
+  const [contextoSinCanal, opcionesDeCanal, canalPedido] = await Promise.all([contextoPendiente, opcionesDeCanalPendientes, canalPendiente]);
+  const entradaDeVista: EntradaDeVista = { ...entradaSinCanal, canal: canalPedido.canal };
+  const contexto = { ...contextoSinCanal, canal: canalPedido.canal };
   const [closersDelFiltro, opcionesDeSku] = await Promise.all([
     !esObjetivos && veEquipo ? contexto.closers() : [],
     !esObjetivos ? opcionesDeFiltrosDeSku(db, programa.id) : Promise.resolve({ nombres: [], skus: [] }),

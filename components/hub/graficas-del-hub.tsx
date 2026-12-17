@@ -296,8 +296,8 @@ async function ResultadoDeLasCitas(p: ConCitas & { titulo: string }) {
   }) : null;
   // Canceladas y reagendadas no son citas (ADR 0146): solo el hover del último grupo las cuenta, fuera del total.
   const fueraDelTotal = [
-    { etiqueta: "Canceladas, no suman", porDia: () => deDia(citas, (fila) => fila.canceladas), escribir: (valor: number) => num(valor) },
-    { etiqueta: "Reagendadas, no suman", porDia: () => deDia(citas, (fila) => fila.reagendadas), escribir: (valor: number) => num(valor) },
+    { etiqueta: "Canceladas, no suman", porDia: () => deDia(citas, (fila) => fila.canceladas), escribir: num },
+    { etiqueta: "Reagendadas, no suman", porDia: () => deDia(citas, (fila) => fila.reagendadas), escribir: num },
   ];
   return <Grafica
     {...sinComparar(p, marco)}
