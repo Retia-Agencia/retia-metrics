@@ -52,7 +52,6 @@ describe("escalonDeDeal: la regla y su precedencia", () => {
     expect(grupoDeCierre("atendio_no_compro", "cierre_perdido")).toBe("perdido");
     expect(["contactado", "a_futuro", "agendado"].map((etapa) => grupoDeCierre("atendio_no_compro", etapa))).toEqual(Array(3).fill("sigue_abierto"));
     expect(grupoDeCierre("pago_en_llamada", "cierre_perdido")).toBe("cerro_en_la_llamada");
-    expect(() => grupoDeCierre("atendio_no_compro")).toThrow();
   });
   it("mediana y base cero", () => {
     expect(medianaDe([])).toBeNull();

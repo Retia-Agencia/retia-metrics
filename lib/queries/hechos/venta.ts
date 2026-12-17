@@ -21,7 +21,7 @@ import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { agrupacionPorSku, cohortesDeLinea, condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
 import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
-import { grupoDeCierre, ubicacionesDeEscaleraDeLotes, ventasDeProgramas } from "@/lib/queries/escalera";
+import { grupoDeVenta, ubicacionesDeEscaleraDeLotes, ventasDeProgramas } from "@/lib/queries/escalera";
 import { diaDeCalendario } from "@/lib/dias-habiles";
 import type { Rango } from "@/lib/queries/dashboard";
 import { alias } from "drizzle-orm/pg-core";
@@ -61,7 +61,7 @@ function fuente(db: Db, rango: { desde: string; hasta: string }, grupoDeCierreSq
 interface GrupoDeLasVentas { tabla: SQL; union: SQL; columna: SQL<string | null> }
 
 /**
- * El grupo de cierre de cada venta del rango (ADR 0109): sale de `escalonDeDeal` y `grupoDeCierre` (la regla vive solo en
+ * El grupo de cierre de cada venta del rango (ADR 0109): sale de `escalonDeDeal` y `grupoDeVenta` (la regla vive solo en
  * `escalera.ts`), nunca de una copia en SQL. Esa regla se decide en memoria, así que aquí se clasifica y se une al hecho
  * con dos parámetros (ids y grupos) y no con una lista de ids en el texto; se pide solo cuando la consulta agrupa o filtra
  * por la dimensión.
@@ -86,7 +86,7 @@ async function grupoDeCierreDeLasVentas(
       const ubicacion = ubicados[i].porDeal.get(dealId);
       if (!ubicacion) throw new Error(`grupoDeCierreDeLasVentas: la escalera no ubicó la venta ${dealId}`);
       ids.push(dealId);
-      grupos.push(grupoDeCierre(ubicacion.escalon));
+      grupos.push(grupoDeVenta(ubicacion.escalon));
     }
   });
   return {

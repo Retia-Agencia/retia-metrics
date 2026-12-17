@@ -99,6 +99,6 @@ Falta:
   `perdidos_con_pagos`, `grupo_*`, `etapa_*` y `embudo_comercial_*`) va filtrada y **sin enlace**, con el motivo «Esta lista no se puede
   filtrar por canal» (decidido por Mani, 17-dic). `listaAdmiteCanal` (`lib/queries/filtros-de-lista.ts`) es la única respuesta y la usan
   `combinacionDeFiltrosValida`, `detalleDeCifra`, `detalleDeDeals` y `detalleDelResumen`: `href` vacío y `motivoSinLista`. La escalera
-  admite canal y sus cifras enlazan con él. Falta que la pantalla escriba el motivo (`components/cifra-con-lista.tsx` abre el botón con
-  `href` vacío) y que `urlDeLista` de `series-del-periodo.ts` y `cifras-del-programa.ts` pregunte `listaAdmiteCanal`.
+  admite canal y sus cifras enlazan con él. El motivo se escribe en el diálogo (`ResumenDeCifra`) y en la evidencia (`lista.motivoSinLista`,
+  sin botón).
 - El plan de las consultas nuevas medido con datos reales, y el recorrido de los «Done cuando».

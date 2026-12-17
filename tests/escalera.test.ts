@@ -10,7 +10,7 @@ import {
   escalonDeDeal,
   filtrarEscalera,
   GRUPOS_DE_CIERRE,
-  grupoDeCierre,
+  grupoDeVenta,
   resumirEscalera,
 } from "@/lib/queries/escalera";
 import { listaDeMetrica, resumenDeMetrica, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
@@ -314,7 +314,7 @@ describe("320: la tarjeta y su lista cuentan lo mismo", () => {
     expect(perdido.deals + sigueAbierto.deals).toBe(vista.principal.celdas.atendio_no_compro.deals);
     for (const [grupo, escalones] of Object.entries(GRUPOS_DE_CIERRE)) {
       const partido = grupo === "perdido" || grupo === "sigue_abierto";
-      if (!partido) expect(escalones.every((escalon) => grupoDeCierre(escalon) === grupo)).toBe(true);
+      if (!partido) expect(escalones.every((escalon) => grupoDeVenta(escalon) === grupo)).toBe(true);
       const esperada = partido
         ? vista.principal.grupos[grupo as "perdido" | "sigue_abierto"].deals
         : escalones.reduce((suma, escalon) => suma + vista.principal.celdas[escalon].deals, 0);

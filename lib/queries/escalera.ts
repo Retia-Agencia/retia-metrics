@@ -49,17 +49,24 @@ export function esGrupoDeCierre(valor: string | undefined): valor is GrupoDeCier
   return valor !== undefined && valor in GRUPOS_DE_CIERRE;
 }
 
+function grupoSinPartir(escalon: Exclude<Escalon, "atendio_no_compro">): GrupoDeCierre {
+  return (Object.entries(GRUPOS_DE_CIERRE) as [GrupoDeCierre, readonly Escalon[]][])
+    .find(([, escalones]) => escalones.includes(escalon))![0];
+}
+
 /**
  * Agrupación de lectura de gerencia; no cambia el escalón que decide la fórmula. «Atendió y no compró» se parte por la
  * etapa del deal: Perdido si está en `cierre_perdido`, Sigue abierto en cualquier otra. Los demás escalones no miran la etapa.
  */
-export function grupoDeCierre(escalon: Escalon, etapa?: string): GrupoDeCierre {
-  if (escalon === "atendio_no_compro") {
-    if (etapa === undefined) throw new Error("grupoDeCierre: un deal que atendió y no compró necesita su etapa");
-    return etapa === "cierre_perdido" ? "perdido" : "sigue_abierto";
-  }
-  return (Object.entries(GRUPOS_DE_CIERRE) as [GrupoDeCierre, readonly Escalon[]][])
-    .find(([, escalones]) => escalones.includes(escalon))![0];
+export function grupoDeCierre(escalon: Escalon, etapa: string): GrupoDeCierre {
+  if (escalon === "atendio_no_compro") return etapa === "cierre_perdido" ? "perdido" : "sigue_abierto";
+  return grupoSinPartir(escalon);
+}
+
+/** El grupo de una VENTA: no depende de la etapa porque una venta nunca es «Atendió y no compró». */
+export function grupoDeVenta(escalon: Escalon): GrupoDeCierre {
+  if (escalon === "atendio_no_compro") throw new Error("grupoDeVenta: una venta no puede estar en «Atendió y no compró»");
+  return grupoSinPartir(escalon);
 }
 
 /** Si el deal cae en el grupo: la pertenencia que usan la lista, la cifra y la ficha. */
