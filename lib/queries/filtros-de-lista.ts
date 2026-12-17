@@ -13,7 +13,7 @@ import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export const METRICAS_DE_LISTA = [
   "caja", "agendas", "canceladas", "citas_debidas", "citas_sin_marcar", "shows", "no_shows",
-  "shows_sin_grain", "cierres", "skus_vendidos", "cortesias", "leads", "deals_creados", "deals_que_agendaron",
+  "shows_sin_grain", "cierres", "skus_vendidos", "cortesias", "leads", "deals_creados", "deals_por_dueno", "deals_que_agendaron",
   "deals_desde_completo", "deals_desde_parcial", "completos_que_agendaron", "parciales_que_agendaron",
   "agendas_creadas", "registros", "agendas_futuras", "contratado", "sin_resultado", "atendidos_sin_valor",
   "atendidos_sin_grain", "perdidos_con_pagos", "compromisos_verbales", "por_cobrar_hoy", "grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show",
@@ -98,12 +98,12 @@ const METRICAS_CON_AREA: readonly string[] = [
 const METRICAS_DE_GRUPO_CON_AREA: readonly string[] = ["grupo_citas", "grupo_shows", "grupo_vendidos", "grupo_sin_show", "grupo_pendientes"];
 
 /**
- * Las listas que no son de origen y aceptan el canal del deal (`FiltroDeDeals`). Las de plata por perseguir, los grupos y
- * los embudos no están: su cifra no se muestra por canal.
+ * Las listas que no son de origen y aceptan el canal del deal (`FiltroDeDeals`). Los grupos y los embudos no están: su
+ * cifra no se muestra por canal.
  */
 const METRICAS_CON_CANAL: readonly string[] = [
-  "deals_creados", "agendas", "canceladas", "citas_debidas", "citas_sin_marcar", "shows", "no_shows", "agendas_futuras",
-  "cierres", "skus_vendidos", "contratado", "caja",
+  "deals_creados", "deals_por_dueno", "agendas", "canceladas", "citas_debidas", "citas_sin_marcar", "shows", "no_shows", "agendas_futuras",
+  "cierres", "skus_vendidos", "contratado", "caja", "compromisos_verbales", "por_cobrar_hoy",
 ];
 
 export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }: { esAdmin: boolean }): boolean {

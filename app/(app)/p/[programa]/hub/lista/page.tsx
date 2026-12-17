@@ -6,7 +6,7 @@ import { rolDeVista } from "@/lib/auth/vista";
 import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { esAdministrador, veEquipoComercial, veLeadsDePauta } from "@/lib/auth/roles";
 import { nombreDeEtapa, urlDeLista } from "@/lib/queries/vista-metrica";
-import { capacidadParaMetrica, esListaDeVentas, METRICAS_FOTO_DE_HOY, proyectarListaSegunRol, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
+import { capacidadParaMetrica, esListaDeVentas, METRICAS_FOTO_DE_HOY, proyectarListaSegunRol, sinCloserDe, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { esMetricaDeEmbudo, METRICAS_DE_EMBUDO_SIN_PERIODO } from "@/lib/queries/embudo-con-filas";
 import { NOMBRE_DE_AREA } from "@/lib/atribucion/canal";
 import { NOMBRE_DE_ESCALON } from "@/lib/queries/escalera";
@@ -137,7 +137,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
   // interna, que puede ser un uuid o `historico:...`): todas las filas del filtro
   // comparten closer. Sin filtro, "Todos los closers".
   const etiquetaCloser = claveCloser
-    ? (lista.grupos.find((g) => g.closer)?.closer ?? "Sin closer")
+    ? (lista.grupos.find((g) => g.closer)?.closer ?? sinCloserDe(metrica))
     : "Todos los closers";
   // El origen de ESTA lista para "Ver deal" (ticket 174).
   const origen = origenDeLaPagina(`/p/${slug}/hub/lista`, busqueda);
@@ -197,7 +197,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                 <tbody className="divide-y">
                   {lista.filas.map((fila) => <tr key={fila.id}>
                     <td className="py-3">{fila.persona ? <Enlace precarga="al-pasar" className="underline underline-offset-2" href={enlaceConVuelta(fila.dealId ? `/p/${encodeURIComponent(slug)}/deals/${fila.dealId}` : `/p/${encodeURIComponent(slug)}/leads/${fila.persona.leadId}`, origen)}>{fila.persona.nombre ?? "Sin nombre"}</Enlace> : "Sin nombre"}</td>
-                    <td>{fila.closer || "Sin closer"}</td>
+                    <td>{fila.closer || sinCloserDe(metrica)}</td>
                     <td className="cifra">{fila.citaEn ? fechaHoraEnBogota(fila.citaEn) : fecha(fila.fecha)}</td>
                     <td>{fila.resultado ? ETIQUETA_DE_RESULTADO[fila.resultado as keyof typeof ETIQUETA_DE_RESULTADO] ?? fila.resultado : "Sin resultado"}</td>
                   </tr>)}
@@ -209,7 +209,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                     <tr key={fila.id}>
                       {(veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen))) ? <td className="py-3">{fila.persona ? (veEquipo ? <Enlace precarga="al-pasar" className="underline underline-offset-2" href={enlaceConVuelta(fila.dealId ? `/p/${encodeURIComponent(slug)}/deals/${fila.dealId}` : `/p/${encodeURIComponent(slug)}/leads/${fila.persona.leadId}`, origen)}>{fila.persona.nombre ?? "Sin nombre"}</Enlace> : fila.persona.nombre ?? "Sin nombre") : "Sin nombre"}</td> : null}
                       {/* Sin acceso al equipo (`registros` para Pauta), closer y deal llegan proyectados a nulo: no se pintan. */}
-                      {veEquipo ? <td>{fila.closer || "Sin closer"}</td> : null}
+                      {veEquipo ? <td>{fila.closer || sinCloserDe(metrica)}</td> : null}
                       <td>{fila.etapa ? nombreDeEtapa(fila.etapa) : "Sin deal"}</td>
                       <td className="py-3">{fecha(fila.fecha)}</td>
                       <td><Badge variant={tonoDeAntiguedad(fila.bucket)} className="cifra">{num(fila.antiguedad)}</Badge></td>
