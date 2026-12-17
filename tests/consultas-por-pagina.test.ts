@@ -140,14 +140,14 @@ function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
 // tabla del 437 (dev:local, datos reales). El tope es EXACTO: si una página usa menos, el guardián falla
 // con el número nuevo, y se baja en el mismo commit (el trinquete nunca queda holgado).
 const PAGINAS = {
-  "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 160, // 508: tres programas cargan el Hub completo; las ventas del embudo se leen una vez para todos.
+  "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 157, // 508: tres programas cargan el Hub completo; las ventas del embudo se leen una vez para todos.
     escalaConProgramas: true, cargar: datosDelHub("comercial") },
   "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 29, escalaConProgramas: false, cargar: datosDelHub("pauta") }, // 438: la tabla de Pauta de todos, con ROAS y costo por agenda, se lee por conjunto. +1 (417): el plan de inversión de todos los programas, una lectura.
   "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 117, escalaConProgramas: true, cargar: datosDelHub("dinero") },
   "/hub?seccion=objetivos": { pagina: "app/(app)/hub/page.tsx", tope: 90, escalaConProgramas: true, cargar: datosDelHub("objetivos") },
   "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 36, // 506: salen las consultas del reporte que no alimentaban tarjetas de Objetivos.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("objetivos") },
-  "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: El día, tasas, embudo, escalera, motivos y caminos; salen dinero por closer, semanas y deals contra agendas.
+  "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 62, // Quedan 62: El día, tasas, embudo, escalera, motivos y caminos; salen dinero por closer, semanas y deals contra agendas.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("comercial") },
   "/p/[programa]/hub?seccion=pauta": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 19, escalaConProgramas: false, cargar: datosDelHubDelPrograma("pauta") },
   "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 48, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") }, // 507: +1, la caja partida por origen (una lectura agrupada).
