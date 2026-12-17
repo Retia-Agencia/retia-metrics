@@ -1,6 +1,6 @@
 import { GraficaDeBarrasPorGrupo } from "@/components/graficas/barras-por-grupo";
 import { BloqueDeGraficas, GraficaPendiente } from "@/components/graficas/bloque-de-graficas";
-import type { SerieDeGrafica, TonoDeSerie } from "@/components/graficas/contrato";
+import type { SerieDeGrafica, TonoDeSerie, TramaDeSerie } from "@/components/graficas/contrato";
 import { Grafica } from "@/components/graficas/grafica";
 import { GrupoDeInterruptores, InterruptoresDeGrafica } from "@/components/graficas/interruptores";
 import type { CargarResumenDePunto } from "@/components/graficas/resumen-de-punto";
@@ -200,10 +200,13 @@ function SinCifraConCloser({ titulo, cuenta }: { titulo: string; cuenta: string 
 }
 
 const CANALES_A_LA_VISTA = 5;
-/** Los dos grupos sin origen van siempre aparte, con su propio tono: no compiten con los canales ni caen en «Otros». */
-const SIN_ORIGEN: ReadonlyArray<{ canal: string | null; tono: TonoDeSerie }> = [
-  { canal: null, tono: "alerta" },
-  { canal: CANAL_SIN_ENVIO, tono: "info" },
+/**
+ * Los dos grupos sin origen van siempre aparte: en neutro, como «Otros», y con su trama, para que ningún tono de canal se
+ * confunda con ellos. No compiten con los canales ni caen en «Otros».
+ */
+const SIN_ORIGEN: ReadonlyArray<{ canal: string | null; trama: TramaDeSerie }> = [
+  { canal: null, trama: "rayas" },
+  { canal: CANAL_SIN_ENVIO, trama: "puntos" },
 ];
 const CUENTA_DE_DEALS_POR_CANAL = "Cada deal, el día en que nació, por el canal del envío que lo abrió.";
 
@@ -229,9 +232,9 @@ async function DealsPorCanal(p: PropsDeGrafica & { titulo: string; deals: DealsA
     clave, color, pila: "canales",
   });
   const delCanal = ({ canal, porDia }: { canal: string; porDia: ReadonlyMap<string, number> }, i: number) => serieDe(porDia, nombreDeCanalDelHub(canal), i, canal);
-  const sinOrigen = SIN_ORIGEN.flatMap(({ canal, tono }) => {
+  const sinOrigen = SIN_ORIGEN.flatMap(({ canal, trama }) => {
     const porDia = porCanal.get(canal);
-    return porDia ? [serieDe(porDia, nombreDeCanalDelHub(canal), tono, canal)] : [];
+    return porDia ? [{ ...serieDe(porDia, nombreDeCanalDelHub(canal), "neutro", canal), trama }] : [];
   });
   const juntos = new Map<string, number>();
   for (const { porDia } of otros) for (const [dia, valor] of porDia) juntos.set(dia, (juntos.get(dia) ?? 0) + valor);

@@ -52,8 +52,8 @@ export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, 
                   </span>
                 );
                 return (
-                  <li key={grupo.clave} className="flex items-center gap-3 text-sm">
-                    <span className="w-28 shrink-0 truncate sm:w-36" title={grupo.etiqueta}>{grupo.etiqueta}</span>
+                  <li key={grupo.clave} className="flex min-h-6 items-center gap-3 text-sm">
+                    <span className="w-28 shrink-0 break-words leading-tight sm:w-44">{grupo.etiqueta}</span>
                     {abre ? (
                       <button type="button" onClick={() => abrir(`${titulo} · ${grupo.etiqueta}`, abre)}
                         aria-label={`${grupo.etiqueta}: ${num(grupo.cantidad)} ${unidad}. Ver los registros`}

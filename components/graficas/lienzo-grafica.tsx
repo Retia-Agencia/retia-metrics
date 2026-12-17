@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ComponentProps } from "react";
+import { useId, useMemo, useState, type ComponentProps, type CSSProperties } from "react";
 import { Area, Bar, Brush, CartesianGrid, ComposedChart, DefaultZIndexes, LabelList, Line, Rectangle, useXAxisScale, useYAxisScale, XAxis, YAxis, ZIndexLayer, type BarShapeProps, type DotItemDotProps } from "recharts";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import {
@@ -13,6 +13,7 @@ import {
   trazosDeGrafica,
   type FilaDeGrafica,
   type ModeloDeGrafica,
+  type TramaDeSerie,
   type TrazoDeGrafica,
 } from "@/components/graficas/contrato";
 import { abreviado } from "@/lib/format";
@@ -27,10 +28,29 @@ const ALCANCE_DEL_CLIC = 14;
 const TRAZO_ESPERADO = { strokeDasharray: "0.1 5", strokeLinecap: "round", strokeOpacity: 0.7 } as const;
 const TEXTO_DE_EJE = { fill: "var(--muted-foreground)" };
 
+/** La misma trama en la muestra de la leyenda y del hover que en la barra. */
+function fondoDeTrama(trama: TramaDeSerie, color: string): CSSProperties {
+  return trama === "rayas"
+    ? { backgroundImage: `repeating-linear-gradient(45deg, ${color} 0 2px, transparent 2px 4px)` }
+    : { backgroundImage: `radial-gradient(${color} 1px, transparent 1.2px)`, backgroundSize: "3px 3px" };
+}
+
+/** Rayas o puntos del color de la serie sobre el fondo de la tarjeta. */
+function Trama({ id, trama, color }: { id: string; trama: TramaDeSerie; color: string }) {
+  return trama === "rayas"
+    ? <pattern id={id} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width={6} height={6} fill="var(--card)" /><line x1={0} y1={0} x2={0} y2={6} stroke={color} strokeWidth={3} />
+    </pattern>
+    : <pattern id={id} width={5} height={5} patternUnits="userSpaceOnUse">
+      <rect width={5} height={5} fill="var(--card)" /><circle cx={2.5} cy={2.5} r={1.6} fill={color} />
+    </pattern>;
+}
+
 function Muestra({ trazo, punteada }: { trazo: TrazoDeGrafica; punteada?: boolean }) {
   const color = colorDe(trazo);
   return trazo.tipo === "barra"
-    ? <span aria-hidden className="size-2.5 shrink-0 rounded-[3px] border" style={{ borderColor: color, backgroundColor: trazo.suave ? "var(--marca-suave)" : color }} />
+    ? <span aria-hidden className="size-2.5 shrink-0 rounded-[3px] border"
+      style={trazo.trama ? { borderColor: color, ...fondoDeTrama(trazo.trama, color) } : { borderColor: color, backgroundColor: trazo.suave ? "var(--marca-suave)" : color }} />
     : <span aria-hidden className={cn("w-4 shrink-0 border-t-2", punteada && "border-dashed", trazo.esperado && "border-dotted opacity-70")} style={{ borderColor: color }} />;
 }
 
@@ -125,6 +145,8 @@ export default function LienzoGrafica({ modelo, titulo, onPunto }: {
   onPunto?: (serieIndex: number, puntoIndex: number) => void;
 }) {
   const [ocultas, setOcultas] = useState<ReadonlySet<string>>(new Set());
+  // `useId` trae caracteres que no sirven dentro de `url(#…)`.
+  const prefijoDeTrama = `trama${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const filas = useMemo(() => filasDeGrafica(modelo), [modelo]);
   const trazos = useMemo(() => trazosDeGrafica(modelo), [modelo]);
   const ejes = ejesDeGrafica(modelo);
@@ -161,6 +183,7 @@ export default function LienzoGrafica({ modelo, titulo, onPunto }: {
       </div>
       <ChartContainer className="min-h-0 w-full flex-1">
         <ComposedChart data={filas} margin={{ top: 20, right: 24, bottom: 0, left: 4 }} aria-label={titulo}>
+          <defs>{trazos.flatMap((trazo, i) => trazo.trama ? [<Trama key={i} id={`${prefijoDeTrama}-${i}`} trama={trazo.trama} color={colorDe(trazo)} />] : [])}</defs>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="punto" tickFormatter={etiqueta} tick={TEXTO_DE_EJE} tickLine={false} axisLine={false} tickMargin={8} minTickGap={pocos ? 8 : 24}
             interval="preserveStartEnd" padding={pocos ? { left: 24, right: 24 } : undefined} />
@@ -176,7 +199,8 @@ export default function LienzoGrafica({ modelo, titulo, onPunto }: {
             const comunes = { dataKey: trazoDeSerie(i), yAxisId: eje.id, hide: !visibles.includes(i), animationDuration: 400, isAnimationActive: animada };
             const escritos = <LabelList dataKey={(fila: FilaDeGrafica) => trazo.escritos[fila.punto] ?? undefined} position="top" offset={8} fill="var(--foreground)" />;
             if (trazo.tipo === "barra") {
-              return <Bar key={i} {...comunes} stackId={modelo.series[i].pila} fill={trazo.suave ? "var(--marca-suave)" : color} stroke={trazo.suave ? color : undefined}
+              return <Bar key={i} {...comunes} stackId={modelo.series[i].pila} fill={trazo.trama ? `url(#${prefijoDeTrama}-${i})` : trazo.suave ? "var(--marca-suave)" : color}
+                stroke={trazo.suave || trazo.trama ? color : undefined}
                 radius={trazo.apilada ? 0 : [4, 4, 0, 0]} maxBarSize={40}
                 shape={(barra: BarShapeProps) => <Rectangle {...barra} cursor={onPunto && puntoDeClic(modelo, trazoDeSerie(i), barra.payload as FilaDeGrafica) ? "pointer" : undefined} />}
                 onClick={(barra) => abrir(trazoDeSerie(i), barra.payload as FilaDeGrafica)}>{escritos}</Bar>;
