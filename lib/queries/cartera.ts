@@ -72,12 +72,12 @@ export interface Cartera {
 
 export type FiltroDeCartera = FiltroDeDeals & { claveCloser?: string | null };
 
-/** Los tramos de «Por cobrar hoy», por la fecha efectiva de pago contra hoy. */
+/** Los tramos de «Por cobrar hoy», por la fecha efectiva de pago contra hoy. `vencido` marca lo que ya pasó de plazo. */
 export const TRAMOS_POR_COBRAR = [
   { clave: "al_dia", nombre: "Al día" },
-  { clave: "vencido_1_a_7", nombre: "Vencido 1 a 7 días" },
-  { clave: "vencido_8_a_30", nombre: "Vencido 8 a 30 días" },
-  { clave: "vencido_mas_de_30", nombre: "Vencido más de 30 días" },
+  { clave: "vencido_1_a_7", nombre: "Vencido 1 a 7 días", vencido: true },
+  { clave: "vencido_8_a_30", nombre: "Vencido 8 a 30 días", vencido: true },
+  { clave: "vencido_mas_de_30", nombre: "Vencido más de 30 días", vencido: true },
   { clave: "sin_fecha", nombre: "Sin fecha de referencia" },
 ] as const;
 export type TramoPorCobrar = (typeof TRAMOS_POR_COBRAR)[number]["clave"];

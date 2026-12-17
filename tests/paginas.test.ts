@@ -1958,7 +1958,7 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
     auth.mockResolvedValue(sesionGerente);
     const [porCobrar] = await tarjetasDeGraficas(["PorCobrarHoy"]);
     expect(porCobrar.grupos!.reduce((suma, grupo) => suma + grupo.cantidad, 0)).toBe(150);
-    expect(porCobrar.grupos!.map((grupo) => grupo.detalle)).toEqual(["1 deals", "1 deals", "0 deals", "0 deals", "0 deals"]);
+    expect(porCobrar.grupos!.map((grupo) => grupo.detalle)).toEqual(["1 deal", "1 deal", "0 deals", "0 deals", "0 deals"]);
     expect(JSON.stringify(porCobrar.nota)).toContain("no tienen saldo calculable");
   });
 

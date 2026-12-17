@@ -14,8 +14,9 @@ import { vigente } from "@/lib/queries/vigente";
  *   (`compromisoVencido`) que usan el Inbox, el Kanban y la lista; ninguna otra vuelve a comparar la fecha.
  * - **Closer es el dueño del deal.** Anulados y perdidos nunca entran (`vigente(deals)`).
  */
+/** `vencido` marca lo que ya pasó de plazo: la pantalla y la lista lo pintan en tono de peligro. */
 export const TRAMOS_DE_COMPROMISO = [
-  { clave: "vencidos", nombre: "Vencidos" },
+  { clave: "vencidos", nombre: "Vencidos", vencido: true },
   { clave: "hoy", nombre: "Vencen hoy" },
   { clave: "proximos_7_dias", nombre: "Próximos 7 días" },
   { clave: "mas_adelante", nombre: "Más adelante" },

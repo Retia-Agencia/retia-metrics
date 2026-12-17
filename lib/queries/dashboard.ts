@@ -43,7 +43,7 @@ import {
 import { inicioClasesDelCicloSql, metaLeadsDiaDelProgramaSql } from "@/lib/cohortes/del-sku";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
-import { diaHabilDe, diasHabilesEntre, esperadoLineal, metaDeHoy, metaLineal } from "@/lib/dias-habiles";
+import { diaDeCalendario, diaHabilDe, diasHabilesEntre, esperadoLineal, metaDeHoy, metaLineal } from "@/lib/dias-habiles";
 import { cuposDeLaCohorte, diaDeLaLinea, type VentaConDia } from "@/lib/queries/ventas-de-la-cohorte";
 import { claveCloserSql, claveDeCloserSql, claveHistorica, etiquetaDeCloserSql, parsearClaveCloser } from "@/lib/closers/identidad";
 import { cohorteActiva, type Cohorte } from "@/lib/queries/cohortes";
@@ -52,7 +52,7 @@ import { cicloDelDeal, cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/que
 import { dineroDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
 import type { SaldoDeLinea } from "@/lib/queries/saldo";
 import { esLineaVendida } from "@/lib/deals/linea-vendida";
-import { grupoDeCitas, tasasDelAlcance, type TasasDelGrupo } from "@/lib/queries/tasas-del-grupo";
+import { calcularTasasDelGrupo, grupoDeCitas, tasasDelAlcance, type TasasDelGrupo } from "@/lib/queries/tasas-del-grupo";
 import { razonVacia, type RazonConCobertura } from "@/lib/cobertura";
 import { citaMarcadaConfirmadaSql } from "@/lib/deals/confirmacion-de-cita";
 
@@ -849,9 +849,20 @@ export function embudoPorCloser(
   alcance: Omit<Alcance, "claveCloser">,
   db: Db = dbDeLaApp,
   ahora: Date = new Date(),
-  { conMetricasDeGraficas = false }: { conMetricasDeGraficas?: boolean } = {},
+  opciones: OpcionesDelEmbudoPorCloser = {},
 ): Promise<FilaPorCloser[]> {
-  return unaVezPorSolicitud(db, claveDe("embudoPorCloser", claveDeAlcance(alcance), ahora, conMetricasDeGraficas), () => leerEmbudoPorCloser(alcance, db, ahora, conMetricasDeGraficas));
+  const { conMetricasDeGraficas = false, sinTasas = false } = opciones;
+  return unaVezPorSolicitud(db, claveDe("embudoPorCloser", claveDeAlcance(alcance), ahora, conMetricasDeGraficas, sinTasas), () => leerEmbudoPorCloser(alcance, db, ahora, { conMetricasDeGraficas, sinTasas }));
+}
+
+export interface OpcionesDelEmbudoPorCloser {
+  /** Lee también Cupos, Vendido y Deals por closer (lecturas extra). */
+  conMetricasDeGraficas?: boolean;
+  /**
+   * No lee el grupo de citas (ADR 0079): las tasas, `grupo`, `madurando` y `pendientesDeResultado`
+   * salen vacías y no se deben mostrar. Para quien solo muestra conteos y dinero, como Gráficas.
+   */
+  sinTasas?: boolean;
 }
 
 /** La caja del rango por closer y moneda: no depende del instante, así que el Hub la lee una vez por solicitud. */
@@ -926,7 +937,7 @@ async function leerEmbudoPorCloser(
   alcance: Omit<Alcance, "claveCloser">,
   db: Db,
   ahora: Date,
-  conMetricasDeGraficas: boolean,
+  { conMetricasDeGraficas, sinTasas }: Required<OpcionesDelEmbudoPorCloser>,
 ): Promise<FilaPorCloser[]> {
   const [llamadasPorCloser, abonosPorCloser, cierresPorCloser, grupo, dealsPorDueno, lineasPorCloser] = await Promise.all([
     db
@@ -947,7 +958,9 @@ async function leerEmbudoPorCloser(
       .groupBy(claveCloserSql(users.id)),
     cajaPorCloser(alcance, db),
     ventasPorCloser(alcance, db),
-    grupoDeCitas(db, { ...alcance, ahora }),
+    sinTasas
+      ? calcularTasasDelGrupo({ citas: [], rango: alcance.rango, hoy: diaDeCalendario(ahora), ahora })
+      : grupoDeCitas(db, { ...alcance, ahora }),
     conMetricasDeGraficas ? dealsCreadosPorDueno(alcance, db) : [],
     conMetricasDeGraficas ? lineasVendidasPorCloser(alcance, db) : [],
   ]);

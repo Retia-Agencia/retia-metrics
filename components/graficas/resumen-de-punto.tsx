@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import type { EntradaDetalleDePunto } from "@/app/(app)/p/[programa]/hub/acciones-graficas";
 import { ResumenDeCifra } from "@/components/cifra-con-lista";
@@ -62,15 +61,10 @@ export function GraficaConResumen({ modelo, titulo, slug, origen, titulos, carga
 }) {
   const punto = useMemo(() => ({ slug, origen, cargar }), [cargar, origen, slug]);
   const { abrir, dialogo } = useResumenDePunto(punto);
-  const router = useRouter();
-  // Una serie cuya lista la acción no sabe resumir (un grupo de la escalera) trae solo enlaces: el clic abre la lista.
   const onPunto = useCallback((serieIndex: number, puntoIndex: number) => {
-    const serie = modelo.series[serieIndex];
-    const resumen = serie?.resumenes?.[puntoIndex];
-    const enlace = serie?.enlaces?.[puntoIndex];
+    const resumen = modelo.series[serieIndex]?.resumenes?.[puntoIndex];
     if (resumen) abrir(titulos[puntoIndex] ?? titulo, resumen);
-    else if (enlace) router.push(enlace);
-  }, [abrir, modelo, router, titulo, titulos]);
+  }, [abrir, modelo, titulo, titulos]);
 
   return <>
     <GraficaDinamica modelo={modelo} titulo={titulo} onPunto={onPunto} />

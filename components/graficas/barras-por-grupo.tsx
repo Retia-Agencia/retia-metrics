@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { ResumenDePunto, TonoDeSerie } from "@/components/graficas/contrato";
 import { useResumenDePunto, type CargarResumenDePunto } from "@/components/graficas/resumen-de-punto";
+import { Enlace } from "@/components/enlace";
 import { Card, CardContent } from "@/components/ui/card";
 import { num } from "@/lib/format";
 
@@ -23,8 +24,7 @@ export interface GrupoDeBarra {
 
 /**
  * Una cantidad por grupo, sin tiempo: barras horizontales en el orden que llega, con su nombre y su cifra a la vista. El
- * clic abre los registros por la misma acción que un punto de `Grafica`; un grupo cuya lista esa acción no sabe leer (un
- * tramo de una foto) abre su enlace. La tabla trae los mismos enlaces.
+ * clic abre los registros por la misma acción que un punto de `Grafica`; la tabla trae los mismos enlaces.
  */
 export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, punto, vacio, interruptores }: {
   titulo: string;
@@ -55,7 +55,6 @@ export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, 
             <ul role="list" aria-label={`${titulo}, ${unidad}`} className="space-y-1.5">
               {grupos.map((grupo) => {
                 const abre = punto && grupo.resumen && grupo.cantidad > 0 ? grupo.resumen : null;
-                const enlace = !abre && grupo.cantidad > 0 ? grupo.enlace : null;
                 const cifra = `${escrita(grupo)}${grupo.detalle ? ` · ${grupo.detalle}` : ""}`;
                 const barra = (
                   <span className="flex h-6 min-w-0 flex-1 items-center gap-2">
@@ -75,7 +74,7 @@ export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, 
                         aria-label={`${grupo.etiqueta}: ${cifra} ${unidad}. Ver los registros`} className={clase}>
                         {barra}
                       </button>
-                    ) : enlace ? <a href={enlace} aria-label={`${grupo.etiqueta}: ${cifra} ${unidad}. Ver los registros`} className={clase}>{barra}</a> : barra}
+                    ) : barra}
                   </li>
                 );
               })}
@@ -94,7 +93,7 @@ export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, 
                       <th className="text-left font-normal">{grupo.etiqueta}</th>
                       <td className="px-2 py-1 text-right whitespace-nowrap">
                         {grupo.enlace && grupo.cantidad > 0
-                          ? <a href={grupo.enlace} className="text-primary underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-ring">{escrita(grupo)}</a>
+                          ? <Enlace href={grupo.enlace} precarga="al-pasar" className="text-primary underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-ring">{escrita(grupo)}</Enlace>
                           : escrita(grupo)}
                       </td>
                       {grupos.some((otro) => otro.detalle) ? <td className="px-2 py-1 text-right whitespace-nowrap">{grupo.detalle ?? ""}</td> : null}

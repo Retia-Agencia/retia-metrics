@@ -50,6 +50,7 @@ import { cargarRoasDePauta, filtrarEnviosDePauta, type NivelPauta, type PasoPaut
 import { diasEntre } from "@/lib/dias-habiles";
 import { cartera, TRAMOS_POR_COBRAR, tramoPorCobrar } from "@/lib/queries/cartera";
 import { compromisosVerbales, TRAMOS_DE_COMPROMISO, tramoDeCompromiso } from "@/lib/queries/compromisos-verbales";
+import { criterioDeCloserDeLista } from "@/lib/metricas/registro";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
 import type { TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import {
@@ -962,10 +963,14 @@ async function leerFotoDeCartera(
   return paginarOAgrupar(delTramo, pagina);
 }
 
+/** El catálogo de tramos de una foto de plata por perseguir; `undefined` si la métrica no es una de las dos. */
+export function tramosDeLaFoto(metrica: Metrica): readonly { clave: string; nombre: string; vencido?: boolean }[] | undefined {
+  return metrica === "compromisos_verbales" ? TRAMOS_DE_COMPROMISO : metrica === "por_cobrar_hoy" ? TRAMOS_POR_COBRAR : undefined;
+}
+
 /** El nombre legible de un tramo de la foto, que es la etiqueta con la que sus filas entran al desglose por antigüedad. */
-function nombreDeTramo(metrica: MetricaDeFotoDeCartera, clave: string): string | undefined {
-  const tramos: readonly { clave: string; nombre: string }[] = metrica === "compromisos_verbales" ? TRAMOS_DE_COMPROMISO : TRAMOS_POR_COBRAR;
-  return tramos.find((tramo) => tramo.clave === clave)?.nombre;
+export function nombreDeTramo(metrica: Metrica, clave: string): string | undefined {
+  return tramosDeLaFoto(metrica)?.find((tramo) => tramo.clave === clave)?.nombre;
 }
 
 /**
@@ -1437,9 +1442,9 @@ async function conDineroPorVenta(metrica: Metrica, filtros: FiltrosDeMetrica, fi
 }
 
 /** Una línea de un desglose del resumen: la etiqueta, cuántos y, en caja, cuánto por moneda. */
-/** Cómo se llama el grupo sin responsable: en Deals por dueño es «Sin dueño»; en las demás, «Sin closer». */
-export function sinCloserDe(metrica: string): string {
-  return metrica === "deals_por_dueno" ? "Sin dueño" : "Sin closer";
+/** Cómo se llama el grupo sin responsable, por el criterio de closer de la lista: si es el dueño del deal, «Sin dueño»; si es quien tomó la llamada o registró el abono, «Sin closer». */
+export function sinCloserDe(metrica: Metrica): string {
+  return criterioDeCloserDeLista(metrica) === "dueno_del_deal" ? "Sin dueño" : "Sin closer";
 }
 
 export interface LineaDeDesglose {

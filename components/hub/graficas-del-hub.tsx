@@ -6,6 +6,7 @@ import { Grafica } from "@/components/graficas/grafica";
 import { GrupoDeInterruptores, InterruptoresDeGrafica } from "@/components/graficas/interruptores";
 import type { CargarResumenDePunto } from "@/components/graficas/resumen-de-punto";
 import { graficaDelPeriodo, type FiltrosDeGrafica } from "@/components/graficas/series-del-periodo";
+import { Enlace } from "@/components/enlace";
 import { urlConSeccion } from "@/components/layout/pestanas";
 import { Card, CardContent } from "@/components/ui/card";
 import { ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
@@ -16,6 +17,7 @@ import { TEXTO_DE_CRITERIO_DE_CLOSER } from "@/lib/mcp/salidas/campos";
 import { criterioDeCloserDeLista } from "@/lib/metricas/registro";
 import { TRAMOS_POR_COBRAR, tramoPorCobrar, type Cartera, type TramoPorCobrar } from "@/lib/queries/cartera";
 import { TRAMOS_DE_COMPROMISO, tramoDeCompromiso, type DealEnCompromiso, type TramoDeCompromiso } from "@/lib/queries/compromisos-verbales";
+import { GRUPOS_DE_VENTA } from "@/lib/queries/escalera";
 import type { FilaPorCloser } from "@/lib/queries/dashboard";
 import { listaAdmiteCanal } from "@/lib/queries/filtros-de-lista";
 import { sinCloserDe, type Metrica } from "@/lib/queries/metricas-con-filas";
@@ -375,12 +377,18 @@ const enlaceDeEscalera = ({ slug, origen, claveCloser, filtroDeCohorte: { cohort
     claveCloser, cohorteId, ...filtrosDeSku, filtrosDeOrigen: { canal }, escalera: { grupo },
   });
 
-/** Toda venta cae en uno de los tres: juntos suman Ventas. Sin llamada registrada va aparte, con trama: es un dato que falta. */
-const GRUPOS_DE_VENTA = [
-  { grupo: "cerro_en_la_llamada", color: 0 },
-  { grupo: "cerro_con_seguimiento", color: 1 },
-  { grupo: "ventas_sin_llamada", color: "neutro", trama: "rayas" },
-] as const satisfies ReadonlyArray<{ grupo: GrupoDeCierre; color: number | TonoDeSerie; trama?: TramaDeSerie }>;
+/**
+ * Cómo se dibuja cada grupo de cierre en «Cuándo cierran», que recorre `GRUPOS_DE_VENTA`: juntos suman Ventas. Sin llamada
+ * registrada va aparte, con trama: es un dato que falta. Los grupos de deals sin vender (`null`) no son ventas y no se dibujan.
+ */
+const DIBUJO_DE_GRUPO: Record<GrupoDeCierre, { color: number | TonoDeSerie; trama?: TramaDeSerie } | null> = {
+  cerro_en_la_llamada: { color: 0 },
+  cerro_con_seguimiento: { color: 1 },
+  ventas_sin_llamada: { color: "neutro", trama: "rayas" },
+  perdido: null,
+  sigue_abierto: null,
+  no_llegaron_a_la_llamada: null,
+};
 
 type VentasPorGrupo = Promise<Array<{ dia: string | null; grupo_de_cierre: string | null; ventas: number }>>;
 type NoCompraron = Promise<{ perdidos: number; siguenAbiertos: number }>;
@@ -394,25 +402,25 @@ async function CuandoCierran(p: PropsDeGrafica & { titulo: string; ventas: Venta
     const delGrupo = porGrupo.get(grupo) ?? new Map<string, number>();
     porGrupo.set(grupo, delGrupo.set(dia, (delGrupo.get(dia) ?? 0) + ventas));
   }
-  const { config, tramos, marco, series } = graficaDelPeriodo(p.filtros, "cierran");
+  const { config, marco, titulosDePunto, series } = graficaDelPeriodo(p.filtros, "cierran");
   const conEnlaces = conListas && admiteCanal("escalera", canal);
-  const serieDe = ({ grupo, color, ...resto }: (typeof GRUPOS_DE_VENTA)[number]): SerieDeGrafica => {
-    const { valores } = series({ ventanas: { a: porGrupo.get(grupo) ?? new Map(), b: null }, porDia: (ventana) => ventana, detalles: [] })[0];
-    return {
-      clave: NOMBRE_DE_GRUPO_DE_CIERRE[grupo], valores, color, pila: "cierran", ...resto,
-      // La acción del punto no resume un grupo de la escalera: el clic abre su lista.
-      ...(conEnlaces ? {
-        enlaces: tramos.map((tramo, i) => valores[i] === null ? null
-          : enlaceDeEscalera(p.filtros, { desde: config.forma === "acum" ? a.desde : tramo.desde, hasta: tramo.hasta }, grupo)),
-      } : {}),
-    };
-  };
-  const enlaceDe = (grupo: string, texto: string) => conEnlaces
-    ? <a href={enlaceDeEscalera(p.filtros, a, grupo)} className="text-primary underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-ring">{texto}</a>
+  const seriesDeVenta = GRUPOS_DE_VENTA.flatMap((grupo): SerieDeGrafica[] => {
+    const dibujo = DIBUJO_DE_GRUPO[grupo];
+    if (!dibujo) return [];
+    return [{
+      ...series({
+        ventanas: { a: porGrupo.get(grupo) ?? new Map(), b: null }, porDia: (ventana) => ventana, detalles: [],
+        registros: conEnlaces ? { metrica: "escalera", soloCupo: false, moneda: null, grupo } : undefined,
+      })[0],
+      clave: NOMBRE_DE_GRUPO_DE_CIERRE[grupo], pila: "cierran", ...dibujo,
+    }];
+  });
+  const enlaceDe = (grupo: GrupoDeCierre, texto: string) => conEnlaces
+    ? <Enlace href={enlaceDeEscalera(p.filtros, a, grupo)} precarga="al-pasar" className="text-primary underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-ring">{texto}</Enlace>
     : texto;
   const pie = noCompraron.perdidos + noCompraron.siguenAbiertos > 0 ? <p className="text-sm">
-    Además, <span className="cifra">{num(noCompraron.perdidos + noCompraron.siguenAbiertos)}</span> deals creados en el periodo tuvieron llamada y no compraron:{" "}
-    {enlaceDe("perdido", `${num(noCompraron.perdidos)} perdidos`)} · {enlaceDe("sigue_abierto", `${num(noCompraron.siguenAbiertos)} siguen abiertos`)}
+    Además, <span className="cifra">{num(noCompraron.perdidos + noCompraron.siguenAbiertos)}</span> {noCompraron.perdidos + noCompraron.siguenAbiertos === 1 ? "deal creado en el periodo tuvo llamada y no compró" : "deals creados en el periodo tuvieron llamada y no compraron"}:{" "}
+    {enlaceDe("perdido", `${num(noCompraron.perdidos)} ${noCompraron.perdidos === 1 ? "perdido" : "perdidos"}`)} · {enlaceDe("sigue_abierto", `${num(noCompraron.siguenAbiertos)} ${noCompraron.siguenAbiertos === 1 ? "sigue abierto" : "siguen abiertos"}`)}
   </p> : <p className="text-sm">Además, ningún deal creado en el periodo tuvo llamada y se quedó sin comprar.</p>;
   return <Grafica
     {...sinComparar(p, marco, [
@@ -425,26 +433,34 @@ async function CuandoCierran(p: PropsDeGrafica & { titulo: string; ventas: Venta
     interruptores={<InterruptoresDeGrafica origen={p.filtros.origen} clave="cierran" config={config} sinUnidad />}
     unidad="ventas"
     formato={num}
-    series={GRUPOS_DE_VENTA.map(serieDe)}
+    series={seriesDeVenta}
     pie={pie}
-    punto={conEnlaces ? puntoDe(p, tramos.map(() => p.titulo)) : undefined}
+    punto={conEnlaces ? puntoDe(p, titulosDePunto(p.titulo)) : undefined}
   />;
 }
 
 const FOTO_DE_HOY = "Foto de hoy: el periodo y la comparación no la mueven; closer, cohorte, SKU y canal sí.";
-/** Lo vencido va en tono de peligro, en la gráfica y en su lista. */
-export const TRAMOS_VENCIDOS: ReadonlySet<string> = new Set<TramoDeCompromiso | TramoPorCobrar>(["vencidos", "vencido_1_a_7", "vencido_8_a_30", "vencido_mas_de_30"]);
 
-/** El enlace de un tramo de una foto, o el motivo por el que no lo hay. */
-function enlacesDeFoto({ slug, origen, conListas, periodo: { a }, claveCloser, filtroDeCohorte: { cohorteId }, filtrosDeSku, canal }: FiltrosDeGrafica, metrica: "compromisos_verbales" | "por_cobrar_hoy") {
+/** El resumen y el enlace de un tramo de una foto, o el motivo por el que no los hay. Lo vencido (`vencido` del catálogo) va en tono de peligro. */
+function tramosDeFoto({ slug, origen, conListas, periodo: { a }, claveCloser, filtroDeCohorte: { cohorteId }, filtrosDeSku, canal }: FiltrosDeGrafica, metrica: "compromisos_verbales" | "por_cobrar_hoy") {
   const conEnlaces = conListas && admiteCanal(metrica, canal);
   return {
-    enlace: (tramo: string) => conEnlaces ? urlDeLista({
-      slug, origen, metrica, periodo: { preset: "custom", a, b: null }, claveCloser, cohorteId, ...filtrosDeSku, filtrosDeOrigen: { canal }, tramo,
-    }) : null,
+    deTramo: (tramo: { clave: string; vencido?: boolean }) => ({
+      resumen: conEnlaces ? {
+        metrica, soloCupo: false, moneda: null, desde: a.desde, hasta: a.hasta,
+        cohorteId, nombreDeSku: filtrosDeSku.nombreDeSku ?? null, claveCloser, canal, tramo: tramo.clave,
+      } : null,
+      enlace: conEnlaces ? urlDeLista({
+        slug, origen, metrica, periodo: { preset: "custom", a, b: null }, claveCloser, cohorteId, ...filtrosDeSku, filtrosDeOrigen: { canal }, tramo: tramo.clave,
+      }) : null,
+      ...(tramo.vencido ? { tono: "peligro" as const } : {}),
+    }),
     motivo: conListas && !conEnlaces ? SIN_LISTA_POR_CANAL : null,
+    punto: conEnlaces ? { slug, origen } : null,
   };
 }
+
+const enDeals = (n: number) => `${num(n)} ${n === 1 ? "deal" : "deals"}`;
 
 async function CompromisosPorVencimiento(p: PropsDeGrafica & { titulo: string; compromisos: Promise<DealEnCompromiso[]> }) {
   const porTramo = new Map<TramoDeCompromiso, number>();
@@ -452,17 +468,17 @@ async function CompromisosPorVencimiento(p: PropsDeGrafica & { titulo: string; c
     const tramo = tramoDeCompromiso(fechaLimitePago, p.filtros.hoy);
     porTramo.set(tramo, (porTramo.get(tramo) ?? 0) + 1);
   }
-  const { enlace, motivo } = enlacesDeFoto(p.filtros, "compromisos_verbales");
+  const { deTramo, motivo, punto } = tramosDeFoto(p.filtros, "compromisos_verbales");
   return <GraficaDeBarrasPorGrupo
     titulo={p.titulo}
     cuenta="Hoy, los deals en Compromiso verbal por su fecha límite de pago. Vencido es antes de hoy: el día de la fecha aún es plazo."
     unidad="deals"
     vacio="Hoy no hay compromisos verbales."
-    grupos={TRAMOS_DE_COMPROMISO.map(({ clave, nombre }) => ({
-      clave, etiqueta: nombre, cantidad: porTramo.get(clave) ?? 0, resumen: null, enlace: enlace(clave),
-      ...(TRAMOS_VENCIDOS.has(clave) ? { tono: "peligro" as const } : {}),
+    grupos={TRAMOS_DE_COMPROMISO.map((tramo) => ({
+      clave: tramo.clave, etiqueta: tramo.nombre, cantidad: porTramo.get(tramo.clave) ?? 0, ...deTramo(tramo),
     }))}
     nota={<><p>{FOTO_DE_HOY}</p>{motivo ? <p>{motivo}</p> : null}</>}
+    punto={punto ? { ...punto, cargar: p.cargarResumenDePunto } : undefined}
   />;
 }
 
@@ -474,26 +490,26 @@ async function PorCobrarHoy(p: PropsDeGrafica & { titulo: string; porCobrar: Pro
     const suma = porTramo.get(tramo) ?? { saldo: 0, deals: 0 };
     porTramo.set(tramo, { saldo: suma.saldo + saldo, deals: suma.deals + 1 });
   }
-  const { enlace, motivo } = enlacesDeFoto(p.filtros, "por_cobrar_hoy");
+  const { deTramo, motivo, punto } = tramosDeFoto(p.filtros, "por_cobrar_hoy");
   return <GraficaDeBarrasPorGrupo
     titulo={p.titulo}
     cuenta="Hoy, el saldo de los deals en Abonado, por su fecha límite de pago. No es «Por cobrar» de Dinero, que mira solo las ventas del periodo: esto es todo lo que se debe hoy."
     unidad="USD"
     vacio="Hoy no hay saldos por cobrar."
-    grupos={TRAMOS_POR_COBRAR.map(({ clave, nombre }) => {
-      const tramo = porTramo.get(clave);
+    grupos={TRAMOS_POR_COBRAR.map((tramo) => {
+      const suma = porTramo.get(tramo.clave);
       return {
-        clave, etiqueta: nombre, cantidad: tramo?.saldo ?? 0, texto: usd(tramo?.saldo ?? 0), detalle: `${num(tramo?.deals ?? 0)} deals`, resumen: null, enlace: enlace(clave),
-        ...(TRAMOS_VENCIDOS.has(clave) ? { tono: "peligro" as const } : {}),
+        clave: tramo.clave, etiqueta: tramo.nombre, cantidad: suma?.saldo ?? 0, texto: usd(suma?.saldo ?? 0), detalle: enDeals(suma?.deals ?? 0), ...deTramo(tramo),
       };
     })}
     nota={<>
       {sinSaldoCalculable > 0 ? <p className="text-foreground">
-        Además, <span className="cifra">{num(sinSaldoCalculable)}</span> deals en Abonado no tienen saldo calculable (sin valor vendido o con abonos en otra moneda): no suman aquí ni cuentan como cero.
+        Además, <span className="cifra">{enDeals(sinSaldoCalculable)}</span>{` en Abonado ${sinSaldoCalculable === 1 ? "no tiene saldo calculable" : "no tienen saldo calculable"} (sin valor vendido o con abonos en otra moneda): no ${sinSaldoCalculable === 1 ? "suma" : "suman"} aquí ni ${sinSaldoCalculable === 1 ? "cuenta" : "cuentan"} como cero.`}
       </p> : null}
       <p>{FOTO_DE_HOY}</p>
       {motivo ? <p>{motivo}</p> : null}
     </>}
+    punto={punto ? { ...punto, cargar: p.cargarResumenDePunto } : undefined}
   />;
 }
 
@@ -517,13 +533,18 @@ async function PorCloser(p: PropsDeGrafica & { titulo: string; porCloser: Promis
   const busqueda = Object.fromEntries(new URLSearchParams(query));
   const metrica = METRICAS_POR_CLOSER.find((opcion) => opcion.clave === busqueda[PARAMETRO_DE_METRICA_POR_CLOSER]) ?? METRICAS_POR_CLOSER[0];
   const monedas = [...new Set(["USD", ...filas.flatMap((fila) => fila.caja.map((caja) => caja.moneda))])];
-  const moneda = monedas.find((posible) => posible === busqueda[PARAMETRO_DE_MONEDA_POR_CLOSER]) ?? "USD";
+  // Sin moneda en la URL arranca en la que tiene caja en el periodo; con las dos, USD.
+  const conCaja = (posible: string) => filas.some((fila) => fila.caja.some((caja) => caja.moneda === posible && caja.total !== 0));
+  const moneda = monedas.find((posible) => posible === busqueda[PARAMETRO_DE_MONEDA_POR_CLOSER])
+    ?? (conCaja("USD") ? "USD" : monedas.find(conCaja) ?? "USD");
   const esCaja = metrica.clave === "caja";
   const soloCupo = "soloCupo" in metrica;
   const conEnlaces = conListas && admiteCanal(metrica.lista, canal);
   const criterio = criterioDeCloserDeLista(metrica.lista);
+  // La fila sin closer solo se ve si suma algo en la métrica elegida.
   const ordenadas = filas
     .map((fila) => ({ fila, valor: metrica.valor(fila, moneda), etiqueta: fila.closerId ?? sinCloserDe(metrica.lista) }))
+    .filter(({ fila, valor }) => valor !== 0 || Boolean(fila.closerId))
     .sort((x, y) => y.valor - x.valor || x.etiqueta.localeCompare(y.etiqueta));
   return <GraficaDeBarrasPorGrupo
     titulo={p.titulo}

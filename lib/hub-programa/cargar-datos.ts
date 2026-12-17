@@ -148,7 +148,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     const porCobrar = cartera(db, deLosDeals, hoy);
     // El comparativo no se filtra por closer (ADR 0023). Sin ver al equipo comercial no se lee: no basta con esconderlo.
     const porCloser = veEquipo
-      ? embudoPorCloser({ programId: programa.id, rango: a, cohorteId, nombreDeSku, skuId, canal }, db, entradaDeVista.ahora ?? new Date(), { conMetricasDeGraficas: true })
+      ? embudoPorCloser({ programId: programa.id, rango: a, cohorteId, nombreDeSku, skuId, canal }, db, entradaDeVista.ahora ?? new Date(), { conMetricasDeGraficas: true, sinTasas: true })
       : null;
     for (const promesa of [dinero, citas, agendas, dealsPorCanal, dealsPorEtapa, ventasPorGrupo, noCompraron, compromisos, porCobrar, porCloser]) promesa?.catch(() => undefined);
     return { seccion, dinero, ritmo, citas, agendas, dealsPorCanal, dealsPorEtapa, ventasPorGrupo, noCompraron, compromisos, porCobrar, porCloser } as const;
