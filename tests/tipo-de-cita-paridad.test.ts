@@ -4,7 +4,8 @@ import type { Db } from "@/lib/db/tipos";
 import { tiposDeCitasDelDeal } from "@/lib/deals/tipo-de-cita";
 import { citasPorTipoDelRango } from "@/lib/queries/tipo-de-cita";
 import { listaDeMetrica, resumenDeMetrica } from "@/lib/queries/metricas-con-filas";
-import { agrupar as agruparVentas } from "@/lib/queries/hechos/venta";
+import { agrupar as agruparVentas, listar as listarVentas } from "@/lib/queries/hechos/venta";
+import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -23,6 +24,8 @@ let db: Db;
 let cerrar: () => Promise<void>;
 let vaciar: () => Promise<void>;
 let programId: string;
+let ventaEnLlamada: string;
+let ventaConSeguimiento: string;
 
 beforeAll(async () => {
   ({ db, cerrar, vaciar } = await crearBaseReutilizable());
@@ -85,6 +88,24 @@ beforeAll(async () => {
     a: "ganado_parcial" as const,
     fecha: fecha(15),
   })));
+
+  // Con abono: la llamada atendida del día del primer pago cierra «en la llamada»; la de días antes, «con seguimiento».
+  const pagadaEnLlamada = await crearDeal("ganado_parcial");
+  const pagadaConSeguimiento = await crearDeal("ganado_parcial");
+  ventaEnLlamada = pagadaEnLlamada.id;
+  ventaConSeguimiento = pagadaConSeguimiento.id;
+  await db.insert(calls).values([
+    { id: id(32), programId, dealId: pagadaEnLlamada.id, fechaAgenda: fecha(16), createdAt: fecha(16), resultado: "cerrada" },
+    { id: id(33), programId, dealId: pagadaConSeguimiento.id, fechaAgenda: fecha(17), createdAt: fecha(17), resultado: "cerrada" },
+  ]);
+  await db.insert(dealEtapaHistorial).values([
+    { dealId: pagadaEnLlamada.id, de: "compromiso_verbal" as const, a: "ganado_parcial" as const, fecha: fecha(16) },
+    { dealId: pagadaConSeguimiento.id, de: "compromiso_verbal" as const, a: "ganado_parcial" as const, fecha: fecha(19) },
+  ]);
+  await abonoDePrueba(db, [
+    { dealId: pagadaEnLlamada.id, programId, fecha: "2026-11-16", monto: "100", moneda: "USD" },
+    { dealId: pagadaConSeguimiento.id, programId, fecha: "2026-11-19", monto: "100", moneda: "USD" },
+  ]);
 });
 
 afterAll(async () => cerrar());
@@ -119,15 +140,27 @@ describe("tipo de cita", () => {
     }
   });
 
-  it("los grupos de cierre parten exactamente las Ventas del Hub", async () => {
+  it("los grupos de cierre parten exactamente las Ventas del Hub y cada venta cae en el suyo", async () => {
     const alcance = { programId, rango: RANGO };
     const [filas, [ventas]] = await Promise.all([
       agruparVentas(db, { ...alcance, agruparPor: ["grupo_de_cierre"] }),
       resumenDeMetrica("cierres", { ...alcance, hoy: RANGO.hasta }, db),
     ]);
-    expect(filas.every((fila) => fila.grupo_de_cierre !== null)).toBe(true);
     expect(filas.reduce((suma, fila) => suma + fila.ventas, 0)).toBe(ventas.subtotal.cantidad);
-    // Ninguna venta del fixture tiene abono ni llamada atendida anterior: todas son «sin llamada» y siguen a la vista.
-    expect(filas.find((fila) => fila.grupo_de_cierre === "ventas_sin_llamada")?.ventas).toBe(ventas.subtotal.cantidad);
+    expect(Object.fromEntries(filas.map((fila) => [fila.grupo_de_cierre, fila.ventas]))).toEqual({
+      ventas_sin_llamada: 3, cerro_en_la_llamada: 1, cerro_con_seguimiento: 1,
+    });
+  });
+
+  it("filtrar por grupo de cierre devuelve exactamente las ventas de ese grupo, agrupado y en la lista", async () => {
+    const alcance = { programId, rango: RANGO };
+    for (const [grupo, dealId] of [["cerro_en_la_llamada", ventaEnLlamada], ["cerro_con_seguimiento", ventaConSeguimiento]] as const) {
+      const filtros = { grupo_de_cierre: [grupo] };
+      const agrupadas = await agruparVentas(db, { ...alcance, agruparPor: ["grupo_de_cierre"], filtros });
+      expect(agrupadas, grupo).toEqual([{ grupo_de_cierre: grupo, ventas: 1 }]);
+      const lista = await listarVentas(db, { ...alcance, filtros, pagina: { numero: 1, tamano: 50 } });
+      expect(lista.total, grupo).toBe(1);
+      expect(lista.filas.map((fila) => fila.dealId), grupo).toEqual([dealId]);
+    }
   });
 });

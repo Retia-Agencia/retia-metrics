@@ -57,22 +57,19 @@ function fuente(db: Db, rango: { desde: string; hasta: string }, grupoDeCierreSq
   return { dias, deLaFila, dimensiones: { ...deLaFila, grupo_de_cierre: grupoDeCierreSql } as const };
 }
 
-const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** El grupo de cierre de cada venta como tabla que se une al hecho: `tabla` va en el JOIN y `columna` es la dimensión. */
+interface GrupoDeLasVentas { tabla: SQL; union: SQL; columna: SQL<string | null> }
 
 /**
  * El grupo de cierre de cada venta del rango (ADR 0109): sale de `escalonDeDeal` y `grupoDeCierre` (la regla vive solo en
- * `escalera.ts`), nunca de una copia en SQL. Como esa regla se decide en memoria, aquí se vuelve una expresión CASE sobre
- * los ids de cada grupo; se pide solo cuando la consulta agrupa o filtra por la dimensión.
- *
- * Los ids van como literales y no como parámetros porque la misma expresión se escribe en el SELECT y en el GROUP BY, y
- * Postgres solo las toma por iguales si el texto coincide. Los ids salen de nuestra base y se validan como uuid.
- * shortcut: con unas decenas de miles de ventas el CASE se vuelve pesado; ahí la regla pasaría a SQL con `DISTINCT ON`
- * (el mismo techo que anota `escalera.ts`).
+ * `escalera.ts`), nunca de una copia en SQL. Esa regla se decide en memoria, así que aquí se clasifica y se une al hecho
+ * con dos parámetros (ids y grupos) y no con una lista de ids en el texto; se pide solo cuando la consulta agrupa o filtra
+ * por la dimensión.
  */
 async function grupoDeCierreDeLasVentas(
   db: Db,
   programas: readonly { programId: string; rango: Rango }[],
-): Promise<SQL<string | null>> {
+): Promise<GrupoDeLasVentas> {
   const ventasPorPrograma = await ventasDeProgramas(db, programas.map((programa) => programa.programId));
   const lotes = programas.map(({ programId, rango }, i) => {
     const dealIds = ventasPorPrograma[i]
@@ -81,18 +78,22 @@ async function grupoDeCierreDeLasVentas(
     return { programId, dealIds, vendidos: new Set(dealIds) };
   });
   const ubicados = await ubicacionesDeEscaleraDeLotes(db, lotes);
-  const idsPorGrupo = new Map<string, string[]>();
+  const ids: string[] = [];
+  const grupos: string[] = [];
   lotes.forEach((lote, i) => {
     for (const dealId of lote.dealIds) {
-      const grupo = grupoDeCierre(ubicados[i].porDeal.get(dealId)!.escalon);
-      idsPorGrupo.set(grupo, [...idsPorGrupo.get(grupo) ?? [], dealId]);
+      // `ubicacionesDeEscaleraDeLotes` ubica todos los deals del lote: que falte uno es un error, no una venta sin grupo.
+      const ubicacion = ubicados[i].porDeal.get(dealId);
+      if (!ubicacion) throw new Error(`grupoDeCierreDeLasVentas: la escalera no ubicó la venta ${dealId}`);
+      ids.push(dealId);
+      grupos.push(grupoDeCierre(ubicacion.escalon));
     }
   });
-  const partes = [...idsPorGrupo].map(([grupo, ids]) => {
-    if (!ids.every((id) => ES_UUID.test(id))) throw new Error("grupoDeCierreDeLasVentas: un id de venta no es uuid");
-    return sql`when ${deals.id} in (${sql.raw(ids.map((id) => `'${id}'`).join(", "))}) then ${sql.raw(`'${grupo}'`)}`;
-  });
-  return partes.length === 0 ? sql<string | null>`null` : sql<string | null>`case ${sql.join(partes, sql` `)} end`;
+  return {
+    tabla: sql`unnest(${sql.param(ids)}::uuid[], ${sql.param(grupos)}::text[]) as ventas_por_grupo(deal_id, grupo)`,
+    union: sql`ventas_por_grupo.deal_id = ${deals.id}`,
+    columna: sql<string | null>`ventas_por_grupo.grupo`,
+  };
 }
 
 const pideGrupoDeCierre = (agruparPor: readonly string[], filtros: Filtros<DimensionVenta> | undefined) =>
@@ -113,9 +114,9 @@ export interface FilaVenta {
 function consultaAgrupada<D extends DimensionVenta>(
   db: Db,
   opciones: ConsultaAgrupada<D, D | MedidaVenta>,
-  grupoDeCierreSql?: SQL<string | null>,
+  grupoUnido?: GrupoDeLasVentas,
 ) {
-  const { dias, dimensiones } = fuente(db, opciones.rango, grupoDeCierreSql);
+  const { dias, dimensiones } = fuente(db, opciones.rango, grupoUnido?.columna);
   // Agrupar por cohorte abre cada venta en cada ciclo de su deal (525 fase 1): la fila C4 es la cifra filtrada por C4.
   // La lista sigue mostrando la cohorte derivada del deal (una por fila).
   const porCiclo = opciones.agruparPor.includes("cohorte" as D);
@@ -141,6 +142,7 @@ function consultaAgrupada<D extends DimensionVenta>(
     .groupBy(...grupo).$dynamic();
   // El SKU se une después del WHERE solo porque la unión es opcional; el SQL sale con el JOIN en su lugar.
   if (porSku) consulta = consulta.innerJoin(porSku.tabla, eq(porSku.tabla.dealId, deals.id));
+  if (grupoUnido) consulta = consulta.leftJoin(grupoUnido.tabla, grupoUnido.union);
   return consulta.orderBy(...ordenDeGrupos({ ...deGrupo, ventas: sql<number>`count(*)::int` }, grupo, opciones.orden));
 }
 
@@ -227,16 +229,19 @@ async function leerLista<D extends DimensionVenta = DimensionVenta>(
     ? await grupoDeCierreDeLasVentas(db, opciones.programas)
     : undefined;
   const construir = () => {
-    const leida = fuente(db, union, grupo);
+    const leida = fuente(db, union, grupo?.columna);
     const { dias, dimensiones, deLaFila } = leida;
     return {
       dimensiones,
-      consulta: db.select({ programId: deals.programId, dealId: deals.id, ...deLaFila }).from(dias)
-        .innerJoin(deals, and(eq(deals.id, dias.dealId), vigente(deals)))
-        .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId)).where(and(
-          or(...opciones.programas.map((programa) => alcanceDelPrograma(db, leida, programa))),
-          incluyendoAnulados(dias),
-        )),
+      consulta: (() => {
+        const base = db.select({ programId: deals.programId, dealId: deals.id, ...deLaFila }).from(dias)
+          .innerJoin(deals, and(eq(deals.id, dias.dealId), vigente(deals)))
+          .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId)).where(and(
+            or(...opciones.programas.map((programa) => alcanceDelPrograma(db, leida, programa))),
+            incluyendoAnulados(dias),
+          )).$dynamic();
+        return grupo ? base.leftJoin(grupo.tabla, grupo.union) : base;
+      })(),
     };
   };
   const principal = construir();
