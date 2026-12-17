@@ -145,7 +145,9 @@ export async function CuerpoDelHub({
     />;
   }
   if (datos.seccion === "graficas") {
-    return <GraficasDelHub dinero={datos.dinero} ritmo={datos.ritmo} filtros={{ ...contexto, slug, origen, hoy, conListas: veEquipo }} cargarResumenDePunto={detalleDePuntoAccion} />;
+    const { dinero, ritmo, citas, agendas, dealsPorCanal, dealsPorEtapa } = datos;
+    return <GraficasDelHub dinero={dinero} ritmo={ritmo} citas={citas} agendas={agendas} dealsPorCanal={dealsPorCanal} dealsPorEtapa={dealsPorEtapa}
+      filtros={{ ...contexto, slug, origen, hoy, conListas: veEquipo }} cargarResumenDePunto={detalleDePuntoAccion} />;
   }
   const { vista, sinActividad, detalles } = datos;
   const conOtrosFiltros = Boolean(vista.claveCloser || vista.filtrosDeSku.nombreDeSku || vista.filtrosDeSku.skuId);

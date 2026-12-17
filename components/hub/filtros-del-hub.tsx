@@ -24,6 +24,8 @@ export interface FiltrosDelHubProps {
   cohorte?: { valor: readonly string[]; opciones: readonly { id: string; codigo: string; activa: boolean }[] };
   sku?: { valor: FiltrosDeSku; opciones: OpcionesDeFiltrosDeSku };
   corte?: { opciones: readonly OpcionDeCorte[]; elegido: CorteResuelto | null };
+  /** Solo Gráficas: un canal a la vez, por el `id` de `?canal=`. `aviso` dice por qué el de la URL no filtró. */
+  canal?: { valor: string | null; opciones: readonly { id: string; nombre: string }[]; aviso?: string };
   vistas?: ReactNode;
   mostrarCohortes?: boolean;
   /** De quién es el inicio de «Desde el inicio» cuando ninguna cohorte filtra; ausente, el rótulo de siempre. */
@@ -58,6 +60,7 @@ export function FiltrosDelHub({
   cohorte,
   sku,
   corte,
+  canal,
   vistas,
   mostrarCohortes = true,
   nombreDelInicio,
@@ -67,6 +70,7 @@ export function FiltrosDelHub({
   const etiquetaDeNombreDeSku = sku?.opciones.nombres.find((opcion) => opcion.slug === sku.valor.nombreDeSku)?.nombre ?? "Todos";
   const etiquetaDeCloser = closers.find((closer) => closer.id === claveCloser)?.label ?? "Todos los closers";
   const etiquetaDeCorte = corte?.elegido?.etiqueta ?? "Todo el programa";
+  const etiquetaDeCanal = canal?.opciones.find((opcion) => opcion.id === canal.valor)?.nombre ?? "Todos";
 
   return (
     <div className="space-y-2 transition-opacity data-[pendiente=true]:opacity-60" data-pendiente={pendiente}>
@@ -137,12 +141,25 @@ export function FiltrosDelHub({
           </Select>
         </ControlConEtiqueta> : null}
 
+        {canal ? <ControlConEtiqueta etiqueta="Canal">
+          <Select value={canal.valor ?? TODOS}
+            items={[{ value: TODOS, label: "Todos" }, ...canal.opciones.map((opcion) => ({ value: opcion.id, label: opcion.nombre }))]}
+            onValueChange={(valor: string | null) => poner({ canal: !valor || valor === TODOS ? null : valor, pagina: null })}>
+            <SelectTrigger size="sm" aria-label="Canal" className="max-w-56" title={etiquetaDeCanal}><SelectValue /></SelectTrigger>
+            <SelectContent {...PROPS_DEL_MENU}>
+              <SelectItem className={CLASE_DE_OPCION} value={TODOS}>Todos</SelectItem>
+              {canal.opciones.map((opcion) => <SelectItem className={CLASE_DE_OPCION} key={opcion.id} value={opcion.id}>{opcion.nombre}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </ControlConEtiqueta> : null}
+
         {conComparacion ? <div className="flex items-center">
           <SelectorPeriodo periodo={periodo} anteriorDisponible={anteriorDisponible} partes="comparacion" variante="chip" mostrarCohortes={mostrarCohortes} />
         </div> : null}
       </div>
 
       {periodo.aviso ? <p role="status" className="text-xs text-muted-foreground">{periodo.aviso}</p> : null}
+      {canal?.aviso ? <p role="status" className="text-xs text-muted-foreground">{canal.aviso}</p> : null}
     </div>
   );
 }

@@ -2,6 +2,9 @@ import type { EntradaDetalleDePunto } from "@/app/(app)/p/[programa]/hub/accione
 import { abreviado } from "@/lib/format";
 import type { EntradaDeCifra } from "@/lib/metricas/cifra";
 
+export type TonoDeSerie = "neutro" | "info" | "alerta" | "exito" | "peligro";
+export type TramaDeSerie = "rayas" | "puntos";
+
 export interface SerieDeGrafica {
   clave: string;
   valores: Array<number | null>;
@@ -14,7 +17,12 @@ export interface SerieDeGrafica {
   punteada?: boolean;
   /** Lo esperado, no lo que pasó: tenue y a puntos, sin círculos, valores escritos ni clic. */
   esperado?: boolean;
-  color?: number;
+  /** La posición en la paleta de la gráfica, o un tono de Tinta para un grupo que no es uno más (Otros, Sin UTM). */
+  color?: number | TonoDeSerie;
+  /** Las barras con la misma pila se apilan: cada tramo suma sus grupos. */
+  pila?: string;
+  /** Una barra con trama: un grupo que no es uno más (sin origen) se distingue por la textura, no solo por el color. */
+  trama?: TramaDeSerie;
   enlaces?: Array<string | null>;
   extras?: Array<Array<{ etiqueta: string; texto: string }>>;
   resumenes?: Array<ResumenDePunto | null>;
@@ -213,8 +221,11 @@ export interface TrazoDeGrafica {
   /** La referencia de una comparación: gris y sin valores escritos, para que mande la serie que se mira. */
   comparacion: boolean;
   esperado: boolean;
-  /** La posición en la paleta de Tinta. */
-  color: number;
+  /** La posición en la paleta de Tinta, o un tono. */
+  color: number | TonoDeSerie;
+  /** Apilada: sin valores escritos ni esquinas redondas, que se cruzarían entre grupos. */
+  apilada: boolean;
+  trama?: TramaDeSerie;
   area: boolean;
   /** En una mixta las barras van suaves, para que la línea se lea encima. */
   suave: boolean;
@@ -231,12 +242,14 @@ export function trazosDeGrafica(modelo: ModeloDeGrafica): TrazoDeGrafica[] {
   const principales = referencias.filter((referencia) => !referencia).length;
   return modelo.series.map((serie, i) => {
     const ultimo = serie.valores.findLastIndex((valor) => valor !== null);
-    const escribe = !referencias[i] && !mixta;
+    const escribe = !referencias[i] && !mixta && !serie.pila;
     return {
       tipo: tipos[i],
       comparacion: comparaciones[i],
       esperado: serie.esperado === true,
       color: serie.color ?? i,
+      apilada: serie.pila !== undefined,
+      ...(serie.trama ? { trama: serie.trama } : {}),
       area: tipos[i] === "linea" && !referencias[i] && !mixta && principales === 1,
       suave: tipos[i] === "barra" && mixta,
       escritos: serie.valores.map((valor, punto) => escribe && valor !== null && (modelo.dias.length <= ETIQUETAS_HASTA || punto === ultimo) ? abreviado(valor) : null),

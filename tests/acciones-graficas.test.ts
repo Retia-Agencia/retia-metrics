@@ -32,10 +32,13 @@ beforeEach(() => {
   mocks.requireSessionDeLectura.mockResolvedValue({ user: { id: "u-1" } });
 });
 
-// La capacidad es la de la lista de "skus_vendidos" y "caja" (hub/lista/page.tsx): quien administra.
-it.each(["closer", "paid_trafficker"])("rechaza a %s y no consulta datos", async (rol) => {
+// La capacidad es la de la lista que abre (hub/lista/page.tsx) y la de ver al equipo comercial. Falla si pauta abre las
+// agendas de un punto: su lista sí es del tablero, pero la pestaña no le da registros.
+it.each([
+  ["closer", "skus_vendidos"], ["paid_trafficker", "skus_vendidos"], ["closer", "agendas_creadas"], ["paid_trafficker", "agendas_creadas"],
+] as const)("rechaza a %s en %s y no consulta datos", async (rol, metrica) => {
   mocks.rolDeVista.mockResolvedValue(rol);
-  await expect(detalleDePuntoAccion(input)).rejects.toBeInstanceOf(AuthorizationError);
+  await expect(detalleDePuntoAccion({ ...input, metrica, soloCupo: false })).rejects.toBeInstanceOf(AuthorizationError);
   expect(mocks.programaVisiblePorSlug).not.toHaveBeenCalled();
   expect(mocks.detalleDeCifra).not.toHaveBeenCalled();
 });
