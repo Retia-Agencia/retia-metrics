@@ -1,6 +1,6 @@
 # Gráficas en el Hub (plan del 16-dic-2026)
 
-**Estado:** olas 1 y 2 en producción, aprobadas por Mani el 16-dic (574 y 575 cerrados). Sigue la ola 3, sin empezar. Orden: por olas, en «Cómo se construye».
+**Estado:** olas 1 a 3 en main. La 3 (pantalla del 576, PR 361; datos del 577, PR 360 y 362) la aprobó Mani el 17-dic. Sigue la ola 4. Orden: por olas, en «Cómo se construye».
 
 **Acción central:** gerencia abre una pestaña, ve cómo se mueve la operación con los filtros del Hub, y cada punto abre los
 registros que lo componen.
@@ -98,7 +98,7 @@ Los datos de un ticket no dependen del dibujo; las pantallas sí comparten archi
 |---|---|---|
 | 1 | 574 completo · 575 datos (`linea`, series, ritmo) · 577 datos de cartera y compromisos | Mani ve las tres gráficas de hoy con el diseño nuevo |
 | 2 | 575 pantalla · 576 datos (canal, `deal`, resultado de citas) | Mani ve la pestaña y el bloque 1: fija el estilo de las demás |
-| 3 | 576 pantalla · 577 datos que faltan (`tipo_de_cierre`, `deals_por_dueno`, por closer) | Mani ve los bloques 2 y 3 |
+| 3 | 576 pantalla · 577 datos que faltan (`grupo_de_cierre`, `deals_por_dueno`, por closer) | Mani ve los bloques 2 y 3 |
 | 4 | 577 pantalla | Mani ve la pestaña completa |
 
 Choques conocidos, que resuelve la sesión orquestadora al integrar: `docs/metricas.md`, `docs/mcp.md`, `lib/metricas/registro.ts`,

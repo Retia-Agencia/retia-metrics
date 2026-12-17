@@ -3,7 +3,7 @@ id: 577
 etapa: hub
 serves: "docs/graficas/plan.md · ADR 0053 (cartera) · criterios de closer de docs/metricas.md"
 depends: [576]
-status: todo
+status: en curso # datos en main (PR 360 por closer y Deals por dueño, PR 362 grupo de cierre); sigue la pantalla, ola 4
 pedido_por: "Mani, 16-dic: cuándo se cierran los deals (en llamada, reagenda, después, setteo), compromisos verbales, por cobrar, y agendas, ventas y deals por closer. Problema: los compromisos vencidos y lo que falta cobrar no se ven juntos en ninguna parte"
 usuarios: "gerencia y developer; el paid trafficker ve el bloque 4 sin listas y no recibe el 5"
 pantalla: "Hub del programa, pestaña «Gráficas», bloques 4 y 5"
@@ -117,7 +117,8 @@ no la carga.
 Datos de «¿Quién?» ya en `embudoPorCloser` (`FilaPorCloser`): `cupos`, `vendidoUsd` y `deals` por closer, y las citas sin resultado
 en `estadosDeCitas`. «Sin dueño» es la fila de clave `historico:`, y su lista se abre con el código de esa clave. Se piden con
 `embudoPorCloser(..., { conMetricasDeGraficas: true })`: sin esa opción no se leen y salen en 0, así que ninguna pestaña paga de más. `deals_por_dueno` es la lista de «Deals»; `compromisos_verbales`,
-`por_cobrar_hoy` y `deals_por_dueno` aceptan `canal`.
+`por_cobrar_hoy` y `deals_por_dueno` aceptan `canal`. Las Ventas se parten por grupo de cierre con la dimensión `grupo_de_cierre` del hecho `venta`
+(`cerro_en_la_llamada`, `cerro_con_seguimiento`, `ventas_sin_llamada`; ADR 0162); el tipo de cierre ya no existe.
 
 Lo que falta en `app/(app)/p/[programa]/hub/lista/page.tsx` para `compromisos_verbales` y `por_cobrar_hoy` (los datos ya salen):
 

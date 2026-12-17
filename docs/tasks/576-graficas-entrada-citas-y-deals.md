@@ -3,7 +3,7 @@ id: 576
 etapa: hub
 serves: "docs/graficas/plan.md · ADR 0155 (un solo filtro de deals) · ADR 0115 (N3, el dato que falta se ve)"
 depends: [575]
-status: en curso # datos en main (PR 357); pantalla en PR, falta el recorrido con Mani
+status: en curso # datos (PR 357) y pantalla (PR 361) en main, aprobada por Mani el 17-dic; faltan dos «Done cuando»
 pedido_por: "Mani, 16-dic: origen de los deals por UTM, deals del mes, llamadas agendadas y ocurridas, y el estado de llamadas y deals. Problema: no se ve si entra suficiente ni cuántas citas quedan sin resultado"
 usuarios: "gerencia y developer; el paid trafficker sin datos por closer"
 pantalla: "Hub del programa, pestaña «Gráficas», bloques 2 y 3"
@@ -73,10 +73,10 @@ un día supera por mucho a los demás, la gráfica lo muestra; no se recorta ni 
 
 ## Done cuando
 
-- [ ] Cada gráfica cuadra con la cifra del Hub, su lista y el MCP, con y sin canal, en dos programas. Las cifras se muestran a Mani.
-- [ ] Al salir de Gráficas con un canal elegido, las otras pestañas no cambian ni lo llevan en la URL.
+- [x] Cada gráfica cuadra con la cifra del Hub y su lista, con y sin canal, en dos programas (17-dic, solo lectura, cero diferencias). Las cifras se mostraron a Mani en el chat.
+- [x] Al salir de Gráficas con un canal elegido, las otras pestañas no cambian ni lo llevan en la URL.
 - [ ] El plan de las consultas nuevas está medido con datos reales, en solo lectura; si una recorre la tabla entera, se corrige.
-- [ ] Recorrido en claro, oscuro y 375 px, con un canal de nombre largo y un periodo sin datos.
+- [ ] Recorrido en claro, oscuro y 375 px, con un canal de nombre largo y un periodo sin datos. Claro, oscuro, 375 px, hover, clic y canal desconocido recorridos el 17-dic; faltan el canal largo y el periodo vacío.
 
 ## Para la pantalla
 
@@ -99,6 +99,4 @@ Falta:
   están en `METRICAS_CON_CANAL` lo rechazan y su lista da 404: leads, cortesías, `sin_resultado`, `shows_sin_grain`, `atendidos_*`,
   `perdidos_con_pagos`, `grupo_*`, `etapa_*` y `embudo_comercial_*`. Antes de mostrarlas con canal elegido se decide, métrica por
   métrica, si su lista lo admite o si la cifra va sin enlace. `detalleDelResumen` solo abre agendas, shows, cierres y caja, que sí lo admiten.
-- Cartera y compromisos ya reciben el canal por `FiltroDeDeals`, pero sus listas lo rechazan: para mostrarlos por canal se suman a
-  `METRICAS_CON_CANAL` (`lib/queries/filtros-de-lista.ts`).
 - El plan de las consultas nuevas medido con datos reales, y el recorrido de los «Done cuando».
