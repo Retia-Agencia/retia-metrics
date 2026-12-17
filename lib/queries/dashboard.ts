@@ -825,14 +825,13 @@ export interface FilaPorCloser extends EmbudoDelRango {
   closerId: string | null;
   /** Quien registró el abono, por moneda. */
   caja: CajaPorMoneda[];
+  /** Cupos, Vendido y Deals salen en 0 salvo que el llamador pida `conMetricasDeGraficas`: son lecturas extra. */
   /** El dueño del deal: las líneas vendidas del rango que ocupan un cupo (SKUs vendidos con solo cupo). */
   cupos: number;
   /** El dueño del deal: el Vendido del Hub, en USD, de las mismas líneas vendidas del rango. */
   vendidoUsd: number;
   /** El dueño de hoy: los deals creados del rango. La clave `historico:` sin texto es «Sin dueño». */
   deals: number;
-  /** Falso cuando el closer solo existe por Cupos, Vendido o Deals: el comparativo del Hub no lo muestra. */
-  delComparativo: boolean;
 }
 
 /**
@@ -848,8 +847,9 @@ export function embudoPorCloser(
   alcance: Omit<Alcance, "claveCloser">,
   db: Db = dbDeLaApp,
   ahora: Date = new Date(),
+  { conMetricasDeGraficas = false }: { conMetricasDeGraficas?: boolean } = {},
 ): Promise<FilaPorCloser[]> {
-  return unaVezPorSolicitud(db, claveDe("embudoPorCloser", claveDeAlcance(alcance), ahora), () => leerEmbudoPorCloser(alcance, db, ahora));
+  return unaVezPorSolicitud(db, claveDe("embudoPorCloser", claveDeAlcance(alcance), ahora, conMetricasDeGraficas), () => leerEmbudoPorCloser(alcance, db, ahora, conMetricasDeGraficas));
 }
 
 /** La caja del rango por closer y moneda: no depende del instante, así que el Hub la lee una vez por solicitud. */
@@ -924,6 +924,7 @@ async function leerEmbudoPorCloser(
   alcance: Omit<Alcance, "claveCloser">,
   db: Db,
   ahora: Date,
+  conMetricasDeGraficas: boolean,
 ): Promise<FilaPorCloser[]> {
   const [llamadasPorCloser, abonosPorCloser, cierresPorCloser, grupo, dealsPorDueno, lineasPorCloser] = await Promise.all([
     db
@@ -945,12 +946,11 @@ async function leerEmbudoPorCloser(
     cajaPorCloser(alcance, db),
     ventasPorCloser(alcance, db),
     grupoDeCitas(db, { ...alcance, ahora }),
-    dealsCreadosPorDueno(alcance, db),
-    lineasVendidasPorCloser(alcance, db),
+    conMetricasDeGraficas ? dealsCreadosPorDueno(alcance, db) : [],
+    conMetricasDeGraficas ? lineasVendidasPorCloser(alcance, db) : [],
   ]);
 
   const porClave = new Map<string, FilaPorCloser>();
-  const delComparativo = new Set<string>();
 
   const asegurar = (clave: string, closerId: string | null) => {
     let fila = porClave.get(clave);
@@ -976,7 +976,6 @@ async function leerEmbudoPorCloser(
         cupos: 0,
         vendidoUsd: 0,
         deals: 0,
-        delComparativo: false,
       };
       porClave.set(clave, fila);
     }
@@ -1001,7 +1000,6 @@ async function leerEmbudoPorCloser(
 
   // Un closer con grupo y sin otra actividad del periodo igual tiene fila: su tasa existe.
   for (const [clave, tasas] of grupo.porCloser) asegurar(clave, tasas.closer);
-  for (const clave of porClave.keys()) delComparativo.add(clave);
   for (const fila of porClave.values()) fila.caja = cajaConMonedaDelPrograma(fila.caja);
 
   for (const d of dealsPorDueno) asegurar(d.clave, d.closerId).deals = d.deals;
@@ -1010,7 +1008,6 @@ async function leerEmbudoPorCloser(
     fila.cupos = l.cupos;
     fila.vendidoUsd = l.vendidoUsd;
   }
-  for (const fila of porClave.values()) fila.delComparativo = delComparativo.has(fila.clave);
 
   // Las tasas salen del grupo de citas (ADR 0079): cada deal cuenta en un solo closer.
   for (const fila of porClave.values()) {

@@ -140,17 +140,17 @@ function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
 // tabla del 437 (dev:local, datos reales). El tope es EXACTO: si una página usa menos, el guardián falla
 // con el número nuevo, y se baja en el mismo commit (el trinquete nunca queda holgado).
 const PAGINAS = {
-  "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 163, // 508: tres programas cargan el Hub completo; las ventas del embudo se leen una vez para todos. +3 (577): los deals creados por dueño, una lectura por programa.
+  "/hub?seccion=comercial": { pagina: "app/(app)/hub/page.tsx", tope: 160, // 508: tres programas cargan el Hub completo; las ventas del embudo se leen una vez para todos.
     escalaConProgramas: true, cargar: datosDelHub("comercial") },
   "/hub?seccion=pauta": { pagina: "app/(app)/hub/page.tsx", tope: 29, escalaConProgramas: false, cargar: datosDelHub("pauta") }, // 438: la tabla de Pauta de todos, con ROAS y costo por agenda, se lee por conjunto. +1 (417): el plan de inversión de todos los programas, una lectura.
-  "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 120, escalaConProgramas: true, cargar: datosDelHub("dinero") }, // +3 (577): los deals creados por dueño, una lectura por programa.
-  "/hub?seccion=objetivos": { pagina: "app/(app)/hub/page.tsx", tope: 93, escalaConProgramas: true, cargar: datosDelHub("objetivos") }, // +3 (577): los deals creados por dueño, una lectura por programa.
-  "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 37, // 506: salen las consultas del reporte que no alimentaban tarjetas de Objetivos. +1 (577): los deals creados por dueño.
+  "/hub?seccion=dinero": { pagina: "app/(app)/hub/page.tsx", tope: 117, escalaConProgramas: true, cargar: datosDelHub("dinero") },
+  "/hub?seccion=objetivos": { pagina: "app/(app)/hub/page.tsx", tope: 90, escalaConProgramas: true, cargar: datosDelHub("objetivos") },
+  "/p/[programa]/hub?seccion=objetivos": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 36, // 506: salen las consultas del reporte que no alimentaban tarjetas de Objetivos.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("objetivos") },
-  "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 64, // Quedan 64: El día, tasas, embudo, escalera, motivos y caminos; salen dinero por closer, semanas y deals contra agendas. +1 (577): los deals creados por dueño.
+  "/p/[programa]/hub?seccion=comercial": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 63, // Quedan 63: El día, tasas, embudo, escalera, motivos y caminos; salen dinero por closer, semanas y deals contra agendas.
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("comercial") },
   "/p/[programa]/hub?seccion=pauta": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 19, escalaConProgramas: false, cargar: datosDelHubDelPrograma("pauta") },
-  "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 49, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") }, // 507: +1, la caja partida por origen (una lectura agrupada). +1 (577): los deals creados por dueño.
+  "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 48, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") }, // 507: +1, la caja partida por origen (una lectura agrupada).
   "/p/[programa]/hub?seccion=graficas": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 13, escalaConProgramas: false, cargar: datosDelHubDelPrograma("graficas") },
   "/mi-espacio (closer)": {
     pagina: "app/(app)/mi-espacio/page.tsx",

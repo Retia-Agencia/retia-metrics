@@ -367,7 +367,7 @@ export async function armarVistaDelDashboard(
   ]);
   const { dinero, desgloseSkus } = dineroYSkus;
   const comisionPorClave = new Map(comisiones.map((c) => [c.userId ?? claveHistorica(c.closerId ?? ""), c]));
-  const comparativo = porCloser.filter((c) => c.delComparativo).map((c) => ({
+  const comparativo = porCloser.map((c) => ({
     ...c,
     comisionUsd: comisionPorClave.get(c.clave)?.comisionUsd ?? 0,
     ventasSinComision: comisionPorClave.get(c.clave)?.ventasSinComision ?? 0,

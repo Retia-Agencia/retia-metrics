@@ -490,13 +490,13 @@ describe("embudoPorCloser", () => {
     await sembrarVenta(programaA, { ownerUserId: beto, etapa: "ganado_parcial", valorVendidoUsd: "200", createdAt: creado });
     await sembrarDeal(programaA, { createdAt: creado });
 
-    const filas = await embudoPorCloser({ programId: programaA, rango }, db);
+    const filas = await embudoPorCloser({ programId: programaA, rango }, db, new Date(), { conMetricasDeGraficas: true });
     const suma = (campo: "cupos" | "vendidoUsd" | "deals") => filas.reduce((total, fila) => total + fila[campo], 0);
     const deCloser = (clave: string) => filas.find((fila) => fila.clave === clave);
 
-    expect(deCloser(ana)).toMatchObject({ cupos: 2, vendidoUsd: 400, deals: 2, delComparativo: true });
+    expect(deCloser(ana)).toMatchObject({ cupos: 2, vendidoUsd: 400, deals: 2 });
     expect(deCloser(beto)).toMatchObject({ cupos: 1, vendidoUsd: 200, deals: 1 });
-    expect(deCloser("historico:")).toMatchObject({ cupos: 0, vendidoUsd: 0, deals: 1, delComparativo: false });
+    expect(deCloser("historico:")).toMatchObject({ cupos: 0, vendidoUsd: 0, deals: 1 });
     expect(suma("vendidoUsd")).toBe((await dineroDelRango({ programId: programaA, rango }, db)).vendido);
     expect(suma("cupos")).toBe((await lineasVendidasDelRango({ programId: programaA, rango, soloCupo: true }, db)).length);
     const [creados] = await resumenDeMetrica("deals_creados", { programId: programaA, rango, hoy: dia }, db);
