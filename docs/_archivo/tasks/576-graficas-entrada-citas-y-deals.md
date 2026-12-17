@@ -3,7 +3,7 @@ id: 576
 etapa: hub
 serves: "docs/graficas/plan.md · ADR 0155 (un solo filtro de deals) · ADR 0115 (N3, el dato que falta se ve)"
 depends: [575]
-status: en curso # datos (PR 357) y pantalla (PR 361) en main, aprobada por Mani el 17-dic; faltan dos «Done cuando»
+status: done # 17-dic: datos (#357, #363) y pantalla (#361) en main, aprobada por Mani y cuadrada con producción en dos programas
 pedido_por: "Mani, 16-dic: origen de los deals por UTM, deals del mes, llamadas agendadas y ocurridas, y el estado de llamadas y deals. Problema: no se ve si entra suficiente ni cuántas citas quedan sin resultado"
 usuarios: "gerencia y developer; el paid trafficker sin datos por closer"
 pantalla: "Hub del programa, pestaña «Gráficas», bloques 2 y 3"
@@ -12,7 +12,7 @@ medida_de_uso: "la del 575, y en `mcp_llamadas` las consultas al hecho `deal`; a
 
 # 576 · «¿Entra suficiente?» y «¿Qué pasa con las citas y los deals?»
 
-Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Usa el marco y la función de series del 575, sin copiarlos.
+Plan: [`docs/graficas/plan.md`](../../graficas/plan.md). Usa el marco y la función de series del 575, sin copiarlos.
 
 ## El filtro de canal
 
@@ -75,8 +75,8 @@ un día supera por mucho a los demás, la gráfica lo muestra; no se recorta ni 
 
 - [x] Cada gráfica cuadra con la cifra del Hub y su lista, con y sin canal, en dos programas (17-dic, solo lectura, cero diferencias). Las cifras se mostraron a Mani en el chat.
 - [x] Al salir de Gráficas con un canal elegido, las otras pestañas no cambian ni lo llevan en la URL.
-- [ ] El plan de las consultas nuevas está medido con datos reales, en solo lectura; si una recorre la tabla entera, se corrige.
-- [ ] Recorrido en claro, oscuro y 375 px, con un canal de nombre largo y un periodo sin datos. Claro, oscuro, 375 px, hover, clic y canal desconocido recorridos el 17-dic; faltan el canal largo y el periodo vacío.
+- [x] El plan de las consultas nuevas está medido con datos reales, en solo lectura (17-dic): ninguna pasa de 42 ms y ningún recorrido entero preocupa a la escala de hoy. Queda llamar una sola vez `opcionesDeCanalDelHub` por solicitud (ver el handoff).
+- [x] Recorrido en claro, oscuro y 375 px, con un canal de nombre largo y un periodo sin datos (17-dic). El canal más largo de producción filtra igual en gráfica y lista; con un periodo vacío cada gráfica lo dice en texto.
 
 ## Para la pantalla
 
@@ -101,4 +101,4 @@ Falta:
   `combinacionDeFiltrosValida`, `detalleDeCifra`, `detalleDeDeals` y `detalleDelResumen`: `href` vacío y `motivoSinLista`. La escalera
   admite canal y sus cifras enlazan con él. El motivo se escribe en el diálogo (`ResumenDeCifra`) y en la evidencia (`lista.motivoSinLista`,
   sin botón).
-- El plan de las consultas nuevas medido con datos reales, y el recorrido de los «Done cuando».
+- [x] El plan de las consultas nuevas medido con datos reales, y el recorrido de los «Done cuando».

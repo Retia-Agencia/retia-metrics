@@ -792,6 +792,8 @@ propuesta). Orden por olas y cola de migraciones en [`plan-reparto.md`](../plan-
 | [x] | 550 | [El MCP, más rápido y más liviano](./550-mcp-mas-rapido-y-liviano.md) | 545 | done · 14-dic · #306 y #339 (`d963da5c`), medido en producción |
 | [x] | 574 | [Las gráficas del CRM se dibujan con shadcn](./574-graficas-con-shadcn.md) | — | done · 16-dic · #356, abierto en producción |
 | [x] | 575 | [La pestaña Gráficas y «¿Vamos a llegar?»](./575-pestana-graficas-vamos-a-llegar.md) | 574 | done · 16-dic · #354 y #358 (`7ad97d7d`), cuadrado en producción en dos programas |
+| [x] | 576 | [Gráficas de entrada, citas y deals, y el filtro de canal](./576-graficas-entrada-citas-y-deals.md) | 575 | done · 17-dic · #357, #361 y #363, cuadrado en producción en dos programas |
+| [x] | 577 | [Gráficas de la plata y por closer](./577-graficas-plata-y-closers.md) | 576 | done · 17-dic · #360, #362, #363 y #364, cuadrado en producción en dos programas |
 
 ## 17 · Agendamiento: piloto de dCal (23-oct)
 

@@ -3,7 +3,7 @@ id: 577
 etapa: hub
 serves: "docs/graficas/plan.md · ADR 0053 (cartera) · criterios de closer de docs/metricas.md"
 depends: [576]
-status: en curso # datos en main (PR 360 por closer y Deals por dueño, PR 362 grupo de cierre); sigue la pantalla, ola 4
+status: done # 17-dic: datos (#360, #362, #363) y pantalla (#364) en main, aprobada por Mani y cuadrada con producción en dos programas
 pedido_por: "Mani, 16-dic: cuándo se cierran los deals (en llamada, reagenda, después, setteo), compromisos verbales, por cobrar, y agendas, ventas y deals por closer. Problema: los compromisos vencidos y lo que falta cobrar no se ven juntos en ninguna parte"
 usuarios: "gerencia y developer; el paid trafficker ve el bloque 4 sin listas y no recibe el 5"
 pantalla: "Hub del programa, pestaña «Gráficas», bloques 4 y 5"
@@ -12,7 +12,7 @@ medida_de_uso: "la del 575, y en `mcp_llamadas` las consultas a `compromisos_ver
 
 # 577 · «¿Dónde está la plata?» y «¿Quién?»
 
-Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Cierra la pestaña. Cada gráfica termina en una lista de personas a quienes llamar.
+Plan: [`docs/graficas/plan.md`](../../graficas/plan.md). Cierra la pestaña. Cada gráfica termina en una lista de personas a quienes llamar.
 
 ## Antes de «Cuándo cierran»: una sola forma de medir el cierre (Mani, 16-dic)
 
@@ -44,12 +44,12 @@ seguimiento, no cerró, hoy partido en Perdido y Sigue abierto) y es la clasific
 Por hacer:
 
 - [x] Mani elige la medida única: los 3 grupos (16-dic).
-- [ ] Validar «mismo día = en la llamada» y «días después» contra una muestra de ventas revisada con las closers.
+- [ ] (pasa al handoff) Validar «mismo día = en la llamada» y «días después» contra una muestra de ventas revisada con las closers.
 - [x] Mani parte «No cerró» en **Perdido** (deal en Cierre Perdido) y **Sigue abierto** (deal vigente sin venta), 17-dic: piden
   acciones distintas. Datos hechos (ola 4): `grupoDeCierre(escalon, etapa)` y `esDelGrupoDeCierre` en `lib/queries/escalera.ts`, grupos
-  `perdido` y `sigue_abierto` en `lib/escalones.ts`; los escalones no cambian. Falta la pantalla.
-- [ ] Qué pasa con una venta pagada el día de una segunda llamada (en producción, cerca de una venta; sin fuente de regla aún).
-- [ ] Revisar por qué hay ventas sin ninguna cita en el deal y cómo se registra esa llamada. Siguen visibles aparte, nunca repartidas.
+  `perdido` y `sigue_abierto` en `lib/escalones.ts`; los escalones no cambian. Pantalla en #364.
+- [ ] (pasa al handoff) Qué pasa con una venta pagada el día de una segunda llamada (en producción, cerca de una venta; sin fuente de regla aún).
+- [ ] (pasa al handoff) Revisar por qué hay ventas sin ninguna cita en el deal y cómo se registra esa llamada. Siguen visibles aparte, nunca repartidas.
 - [x] Quitar el tipo de cierre de las Ventas en el Hub, las listas, el CSV, el MCP y las definiciones, en el mismo PR que pone los grupos.
   El tipo de cita sigue en Citas. ADR 0162 enmienda el 0109.
 
@@ -110,10 +110,10 @@ no la carga.
 
 ## Done cuando
 
-- [ ] Cada gráfica cuadra con la cifra del Hub que le corresponde, su lista y el MCP, en dos programas. Las cifras se muestran a Mani.
-- [ ] Desde un compromiso vencido se llega a la ficha del deal en dos clics.
-- [ ] Recorrido por rol: gerente, developer, paid trafficker y closer, forjando también la acción del punto.
-- [ ] Recorrido en claro, oscuro y 375 px. Los cuatro criterios de «Se acepta cuando» del plan están revisados uno por uno.
+- [x] Cada gráfica cuadra con la cifra del Hub que le corresponde, su lista y el MCP, en dos programas, con y sin canal y en dos periodos (17-dic, solo lectura, cero diferencias). Las cifras se mostraron a Mani en el chat. Sin datos reales hoy para probar: por cobrar de 1 a 7 días y sin fecha de referencia, saldo no calculable, y compromisos de hoy y sin fecha.
+- [x] Desde un compromiso vencido se llega a la ficha del deal en dos clics: la cifra de la tabla abre la lista y la fila abre la ficha. Desde la barra son tres, porque pasa por el resumen.
+- [x] Recorrido por rol (17-dic): gerente ve todo; el paid trafficker ve el bloque 4 sin listas y no recibe el 5 ni nombres de closers en el HTML; el closer no ve el Hub. La acción del punto rechaza todo rol sin `veEquipoComercial` (`acciones-graficas.ts`). Developer no se recorrió aparte: tiene todas las capacidades.
+- [x] Recorrido en claro, oscuro y 375 px (17-dic). Criterios del plan: 1, 2 y 3 revisados; el 4 (uso a los 30 días) queda para el 17-ene-2027.
 
 ## Para la pantalla
 

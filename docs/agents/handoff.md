@@ -22,19 +22,6 @@ mergear, y los que tocan dinero o permisos con un revisor nuevo antes. Todo camb
 Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
 ```
 
-Para las gráficas del Hub (olas 1 a 3 en main; sigue la 4):
-
-```
-Eres la sesión orquestadora de Gráficas del Hub. Lee AGENTS.md, docs/agents/handoff.md (fila "Gráficas del Hub"),
-docs/graficas/plan.md entero y los tickets 576 y 577. Usa /implement.
-Abre la ola 4: pantalla del 577 y lo que falta del 576.
-Tú no implementas: cortas el trabajo, escribes los briefs, lees cada diff e integras. Un subagente por PR en su worktree, un
-revisor nuevo por PR y Codex en segundo plano. Nada de tests en local.
-Merge: te autorizo los PR de solo datos con CI verde y revisión cerrada. Los de pantalla, solo con mi visto bueno. Al final de la
-ola, para y muéstrame la pantalla con dev:local: claro, oscuro, 375 px, hover, clic y filtros. Si algo cambia una cifra, una regla
-o lo que se ve, pregúntame con tu recomendación. Cuadra con producción en solo lectura; las cifras, solo en el chat.
-```
-
 Para los pushes al lead por WhatsApp oficial (aprobado el 15-dic, sin construir):
 
 ```
@@ -77,7 +64,7 @@ Los números no se tocan ni se envía nada a un lead real: las pruebas van a nú
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
-| Gráficas del Hub | [plan](../graficas/plan.md), tickets [576](../tasks/576-graficas-entrada-citas-y-deals.md) y [577](../tasks/577-graficas-plata-y-closers.md) | Olas 1 a 3 en main; la 3 aprobada por Mani el 17-dic. Sigue la ola 4: pantalla del 577 («Para la pantalla» del ticket). Del 576 quedan dos «Done cuando» y su lista «Falta». «No cerró» se parte en «Perdido» y «Sigue abierto» (Mani, 17-dic; ver el 577) |
+| Gráficas del Hub | [plan](../graficas/plan.md), tickets [576](../_archivo/tasks/576-graficas-entrada-citas-y-deals.md) y [577](../_archivo/tasks/577-graficas-plata-y-closers.md) | Las cuatro olas en main, aprobadas por Mani el 17-dic (#363, #364) y cuadradas con producción en solo lectura. Queda: mirar el uso a los 30 días (17-ene-2027, criterio 4 del plan) y llamar una sola vez `opcionesDeCanalDelHub` por solicitud (hoy corre dos veces con `?canal=`, unos 40 ms cada una). Preguntas abiertas del grupo de cierre, sin dueño: validar «mismo día = en la llamada» con una muestra revisada con las closers, qué hacer con una venta pagada el día de una segunda llamada, y por qué hay ventas sin ninguna cita (ver el 577 archivado) |
 | Pushes al lead | [plan](../pushes/plan.md), tickets [570](../tasks/570-pushes-numero-y-plantillas.md) a [573](../tasks/573-juanito-avisa-y-suelta-los-pushes.md) | Empezar por el 570, que no espera a gerencia. Para encender faltan: pushes confirmados por gerencia, correo de cada closer para Kapso, quién paga el Meta de cada creador y quién recibe este frente cuando salga Mani |
 | MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md), [554 cerrado](../_archivo/tasks/554-barrido-del-mcp-antes-del-onboarding.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Listo para el onboarding (14-dic): #314, #316, #320, #325 y #327 en main con revisión y CI verde; 0190 y 0191 aplicadas en producción. El barrido final sobre `88b1f109` no dejó errores internos con ningún rol. Siguen 544, 546 y 547. El 543 está en main pero su archivo sigue `todo`: falta medir 100 deals en menos de 60 s y el lote con una fila inválida antes de cerrarlo. El 552 quedó a medias (#314 cerró los puntos 3, 4, 7, 9, 10, 11, 12 y 15) |
 

@@ -62,15 +62,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 572 | [Pushes al lead: la respuesta actualiza el CRM y llega al closer](./572-pushes-respuestas-y-avisos.md) |
 | 573 | [Juanito entrega los avisos y deja de mandar los pushes de Comunicarte](./573-juanito-avisa-y-suelta-los-pushes.md) |
 
-## Gráficas del Hub
-
-El orden y lo que va en paralelo están en el [plan](../graficas/plan.md).
-
-| # | Ticket |
-|---|---|
-| 576 | [Gráficas de entrada, citas y deals, y el filtro de canal](./576-graficas-entrada-citas-y-deals.md) |
-| 577 | [Gráficas de la plata y por closer](./577-graficas-plata-y-closers.md) |
-
 ## Pauta y atribución
 
 | # | Ticket |

@@ -1,6 +1,6 @@
 # Gráficas en el Hub (plan del 16-dic-2026)
 
-**Estado:** olas 1 a 3 en main. La 3 (pantalla del 576, PR 361; datos del 577, PR 360 y 362) la aprobó Mani el 17-dic. Sigue la ola 4. Orden: por olas, en «Cómo se construye».
+**Estado:** las cuatro olas en main; la 4 (pantalla del 577, PR 364; Perdido y Sigue abierto y la escalera con canal, PR 363) la aprobó Mani el 17-dic, y todo cuadra con producción en dos programas. 576 y 577 cerrados. Queda el criterio 4: el uso a los 30 días (17-ene-2027).
 
 **Acción central:** gerencia abre una pestaña, ve cómo se mueve la operación con los filtros del Hub, y cada punto abre los
 registros que lo componen.
