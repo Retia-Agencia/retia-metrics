@@ -55,7 +55,7 @@ describe("419 E-3 Comercial: fichas reales y cifras sin consultas", () => {
 
   it("resuelve los grupos y escalones desde sus variables aprobadas", () => {
     const x = explicacionesDeRecorridos();
-    for (const clave of ["cerro_en_la_llamada", "cerro_con_seguimiento", "no_cerro", "ventas_sin_llamada"]) {
+    for (const clave of ["cerro_en_la_llamada", "cerro_con_seguimiento", "perdido", "sigue_abierto", "ventas_sin_llamada"]) {
       expect(x[clave].variables.length).toBeGreaterThan(0);
       expect(x[clave].que).toBe(x[clave].variables[0].explicacion);
     }

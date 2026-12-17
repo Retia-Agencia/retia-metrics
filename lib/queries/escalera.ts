@@ -49,10 +49,29 @@ export function esGrupoDeCierre(valor: string | undefined): valor is GrupoDeCier
   return valor !== undefined && valor in GRUPOS_DE_CIERRE;
 }
 
-/** Agrupación de lectura de gerencia; no cambia el escalón que decide la fórmula. */
-export function grupoDeCierre(escalon: Escalon): GrupoDeCierre {
+function grupoSinPartir(escalon: Exclude<Escalon, "atendio_no_compro">): GrupoDeCierre {
   return (Object.entries(GRUPOS_DE_CIERRE) as [GrupoDeCierre, readonly Escalon[]][])
     .find(([, escalones]) => escalones.includes(escalon))![0];
+}
+
+/**
+ * Agrupación de lectura de gerencia; no cambia el escalón que decide la fórmula. «Atendió y no compró» se parte por la
+ * etapa del deal: Perdido si está en `cierre_perdido`, Sigue abierto en cualquier otra. Los demás escalones no miran la etapa.
+ */
+export function grupoDeCierre(escalon: Escalon, etapa: string): GrupoDeCierre {
+  if (escalon === "atendio_no_compro") return etapa === "cierre_perdido" ? "perdido" : "sigue_abierto";
+  return grupoSinPartir(escalon);
+}
+
+/** El grupo de una VENTA: no depende de la etapa porque una venta nunca es «Atendió y no compró». */
+export function grupoDeVenta(escalon: Escalon): GrupoDeCierre {
+  if (escalon === "atendio_no_compro") throw new Error("grupoDeVenta: una venta no puede estar en «Atendió y no compró»");
+  return grupoSinPartir(escalon);
+}
+
+/** Si el deal cae en el grupo: la pertenencia que usan la lista, la cifra y la ficha. */
+export function esDelGrupoDeCierre(deal: Pick<DealEnLaEscalera, "escalon" | "etapa">, grupo: GrupoDeCierre): boolean {
+  return grupoDeCierre(deal.escalon, deal.etapa) === grupo;
 }
 
 /** Los escalones de una venta: su suma es las ventas del periodo. Los tres primeros son los medibles. */
@@ -60,7 +79,7 @@ export const ESCALONES_QUE_PAGARON: readonly Escalon[] = ["pago_en_llamada", "pa
 
 /**
  * Los grupos de cierre en que cae una VENTA (los que solo reúnen escalones que pagaron): los valores de la dimensión
- * `grupo_de_cierre` del hecho venta. «No cerró» y «No llegaron a la llamada» son de deals sin vender y no entran.
+ * `grupo_de_cierre` del hecho venta. «Perdido», «Sigue abierto» y «No llegaron a la llamada» son de deals sin vender y no entran.
  */
 export const GRUPOS_DE_VENTA = (Object.keys(GRUPOS_DE_CIERRE) as GrupoDeCierre[])
   .filter((grupo) => GRUPOS_DE_CIERRE[grupo].every((escalon) => ESCALONES_QUE_PAGARON.includes(escalon)));
@@ -458,6 +477,8 @@ export interface FiltrosDeEscalera {
   cohorteId?: FiltroDeCohorte;
   /** Solo los deals con cita pasada sin resultado (la lista de la marca aparte, 353). */
   citaSinResultado?: boolean;
+  /** Un grupo de cierre: la regla de `grupoDeCierre` sobre escalón y etapa. */
+  grupo?: GrupoDeCierre;
 }
 
 /**
@@ -482,6 +503,7 @@ export function filtrarEscalera(cargada: EscaleraCargada, filtros: FiltrosDeEsca
     && (!filtros.citaSinResultado || deal.citaSinResultado)
     && (!filtros.escalon || deal.escalon === filtros.escalon)
     && (!filtros.escalones || filtros.escalones.includes(deal.escalon))
+    && (!filtros.grupo || esDelGrupoDeCierre(deal, filtros.grupo))
     && (!filtros.pago || deal.etapa === (filtros.pago === "completo" ? "ganado_completo" : "ganado_parcial")));
 }
 

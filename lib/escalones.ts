@@ -13,7 +13,9 @@ export type Escalon = (typeof ESCALONES)[number];
 export const GRUPOS_DE_CIERRE = {
   cerro_en_la_llamada: ["pago_en_llamada"],
   cerro_con_seguimiento: ["pago_rapido", "pago_despues"],
-  no_cerro: ["atendio_no_compro"],
+  // Perdido y Sigue abierto parten el mismo escalón por la etapa del deal (`grupoDeCierre` en `lib/queries/escalera.ts`).
+  perdido: ["atendio_no_compro"],
+  sigue_abierto: ["atendio_no_compro"],
   ventas_sin_llamada: ["pago_sin_llamada"],
   no_llegaron_a_la_llamada: ["agendo_no_se_presento", "dejo_datos"],
 } as const satisfies Record<string, readonly Escalon[]>;
@@ -32,7 +34,8 @@ export const NOMBRE_DE_ESCALON: Record<Escalon, string> = {
 export const NOMBRE_DE_GRUPO_DE_CIERRE: Record<GrupoDeCierre, string> = {
   cerro_en_la_llamada: "Cerró en la llamada",
   cerro_con_seguimiento: "Cerró días después",
-  no_cerro: "No cerró",
+  perdido: "Perdido",
+  sigue_abierto: "Sigue abierto",
   ventas_sin_llamada: "Ventas sin llamada registrada",
   no_llegaron_a_la_llamada: "No llegaron a la llamada",
 };

@@ -29,6 +29,7 @@ describe("filtros compartidos de las listas del Hub", () => {
     ["canal en Compromisos verbales", { metrica: "etapa_entraron", canal: "instagram" }, { metrica: "compromisos_verbales", canal: "instagram" }],
     ["canal en Deals por dueño", { metrica: "etapa_entraron", canal: "instagram" }, { metrica: "deals_por_dueno", canal: "instagram" }],
     ["un paso del embudo como etapa de deals creados", { metrica: "deals_creados", etapa: "ganado" }, { metrica: "deals_creados", etapa: "agendado" }],
+    ["área con canal en la escalera", { metrica: "escalera", canal: "instagram", area: "paid" }, { metrica: "escalera", canal: "instagram" }],
     ["pago", { metrica: "caja", pago: "completo" }, { metrica: "escalera", pago: "completo" }],
     ["origen ajeno", { metrica: "caja", source: "meta" }, { metrica: "registros", source: "meta" }],
     ["closer de pauta", { metrica: "pauta_meta", closer: "a".repeat(64), nivel: "total", paso: "registro" }, { metrica: "pauta_meta", nivel: "total", paso: "registro" }],

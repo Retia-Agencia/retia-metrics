@@ -173,7 +173,7 @@ export function ResumenDeCifra({ titulo, detalle, descripcionCantidad }: {
   /** Texto después de la cantidad; las cifras normales conservan el wording histórico. */
   descripcionCantidad?: string;
 }) {
-  const { resumen, desgloses, href } = detalle;
+  const { resumen, desgloses, href, motivoSinLista } = detalle;
   return <>
     <DialogTitle>{titulo}</DialogTitle>
         <DialogDescription>
@@ -206,9 +206,11 @@ export function ResumenDeCifra({ titulo, detalle, descripcionCantidad }: {
           Antigüedad desde la fecha de la fila hasta hoy en Bogotá; las fechas futuras cuentan 0 días.
         </p>
         {/* `nativeButton={false}`: se pinta como <a>; sin eso Base UI avisa en consola. */}
-        <Button nativeButton={false} render={<Enlace precarga="nunca" href={href} />}>
-          Ver la lista completa
-        </Button>
+        {href ? (
+          <Button nativeButton={false} render={<Enlace precarga="nunca" href={href} />}>
+            Ver la lista completa
+          </Button>
+        ) : motivoSinLista ? <p className="text-xs text-muted-foreground">{motivoSinLista}.</p> : null}
   </>;
 }
 

@@ -128,6 +128,8 @@ export interface EntradaDeCifra {
     articulo?: "los" | "las";
     /** Qué lado de la fórmula es la lista en una razón. Por defecto el de abajo; "arriba" si es el numerador. */
     parte?: "arriba" | "abajo";
+    /** Con canal elegido y una lista que no lo admite: `href` vacío y esto en su lugar. La evidencia lo escribe sin botón. */
+    motivoSinLista?: string;
   };
 }
 
@@ -207,6 +209,7 @@ export function evidenciaDeLista(lista: NonNullable<EntradaDeCifra["lista"]>, x:
   const l = lista;
   const unidades = x.unidadesDePartes ?? ["conteo", "conteo"];
   const esRazonDeConteo = x.formula.forma === "razon" && unidades[1] === "conteo";
+  if (l.motivoSinLista) return { href: "", boton: null, filas: [], nota: l.motivoSinLista };
   return l.total === 0
     ? { href: l.href, boton: null, filas: [], nota: `Todavía no hay ${l.nombre}.` }
     : {

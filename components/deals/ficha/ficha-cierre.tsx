@@ -6,7 +6,8 @@ import type { GrupoDeCierre } from "@/lib/queries/escalera";
 const TONO_DE_CIERRE = {
   cerro_en_la_llamada: "exito",
   cerro_con_seguimiento: "info",
-  no_cerro: "peligro",
+  perdido: "peligro",
+  sigue_abierto: "alerta",
   ventas_sin_llamada: "alerta",
   no_llegaron_a_la_llamada: "neutro",
 } as const;
@@ -16,7 +17,7 @@ function textoDeCierre(grupo: GrupoDeCierre, dias: number | null): string {
   if (grupo === "cerro_con_seguimiento") {
     return `${NOMBRE_DE_GRUPO_DE_CIERRE.cerro_con_seguimiento} · ${dias} ${dias === 1 ? "día hábil" : "días hábiles"}`;
   }
-  if (grupo === "no_cerro") return "No cerró";
+  if (grupo === "perdido" || grupo === "sigue_abierto") return NOMBRE_DE_GRUPO_DE_CIERRE[grupo];
   if (grupo === "ventas_sin_llamada") return "Venta sin llamada registrada";
   return "No llegó a la llamada";
 }

@@ -22,7 +22,7 @@ confiable**. Bloquea solo la gráfica 1; las demás de este ticket no dependen d
 | | Grupo de cierre (escalera, ADR 0109) | Tipo de cierre (503b) |
 |---|---|---|
 | Qué responde | cuánto pasó entre la llamada y el pago | qué cita de la secuencia fue la última antes de la venta |
-| Valores | Cerró en la llamada, Cerró días después, No cerró; aparte, sin llamada registrada y no llegó a la llamada | Primera, Setting, Reagenda, Seguimiento, Sin definir, Sin llamada |
+| Valores | Cerró en la llamada, Cerró días después, Perdido, Sigue abierto; aparte, sin llamada registrada y no llegó a la llamada | Primera, Setting, Reagenda, Seguimiento, Sin definir, Sin llamada |
 | Regla | última cita ocurrida hasta el primer abono: mismo día = en la llamada; después = días después | última cita ocurrida hasta el día de la venta; su tipo sale del resultado de la cita **anterior** |
 | Universo | ventas del periodo, más deals **creados** en el periodo sin vender | solo ventas del periodo |
 | Función | `escalonDeDeal`, `grupoDeCierre` | `ventasConTipoDeCierreDelAlcance`, `tiposDeCitasDelDeal` |
@@ -35,10 +35,10 @@ Lo que se encontró al cruzarlas venta por venta en producción (16-dic, solo le
   con las closers); hoy ese tipo no mide el cierre con seguimiento. Al revés, una venta pagada el día de una segunda llamada saldría «Cerró en la llamada».
 - **Una parte grande de las ventas no tiene llamada**, y casi todas porque el deal no tiene ninguna cita, no porque falte marcarla.
   Ninguna clasificación es confiable mientras eso siga así.
-- «No cerró» cuenta deals por su fecha de creación y los otros dos grupos por fecha de venta: no son partes de un mismo total.
+- Perdido y Sigue abierto cuentan deals por su fecha de creación y los otros dos grupos por fecha de venta: no son partes de un mismo total.
 
 **Decidido (Mani, 16-dic):** queda el **grupo de cierre** como única medida. Es lo que pidió Daniel Tovar el 3-nov (en la llamada, con
-seguimiento, no cerró) y es la clasificación que usarán los insights de llamadas (329 y 330). El tipo de cita queda solo para contar
+seguimiento, no cerró, hoy partido en Perdido y Sigue abierto) y es la clasificación que usarán los insights de llamadas (329 y 330). El tipo de cita queda solo para contar
 **Citas**; deja de clasificar Ventas.
 
 Por hacer:
@@ -46,7 +46,8 @@ Por hacer:
 - [x] Mani elige la medida única: los 3 grupos (16-dic).
 - [ ] Validar «mismo día = en la llamada» y «días después» contra una muestra de ventas revisada con las closers.
 - [x] Mani parte «No cerró» en **Perdido** (deal en Cierre Perdido) y **Sigue abierto** (deal vigente sin venta), 17-dic: piden
-  acciones distintas. Se construye con la pantalla de la ola 4, en la regla central de `lib/escalones.ts`, no en la gráfica.
+  acciones distintas. Datos hechos (ola 4): `grupoDeCierre(escalon, etapa)` y `esDelGrupoDeCierre` en `lib/queries/escalera.ts`, grupos
+  `perdido` y `sigue_abierto` en `lib/escalones.ts`; los escalones no cambian. Falta la pantalla.
 - [ ] Qué pasa con una venta pagada el día de una segunda llamada (en producción, cerca de una venta; sin fuente de regla aún).
 - [ ] Revisar por qué hay ventas sin ninguna cita en el deal y cómo se registra esa llamada. Siguen visibles aparte, nunca repartidas.
 - [x] Quitar el tipo de cierre de las Ventas en el Hub, las listas, el CSV, el MCP y las definiciones, en el mismo PR que pone los grupos.
@@ -56,7 +57,7 @@ Por hacer:
 
 1. **Cuándo cierran.** Ventas por grupo de cierre, barras apiladas por día de la venta: Cerró en la llamada, Cerró días después y
    Ventas sin llamada registrada. Sale de `cargarEscalera` y `grupoDeCierre` (`lib/queries/escalera.ts`), nunca de una regla propia.
-   Suma Ventas. **«Sin llamada registrada» siempre visible**: es un dato que falta y la tarjeta lo dice. «No cerró» no es una venta:
+   Suma Ventas. **«Sin llamada registrada» siempre visible**: es un dato que falta y la tarjeta lo dice. Perdido y Sigue abierto no son ventas:
    no entra en las barras, y cómo se muestra depende de la decisión de universo de arriba.
 2. **Compromisos verbales por vencimiento.** Foto de hoy de los deals vigentes en `compromiso_verbal`, por `fecha_limite_pago`:
    vencidos, hoy, próximos 7 días, más adelante y sin fecha. Los vencidos en tono `peligro` y primero. «Vencido» es anterior a hoy, la

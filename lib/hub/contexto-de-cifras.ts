@@ -58,7 +58,8 @@ export function listaDeDetalle(
   filas: FilasDeEvidencia | undefined,
   forma: Pick<Lista, "nombre" | "articulo" | "parte">,
 ): Lista | undefined {
-  if (!detalle || !detalle.href || !detalle.resumen.disponible) return undefined;
+  if (!detalle || !detalle.resumen.disponible) return undefined;
+  if (!detalle.href) return detalle.motivoSinLista ? { href: "", total: null, filas: [], motivoSinLista: detalle.motivoSinLista, ...forma } : undefined;
   return { href: detalle.href, total: detalle.resumen.subtotal.cantidad, filas: filas ?? [], ...forma };
 }
 

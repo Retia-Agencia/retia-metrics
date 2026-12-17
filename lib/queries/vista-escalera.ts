@@ -7,6 +7,7 @@ import {
   GRUPOS_DE_CIERRE,
   agruparEscalera,
   cargarEscalera,
+  esDelGrupoDeCierre,
   filtrarEscalera,
   medianaDe,
   resumirEscalera,
@@ -99,8 +100,7 @@ function fila(
   etiqueta: string,
   enlace: { claveCloser: string | null; calidad?: string },
 ): FilaDeEscalera {
-  // La lista de la escalera no admite canal: con uno elegido no se enlaza, porque abriría todos los canales.
-  const conLista = entrada.conEquipo && entrada.canal === undefined;
+  const conLista = entrada.conEquipo;
   const resumen = resumirEscalera(conjunto, cargada.corteDias);
   const previo = anterior ? resumirEscalera(conjuntoAnterior, anterior.corteDias) : null;
   const celdas = Object.fromEntries(ESCALONES.map((escalon) => {
@@ -118,7 +118,7 @@ function fila(
               periodo: entrada.periodo,
               origen: entrada.origen,
               claveCloser: enlace.claveCloser,
-              cohorteId: entrada.cohorteId ?? undefined, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId,
+              cohorteId: entrada.cohorteId ?? undefined, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, filtrosDeOrigen: { canal: entrada.canal },
               escalera: { escalon, calidad: enlace.calidad },
             }),
           };
@@ -132,9 +132,9 @@ function fila(
       detalle,
     } satisfies CeldaDeEscalera];
   })) as Record<Escalon, CeldaDeEscalera>;
-  const grupos = Object.fromEntries((Object.entries(GRUPOS_DE_CIERRE) as [GrupoDeCierre, readonly Escalon[]][]).map(([grupo, escalones]) => {
-    const miembros = conjunto.filter((deal) => escalones.includes(deal.escalon));
-    const anteriores = conjuntoAnterior.filter((deal) => escalones.includes(deal.escalon));
+  const grupos = Object.fromEntries((Object.keys(GRUPOS_DE_CIERRE) as GrupoDeCierre[]).map((grupo) => {
+    const miembros = conjunto.filter((deal) => esDelGrupoDeCierre(deal, grupo));
+    const anteriores = conjuntoAnterior.filter((deal) => esDelGrupoDeCierre(deal, grupo));
     const dias = miembros.flatMap((deal) => deal.diasCitaAPago === null ? [] : [deal.diasCitaAPago]);
     const detalle: DetalleDeCifra | null = conLista && miembros.length > 0
       ? (() => {
@@ -148,7 +148,7 @@ function fila(
               periodo: entrada.periodo,
               origen: entrada.origen,
               claveCloser: enlace.claveCloser,
-              cohorteId: entrada.cohorteId ?? undefined, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId,
+              cohorteId: entrada.cohorteId ?? undefined, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, filtrosDeOrigen: { canal: entrada.canal },
               escalera: { grupo, calidad: enlace.calidad },
             }),
           };
@@ -175,7 +175,7 @@ function fila(
             periodo: entrada.periodo,
             origen: entrada.origen,
             claveCloser: enlace.claveCloser,
-            cohorteId: entrada.cohorteId ?? undefined, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId,
+            cohorteId: entrada.cohorteId ?? undefined, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, filtrosDeOrigen: { canal: entrada.canal },
             escalera: { escalon: "cita_sin_resultado", calidad: enlace.calidad },
           }),
         };
