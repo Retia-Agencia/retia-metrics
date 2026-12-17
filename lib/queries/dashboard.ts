@@ -825,8 +825,10 @@ export interface FilaPorCloser extends EmbudoDelRango {
   closerId: string | null;
   /** Quien registró el abono, por moneda. */
   caja: CajaPorMoneda[];
-  /** Cupos, Vendido y Deals salen en 0 salvo que el llamador pida `conMetricasDeGraficas`: son lecturas extra. */
-  /** El dueño del deal: las líneas vendidas del rango que ocupan un cupo (SKUs vendidos con solo cupo). */
+  /**
+   * El dueño del deal: las líneas vendidas del rango que ocupan un cupo (SKUs vendidos con solo cupo).
+   * Cupos, Vendido y Deals salen en 0 salvo que el llamador pida `conMetricasDeGraficas`: son lecturas extra.
+   */
   cupos: number;
   /** El dueño del deal: el Vendido del Hub, en USD, de las mismas líneas vendidas del rango. */
   vendidoUsd: number;

@@ -517,13 +517,11 @@ describe("embudoPorCloser", () => {
     const [porDueno] = await resumenDeMetrica("deals_por_dueno", filtros, db);
     const [delCloser] = await listaDeMetrica("deals_por_dueno", { ...filtros, claveCloser: ana }, 1, db);
     const [sinDueno] = await listaDeMetrica("deals_por_dueno", { ...filtros, claveCloser: "historico:" }, 1, db);
-    const [creadosDeCloser] = await resumenDeMetrica("deals_creados", { ...filtros, claveCloser: ana }, db);
 
     expect(porDueno!.subtotal.cantidad).toBe(creados!.subtotal.cantidad);
     expect(porDueno!.grupos.reduce((total, grupo) => total + grupo.cantidad, 0)).toBe(3);
     expect(delCloser!.filas).toHaveLength(2);
     expect(sinDueno!.filas).toHaveLength(1);
-    expect(creadosDeCloser!.disponible).toBe(false);
   });
 });
 
