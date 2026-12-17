@@ -36,7 +36,7 @@ interface SerieDelPeriodo<Ventana> {
   ventanas: { a: Ventana; b: Ventana | null };
   porDia: (ventana: Ventana) => PorDia;
   detalles: ReadonlyArray<{ etiqueta: string; porDia: (ventana: Ventana) => PorDia; escribir: (valor: number) => string }>;
-  registros?: Pick<ResumenDePunto, "metrica" | "soloCupo" | "moneda"> & Partial<Pick<ResumenDePunto, "canal" | "etapa">>;
+  registros?: Pick<ResumenDePunto, "metrica" | "soloCupo" | "moneda"> & Partial<Pick<ResumenDePunto, "canal" | "etapa" | "grupo">>;
 }
 
 function nombreDeRango(rango: Rango): string {
@@ -108,7 +108,7 @@ export function graficaDelPeriodo(filtros: FiltrosDeGrafica, clave: string) {
         enlaces: resumenes.map((punto) => punto && urlDeLista({
           slug, origen, metrica: punto.metrica, soloCupo: punto.soloCupo, moneda: punto.moneda ?? undefined,
           periodo: { preset: "custom", a: { desde: punto.desde, hasta: punto.hasta }, b: null }, claveCloser, cohorteId, ...filtrosDeSku,
-          filtrosDeOrigen: { canal: punto.canal }, subconjunto: { etapa: punto.etapa },
+          filtrosDeOrigen: { canal: punto.canal }, subconjunto: { etapa: punto.etapa }, escalera: { grupo: punto.grupo },
         })),
       } : {}),
       ...(esB ? { punteada: true } : {}),

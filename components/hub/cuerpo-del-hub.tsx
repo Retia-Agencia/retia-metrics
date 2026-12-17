@@ -145,8 +145,9 @@ export async function CuerpoDelHub({
     />;
   }
   if (datos.seccion === "graficas") {
-    const { dinero, ritmo, citas, agendas, dealsPorCanal, dealsPorEtapa } = datos;
+    const { dinero, ritmo, citas, agendas, dealsPorCanal, dealsPorEtapa, ventasPorGrupo, noCompraron, compromisos, porCobrar, porCloser } = datos;
     return <GraficasDelHub dinero={dinero} ritmo={ritmo} citas={citas} agendas={agendas} dealsPorCanal={dealsPorCanal} dealsPorEtapa={dealsPorEtapa}
+      ventasPorGrupo={ventasPorGrupo} noCompraron={noCompraron} compromisos={compromisos} porCobrar={porCobrar} porCloser={porCloser}
       filtros={{ ...contexto, slug, origen, hoy, conListas: veEquipo }} cargarResumenDePunto={detalleDePuntoAccion} />;
   }
   const { vista, sinActividad, detalles } = datos;

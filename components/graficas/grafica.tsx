@@ -16,15 +16,20 @@ interface GraficaProps extends Omit<EntradaDeGrafica, "escribir" | "pista" | "zo
   punto?: { slug: string; origen: string; titulos: string[]; cargar: CargarResumenDePunto };
   /** Lo que la tabla muestra en lugar de las series dibujadas: cada grupo que la gráfica junta en «Otros», con su enlace. */
   seriesDeLaTabla?: SerieDeGrafica[];
+  /** Una línea con enlaces bajo la gráfica, de lo que se cuenta aparte y no se dibuja. */
+  pie?: ReactNode;
+  /** Qué se lee cuando ninguna serie suma nada en el periodo, en lugar de un eje vacío; sin él, se dibuja el eje en cero. */
+  vacio?: string;
 }
 
 /** La tarjeta de una gráfica del Hub: título, qué cuenta, interruptores, gráfica y tabla (ADR 0160). */
-export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota, punto, seriesDeLaTabla, ...entrada }: GraficaProps) {
+export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota, punto, seriesDeLaTabla, pie, vacio, ...entrada }: GraficaProps) {
   const modelo = crearModeloGrafica({ ...entrada, escribir: formato });
   const deLaTabla = seriesDeLaTabla ? crearModeloGrafica({ ...entrada, series: seriesDeLaTabla, escribir: formato }) : modelo;
   const { unidad } = modelo;
   const ultimaMeta = modelo.meta?.textos.findLast((texto) => texto !== null);
   const tieneDatos = modelo.series.some((serie) => serie.valores.some((valor) => valor !== null));
+  const sinCantidad = vacio !== undefined && modelo.series.every((serie) => serie.valores.every((valor) => !valor));
 
   return (
     <Card className="min-w-0">
@@ -38,7 +43,11 @@ export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota
             <p className="text-xs text-muted-foreground">{cuenta}</p>
           </figcaption>
           {interruptores}
-          {!tieneDatos ? <p className="text-sm text-muted-foreground">Sin días con datos en este periodo.{nota ? ` ${nota}` : null}</p> : <>
+          {tieneDatos && sinCantidad ? <>
+            <p className="text-sm text-muted-foreground">{vacio}</p>
+            {nota ? <p className="text-xs text-muted-foreground">{nota}</p> : null}
+            {pie}
+          </> : !tieneDatos ? <><p className="text-sm text-muted-foreground">Sin días con datos en este periodo.{nota ? ` ${nota}` : null}</p>{pie}</> : <>
             {punto
               ? <GraficaConResumen modelo={modelo} titulo={titulo} {...punto} />
               : <GraficaDinamica modelo={modelo} titulo={`${titulo}, ${unidad}. Ejes lineales con cero visible.`} />}
@@ -46,6 +55,7 @@ export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota
               {nota ? <p>{nota}</p> : null}
               <p>{frescura}</p>
             </div>
+            {pie}
             <details className="text-sm">
               <summary className="cursor-pointer rounded-lg px-2 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
                 Ver cifras de {titulo}

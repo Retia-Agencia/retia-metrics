@@ -19,12 +19,17 @@ import {
 import { embudoDelFormulario } from "@/lib/queries/embudo-formulario";
 import { embudoPorPregunta } from "@/lib/queries/embudo-por-pregunta";
 import { comisionDeCloser, lineasDeComisionPorCloser } from "@/lib/queries/comision";
-import { cajaPorOrigen } from "@/lib/queries/dashboard";
+import { cajaPorOrigen, embudoPorCloser } from "@/lib/queries/dashboard";
+import { cartera } from "@/lib/queries/cartera";
+import { compromisosVerbales } from "@/lib/queries/compromisos-verbales";
+import { cargarEscalera, filtrarEscalera } from "@/lib/queries/escalera";
+import { parsearClaveCloser } from "@/lib/closers/identidad";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { origenDelPrograma } from "@/lib/queries/origen";
 import type { DatosDeObjetivos } from "@/lib/queries/objetivos";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import { agrupar as agruparDeals, type DimensionDeal } from "@/lib/queries/hechos/deal";
+import { agrupar as agruparVentas, type DimensionVenta } from "@/lib/queries/hechos/venta";
 import type { Filtros } from "@/lib/queries/hechos/dimensiones";
 import { leerRitmoEsperado, leerSeriesDeDinero } from "@/lib/queries/series-dinero";
 import { agendasCreadasPorDia, resultadoDeCitasPorDia } from "@/lib/queries/tasa-show-por-cita";
@@ -125,8 +130,28 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
     };
     const dealsPorCanal = claveCloser ? null : agruparDeals(db, { ...delHecho, agruparPor: ["dia", "canal"] as const });
     const dealsPorEtapa = claveCloser ? null : agruparDeals(db, { ...delHecho, agruparPor: ["etapa"] as const });
-    for (const promesa of [dinero, citas, agendas, dealsPorCanal, dealsPorEtapa]) promesa?.catch(() => undefined);
-    return { seccion, dinero, ritmo, citas, agendas, dealsPorCanal, dealsPorEtapa } as const;
+    // Ventas se le cuentan al dueño del deal. El selector del Hub solo ofrece closers con cuenta: su clave es el `users.id`.
+    const dueno = parsearClaveCloser(claveCloser);
+    const ventasPorGrupo = agruparVentas(db, {
+      ...delHecho,
+      filtros: { ...filtros, ...(dueno?.tipo === "usuario" ? { dueno: [dueno.userId] } : {}) } satisfies Filtros<DimensionVenta>,
+      agruparPor: ["dia", "grupo_de_cierre"] as const,
+    });
+    // Las dos fotos de hoy: el periodo no las mueve; closer (el dueño), cohorte, SKU y canal sí.
+    const deLosDeals = { programId: programa.id, cohorteId, nombreDeSku, skuId, canal, claveCloser };
+    // «No cerró» se cuenta por día de creación del deal: va aparte de las ventas, en Perdido y Sigue abierto.
+    const noCompraron = cargarEscalera(db, { ...deLosDeals, rango: a }, entradaDeVista.ahora ?? new Date()).then((cargada) => ({
+      perdidos: filtrarEscalera(cargada, { grupo: "perdido", claveCloser }).length,
+      siguenAbiertos: filtrarEscalera(cargada, { grupo: "sigue_abierto", claveCloser }).length,
+    }));
+    const compromisos = compromisosVerbales(db, deLosDeals);
+    const porCobrar = cartera(db, deLosDeals, hoy);
+    // El comparativo no se filtra por closer (ADR 0023). Sin ver al equipo comercial no se lee: no basta con esconderlo.
+    const porCloser = veEquipo
+      ? embudoPorCloser({ programId: programa.id, rango: a, cohorteId, nombreDeSku, skuId, canal }, db, entradaDeVista.ahora ?? new Date(), { conMetricasDeGraficas: true, sinTasas: true })
+      : null;
+    for (const promesa of [dinero, citas, agendas, dealsPorCanal, dealsPorEtapa, ventasPorGrupo, noCompraron, compromisos, porCobrar, porCloser]) promesa?.catch(() => undefined);
+    return { seccion, dinero, ritmo, citas, agendas, dealsPorCanal, dealsPorEtapa, ventasPorGrupo, noCompraron, compromisos, porCobrar, porCloser } as const;
   }
 
   const vista = await armarVistaDelDashboard(entradaDeVista, db, contexto);

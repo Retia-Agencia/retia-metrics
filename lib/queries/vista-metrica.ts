@@ -225,6 +225,10 @@ export interface EntradaDeDetalles {
   origen: string;
   /** El instante que decide qué cita ya pasó (las futuras); por defecto, ahora. */
   ahora?: Date;
+  /** Solo la escalera: el grupo de cierre. Acota la cifra y viaja a su lista. */
+  grupo?: string;
+  /** Solo Compromisos verbales y Por cobrar hoy: el tramo de la foto. Acota la cifra y viaja a su lista. */
+  tramo?: string;
 }
 
 /** Programa, cohorte, SKU y canal de la entrada: lo que toda lectura de deals recibe entero (`FiltroDeDeals`). */
@@ -240,7 +244,7 @@ export async function detalleDeCifra(metrica: Metrica, entrada: EntradaDeDetalle
     slug: entrada.slug, metrica, periodo: entrada.periodo, origen: entrada.origen, claveCloser,
     cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, origenDeal: entrada.origenDeal, soloCupo: entrada.soloCupo, moneda: entrada.moneda,
     filtrosDeOrigen: { area: entrada.area, canal: entrada.canal },
-    subconjunto: { etapa: entrada.etapa },
+    subconjunto: { etapa: entrada.etapa }, escalera: { grupo: entrada.grupo }, tramo: entrada.tramo,
   }));
   return {
     resumen,
