@@ -44,7 +44,7 @@ import { condicionesDeFiltros } from "@/lib/queries/hechos/consultar";
 import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { categoriaUtmSql, piezaDesconocidaSql } from "@/lib/atribucion/canal-sql";
 import { categoriaDeUtm } from "@/lib/atribucion/canal";
-import { cargarEscalera, ESCALONES_QUE_PAGARON, esEscalon, esGrupoDeCierre, filtrarEscalera, type Escalon, type EnvioDeOrigen } from "@/lib/queries/escalera";
+import { cargarEscalera, ESCALONES_QUE_PAGARON, GRUPOS_DE_VENTA, esEscalon, esGrupoDeCierre, filtrarEscalera, type Escalon, type EnvioDeOrigen } from "@/lib/queries/escalera";
 import { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { cargarRoasDePauta, filtrarEnviosDePauta, type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { diasEntre } from "@/lib/dias-habiles";
@@ -1295,9 +1295,7 @@ export function esListaDeVentas(metrica: Metrica, filtros: Pick<FiltrosDeMetrica
   return filtros.pago !== undefined
     || filtros.escalon === "ventas"
     || (ESCALONES_QUE_PAGARON as readonly string[]).includes(filtros.escalon ?? "")
-    || filtros.grupo === "cerro_en_la_llamada"
-    || filtros.grupo === "cerro_con_seguimiento"
-    || filtros.grupo === "ventas_sin_llamada";
+    || GRUPOS_DE_VENTA.some((grupo) => grupo === filtros.grupo);
 }
 
 /** Los deals de una lista de ventas, sin paginar: el MISMO universo que la cifra y que la lista. */

@@ -30,3 +30,4 @@ llamadas (329 y 330) leen la escalera.
 - Un enlace guardado con `tipo_de_cierre` en la URL de una lista ya no filtra: abre todas las ventas.
 - `resumen_del_hub` deja de traer `ventas` por tipo en `por_tipo_de_cita`; las ventas por grupo se piden con `consultar_hechos`.
 - La regla del cierre sigue en validación con gerencia (ticket 577): el cambio de regla no toca esta decisión.
+- Enmienda (Mani, 17-dic): «No cerró» se parte en Perdido y Sigue abierto por la etapa del deal (`cierre_perdido` o cualquier otra). Siguen siendo de deals sin vender y no son valores de la venta. Un enlace guardado con `grupo=no_cerro` ya no valida, a propósito, sin alias.
