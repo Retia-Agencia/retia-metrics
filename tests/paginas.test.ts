@@ -328,11 +328,10 @@ vi.mock("@/lib/queries/vista-escalera", () => ({ vistaDeEscalera }));
 // Gráficas (577): las ventas por grupo de cierre, «No cerró», las dos fotos de hoy y el comparativo por closer, sin base.
 vi.mock("@/lib/queries/hechos/venta", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/hechos/venta")>(),
-  // Hoy: el periodo por defecto de Gráficas es «Este mes».
   agrupar: vi.fn(async () => [
-    { dia: hoyEnBogota(), grupo_de_cierre: "cerro_en_la_llamada", ventas: 2 },
-    { dia: hoyEnBogota(), grupo_de_cierre: "cerro_con_seguimiento", ventas: 1 },
-    { dia: hoyEnBogota(), grupo_de_cierre: "ventas_sin_llamada", ventas: 3 },
+    { dia: "2026-09-15", grupo_de_cierre: "cerro_en_la_llamada", ventas: 2 },
+    { dia: "2026-09-15", grupo_de_cierre: "cerro_con_seguimiento", ventas: 1 },
+    { dia: "2026-09-15", grupo_de_cierre: "ventas_sin_llamada", ventas: 3 },
   ]),
 }));
 vi.mock("@/lib/queries/escalera", async (importOriginal) => ({
