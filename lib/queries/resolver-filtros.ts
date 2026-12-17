@@ -4,6 +4,7 @@ import { abonos, cohorts, cuentasPublicitarias, gastoPauta, miembrosPrograma, pa
 import { textoDeLaPautaDelPrograma, UTM_DE_LA_PAUTA, type DimensionDeLaPauta } from "@/lib/atribucion/utm-del-envio";
 import { plataformasDelPrograma } from "@/lib/catalogo/plataformas";
 import type { Db } from "@/lib/db/tipos";
+import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { ErrorDeApp } from "@/lib/errors";
 import { duenosConDealsDelPrograma, type OpcionCatalogo } from "@/lib/queries/kanban";
 import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
@@ -252,15 +253,18 @@ export function nombreDeCanalDelHub(canal: string | null): string {
 
 /**
  * Los canales por los que se filtra el Hub: los de los deals del programa en toda su historia, más «Sin UTM» (hubo envío, sin
- * fuente) y «Sin envío de origen» (ningún envío abrió el deal). El `id` es el valor de `canal=`.
+ * fuente) y «Sin envío de origen» (ningún envío abrió el deal). El `id` es el valor de `canal=`. Una lectura por solicitud: con
+ * `?canal=` la página la pide para validar el canal y otra vez para la barra (medido el 17-dic, unos 40 ms cada una).
  */
-export async function opcionesDeCanalDelHub(db: Db, programId: string): Promise<OpcionCatalogo[]> {
-  const canales = (await opcionesDeValorAbierto(db, "deal", programId, "canal")).filter((opcion) => opcion.id !== CANAL_SIN_ENVIO);
-  return [
-    ...canales.sort((a, b) => a.nombre.localeCompare(b.nombre)),
-    { id: CANAL_SIN_UTM, nombre: nombreDeCanalDelHub(null) },
-    { id: CANAL_SIN_ENVIO, nombre: nombreDeCanalDelHub(CANAL_SIN_ENVIO) },
-  ];
+export function opcionesDeCanalDelHub(db: Db, programId: string): Promise<OpcionCatalogo[]> {
+  return unaVezPorSolicitud(db, claveDe("opcionesDeCanalDelHub", programId), async () => {
+    const canales = (await opcionesDeValorAbierto(db, "deal", programId, "canal")).filter((opcion) => opcion.id !== CANAL_SIN_ENVIO);
+    return [
+      ...canales.sort((a, b) => a.nombre.localeCompare(b.nombre)),
+      { id: CANAL_SIN_UTM, nombre: nombreDeCanalDelHub(null) },
+      { id: CANAL_SIN_ENVIO, nombre: nombreDeCanalDelHub(CANAL_SIN_ENVIO) },
+    ];
+  });
 }
 
 /** Un canal del Hub por id o nombre; uno que no existe falla con las opciones, nunca filtra a cero. */
