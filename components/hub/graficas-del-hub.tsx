@@ -413,7 +413,7 @@ async function CuandoCierran(p: PropsDeGrafica & { titulo: string; ventas: Venta
   const pie = noCompraron.perdidos + noCompraron.siguenAbiertos > 0 ? <p className="text-sm">
     Además, <span className="cifra">{num(noCompraron.perdidos + noCompraron.siguenAbiertos)}</span> deals creados en el periodo tuvieron llamada y no compraron:{" "}
     {enlaceDe("perdido", `${num(noCompraron.perdidos)} perdidos`)} · {enlaceDe("sigue_abierto", `${num(noCompraron.siguenAbiertos)} siguen abiertos`)}
-  </p> : null;
+  </p> : <p className="text-sm">Además, ningún deal creado en el periodo tuvo llamada y se quedó sin comprar.</p>;
   return <Grafica
     {...sinComparar(p, marco, [
       "«Ventas sin llamada registrada» es un dato que falta: el deal no tiene una cita ocurrida antes del pago, así que no se sabe cuándo cerró.",
@@ -479,12 +479,11 @@ async function PorCobrarHoy(p: PropsDeGrafica & { titulo: string; porCobrar: Pro
     titulo={p.titulo}
     cuenta="Hoy, el saldo de los deals en Abonado, por su fecha límite de pago. No es «Por cobrar» de Dinero, que mira solo las ventas del periodo: esto es todo lo que se debe hoy."
     unidad="USD"
-    formato={usd}
     vacio="Hoy no hay saldos por cobrar."
     grupos={TRAMOS_POR_COBRAR.map(({ clave, nombre }) => {
       const tramo = porTramo.get(clave);
       return {
-        clave, etiqueta: nombre, cantidad: tramo?.saldo ?? 0, detalle: `${num(tramo?.deals ?? 0)} deals`, resumen: null, enlace: enlace(clave),
+        clave, etiqueta: nombre, cantidad: tramo?.saldo ?? 0, texto: usd(tramo?.saldo ?? 0), detalle: `${num(tramo?.deals ?? 0)} deals`, resumen: null, enlace: enlace(clave),
         ...(TRAMOS_VENCIDOS.has(clave) ? { tono: "peligro" as const } : {}),
       };
     })}
@@ -530,7 +529,6 @@ async function PorCloser(p: PropsDeGrafica & { titulo: string; porCloser: Promis
     titulo={p.titulo}
     cuenta={`${metrica.etiqueta} del periodo, de mayor a menor.${criterio ? ` Se le cuenta a ${TEXTO_DE_CRITERIO_DE_CLOSER[criterio]}.` : ""}${esCaja ? " Una moneda a la vez, sin convertir." : ""}`}
     unidad={metrica.unidad ?? moneda}
-    formato={metrica.clave === "vendido" ? usd : esCaja ? (valor) => monto(valor, moneda) : num}
     interruptores={<div className="flex flex-wrap gap-x-4 gap-y-2">
       <GrupoDeInterruptores nombre="Métrica" opciones={METRICAS_POR_CLOSER.map((opcion) => ({
         etiqueta: opcion.etiqueta, activa: opcion.clave === metrica.clave,
@@ -545,6 +543,7 @@ async function PorCloser(p: PropsDeGrafica & { titulo: string; porCloser: Promis
       clave: fila.clave,
       etiqueta: fila.clave === elegido ? `${etiqueta} (closer elegido)` : etiqueta,
       cantidad: valor,
+      texto: metrica.clave === "vendido" ? usd(valor) : esCaja ? monto(valor, moneda) : num(valor),
       ...("sinResultado" in metrica ? { detalle: `${num(fila.estadosDeCitas.sinResultado)} sin resultado` } : {}),
       // Con closer elegido se ve el equipo entero (ADR 0023): el suyo conserva el color de la marca y los demás van en neutro.
       ...(elegido && fila.clave !== elegido ? { tono: "neutro" as const } : {}),

@@ -15,6 +15,8 @@ export interface GrupoDeBarra {
   enlace: string | null;
   /** Un tono de Tinta para el grupo que no es uno más (lo vencido, el closer elegido); sin él, el de la marca. */
   tono?: TonoDeSerie;
+  /** La cifra ya escrita en su unidad («USD 1.200»); sin ella, el número. Llega escrita: una función no cruza al cliente. */
+  texto?: string;
   /** Lo que acompaña a la cifra, en texto: «3 sin resultado», «4 deals». */
   detalle?: string;
 }
@@ -24,14 +26,13 @@ export interface GrupoDeBarra {
  * clic abre los registros por la misma acción que un punto de `Grafica`; un grupo cuya lista esa acción no sabe leer (un
  * tramo de una foto) abre su enlace. La tabla trae los mismos enlaces.
  */
-export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, punto, formato = num, vacio, interruptores }: {
+export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, punto, vacio, interruptores }: {
   titulo: string;
   cuenta: string;
   unidad: string;
   grupos: readonly GrupoDeBarra[];
   nota?: ReactNode;
   punto?: { slug: string; origen: string; cargar: CargarResumenDePunto };
-  formato?: (valor: number) => string;
   /** Qué se lee sin ninguna cantidad; por defecto, «Sin <unidad> en este periodo». */
   vacio?: string;
   interruptores?: ReactNode;
@@ -39,6 +40,7 @@ export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, 
   const { abrir, dialogo } = useResumenDePunto(punto);
   const maximo = Math.max(1, ...grupos.map((grupo) => grupo.cantidad));
   const total = grupos.reduce((suma, grupo) => suma + grupo.cantidad, 0);
+  const escrita = (grupo: GrupoDeBarra) => grupo.texto ?? num(grupo.cantidad);
 
   return (
     <Card className="min-w-0">
@@ -54,7 +56,7 @@ export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, 
               {grupos.map((grupo) => {
                 const abre = punto && grupo.resumen && grupo.cantidad > 0 ? grupo.resumen : null;
                 const enlace = !abre && grupo.cantidad > 0 ? grupo.enlace : null;
-                const cifra = `${formato(grupo.cantidad)}${grupo.detalle ? ` · ${grupo.detalle}` : ""}`;
+                const cifra = `${escrita(grupo)}${grupo.detalle ? ` · ${grupo.detalle}` : ""}`;
                 const barra = (
                   <span className="flex h-6 min-w-0 flex-1 items-center gap-2">
                     {grupo.cantidad > 0
@@ -92,8 +94,8 @@ export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, 
                       <th className="text-left font-normal">{grupo.etiqueta}</th>
                       <td className="px-2 py-1 text-right whitespace-nowrap">
                         {grupo.enlace && grupo.cantidad > 0
-                          ? <a href={grupo.enlace} className="text-primary underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-ring">{formato(grupo.cantidad)}</a>
-                          : formato(grupo.cantidad)}
+                          ? <a href={grupo.enlace} className="text-primary underline hover:opacity-70 focus-visible:outline-2 focus-visible:outline-ring">{escrita(grupo)}</a>
+                          : escrita(grupo)}
                       </td>
                       {grupos.some((otro) => otro.detalle) ? <td className="px-2 py-1 text-right whitespace-nowrap">{grupo.detalle ?? ""}</td> : null}
                     </tr>
