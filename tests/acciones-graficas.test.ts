@@ -36,9 +36,11 @@ beforeEach(() => {
 // agendas de un punto: su lista sí es del tablero, pero la pestaña no le da registros.
 it.each([
   ["closer", "skus_vendidos"], ["paid_trafficker", "skus_vendidos"], ["closer", "agendas_creadas"], ["paid_trafficker", "agendas_creadas"],
+  // «¿Quién?» (577): pauta no recibe la lista de un closer aunque forje el punto.
+  ["paid_trafficker", "deals_por_dueno"], ["paid_trafficker", "cierres"],
 ] as const)("rechaza a %s en %s y no consulta datos", async (rol, metrica) => {
   mocks.rolDeVista.mockResolvedValue(rol);
-  await expect(detalleDePuntoAccion({ ...input, metrica, soloCupo: false })).rejects.toBeInstanceOf(AuthorizationError);
+  await expect(detalleDePuntoAccion({ ...input, metrica, soloCupo: false, claveCloser: "historico:" })).rejects.toBeInstanceOf(AuthorizationError);
   expect(mocks.programaVisiblePorSlug).not.toHaveBeenCalled();
   expect(mocks.detalleDeCifra).not.toHaveBeenCalled();
 });

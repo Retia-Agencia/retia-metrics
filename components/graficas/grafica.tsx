@@ -16,10 +16,12 @@ interface GraficaProps extends Omit<EntradaDeGrafica, "escribir" | "pista" | "zo
   punto?: { slug: string; origen: string; titulos: string[]; cargar: CargarResumenDePunto };
   /** Lo que la tabla muestra en lugar de las series dibujadas: cada grupo que la gráfica junta en «Otros», con su enlace. */
   seriesDeLaTabla?: SerieDeGrafica[];
+  /** Una línea con enlaces bajo la gráfica, de lo que se cuenta aparte y no se dibuja. */
+  pie?: ReactNode;
 }
 
 /** La tarjeta de una gráfica del Hub: título, qué cuenta, interruptores, gráfica y tabla (ADR 0160). */
-export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota, punto, seriesDeLaTabla, ...entrada }: GraficaProps) {
+export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota, punto, seriesDeLaTabla, pie, ...entrada }: GraficaProps) {
   const modelo = crearModeloGrafica({ ...entrada, escribir: formato });
   const deLaTabla = seriesDeLaTabla ? crearModeloGrafica({ ...entrada, series: seriesDeLaTabla, escribir: formato }) : modelo;
   const { unidad } = modelo;
@@ -38,7 +40,7 @@ export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota
             <p className="text-xs text-muted-foreground">{cuenta}</p>
           </figcaption>
           {interruptores}
-          {!tieneDatos ? <p className="text-sm text-muted-foreground">Sin días con datos en este periodo.{nota ? ` ${nota}` : null}</p> : <>
+          {!tieneDatos ? <><p className="text-sm text-muted-foreground">Sin días con datos en este periodo.{nota ? ` ${nota}` : null}</p>{pie}</> : <>
             {punto
               ? <GraficaConResumen modelo={modelo} titulo={titulo} {...punto} />
               : <GraficaDinamica modelo={modelo} titulo={`${titulo}, ${unidad}. Ejes lineales con cero visible.`} />}
@@ -46,6 +48,7 @@ export function Grafica({ titulo, cuenta, interruptores, formato, frescura, nota
               {nota ? <p>{nota}</p> : null}
               <p>{frescura}</p>
             </div>
+            {pie}
             <details className="text-sm">
               <summary className="cursor-pointer rounded-lg px-2 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
                 Ver cifras de {titulo}

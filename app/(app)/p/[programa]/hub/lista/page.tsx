@@ -27,6 +27,9 @@ import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 import { cohortesDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 import { cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 import { nombreDeCanalDelHub } from "@/lib/queries/resolver-filtros";
+import { TRAMOS_POR_COBRAR } from "@/lib/queries/cartera";
+import { TRAMOS_DE_COMPROMISO } from "@/lib/queries/compromisos-verbales";
+import { TRAMOS_VENCIDOS } from "@/components/hub/graficas-del-hub";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +69,9 @@ const TONO_DE_ANTIGUEDAD = {
 function tonoDeAntiguedad(bucket: string) {
   return TONO_DE_ANTIGUEDAD[bucket as keyof typeof TONO_DE_ANTIGUEDAD] ?? "neutro";
 }
+
+/** Los tramos de las dos fotos de plata por perseguir, por su nombre: es lo que cada fila trae en `bucket`. */
+const TRAMO_POR_NOMBRE = new Map<string, string>([...TRAMOS_DE_COMPROMISO, ...TRAMOS_POR_COBRAR].map((tramo) => [tramo.nombre, tramo.clave]));
 
 export default async function ListaDeCifraPage({ params, searchParams }: Props) {
   // Las listas comerciales siguen reservadas a quien administra. Las cifras de Pauta y Origen
@@ -127,6 +133,8 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
   // el periodo no los acota.
   const sinPeriodo = (METRICAS_FOTO_DE_HOY as readonly string[]).includes(metrica)
     || (METRICAS_DE_EMBUDO_SIN_PERIODO as readonly string[]).includes(metrica);
+  const esFotoDeTramos = metrica === "compromisos_verbales" || metrica === "por_cobrar_hoy";
+  const tramoActivo = tramo ? [...TRAMOS_DE_COMPROMISO, ...TRAMOS_POR_COBRAR].find((opcion) => opcion.clave === tramo)?.nombre : undefined;
   const subtitulo = etapa ? (etapa === "vendido" ? "Vendido" : nombreDeEtapa(etapa)) : antiguedad ? `${antiguedad} días` : escalon ? (escalon === "ventas" ? "Ventas" : escalon === "despues" ? "Pagaron después" : escalon === "cita_sin_resultado" ? "Con la cita pasada sin resultado" : NOMBRE_DE_ESCALON[escalon]) : null;
   // El `desde` de donde se abrió esta lista (ticket 174, 197): va al "Volver" de la
   // cabecera y se conserva en los enlaces de paginación, siempre por `enlaceConVuelta`.
@@ -166,6 +174,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
           {cohorte ? <Badge variant="secondary">{cohortesDelFiltro(cohorte).length > 1 ? "Cohortes filtradas" : "Cohorte filtrada"}</Badge> : null}
           {soloCupo ? <Badge variant="secondary">Solo los que ocupan un cupo</Badge> : null}
           {area ? <Badge variant="secondary">Área: {NOMBRE_DE_AREA[area]}</Badge> : null}
+          {tramoActivo ? <Badge variant={TRAMOS_VENCIDOS.has(tramo!) ? "peligro" : "secondary"}>Tramo: {tramoActivo}</Badge> : null}
           {canalNormalizado !== undefined ? <Badge variant="secondary">Canal: {nombreDeCanalDelHub(canalNormalizado)}</Badge> : null}
           {corteQuery ? <Badge variant="secondary">{busqueda.corte === "campana" ? "Campaña del corte" : busqueda.corte === "anuncio" ? "Anuncio del corte" : "Corte de pauta"}</Badge> : null}
           {calidad ? <Badge variant="secondary">Calidad: {calidad}</Badge> : null}
@@ -185,6 +194,9 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
         {periodo.aviso ? <p role="status" className="text-sm text-muted-foreground">{periodo.aviso}</p> : null}
         <p className="cifra">{lista.disponible ? num(lista.subtotal.cantidad) : "—"} {metrica === "no_agendaron" ? "personas" : "registros"}</p>
         {conVentas ? null : lista.subtotal.caja.map((c) => <p className="cifra" key={c.moneda}>{monto(c.total, c.moneda)}</p>)}
+        {lista.sinSaldoCalculable ? <p className="text-sm">
+          Aparte, <span className="cifra">{num(lista.sinSaldoCalculable)}</span> deals en Abonado no tienen saldo calculable (sin valor vendido o con abonos en otra moneda): no suman en el total ni cuentan como cero.
+        </p> : null}
         {conVentas ? <p className="text-sm text-muted-foreground">Vendido, Recaudado y Por cobrar de {soloCupo ? "estos cupos; los SKUs que no ocupan cupo, como un 1:1, no están" : "estas ventas"}. Lo recaudado es a hoy, sin importar cuándo se abonó.</p> : null}
         <p className="text-sm text-muted-foreground">
           Más antiguos primero. Antigüedad en días calendario de Bogotá; fechas futuras: 0 días.
@@ -205,7 +217,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                   </tr>)}
                 </tbody>
               </table> : <table className="w-full min-w-[40rem] text-sm [&_th]:pb-2 [&_th]:pr-3 [&_td]:pr-3">
-                <thead><tr className="text-left">{(veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen))) ? <th>Persona</th> : null}{veEquipo ? <th>Closer</th> : null}<th>Etapa</th><th>{metrica === "no_agendaron" ? <Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("envio")}>Fecha de envío</Enlace> : "Fecha"}</th><th>Días</th>{metrica === "no_agendaron" ? <th><Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("actividad")}>Última actividad</Enlace></th> : conVentas ? <CabecerasDeVentas /> : <CabeceraDeImporte metrica={metrica} />}{veEquipo ? <th>Deal</th> : null}</tr></thead>
+                <thead><tr className="text-left">{(veEquipo || (veLeads && (esListaDePauta || esListaDeOrigen))) ? <th>Persona</th> : null}{veEquipo ? <th>Closer</th> : null}<th>Etapa</th><th>{metrica === "no_agendaron" ? <Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("envio")}>Fecha de envío</Enlace> : "Fecha"}</th><th>{esFotoDeTramos ? "Tramo" : "Días"}</th>{metrica === "no_agendaron" ? <th><Enlace precarga="nunca" className="underline underline-offset-2" href={enlaceOrdenado("actividad")}>Última actividad</Enlace></th> : conVentas ? <CabecerasDeVentas /> : <CabeceraDeImporte metrica={metrica} />}{veEquipo ? <th>Deal</th> : null}</tr></thead>
                 <tbody className="divide-y">
                   {lista.filas.map((fila) => (
                     <tr key={fila.id}>
@@ -213,8 +225,10 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
                       {/* Sin acceso al equipo (`registros` para Pauta), closer y deal llegan proyectados a nulo: no se pintan. */}
                       {veEquipo ? <td>{fila.closer || sinCloserDe(metrica)}</td> : null}
                       <td>{fila.etapa ? nombreDeEtapa(fila.etapa) : "Sin deal"}</td>
-                      <td className="py-3">{fecha(fila.fecha)}</td>
-                      <td><Badge variant={tonoDeAntiguedad(fila.bucket)} className="cifra">{num(fila.antiguedad)}</Badge></td>
+                      <td className="py-3">{esFotoDeTramos && !fila.fecha ? "Sin fecha" : fecha(fila.fecha)}</td>
+                      <td>{esFotoDeTramos
+                        ? <Badge variant={TRAMOS_VENCIDOS.has(TRAMO_POR_NOMBRE.get(fila.bucket) ?? "") ? "peligro" : "neutro"}>{fila.bucket}</Badge>
+                        : <Badge variant={tonoDeAntiguedad(fila.bucket)} className="cifra">{num(fila.antiguedad)}</Badge>}</td>
                       {metrica === "no_agendaron" ? <td><span className="cifra">{fila.ultimaActividad ? fecha(fila.ultimaActividad) : "—"}</span></td>
                         : conVentas ? <CeldasDeVentas fila={fila} /> : <CeldaDeImporte metrica={metrica} fila={fila} />}
                       {veEquipo ? <td>{fila.dealId ? <Button variant="link" nativeButton={false} render={<Enlace precarga="al-pasar" href={enlaceConVuelta(`/p/${encodeURIComponent(slug)}/deals/${fila.dealId}`, origen)} />}>Ver deal</Button> : "Sin deal"}</td> : null}

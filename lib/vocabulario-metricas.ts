@@ -222,6 +222,7 @@ export const TITULOS_DE_LISTA = {
  */
 export function columnaDeImporte(metrica: string): string | null {
   if (metrica === "caja") return "Abono";
+  if (metrica === "por_cobrar_hoy") return "Por cobrar";
   // Cada fila de SKUs vendidos es una línea: su dato es qué SKU se vendió, no un importe.
   if (metrica === "skus_vendidos") return "SKU";
   return null;

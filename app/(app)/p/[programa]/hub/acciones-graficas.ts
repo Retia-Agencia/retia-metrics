@@ -17,6 +17,8 @@ const entrada = z.object({
   metrica: z.enum([
     "skus_vendidos", "contratado", "caja",
     "deals_creados", "agendas_creadas", "shows", "no_shows", "citas_sin_marcar", "agendas_futuras",
+    // «¿Quién?»: la lista de cada closer en la métrica elegida.
+    "agendas", "cierres", "deals_por_dueno",
   ]),
   /** Cada punto dice si abre solo lo que ocupa cupo: Cupos vendidos sí, Vendido no. */
   soloCupo: z.boolean(),

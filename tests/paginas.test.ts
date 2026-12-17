@@ -155,10 +155,16 @@ const resolverContextoDeVista = vi.fn(async (entrada: unknown) => {
   return { ...vista, closers: async () => vista.closers };
 });
 vi.mock("@/lib/queries/vista-dashboard", () => ({ armarVistaDelDashboard, resolverContextoDeVista, cohorteDeLaPauta: (c: { filtroDeCohorte: { cohorteId: string | null } }) => c.filtroDeCohorte.cohorteId }));
+const filaPorCloser = (clave: string, closerId: string | null, deals: number) => ({
+  clave, closerId, agendas: 0, llamadasConShow: 0, cierres: 0, cupos: 0, vendidoUsd: 0, deals, caja: [],
+  estadosDeCitas: { porVenir: 0, sinResultado: 0, show: 0, noShow: 0, otro: 0 },
+});
+const embudoPorCloser = vi.fn(async () => [filaPorCloser("u-9", "Closer A", 3), filaPorCloser("historico:", null, 2)]);
 vi.mock("@/lib/queries/dashboard", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/dashboard")>(),
   dineroDelRango: vi.fn(async () => ({ vendido: 0, recaudado: 0, porCobrar: 0, sobrepago: 0, ventas: 0, sinSaldoCalculable: 0, sinValorVendido: 0 })),
   cajaPorOrigen: vi.fn(async () => [{ moneda: "USD", total: 0, deVentasDelPeriodo: 0, completanVentasAnteriores: 0 }]),
+  embudoPorCloser,
 }));
 vi.mock("@/lib/queries/tipo-de-cita", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/tipo-de-cita")>(),
@@ -319,6 +325,31 @@ const vistaDeEscalera = vi.fn(async () => ({
   principal: { clave: "", etiqueta: "Todos", total: 0, celdas: {}, grupos: {}, citaSinResultado: { deals: 0 } },
 }));
 vi.mock("@/lib/queries/vista-escalera", () => ({ vistaDeEscalera }));
+// Gráficas (577): las ventas por grupo de cierre, «No cerró», las dos fotos de hoy y el comparativo por closer, sin base.
+vi.mock("@/lib/queries/hechos/venta", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/queries/hechos/venta")>(),
+  // Hoy: el periodo por defecto de Gráficas es «Este mes».
+  agrupar: vi.fn(async () => [
+    { dia: hoyEnBogota(), grupo_de_cierre: "cerro_en_la_llamada", ventas: 2 },
+    { dia: hoyEnBogota(), grupo_de_cierre: "cerro_con_seguimiento", ventas: 1 },
+    { dia: hoyEnBogota(), grupo_de_cierre: "ventas_sin_llamada", ventas: 3 },
+  ]),
+}));
+vi.mock("@/lib/queries/escalera", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/queries/escalera")>(),
+  cargarEscalera: vi.fn(async () => ({ deals: [] })),
+}));
+vi.mock("@/lib/queries/compromisos-verbales", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/queries/compromisos-verbales")>(),
+  compromisosVerbales: vi.fn(async () => []),
+}));
+vi.mock("@/lib/queries/cartera", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/queries/cartera")>(),
+  cartera: vi.fn(async () => ({
+    conSaldo: [{ saldo: 100, diasDeAtraso: -2 }, { saldo: 50, diasDeAtraso: 3 }],
+    sinSaldoCalculable: 2,
+  })),
+}));
 // Las alertas por persistencia del Pulso (147), igual: sin base, ningún umbral.
 const alertasDelPrograma = vi.fn(async () => []);
 vi.mock("@/lib/queries/alertas", () => ({ alertasDelPrograma }));
@@ -1869,25 +1900,31 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
   });
 
   /** Lo que cada tarjeta de Gráficas le entrega al navegador. */
-  async function tarjetasDeGraficas(nombres = ["CuposVendidos", "Vendido", "EntroACaja"]) {
+  async function tarjetasDeGraficas(nombres = ["CuposVendidos", "Vendido", "EntroACaja"], busqueda: Record<string, string> = { seccion: "graficas" }) {
     type Componente = { type: (props: unknown) => unknown; props: Record<string, unknown> };
-    const bloque = buscarElemento(await renderizar({ seccion: "graficas" }), "GraficasDelHub") as Componente;
+    const bloque = buscarElemento(await renderizar(busqueda), "GraficasDelHub") as Componente;
     const arbol = bloque.type(bloque.props);
     return Promise.all(nombres.map(async (nombre) => {
       const tarjeta = buscarElemento(arbol, nombre) as Componente;
       return (await tarjeta.type(tarjeta.props) as Componente).props as {
-        punto?: unknown; nota?: string; grupos?: unknown;
-        series: { resumenes?: ({ metrica: string; soloCupo: boolean; moneda: string | null } | null)[] }[];
+        punto?: unknown; nota?: string;
+        grupos?: { clave: string; etiqueta: string; cantidad: number; detalle?: string; enlace: string | null; resumen: { claveCloser: string | null } | null }[];
+        series: { clave: string; valores: (number | null)[]; resumenes?: ({ metrica: string; soloCupo: boolean; moneda: string | null } | null)[] }[];
       };
     }));
   }
 
   // Falla si los enlaces, los registros o la acción del punto viajan al navegador de pauta y solo se esconden.
+  // Y si recibe los datos por closer de «¿Quién?»: el servidor no los lee, no basta con no dibujarlos.
   it("en Gráficas pauta recibe las cifras sin enlaces ni registros, y sin pagar las tarjetas del Hub", async () => {
     detallesDelDashboard.mockClear();
+    embudoPorCloser.mockClear();
     auth.mockResolvedValue(sesionPaidTrafficker);
-    const tarjetas = await tarjetasDeGraficas(["CuposVendidos", "Vendido", "EntroACaja", "DealsPorCanal", "AgendasYRealizadas", "ResultadoDeLasCitas", "DealsPorEtapa"]);
-    expect(tarjetas).toHaveLength(7);
+    const tarjetas = await tarjetasDeGraficas(["CuposVendidos", "Vendido", "EntroACaja", "DealsPorCanal", "AgendasYRealizadas", "ResultadoDeLasCitas", "DealsPorEtapa",
+      "CuandoCierran", "CompromisosPorVencimiento", "PorCobrarHoy"]);
+    expect(tarjetas).toHaveLength(10);
+    expect(embudoPorCloser).not.toHaveBeenCalled();
+    expect(buscarElemento(await renderizar({ seccion: "graficas" }), "GraficasDelHub")?.props.porCloser).toBeNull();
     for (const tarjeta of tarjetas) {
       expect(tarjeta.punto).toBeUndefined();
       expect(JSON.stringify(tarjeta.series ?? tarjeta.grupos)).not.toMatch(/enlaces|resumenes|"resumen":\{|hub\/lista/);
@@ -1906,6 +1943,34 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
       { metrica: "contratado", soloCupo: false, moneda: null },
       { metrica: "caja", soloCupo: false, moneda: "USD" },
     ]);
+  });
+
+  // Falla si «Cuándo cierran» pierde un grupo de cierre: sus tramos dejarían de sumar Ventas (y «sin llamada» desaparecería).
+  it("en Gráficas los grupos de «Cuándo cierran» suman las ventas del periodo", async () => {
+    auth.mockResolvedValue(sesionGerente);
+    const [cuandoCierran] = await tarjetasDeGraficas(["CuandoCierran"]);
+    const ultimos = cuandoCierran.series.map((serie) => serie.valores.findLast((valor) => valor !== null) ?? 0);
+    expect(cuandoCierran.series.map((serie) => serie.clave)).toContain("Ventas sin llamada registrada");
+    expect(ultimos.reduce((suma, valor) => suma + valor, 0)).toBe(6);
+  });
+
+  // Falla si un deal sin saldo calculable entra a un tramo como cero: el tramo contaría un deal que no se puede medir.
+  it("en Gráficas «Por cobrar hoy» deja aparte los saldos no calculables", async () => {
+    auth.mockResolvedValue(sesionGerente);
+    const [porCobrar] = await tarjetasDeGraficas(["PorCobrarHoy"]);
+    expect(porCobrar.grupos!.reduce((suma, grupo) => suma + grupo.cantidad, 0)).toBe(150);
+    expect(porCobrar.grupos!.map((grupo) => grupo.detalle)).toEqual(["1 deals", "1 deals", "0 deals", "0 deals", "0 deals"]);
+    expect(JSON.stringify(porCobrar.nota)).toContain("no tienen saldo calculable");
+  });
+
+  // Falla si «Deals» por closer pierde a los que no tienen dueño, o si su barra no abre la lista para repartirlos.
+  it("en Gráficas «Deals» por closer conserva «Sin dueño» con su lista", async () => {
+    auth.mockResolvedValue(sesionGerente);
+    const [porCloser] = await tarjetasDeGraficas(["PorCloser"], { seccion: "graficas", por_closer: "deals" });
+    const sinDueno = porCloser.grupos!.find((grupo) => grupo.etiqueta === "Sin dueño");
+    expect(porCloser.grupos!.reduce((suma, grupo) => suma + grupo.cantidad, 0)).toBe(5);
+    expect(sinDueno).toMatchObject({ cantidad: 2, resumen: { claveCloser: "historico:" } });
+    expect(sinDueno!.enlace).toContain("metrica=deals_por_dueno");
   });
 
   // Falla si un error del ritmo tumba Cupos y Vendido, o si se traga sin dejar rastro en el servidor.
