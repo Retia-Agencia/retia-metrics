@@ -5,7 +5,7 @@ import type { Db } from "../lib/db/tipos";
 import { sumarDias } from "../lib/dias-habiles";
 import { hoyEnBogota } from "../lib/format";
 import { opcionesDeFiltrosDeSku } from "../lib/queries/filtros-de-sku";
-import { citasPorTipoDelRango, ventasPorTipoDeCierreDelRango } from "../lib/queries/tipo-de-cita";
+import { citasPorTipoDelRango } from "../lib/queries/tipo-de-cita";
 import { armarVistaDelDashboard, resolverContextoDeVista } from "../lib/queries/vista-dashboard";
 
 interface Argumentos {
@@ -203,19 +203,16 @@ async function integridad(tx: Db, programa: Programa, rango: { desde: string; ha
   const alcance = { programId: programa.id, rango, cohorteId: null, claveCloser: null };
   const entrada = { programId: programa.id, hoy: hoyEnBogota(), preset: "custom", desde: rango.desde, hasta: rango.hasta, filtroDeCohorte: { parametro: "todas" } };
   const contexto = await resolverContextoDeVista(entrada, tx);
-  const [vista, citasPorTipo, ventasPorTipo] = await Promise.all([
+  const [vista, citasPorTipo] = await Promise.all([
     armarVistaDelDashboard(entrada, tx, contexto),
     citasPorTipoDelRango(alcance, tx),
-    ventasPorTipoDeCierreDelRango(alcance, tx),
   ]);
   const sumaCitas = Object.values(citasPorTipo).reduce((total, cantidad) => total + cantidad, 0);
-  const sumaVentas = Object.values(ventasPorTipo).reduce((total, cantidad) => total + cantidad, 0);
   console.table([
     { integridad: "Abonos vigentes en líneas anuladas", total: numero(huerfanos.total), ids: (huerfanos.ids ?? []).join(", ") || "—", detalle: "—" },
     { integridad: "Valor del deal distinto al derivado", total: numero(derivados.total), ids: (derivados.ids ?? []).join(", ") || "—", detalle: "—" },
     { integridad: "Ventas con más de una línea de cupo vigente", total: numero(variosCupos.total), ids: (variosCupos.ids ?? []).join(", ") || "—", detalle: "—" },
     { integridad: "Citas por tipo no suman Citas", total: sumaCitas === vista.embudo.agendas ? 0 : 1, ids: "—", detalle: `${sumaCitas} / ${vista.embudo.agendas}` },
-    { integridad: "Ventas por tipo no suman Ventas", total: sumaVentas === vista.embudo.cierres ? 0 : 1, ids: "—", detalle: `${sumaVentas} / ${vista.embudo.cierres}` },
   ]);
 }
 

@@ -1,4 +1,4 @@
-import { and, asc, between, eq, or, sql } from "drizzle-orm";
+import { and, asc, between, eq, or, sql, type SQL } from "drizzle-orm";
 import { cohorts, deals, submissions } from "@/lib/db/schema";
 import { UTM_DE_LA_PAUTA } from "@/lib/atribucion/utm-del-envio";
 import type { Db } from "@/lib/db/tipos";
@@ -21,12 +21,15 @@ import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { agrupacionPorSku, cohortesDeLinea, condicionDeSkuParaDeal } from "@/lib/queries/filtros-de-sku";
 import { dealIdEnCiclos } from "@/lib/queries/deal-en-ciclo";
+import { grupoDeCierre, ubicacionesDeEscaleraDeLotes, ventasDeProgramas } from "@/lib/queries/escalera";
+import { diaDeCalendario } from "@/lib/dias-habiles";
+import type { Rango } from "@/lib/queries/dashboard";
 import { alias } from "drizzle-orm/pg-core";
 
 /** El ciclo al que se abre cada fila al agrupar por cohorte (525 fase 1, `agrupacionPorCiclo`). */
 const cicloDelHecho = alias(cohorts, "ciclo_de_la_venta");
 
-export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "conjunto" | "anuncio" | "dueno" | "cohorte";
+export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "conjunto" | "anuncio" | "dueno" | "cohorte" | "grupo_de_cierre";
 export type MedidaVenta = "ventas";
 
 /**
@@ -36,9 +39,9 @@ export type MedidaVenta = "ventas";
  * de origen para las dimensiones de atribucion. El subconsulta no se correlaciona: es un conjunto
  * cerrado que se une por `dealId` (AGENTS.md).
  */
-function fuente(db: Db, rango: { desde: string; hasta: string }) {
+function fuente(db: Db, rango: { desde: string; hasta: string }, grupoDeCierreSql: SQL<string | null> = sql<string | null>`null`) {
   const dias = ventasConDiaEn(db, rango).as("ventas_con_dia");
-  const dimensiones = {
+  const deLaFila = {
     ...dimensionesDeDate(dias.dia),
     ...dimensionesDeOrigen(
       submissions.id,
@@ -50,8 +53,51 @@ function fuente(db: Db, rango: { desde: string; hasta: string }) {
     dueno: deals.ownerUserId,
     cohorte: deals.cohortId,
   } as const;
-  return { dias, dimensiones };
+  // `deLaFila` son las columnas de una fila de lista; el grupo de cierre solo se agrupa y se filtra.
+  return { dias, deLaFila, dimensiones: { ...deLaFila, grupo_de_cierre: grupoDeCierreSql } as const };
 }
+
+/** El grupo de cierre de cada venta como tabla que se une al hecho: `tabla` va en el JOIN y `columna` es la dimensión. */
+interface GrupoDeLasVentas { tabla: SQL; union: SQL; columna: SQL<string | null> }
+
+/**
+ * El grupo de cierre de cada venta del rango (ADR 0109): sale de `escalonDeDeal` y `grupoDeCierre` (la regla vive solo en
+ * `escalera.ts`), nunca de una copia en SQL. Esa regla se decide en memoria, así que aquí se clasifica y se une al hecho
+ * con dos parámetros (ids y grupos) y no con una lista de ids en el texto; se pide solo cuando la consulta agrupa o filtra
+ * por la dimensión.
+ */
+async function grupoDeCierreDeLasVentas(
+  db: Db,
+  programas: readonly { programId: string; rango: Rango }[],
+): Promise<GrupoDeLasVentas> {
+  const ventasPorPrograma = await ventasDeProgramas(db, programas.map((programa) => programa.programId));
+  const lotes = programas.map(({ programId, rango }, i) => {
+    const dealIds = ventasPorPrograma[i]
+      .filter((venta) => { const dia = diaDeCalendario(venta.dia); return dia >= rango.desde && dia <= rango.hasta; })
+      .map((venta) => venta.dealId);
+    return { programId, dealIds, vendidos: new Set(dealIds) };
+  });
+  const ubicados = await ubicacionesDeEscaleraDeLotes(db, lotes);
+  const ids: string[] = [];
+  const grupos: string[] = [];
+  lotes.forEach((lote, i) => {
+    for (const dealId of lote.dealIds) {
+      // `ubicacionesDeEscaleraDeLotes` ubica todos los deals del lote: que falte uno es un error, no una venta sin grupo.
+      const ubicacion = ubicados[i].porDeal.get(dealId);
+      if (!ubicacion) throw new Error(`grupoDeCierreDeLasVentas: la escalera no ubicó la venta ${dealId}`);
+      ids.push(dealId);
+      grupos.push(grupoDeCierre(ubicacion.escalon));
+    }
+  });
+  return {
+    tabla: sql`unnest(${sql.param(ids)}::uuid[], ${sql.param(grupos)}::text[]) as ventas_por_grupo(deal_id, grupo)`,
+    union: sql`ventas_por_grupo.deal_id = ${deals.id}`,
+    columna: sql<string | null>`ventas_por_grupo.grupo`,
+  };
+}
+
+const pideGrupoDeCierre = (agruparPor: readonly string[], filtros: Filtros<DimensionVenta> | undefined) =>
+  agruparPor.includes("grupo_de_cierre") || (filtros?.grupo_de_cierre?.length ?? 0) > 0;
 
 export interface FilaVenta {
   dealId: string;
@@ -68,8 +114,9 @@ export interface FilaVenta {
 function consultaAgrupada<D extends DimensionVenta>(
   db: Db,
   opciones: ConsultaAgrupada<D, D | MedidaVenta>,
+  grupoUnido?: GrupoDeLasVentas,
 ) {
-  const { dias, dimensiones } = fuente(db, opciones.rango);
+  const { dias, dimensiones } = fuente(db, opciones.rango, grupoUnido?.columna);
   // Agrupar por cohorte abre cada venta en cada ciclo de su deal (525 fase 1): la fila C4 es la cifra filtrada por C4.
   // La lista sigue mostrando la cohorte derivada del deal (una por fila).
   const porCiclo = opciones.agruparPor.includes("cohorte" as D);
@@ -95,7 +142,14 @@ function consultaAgrupada<D extends DimensionVenta>(
     .groupBy(...grupo).$dynamic();
   // El SKU se une después del WHERE solo porque la unión es opcional; el SQL sale con el JOIN en su lugar.
   if (porSku) consulta = consulta.innerJoin(porSku.tabla, eq(porSku.tabla.dealId, deals.id));
+  if (grupoUnido) consulta = consulta.leftJoin(grupoUnido.tabla, grupoUnido.union);
   return consulta.orderBy(...ordenDeGrupos({ ...deGrupo, ventas: sql<number>`count(*)::int` }, grupo, opciones.orden));
+}
+
+function grupoSiSePide<D extends DimensionVenta>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaVenta>) {
+  return pideGrupoDeCierre(opciones.agruparPor, opciones.filtros as Filtros<DimensionVenta> | undefined)
+    ? grupoDeCierreDeLasVentas(db, [opciones])
+    : Promise.resolve(undefined);
 }
 
 export async function agrupar<D extends DimensionVenta>(
@@ -104,13 +158,13 @@ export async function agrupar<D extends DimensionVenta>(
 ): Promise<Array<Record<D, string | null> & { ventas: number }>> {
   return unaVezPorSolicitud(db, claveDe("agruparVentas", opciones.programId, opciones.rango.desde,
     opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden, opciones.pagina), async () =>
-    await aplicarPagina(consultaAgrupada(db, opciones), opciones.pagina) as Array<Record<D, string | null> & { ventas: number }>);
+    await aplicarPagina(consultaAgrupada(db, opciones, await grupoSiSePide(db, opciones)), opciones.pagina) as Array<Record<D, string | null> & { ventas: number }>);
 }
 
 export async function contarGrupos<D extends DimensionVenta>(db: Db, opciones: ConsultaAgrupada<D, D | MedidaVenta>): Promise<number> {
   return unaVezPorSolicitud(db, claveDe("contarGruposDeVentas", opciones.programId, opciones.rango.desde,
     opciones.rango.hasta, opciones.agruparPor, filtrosEfectivos(opciones.filtros), opciones.filtrosDeSku, opciones.orden), () =>
-    totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined })));
+    grupoSiSePide(db, opciones).then((grupo) => totalDeConsulta(db, consultaAgrupada(db, { ...opciones, pagina: undefined }, grupo))));
 }
 
 /** Un programa de una lista de ventas por conjunto (438): su alcance de siempre, con su rango, SKU y filtros. */
@@ -170,17 +224,24 @@ async function leerLista<D extends DimensionVenta = DimensionVenta>(
     desde: opciones.programas.reduce((menor, { rango }) => rango.desde < menor ? rango.desde : menor, opciones.programas[0].rango.desde),
     hasta: opciones.programas.reduce((mayor, { rango }) => rango.hasta > mayor ? rango.hasta : mayor, opciones.programas[0].rango.hasta),
   };
+  // El grupo de cierre solo se calcula si algún programa filtra por él; la fila de la lista no lo trae (se agrupa o se filtra).
+  const grupo = opciones.programas.some((programa) => pideGrupoDeCierre([], programa.filtros as Filtros<DimensionVenta> | undefined))
+    ? await grupoDeCierreDeLasVentas(db, opciones.programas)
+    : undefined;
   const construir = () => {
-    const leida = fuente(db, union);
-    const { dias, dimensiones } = leida;
+    const leida = fuente(db, union, grupo?.columna);
+    const { dias, dimensiones, deLaFila } = leida;
     return {
       dimensiones,
-      consulta: db.select({ programId: deals.programId, dealId: deals.id, ...dimensiones }).from(dias)
-        .innerJoin(deals, and(eq(deals.id, dias.dealId), vigente(deals)))
-        .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId)).where(and(
-          or(...opciones.programas.map((programa) => alcanceDelPrograma(db, leida, programa))),
-          incluyendoAnulados(dias),
-        )),
+      consulta: (() => {
+        const base = db.select({ programId: deals.programId, dealId: deals.id, ...deLaFila }).from(dias)
+          .innerJoin(deals, and(eq(deals.id, dias.dealId), vigente(deals)))
+          .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId)).where(and(
+            or(...opciones.programas.map((programa) => alcanceDelPrograma(db, leida, programa))),
+            incluyendoAnulados(dias),
+          )).$dynamic();
+        return grupo ? base.leftJoin(grupo.tabla, grupo.union) : base;
+      })(),
     };
   };
   const principal = construir();

@@ -12,12 +12,6 @@ export type TipoDeCita = keyof typeof TIPOS_DE_CITA;
 
 /** La primera cita de cada deal: lo que cuenta Agendadas de Pauta (D-20). */
 export const TIPOS_DE_PRIMERA_CITA = ["primera", "setting"] as const satisfies readonly TipoDeCita[];
-export type TipoDeCierre = TipoDeCita | "sin_llamada";
-
-export const NOMBRE_DE_TIPO_DE_CIERRE: Record<TipoDeCierre, string> = {
-  ...Object.fromEntries(Object.entries(TIPOS_DE_CITA).map(([tipo, ficha]) => [tipo, ficha.nombre])) as Record<TipoDeCita, string>,
-  sin_llamada: "Sin llamada",
-};
 
 interface CitaParaTipar {
   id: string;

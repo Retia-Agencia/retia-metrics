@@ -104,6 +104,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0159](./0159-un-cupo-vendido-es-una-linea-no-un-deal.md) | Un cupo vendido es una línea vendida de un SKU que cuenta como cupo, no un deal: cinco puestos suman cinco a la meta y una a Ventas; el USD de la meta es el de esas líneas; una línea sin abono propio cuenta desde que se agregó si fue después de la venta. Enmienda el 0151 punto 4 y el 0137 |
 | [0160](./0160-las-graficas-se-dibujan-con-shadcn-y-recharts.md) | Las gráficas se dibujan con shadcn Chart sobre Recharts en una sola pieza; los colores son tokens y las reglas del dibujo, funciones puras. Reemplaza el 0091 |
 | [0161](./0161-el-abono-guarda-los-pesos-del-comprobante.md) | El abono guarda los pesos del comprobante (`abonos.monto_cop`) y el closer fija los USD con los que cuenta; sin conversión automática; los pesos entre los USD deben dar de 1.000 a 10.000 por dólar; los pesos reales mandan sobre cualquier TRM y los calculados se rotulan aprox.; la cédula se pide en el mismo formulario. Enmienda el 0124 y descarta el ticket 410 |
+| [0162](./0162-el-grupo-de-cierre-es-la-unica-medida-del-cierre.md) | El grupo de cierre (escalera) es la única forma de clasificar una venta: dimensión `grupo_de_cierre` del hecho venta con tres valores que suman Ventas; el tipo de cita solo clasifica Citas. Enmienda el 0109 y retira el tipo de cierre del 503b |
 
 **Origen y atribución**
 

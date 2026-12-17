@@ -181,9 +181,7 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   const detallesOperacion = detallesOperacionCrudos ? proyectar(detallesOperacionCrudos) : undefined;
   if (seccion === "comercial") {
     const showPorCita = lecturasComerciales?.showPorCita;
-    const distribucionPorTipo = lecturasComerciales
-      ? [lecturasComerciales.conteosDeCitas, lecturasComerciales.conteosDeVentas] as const
-      : null;
+    const distribucionPorTipo = lecturasComerciales?.conteosDeCitas ?? null;
     const evidencia = veEquipo && !sinActividad ? Object.fromEntries(await Promise.all(
       (["agendas", "shows", "cierres", "citas_sin_marcar", "grupo_citas", "grupo_shows", "grupo_pendientes"] as const).map(async (metrica) => {
         const [lista] = await listaDeMetrica(metrica, {

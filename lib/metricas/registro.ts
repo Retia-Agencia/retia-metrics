@@ -180,6 +180,8 @@ function ficha<H extends HechoDeMetrica>(
 }
 
 const DIMENSIONES_DE_VENTA = ["dia", "semana", "mes", "area", "canal", "cuenta", "dueno", "cohorte"] as const;
+/** Solo Ventas se parte por grupo de cierre (ADR 0109, enmienda 0162): el dinero se parte por su propio hecho. */
+const DIMENSIONES_DE_LAS_VENTAS = [...DIMENSIONES_DE_VENTA, "grupo_de_cierre"] as const;
 const DIMENSIONES_DE_ABONO = ["dia", "semana", "mes", "dueno", "cohorte", "moneda"] as const;
 
 const DINERO_DE_VENTAS: ReferenciaAFuncion = { archivo: "lib/queries/dinero-de-ventas.ts", nombre: "dineroDeVentas" };
@@ -325,7 +327,7 @@ const REGISTRO_BASE = {
     unidad: "deals",
     monedas: [],
     anclaDeFecha: "primer_pago_del_deal",
-    dimensiones: DIMENSIONES_DE_VENTA,
+    dimensiones: DIMENSIONES_DE_LAS_VENTAS,
     criterioDeCloser: "dueno_del_deal",
     vigencia: ["deals"],
     sumaEntreProgramas: true,

@@ -51,8 +51,7 @@ import { diasEntre } from "@/lib/dias-habiles";
 import { cartera, TRAMOS_POR_COBRAR, tramoPorCobrar } from "@/lib/queries/cartera";
 import { compromisosVerbales, TRAMOS_DE_COMPROMISO, tramoDeCompromiso } from "@/lib/queries/compromisos-verbales";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
-import type { TipoDeCierre, TipoDeCita } from "@/lib/deals/tipo-de-cita";
-import { ventasConTipoDeCierreDelAlcance } from "@/lib/queries/tipo-de-cita";
+import type { TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import {
   cargarEmbudoComercial,
   esMetricaDelEmbudoComercial,
@@ -198,8 +197,6 @@ export interface FiltrosDeMetrica {
   tipoDeCita?: TipoDeCita;
   /** Solo Citas: las que el closer marcó como confirmadas (421, la línea «Confirmadas» del panel de Citas). */
   confirmacion?: "confirmada";
-  /** Solo Ventas: tipo de la última cita ocurrida hasta el día de venta. */
-  tipoDeCierre?: TipoDeCierre;
   area?: string;
   /** El canal de `FiltroDeDeals`: `null` es «Sin UTM»; ausente no filtra. En registros es el del propio envío. */
   canal?: string | null;
@@ -229,7 +226,7 @@ export interface FiltrosDeMetrica {
  */
 const CAMPOS_DE_LA_CLAVE = {
   programId: true, rango: true, claveCloser: true, moneda: true, cohorteId: true, nombreDeSku: true, skuId: true, soloCupo: true, origenDeal: true, ahora: true,
-  hoy: true, etapa: true, antiguedad: true, tramo: true, source: true, medium: true, categoria: true, tipo: true, tipoDeCita: true, confirmacion: true, tipoDeCierre: true, area: true, canal: true,
+  hoy: true, etapa: true, antiguedad: true, tramo: true, source: true, medium: true, categoria: true, tipo: true, tipoDeCita: true, confirmacion: true, area: true, canal: true,
   campaign: true, resultado: true, orden: true, escalon: true, grupo: true, pago: true, calidad: true, nivel: true,
   idMeta: true, paso: true, corte: true, alcanceDelRol: true,
 } as const satisfies Record<keyof FiltrosDeMetrica, true>;
@@ -647,9 +644,6 @@ function consultaDe(
     case "cierres":
     case "contratado": {
       const ventas = ventasConDiaEn(db, alcance.rango).as(VENTAS_DE_LA_LISTA);
-      const ventasPorTipo = filtros.tipoDeCierre
-        ? ventasConTipoDeCierreDelAlcance(alcance, db).as("ventas_filtradas_por_tipo")
-        : null;
       return db
         .select(campos)
         .from(deals)
@@ -658,12 +652,6 @@ function consultaDe(
         .innerJoin(ventas, and(eq(ventas.dealId, deals.id), incluyendoAnulados(ventas)))
         .where(and(
           filtroCierres(alcance, db),
-          metrica === "cierres" && filtros.tipoDeCierre && ventasPorTipo ? inArray(
-            deals.id,
-            db.select({ dealId: ventasPorTipo.dealId }).from(ventasPorTipo)
-              // `ventasDelAlcance` ya trae vigente(deals) y vigente(calls) adentro: se nombra para el guardián (ADR 0026).
-              .where(and(eq(ventasPorTipo.tipo, filtros.tipoDeCierre), incluyendoAnulados(ventasPorTipo))),
-          ) : undefined,
           // La lista de ventas de un área (Pauta, cumplimiento): la misma regla que la cifra de ventas de esa área.
           idsDelCorte ? inArray(deals.id, idsDelCorte) : filtros.area ? inArray(deals.id, dealsDelArea(db, alcance.programId, filtros.area)) : undefined,
           vigente(deals),

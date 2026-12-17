@@ -163,7 +163,6 @@ vi.mock("@/lib/queries/dashboard", async (importOriginal) => ({
 vi.mock("@/lib/queries/tipo-de-cita", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/tipo-de-cita")>(),
   citasPorTipoDelRango: vi.fn(async () => ({ primera: 0, setting: 0, reagenda: 0, seguimiento: 0, sin_definir: 0 })),
-  ventasPorTipoDeCierreDelRango: vi.fn(async () => ({ primera: 0, setting: 0, reagenda: 0, seguimiento: 0, sin_definir: 0, sin_llamada: 0 })),
 }));
 vi.mock("@/lib/queries/tasa-show-por-cita", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/tasa-show-por-cita")>(),

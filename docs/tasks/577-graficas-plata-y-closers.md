@@ -47,8 +47,8 @@ Por hacer:
 - [ ] Validar «mismo día = en la llamada» y «días después» contra una muestra de ventas revisada con las closers.
 - [ ] Decidir el universo de «No cerró» y qué pasa con una venta pagada el día de una segunda llamada.
 - [ ] Revisar por qué hay ventas sin ninguna cita en el deal y cómo se registra esa llamada. Siguen visibles aparte, nunca repartidas.
-- [ ] Quitar el tipo de cierre de las Ventas en el Hub, las listas, el CSV, el MCP y las definiciones, en el mismo PR que pone los grupos.
-  El tipo de cita sigue en Citas. ADR que enmiende el 0109.
+- [x] Quitar el tipo de cierre de las Ventas en el Hub, las listas, el CSV, el MCP y las definiciones, en el mismo PR que pone los grupos.
+  El tipo de cita sigue en Citas. ADR 0162 enmienda el 0109.
 
 ## ¿Dónde está la plata?
 

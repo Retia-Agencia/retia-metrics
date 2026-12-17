@@ -13,8 +13,8 @@ import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import type { CifrasDelDia, CoberturaDeTasa } from "@/lib/hub/cifras-de-comercial";
 import { campoDeMetrica, campoDeTasa, campoPorMoneda, campoSobrepago, criterioDeCloserDeCifras, descripcionDeMetrica } from "./campos";
 import { salidaDeFiltrosAplicados } from "./filtros-aplicados";
-import { NOMBRE_DE_TIPO_DE_CIERRE, type TipoDeCierre } from "@/lib/deals/tipo-de-cita";
-import type { ConteosPorTipoDeCierre, ConteosPorTipoDeCita } from "@/lib/queries/tipo-de-cita";
+import { TIPOS_DE_CITA, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
+import type { ConteosPorTipoDeCita } from "@/lib/queries/tipo-de-cita";
 
 const programa = z.object({
   nombre: z.string().describe("Nombre legible del programa."),
@@ -71,11 +71,10 @@ export const salidaDeResumen = z.object({
   }).strict().describe("Cifras principales del periodo, nombradas con el vocabulario del negocio."),
   entro_a_caja: z.array(campoPorMoneda("entro_a_caja", { unidad: "dinero", monedas: ["usd", "cop"] })).describe("Totales que entraron a caja en el periodo, separados por moneda."),
   por_tipo_de_cita: z.array(z.object({
-    tipo: z.enum(Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as [TipoDeCierre, ...TipoDeCierre[]]).describe("Valor estable del tipo de cita."),
+    tipo: z.enum(Object.keys(TIPOS_DE_CITA) as [TipoDeCita, ...TipoDeCita[]]).describe("Valor estable del tipo de cita."),
     nombre: z.string().describe("Nombre legible del tipo."),
-    citas: z.number().int().nullable().describe("Citas de este tipo; null para Sin llamada, que solo aplica a ventas."),
-    ventas: z.number().int().describe("Ventas cuya última cita ocurrida hasta el día de venta fue de este tipo."),
-  }).strict()).describe("La misma tabla de tipos de cita de Comercial; Citas y Ventas suman sus cifras principales."),
+    citas: z.number().int().describe("Citas de este tipo."),
+  }).strict()).describe("La misma tabla de tipos de cita de Comercial; las Citas suman la cifra principal. El tipo de cita solo clasifica Citas: cómo cierran las ventas lo dice el grupo de cierre (escalera)."),
   tasas: z.object({
     asistencia: campoDeTasaDelGrupo("asistencia"),
     cierre_de_ventas: campoDeTasaDelGrupo("cierre_de_ventas"),
@@ -226,7 +225,6 @@ type ExtrasDeResumen = {
   cumplimiento: CumplimientoDeCohorteLeido;
   roasProyectado: ProyeccionDeRoas;
   conteosDeCitas: ConteosPorTipoDeCita;
-  conteosDeVentas: ConteosPorTipoDeCierre;
   /** El desglose por SKU de la cohorte activa, de `leerDesglosePorSku` (la misma lectura de la tarjeta del Hub). */
   desglose: DesglosePorSku | null;
 };
@@ -268,11 +266,10 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
       realizadas: { valor: elDia.realizadas.valor, unidad: "citas" as const },
     },
     entro_a_caja: cajaConMonedaDelPrograma(vista.caja).map(({ moneda, total }) => ({ moneda, total })),
-    por_tipo_de_cita: (Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as TipoDeCierre[]).map((tipo) => ({
+    por_tipo_de_cita: (Object.keys(TIPOS_DE_CITA) as TipoDeCita[]).map((tipo) => ({
       tipo,
-      nombre: NOMBRE_DE_TIPO_DE_CIERRE[tipo],
-      citas: tipo === "sin_llamada" ? null : extras.conteosDeCitas[tipo],
-      ventas: extras.conteosDeVentas[tipo],
+      nombre: TIPOS_DE_CITA[tipo].nombre,
+      citas: extras.conteosDeCitas[tipo],
     })),
     tasas: {
       asistencia: { valor: vista.embudo.razonShow.valor, cobertura: grupo.cobertura, parcial: grupo.parcial, ...baseDeLaRazon(vista.embudo.razonShow) },

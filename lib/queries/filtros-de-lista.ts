@@ -8,7 +8,7 @@ import { ESCALONES, GRUPOS_DE_CIERRE } from "@/lib/queries/escalera";
 import type { Metrica } from "@/lib/queries/metricas-con-filas";
 import { camposMcpDeFiltrosDeSku, filtrosDeSkuDeLaUrl } from "@/lib/queries/filtros-de-sku";
 import type { EntradaDeLista } from "@/lib/queries/vista-metrica";
-import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
+import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 import type { FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 
 export const METRICAS_DE_LISTA = [
@@ -49,7 +49,6 @@ export const camposDeFiltrosDeLista = {
     .describe("Solo skus_vendidos y contratado: con «ocupa» deja las líneas que ocupan un cupo, una por puesto vendido, las que cuenta el objetivo de cupos. Sin él también salen las que no ocupan cupo, como un 1:1."),
   tipo_de_cita: z.enum(Object.keys(TIPOS_DE_CITA) as [keyof typeof TIPOS_DE_CITA, ...(keyof typeof TIPOS_DE_CITA)[]]).optional(),
   confirmacion: z.enum(["confirmada"]).optional(),
-  tipo_de_cierre: z.enum(Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as [keyof typeof NOMBRE_DE_TIPO_DE_CIERRE, ...(keyof typeof NOMBRE_DE_TIPO_DE_CIERRE)[]]).optional(),
   categoria: z.enum(["con_utm", "sin_utm", "macro", "pieza_desconocida"]).optional(),
   area: z.enum(["paid", "organico", "referidos", "sin_utm"]).optional(),
   canal: z.string().max(300).optional(),
@@ -108,14 +107,13 @@ const METRICAS_CON_CANAL: readonly string[] = [
 ];
 
 export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }: { esAdmin: boolean }): boolean {
-  const { metrica, tramo, tipo, tipo_de_cita, tipo_de_cierre, resultado, area, canal, pago, source, medium, campaign, categoria, closer, orden, nivel, id, paso, escalon, grupo, calidad, moneda, origen, etapa, antiguedad } = filtros;
+  const { metrica, tramo, tipo, tipo_de_cita, resultado, area, canal, pago, source, medium, campaign, categoria, closer, orden, nivel, id, paso, escalon, grupo, calidad, moneda, origen, etapa, antiguedad } = filtros;
   const { esListaDePauta, esListaDeOrigen } = tipoDeLista(filtros);
   if (tipo !== undefined && metrica !== "registros") return false;
   if (tipo_de_cita !== undefined && metrica !== "agendas") return false;
   if (filtros.confirmacion !== undefined && metrica !== "agendas") return false;
   if (tramo !== undefined && !TRAMOS_DE_LA_FOTO[metrica]?.includes(tramo)) return false;
   if (filtros.cupo !== undefined && metrica !== "skus_vendidos" && metrica !== "contratado") return false;
-  if (tipo_de_cierre !== undefined && metrica !== "cierres") return false;
   if (resultado !== undefined && metrica !== "agendas_creadas") return false;
   if (metrica === "escalera" && (area !== undefined || canal !== undefined)) return false;
   if (pago !== undefined && metrica !== "escalera") return false;
@@ -227,7 +225,6 @@ export function entradaDeLaUrl(
     origenDeal: filtros.origen,
     tipoDeCita: filtros.tipo_de_cita,
     confirmacion: filtros.confirmacion,
-    tipoDeCierre: filtros.tipo_de_cierre,
     etapa: filtros.etapa,
     antiguedad: filtros.antiguedad,
     source: origen.source,

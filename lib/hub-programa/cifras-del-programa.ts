@@ -1,4 +1,4 @@
-import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA, type TipoDeCierre, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
+import { TIPOS_DE_CITA, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import { num } from "@/lib/format";
 import { cifrasClaveDeComercial, cifrasDelDia, cifrasDeCloser } from "@/lib/hub/cifras-de-comercial";
 import { cifrasDeDinero, cifrasPorCohorte } from "@/lib/hub/cifras-de-dinero";
@@ -93,27 +93,23 @@ export function cifrasComercialesDelPrograma(e: {
       };
     }
   }
-  const [conteosDeCitas, conteosDeVentas] = datos.distribucionPorTipo!;
-  const hrefDeTipo = (metrica: "agendas" | "cierres", tipo: TipoDeCierre) => urlDeLista({
+  const conteosDeCitas = datos.distribucionPorTipo!;
+  const hrefDeTipo = (tipo: TipoDeCita) => urlDeLista({
     slug: programa.slug,
-    metrica,
+    metrica: "agendas",
     periodo: vista.periodo,
     origen,
     claveCloser: vista.claveCloser,
     cohorteId: datos.cohorteId,
     ...vista.filtrosDeSku,
     filtrosDeOrigen: { canal: vista.canal },
-    ...(metrica === "agendas" ? { tipoDeCita: tipo as TipoDeCita } : { tipoDeCierre: tipo }),
+    tipoDeCita: tipo,
   });
   const tipos = cifrasPorTipoDeCita({
     conteosDeCitas,
-    conteosDeVentas,
     contexto,
-    explicaciones: { citas: explicaciones.citas, ventas: explicaciones.ventas },
-    enlaces: {
-      citas: Object.fromEntries((Object.keys(TIPOS_DE_CITA) as TipoDeCita[]).map((tipo) => [tipo, hrefDeTipo("agendas", tipo)])),
-      ventas: Object.fromEntries((Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as TipoDeCierre[]).map((tipo) => [tipo, hrefDeTipo("cierres", tipo)])),
-    },
+    explicaciones: { citas: explicaciones.citas },
+    enlaces: Object.fromEntries((Object.keys(TIPOS_DE_CITA) as TipoDeCita[]).map((tipo) => [tipo, hrefDeTipo(tipo)])),
   });
   const auditoria = cifrasDeAuditoria({
     ...recorridos,
