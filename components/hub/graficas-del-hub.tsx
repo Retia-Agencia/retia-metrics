@@ -434,6 +434,7 @@ async function CuandoCierran(p: PropsDeGrafica & { titulo: string; ventas: Venta
     unidad="ventas"
     formato={num}
     series={seriesDeVenta}
+    vacio="Sin ventas en este periodo."
     pie={pie}
     punto={conEnlaces ? puntoDe(p, titulosDePunto(p.titulo)) : undefined}
   />;
