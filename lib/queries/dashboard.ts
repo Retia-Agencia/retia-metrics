@@ -14,6 +14,7 @@ import {
   filtroCaja,
   filtroCierres,
   filtroCortesias,
+  filtroDealsCreados,
   filtroLeads,
   filtroLlamadas,
   citaNiCanceladaNiReagendada,
@@ -36,6 +37,7 @@ import {
   leads,
   programs,
   skus,
+  submissions,
   users,
 } from "@/lib/db/schema";
 import { inicioClasesDelCicloSql, metaLeadsDiaDelProgramaSql } from "@/lib/cohortes/del-sku";
@@ -387,8 +389,9 @@ export async function lineasVendidasDelRango(
   alcance: Alcance,
   db: Db = dbDeLaApp,
 ): Promise<LineaVendidaDelRango[]> {
-  const lineas = await lineasVendidasSinCloserDelRango(alcance, db);
-  const clave = parsearClaveCloser(alcance.claveCloser);
+  const { claveCloser, ...sinCloser } = alcance;
+  const lineas = await lineasVendidasSinCloserDelRango(sinCloser, db);
+  const clave = parsearClaveCloser(claveCloser);
   if (clave === null) return lineas;
   if (clave.tipo === "usuario") return lineas.filter((linea) => linea.claveCloser === clave.userId);
   const historica = clave.clave === "" ? "historico:" : claveHistorica(clave.clave);
@@ -816,6 +819,22 @@ async function leerClosersConCuenta(
   return filas.sort((a, b) => a.label.localeCompare(b.label));
 }
 
+/** Una fila por closer del embudo del rango. Cada valor dice en su comentario a quién se le cuenta. */
+export interface FilaPorCloser extends EmbudoDelRango {
+  clave: string;
+  closerId: string | null;
+  /** Quien registró el abono, por moneda. */
+  caja: CajaPorMoneda[];
+  /** El dueño del deal: las líneas vendidas del rango que ocupan un cupo (SKUs vendidos con solo cupo). */
+  cupos: number;
+  /** El dueño del deal: el Vendido del Hub, en USD, de las mismas líneas vendidas del rango. */
+  vendidoUsd: number;
+  /** El dueño de hoy: los deals creados del rango. La clave `historico:` sin texto es «Sin dueño». */
+  deals: number;
+  /** Falso cuando el closer solo existe por Cupos, Vendido o Deals: el comparativo del Hub no lo muestra. */
+  delComparativo: boolean;
+}
+
 /**
  * El mismo embudo del rango pero desglosado por closer, mas la caja de cada uno.
  *
@@ -829,7 +848,7 @@ export function embudoPorCloser(
   alcance: Omit<Alcance, "claveCloser">,
   db: Db = dbDeLaApp,
   ahora: Date = new Date(),
-): Promise<(EmbudoDelRango & { clave: string; closerId: string | null; caja: CajaPorMoneda[] })[]> {
+): Promise<FilaPorCloser[]> {
   return unaVezPorSolicitud(db, claveDe("embudoPorCloser", claveDeAlcance(alcance), ahora), () => leerEmbudoPorCloser(alcance, db, ahora));
 }
 
@@ -866,12 +885,47 @@ function cajaPorCloser(
       .groupBy(claveCloserSql(users.id, abonos.closerId), abonos.moneda));
 }
 
+/** Los deals creados del rango por dueño de hoy, con el mismo filtro de la cifra `deals_creados`. */
+function dealsCreadosPorDueno(
+  alcance: Omit<Alcance, "claveCloser">,
+  db: Db,
+): Promise<{ clave: string; closerId: string | null; deals: number }[]> {
+  return unaVezPorSolicitud(db, claveDe("dealsCreadosPorDueno", claveDeAlcance(alcance)), () => db
+    .select({
+      clave: claveCloserSql(users.id, users.closerId),
+      closerId: sql<string | null>`min(${etiquetaDeCloserSql()})`,
+      deals: sql<number>`count(distinct ${deals.id})::int`,
+    })
+    .from(deals)
+    .leftJoin(submissions, eq(submissions.id, deals.submissionOrigenId))
+    .leftJoin(users, eq(users.id, deals.ownerUserId))
+    .where(and(filtroDealsCreados(alcance, db), vigente(deals)))
+    .groupBy(claveCloserSql(users.id, users.closerId)));
+}
+
+/** Cupos y Vendido por dueño del deal, de las mismas líneas que cuentan SKUs vendidos y Vendido en el Hub. */
+async function lineasVendidasPorCloser(
+  alcance: Omit<Alcance, "claveCloser">,
+  db: Db,
+): Promise<{ clave: string; closerId: string | null; cupos: number; vendidoUsd: number }[]> {
+  const porClave = new Map<string, LineaVendidaDelRango[]>();
+  for (const linea of await lineasVendidasDelRango(alcance, db)) {
+    porClave.set(linea.claveCloser, [...(porClave.get(linea.claveCloser) ?? []), linea]);
+  }
+  return Promise.all([...porClave].map(async ([clave, lineas]) => ({
+    clave,
+    closerId: lineas[0]!.closer,
+    cupos: lineas.filter((linea) => linea.cuentaComoCupo).length,
+    vendidoUsd: (await dineroDeVentas(db, lineas.map((linea) => linea.dealId), lineas, { elConjuntoSonLasLineas: true })).vendido,
+  })));
+}
+
 async function leerEmbudoPorCloser(
   alcance: Omit<Alcance, "claveCloser">,
   db: Db,
   ahora: Date,
-): Promise<(EmbudoDelRango & { clave: string; closerId: string | null; caja: CajaPorMoneda[] })[]> {
-  const [llamadasPorCloser, abonosPorCloser, cierresPorCloser, grupo] = await Promise.all([
+): Promise<FilaPorCloser[]> {
+  const [llamadasPorCloser, abonosPorCloser, cierresPorCloser, grupo, dealsPorDueno, lineasPorCloser] = await Promise.all([
     db
       .select({
         clave: claveCloserSql(users.id),
@@ -891,12 +945,12 @@ async function leerEmbudoPorCloser(
     cajaPorCloser(alcance, db),
     ventasPorCloser(alcance, db),
     grupoDeCitas(db, { ...alcance, ahora }),
+    dealsCreadosPorDueno(alcance, db),
+    lineasVendidasPorCloser(alcance, db),
   ]);
 
-  const porClave = new Map<
-    string,
-    EmbudoDelRango & { clave: string; closerId: string | null; caja: CajaPorMoneda[] }
-  >();
+  const porClave = new Map<string, FilaPorCloser>();
+  const delComparativo = new Set<string>();
 
   const asegurar = (clave: string, closerId: string | null) => {
     let fila = porClave.get(clave);
@@ -919,6 +973,10 @@ async function leerEmbudoPorCloser(
         grupo: tasasDelAlcance(grupo, clave),
         madurando: grupo.madurando,
         caja: [],
+        cupos: 0,
+        vendidoUsd: 0,
+        deals: 0,
+        delComparativo: false,
       };
       porClave.set(clave, fila);
     }
@@ -932,6 +990,7 @@ async function leerEmbudoPorCloser(
     fila.canceladas = l.canceladas;
     fila.reagendadas = l.reagendadas;
     fila.llamadasConShow = l.llamadasConShow;
+    fila.estadosDeCitas = { porVenir: l.porVenir, sinResultado: l.sinResultado, show: l.show, noShow: l.noShow, otro: l.otro };
   }
   for (const c of cierresPorCloser) {
     asegurar(c.clave, c.closerId).cierres = c.cierres;
@@ -942,7 +1001,16 @@ async function leerEmbudoPorCloser(
 
   // Un closer con grupo y sin otra actividad del periodo igual tiene fila: su tasa existe.
   for (const [clave, tasas] of grupo.porCloser) asegurar(clave, tasas.closer);
+  for (const clave of porClave.keys()) delComparativo.add(clave);
   for (const fila of porClave.values()) fila.caja = cajaConMonedaDelPrograma(fila.caja);
+
+  for (const d of dealsPorDueno) asegurar(d.clave, d.closerId).deals = d.deals;
+  for (const l of lineasPorCloser) {
+    const fila = asegurar(l.clave, l.closerId);
+    fila.cupos = l.cupos;
+    fila.vendidoUsd = l.vendidoUsd;
+  }
+  for (const fila of porClave.values()) fila.delComparativo = delComparativo.has(fila.clave);
 
   // Las tasas salen del grupo de citas (ADR 0079): cada deal cuenta en un solo closer.
   for (const fila of porClave.values()) {

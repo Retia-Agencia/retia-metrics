@@ -10,7 +10,8 @@ import {
   users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { cajaRecaudada, embudoDelRango, embudoPorCloser, leadsDelRango, vistaDeCohorteActiva } from "@/lib/queries/dashboard";
+import { cajaRecaudada, dineroDelRango, embudoDelRango, embudoPorCloser, leadsDelRango, lineasVendidasDelRango, vistaDeCohorteActiva } from "@/lib/queries/dashboard";
+import { listaDeMetrica, resumenDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { claveHistorica } from "@/lib/closers/identidad";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -462,6 +463,68 @@ describe("embudoPorCloser", () => {
     });
   });
 
+  // Falla si la fila de un closer deja en cero sus citas pasadas sin resultado: el total las cuenta y el closer no.
+  it("cada closer cuenta sus citas pasadas sin resultado", async () => {
+    const rango = { desde: "2026-09-10", hasta: "2026-09-10" };
+    const ahora = new Date("2026-09-11T12:00:00Z");
+    const ana = await sembrarCloser("Ana");
+    const dealId = await sembrarDeal(programaA, { ownerUserId: ana });
+    await db.insert(calls).values({ programId: programaA, dealId, closerUserId: ana, fechaAgenda: new Date("2026-09-10T14:00:00Z"), resultado: "agendada" });
+
+    const total = await embudoDelRango({ programId: programaA, rango }, db, ahora);
+    const filas = await embudoPorCloser({ programId: programaA, rango }, db, ahora);
+
+    expect(total.estadosDeCitas.sinResultado).toBe(1);
+    expect(filas.find((fila) => fila.clave === ana)!.estadosDeCitas.sinResultado).toBe(1);
+  });
+
+  // Falla si Cupos, Vendido o Deals por closer dejan de sumar la cifra del Hub, o si el deal sin dueño no tiene fila propia.
+  it("Cupos, Vendido y Deals de cada closer suman la cifra del Hub, con los sin dueño aparte", async () => {
+    const dia = "2026-09-01";
+    const rango = { desde: dia, hasta: dia };
+    const creado = new Date(`${dia}T12:00:00-05:00`);
+    const ana = await sembrarCloser("Ana");
+    const beto = await sembrarCloser("Beto");
+    await sembrarVenta(programaA, { ownerUserId: ana, etapa: "ganado_parcial", valorVendidoUsd: "100", createdAt: creado });
+    await sembrarVenta(programaA, { ownerUserId: ana, etapa: "ganado_completo", valorVendidoUsd: "300", createdAt: creado });
+    await sembrarVenta(programaA, { ownerUserId: beto, etapa: "ganado_parcial", valorVendidoUsd: "200", createdAt: creado });
+    await sembrarDeal(programaA, { createdAt: creado });
+
+    const filas = await embudoPorCloser({ programId: programaA, rango }, db);
+    const suma = (campo: "cupos" | "vendidoUsd" | "deals") => filas.reduce((total, fila) => total + fila[campo], 0);
+    const deCloser = (clave: string) => filas.find((fila) => fila.clave === clave);
+
+    expect(deCloser(ana)).toMatchObject({ cupos: 2, vendidoUsd: 400, deals: 2, delComparativo: true });
+    expect(deCloser(beto)).toMatchObject({ cupos: 1, vendidoUsd: 200, deals: 1 });
+    expect(deCloser("historico:")).toMatchObject({ cupos: 0, vendidoUsd: 0, deals: 1, delComparativo: false });
+    expect(suma("vendidoUsd")).toBe((await dineroDelRango({ programId: programaA, rango }, db)).vendido);
+    expect(suma("cupos")).toBe((await lineasVendidasDelRango({ programId: programaA, rango, soloCupo: true }, db)).length);
+    const [creados] = await resumenDeMetrica("deals_creados", { programId: programaA, rango, hoy: dia }, db);
+    expect(suma("deals")).toBe(creados!.subtotal.cantidad);
+  });
+
+  // Falla si los grupos de Deals por dueño no suman Deals creados, o si un deal sin dueño no se puede abrir en su lista.
+  it("Deals por dueño reparte los deals creados sin perder los que no tienen dueño", async () => {
+    const dia = "2026-09-01";
+    const filtros = { programId: programaA, rango: { desde: dia, hasta: dia }, hoy: dia };
+    const creado = new Date(`${dia}T12:00:00-05:00`);
+    const ana = await sembrarCloser("Ana");
+    await sembrarDeal(programaA, { ownerUserId: ana, createdAt: creado });
+    await sembrarDeal(programaA, { ownerUserId: ana, createdAt: creado });
+    await sembrarDeal(programaA, { createdAt: creado });
+
+    const [creados] = await resumenDeMetrica("deals_creados", filtros, db);
+    const [porDueno] = await resumenDeMetrica("deals_por_dueno", filtros, db);
+    const [delCloser] = await listaDeMetrica("deals_por_dueno", { ...filtros, claveCloser: ana }, 1, db);
+    const [sinDueno] = await listaDeMetrica("deals_por_dueno", { ...filtros, claveCloser: "historico:" }, 1, db);
+    const [creadosDeCloser] = await resumenDeMetrica("deals_creados", { ...filtros, claveCloser: ana }, db);
+
+    expect(porDueno!.subtotal.cantidad).toBe(creados!.subtotal.cantidad);
+    expect(porDueno!.grupos.reduce((total, grupo) => total + grupo.cantidad, 0)).toBe(3);
+    expect(delCloser!.filas).toHaveLength(2);
+    expect(sinDueno!.filas).toHaveLength(1);
+    expect(creadosDeCloser!.disponible).toBe(false);
+  });
 });
 
 // ─────────────────────────────────────── 15. alcance individual por closer (ticket 005)

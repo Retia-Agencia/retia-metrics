@@ -114,6 +114,11 @@ no la carga.
 
 ## Para la pantalla
 
+Datos de «¿Quién?» ya en `embudoPorCloser` (`FilaPorCloser`): `cupos`, `vendidoUsd` y `deals` por closer, y las citas sin resultado
+en `estadosDeCitas`. «Sin dueño» es la fila de clave `historico:`, y su lista se abre con el código de esa clave. La gráfica lee todas
+las filas; el comparativo del Hub solo las de `delComparativo`. `deals_por_dueno` es la lista de «Deals»; `compromisos_verbales`,
+`por_cobrar_hoy` y `deals_por_dueno` aceptan `canal`.
+
 Lo que falta en `app/(app)/p/[programa]/hub/lista/page.tsx` para `compromisos_verbales` y `por_cobrar_hoy` (los datos ya salen):
 
 - Mostrar `sinSaldoCalculable` en texto, aparte del total.
