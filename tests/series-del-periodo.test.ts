@@ -18,7 +18,7 @@ describe("los registros que abre cada punto", () => {
     const series = graficaDelPeriodo(filtros, "cupos").series({
       ventanas: { a: new Map<string, number>(), b: new Map<string, number>() },
       porDia: (ventana) => ventana,
-      detalle: { etiqueta: "Vendido", porDia: (ventana) => ventana, escribir: String },
+      detalles: [{ etiqueta: "Vendido", porDia: (ventana) => ventana, escribir: String }],
       registros: { metrica: "contratado", soloCupo: false, moneda: null },
     });
     return series.map((serie) => serie.resumenes?.map((punto) => punto && [punto.desde, punto.hasta, punto.cohorteId]));
@@ -39,6 +39,21 @@ describe("los registros que abre cada punto", () => {
       [["2026-09-02", "2026-09-06", "c-1"], ["2026-09-02", "2026-09-13", "c-1"], null],
     ]);
   });
+});
+
+// Falla si un punto abre su lista sin el canal elegido (mostraría todos los canales), o si una serie de un canal abre el de la barra.
+it("con canal elegido, cada punto y su lista conservan el canal; la serie de un canal abre el suyo", () => {
+  const filtros = {
+    slug: "p", origen: "/p/p/hub?seccion=graficas&canal=__null__", hoy: HOY, conListas: true, claveCloser: null, filtrosDeSku: {}, canal: null,
+    periodo: { preset: "custom", a: A, b: null }, filtroDeCohorte: { cohorteId: null, cohorteIdDeB: null, codigo: null, opciones: [] },
+  } as unknown as FiltrosDeGrafica;
+  const { series } = graficaDelPeriodo(filtros, "canales");
+  const abre = (registros: { metrica: "deals_creados"; soloCupo: false; moneda: null; canal?: string | null }) => {
+    const [serie] = series({ ventanas: { a: new Map([["2026-10-08", 1]]), b: null }, porDia: (ventana) => ventana, detalles: [], registros });
+    return { canal: serie.resumenes?.[0]?.canal, enlace: new URL(serie.enlaces?.[0] ?? "", "http://x").searchParams.get("canal") };
+  };
+  expect(abre({ metrica: "deals_creados", soloCupo: false, moneda: null })).toEqual({ canal: null, enlace: "__null__" });
+  expect(abre({ metrica: "deals_creados", soloCupo: false, moneda: null, canal: "sin_envio_origen" })).toEqual({ canal: "sin_envio_origen", enlace: "sin_envio_origen" });
 });
 
 // Falla si por paso se dibuja el ritmo acumulado, o si un tramo pierde lo esperado en su primer día.

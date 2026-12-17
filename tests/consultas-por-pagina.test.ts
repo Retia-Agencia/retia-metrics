@@ -131,7 +131,7 @@ function datosDelHubDelPrograma(seccion: SeccionDelHubDelPrograma) {
       origen,
       configurar: { hrefBase: `/p/${programa.slug}/programa?seccion=ventas`, origen },
     });
-    if (datos.seccion === "graficas") await Promise.all([datos.dinero, datos.ritmo]);
+    if (datos.seccion === "graficas") await Promise.all([datos.dinero, datos.ritmo, datos.citas, datos.agendas, datos.dealsPorCanal, datos.dealsPorEtapa]);
     return datos;
   };
 }
@@ -151,7 +151,7 @@ const PAGINAS = {
     escalaConProgramas: false, cargar: datosDelHubDelPrograma("comercial") },
   "/p/[programa]/hub?seccion=pauta": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 19, escalaConProgramas: false, cargar: datosDelHubDelPrograma("pauta") },
   "/p/[programa]/hub?seccion=dinero": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 48, escalaConProgramas: false, cargar: datosDelHubDelPrograma("dinero") }, // 507: +1, la caja partida por origen (una lectura agrupada).
-  "/p/[programa]/hub?seccion=graficas": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 13, escalaConProgramas: false, cargar: datosDelHubDelPrograma("graficas") },
+  "/p/[programa]/hub?seccion=graficas": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 17, escalaConProgramas: false, cargar: datosDelHubDelPrograma("graficas") }, // 576: +4, deals por canal y por etapa, citas por resultado y agendas por día.
   "/mi-espacio (closer)": {
     pagina: "app/(app)/mi-espacio/page.tsx",
     tope: 40, // -1 (534): `opcionesDeFicha` ya no lee las cohortes futuras de destino (Próxima cohorte se retiró). +5 (Mi día, Fase 2a): los pendientes leen el universo del closer una vez (tablero, fechas, abonos, llamadas, Calendly); el costo no crece con deals.

@@ -13,6 +13,7 @@ import { esAdministrador, veEquipoComercial, veTableroDelPrograma } from "@/lib/
 import { paginaConCapacidad, programaDeTabOConfigurar } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
+import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
 import { cargarDatosDeLaPantallaDelHub } from "@/lib/hub-programa/cargar-datos-de-pauta";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
@@ -27,6 +28,7 @@ import { filtrosDeSkuDeLaUrl, opcionesDeFiltrosDeSku } from "@/lib/queries/filtr
 import { armarDatosDeObjetivos } from "@/lib/queries/objetivos";
 import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 import { resolverContextoDeVista, type EntradaDeVista } from "@/lib/queries/vista-dashboard";
+import { CANAL_SIN_UTM, opcionesDeCanalDelHub, resolverCanalDelHub } from "@/lib/queries/resolver-filtros";
 import { cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 
 export const dynamic = "force-dynamic";
@@ -42,9 +44,26 @@ type Props = {
  */
 const esquemaFiltroCloser = z.string().uuid().optional().catch(undefined);
 
+const SIN_CANAL = { limpiar: ["canal"] };
+
 /** Un parametro de la URL solo sirve si vino una vez y como texto. */
 function texto(valor: string | string[] | undefined): string | undefined {
   return typeof valor === "string" && valor !== "" ? valor : undefined;
+}
+
+/**
+ * El canal de `?canal=` contra los del programa: `undefined` sin filtro, `null` es «Sin UTM». Uno que no existe no filtra a
+ * cero en silencio: no filtra y lo avisa con las opciones.
+ */
+async function canalDeLaUrl(programa: { id: string; nombre: string }, valor: string | undefined): Promise<{ canal: string | null | undefined; aviso?: string }> {
+  if (!valor) return { canal: undefined };
+  try {
+    const { id } = await resolverCanalDelHub(db, programa.id, programa.nombre, valor);
+    return { canal: id === CANAL_SIN_UTM ? null : id };
+  } catch (error) {
+    if (error instanceof ErrorDeApp) return { canal: undefined, aviso: `${error.message} Se muestra el programa sin filtrar por canal.` };
+    throw error;
+  }
 }
 
 export default async function HubDelProgramaPage({ params, searchParams }: Props) {
@@ -74,31 +93,32 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   const hoy = hoyEnBogota();
 
   // Una pantalla fija con cinco pestañas en `?seccion=`, en este orden (ADR 0146). `?seccion=hoy` abre Comercial en Hoy.
+  // El canal es solo de Gráficas: las demás lo quitan de la URL, para que nadie crea que Comercial está filtrado.
   const base = rutaDePrograma(programa.slug, "hub");
   const pestanas: Pestana[] = [
     {
       id: "comercial",
       etiqueta: "Comercial",
       descripcion: "El embudo, las llamadas y el trabajo de cada closer.",
-      href: urlConSeccion(base, busqueda, "comercial"),
+      href: urlConSeccion(base, busqueda, "comercial", SIN_CANAL),
     },
     {
       id: "dinero",
       etiqueta: "Dinero",
       descripcion: "Lo vendido, lo recaudado y lo que falta por cobrar.",
-      href: urlConSeccion(base, busqueda, "dinero"),
+      href: urlConSeccion(base, busqueda, "dinero", SIN_CANAL),
     },
     {
       id: "pauta",
       etiqueta: "Pauta",
       descripcion: "De dónde vienen los registros, qué rindió la plata y cómo va la cohorte.",
-      href: urlConSeccion(base, busqueda, "pauta"),
+      href: urlConSeccion(base, busqueda, "pauta", SIN_CANAL),
     },
     {
       id: "objetivos",
       etiqueta: "Objetivos",
       descripcion: "¿Vamos a llegar? El mes, la cohorte, la semana y hoy contra su objetivo.",
-      href: urlConSeccion(base, busqueda, "objetivos"),
+      href: urlConSeccion(base, busqueda, "objetivos", SIN_CANAL),
     },
     {
       id: "graficas",
@@ -109,6 +129,11 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
   ] satisfies (Pestana & { id: SeccionDelHubDelPrograma })[];
   const seccion = pestanaActiva(texto(busqueda.seccion), pestanas, "comercial") as SeccionDelHubDelPrograma;
   const opcionesDeCorte = seccion === "pauta" ? await opcionesDeCorteDePauta(db, programa.id) : [];
+  const conCanal = seccion === "graficas";
+  const [opcionesDeCanal, canalPedido] = await Promise.all([
+    conCanal ? opcionesDeCanalDelHub(db, programa.id) : [],
+    conCanal ? canalDeLaUrl(programa, texto(busqueda.canal)) : { canal: undefined, aviso: undefined },
+  ]);
   const corte = resolverCorteDePauta(opcionesDeCorte, busqueda.corte, busqueda.corte_id);
 
   // El filtro sale de la URL, nunca de la sesion: un closer que entra sin filtro ve
@@ -139,6 +164,7 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
         desde: texto(busqueda.desde),
         hasta: texto(busqueda.hasta),
         claveCloser: veEquipo ? esquemaFiltroCloser.parse(texto(busqueda.closer)) ?? null : null,
+        canal: canalPedido.canal,
       };
   // Una sola resolución del contexto: la cabecera la espera y Objetivos la reutiliza.
   const contextoPendiente = resolverContextoDeVista(entradaDeVista);
@@ -193,6 +219,11 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
                 nombreDelInicio={cohorteId === null && elegida ? `Desde el inicio de ${elegida.codigo}` : undefined}
                 sku={{ valor: contexto.filtrosDeSku, opciones: opcionesDeSku }}
                 corte={seccion === "pauta" ? { opciones: opcionesDeCorte, elegido: corte } : undefined}
+                canal={conCanal ? {
+                  valor: canalPedido.canal === undefined ? null : canalPedido.canal ?? CANAL_SIN_UTM,
+                  opciones: opcionesDeCanal,
+                  aviso: canalPedido.aviso,
+                } : undefined}
                 vistas={seccion === "pauta" ? (
                   <Pestanas
                     grupos={[{ pestanas: VISTAS_DE_PAUTA.map((v) => ({ ...v, href: urlConSeccion(base, busqueda, v.id === "resultados" ? null : v.id, { parametro: "vista" }) })) }]}

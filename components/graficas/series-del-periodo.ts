@@ -18,7 +18,7 @@ import {
 } from "@/lib/series-pasos";
 
 /** Los filtros del Hub que siguen todas las gráficas de la pestaña. */
-export interface FiltrosDeGrafica extends Pick<ContextoDeVista, "periodo" | "filtroDeCohorte" | "claveCloser" | "filtrosDeSku"> {
+export interface FiltrosDeGrafica extends Pick<ContextoDeVista, "periodo" | "filtroDeCohorte" | "claveCloser" | "filtrosDeSku" | "canal"> {
   slug: string;
   origen: string;
   hoy: string;
@@ -28,12 +28,15 @@ export interface FiltrosDeGrafica extends Pick<ContextoDeVista, "periodo" | "fil
 
 type PorDia = ReadonlyMap<string, number>;
 
-/** Qué se dibuja de cada ventana: la serie, lo que el hover suma al lado y los registros que abre un punto. */
+/**
+ * Qué se dibuja de cada ventana: la serie, lo que el hover suma al lado y los registros que abre un punto. Sin registros
+ * el punto no abre nada; su `canal` reemplaza el de la barra (una serie por canal).
+ */
 interface SerieDelPeriodo<Ventana> {
   ventanas: { a: Ventana; b: Ventana | null };
   porDia: (ventana: Ventana) => PorDia;
-  detalle: { etiqueta: string; porDia: (ventana: Ventana) => PorDia; escribir: (valor: number) => string };
-  registros: Pick<ResumenDePunto, "metrica" | "soloCupo" | "moneda">;
+  detalles: ReadonlyArray<{ etiqueta: string; porDia: (ventana: Ventana) => PorDia; escribir: (valor: number) => string }>;
+  registros?: Pick<ResumenDePunto, "metrica" | "soloCupo" | "moneda"> & Partial<Pick<ResumenDePunto, "canal" | "etapa">>;
 }
 
 function nombreDeRango(rango: Rango): string {
@@ -71,7 +74,7 @@ function sufijoDePunto({ desde }: Tramo, { paso, forma }: ConfigDeGrafica): stri
  * se vuelve puntos que abren sus registros, con la comparación alineada. No lee la base ni sabe qué métrica dibuja.
  */
 export function graficaDelPeriodo(filtros: FiltrosDeGrafica, clave: string) {
-  const { slug, origen, hoy, conListas, claveCloser, filtrosDeSku, filtroDeCohorte, periodo: { a, b } } = filtros;
+  const { slug, origen, hoy, conListas, claveCloser, filtrosDeSku, filtroDeCohorte, canal, periodo: { a, b } } = filtros;
   const config = configDeGraficaEnOrigen(origen, clave, { unidad: "cupos", paso: pasoPorDefecto(a), forma: "acum" }, { unidadFija: "cupos" });
   const tramos = tramosDe(a, config.paso, hoy);
   const { nombreA, nombreB } = nombresDeLeyenda(filtros);
@@ -85,9 +88,11 @@ export function graficaDelPeriodo(filtros: FiltrosDeGrafica, clave: string) {
       return valoresPorTramo(eje.porDia, tramos, config.forma, eje.hastaDatos);
     };
     const valores = valoresDe(serie.porDia(ventana));
-    const detalles = valoresDe(serie.detalle.porDia(ventana));
-    const resumenes = !conListas ? undefined : tramos.map((tramo, i): ResumenDePunto | null => valores[i] === null ? null : {
-      ...serie.registros,
+    const detalles = serie.detalles.map((detalle) => ({ detalle, valores: valoresDe(detalle.porDia(ventana)) }));
+    const { registros } = serie;
+    const resumenes = !conListas ? undefined : tramos.map((tramo, i): ResumenDePunto | null => valores[i] === null || !registros ? null : {
+      canal,
+      ...registros,
       desde: config.forma === "acum" ? rango.desde : sumarDias(tramo.desde, salto),
       hasta: sumarDias(tramo.hasta, salto),
       cohorteId,
@@ -97,12 +102,13 @@ export function graficaDelPeriodo(filtros: FiltrosDeGrafica, clave: string) {
     return {
       clave: esB ? nombreB! : nombreA,
       valores,
-      extras: detalles.map((valor) => [{ etiqueta: serie.detalle.etiqueta, texto: serie.detalle.escribir(valor ?? 0) }]),
+      extras: valores.map((_, i) => detalles.map(({ detalle, valores: deDetalle }) => ({ etiqueta: detalle.etiqueta, texto: detalle.escribir(deDetalle[i] ?? 0) }))),
       ...(resumenes ? {
         resumenes,
         enlaces: resumenes.map((punto) => punto && urlDeLista({
           slug, origen, metrica: punto.metrica, soloCupo: punto.soloCupo, moneda: punto.moneda ?? undefined,
           periodo: { preset: "custom", a: { desde: punto.desde, hasta: punto.hasta }, b: null }, claveCloser, cohorteId, ...filtrosDeSku,
+          filtrosDeOrigen: { canal: punto.canal }, subconjunto: { etapa: punto.etapa },
         })),
       } : {}),
       ...(esB ? { punteada: true } : {}),

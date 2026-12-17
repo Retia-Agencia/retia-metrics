@@ -18,7 +18,8 @@ import {
 import { abreviado } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const colorDe = (trazo: TrazoDeGrafica) => trazo.comparacion ? "var(--muted-foreground)" : `var(--chart-${(trazo.color % 5) + 1})`;
+const colorDe = ({ comparacion, color }: TrazoDeGrafica) => comparacion ? "var(--muted-foreground)"
+  : typeof color === "string" ? `var(--tono-${color})` : `var(--chart-${(color % 5) + 1})`;
 
 /** Con más puntos, los círculos tapan la línea: solo quedan el último y los que no tienen línea a los lados. */
 const CIRCULOS_HASTA = 14;
@@ -59,6 +60,8 @@ function ZonasDeClic({ modelo, filas, visibles, onAbrir }: {
 }) {
   const escalaX = useXAxisScale();
   const escalasY = [useYAxisScale(0), useYAxisScale(1)];
+  // Una barra apilada abre con su propio clic: la franja iría a la altura de su valor, no a la de su tramo en la pila.
+  const sueltas = visibles.filter((serie) => modelo.series[serie].pila === undefined);
   // Con zoom, los puntos fuera del rango no tienen posición.
   const enPantalla = filas.flatMap((fila) => {
     const x = escalaX?.(fila.punto, { position: "middle" });
@@ -68,7 +71,7 @@ function ZonasDeClic({ modelo, filas, visibles, onAbrir }: {
   return (
     <ZIndexLayer zIndex={DefaultZIndexes.label + 1}>
       {enPantalla.flatMap(({ fila, x }) => {
-        const abren = visibles.flatMap((serie) => {
+        const abren = sueltas.flatMap((serie) => {
           const trazo = trazoDeSerie(serie);
           const y = puntoDeClic(modelo, trazo, fila) ? escalasY[modelo.series[serie].eje ?? 0]?.(fila[trazo]) : undefined;
           return y === undefined ? [] : [{ trazo, y }];
@@ -173,7 +176,8 @@ export default function LienzoGrafica({ modelo, titulo, onPunto }: {
             const comunes = { dataKey: trazoDeSerie(i), yAxisId: eje.id, hide: !visibles.includes(i), animationDuration: 400, isAnimationActive: animada };
             const escritos = <LabelList dataKey={(fila: FilaDeGrafica) => trazo.escritos[fila.punto] ?? undefined} position="top" offset={8} fill="var(--foreground)" />;
             if (trazo.tipo === "barra") {
-              return <Bar key={i} {...comunes} fill={trazo.suave ? "var(--marca-suave)" : color} stroke={trazo.suave ? color : undefined} radius={[4, 4, 0, 0]} maxBarSize={40}
+              return <Bar key={i} {...comunes} stackId={modelo.series[i].pila} fill={trazo.suave ? "var(--marca-suave)" : color} stroke={trazo.suave ? color : undefined}
+                radius={trazo.apilada ? 0 : [4, 4, 0, 0]} maxBarSize={40}
                 shape={(barra: BarShapeProps) => <Rectangle {...barra} cursor={onPunto && puntoDeClic(modelo, trazoDeSerie(i), barra.payload as FilaDeGrafica) ? "pointer" : undefined} />}
                 onClick={(barra) => abrir(trazoDeSerie(i), barra.payload as FilaDeGrafica)}>{escritos}</Bar>;
             }
