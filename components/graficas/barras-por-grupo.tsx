@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { ResumenDePunto, TonoDeSerie } from "@/components/graficas/contrato";
 import { useResumenDePunto, type CargarResumenDePunto } from "@/components/graficas/resumen-de-punto";
 import { Enlace } from "@/components/enlace";
@@ -41,6 +41,8 @@ export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, 
   const maximo = Math.max(1, ...grupos.map((grupo) => grupo.cantidad));
   const total = grupos.reduce((suma, grupo) => suma + grupo.cantidad, 0);
   const escrita = (grupo: GrupoDeBarra) => grupo.texto ?? num(grupo.cantidad);
+  const cifraDe = (grupo: GrupoDeBarra) => `${escrita(grupo)}${grupo.detalle ? ` · ${grupo.detalle}` : ""}`;
+  const anchoDeCifra = Math.max(0, ...grupos.map((grupo) => cifraDe(grupo).length));
 
   return (
     <Card className="min-w-0">
@@ -55,14 +57,18 @@ export function GraficaDeBarrasPorGrupo({ titulo, cuenta, unidad, grupos, nota, 
             <ul role="list" aria-label={`${titulo}, ${unidad}`} className="space-y-1.5">
               {grupos.map((grupo) => {
                 const abre = punto && grupo.resumen && grupo.cantidad > 0 ? grupo.resumen : null;
-                const cifra = `${escrita(grupo)}${grupo.detalle ? ` · ${grupo.detalle}` : ""}`;
+                const cifra = cifraDe(grupo);
+                // La barra vive sola en su carril y la cifra afuera: debajo en pantalla angosta y, desde sm, en una columna del
+                // mismo ancho en todas las filas. Así el largo es proporcional a la cantidad en cualquier pantalla.
                 const barra = (
-                  <span className="flex h-6 min-w-0 flex-1 items-center gap-2">
-                    {grupo.cantidad > 0
-                      ? <span aria-hidden className={grupo.tono ? "h-full rounded-sm" : "h-full rounded-sm bg-primary"}
-                        style={{ width: `${Math.max(1, (grupo.cantidad / maximo) * 100)}%`, ...(grupo.tono ? { backgroundColor: `var(--tono-${grupo.tono})` } : {}) }} />
-                      : null}
-                    <span className="cifra shrink-0 text-xs">{cifra}</span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-x-2 sm:flex-row sm:items-center">
+                    <span className="h-6 w-full min-w-0 sm:flex-1">
+                      {grupo.cantidad > 0
+                        ? <span aria-hidden className={grupo.tono ? "block h-full rounded-sm" : "block h-full rounded-sm bg-primary"}
+                          style={{ width: `${Math.max(1, (grupo.cantidad / maximo) * 100)}%`, ...(grupo.tono ? { backgroundColor: `var(--tono-${grupo.tono})` } : {}) }} />
+                        : null}
+                    </span>
+                    <span className="cifra shrink-0 text-left text-xs sm:w-(--ancho-de-cifra)" style={{ "--ancho-de-cifra": `${anchoDeCifra}ch` } as CSSProperties}>{cifra}</span>
                   </span>
                 );
                 const clase = "flex min-w-0 flex-1 cursor-pointer rounded-sm outline-none transition-opacity duration-150 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring";
