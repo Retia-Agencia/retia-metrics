@@ -164,7 +164,7 @@ una en números.
 Agrupa las «ventas» por «grupo de cierre» con «Consultar hechos»: Cerró en la llamada, Cerró días después y Ventas sin llamada
 registrada, que suman las Ventas del Hub. Muestra siempre las ventas sin llamada registrada: es un dato que falta, no un
 grupo que se reparta entre los otros. El tipo de cita (Primera, Setting, Seguimiento…) solo clasifica citas, nunca ventas.
-«No cerró» es de deals sin vender y se lee en la escalera de conversión.
+«Perdido» y «Sigue abierto» son de deals sin vender y se leen en la escalera de conversión.
 
 *Decisión que habilita:* si el cierre pasa en la llamada o necesita seguimiento, y cuánto falta registrar.
 

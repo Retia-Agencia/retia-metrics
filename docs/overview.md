@@ -605,7 +605,8 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   agregación sobre un hecho (`docs/_archivo/hub.md` §8, C-2).
 - **Cerró en la llamada:** el primer pago fue el mismo día de Bogotá que una llamada atendida.
 - **Cerró días después:** el primer pago llegó después de una llamada atendida, dentro o después del corte de pago rápido del programa.
-- **No cerró:** tuvo una llamada atendida y no compró; corresponde al escalón `atendio_no_compro` de la escalera.
+- **Perdido:** tuvo una llamada atendida, no compró y el deal está en Cierre perdido; parte el escalón `atendio_no_compro` de la escalera.
+- **Sigue abierto:** tuvo una llamada atendida, no compró y el deal sigue en cualquier otra etapa; es la otra parte de `atendio_no_compro`.
 
 **Las métricas de Pauta**
 

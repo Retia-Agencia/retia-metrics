@@ -163,7 +163,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
             <FichaOrigen ficha={ficha} />
             {ubicacionDeCierre ? (
               <FichaCierre
-                grupo={grupoDeCierre(ubicacionDeCierre.escalon)}
+                grupo={grupoDeCierre(ubicacionDeCierre.escalon, ficha.etapa)}
                 dias={ubicacionDeCierre.diasCitaAPago}
                 nombreDelEscalon={NOMBRE_DE_ESCALON[ubicacionDeCierre.escalon]}
                 hrefInfo={`/p/${encodeURIComponent(programa.slug)}/hub?seccion=comercial#como-cierra`}

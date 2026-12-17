@@ -99,12 +99,19 @@ const METRICAS_DE_GRUPO_CON_AREA: readonly string[] = ["grupo_citas", "grupo_sho
 
 /**
  * Las listas que no son de origen y aceptan el canal del deal (`FiltroDeDeals`). Los grupos y los embudos no están: su
- * cifra no se muestra por canal.
+ * lista no filtra por canal, así que su cifra con canal no lleva enlace (`listaAdmiteCanal`).
  */
 const METRICAS_CON_CANAL: readonly string[] = [
   "deals_creados", "deals_por_dueno", "agendas", "canceladas", "citas_debidas", "citas_sin_marcar", "shows", "no_shows", "agendas_futuras",
-  "cierres", "skus_vendidos", "contratado", "caja", "compromisos_verbales", "por_cobrar_hoy",
+  "cierres", "skus_vendidos", "contratado", "caja", "compromisos_verbales", "por_cobrar_hoy", "escalera",
 ];
+/** Las listas de origen filtran el canal del propio envío. */
+const METRICAS_DE_ORIGEN_CON_CANAL: readonly string[] = ["registros", "agendas_creadas"];
+
+/** La única respuesta a «¿esta lista se puede abrir filtrada por canal?»: la regla de la combinación y la de todo enlace con canal. */
+export function listaAdmiteCanal(metrica: Metrica): boolean {
+  return METRICAS_CON_CANAL.includes(metrica) || METRICAS_DE_ORIGEN_CON_CANAL.includes(metrica);
+}
 
 export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }: { esAdmin: boolean }): boolean {
   const { metrica, tramo, tipo, tipo_de_cita, resultado, area, canal, pago, source, medium, campaign, categoria, closer, orden, nivel, id, paso, escalon, grupo, calidad, moneda, origen, etapa, antiguedad } = filtros;
@@ -115,10 +122,10 @@ export function combinacionDeFiltrosValida(filtros: FiltrosDeLista, { esAdmin }:
   if (tramo !== undefined && !TRAMOS_DE_LA_FOTO[metrica]?.includes(tramo)) return false;
   if (filtros.cupo !== undefined && metrica !== "skus_vendidos" && metrica !== "contratado") return false;
   if (resultado !== undefined && metrica !== "agendas_creadas") return false;
-  if (metrica === "escalera" && (area !== undefined || canal !== undefined)) return false;
+  if (metrica === "escalera" && area !== undefined) return false;
   if (pago !== undefined && metrica !== "escalera") return false;
   if (!esListaDeOrigen && metrica !== "escalera" && (source !== undefined || medium !== undefined || campaign !== undefined || categoria !== undefined)) return false;
-  if (canal !== undefined && !esListaDeOrigen && !METRICAS_CON_CANAL.includes(metrica)) return false;
+  if (canal !== undefined && !listaAdmiteCanal(metrica)) return false;
   // El área sola sí la aplican las listas de ventas (419): la misma regla que la cifra de ventas de esa área.
   if (area !== undefined && !esListaDeOrigen && !METRICAS_CON_AREA.includes(metrica)
     && !(METRICAS_DE_GRUPO_CON_AREA.includes(metrica) && area === "paid")) return false;

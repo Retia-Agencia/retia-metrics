@@ -44,7 +44,7 @@ import { condicionesDeFiltros } from "@/lib/queries/hechos/consultar";
 import { dimensionesDeOrigen } from "@/lib/queries/hechos/origen";
 import { categoriaUtmSql, piezaDesconocidaSql } from "@/lib/atribucion/canal-sql";
 import { categoriaDeUtm } from "@/lib/atribucion/canal";
-import { cargarEscalera, ESCALONES_QUE_PAGARON, GRUPOS_DE_CIERRE, esEscalon, esGrupoDeCierre, filtrarEscalera, type Escalon, type EnvioDeOrigen } from "@/lib/queries/escalera";
+import { cargarEscalera, ESCALONES_QUE_PAGARON, esEscalon, esGrupoDeCierre, filtrarEscalera, type Escalon, type EnvioDeOrigen } from "@/lib/queries/escalera";
 import { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
 import { cargarRoasDePauta, filtrarEnviosDePauta, type NivelPauta, type PasoPauta } from "@/lib/queries/roas-de-pauta";
 import { diasEntre } from "@/lib/dias-habiles";
@@ -989,18 +989,19 @@ async function miembrosDeLaEscalera(alcance: Alcance, filtros: FiltrosDeMetrica,
   const escalon = filtros.escalon;
   if (filtros.grupo !== undefined && !esGrupoDeCierre(filtros.grupo)) return [];
   // Pauta pide grupos de escalones: "ventas" son los cuatro que pagaron y "despues" los que pagaron rapido o tarde.
-  const grupo = filtros.grupo && esGrupoDeCierre(filtros.grupo)
-    ? GRUPOS_DE_CIERRE[filtros.grupo]
+  const grupo = esGrupoDeCierre(filtros.grupo) ? filtros.grupo : undefined;
+  const escalones = grupo !== undefined ? undefined
     : escalon === "ventas" ? ESCALONES_QUE_PAGARON : escalon === "despues" ? (["pago_rapido", "pago_despues"] as const) : undefined;
   // "cita_sin_resultado" no es un escalón: es la marca aparte de la escalera (353).
   const citaSinResultado = escalon === "cita_sin_resultado";
-  if (escalon !== undefined && grupo === undefined && !citaSinResultado && !esEscalon(escalon)) return [];
+  if (escalon !== undefined && escalones === undefined && !citaSinResultado && !esEscalon(escalon)) return [];
   const cargada = await cargarEscalera(db, alcance, filtros.ahora);
   const delOrigen = hayFiltroDeOrigen(filtros);
   return filtrarEscalera(cargada, {
-    escalon: grupo || citaSinResultado ? undefined : (escalon as Escalon | undefined),
+    escalon: escalones || citaSinResultado ? undefined : (escalon as Escalon | undefined),
     citaSinResultado: citaSinResultado || undefined,
-    escalones: grupo,
+    escalones,
+    grupo,
     pago: filtros.pago,
     claveCloser: filtros.claveCloser,
     calidad: filtros.calidad,

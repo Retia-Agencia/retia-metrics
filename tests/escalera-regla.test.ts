@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   diasHabilesDespuesDe,
   escalonDeDeal,
+  grupoDeCierre,
   medianaDe,
   resumirEscalera,
   type HechosDeEscalera,
@@ -45,6 +46,13 @@ describe("escalonDeDeal: la regla y su precedencia", () => {
     expect(escalonDeDeal({ ...base, citasAtendidas: ["2026-10-05"] }, 3).escalon).toBe("atendio_no_compro");
     expect(escalonDeDeal({ ...base, citaVencidaSinAtender: true }, 3).escalon).toBe("agendo_no_se_presento");
     expect(escalonDeDeal(base, 3).escalon).toBe("dejo_datos");
+  });
+  // Falla si un deal atendido sin compra cae en los dos grupos, en ninguno, o la etapa decide algo en un escalón que pagó.
+  it("atendió y no compró se parte por la etapa: Perdido solo en cierre_perdido", () => {
+    expect(grupoDeCierre("atendio_no_compro", "cierre_perdido")).toBe("perdido");
+    expect(["contactado", "a_futuro", "agendado"].map((etapa) => grupoDeCierre("atendio_no_compro", etapa))).toEqual(Array(3).fill("sigue_abierto"));
+    expect(grupoDeCierre("pago_en_llamada", "cierre_perdido")).toBe("cerro_en_la_llamada");
+    expect(() => grupoDeCierre("atendio_no_compro")).toThrow();
   });
   it("mediana y base cero", () => {
     expect(medianaDe([])).toBeNull();

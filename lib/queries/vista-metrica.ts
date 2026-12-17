@@ -1,5 +1,5 @@
 import type { AlcanceDeals } from "@/lib/auth/alcance-deals";
-import { listaDeTablaAdmiteCorte, listaDelEmbudoComercialAdmiteCorte } from "@/lib/queries/filtros-de-lista";
+import { listaAdmiteCanal, listaDeTablaAdmiteCorte, listaDelEmbudoComercialAdmiteCorte } from "@/lib/queries/filtros-de-lista";
 import { resolverCorteDePauta } from "@/lib/pauta/corte-de-pauta";
 import { resolverCloserDelHub, type FiltroAplicado } from "@/lib/queries/resolver-filtros";
 import { opcionesDeCorteDePauta } from "@/lib/pauta/opciones-de-corte";
@@ -55,7 +55,10 @@ export interface DetalleDeCifra {
   resumen: ResumenDeMetrica;
   /** El resumen partido por closer, etapa y antigüedad (ADR 0067 punto 5), ya legible. */
   desgloses: DesglosesDelResumen;
+  /** La lista de la cifra; vacío = sin lista (como en `sinListas`), y `motivoSinLista` dice por qué si fue por el canal. */
   href: string;
+  /** Solo con `href` vacío por el canal elegido: por qué esta cifra no abre lista. */
+  motivoSinLista?: string;
   /** Una foto de hoy que el periodo no acota (las banderas del 191, los abiertos del embudo). */
   fotoDeHoy?: boolean;
 }
@@ -63,6 +66,15 @@ export interface DetalleDeCifra {
 /** Cómo se lee una etapa en el resumen y en la lista. */
 export function nombreDeEtapa(etapa: string): string {
   return NOMBRE_DE_ETAPA[etapa as EtapaDeal] ?? etapa;
+}
+
+export const MOTIVO_SIN_LISTA_POR_CANAL = "Esta lista no se puede filtrar por canal";
+
+/** El enlace de una cifra con su alcance; con un canal elegido y una lista que no lo admite, sin enlace y con el motivo (nunca uno roto ni uno sin el canal). */
+function enlaceDeLaCifra(metrica: Metrica, canal: string | null | undefined, armar: () => string): Pick<DetalleDeCifra, "href" | "motivoSinLista"> {
+  return canal !== undefined && !listaAdmiteCanal(metrica)
+    ? { href: "", motivoSinLista: MOTIVO_SIN_LISTA_POR_CANAL }
+    : { href: armar() };
 }
 
 /** Las cifras de las tarjetas del dashboard; las del 138 viven en su propia vista. */
@@ -224,16 +236,16 @@ function filtroDeLaEntrada({ programId, cohorteId, nombreDeSku, skuId, canal }: 
 export async function detalleDeCifra(metrica: Metrica, entrada: EntradaDeDetalles, db: Db = dbDeLaApp): Promise<DetalleDeCifra> {
   const claveCloser = entrada.claveCloser;
   const [resumen] = await resumenDeMetrica(metrica, { ...entrada, rango: entrada.periodo.a, claveCloser }, db);
-  const href = urlDeLista({
+  const enlace = enlaceDeLaCifra(metrica, entrada.canal, () => urlDeLista({
     slug: entrada.slug, metrica, periodo: entrada.periodo, origen: entrada.origen, claveCloser,
     cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, origenDeal: entrada.origenDeal, soloCupo: entrada.soloCupo, moneda: entrada.moneda,
     filtrosDeOrigen: { area: entrada.area, canal: entrada.canal },
     subconjunto: { etapa: entrada.etapa },
-  });
+  }));
   return {
     resumen,
     desgloses: desglosesDelResumen(resumen.grupos, nombreDeEtapa, sinCloserDe(metrica)),
-    href,
+    ...enlace,
     fotoDeHoy: METRICAS_FOTO_DE_HOY.includes(metrica),
   };
 }
@@ -372,7 +384,7 @@ function detalleDelResumen(
   return {
     resumen: resumenDelCloser,
     desgloses: desglosesDelResumen(grupos, nombreDeEtapa, sinCloserDe(metrica)),
-    href: urlDeLista({
+    ...enlaceDeLaCifra(metrica, entrada.canal, () => urlDeLista({
       slug: entrada.slug,
       metrica,
       periodo: entrada.periodo,
@@ -381,7 +393,7 @@ function detalleDelResumen(
       cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId,
       origenDeal: entrada.origenDeal,
       filtrosDeOrigen: { canal: entrada.canal },
-    }),
+    })),
     fotoDeHoy: METRICAS_FOTO_DE_HOY.includes(metrica),
   };
 }
@@ -394,11 +406,11 @@ function detalleDeDeals(
   claveCloser: string | null,
   subconjunto?: SubconjuntoDelEmbudo,
 ): DetalleDeCifra {
-  const href = urlDeLista({ slug: entrada.slug, metrica, periodo: entrada.periodo, origen: entrada.origen, claveCloser, cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, subconjunto, filtrosDeOrigen: { canal: entrada.canal } });
+  const enlace = enlaceDeLaCifra(metrica, entrada.canal, () => urlDeLista({ slug: entrada.slug, metrica, periodo: entrada.periodo, origen: entrada.origen, claveCloser, cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, subconjunto, filtrosDeOrigen: { canal: entrada.canal } }));
   return {
     resumen,
     desgloses: desglosesDelResumen(resumen.grupos, nombreDeEtapa, sinCloserDe(metrica)),
-    href,
+    ...enlace,
     fotoDeHoy: (METRICAS_DE_EMBUDO_SIN_PERIODO as readonly Metrica[]).includes(metrica),
   };
 }

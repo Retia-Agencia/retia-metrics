@@ -46,7 +46,8 @@ Por hacer:
 - [x] Mani elige la medida única: los 3 grupos (16-dic).
 - [ ] Validar «mismo día = en la llamada» y «días después» contra una muestra de ventas revisada con las closers.
 - [x] Mani parte «No cerró» en **Perdido** (deal en Cierre Perdido) y **Sigue abierto** (deal vigente sin venta), 17-dic: piden
-  acciones distintas. Se construye con la pantalla de la ola 4, en la regla central de `lib/escalones.ts`, no en la gráfica.
+  acciones distintas. Datos hechos (ola 4): `grupoDeCierre(escalon, etapa)` y `esDelGrupoDeCierre` en `lib/queries/escalera.ts`, grupos
+  `perdido` y `sigue_abierto` en `lib/escalones.ts`; los escalones no cambian. Falta la pantalla.
 - [ ] Qué pasa con una venta pagada el día de una segunda llamada (en producción, cerca de una venta; sin fuente de regla aún).
 - [ ] Revisar por qué hay ventas sin ninguna cita en el deal y cómo se registra esa llamada. Siguen visibles aparte, nunca repartidas.
 - [x] Quitar el tipo de cierre de las Ventas en el Hub, las listas, el CSV, el MCP y las definiciones, en el mismo PR que pone los grupos.

@@ -15,7 +15,9 @@ import {
 } from "@/lib/queries/escalera";
 import { listaDeMetrica, resumenDeMetrica, TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { vistaDeEscalera } from "@/lib/queries/vista-escalera";
-import { codigoDeCloser, vistaDeLista } from "@/lib/queries/vista-metrica";
+import { codigoDeCloser, detallesDeOperacion, detallesDelDashboard, MOTIVO_SIN_LISTA_POR_CANAL, vistaDeLista } from "@/lib/queries/vista-metrica";
+import { combinacionDeFiltrosValida, type FiltrosDeLista } from "@/lib/queries/filtros-de-lista";
+import { CANAL_SIN_ENVIO } from "@/lib/queries/metricas-filtros";
 import { ESCALONES, ESCALONES_QUE_PAGARON } from "@/lib/queries/escalera";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -51,6 +53,8 @@ interface Siembra {
   citas?: Array<{ dia: string; resultado: "agendada" | "show" | "no_show" | "cerrada" | "perdida" | "cancelada" | "reagendada"; anulada?: boolean }>;
   cortesia?: boolean;
   anulado?: boolean;
+  /** La etapa de un deal sin vender; por omisión, abierto. */
+  etapa?: "cierre_perdido";
 }
 async function sembrar(s: Siembra): Promise<string> {
   n += 1;
@@ -62,7 +66,7 @@ async function sembrar(s: Siembra): Promise<string> {
     ownerUserId: s.owner === undefined ? ana : s.owner,
     // Una venta sin dueño solo existe como historia migrada (ADR 0122): lleva la huella de la hoja.
     huellaMigracion: s.etapaVendida && s.owner === null ? `hoja:escalera-${n}` : null,
-    etapa: s.etapaVendida ? "ganado_parcial" : "contactado",
+    etapa: s.etapaVendida ? "ganado_parcial" : s.etapa ?? "contactado",
     cortesia: s.cortesia ?? false,
     createdAt: new Date(`${s.creado ?? "2026-10-02"}T12:00:00-05:00`),
     anuladoEn: s.anulado ? new Date() : null,
@@ -108,6 +112,8 @@ async function sembrarVarios() {
   await sembrar({ owner: ana, etapaVendida: true, ventaEl: "2026-10-08", abonos: [{ fecha: "2026-10-08" }], citas: [{ dia: "2026-10-05", resultado: "show" }] });
   await sembrar({ owner: beto, etapaVendida: true, ventaEl: "2026-10-20", abonos: [{ fecha: "2026-10-20" }], citas: [{ dia: "2026-10-05", resultado: "show" }] });
   await sembrar({ owner: beto, citas: [{ dia: "2026-10-05", resultado: "perdida" }] });
+  await sembrar({ owner: beto, etapa: "cierre_perdido", citas: [{ dia: "2026-10-05", resultado: "show" }] });
+  await sembrar({ owner: beto, etapa: "cierre_perdido", anulado: true, citas: [{ dia: "2026-10-05", resultado: "show" }] });
   await sembrar({ owner: null });
   for (let i = 0; i < TAMANO_PAGINA + 3; i += 1) await sembrar({ owner: ana, citas: [{ dia: "2026-10-05", resultado: "no_show" }] });
 }
@@ -297,17 +303,52 @@ describe("320: la tarjeta y su lista cuentan lo mismo", () => {
       }
       expect(vistas).toBe(celda.deals);
     }
-    expect(vista.principal.total).toBe(TAMANO_PAGINA + 3 + 5);
+    expect(vista.principal.total).toBe(TAMANO_PAGINA + 3 + 6);
   });
 
   it("los grupos suman sus escalones y cada lista da la misma cifra", async () => {
     const vista = await vistaDeEscalera(entrada(), db);
+    const { perdido, sigue_abierto: sigueAbierto } = vista.principal.grupos;
+    // Perdido y Sigue abierto parten Atendió y no compró: sin perder ni repetir un deal, y sin el anulado.
+    expect([perdido.deals, sigueAbierto.deals]).toEqual([1, 1]);
+    expect(perdido.deals + sigueAbierto.deals).toBe(vista.principal.celdas.atendio_no_compro.deals);
     for (const [grupo, escalones] of Object.entries(GRUPOS_DE_CIERRE)) {
-      expect(escalones.every((escalon) => grupoDeCierre(escalon) === grupo)).toBe(true);
-      const esperada = escalones.reduce((suma, escalon) => suma + vista.principal.celdas[escalon].deals, 0);
+      const partido = grupo === "perdido" || grupo === "sigue_abierto";
+      if (!partido) expect(escalones.every((escalon) => grupoDeCierre(escalon) === grupo)).toBe(true);
+      const esperada = partido
+        ? vista.principal.grupos[grupo as "perdido" | "sigue_abierto"].deals
+        : escalones.reduce((suma, escalon) => suma + vista.principal.celdas[escalon].deals, 0);
       expect(vista.principal.grupos[grupo as keyof typeof GRUPOS_DE_CIERRE].deals).toBe(esperada);
       const [lista] = await listaDeMetrica("escalera", { programId, rango, hoy: "2026-10-31", grupo }, 1, db);
       expect(lista.subtotal.cantidad).toBe(esperada);
+    }
+  });
+
+  it("con canal, la cifra de cada grupo y su lista son la misma población", async () => {
+    // Los deals sembrados son altas sin envío: ese canal los trae todos y cualquier otro, ninguno.
+    const sinCanal = await vistaDeEscalera(entrada(), db);
+    for (const canal of [CANAL_SIN_ENVIO, "meta"]) {
+      const vista = await vistaDeEscalera({ ...entrada(), canal }, db);
+      for (const grupo of Object.keys(GRUPOS_DE_CIERRE) as Array<keyof typeof GRUPOS_DE_CIERRE>) {
+        const [lista] = await listaDeMetrica("escalera", { programId, rango, hoy: "2026-10-31", grupo, canal }, 1, db);
+        expect(lista.subtotal.cantidad, `${grupo} en ${canal}`).toBe(vista.principal.grupos[grupo].deals);
+        expect(vista.principal.grupos[grupo].deals, `${grupo} en ${canal}`).toBe(canal === "meta" ? 0 : sinCanal.principal.grupos[grupo].deals);
+      }
+    }
+  });
+
+  it("un enlace de detalle con canal nunca apunta a una lista que lo rechaza", async () => {
+    const base = { programId, slug: "p", hoy: "2026-10-31", periodo, origen: "/p/p/hub", canal: "meta" };
+    const detalles = [
+      ...Object.values(await detallesDelDashboard({ ...base, claveCloser: null }, db)),
+      ...Object.values((await detallesDeOperacion(base, [], db)).embudo.pasos),
+    ];
+    const conEnlace = detalles.filter((detalle) => detalle.href !== "");
+    expect(conEnlace.length).toBeGreaterThan(0);
+    for (const detalle of detalles) {
+      if (detalle.href === "") { expect(detalle.motivoSinLista).toBe(MOTIVO_SIN_LISTA_POR_CANAL); continue; }
+      const q = new URL(detalle.href, "http://x").searchParams;
+      expect(combinacionDeFiltrosValida({ metrica: q.get("metrica") as FiltrosDeLista["metrica"], canal: q.get("canal") ?? undefined, etapa: q.get("etapa") ?? undefined }, { esAdmin: true }), detalle.href).toBe(true);
     }
   });
 

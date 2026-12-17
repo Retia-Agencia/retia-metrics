@@ -10,7 +10,8 @@ import type { FilaDeEscalera, VistaDeEscalera } from "@/lib/queries/vista-escale
 const GRUPOS_PRINCIPALES = [
   ["cerro_en_la_llamada", "Cerró en la llamada", "exito"],
   ["cerro_con_seguimiento", NOMBRE_DE_GRUPO_DE_CIERRE.cerro_con_seguimiento, "info"],
-  ["no_cerro", "No cerró", "peligro"],
+  ["perdido", NOMBRE_DE_GRUPO_DE_CIERRE.perdido, "peligro"],
+  ["sigue_abierto", NOMBRE_DE_GRUPO_DE_CIERRE.sigue_abierto, "alerta"],
 ] as const satisfies readonly (readonly [GrupoDeCierre, string, TonoDeBarra])[];
 
 const LEYENDA = GRUPOS_PRINCIPALES.map(([, etiqueta, tono]) => ({ etiqueta, tono }));
@@ -30,7 +31,7 @@ export function Escalera({ vista, programa, cifras }: { cifras?: CifrasDeEscaler
     <CardHeader><div className="flex flex-wrap items-center gap-2">
       <CardTitle id={idDelTitulo} className="flex items-center gap-1.5 text-base">{titulo}{programa ? ` · ${programa}` : ""}</CardTitle>
       {vista.sinCorte ? <Badge variant="alerta">Sin corte de pago rápido</Badge> : null}
-    </div>{cifras ? <p className="text-xs text-muted-foreground">Cerró en la llamada: el primer pago cae el mismo día (Bogotá) que la llamada con show. Cerró días después: el primer pago llega días hábiles después de esa llamada. No cerró: tuvo show y no hay venta. Nadie lo etiqueta: se calcula con la llamada marcada y el primer abono. Una cita sin marcar no entra. Las ventas sin llamada registrada van aparte. Cada deal lo dice en su ficha.</p> : null}</CardHeader>
+    </div>{cifras ? <p className="text-xs text-muted-foreground">Cerró en la llamada: el primer pago cae el mismo día (Bogotá) que la llamada con show. Cerró días después: el primer pago llega días hábiles después de esa llamada. Perdido: tuvo show, no hay venta y el deal está en Cierre perdido. Sigue abierto: tuvo show, no hay venta y el deal sigue en otra etapa. Nadie lo etiqueta: se calcula con la llamada marcada y el primer abono. Una cita sin marcar no entra. Las ventas sin llamada registrada van aparte. Cada deal lo dice en su ficha.</p> : null}</CardHeader>
     <CardContent><BarraDeCierre fila={vista.principal} cifras={cifras?.principal} leyenda /></CardContent>
   </Card>;
 }

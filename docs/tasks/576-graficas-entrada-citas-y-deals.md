@@ -22,8 +22,8 @@ Plan: [`docs/graficas/plan.md`](../graficas/plan.md). Usa el marco y la función
   cifra. Caja, líneas y llamadas lo aplican por el deal.
 - Valores: los canales que existen en el programa, más **«Sin UTM»** (hubo envío, sin fuente) y **«Sin envío de origen»** (alta manual).
   Son dos cosas distintas y no se juntan. Un valor que no existe no filtra a cero en silencio: se avisa.
-- Las listas que abre un punto conservan el canal. `combinacionDeFiltrosValida` hoy solo lo admite en listas de origen: se amplía, y
-  también para que `deals_creados` acepte etapa, que hoy es solo del embudo.
+- Las listas que abre un punto conservan el canal. `combinacionDeFiltrosValida` lo admite en las listas de `METRICAS_CON_CANAL` y en las de origen (la escalera incluida), y
+  `deals_creados` acepta etapa.
 - Las demás pestañas no lo tienen: al cambiar de pestaña se quita de la URL, para que nadie crea que Comercial está filtrado.
 - Con canal elegido no se dibuja el ritmo esperado.
 
@@ -95,8 +95,10 @@ el texto del canal en los demás. En la URL, `null` viaja como `__null__`.
 
 Falta:
 
-- `detalleDeCifra` y `detalleDeDeals` (`lib/queries/vista-metrica.ts`) ponen el canal en el enlace de cualquier métrica, pero las que no
-  están en `METRICAS_CON_CANAL` lo rechazan y su lista da 404: leads, cortesías, `sin_resultado`, `shows_sin_grain`, `atendidos_*`,
-  `perdidos_con_pagos`, `grupo_*`, `etapa_*` y `embudo_comercial_*`. Antes de mostrarlas con canal elegido se decide, métrica por
-  métrica, si su lista lo admite o si la cifra va sin enlace. `detalleDelResumen` solo abre agendas, shows, cierres y caja, que sí lo admiten.
+- [x] Con canal elegido, una cifra cuya lista no admite canal (leads, cortesías, `sin_resultado`, `shows_sin_grain`, `atendidos_*`,
+  `perdidos_con_pagos`, `grupo_*`, `etapa_*` y `embudo_comercial_*`) va filtrada y **sin enlace**, con el motivo «Esta lista no se puede
+  filtrar por canal» (decidido por Mani, 17-dic). `listaAdmiteCanal` (`lib/queries/filtros-de-lista.ts`) es la única respuesta y la usan
+  `combinacionDeFiltrosValida`, `detalleDeCifra`, `detalleDeDeals` y `detalleDelResumen`: `href` vacío y `motivoSinLista`. La escalera
+  admite canal y sus cifras enlazan con él. Falta que la pantalla escriba el motivo (`components/cifra-con-lista.tsx` abre el botón con
+  `href` vacío) y que `urlDeLista` de `series-del-periodo.ts` y `cifras-del-programa.ts` pregunte `listaAdmiteCanal`.
 - El plan de las consultas nuevas medido con datos reales, y el recorrido de los «Done cuando».
