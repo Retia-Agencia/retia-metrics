@@ -934,6 +934,12 @@ const REGISTRO_BASE = {
     cobertura: "exclusiones_contadas_aparte",
     funcionSql: { archivo: "lib/queries/cartera.ts", nombre: "cartera" }, listas: ["por_cobrar_hoy"],
   }),
+  deals_por_dueno: ficha("deal", {
+    filaDelDiccionario: "Deals por dueño",
+    tipo: "simple", unidad: "deals", monedas: [], anclaDeFecha: "fecha_del_envio", dimensiones: ["cohorte", "dueno"],
+    criterioDeCloser: "dueno_del_deal", vigencia: ["deals"], sumaEntreProgramas: true, cobertura: "no_aplica",
+    funcionSql: { archivo: "lib/queries/metricas-filtros.ts", nombre: "filtroDealsCreados" }, listas: ["deals_por_dueno"],
+  }),
   deals_abiertos: ficha("deal", {
     filaDelDiccionario: "Deals abiertos",
     tipo: "simple", unidad: "deals", monedas: [], anclaDeFecha: "sin_fecha", dimensiones: ["etapa", "cohorte"],
@@ -1586,6 +1592,13 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
   con_show_y_vendidos_hoy: texto(
     "Cuántos deals del grupo tuvieron show y hoy están vendidos.", "conteo", ["deals del grupo con show que hoy están en Abonado o Completo"],
     [{ nombre: "Vendidos hoy", explicacion: "Si un deal se pierde después, deja de contar. Un vendido sin show en el grupo no entra." }],
+  ),
+  deals_por_dueno: texto(
+    "Cuántos deals se crearon en el periodo y de quién es cada uno hoy.", "conteo", ["deals creados en el periodo, por su dueño de hoy"],
+    [
+      { nombre: "Dueño", explicacion: "El responsable que el deal tiene hoy, no el que tenía al crearse. Los deals sin responsable van en su propio grupo, «Sin dueño», para poder repartirlos." },
+      { nombre: "Fecha", explicacion: "El día en que llegó el envío que abrió el deal; si no tiene envío, el día de su alta en el CRM. Es la misma de Deals creados, y los grupos suman su total." },
+    ],
   ),
   deals_abiertos: texto(
     "Cuántos deals siguen abiertos en cada etapa del embudo.", "conteo", ["deals abiertos en la etapa"],

@@ -21,7 +21,7 @@ import { atendidaSinGrain } from "@/lib/queries/sin-grain";
 import { conAbonoVigente, conLlamadaSinGrain, filtroAtendidos, filtroPerdidosConPagos, sinValorVendido } from "@/lib/queries/banderas-del-pulso";
 import {
   fechaAnclaAgendaCreada, fechaAnclaCall, fechaAnclaDealCreado, fechaAnclaEnvio, fechaAnclaLead, filtroAgendasCreadas,
-  closerDeAbono, citaDebida, citaDebidaSinMarcar, citaNiCanceladaNiReagendada, dealsDelArea, filtroCaja, filtroCierres, filtroCortesias, filtroDealsCreados, filtroDealsDesde, filtroDealsDesdeQueAgendaron, filtroDealsQueAgendaron, type OrigenDeDeal, filtroLeads, filtroLlamadas, llamadaOcurrio,
+  closerDeAbono, citaDebida, citaDebidaSinMarcar, citaNiCanceladaNiReagendada, dealsDelArea, filtroCaja, filtroCierres, filtroCortesias, filtroDealsCreados, filtroDealsDesde, filtroDealsDesdeQueAgendaron, filtroDealsQueAgendaron, type OrigenDeDeal, filtroLeads, filtroLlamadas, llamadaOcurrio, porClaveDeDeal,
   primerosMovimientosDeVenta, ventasConDiaEn, filtroNoShows, citaVencidaSinResultado, filtroAgendasFuturas,
 } from "@/lib/queries/metricas-filtros";
 import { diaEnBogota } from "@/lib/queries/hechos/fechas";
@@ -77,6 +77,7 @@ export type Metrica =
   | "cortesias"
   | "leads"
   | "deals_creados"
+  | "deals_por_dueno"
   | "deals_que_agendaron"
   | "deals_desde_completo"
   | "deals_desde_parcial"
@@ -415,8 +416,9 @@ function fuenteDe(metrica: MetricaSql): FuenteDeMetrica {
         columnaCloser: etiquetaDeCloserSql(),
         claveCloser: claveCloserSql(users.id, users.closerId),
       };
-    // Ticket 138: el closer es solo contexto (el dueño del deal); estas métricas no se filtran por él.
+    // El closer es solo contexto (el dueño del deal); solo Deals por dueño se filtra por él.
     case "deals_creados":
+    case "deals_por_dueno":
     case "deals_que_agendaron":
     case "deals_desde_completo":
     case "deals_desde_parcial":
@@ -684,6 +686,7 @@ function consultaDe(
         )
         .where(and(filtroCortesias(alcance, db), vigente(deals)));
     case "deals_creados":
+    case "deals_por_dueno":
       return db
         .select(campos)
         .from(deals)
@@ -691,7 +694,9 @@ function consultaDe(
         .leftJoin(leads, and(eq(leads.id, deals.leadId), eq(leads.programId, deals.programId)))
         .leftJoin(users, eq(users.id, deals.ownerUserId))
         .where(and(
-          filtroDealsCreados(alcance, db),
+          // Los mismos deals de Deals creados; con closer, los de ese dueño de hoy, y la clave vacía son los sin dueño.
+          filtroDealsCreados(metrica === "deals_por_dueno" ? { ...alcance, claveCloser: null } : alcance, db),
+          metrica === "deals_por_dueno" ? porClaveDeDeal(alcance.claveCloser) : undefined,
           filtros.etapa ? eq(deals.etapa, filtros.etapa as EtapaDeal) : undefined,
           vigente(deals),
         ));
@@ -1447,6 +1452,11 @@ async function conDineroPorVenta(metrica: Metrica, filtros: FiltrosDeMetrica, fi
 }
 
 /** Una línea de un desglose del resumen: la etiqueta, cuántos y, en caja, cuánto por moneda. */
+/** Cómo se llama el grupo sin responsable: en Deals por dueño es «Sin dueño»; en las demás, «Sin closer». */
+export function sinCloserDe(metrica: string): string {
+  return metrica === "deals_por_dueno" ? "Sin dueño" : "Sin closer";
+}
+
 export interface LineaDeDesglose {
   etiqueta: string;
   cantidad: number;
@@ -1469,6 +1479,7 @@ const ORDEN_DE_BUCKETS = ["0-7", "8-30", "31-90", ">90", ...[...TRAMOS_DE_COMPRO
 export function desglosesDelResumen(
   grupos: ResumenDeMetrica["grupos"],
   nombreDeEtapa: (etapa: string) => string,
+  sinCloser: string = "Sin closer",
 ): DesglosesDelResumen {
   type Grupo = ResumenDeMetrica["grupos"][number];
 
@@ -1490,7 +1501,7 @@ export function desglosesDelResumen(
     });
   }
 
-  const etiquetaDeCloser = (g: Grupo) => g.closer?.trim() || "Sin closer";
+  const etiquetaDeCloser = (g: Grupo) => g.closer?.trim() || sinCloser;
   const etiquetaDeEtapa = (g: Grupo) => (g.etapa ? nombreDeEtapa(g.etapa) : "Sin deal");
 
   const porCantidad = (a: LineaDeDesglose, b: LineaDeDesglose) =>

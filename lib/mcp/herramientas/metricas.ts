@@ -7,6 +7,7 @@ import { mesAnterior, parsearPeriodoUrl } from "@/lib/periodo";
 import {
   capacidadParaMetrica,
   desglosesDelResumen,
+  sinCloserDe,
   proyectarListaSegunRol,
   METRICAS_FOTO_DE_HOY,
   METRICAS_SIN_CLOSER,
@@ -287,8 +288,8 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
     "Úsala cuando necesites explicar una métrica del Hub, filtrarla o abrir sus filas. Devuelve su total, desgloses por responsable, etapa y antigüedad, y 50 filas por página (tamano_de_pagina cambia cuántas). " +
     "Programa y periodo son obligatorios; las fechas son días de Bogotá. La cohorte acepta nombre o id, una o varias separadas por coma (C3, C4); sin pedirla son todas. Admite los mismos filtros semánticos de las listas del Hub: origen " +
     "(fuente, medio, categoría, área, canal y campaña), escalera de conversión, jerarquía de pauta y cupo (las líneas de skus_vendidos o contratado que ocupan un cupo, las que cuenta el objetivo); cada filtro solo existe para las métricas donde tiene sentido. " +
-    "El canal es el del envío que abrió el deal («__null__» es Sin UTM y «sin_envio_origen», sin envío) y lo aceptan deals creados, citas, realizadas, ventas, líneas vendidas, vendido y caja; deals creados acepta además la etapa de hoy del deal. " +
-    "El filtro closer acepta el nombre del closer o el código de una fila (`codigo_del_responsable`), y falla en las métricas que no se atribuyen a un closer (registros, leads, deals creados, agendas creadas y los embudos de deals); un canal, fuente, medio o campaña que no existe falla con sus opciones. " +
+    "El canal es el del envío que abrió el deal («__null__» es Sin UTM y «sin_envio_origen», sin envío) y lo aceptan deals creados, deals por dueño, citas, realizadas, ventas, líneas vendidas, vendido, caja, compromisos verbales y por cobrar hoy; deals creados acepta además la etapa de hoy del deal. " +
+    "El filtro closer acepta el nombre del closer o el código de una fila (`codigo_del_responsable`), y falla en las métricas que no se atribuyen a un closer (registros, leads, deals creados, agendas creadas y los embudos de deals). Deals por dueño trae los mismos deals que deals creados repartidos por su dueño de hoy, y sí acepta closer; los sin dueño son el responsable vacío, y se piden con su `codigo_del_responsable`. Un canal, fuente, medio o campaña que no existe falla con sus opciones. " +
     "Los montos siempre incluyen moneda, — significa que no se puede calcular y la respuesta indica si existe una página siguiente. No mezcla programas ni modifica datos.",
   entrada: entradaMetrica,
   salida: salidaDeConsultaDeMetrica,
@@ -386,7 +387,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
     // `vistaDeLista` solo devuelve null con un código de closer que no existe en el programa.
     if (!vista) throw new ErrorDeApp("Ese código de closer no existe en el programa: usa el que devuelve el desglose por responsable de esta métrica, sin closer.", 422, "closer");
     const lista = proyectarListaSegunRol(vista.lista, { rol: contexto.rol, metrica: entrada.metrica, esListaDePauta, esListaDeOrigen });
-    const desgloses = desglosesDelResumen(lista.grupos, nombreDeEtapa);
+    const desgloses = desglosesDelResumen(lista.grupos, nombreDeEtapa, sinCloserDe(entrada.metrica));
     const { haySiguiente } = cortarPagina(entrada.pagina, entrada.tamano_de_pagina, lista.subtotal.cantidad);
     const montosDeLaLista = lista.subtotal.caja.map((valor) => monto(valor.total, valor.moneda));
     const filas = lista.filas.map((fila) => {
