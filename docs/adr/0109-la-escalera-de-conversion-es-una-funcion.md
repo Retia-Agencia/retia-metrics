@@ -19,7 +19,7 @@ a través de esa jerarquía, así que tiene que tener **una** definición.
 
    | # | Escalón | Regla |
    |---|---|---|
-   | 1 | Pagó en la llamada | primer abono vigente el mismo día (Bogotá) de la última cita atendida anterior a él |
+   | 1 | Pagó en la llamada | primer abono vigente el mismo día (Bogotá) de la primera cita atendida anterior a él (enmienda del 17-dic, ADR 0162) |
    | 2 | Pagó rápido | primer abono hasta `corte_pago_rapido` días hábiles después de esa cita |
    | 3 | Pagó después | primer abono más tarde que el corte |
    | 4 | Pagó sin llamada registrada | venta sin una cita atendida anterior o igual al primer abono (enmienda del 28-oct) |

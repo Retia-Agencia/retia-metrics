@@ -29,5 +29,7 @@ llamadas (329 y 330) leen la escalera.
 
 - Un enlace guardado con `tipo_de_cierre` en la URL de una lista ya no filtra: abre todas las ventas.
 - `resumen_del_hub` deja de traer `ventas` por tipo en `por_tipo_de_cita`; las ventas por grupo se piden con `consultar_hechos`.
-- La regla del cierre sigue en validación con gerencia (ticket 577): el cambio de regla no toca esta decisión.
+- La regla del cierre queda aceptada sin muestra aparte (Mani, 17-dic): el escalón se calcula al leer, así que una corrección posterior cambia solo `escalonDeDeal` y recalcula todo.
+- Enmienda (Mani, 17-dic): el cierre se mide desde la **primera** cita atendida que no es posterior al pago, ya no desde la última. Pagar el día de una segunda llamada es Cerró días después. Medido en producción, solo lectura: del 1-sep al 17-dic ninguna venta tuvo dos citas atendidas antes de su pago, así que ninguna cifra cambió ese día.
+- Enmienda (Mani, 17-dic): las ventas sin llamada se quedan así. Algunas cerraron solo por setteo (por ejemplo, por WhatsApp) y no son un error que corregir; se siguen viendo aparte.
 - Enmienda (Mani, 17-dic): «No cerró» se parte en Perdido y Sigue abierto por la etapa del deal (`cierre_perdido` o cualquier otra). Siguen siendo de deals sin vender y no son valores de la venta. Un enlace guardado con `grupo=no_cerro` ya no valida, a propósito, sin alias.

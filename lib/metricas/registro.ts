@@ -1534,8 +1534,8 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
   ventas_por_escalon: texto(
     "Cómo se distribuyen los deals entre los siete escalones de la conversión.", "conteo", ["deals de cada escalón"],
     [
-      { nombre: "Pagó en la llamada", explicacion: "El primer abono vigente del programa fue el mismo día de la última cita atendida que no es posterior al pago." },
-      { nombre: "Pagó rápido", explicacion: "El primer abono llegó dentro del corte de días hábiles que definió el programa, después de la cita atendida." },
+      { nombre: "Pagó en la llamada", explicacion: "El primer abono vigente del programa fue el mismo día de la primera cita atendida. Pagar el día de una segunda llamada es Pagó rápido o Pagó después." },
+      { nombre: "Pagó rápido", explicacion: "El primer abono llegó dentro del corte de días hábiles que definió el programa, contados desde la primera cita atendida." },
       { nombre: "Pagó después", explicacion: "El primer abono llegó más tarde que el corte. Sin corte, Pagó rápido se junta aquí." },
       { nombre: "Pagó sin llamada registrada", explicacion: "La venta no tiene una cita atendida anterior o igual al primer abono, o no tiene un abono vigente del programa." },
       { nombre: "Atendió y no compró", explicacion: "Tuvo al menos una cita atendida y no está vendido." },

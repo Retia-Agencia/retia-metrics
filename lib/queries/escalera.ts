@@ -141,12 +141,13 @@ export function escalonDeDeal(hechos: HechosDeEscalera, corte: number | null): U
 function ubicarEnEscalon(hechos: HechosDeEscalera, corte: number | null): Omit<UbicacionEnLaEscalera, "citaSinResultado"> {
   if (hechos.vendido) {
     const pago = hechos.primerAbono;
-    // La última cita atendida que no es posterior al primer abono: la llamada en que se cerró.
+    // La primera cita atendida que no es posterior al primer abono (Mani, 17-dic; ADR 0162): pagar el día de una segunda
+    // llamada es cerrar días después de la primera, no en la llamada.
     const cita = pago === null
       ? null
-      : [...hechos.citasAtendidas].filter((dia) => dia <= pago).sort().at(-1) ?? null;
-    // Sin una llamada atendida anterior al pago no hay contra qué medir (ADR 0109, enmienda del
-    // 28-oct): el 48 % de las ventas históricas viene de las hojas o se creó a mano sin llamada.
+      : [...hechos.citasAtendidas].filter((dia) => dia <= pago).sort().at(0) ?? null;
+    // Sin una llamada atendida anterior al pago no hay contra qué medir (ADR 0109, enmienda del 28-oct): ventas migradas de
+    // las hojas, cerradas solo por setteo (por ejemplo, por WhatsApp) o cuya llamada no se anotó.
     if (pago === null || cita === null) return { escalon: "pago_sin_llamada", diasCitaAPago: null };
     const dias = diasHabilesDespuesDe(cita, pago);
     if (cita === pago) return { escalon: "pago_en_llamada", diasCitaAPago: 0 };
