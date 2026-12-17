@@ -75,7 +75,7 @@ un día supera por mucho a los demás, la gráfica lo muestra; no se recorta ni 
 
 - [x] Cada gráfica cuadra con la cifra del Hub y su lista, con y sin canal, en dos programas (17-dic, solo lectura, cero diferencias). Las cifras se mostraron a Mani en el chat.
 - [x] Al salir de Gráficas con un canal elegido, las otras pestañas no cambian ni lo llevan en la URL.
-- [x] El plan de las consultas nuevas está medido con datos reales, en solo lectura (17-dic): ninguna pasa de 42 ms y ningún recorrido entero preocupa a la escala de hoy. Queda llamar una sola vez `opcionesDeCanalDelHub` por solicitud (ver el handoff).
+- [x] El plan de las consultas nuevas está medido con datos reales, en solo lectura (17-dic): ninguna pasa de 42 ms y ningún recorrido entero preocupa a la escala de hoy. `opcionesDeCanalDelHub` se leía dos veces con `?canal=`; desde #365 se lee una vez por solicitud.
 - [x] Recorrido en claro, oscuro y 375 px, con un canal de nombre largo y un periodo sin datos (17-dic). El canal más largo de producción filtra igual en gráfica y lista; con un periodo vacío cada gráfica lo dice en texto.
 
 ## Para la pantalla
