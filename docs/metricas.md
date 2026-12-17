@@ -34,7 +34,7 @@ lugar en "Hoy", esas cifras pueden discrepar entre pantallas.
 
 | Concepto | Hoy (auditoría 30-oct) | Canónico | Ticket |
 |---|---|---|---|
-| Venta (conteo y día) | ✅ una sola: `etapaVendida()` (SQL) y `esEtapaVendida` (memoria) con UNA consulta con día, `ventasConDiaEn` en `lib/queries/metricas-filtros.ts` (DA-1); la consulta gemela sin día se borró y los recorridos importan esta (`idsDeVentasEn`, `ventasDelAlcance`, `ventasDelPrograma`, hechos, ficha, Students); `cerradosEn` es otro concepto (Close date) | guardián: `tests/venta-una-definicion.test.ts` | 352 ✅, 392 ✅ |
+| Venta (conteo y día) | ✅ una sola: `etapaVendida()` (SQL) y `esEtapaVendida` (memoria) con UNA consulta con día, `ventasConDiaEn` en `lib/queries/metricas-filtros.ts` (DA-1); la consulta gemela sin día se borró y los recorridos importan esta (`idsDeVentasEn`, `ventasDelPrograma`, hechos, ficha, Students); `cerradosEn` es otro concepto (Close date) | guardián: `tests/venta-una-definicion.test.ts` | 352 ✅, 392 ✅ |
 | Cupos vendidos de la cohorte | ✅ `cuposDeLaCohorte` en `lib/queries/ventas-de-la-cohorte.ts`, sin límite inferior (DA-2); la usan Cupos, meta de hoy, Proyección y alertas | — | 352 ✅ |
 | Meta de hoy y cumplimiento | ✅ `metaDeHoy` y `esperadoLineal` en `lib/dias-habiles.ts`; las importan `dashboard.ts`, `proyeccion.ts`, `metas.ts` y `alertas.ts` | — | 352 ✅ |
 | Show / ocurrió | ✅ `RESULTADOS_QUE_OCURRIERON`, `ocurrio`, `ocurrioSql`, `noAsistio` y `noAsistioSql` en `lib/deals/resultados-de-llamada.ts`; las 8 envolturas se borraron | guardián N1: `tests/resultados-de-llamada.test.ts` | 353 ✅ |
@@ -106,8 +106,7 @@ Filtrar por cohorte usa la pertenencia al ciclo (ADR 0147: cohorte derivada o l�
   (Bogotá). La reversa de una venta (anular el abono que la vendió, ticket 200) la saca.
 - **Función:** `ventasConDiaEn` en `lib/queries/metricas-filtros.ts` (la única consulta, 392) y
   `lib/queries/hechos/venta.ts`; los cupos de la cohorte entera, `cuposDeLaCohorte`. Los demás recorridos la importan:
-  `idsDeVentasEn` (solo los deals, para `filtroCierres`, caja del día y ventas por closer), `ventasDelAlcance` (la serie
-  diaria, con las mismas condiciones que `filtroCierres`) y `ventasDelPrograma` (escalera y ROAS, sin límite de fechas).
+  `idsDeVentasEn` (solo los deals, para `filtroCierres`, caja del día y ventas por closer) y `ventasDelPrograma` (escalera y ROAS, sin límite de fechas).
   Las gemelas en memoria (`esEtapaVendida` en la ficha, las tasas del grupo y el embudo por etapas) usan la misma lista.
   `cerradosEn` NO es venta: es la Close date (cuenta también perdidos y un perdido recuperado deja de estar cerrado).
 - **Ojo:** un deal que pasa de Abonado a Cierre Perdido **deja de ser venta y cuenta como perdido** (DA-1, Mani,

@@ -478,21 +478,6 @@ export function filtroCierres(alcance: Alcance, db: Db) {
   return and(deDealEnAlcance(alcance, db), inArray(deals.id, idsDeVentasEn(db, alcance.rango)));
 }
 
-/**
- * Las ventas del alcance con su dia (392): `ventasConDiaEn` acotada con las MISMAS condiciones que
- * `filtroCierres`, de modo que la serie diaria y la cifra no pueden discrepar. Va unida a `users` porque
- * `porClaveDeDeal` compara contra el closer del dueño.
- */
-export function ventasDelAlcance(alcance: Alcance, db: Db) {
-  const ventas = ventasConDiaEn(db, alcance.rango).as("ventas_del_alcance");
-  return db
-    .select({ dealId: ventas.dealId, dia: ventas.dia })
-    .from(ventas)
-    .innerJoin(deals, and(eq(deals.id, ventas.dealId), vigente(deals)))
-    .leftJoin(users, eq(users.id, deals.ownerUserId))
-    .where(and(deDealEnAlcance(alcance, db), incluyendoAnulados(ventas)));
-}
-
 function cortesiasEn(db: Db, rango: Rango) {
   return db
     .select({ dealId: dealEtapaHistorial.dealId })
