@@ -7,6 +7,7 @@ import { mesAnterior, parsearPeriodoUrl } from "@/lib/periodo";
 import {
   capacidadParaMetrica,
   desglosesDelResumen,
+  sinCloserDe,
   proyectarListaSegunRol,
   METRICAS_FOTO_DE_HOY,
   METRICAS_SIN_CLOSER,
@@ -386,7 +387,7 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
     // `vistaDeLista` solo devuelve null con un código de closer que no existe en el programa.
     if (!vista) throw new ErrorDeApp("Ese código de closer no existe en el programa: usa el que devuelve el desglose por responsable de esta métrica, sin closer.", 422, "closer");
     const lista = proyectarListaSegunRol(vista.lista, { rol: contexto.rol, metrica: entrada.metrica, esListaDePauta, esListaDeOrigen });
-    const desgloses = desglosesDelResumen(lista.grupos, nombreDeEtapa);
+    const desgloses = desglosesDelResumen(lista.grupos, nombreDeEtapa, sinCloserDe(entrada.metrica));
     const { haySiguiente } = cortarPagina(entrada.pagina, entrada.tamano_de_pagina, lista.subtotal.cantidad);
     const montosDeLaLista = lista.subtotal.caja.map((valor) => monto(valor.total, valor.moneda));
     const filas = lista.filas.map((fila) => {

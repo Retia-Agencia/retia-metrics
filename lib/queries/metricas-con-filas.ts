@@ -1452,6 +1452,11 @@ async function conDineroPorVenta(metrica: Metrica, filtros: FiltrosDeMetrica, fi
 }
 
 /** Una línea de un desglose del resumen: la etiqueta, cuántos y, en caja, cuánto por moneda. */
+/** Cómo se llama el grupo sin responsable: en Deals por dueño es «Sin dueño»; en las demás, «Sin closer». */
+export function sinCloserDe(metrica: string): string {
+  return metrica === "deals_por_dueno" ? "Sin dueño" : "Sin closer";
+}
+
 export interface LineaDeDesglose {
   etiqueta: string;
   cantidad: number;
@@ -1474,6 +1479,7 @@ const ORDEN_DE_BUCKETS = ["0-7", "8-30", "31-90", ">90", ...[...TRAMOS_DE_COMPRO
 export function desglosesDelResumen(
   grupos: ResumenDeMetrica["grupos"],
   nombreDeEtapa: (etapa: string) => string,
+  sinCloser: string = "Sin closer",
 ): DesglosesDelResumen {
   type Grupo = ResumenDeMetrica["grupos"][number];
 
@@ -1495,7 +1501,7 @@ export function desglosesDelResumen(
     });
   }
 
-  const etiquetaDeCloser = (g: Grupo) => g.closer?.trim() || "Sin closer";
+  const etiquetaDeCloser = (g: Grupo) => g.closer?.trim() || sinCloser;
   const etiquetaDeEtapa = (g: Grupo) => (g.etapa ? nombreDeEtapa(g.etapa) : "Sin deal");
 
   const porCantidad = (a: LineaDeDesglose, b: LineaDeDesglose) =>

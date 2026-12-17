@@ -8,6 +8,7 @@ import { parsearPeriodoUrl, resolverPeriodo, type PeriodoResuelto } from "@/lib/
 import { cohorteDelHub, contextoDelFiltro, parametroDeCohortes } from "@/lib/queries/cohorte-del-hub";
 import {
   desglosesDelResumen,
+  sinCloserDe,
   listaDeMetrica,
   METRICAS_FOTO_DE_HOY,
   resumenDeDeals,
@@ -235,7 +236,7 @@ export async function detalleDeCifra(metrica: Metrica, entrada: EntradaDeDetalle
   });
   return {
     resumen,
-    desgloses: desglosesDelResumen(resumen.grupos, nombreDeEtapa),
+    desgloses: desglosesDelResumen(resumen.grupos, nombreDeEtapa, sinCloserDe(metrica)),
     href,
     fotoDeHoy: METRICAS_FOTO_DE_HOY.includes(metrica),
   };
@@ -374,7 +375,7 @@ function detalleDelResumen(
   };
   return {
     resumen: resumenDelCloser,
-    desgloses: desglosesDelResumen(grupos, nombreDeEtapa),
+    desgloses: desglosesDelResumen(grupos, nombreDeEtapa, sinCloserDe(metrica)),
     href: urlDeLista({
       slug: entrada.slug,
       metrica,
@@ -400,7 +401,7 @@ function detalleDeDeals(
   const href = urlDeLista({ slug: entrada.slug, metrica, periodo: entrada.periodo, origen: entrada.origen, claveCloser, cohorteId: entrada.cohorteId, nombreDeSku: entrada.nombreDeSku, skuId: entrada.skuId, subconjunto, filtrosDeOrigen: { canal: entrada.canal } });
   return {
     resumen,
-    desgloses: desglosesDelResumen(resumen.grupos, nombreDeEtapa),
+    desgloses: desglosesDelResumen(resumen.grupos, nombreDeEtapa, sinCloserDe(metrica)),
     href,
     fotoDeHoy: (METRICAS_DE_EMBUDO_SIN_PERIODO as readonly Metrica[]).includes(metrica),
   };
