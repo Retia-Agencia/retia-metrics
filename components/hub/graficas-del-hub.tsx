@@ -429,7 +429,7 @@ async function CuandoCierran(p: PropsDeGrafica & { titulo: string; ventas: Venta
     ])}
     tipo="barra"
     titulo={p.titulo}
-    cuenta="Las ventas del periodo, el día de la venta, por cuándo pagaron respecto a la última llamada. Juntas suman Ventas."
+    cuenta="Las ventas del periodo, el día de la venta, por cuándo pagaron respecto a la primera llamada atendida. Juntas suman Ventas."
     interruptores={<InterruptoresDeGrafica origen={p.filtros.origen} clave="cierran" config={config} sinUnidad />}
     unidad="ventas"
     formato={num}

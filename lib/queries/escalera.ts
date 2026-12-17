@@ -42,7 +42,7 @@ import { ciclosPorDeal, cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/qu
  *
  * ponytail: se decide en memoria sobre los deals y las llamadas del programa (a ~3.000 leads por
  * programa es gratis y la regla se lee; AGENTS.md). Si un programa pasara de ~50.000 deals, mover el
- * `first abono` y la última cita a SQL con un `DISTINCT ON`.
+ * `first abono` y la primera cita atendida a SQL con un `DISTINCT ON`.
  */
 
 export function esGrupoDeCierre(valor: string | undefined): valor is GrupoDeCierre {
