@@ -1,6 +1,7 @@
 # 0109: La escalera de conversión: un escalón por deal, en una sola función
 
 - **Estado:** aceptado · 28-oct-2026 (Mani, grill del plan de media; `docs/media/propuesta.md` §3.1).
+- **Enmendado por:** ADR 0162 (el grupo de cierre es la única medida del cierre de una venta).
 - **Confirma:** ADR 0024 (una cifra, un módulo), ADR 0079 (las tasas van por deal), ADR 0026 y 0038 (lo anulado no
   cuenta), ADR 0037 (venta = deal en Abonado o Completo), regla de días hábiles de Retia.
 

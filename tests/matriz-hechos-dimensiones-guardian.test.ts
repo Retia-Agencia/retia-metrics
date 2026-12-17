@@ -23,7 +23,7 @@ const RAIZ = process.cwd();
 const DIMENSIONES = [
   "dia", "semana", "mes", "hora", "tipo",
   "area", "canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "conjunto", "anuncio", "categoria", "tiene_envio",
-  "dueno", "cohorte", "etapa", "ocurrio", "resultado",
+  "dueno", "cohorte", "etapa", "ocurrio", "resultado", "grupo_de_cierre",
   "moneda", "plataforma", "registrado_por", "objeto_de_pauta", "cuenta_meta",
 ] as const;
 type DimensionConforme = (typeof DIMENSIONES)[number];
@@ -47,6 +47,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no al envío",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
+    grupo_de_cierre: "no:el grupo de cierre clasifica la venta (ADR 0109); este hecho no es una venta",
     cuenta_meta: CUENTA_POR_CORTE,
   },
   Agenda: {
@@ -60,6 +61,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la agenda",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
+    grupo_de_cierre: "no:el grupo de cierre clasifica la venta (ADR 0109); este hecho no es una venta",
     cuenta_meta: CUENTA_POR_CORTE,
   },
   Cita: {
@@ -73,6 +75,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la cita",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
+    grupo_de_cierre: "no:el grupo de cierre clasifica la venta (ADR 0109); este hecho no es una venta",
     cuenta_meta: CUENTA_POR_CORTE,
   },
   Deal: {
@@ -86,6 +89,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no al deal",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
+    grupo_de_cierre: "no:el grupo de cierre clasifica la venta (ADR 0109); este hecho no es una venta",
     cuenta_meta: CUENTA_POR_CORTE,
   },
   Venta: {
@@ -99,6 +103,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la venta",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
+    grupo_de_cierre: "si",
     cuenta_meta: CUENTA_POR_CORTE,
   },
   Linea: {
@@ -114,6 +119,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     plataforma: "no:la plataforma de pago pertenece al abono",
     registrado_por: "no:quien registra pertenece al abono, no a la línea",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
+    grupo_de_cierre: "no:el grupo de cierre clasifica la venta (ADR 0109); este hecho no es una venta",
     cuenta_meta: CUENTA_POR_CORTE,
   },
   Abono: {
@@ -135,6 +141,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     ocurrio: "no:solo las citas ocurren", resultado: SOLO_DE_LA_CITA,
     moneda: "si", plataforma: "si", registrado_por: "si",
     objeto_de_pauta: "no:el objeto de pauta pertenece al gasto",
+    grupo_de_cierre: "no:el grupo de cierre clasifica la venta (ADR 0109); este hecho no es una venta",
     cuenta_meta: "no:el abono mide caja, no el origen del lead",
   },
   Gasto: {
@@ -156,6 +163,7 @@ const MATRIZ: Record<string, Record<DimensionConforme, Celda>> = {
     etapa: "no:el gasto es de la pauta, no de un deal",
     ocurrio: "no:solo las citas ocurren", resultado: SOLO_DE_LA_CITA,
     moneda: "si",
+    grupo_de_cierre: "no:el grupo de cierre clasifica la venta (ADR 0109); este hecho no es una venta",
     cuenta_meta: "si",
     plataforma: "no:la plataforma es la del pago de un abono",
     registrado_por: "no:el gasto no registra al autor como dimensión",
@@ -223,7 +231,7 @@ describe("guardián: matriz hechos × dimensiones conformes (§7.2)", () => {
   });
 
   it("no marca lo bueno: lo que el código y la matriz comparten no sobra ni falta", () => {
-    const fuente = 'export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "conjunto" | "anuncio" | "dueno" | "cohorte";';
+    const fuente = 'export type DimensionVenta = "dia" | "semana" | "mes" | "area" | "canal" | "cuenta" | "campana" | "conjunto" | "anuncio" | "dueno" | "cohorte" | "grupo_de_cierre";';
     const celdas = MATRIZ.Venta;
     const si = Object.entries(celdas).filter(([, c]) => c === "si").map(([d]) => d).sort();
     expect(dimensionesDelCodigo(fuente, "Venta")?.sort()).toEqual(si);

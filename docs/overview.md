@@ -628,8 +628,8 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   Canceladas se muestran aparte y no suman en Citas ni cuentan para Personas que asistieron (403).
 - **Tipo de cita:** Primera, Setting, Reagenda, Seguimiento o Sin definir, según la posición de la cita vigente y el
   resultado de la anterior del mismo deal. El tipo vive en la ficha de cada cita y como dimensión del hecho Cita; la tarjeta
-  del tablero no lo muestra. Comercial reparte Citas y Ventas en una sola tabla. Ventas usa el tipo de la última cita ocurrida
-  hasta el día de la venta y deja en Sin llamada las ventas sin una cita así; ambas columnas suman sus cifras canónicas.
+  del tablero no lo muestra. Comercial reparte las Citas por tipo y suman su cifra canónica. Las Ventas no se
+  clasifican por tipo de cita: su única medida de cierre es el grupo de cierre de la escalera (ADR 0109, enmienda 0162).
 - **Semana sin gasto cargado:** en la tabla semanal, Inversión, Profit y CPM muestran «—» con «Gasto de Meta desde el …»; 0 es cero
   gastado, «—» es «no se puede calcular» (ADR 0115, enmienda 10-nov).
 - **Vendido de esta cohorte de registro / Ventas de esta cohorte de registro:** el numerador del ROAS y del Profit como fila propia de la tabla semanal de Pauta: lo vendido (USD) y las ventas de las personas de Paid que se registraron en la semana, aunque compraran después. ROAS = Vendido de esta cohorte de registro ÷ gasto en USD (D-2, 18-nov). No es «Vendido» (que cuenta por día de venta).

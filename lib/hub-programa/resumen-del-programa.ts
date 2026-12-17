@@ -13,7 +13,7 @@ import { leerProyeccion, ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 import { calcularProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import { cargarRoasDePauta } from "@/lib/queries/roas-de-pauta";
 import { showPorCitaDelRango } from "@/lib/queries/tasa-show-por-cita";
-import { citasPorTipoDelRango, ventasPorTipoDeCierreDelRango } from "@/lib/queries/tipo-de-cita";
+import { citasPorTipoDelRango } from "@/lib/queries/tipo-de-cita";
 import {
   armarVistaDelDashboard,
   cohorteDeLaPauta,
@@ -32,7 +32,7 @@ interface ProgramaDelResumen {
 }
 
 /**
- * Las tres lecturas comerciales del periodo de una vista ya armada: show por cita y conteos de citas y ventas por tipo,
+ * Las tres lecturas comerciales del periodo de una vista ya armada: show por cita y conteos de citas por tipo,
  * con el mismo alcance (programa, rango A, closer, cohorte, SKU y canal). La pantalla Comercial y el resumen
  * del MCP las piden aquí.
  */
@@ -44,12 +44,11 @@ export async function lecturasComercialesDelPeriodo(
     programId, rango: vista.periodo.a, claveCloser: vista.claveCloser,
     cohorteId: vista.filtroDeCohorte.cohorteId, ...vista.filtrosDeSku, canal: vista.canal,
   };
-  const [showPorCita, conteosDeCitas, conteosDeVentas] = await Promise.all([
+  const [showPorCita, conteosDeCitas] = await Promise.all([
     showPorCitaDelRango(alcance, ahora, db),
     citasPorTipoDelRango(alcance, db),
-    ventasPorTipoDeCierreDelRango(alcance, db),
   ]);
-  return { showPorCita, conteosDeCitas, conteosDeVentas };
+  return { showPorCita, conteosDeCitas };
 }
 
 /** La escalera de conversión de la vista: cohortes, closer y periodo salen de ella; el enlace de origen llega de quien llama. */
@@ -151,7 +150,6 @@ export async function resumenDelPrograma(
     cumplimiento,
     roasProyectado,
     conteosDeCitas: comercial.conteosDeCitas,
-    conteosDeVentas: comercial.conteosDeVentas,
     desglose,
   };
 }

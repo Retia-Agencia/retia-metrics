@@ -27,7 +27,7 @@ import {
 import { Tabla } from "@/components/dashboard/piezas";
 import { nombreCorto, UNIVERSO_COMERCIAL } from "@/lib/vocabulario-metricas";
 import { CifraDeRazon } from "@/components/cifra-de-razon";
-import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA, type TipoDeCierre, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
+import { TIPOS_DE_CITA, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
 import type { CifrasPorTipoDeCita } from "@/lib/hub/cifras-por-tipo-de-cita";
 
 const ETIQUETA_DEL_PASO: Record<PasoDelEmbudoComercial["paso"], string> = {
@@ -218,32 +218,28 @@ function LineaDeConfirmadas({ cifra }: { cifra: CifraDeMetrica }) {
 }
 
 function TablaDeTipos({ cifras }: { cifras: CifrasDeComercial }) {
-  const tiposBase = Object.keys(TIPOS_DE_CITA) as TipoDeCita[];
-  const filas: TipoDeCierre[] = tiposBase.filter((tipo) => tipo !== "sin_definir" || cifras.tipos.citas[tipo].valor !== 0 || cifras.tipos.ventas[tipo].valor !== 0);
-  filas.push("sin_llamada");
+  const filas = (Object.keys(TIPOS_DE_CITA) as TipoDeCita[]).filter((tipo) => tipo !== "sin_definir" || cifras.tipos.citas[tipo].valor !== 0);
   const celda = (cifra: CifraDeMetrica) => cifra.valor
     ? <Cifra cifra={cifra} tamano="celda" />
     // `px-1` = el relleno del botón de la cifra con lista: sin él los ceros quedan corridos en la misma columna.
     : <span className="cifra px-1">0</span>;
   return <Card>
     <CardHeader>
-      <CardTitle className="text-base">¿Qué tipo de cita fue y cuál cerró la venta?</CardTitle>
-      <p className="text-xs text-muted-foreground">Cada cita se compara con la anterior del mismo deal. Ventas usa la última cita atendida hasta el día de la venta.</p>
+      <CardTitle className="text-base">¿Qué tipo de cita fue?</CardTitle>
+      <p className="text-xs text-muted-foreground">Cada cita se compara con la anterior del mismo deal. Cómo cierran las ventas lo dice la escalera de conversión.</p>
     </CardHeader>
     <CardContent className="space-y-3">
-      <Tabla cabeceras={["Tipo de cita", "Citas", "Ventas"]}>
+      <Tabla cabeceras={["Tipo de cita", "Citas"]}>
         {filas.map((tipo) => <tr key={tipo}>
-          <td className="py-2">{NOMBRE_DE_TIPO_DE_CIERRE[tipo]}</td>
-          <td className="py-2 text-right">{tipo === "sin_llamada" ? <span aria-label="No aplica">·</span> : celda(cifras.tipos.citas[tipo])}</td>
-          <td className="py-2 text-right">{celda(cifras.tipos.ventas[tipo])}</td>
+          <td className="py-2">{TIPOS_DE_CITA[tipo].nombre}</td>
+          <td className="py-2 text-right">{celda(cifras.tipos.citas[tipo])}</td>
         </tr>)}
         <tr className="bg-marca-suave font-semibold">
           <td className="py-2">Total</td>
           <td className="py-2 text-right">{celda(cifras.dia.citas)}</td>
-          <td className="py-2 text-right">{celda(cifras.dia.ventas)}</td>
         </tr>
       </Tabla>
-      <p className="text-xs text-muted-foreground">Los totales son las mismas Citas y Ventas de arriba. Sin definir aparece solo cuando tiene casos.</p>
+      <p className="text-xs text-muted-foreground">El total son las mismas Citas de arriba. Sin definir aparece solo cuando tiene casos.</p>
     </CardContent>
   </Card>;
 }

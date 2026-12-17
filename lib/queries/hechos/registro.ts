@@ -21,6 +21,8 @@ import { VALORES_DE_RESULTADO_DE_CITA, VALORES_DE_TIPO_DE_CITA } from "@/lib/que
 import { AREAS, NOMBRE_DE_AREA } from "@/lib/atribucion/canal";
 import { ETAPAS, NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { MONEDAS_GUARDADAS } from "@/lib/monedas";
+import { GRUPOS_DE_VENTA } from "@/lib/queries/escalera";
+import { NOMBRE_DE_GRUPO_DE_CIERRE } from "@/lib/escalones";
 
 export type HechoConsultable = "envio" | "agenda" | "cita" | "venta" | "abono" | "gasto" | "linea" | "deal";
 
@@ -39,7 +41,7 @@ const envioConsultable = {
 const dimensionesEnvio = listaExacta<DimensionEnvio>()(["tipo", "dia", "semana", "mes", "area", "canal", "cuenta", "campana", "fuente", "utm_source", "utm_medium", "conjunto", "anuncio", "categoria"] as const);
 const dimensionesAgenda = [...listaExacta<DimensionAgenda>()(["dia", "semana", "mes", "hora", "area", "canal", "cuenta", "campana", "utm_source", "utm_medium", "conjunto", "anuncio", "categoria", "tiene_envio", "dueno", "cohorte", "etapa"] as const), ...FILTROS_DE_SKU];
 const dimensionesCita = [...listaExacta<DimensionCita>()(["dia", "semana", "mes", "area", "canal", "cuenta", "dueno", "cohorte", "etapa", "ocurrio", "resultado", "tipo"] as const), ...FILTROS_DE_SKU];
-const dimensionesVenta = [...listaExacta<DimensionVenta>()(["dia", "semana", "mes", "area", "canal", "cuenta", "campana", "conjunto", "anuncio", "dueno", "cohorte"] as const), ...FILTROS_DE_SKU];
+const dimensionesVenta = [...listaExacta<DimensionVenta>()(["dia", "semana", "mes", "area", "canal", "cuenta", "campana", "conjunto", "anuncio", "dueno", "cohorte", "grupo_de_cierre"] as const), ...FILTROS_DE_SKU];
 const dimensionesAbono = [...listaExacta<DimensionAbono>()(["dia", "semana", "mes", "moneda", "plataforma", "registrado_por", "dueno", "cohorte"] as const), ...FILTROS_DE_SKU];
 const dimensionesLinea = [...listaExacta<Exclude<DimensionLinea, (typeof FILTROS_DE_SKU)[number]>>()(["dia", "semana", "mes", "dueno", "cohorte"] as const), ...FILTROS_DE_SKU];
 const dimensionesDeal = [...listaExacta<DimensionDeal>()(["dia", "semana", "mes", "area", "canal", "cuenta", "dueno", "cohorte", "etapa"] as const), ...FILTROS_DE_SKU];
@@ -98,8 +100,9 @@ const definiciones = {
   venta: {
     dimensiones: dimensionesVenta,
     medidas: ["ventas"] as const satisfies readonly MedidaVenta[],
-    camposDeLista: ["id_del_deal", ...dimensionesVenta],
-    valoresDeDimensiones: { area: AREAS_CON_DEAL_SIN_ENVIO },
+    // El grupo de cierre se agrupa y se filtra; la fila de la lista no lo trae (se calcula sobre toda la escalera del programa).
+    camposDeLista: ["id_del_deal", ...dimensionesVenta.filter((dimension) => dimension !== "grupo_de_cierre")],
+    valoresDeDimensiones: { area: AREAS_CON_DEAL_SIN_ENVIO, grupo_de_cierre: GRUPOS_DE_VENTA.map((grupo) => ({ valor: grupo, etiqueta: NOMBRE_DE_GRUPO_DE_CIERRE[grupo] })) },
     modulo: venta,
   },
   abono: {

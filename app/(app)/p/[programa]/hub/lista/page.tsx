@@ -23,7 +23,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { db } from "@/lib/db";
 import { cargarDatosDeListaDelPrograma } from "@/lib/hub-programa/lista/cargar-datos";
 import { filtrosDeSkuDeLaUrl } from "@/lib/queries/filtros-de-sku";
-import { NOMBRE_DE_TIPO_DE_CIERRE, TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
+import { TIPOS_DE_CITA } from "@/lib/deals/tipo-de-cita";
 import { cohortesDeLaUrl } from "@/lib/queries/cohorte-del-hub";
 import { cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 
@@ -83,7 +83,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
   const veEquipo = veEquipoComercial(rol);
   const veLeads = veLeadsDePauta(rol);
   const programa = await programaDeTabOConfigurar(session.user.id, rol, slug);
-  const { metrica, moneda, cohorte, origen: origenDeal, tipo_de_cita: tipoDeCita, confirmacion, tipo_de_cierre: tipoDeCierre, etapa, antiguedad, tramo, pagina = 1, resultado, categoria, tipo, area, orden, escalon, grupo, calidad, pago, nivel, id, paso } = validado.data;
+  const { metrica, moneda, cohorte, origen: origenDeal, tipo_de_cita: tipoDeCita, confirmacion, etapa, antiguedad, tramo, pagina = 1, resultado, categoria, tipo, area, orden, escalon, grupo, calidad, pago, nivel, id, paso } = validado.data;
   const { source: sourceNormalizado, medium: mediumNormalizado, canal: canalNormalizado, campaign: campaignNormalizado } = normalizarFiltrosDeOrigen(validado.data);
   if (!combinacionDeFiltrosValida(validado.data, { esAdmin })) notFound();
   const vista = await cargarDatosDeListaDelPrograma(db, {
@@ -116,7 +116,6 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
     origenDeal,
     tipoDeCita,
     confirmacion,
-    tipoDeCierre,
     tramo,
     subconjunto: { etapa, antiguedad },
     filtrosDeOrigen: { source: sourceNormalizado, medium: mediumNormalizado, campaign: campaignNormalizado, resultado, categoria, tipo, area, canal: canalNormalizado },
@@ -177,7 +176,6 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
           {tipo ? <Badge variant="secondary">{tipo === "parcial" ? "Solo parciales" : "Solo completos"}</Badge> : null}
           {tipoDeCita ? <Badge variant="secondary">Tipo de cita: {TIPOS_DE_CITA[tipoDeCita].nombre}</Badge> : null}
           {confirmacion ? <Badge variant="secondary">Solo confirmadas</Badge> : null}
-          {tipoDeCierre ? <Badge variant="secondary">Tipo de cierre: {NOMBRE_DE_TIPO_DE_CIERRE[tipoDeCierre]}</Badge> : null}
           {categoria ? <Badge variant="secondary">{categoria === "sin_utm" ? "Sin UTM" : categoria === "macro" ? "Plantilla sin completar" : categoria === "con_utm" ? "Con UTM" : "Pieza desconocida"}</Badge> : null}
           <Button variant="outline" nativeButton={false} render={<a href={enlaceCsv(slug, busqueda, "leads")} />}>Descargar leads</Button>
           <Button variant="outline" nativeButton={false} render={<a href={enlaceCsv(slug, busqueda, "traza")} />}>Descargar historia</Button>

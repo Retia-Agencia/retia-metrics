@@ -58,6 +58,13 @@ export function grupoDeCierre(escalon: Escalon): GrupoDeCierre {
 /** Los escalones de una venta: su suma es las ventas del periodo. Los tres primeros son los medibles. */
 export const ESCALONES_QUE_PAGARON: readonly Escalon[] = ["pago_en_llamada", "pago_rapido", "pago_despues", "pago_sin_llamada"];
 
+/**
+ * Los grupos de cierre en que cae una VENTA (los que solo reúnen escalones que pagaron): los valores de la dimensión
+ * `grupo_de_cierre` del hecho venta. «No cerró» y «No llegaron a la llamada» son de deals sin vender y no entran.
+ */
+export const GRUPOS_DE_VENTA = (Object.keys(GRUPOS_DE_CIERRE) as GrupoDeCierre[])
+  .filter((grupo) => GRUPOS_DE_CIERRE[grupo].every((escalon) => ESCALONES_QUE_PAGARON.includes(escalon)));
+
 export function esEscalon(valor: string | undefined): valor is Escalon {
   return (ESCALONES as readonly string[]).includes(valor ?? "");
 }

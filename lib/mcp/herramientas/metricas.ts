@@ -37,7 +37,7 @@ import { misCifrasMcp } from "./mis-cifras";
 import { listasQueAbre } from "@/lib/mcp/cobertura";
 import type { CLAVES_DE_SIGUIENTE_PASO } from "@/lib/mcp/salidas/metrica";
 import { resumenDelPrograma } from "@/lib/hub-programa/resumen-del-programa";
-import { NOMBRE_DE_TIPO_DE_CIERRE, type TipoDeCierre } from "@/lib/deals/tipo-de-cita";
+import { TIPOS_DE_CITA, type TipoDeCita } from "@/lib/deals/tipo-de-cita";
 
 function tasaLegible(nombre: string, razon: RazonConCobertura, cobertura: number | null, parcial: boolean): string {
   return `${nombre}: ${textoDeRazon(razon, pct)} · cobertura ${cobertura === null ? "—" : pct(cobertura)}${parcial ? " (parcial)" : ""}`;
@@ -217,7 +217,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaD
       entradaDeVista: { ...entradaBase, ...(filtroDeCloser ? { claveCloser: filtroDeCloser.id } : {}) },
       origen: enlace,
     });
-    const { conteosDeCitas, conteosDeVentas } = extras;
+    const { conteosDeCitas } = extras;
     const grupo = vista.embudo.grupo;
     const caja = vista.caja.map((valor) => monto(valor.total, valor.moneda));
     const lineas = [
@@ -229,8 +229,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaD
       `${nombreCorto("entro_a_caja")}: ${caja.join(", ")}`,
       `${nombreCorto("citas")}: ${num(elDia.citas.valor ?? 0)}`,
       `${nombreCorto("citas_confirmadas")}: ${num(elDia.confirmadas.valor ?? 0)}${elDia.citas.valor ? ` de ${num(elDia.citas.valor)}` : ""}`,
-      ...((Object.keys(NOMBRE_DE_TIPO_DE_CIERRE) as TipoDeCierre[]).map((tipo) =>
-        `${NOMBRE_DE_TIPO_DE_CIERRE[tipo]}: ${tipo === "sin_llamada" ? "—" : num(conteosDeCitas[tipo])} citas · ${num(conteosDeVentas[tipo])} ventas`)),
+      ...((Object.keys(TIPOS_DE_CITA) as TipoDeCita[]).map((tipo) => `${TIPOS_DE_CITA[tipo].nombre}: ${num(conteosDeCitas[tipo])} citas`)),
       `Llamadas realizadas: ${num(elDia.realizadas.valor ?? 0)}`,
       `% de show: ${elDia.showPorCita.valor === null ? "—" : pct(elDia.showPorCita.valor)} · ${num(elDia.partes.showPorCita[0])} de ${num(elDia.partes.showPorCita[1])}${elDia.showPorCita.etiquetas.includes("Parcial") ? " · parcial" : ""}`,
       `${nombreCorto("ventas_sobre_llamadas")}: ${elDia.ventasSobreLlamadas.valor === null ? "—" : pct(elDia.ventasSobreLlamadas.valor)} · ${num(elDia.partes.ventasSobreLlamadas[0])} de ${num(elDia.partes.ventasSobreLlamadas[1])}${elDia.ventasSobreLlamadas.etiquetas.includes("Parcial") ? " · parcial" : ""}`,
@@ -359,7 +358,6 @@ export const consultarMetricaMcp: Herramienta<typeof entradaMetrica, typeof sali
       origenDeal: entrada.origen,
       tipoDeCita: entrada.tipo_de_cita,
       confirmacion: entrada.confirmacion,
-      tipoDeCierre: entrada.tipo_de_cierre,
       etapa: entrada.etapa,
       antiguedad: entrada.antiguedad,
       tramo: entrada.tramo,
