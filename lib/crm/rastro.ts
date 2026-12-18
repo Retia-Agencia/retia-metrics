@@ -250,7 +250,8 @@ export async function editarConRastro(
   type ConTransaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
   return (db as unknown as ConTransaccion).transaction(async (tx) => {
     // Dentro de la transaccion y con bloqueo: el "antes" de la bitacora tiene que ser
-    // el que este update reemplaza, sin que otra escritura se cuele en medio.
+    // el que este update reemplaza, sin que otra escritura se cuele en medio. NO KEY
+    // UPDATE es el mismo bloqueo que el update ya toma: no choca con las altas de hijos.
     //
     // `incluyendoAnulados` y no `vigente`: esto NO es una metrica, es "dame la fila
     // que estoy a punto de escribir", y se busca por clave primaria. Tiene que verla
@@ -261,7 +262,7 @@ export async function editarConRastro(
       .select()
       .from(tabla)
       .where(and(eq(idCol, id), incluyendoAnulados(tabla)))
-      .for("update")) as Record<string, unknown>[];
+      .for("no key update")) as Record<string, unknown>[];
     if (!actual) throw new ErrorDeApp("No existe el registro que se quiere editar.", 404);
 
     const cambiados = Object.entries(valores).filter(
