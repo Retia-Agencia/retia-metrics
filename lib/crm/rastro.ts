@@ -249,12 +249,8 @@ export async function editarConRastro(
 
   type ConTransaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
   return (db as unknown as ConTransaccion).transaction(async (tx) => {
-    // La fila se lee DENTRO de la transaccion y con bloqueo: el "antes" que queda en
-    // la bitacora tiene que ser el que este update reemplaza. Leida afuera, otra
-    // escritura podia colarse entre la lectura y el update y la bitacora guardaba un
-    // valor anterior que ya no era el real. Es ademas otra pregunta que la lectura
-    // de la ficha ("la fila que voy a escribir, quieta"), y por eso deja de contar
-    // como la misma consulta repetida en la misma solicitud (ticket 526).
+    // Dentro de la transaccion y con bloqueo: el "antes" de la bitacora tiene que ser
+    // el que este update reemplaza, sin que otra escritura se cuele en medio.
     //
     // `incluyendoAnulados` y no `vigente`: esto NO es una metrica, es "dame la fila
     // que estoy a punto de escribir", y se busca por clave primaria. Tiene que verla
