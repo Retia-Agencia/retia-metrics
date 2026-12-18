@@ -65,4 +65,9 @@ JavaScript de primera carga y prefetch (443). Rutas sin tráfico en la ventana: 
   `armarVistaDelDashboard`: la pantalla queda igual. También del 528 y compartido con la pantalla: la unión de rangos del ROAS
   (`roas-de-pauta.ts`) y las citas de la escalera (`escalera.ts`) se recuerdan por su SQL de unión, y `carteraVencida` por
   solicitud. Los topes de `consultas-por-pagina` no se movieron.
-- **Falta:** ventana de 24 h en producción desde el deploy de `fb0d9c60` (8-dic 14:46 Bogotá); al cerrar no había tráfico.
+- **17-dic, la primera visita del dueño (#367).** La ventana de 24 h de producción dio 1 idéntica en algunas visitas a
+  `deals/[id]` y 0 en las demás páginas. Eran siempre la primera visita del dueño a un deal con novedad sin ver: al marcarlo
+  visto, `editarConRastro` releía la fila del deal con la misma consulta que `leerEventosDelDeal` ya había hecho. Esa lectura
+  estaba además fuera de su transacción, así que el valor anterior de la bitácora podía quedar viejo. Ahora se lee dentro,
+  con `FOR NO KEY UPDATE`. El guardián suma el caso (en el describe aparte).
+- **Falta:** ventana de 24 h en producción desde el deploy de `23c91b27` (17-dic).
