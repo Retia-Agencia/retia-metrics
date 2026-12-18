@@ -1,6 +1,7 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Session } from "next-auth";
 import { abrirSolicitud } from "./helpers/memoria-por-solicitud";
@@ -40,6 +41,7 @@ import { cargarDatosDeNerdStats } from "@/lib/nerd-stats/cargar-datos";
 import { cargarDatosDeCalls } from "@/lib/calls/cargar-datos";
 import { cargarDatosDeDeals } from "@/lib/deals/cargar-datos";
 import { cargarDatosDeFichaDeDeal } from "@/lib/deals/ficha/cargar-datos";
+import { marcarDealVisto } from "@/lib/deals/cambiar-dueno";
 import { cargarDatosDeInbox } from "@/lib/inbox/cargar-datos";
 import { cargarDatosDeLeads } from "@/lib/leads/cargar-datos";
 import { cargarDatosDeFichaDeLead } from "@/lib/leads/ficha/cargar-datos";
@@ -552,6 +554,10 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
       ...(n < 3 ? [{ tabla: "calls", registroId: llamada!.id, campo: "resultado", valorAnterior: "agendada", valorNuevo: "show", userId: sembrado.closerId, detectadoEn: new Date(`2026-11-0${n}T11:00:00Z`), origen: "app" as const }] : []),
     ]));
 
+    // Un deal con novedad sin ver: al abrirlo, su dueño lo marca visto y `editarConRastro` volvía a leer la fila que la
+    // ficha ya había leído para lo que se puede deshacer (1 idéntica en cada primera visita de producción).
+    await base.db.update(deals).set({ ownerNovedadEn: new Date("2026-11-04T10:00:00Z") }).where(eq(deals.id, sembrado.dealId));
+
     // Media con gerente: varias piezas del mismo programa y un link fijo, que sale en la lista y en la pestaña de links.
     const [gerente] = await base.db.insert(users).values({ email: "gerente-paginas@retia.test", rol: "gerente", nombre: "Gerente paginas" }).returning();
     gerenteId = gerente!.id;
@@ -572,6 +578,12 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
       cargarDatosDeFichaDeDeal(db, { session: sesionCloser(s), programId: s.programas[0]!.id, dealId: s.dealId, rol: "closer" })],
     ["/media (gerente) con piezas y link fijo", (db: Db) =>
       cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY })],
+    // Va al final: marcarlo visto apaga la novedad que las anteriores también ven.
+    ["/p/[programa]/deals/[id] abierta por su dueño con novedad sin ver", async (db: Db, s: Sembrado) => {
+      const datos = await cargarDatosDeFichaDeDeal(db, { session: sesionCloser(s), programId: s.programas[0]!.id, dealId: s.dealId, rol: "closer" });
+      expect(await marcarDealVisto(db, { dealId: s.dealId, programId: s.programas[0]!.id, userId: s.closerId, etiqueta: "Abrió el deal" })).toBe(true);
+      return datos;
+    }],
   ] as const)("%s no repite ninguna pregunta", async (nombre, cargar) => {
     const pagina: Pagina = { pagina: "sembrada-aparte", tope: 999, escalaConProgramas: false, cargar };
     const medida = await medirPagina(nombre, pagina, sembrado);
