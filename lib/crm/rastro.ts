@@ -247,24 +247,33 @@ export async function editarConRastro(
   const columnas = tabla as unknown as Record<string, unknown>;
   const idCol = columnas.id as never;
 
-  // `incluyendoAnulados` y no `vigente`: esto NO es una metrica, es "dame la fila
-  // que estoy a punto de escribir", y se busca por clave primaria. Tiene que verla
-  // este como este — si un registro anulado se puede editar o no es una regla del
-  // llamador (hoy: no se edita, se corrige el vivo), no de la lectura que arma el
-  // diff. Escribirlo con su nombre deja la decision en el grep y no en la memoria.
-  const [actual] = (await db
-    .select()
-    .from(tabla)
-    .where(and(eq(idCol, id), incluyendoAnulados(tabla)))) as Record<string, unknown>[];
-  if (!actual) throw new ErrorDeApp("No existe el registro que se quiere editar.", 404);
+  type ConTransaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
+  return (db as unknown as ConTransaccion).transaction(async (tx) => {
+    // La fila se lee DENTRO de la transaccion y con bloqueo: el "antes" que queda en
+    // la bitacora tiene que ser el que este update reemplaza. Leida afuera, otra
+    // escritura podia colarse entre la lectura y el update y la bitacora guardaba un
+    // valor anterior que ya no era el real. Es ademas otra pregunta que la lectura
+    // de la ficha ("la fila que voy a escribir, quieta"), y por eso deja de contar
+    // como la misma consulta repetida en la misma solicitud (ticket 526).
+    //
+    // `incluyendoAnulados` y no `vigente`: esto NO es una metrica, es "dame la fila
+    // que estoy a punto de escribir", y se busca por clave primaria. Tiene que verla
+    // este como este — si un registro anulado se puede editar o no es una regla del
+    // llamador (hoy: no se edita, se corrige el vivo), no de la lectura que arma el
+    // diff. Escribirlo con su nombre deja la decision en el grep y no en la memoria.
+    const [actual] = (await tx
+      .select()
+      .from(tabla)
+      .where(and(eq(idCol, id), incluyendoAnulados(tabla)))
+      .for("update")) as Record<string, unknown>[];
+    if (!actual) throw new ErrorDeApp("No existe el registro que se quiere editar.", 404);
 
-  const cambiados = Object.entries(valores).filter(
-    ([campo, valor]) => is(valor, SQL) || aTexto(actual[campo]) !== aTexto(valor),
-  );
-  if (cambiados.length === 0) return false;
+    const cambiados = Object.entries(valores).filter(
+      ([campo, valor]) => is(valor, SQL) || aTexto(actual[campo]) !== aTexto(valor),
+    );
+    if (cambiados.length === 0) return false;
 
-  await (db as { transaction: (fn: (tx: Db) => Promise<void>) => Promise<void> }).transaction(async (tx) => {
-    const actualizadas = await (tx as Db)
+    const actualizadas = await tx
       .update(tabla as never)
       .set(valores as never)
       .where(eq(idCol, id))
@@ -284,7 +293,6 @@ export async function editarConRastro(
         operacionId: ctx.operacionId ?? null,
       })),
     );
+    return true;
   });
-
-  return true;
 }
