@@ -3,7 +3,7 @@ id: 555
 etapa: mcp
 serves: "ADR 0119 puntos 1 y 16: que cada rol responda sus preguntas de todos los días por el MCP sin rodeos ni cifras que se malinterpreten"
 depends: []
-status: en curso  # 14-dic: código y guías cerrados (556 a 565); quedan las filas de datos 16 a 31, que son de operación
+status: en curso  # 19-dic: código y guías cerrados (556 a 562). Quedan las filas de datos 16 a 31, de operación y sin dueño ni fecha confirmados (medidas el 19-dic: ninguna resuelta); la guía de Media espera piezas vigentes, y la medida de los 10 días del onboarding es del 24-dic
 pedido_por: "Mani, 14-dic: «Los huecos encontrados anótalos para atacarlos»"
 usuarios: "gerencia, closers, pauta y customer success que usan las guías de docs/manuales/claude-*.md"
 pantalla: "ninguna nueva"

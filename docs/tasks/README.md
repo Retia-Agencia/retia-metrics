@@ -34,7 +34,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | # | Ticket |
 |---|---|
 | 526 | [Cero consultas repetidas, y cada pantalla lo más rápida posible](./526-cero-duplicacion-y-todo-rapido.md) |
-| 533 | [Deals carga por columna y monta solo lo visible](./533-deals-carga-por-columna.md) |
 | 538 | [El MCP tan libre como la base: el mapa y su prueba](./538-el-mcp-tan-libre-como-la-base.md) |
 | 541 | [Las consultas que más fallan responden a la primera](./541-errores-que-frenan-a-la-ia.md) |
 | 543 | [Lotes para cualquier acción, y deshacer el lote entero](./543-lotes-para-cualquier-accion.md) |

@@ -3,7 +3,7 @@ id: 526
 etapa: rendimiento
 serves: "docs/_archivo/estudio-rendimiento-y-conexion.md §14.6 (inventario de Vercel del 8-dic) · contrato de rendimiento (docs/agents/contratos.md) · brecha que el 445 dejó para decisión de Mani"
 depends: [445, 436]
-status: en curso  # 8-dic: fase 1 en main (#237) y medidor entre copias (#238); falta la medición de 24 h en producción
+status: en curso  # 19-dic: fase 1 medida en producción (ninguna petición con consultas idénticas en ~30 h tras #367; sin tráfico del Hub ni de /media en la ventana). Siguen la fase 2 (tope y medidor comparables, cada ruta bajo su tope) y la fase 3 (p95)
 ---
 
 # 526 · Cero consultas repetidas, y cada pantalla lo más rápida posible
@@ -35,8 +35,8 @@ El inventario de producción del 8-dic (§14.6, medidor del 436, 391 peticiones)
 JavaScript de primera carga y prefetch (443). Rutas sin tráfico en la ventana: se miden cuando lo tengan.
 
 ## Done cuando
-- [ ] Ninguna petición de producción con `identicas > 0` en una ventana de 24 h del medidor (`vercel logs --query costo`).
-- [ ] El guardián atrapa la causa de cada idéntica encontrada en la fase 1, mordido en los dos sentidos.
+- [x] Ninguna petición de producción con `identicas > 0` en una ventana de 24 h del medidor (`vercel logs --query costo`).
+- [x] El guardián atrapa la causa de cada idéntica encontrada en la fase 1, mordido en los dos sentidos.
 - [ ] Tope del guardián y medidor de producción comparables, con el porqué escrito en `docs/agents/contratos.md`.
 - [ ] Cada ruta con tráfico bajo su tope en producción, tabla nueva en el estudio (§14) contra la del 8-dic.
 - [ ] p95 de cada ruta con tráfico bajo la meta del contrato, medido en producción.
@@ -70,4 +70,9 @@ JavaScript de primera carga y prefetch (443). Rutas sin tráfico en la ventana: 
   visto, `editarConRastro` releía la fila del deal con la misma consulta que `leerEventosDelDeal` ya había hecho. Esa lectura
   estaba además fuera de su transacción, así que el valor anterior de la bitácora podía quedar viejo. Ahora se lee dentro,
   con `FOR NO KEY UPDATE`. El guardián suma el caso (en el describe aparte).
-- **Falta:** ventana de 24 h en producción desde el deploy de `23c91b27` (17-dic).
+- **19-dic, la ventana de 24 h.** Del 18-dic 12:07Z al 19-dic 17:48Z, con el código de `23c91b27` vivo y pedida por ventanas
+  de 1 h o menos (ninguna llegó al tope de 50 líneas del CLI): ninguna petición con idénticas, GET ni POST. La fase 1 queda
+  cerrada con una salvedad: en esa ventana no hubo tráfico del Hub (de un programa ni de todos) ni de `/media`; ahí la prueba es
+  el guardián. En la misma ventana `deals/[id]` y `deals` pasaron de su tope: es la fase 2.
+- **Sigue:** fase 2 (que tope y medidor midan lo mismo y bajar cada ruta a su tope: `/hub` de todos, `deals/[id]`, Hub del
+  programa, `/mi-espacio`, `deals`) y fase 3 (p95).

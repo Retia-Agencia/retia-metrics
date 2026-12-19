@@ -3,7 +3,7 @@ id: 509
 etapa: avisos
 serves: "docs/_archivo/hub-simple.md §7 · D-10 · pedidos P-8 y P-9 de Alejo · reemplaza al 342 y al 344"
 depends: [501]
-status: en main  # 8-dic (auditoría): lado CRM en #162 (409b7c11); falta Juanito (cron 7:30, sin fuente verificada) y una semana confirmada por las closers
+status: en main  # 19-dic: lado CRM en #162 y Juanito desplegado (7-dic); el CRM recibió la llamada de las 7:30 con 200 los 7 días del 13 al 19-dic. Falta una semana de mensajes confirmada por las closers (la verifica Alejo)
 ---
 
 # 509 · Juanito manda a las 7:30 a. m. el cierre de ayer por closer

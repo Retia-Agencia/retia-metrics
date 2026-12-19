@@ -3,7 +3,7 @@ id: 553
 etapa: avisos
 serves: "pedido de Alejo en el grupo de closers, 10-dic-2026"
 depends: [509]
-status: en main  # 11-dic: PR #304 en producción y Juanito desplegado; falta la medida de uso del 10-ene-2027
+status: en main  # 19-dic: #304 en producción y Juanito consulta cada minuto con 200. Falta ver en la base de Juanito (`wa_outbound`, tag agenda-nueva, en el VPS) que salió al menos un aviso real, y la medida de uso del 10-ene-2027
 ---
 
 # 553 · Juanito avisa cada agenda nueva para llamar de inmediato

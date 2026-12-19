@@ -3,7 +3,7 @@ id: 533
 etapa: rendimiento
 serves: "Pantalla Deals sin montar el programa entero: primera página por columna, el resto al bajar, columnas virtualizadas"
 depends: [526, 528]
-status: en main  # 9-dic: PR #264 mergeado (5922a310) y medido en producción; falta el checkpoint
+status: done  # 19-dic: p95 del servidor medido en producción tras el deploy; el checkpoint ya no existe como mecanismo (cierra el CI por PR)
 ---
 
 # 533 · Deals carga por columna y monta solo lo visible
@@ -59,3 +59,6 @@ normalizado), no una columna.
       Servidor de la página: antes p50 0,16 s y p95 1,4 a 3,1 s (48 h de líneas `costo`). Después, el CLI 59 de
       Vercel (tope de 50 líneas por consulta) no devolvió líneas `costo` del deploy nuevo: el p95 queda por medir
       en el panel de Vercel o en la tarea programada del 528.
+      19-dic, líneas `costo` de producción del 18 y 19-dic pedidas por ventanas de 1 h o menos (ninguna llegó al tope
+      de 50): 30 visitas a `/p/[programa]/deals`, p50 0,18 s y **p95 0,38 s** (antes 1,4 a 3,1 s). La muestra es chica
+      (tráfico de fin de año) pero ninguna visita pasó de 0,5 s.
