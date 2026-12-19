@@ -180,7 +180,8 @@ async function closerDeLaCuenta(tx: Db, userId: string): Promise<string | null> 
   return u?.closerId ?? null;
 }
 
-async function exigirArchivoDelAbono(
+/** El archivo de un comprobante (abono o devolución): listo si se pide, del programa del deal y subido por quien lo adjunta. */
+export async function exigirArchivoDelComprobante(
   tx: Db,
   actorId: string,
   archivoId: string,
@@ -192,7 +193,7 @@ async function exigirArchivoDelAbono(
     throw new ErrorDeApp("El archivo no está listo para adjuntarse.", 422);
   }
   if (archivo.programId !== programId) {
-    throw new ErrorDeApp("El archivo no pertenece al programa del abono.", 422);
+    throw new ErrorDeApp("El archivo no pertenece al programa del deal.", 422);
   }
   if (archivo.subidoPorUserId !== actorId) {
     throw new ErrorDeApp("No puedes adjuntar un archivo subido por otra persona.", 403);
@@ -267,7 +268,7 @@ export async function registrarAbono(
       });
 
       if (archivo) {
-        await exigirArchivoDelAbono(tx, actor.userId, archivo.archivoId, deal.programId, false);
+        await exigirArchivoDelComprobante(tx, actor.userId, archivo.archivoId, deal.programId, false);
         await marcarListo(tx, archivo);
       }
       const repetidoDe = await exigirComprobanteSinRepetir(tx, {
@@ -453,7 +454,7 @@ export async function adjuntarComprobante(
         throw new ErrorDeApp("El motivo es obligatorio para reemplazar el comprobante.", 422);
       }
 
-      const archivo = await exigirArchivoDelAbono(tx, actor.userId, entrada.archivoId, referencia.programId, true);
+      const archivo = await exigirArchivoDelComprobante(tx, actor.userId, entrada.archivoId, referencia.programId, true);
       const repetidoDe = await exigirComprobanteSinRepetir(tx, {
         programId: referencia.programId,
         dealId: deal.id,
@@ -569,6 +570,9 @@ export interface AbonoAnulado {
   movioElDeal: boolean;
 }
 
+/** 242: una línea con devoluciones vigentes no pierde la plata que las respalda (anular o mover sus abonos, anular la línea). */
+export const LINEA_CON_DEVOLUCIONES = "Esta línea tiene devoluciones registradas: anula primero la devolución.";
+
 /** Escritura compartida de una anulación ya autorizada; el llamador recalcula el deal. */
 export async function anularAbonoVigente(tx: Db, entrada: {
   abonoId: string;
@@ -583,6 +587,12 @@ export async function anularAbonoVigente(tx: Db, entrada: {
     .where(and(eq(abonos.id, entrada.abonoId), incluyendoAnulados(abonos)));
   if (!abono) throw new ErrorDeApp("No existe el abono.", 404);
   if (abono.anuladoEn) throw new ErrorDeApp("El abono ya está anulado.", 409);
+  // 242: lo neto de la línea (abonos − devoluciones, `saldosDeLineas`) nunca queda negativo. Sin esta reja, anular el abono
+  // dejaría una devolución de plata que, para el CRM, nunca entró. Aquí pasan anularAbono, deshacer su alta y anular la línea.
+  const linea = (await saldosDeLineas(tx, [abono.dealId])).get(abono.lineaId);
+  if (linea && linea.devuelto > 0 && Math.round(linea.abonado * 100) < Math.round(Number(abono.monto) * 100)) {
+    throw new ErrorDeApp(LINEA_CON_DEVOLUCIONES, 409);
+  }
   await editarConRastro(
     {
       db: tx, tabla: abonos, nombreTabla: "abonos", actorId: entrada.actorId,

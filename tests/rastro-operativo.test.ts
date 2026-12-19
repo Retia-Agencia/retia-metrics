@@ -34,7 +34,7 @@ import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 const RAIZ = fileURLToPath(new URL("../", import.meta.url));
 
 /** Los nombres de drizzle de las cuatro tablas operativas. */
-const TABLAS_VIGILADAS = ["deals", "calls", "abonos", "dealActividades", "piezas", "leadAnexos"] as const;
+const TABLAS_VIGILADAS = ["deals", "calls", "abonos", "devoluciones", "dealActividades", "piezas", "leadAnexos"] as const;
 
 /** El unico modulo autorizado a escribirlas. */
 const MODULO_AUTORIZADO = path.join("lib", "crm", "rastro.ts");

@@ -1,12 +1,12 @@
-import { and, eq, inArray, isNull, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, inArray, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { abonos, dealLineas, deals, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { claveCloserSql, claveDeCloserSql } from "@/lib/closers/identidad";
+import { claveCloserSql } from "@/lib/closers/identidad";
 import { aplicarPagina, condicionesDeFiltros, expresionDeOrden, ordenDeGrupos, seleccionarDimensiones, totalDeConsulta } from "@/lib/queries/hechos/consultar";
 import type { ConsultaAgrupada, ConsultaDeLista, ListaPaginada } from "@/lib/queries/hechos/dimensiones";
 import { dimensionesDeDate } from "@/lib/queries/hechos/fechas";
-import { closerDeAbono, filtroCaja } from "@/lib/queries/metricas-filtros";
+import { closerDelMovimiento, filtroCaja, movimientosDeCaja, sumaDeCaja, usuarioDelMovimiento } from "@/lib/queries/metricas-filtros";
 import { sumaDeAbonos } from "@/lib/queries/saldo";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { filtraPorSku, lineasConFiltro, type FiltroDeSku } from "@/lib/queries/filtros-de-sku";
@@ -51,52 +51,42 @@ export interface FilaAbono {
 }
 
 /**
- * Caja agrupada por la identidad reconciliada del comparativo. Una fila histórica sin FK toma el
- * `users.id` cuya clave normalizada coincide, igual que `porClaveConFk` al filtrar por esa cuenta.
+ * Caja agrupada por la identidad reconciliada del comparativo: abonos MENOS devoluciones (`movimientosDeCaja`, 242), la
+ * misma definición que la cifra de caja. Una fila histórica sin FK toma el `users.id` cuya clave normalizada coincide,
+ * igual que `porClaveConFk` al filtrar por esa cuenta. El resto de este módulo es el hecho `abono` (abonos brutos, la
+ * definición `crm_definicion.abonos`), que no es caja.
  */
 export async function gruposDeCajaPorCloser(
   db: Db,
   opciones: { programId: string; rango: { desde: string; hasta: string }; cohorteId?: FiltroDeCohorte; nombreDeSku?: string | null; skuId?: string | null; canal?: string | null; hoy: string },
 ) {
-  const edad = sql<number>`greatest(0, ${opciones.hoy}::date - (${abonos.fecha})::date)`;
+  const caja = movimientosDeCaja({ programId: opciones.programId, rango: opciones.rango, cohorteId: opciones.cohorteId, nombreDeSku: opciones.nombreDeSku, skuId: opciones.skuId, canal: opciones.canal }, db);
+  const edad = sql<number>`greatest(0, ${opciones.hoy}::date - (${caja.fecha})::date)`;
   const bucket = sql<string>`case
     when ${edad} <= 7 then '0-7'
     when ${edad} <= 30 then '8-30'
     when ${edad} <= 90 then '31-90'
     else '>90' end`;
-  const claveDeReparto = claveCloserSql(users.id, abonos.closerId);
-  const claveOriginal = claveCloserSql(abonos.registradoPorUserId, abonos.closerId);
+  const claveDeReparto = claveCloserSql(users.id, sql`${caja.closerTexto}`);
+  const claveOriginal = claveCloserSql(sql`${caja.registradoPorUserId}`, sql`${caja.closerTexto}`);
   return db
     .select({
       dealId: sql<null>`null::text`,
-      closer: sql<string | null>`min(${closerDeAbono()})`,
+      closer: sql<string | null>`min(${closerDelMovimiento(caja)})`,
       claveReparto: sql<string>`min(${claveDeReparto})`,
       claveCloser: sql<string>`min(${claveOriginal})`,
       etapa: sql<string | null>`${deals.etapa}::text`,
       bucket: bucket.as("bucket_antiguedad"),
-      moneda: abonos.moneda,
-      monto: sql<number>`${sumaDeAbonos()}::float8`,
+      moneda: caja.moneda,
+      monto: sumaDeCaja(caja),
       cantidad: sql<number>`count(*)::int`,
       persona: sql<null>`null::jsonb`,
     })
-    .from(abonos)
-    .leftJoin(deals, and(eq(deals.id, abonos.dealId), eq(deals.programId, abonos.programId), vigente(deals)))
-    .leftJoin(
-      users,
-      or(
-        eq(users.id, abonos.registradoPorUserId),
-        and(
-          isNull(abonos.registradoPorUserId),
-          eq(claveDeCloserSql(users.closerId), claveDeCloserSql(abonos.closerId)),
-        ),
-      ),
-    )
-    .where(and(
-      filtroCaja({ programId: opciones.programId, rango: opciones.rango, cohorteId: opciones.cohorteId, nombreDeSku: opciones.nombreDeSku, skuId: opciones.skuId, canal: opciones.canal }, db),
-      vigente(abonos),
-      vigente(deals),
-    ))
-    .groupBy(claveDeReparto, claveOriginal, deals.etapa, sql`"bucket_antiguedad"`, abonos.moneda);
+    .from(caja)
+    .leftJoin(deals, and(eq(deals.id, caja.dealId), eq(deals.programId, opciones.programId), vigente(deals)))
+    .leftJoin(users, usuarioDelMovimiento(caja))
+    .where(and(incluyendoAnulados(caja), vigente(deals)))
+    .groupBy(claveDeReparto, claveOriginal, deals.etapa, sql`"bucket_antiguedad"`, caja.moneda);
 }
 
 function alcance(db: Db, opciones: Pick<ConsultaDeLista<DimensionAbono, string>, "programId" | "rango" | "filtros" | "filtrosDeSku">) {

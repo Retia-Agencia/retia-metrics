@@ -8,7 +8,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { saldosDeLineas } from "@/lib/queries/saldo";
 import { usd } from "@/lib/format";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { anularAbonoVigente } from "./abonos";
+import { anularAbonoVigente, LINEA_CON_DEVOLUCIONES } from "./abonos";
 import { congelarComisionDeLineas } from "./comision-de-linea";
 import { recalcularEtapaTrasAnularAbono } from "./etapa-por-abonos";
 import { asignarLinea, insertarLinea, lineaVigente, recalcularDealPorLineas, type Actor, type FilaDeal } from "./lineas";
@@ -179,6 +179,11 @@ async function anularLineaSinReajuste(tx: Db, entrada: {
 } & Actor) {
   if (!entrada.actorId) throw new Error("Anular una línea exige un actor.");
   const linea = await lineaVigente(tx, entrada.deal.id, entrada.lineaId);
+  // 242: la línea anulada dejaría sus devoluciones vigentes colgando de algo que ya no cuenta. Pasa por aquí anular la
+  // línea y el cambio de SKU (también con «pasar», que mueve los abonos pero no las devoluciones).
+  if (((await saldosDeLineas(tx, [entrada.deal.id])).get(linea.id)?.devuelto ?? 0) > 0) {
+    throw new ErrorDeApp(LINEA_CON_DEVOLUCIONES, 409);
+  }
   // ADR 0137 §10 (enmienda 6-dic, ticket 510): anular la línea anula sus abonos, como anular un deal (ADR 0026).
   // Sin esto el abono quedaba colgado de una línea anulada: fuera de Recaudado y dentro de Entró a caja.
   const pagos = await tx.select({ id: abonos.id }).from(abonos)

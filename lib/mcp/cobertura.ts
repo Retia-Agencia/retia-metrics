@@ -122,6 +122,8 @@ const COBERTURA_DECLARADA = {
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#pedirSubidaComprobanteAccion": { clase: "fuera", razon: "Prepara la subida de un ARCHIVO; el MCP no sube archivos y el enlace del comprobante entra por pegar_comprobante." },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#confirmarComprobanteAccion": { clase: "fuera", razon: "Cierra la subida de un ARCHIVO ya cargado desde el navegador (verifica y adjunta el archivo); el MCP no sube archivos, así que no tiene un archivo que confirmar." },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#anularAbonoAccion": { clase: "expuesta", accion: "anular_abono" },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#registrarDevolucionAccion": { clase: "expuesta", accion: "registrar_devolucion" },
+  "app/(app)/p/[programa]/deals/[id]/acciones.ts#anularDevolucionAccion": { clase: "expuesta", accion: "anular_devolucion" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarOnboardedAccion": { clase: "expuesta", accion: "marcar_onboarded" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#marcarCortesiaAccion": { clase: "expuesta", accion: "marcar_cortesia" },
   "app/(app)/p/[programa]/deals/[id]/acciones.ts#desmarcarOnboardedAccion": { clase: "expuesta", accion: "desmarcar_onboarded" },

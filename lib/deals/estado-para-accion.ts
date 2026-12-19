@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
-import { abonos, calls, dealEtapaHistorial, dealLineas, deals, leads, motivos, plataformasPago, skus } from "@/lib/db/schema";
+import { abonos, calls, dealEtapaHistorial, dealLineas, deals, devoluciones, leads, motivos, plataformasPago, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
@@ -172,6 +172,33 @@ export async function huellaDeAccionAbonos(
     abonado: saldo?.abonado ?? null,
     abonos: filas.map((fila) => fila.id).sort(),
   });
+}
+
+/** La devolución, solo si es de ese deal (ticket 242; misma razón que el abono: un id de otro deal responde como inexistente). */
+export async function estadoParaAccionDevolucion(db: Db, dealId: string, devolucionId: string, opciones: { bloquear?: true } = {}) {
+  const consulta = db.select({
+    id: devoluciones.id, dealId: devoluciones.dealId, lineaId: devoluciones.lineaId, monto: devoluciones.monto,
+    moneda: devoluciones.moneda, fecha: devoluciones.fecha, motivo: devoluciones.motivo, anuladoEn: devoluciones.anuladoEn,
+    comprobanteUrl: devoluciones.comprobanteUrl, comprobanteArchivoId: devoluciones.comprobanteArchivoId,
+  }).from(devoluciones).where(and(eq(devoluciones.id, devolucionId), eq(devoluciones.dealId, dealId), incluyendoAnulados(devoluciones)));
+  const [fila] = opciones.bloquear ? await consulta.for("update", { of: devoluciones }) : await consulta;
+  return fila ?? null;
+}
+
+/** Como `huellaDeAccionAbonos`, y además cambia si cambia cualquiera de las devoluciones vigentes del deal. */
+export async function huellaDeAccionDevoluciones(db: Db, dealId: string, opciones: { bloquear?: true } = {}): Promise<string | null> {
+  const deal = await huellaDeAccionAbonos(db, dealId, opciones);
+  if (!deal) return null;
+  const consulta = db.select({ id: devoluciones.id }).from(devoluciones).where(and(eq(devoluciones.dealId, dealId), vigente(devoluciones)));
+  const filas = opciones.bloquear ? await consulta.for("update", { of: devoluciones }) : await consulta;
+  return createHash("sha256").update(`${deal}\u0000${filas.map((fila) => fila.id).sort().join(",")}`).digest("hex");
+}
+
+export async function huellaDeAccionDevolucion(db: Db, dealId: string, devolucionId: string, opciones: { bloquear?: true } = {}): Promise<string | null> {
+  const deal = await huellaDeAccionDevoluciones(db, dealId, opciones);
+  const devolucion = await estadoParaAccionDevolucion(db, dealId, devolucionId, opciones);
+  if (!deal || !devolucion) return null;
+  return createHash("sha256").update(`${deal}\u0000${textoDeBitacora(devolucion) ?? "null"}`).digest("hex");
 }
 
 /**

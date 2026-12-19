@@ -191,6 +191,19 @@ const COLUMNAS = {
       comisionSoltada: fija(RAZON.calculada),
     },
   },
+  // Como `abonos`: se lee con las reglas de filas del deal y se escribe por `registrar_devolucion` y `anular_devolucion` (ticket 242).
+  devoluciones: {
+    filas: "dueno",
+    lectura: "deal",
+    columnas: {
+      id: fija(RAZON.identidad), dealId: fija(RAZON.une), lineaId: accion("registrar_devolucion"), programId: fija(RAZON.une),
+      fecha: accion("registrar_devolucion"), monto: accion("registrar_devolucion"), moneda: accion("registrar_devolucion"),
+      montoCop: accion("registrar_devolucion"), motivo: accion("registrar_devolucion"), comprobanteUrl: accion("registrar_devolucion"),
+      comprobanteArchivoId: fija(RAZON.alSubir), registradoPorUserId: fija(RAZON.autoria),
+      anuladoEn: accion("anular_devolucion"), anuladoPor: accion("anular_devolucion"), motivoAnulacion: accion("anular_devolucion"),
+      createdAt: fija(RAZON.automatica),
+    },
+  },
   submissions: {
     filas: "dueno",
     lectura: "persona",
@@ -875,6 +888,11 @@ const AUDIENCIA: {
     huellaMigracion: TODOS,
     createdAt: TODOS,
     comisionSoltada: COMISION,
+  },
+  devoluciones: {
+    id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, montoCop: TODOS,
+    motivo: EQUIPO, comprobanteUrl: CARTERA, comprobanteArchivoId: CARTERA, registradoPorUserId: EQUIPO,
+    anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
   },
   submissions: {
     id: TODOS, leadId: TODOS, sourceId: TODOS, token: TODOS, esParcial: TODOS, fechaEnvio: TODOS, utmSource: TODOS,

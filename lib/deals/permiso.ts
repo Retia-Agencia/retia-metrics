@@ -36,6 +36,16 @@ export function puedeRegistrarAbono(actor: ActorDeDeal, deal: { ownerUserId: str
   return trabajaLeads(actor) && puedeTrabajarDeal(actor, deal);
 }
 
+/**
+ * "¿Este actor puede REGISTRAR (o anular) una devolución en este deal?" (ticket 242, D-6): quien administra (gerente y
+ * developer) y el closer en los deals que puede trabajar, es decir `puedeTrabajarDeal`. NO es `puedeRegistrarAbono`:
+ * ese deja fuera al gerente que no opera como closer, y D-6 le da la devolución a quien administra. Si un día se
+ * separan, cambia aquí y ni `registrarDevolucion` ni la pantalla se enteran.
+ */
+export function puedeRegistrarDevolucion(actor: ActorDeDeal, deal: { ownerUserId: string | null }): boolean {
+  return puedeTrabajarDeal(actor, deal);
+}
+
 /** Quién puede deshacer un hecho humano de un deal (ADR 0117). */
 export function puedeDeshacer(
   actor: ActorDeDeal,

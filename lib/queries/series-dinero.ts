@@ -4,11 +4,10 @@ import { abonos, cohorts } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { nombreDeMes } from "@/lib/series-pasos";
 import { lineasVendidasDelRango, type Rango } from "@/lib/queries/dashboard";
-import { filtroCaja, type FiltroDeDeals } from "@/lib/queries/metricas-filtros";
+import { filtroCaja, movimientosDeCaja, sumaDeCaja, type FiltroDeDeals } from "@/lib/queries/metricas-filtros";
 import { leerCohortesParaMetas, leerMetasDelMes, type CohorteParaMetas } from "@/lib/queries/metas";
 import { diasDelRango, esperadoLineal, sumarDias } from "@/lib/dias-habiles";
-import { sumaDeAbonos } from "@/lib/queries/saldo";
-import { vigente } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { preciosDeReferenciaDeCiclos } from "@/lib/cohortes/precio-de-referencia";
 import { metaCuposDelCicloSql } from "@/lib/cohortes/del-sku";
 import { type FiltroDeCohorte, cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
@@ -27,7 +26,7 @@ export interface VentanaDeDinero {
    * primer abono de la ventana. Un segundo abono del mismo deal no suma otra.
    */
   ventasConAbonoPorDia: Map<string, number>;
-  /** Lo que entró a caja por moneda y día de abono. Nunca se convierte. */
+  /** La caja por moneda y día: abonos menos devoluciones, cada uno en su día (`movimientosDeCaja`). Nunca se convierte. */
   cajaPorMoneda: Map<string, Map<string, number>>;
 }
 
@@ -63,12 +62,14 @@ async function leerVentana(
   { rango, cohorteId }: VentanaPedida,
 ): Promise<VentanaDeDinero> {
   const alcance = { ...base, rango, cohorteId };
+  const movimientos = movimientosDeCaja(alcance, db);
   const [lineas, caja, primerosAbonos] = await Promise.all([
     lineasVendidasDelRango(alcance, db),
-    db.select({ dia: abonos.fecha, moneda: abonos.moneda, total: sumaDeAbonos() })
-      .from(abonos)
-      .where(and(filtroCaja(alcance, db), vigente(abonos)))
-      .groupBy(abonos.fecha, abonos.moneda),
+    db.select({ dia: movimientos.fecha, moneda: movimientos.moneda, total: sumaDeCaja(movimientos) })
+      .from(movimientos)
+      .where(incluyendoAnulados(movimientos))
+      .groupBy(movimientos.fecha, movimientos.moneda),
+    // Ventas con caja cuenta deals con ABONO en la ventana, no caja: una devolución no crea ni borra una venta con abono.
     db.select({ dealId: abonos.dealId, dia: min(abonos.fecha) })
       .from(abonos)
       .where(and(filtroCaja(alcance, db), vigente(abonos)))

@@ -27,6 +27,7 @@ import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor } from "@/lib/queries/operacion";
 import { lineasVisiblesDelDeal } from "@/lib/queries/lineas-de-deal";
+import { devolucionesDeLaFicha } from "@/lib/deals/ficha/devoluciones-de-ficha";
 import { campoPrograma, programaOperativoMcp, programaOperativoOVisible, programasOperativosMcp } from "./programa";
 import { camposDeFiltroDeFechaMcp } from "./periodo";
 import { campoDePagina, campoDeTamanoDePagina, cortarPagina, fraseDeSiguientePagina } from "./paginacion";
@@ -183,7 +184,7 @@ export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal, typeof salid
   nombre: "ficha_de_deal",
   titulo: "Ficha de un deal",
   descripcion:
-    "Úsala cuando ya tengas el identificador opaco de un deal y necesites su historia operativa. Devuelve etapa, dueño, llamadas, abonos, actividades, alertas y la bitácora: qué pasó en el deal, quién lo hizo y si se puede deshacer, con el evento_id que pide deshacer_evento; un closer solo puede abrir los mismos deals que en la pantalla. El dinero conserva su moneda y — significa que no se puede calcular. No modifica el deal.",
+    "Úsala cuando ya tengas el identificador opaco de un deal y necesites su historia operativa. Devuelve etapa, dueño, llamadas, abonos, devoluciones (plata que entró y salió, con su devolucion_id; el abonado ya las descuenta), actividades, alertas y la bitácora: qué pasó en el deal, quién lo hizo y si se puede deshacer, con el evento_id que pide deshacer_evento; un closer solo puede abrir los mismos deals que en la pantalla. El dinero conserva su moneda y — significa que no se puede calcular. No modifica el deal.",
   entrada: entradaFichaDeDeal,
   salida: salidaDeFichaDeDeal,
   puede: (contexto) => abreOperacionMcp(contexto),
@@ -192,11 +193,12 @@ export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal, typeof salid
     const visible = await programaOperativoMcp(contexto, entrada.programa);
     const resultado = await fichaDeDealVisible(contexto.db, visible.id, entrada.id_del_deal!, contexto.session, contexto.rol);
     if (!resultado) throw new ErrorDeApp(DEAL_AUSENTE, 404, "deal");
-    const [alertas, lineas] = await Promise.all([
+    const [alertas, lineas, devoluciones] = await Promise.all([
       alertasDelDeal(contexto.db, visible.id, resultado.ficha.dealId),
       lineasVisiblesDelDeal(contexto.db, resultado.ficha.dealId),
+      devolucionesDeLaFicha(contexto.db, resultado.ficha.dealId),
     ]);
-    const estructurado = aSalidaDeFichaDeDeal(resultado.ficha, alertas, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) }, lineas);
+    const estructurado = aSalidaDeFichaDeDeal(resultado.ficha, alertas, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) }, lineas, devoluciones);
     const vendido = resultado.ficha.valorVendidoUsd === null ? "—" : monto(resultado.ficha.valorVendidoUsd, "USD");
     return {
       texto: `${resultado.ficha.lead.nombre ?? resultado.ficha.lead.email} · ${resultado.ficha.etapa}\nVendido: ${vendido}\nAlertas: ${num((alertas?.urgentes.length ?? 0) + (alertas?.alertas.length ?? 0))}\n${estructurado.ficha.enlace}`,

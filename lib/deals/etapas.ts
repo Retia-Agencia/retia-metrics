@@ -165,6 +165,15 @@ const FILAS_ETAPA: readonly FilaEtapa[] = [
 const FILAS_VENTA_DIRECTA: readonly FilaEtapa[] = [
   ["S4", ["potencial", "registrado", "calificado"], ["ganado_parcial", "ganado_completo"], "sistema"],
 ];
+/**
+ * DV (ticket 242, D-3): una devolución TOTAL deja el deal en Cierre perdido. Vive fuera de `FILAS_ETAPA` por lo mismo
+ * que S4: Ganado Pago Parcial → Cierre perdido ya es la P del closer, y desde Ganado Pagado Completo ninguna persona
+ * pierde un deal. La toma solo el sistema, por la puerta explícita de `registrarDevolucion`, con el motivo de pérdida
+ * que elige quien registra la devolución (el código no decide por el nombre de una fila del catálogo).
+ */
+const FILAS_DEVOLUCION: readonly FilaEtapa[] = [
+  ["DV", ["ganado_parcial", "ganado_completo"], "cierre_perdido", "sistema", { motivo: "perdida" }],
+];
 const FILAS_PENDIENTE: readonly FilaPendiente[] = [
   ["PR1", "agendado", "reagenda", "sistema"],
   ["PR2", "atendido", "reagenda", "closer", "reagenda"],
@@ -182,6 +191,13 @@ export const TRANSICIONES: readonly Transicion[] = FILAS_ETAPA.flatMap(([id, de,
   }))),
 );
 const TRANSICIONES_VENTA_DIRECTA: readonly Transicion[] = FILAS_VENTA_DIRECTA.flatMap(
+  ([id, de, a, quien, opciones]) => comoLista(de).flatMap((origen) => comoLista(a).map((destino) => ({
+    tipo: "etapa" as const, id, de: origen, a: destino, quien,
+    exigeMotivo: opciones?.motivo != null, tipoDeMotivo: opciones?.motivo ?? null,
+    soloConPendiente: opciones?.soloConPendiente ?? false,
+  }))),
+);
+const TRANSICIONES_DEVOLUCION: readonly Transicion[] = FILAS_DEVOLUCION.flatMap(
   ([id, de, a, quien, opciones]) => comoLista(de).flatMap((origen) => comoLista(a).map((destino) => ({
     tipo: "etapa" as const, id, de: origen, a: destino, quien,
     exigeMotivo: opciones?.motivo != null, tipoDeMotivo: opciones?.motivo ?? null,
@@ -220,6 +236,24 @@ export function transicion(de: EtapaDeal, a: EtapaDeal): Transicion | null {
 }
 export function transicionDeVentaDirecta(de: EtapaDeal, a: EtapaDeal): Transicion | null {
   return TRANSICIONES_VENTA_DIRECTA.find((t) => t.de === de && t.a === a) ?? null;
+}
+export function transicionDeDevolucion(de: EtapaDeal, a: EtapaDeal): Transicion | null {
+  return TRANSICIONES_DEVOLUCION.find((t) => t.de === de && t.a === a) ?? null;
+}
+/**
+ * ¿La devolución es TOTAL (242, D-3)? Lo es si deja en cero lo abonado NETO de todo el deal (`saldosDeLineas`, abonos
+ * menos devoluciones vigentes). Pura y sin base: el servidor y la pantalla deciden con la misma regla. En centavos, para
+ * que 299.99 + 0.01 no quede en 1e-14.
+ */
+export function esDevolucionTotal(abonadoNetoDelDeal: number, monto: number): boolean {
+  return Math.round(monto * 100) >= Math.round(abonadoNetoDelDeal * 100);
+}
+/**
+ * ¿Esta devolución cierra el deal? Total y desde una etapa con la flecha DV (Ganado). Es la que exige el motivo de
+ * pérdida: la pantalla muestra el selector con esta misma pregunta.
+ */
+export function devolucionCierraElDeal(etapa: EtapaDeal, abonadoNetoDelDeal: number, monto: number): boolean {
+  return esDevolucionTotal(abonadoNetoDelDeal, monto) && transicionDeDevolucion(etapa, "cierre_perdido") != null;
 }
 export function transicionPendiente(etapa: EtapaDeal, pone: PendienteDeal): TransicionPendiente | null {
   return INDICE_PENDIENTE.get(clavePendiente(etapa, pone)) ?? null;

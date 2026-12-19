@@ -190,6 +190,12 @@ Para los que faltan, explícale las dos formas de ponerlo:
 
 *Por qué importa:* ningún pago queda sin soporte, y no tiene que abrir deal por deal para saber cuál falta.
 
+Si a un cliente se le **devolvió plata**, no se anula el abono: el pago sí entró. Claude lo registra como devolución
+(`registrar_devolucion`): monto en USD (no más de lo abonado en esa línea), fecha, motivo y el enlace del comprobante. La caja resta
+en la fecha de la devolución, no en la del pago. Si devuelve **todo** lo abonado, el deal pasa a Cierre perdido y Claude te pide el motivo de
+pérdida; una devolución parcial deja el deal donde está y sube su saldo. Si se tecleó mal, `anular_devolucion` la quita (no reabre un
+deal que ya cerró). `anular_abono` es solo para un pago tecleado por error.
+
 Si el cliente pagó en pesos, explícale que al registrar el abono se elige la moneda: con pesos se teclean los pesos del
 comprobante y los USD con los que cuenta el pago (el CRM sugiere los USD con la TRM del día, pero tú los fijas). Claude también
 puede registrarlo: `monto` es el USD y `monto_cop` los pesos del comprobante. Si el cliente aún no tiene cédula, el formulario de la

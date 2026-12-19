@@ -1,9 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { abonos, cohorts, dealLineas, deals, skus } from "@/lib/db/schema";
+import { unionAll } from "drizzle-orm/pg-core";
+import { abonos, cohorts, dealLineas, deals, devoluciones, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorElemento, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { esLineaVendida } from "@/lib/deals/linea-vendida";
+import { redondearUsd } from "@/lib/dinero";
 import { cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
 import { lineaDelFiltro, type FiltroDeLineaVendida, type FiltrosDeSku } from "@/lib/queries/filtros-de-sku";
 /**
@@ -16,11 +18,15 @@ import { lineaDelFiltro, type FiltroDeLineaVendida, type FiltrosDeSku } from "@/
  * deal: hoy lo lee el motor de etapas (ticket 045); el 060 le suma la reja del abono.
  *
  * - **Precio:** suma del valor vendido de las líneas vendidas vigentes.
- * - **Abonado:** suma de todos los abonos VIGENTES de esas líneas (ADR 0137 punto 14).
- * - **Saldo:** precio menos abonado. Negativo es un sobrepago, no una deuda
- *   (`saldoLegible` en `lib/format.ts` decide como se escribe).
+ * - **Devuelto:** suma de las devoluciones VIGENTES de esas líneas (ticket 242): plata que entró y salió.
+ * - **Abonado:** lo que queda de la plata recibida, NETO: abonos vigentes menos devuelto (ADR 0137 punto 14, 242 D-3).
+ *   Quien necesite lo cobrado bruto lo pide aparte; aquí "abonado" ya descuenta las devoluciones.
+ * - **Saldo:** precio menos abonado neto. Negativo es un sobrepago, no una deuda
+ *   (`saldoLegible` en `lib/format.ts` decide como se escribe). Una devolución parcial lo sube.
+ * - **Abonos vigentes:** el CONTEO de abonos, que una devolución no cambia: una devolución parcial no deja de vender
+ *   la línea (242 D-5), así que `esLineaVendida` sigue mirando los abonos.
  *
- * ⚠️ **Nunca convertir moneda en silencio.** Si algun abono vigente esta en otra
+ * ⚠️ **Nunca convertir moneda en silencio.** Si algun abono o devolución vigente esta en otra
  * moneda que el valor vendido (USD), el saldo no se puede calcular y sale `null` con la razon;
  * sumar USD con COP daria una cifra creible y falsa.
  */
@@ -28,7 +34,9 @@ export interface SaldoDeDeal {
   /** `null` si el deal no tiene valor vendido: no hay precio contra el cual medir. */
   precio: number | null;
   moneda: string | null;
+  /** Neto: abonos vigentes menos devoluciones vigentes. */
   abonado: number;
+  devuelto: number;
   abonosVigentes: number;
   /** `null` si no hay precio o si hay abonos en otra moneda. */
   saldo: number | null;
@@ -49,7 +57,9 @@ export interface SaldoDeLinea {
   precio: number;
   comisionPorcentaje: string | null;
   moneda: string | null;
+  /** Neto: abonos vigentes menos devoluciones vigentes de la línea. */
   abonado: number;
+  devuelto: number;
   abonosVigentes: number;
   saldo: number | null;
   sinSaldoPorque: "moneda_distinta" | null;
@@ -173,7 +183,7 @@ export function saldosDesdeLineas(
     // una línea vendida: cero es un valor conocido, no ausencia de valor.
     if (deal.cortesia) {
       resultado.set(deal.id, {
-        precio: 0, moneda: "USD", abonado: 0, abonosVigentes: 0,
+        precio: 0, moneda: "USD", abonado: 0, devuelto: 0, abonosVigentes: 0,
         saldo: 0, sinSaldoPorque: null,
       });
       continue;
@@ -183,10 +193,11 @@ export function saldosDesdeLineas(
     const precio = vendidas.length === 0 ? null : vendidas.reduce((total, linea) => total + linea.precio, 0);
     const monedaDistinta = vendidas.some((linea) => linea.sinSaldoPorque === "moneda_distinta");
     const abonado = monedaDistinta ? 0 : vendidas.reduce((total, linea) => total + linea.abonado, 0);
+    const devuelto = monedaDistinta ? 0 : vendidas.reduce((total, linea) => total + linea.devuelto, 0);
     const abonosVigentes = vendidas.reduce((total, linea) => total + linea.abonosVigentes, 0);
     const sinSaldoPorque = precio == null ? "sin_valor_vendido" : monedaDistinta ? "moneda_distinta" : null;
     resultado.set(deal.id, {
-      precio, moneda: "USD", abonado, abonosVigentes,
+      precio, moneda: "USD", abonado, devuelto, abonosVigentes,
       saldo: sinSaldoPorque ? null : Math.round((precio! - abonado) * 100) / 100,
       sinSaldoPorque,
     });
@@ -198,7 +209,7 @@ export function saldosDesdeLineas(
 export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promise<Map<string, SaldoDeLinea>> {
   if (dealIds.length === 0) return new Map();
   return unaVezPorSolicitud(db, claveDe("saldosDeLineas", dealIds), async () => {
-  const [lineas, sumas] = await Promise.all([
+  const [lineas, movimientos] = await Promise.all([
     db.select({
       lineaId: dealLineas.id, dealId: dealLineas.dealId, skuId: skus.id, skuSlug: skus.slug,
       skuNombre: skus.nombre, skuCodigo: skus.codigo, cicloId: cohorts.id,
@@ -211,13 +222,25 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
       .innerJoin(skus, and(eq(skus.id, dealLineas.skuId), eq(skus.programId, dealLineas.programId)))
       .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
       .where(and(inArray(dealLineas.dealId, [...dealIds]), vigente(dealLineas))),
-    db.select({
-      lineaId: abonos.lineaId, moneda: abonos.moneda, total: sumaDeAbonos(),
-      cuantos: sql<number>`count(*)::int`,
-    }).from(abonos)
-      .where(and(inArray(abonos.dealId, [...dealIds]), vigente(abonos)))
-      .groupBy(abonos.lineaId, abonos.moneda),
+    // Abonos y devoluciones en UNA ida a la base (`union all`), cada lado agrupado por línea y moneda: el saldo lo lee
+    // casi toda pantalla y el costo de cada una se mide en consultas (`tests/consultas-por-pagina.test.ts`).
+    unionAll(
+      db.select({
+        tipo: sql<"abono" | "devolucion">`'abono'`, lineaId: abonos.lineaId, moneda: abonos.moneda, total: sumaDeAbonos(),
+        cuantos: sql<number>`count(*)::int`,
+      }).from(abonos)
+        .where(and(inArray(abonos.dealId, [...dealIds]), vigente(abonos)))
+        .groupBy(abonos.lineaId, abonos.moneda),
+      db.select({
+        tipo: sql<"abono" | "devolucion">`'devolucion'`, lineaId: devoluciones.lineaId, moneda: devoluciones.moneda,
+        total: sql<string>`sum(${devoluciones.monto})`, cuantos: sql<number>`count(*)::int`,
+      }).from(devoluciones)
+        .where(and(inArray(devoluciones.dealId, [...dealIds]), vigente(devoluciones)))
+        .groupBy(devoluciones.lineaId, devoluciones.moneda),
+    ),
   ]);
+  const sumas = movimientos.filter((m) => m.tipo === "abono");
+  const devueltas = movimientos.filter((m) => m.tipo === "devolucion");
   const resultado = new Map<string, SaldoDeLinea>();
   const abonosPorDeal = new Map<string, number>();
   for (const linea of lineas) {
@@ -228,8 +251,7 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
   }
   for (const linea of lineas) {
     const suyas = sumas.filter((s) => s.lineaId === linea.lineaId);
-    const monedaDistinta = suyas.some((s) => s.moneda !== "USD");
-    const abonado = monedaDistinta ? 0 : suyas.reduce((total, s) => total + Number(s.total), 0);
+    const suyasDevueltas = devueltas.filter((d) => d.lineaId === linea.lineaId);
     const abonosVigentes = suyas.reduce((total, s) => total + Number(s.cuantos), 0);
     const precio = Number(linea.precio);
     resultado.set(linea.lineaId, {
@@ -237,9 +259,12 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
       skuNombre: linea.skuNombre, skuCodigo: linea.skuCodigo, cicloId: linea.cicloId,
       cicloCodigo: linea.cicloCodigo, precioListaUsd: Number(linea.precioListaUsd),
       precio, comisionPorcentaje: linea.comisionPorcentaje,
-      moneda: "USD", abonado, abonosVigentes,
-      saldo: monedaDistinta ? null : Math.round((precio - abonado) * 100) / 100,
-      sinSaldoPorque: monedaDistinta ? "moneda_distinta" : null,
+      moneda: "USD", abonosVigentes,
+      ...dineroDeLinea(precio, {
+        abonadoUsd: suyas.reduce((total, s) => total + Number(s.total), 0),
+        devueltoUsd: suyasDevueltas.reduce((total, d) => total + Number(d.total), 0),
+        monedaDistinta: suyas.some((s) => s.moneda !== "USD") || suyasDevueltas.some((d) => d.moneda !== "USD"),
+      }),
       vendida: esLineaVendida({
         etapa: linea.etapa,
         cortesia: linea.cortesia,
@@ -251,6 +276,22 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
   }
   return resultado;
   });
+}
+
+/**
+ * El dinero de una línea a partir de sus sumas: la regla única del saldo neto (242). `abonadoUsd` y `devueltoUsd` son
+ * las sumas BRUTAS en USD de sus abonos y devoluciones vigentes; con algún movimiento en otra moneda no hay cifra.
+ * La usan `saldosDeLineas` y quien lee esas sumas en su propia consulta para no sumar una ida a la base
+ * (`lineasVendidasDelRango`).
+ */
+export function dineroDeLinea(
+  precio: number,
+  sumas: { abonadoUsd: number; devueltoUsd: number; monedaDistinta: boolean },
+): Pick<SaldoDeLinea, "abonado" | "devuelto" | "saldo" | "sinSaldoPorque"> {
+  if (sumas.monedaDistinta) return { abonado: 0, devuelto: 0, saldo: null, sinSaldoPorque: "moneda_distinta" };
+  const devuelto = redondearUsd(sumas.devueltoUsd);
+  const abonado = redondearUsd(sumas.abonadoUsd - devuelto);
+  return { abonado, devuelto, saldo: Math.round((precio - abonado) * 100) / 100, sinSaldoPorque: null };
 }
 
 /** Suma decimal de abonos: cada lector decide su alcance y agrupa siempre por moneda. */

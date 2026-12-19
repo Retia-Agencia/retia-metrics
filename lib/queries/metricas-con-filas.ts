@@ -1,9 +1,9 @@
 import { corteSinElCanalMeta } from "@/lib/pauta/corte-de-pauta";
 import { idsDeDealsDelCorte } from "@/lib/queries/deals-del-corte-de-pauta";
 import type { CortePauta } from "@/lib/queries/atribucion-de-pauta";
-import { saldosDeDeals, sumaDeAbonos } from "@/lib/queries/saldo";
+import { saldosDeDeals } from "@/lib/queries/saldo";
 import { dineroDeUnaVenta, dineroDeVentas, type DineroDeVentas } from "@/lib/queries/dinero-de-ventas";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db as dbDeLaApp } from "@/lib/db";
 import { citaPorVenirDeDealAbierto, noAsistio, noAsistioSql, ocurrio, ocurrioSql } from "@/lib/deals/resultados-de-llamada";
@@ -13,15 +13,16 @@ import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { esAdministrador, veEquipoComercial, veTableroDelPrograma, type Rol } from "@/lib/auth/roles";
 import { dealVisiblePara, type AlcanceDeals } from "@/lib/auth/alcance-deals";
 import type { EtapaDeal } from "@/lib/deals/etapas";
-import { abonos, calls, deals, definicionCitas, dealEtapaHistorial, leads, piezas, sources, submissions, users } from "@/lib/db/schema";
+import { calls, deals, definicionCitas, dealEtapaHistorial, leads, piezas, sources, submissions, users } from "@/lib/db/schema";
 import { cajaConMonedaDelPrograma, claveDeAlcance, lineasVendidasDelRango, ventasDelRangoConValor, type Alcance, type CajaPorMoneda, type LineaVendidaDelRango, type Rango } from "@/lib/queries/dashboard";
-import { claveCloserSql, claveDeCloser, claveDeCloserSql, etiquetaDeCloserSql } from "@/lib/closers/identidad";
+import { claveCloserSql, claveDeCloser, etiquetaDeCloserSql } from "@/lib/closers/identidad";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { atendidaSinGrain } from "@/lib/queries/sin-grain";
 import { conAbonoVigente, conLlamadaSinGrain, filtroAtendidos, filtroPerdidosConPagos, sinValorVendido } from "@/lib/queries/banderas-del-pulso";
 import {
   fechaAnclaAgendaCreada, fechaAnclaCall, fechaAnclaDealCreado, fechaAnclaEnvio, fechaAnclaLead, filtroAgendasCreadas,
-  closerDeAbono, citaDebida, citaDebidaSinMarcar, citaNiCanceladaNiReagendada, dealsDelArea, filtroCaja, filtroCierres, filtroCortesias, filtroDealsCreados, filtroDealsDesde, filtroDealsDesdeQueAgendaron, filtroDealsQueAgendaron, type OrigenDeDeal, filtroLeads, filtroLlamadas, llamadaOcurrio, porClaveDeDeal,
+  closerDelMovimiento, citaDebida, citaDebidaSinMarcar, citaNiCanceladaNiReagendada, dealsDelArea, filtroCierres, filtroCortesias, filtroDealsCreados, filtroDealsDesde, filtroDealsDesdeQueAgendaron, filtroDealsQueAgendaron, type OrigenDeDeal, filtroLeads, filtroLlamadas, llamadaOcurrio, porClaveDeDeal,
+  movimientosDeCaja, sumaDeCaja, usuarioDelMovimiento, type MovimientosDeCaja,
   primerosMovimientosDeVenta, ventasConDiaEn, filtroNoShows, citaVencidaSinResultado, filtroAgendasFuturas,
 } from "@/lib/queries/metricas-filtros";
 import { diaEnBogota } from "@/lib/queries/hechos/fechas";
@@ -347,7 +348,7 @@ export function proyectarListaSegunRol<T extends ListaDeMetrica>(
  * de qué columna sale el closer. Todo lo demás (antigüedad, buckets, paginación) es común.
  */
 interface FuenteDeMetrica {
-  id: SQL | PgColumn;
+  id: SQL | SQL.Aliased | PgColumn;
   fecha: SQL<string>;
   /** El texto visible del closer (etiqueta). */
   columnaCloser: PgColumn | SQL;
@@ -358,14 +359,19 @@ interface FuenteDeMetrica {
 /** Alias del derivado de ventas que une la lista de cierres; la fecha de la fila lo nombra (ADR 0136). */
 const VENTAS_DE_LA_LISTA = "ventas_de_la_lista";
 
-function fuenteDe(metrica: MetricaSql): FuenteDeMetrica {
+/**
+ * `caja` es la subconsulta de `movimientosDeCaja` (abonos y devoluciones, 242), solo en la métrica de caja: la lista lee
+ * la misma definición que la cifra, así que su suma cuadra con ella.
+ */
+function fuenteDe(metrica: MetricaSql, caja: MovimientosDeCaja | null): FuenteDeMetrica {
   switch (metrica) {
     case "caja":
+      if (!caja) throw new Error("La lista de caja exige sus movimientos (movimientosDeCaja).");
       return {
-        id: abonos.id,
-        fecha: sql<string>`${abonos.fecha}`,
-        columnaCloser: closerDeAbono(),
-        claveCloser: claveCloserSql(abonos.registradoPorUserId, abonos.closerId),
+        id: caja.id,
+        fecha: sql<string>`${caja.fecha}`,
+        columnaCloser: closerDelMovimiento(caja),
+        claveCloser: claveCloserSql(sql`${caja.registradoPorUserId}`, sql`${caja.closerTexto}`),
       };
     case "agendas":
     case "canceladas":
@@ -449,7 +455,7 @@ function fuenteDe(metrica: MetricaSql): FuenteDeMetrica {
  * Las columnas de la consulta. En el resumen (`pagina === null`) se agrupa en Postgres y
  * las columnas de fila salen nulas: el resumen nunca transfiere filas de negocio.
  */
-function camposDe(metrica: MetricaSql, fuente: FuenteDeMetrica, hoy: string, resumen: boolean) {
+function camposDe(metrica: MetricaSql, fuente: FuenteDeMetrica, hoy: string, resumen: boolean, caja: MovimientosDeCaja | null) {
   const esCaja = metrica === "caja";
   const esContratado = metrica === "contratado";
   const esLlamada = ["agendas", "canceladas", "citas_debidas", "citas_sin_marcar", "agendas_futuras", "shows", "no_shows", "shows_sin_grain", "sin_resultado", "agendas_creadas"].includes(metrica);
@@ -467,10 +473,11 @@ function camposDe(metrica: MetricaSql, fuente: FuenteDeMetrica, hoy: string, res
     : sql<FilaDeMetrica["persona"]>`case when ${leads.id} is null then null else jsonb_build_object('nombre', ${leads.nombre}, 'leadId', ${leads.id}) end`;
 
   let montoDeLaFila = sql<number | null>`null::float8`;
-  if (esCaja) {
+  // Una devolución es su propia fila, con monto negativo y su motivo en la nota (242, ADR 0067).
+  if (esCaja && caja) {
     montoDeLaFila = resumen
-      ? sql<number | null>`${sumaDeAbonos()}::float8`
-      : sql<number | null>`${abonos.monto}::float8`;
+      ? sql<number | null>`${sumaDeCaja(caja)}`
+      : sql<number | null>`${caja.monto}::float8`;
   }
   if (esContratado) {
     montoDeLaFila = resumen
@@ -495,14 +502,16 @@ function camposDe(metrica: MetricaSql, fuente: FuenteDeMetrica, hoy: string, res
     etapa: sql<string | null>`${deals.etapa}::text`,
     antiguedad: resumen ? sql<number>`0::int` : edad,
     bucket: bucket.as("bucket_antiguedad"),
-    moneda: esCaja
-      ? sql<string | null>`${abonos.moneda}`
+    moneda: esCaja && caja
+      ? sql<string | null>`${caja.moneda}`
       : esContratado
         ? resumen ? sql<string>`min('USD'::text)` : sql<string>`'USD'::text`
         : nulo,
     monto: montoDeLaFila,
-    concepto: nulo,
-    nota: esCaja && !resumen ? sql<string | null>`${abonos.nota}` : nulo,
+    concepto: esCaja && caja && !resumen
+      ? sql<string | null>`case when ${caja.tipo} = 'devolucion' then 'Devolución' end`
+      : nulo,
+    nota: esCaja && caja && !resumen ? sql<string | null>`${caja.nota}` : nulo,
     cantidad: resumen ? sql<number>`count(*)::int` : sql<number>`1::int`,
     dealIds: esContratado && resumen
       ? sql<string[]>`array_remove(array_agg(distinct ${deals.id}), null)`
@@ -523,30 +532,23 @@ function consultaDe(
   alcance: Alcance,
   filtros: FiltrosDeMetrica,
   db: Db,
-  idsDelCorte?: string[],
+  idsDelCorte: string[] | undefined,
+  caja: MovimientosDeCaja | null,
 ) {
   switch (metrica) {
     case "caja":
+      if (!caja) throw new Error("La lista de caja exige sus movimientos (movimientosDeCaja).");
+      // Los joins solo aportan contexto: el universo (y su vigencia) es el de `movimientosDeCaja`, el mismo de la cifra.
       return db
         .select(campos)
-        .from(abonos)
-        .leftJoin(deals, and(eq(deals.id, abonos.dealId), eq(deals.programId, abonos.programId), vigente(deals)))
+        .from(caja)
+        .leftJoin(deals, and(eq(deals.id, caja.dealId), eq(deals.programId, alcance.programId), vigente(deals)))
         .leftJoin(leads, and(eq(leads.id, deals.leadId), eq(leads.programId, deals.programId)))
-        .leftJoin(
-          users,
-          or(
-            eq(users.id, abonos.registradoPorUserId),
-            and(
-              isNull(abonos.registradoPorUserId),
-              eq(claveDeCloserSql(users.closerId), claveDeCloserSql(abonos.closerId)),
-            ),
-          ),
-        )
+        .leftJoin(users, usuarioDelMovimiento(caja))
         .where(
           and(
-            filtroCaja(alcance, db),
-            filtros.moneda ? eq(abonos.moneda, filtros.moneda) : undefined,
-            vigente(abonos),
+            filtros.moneda ? eq(caja.moneda, filtros.moneda) : undefined,
+            incluyendoAnulados(caja),
             vigente(deals),
           ),
         );
@@ -1156,12 +1158,13 @@ async function leerMetricaSinMemoria(
   if (metrica === "escalera") return leerMetricaDeEscalera(alcance, filtros, pagina, db);
   if (esMetricaDeFotoDeCartera(metrica)) return leerFotoDeCartera(metrica, alcance, filtros, pagina, db);
   const resumen = pagina === null;
-  const fuente = fuenteDe(metrica);
-  const campos = camposDe(metrica, fuente, filtros.hoy, resumen);
+  const caja = metrica === "caja" ? movimientosDeCaja(alcance, db) : null;
+  const fuente = fuenteDe(metrica, caja);
+  const campos = camposDe(metrica, fuente, filtros.hoy, resumen, caja);
   const idsDelCorte = filtros.corte && (metrica === "agendas_creadas" || metrica === "cierres"
     || metrica === "agendas" || metrica === "citas_debidas" || metrica === "citas_sin_marcar" || metrica === "shows")
     ? await idsDeDealsDelCorte(db, alcance.programId, filtros.corte) : undefined;
-  const consulta = consultaDe(metrica, campos, alcance, filtros, db, idsDelCorte);
+  const consulta = consultaDe(metrica, campos, alcance, filtros, db, idsDelCorte, caja);
 
   if (resumen) {
     // El alias evita repetir el parámetro de hoy con posiciones distintas: Postgres no
@@ -1174,7 +1177,7 @@ async function leerMetricaSinMemoria(
       sql`${deals.etapa}`,
       sql`"bucket_antiguedad"`,
     ];
-    if (metrica === "caja") dimensiones.push(sql`${abonos.moneda}`);
+    if (caja) dimensiones.push(sql`${caja.moneda}`);
     return consulta.groupBy(...dimensiones);
   }
 

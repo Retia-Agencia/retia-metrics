@@ -1,9 +1,17 @@
-import { administraGlobal, editaObjetivo, trabajaLeads } from "@/lib/auth/roles";
+import { administraGlobal, editaObjetivo, esAdministrador, trabajaLeads } from "@/lib/auth/roles";
 import type { SujetoDeAccionMcp } from "@/lib/mcp/herramientas/tipos";
 
 /** `trabajaLeads` sobre el contexto del MCP: el mismo sujeto (rol y `operaComoCloser`) que las pantallas arman desde la sesión. */
 export function trabajaLeadsEnMcp(contexto: SujetoDeAccionMcp): boolean {
   return trabajaLeads({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser === true });
+}
+
+/**
+ * Quién ve las acciones de devoluciones: la pregunta de `puedeRegistrarDevolucion` (ticket 242, D-6) a nivel de rol, sin el deal:
+ * quien administra, o quien trabaja leads. Si el deal es suyo lo decide la función de `lib/deals`, que repite la pregunta completa.
+ */
+export function registraDevolucionesEnMcp(contexto: SujetoDeAccionMcp): boolean {
+  return esAdministrador(contexto.rol) || trabajaLeadsEnMcp(contexto);
 }
 
 /**

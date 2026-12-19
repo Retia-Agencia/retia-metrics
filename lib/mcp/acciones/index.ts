@@ -10,6 +10,8 @@ import { registrarAbonoMcp } from "./registrar-abono";
 import { cambiarPlataformaDeAbonoMcp } from "./cambiar-plataforma-de-abono";
 import { anularDealMcp } from "./anular-deal";
 import { anularAbonoMcp } from "./anular-abono";
+import { registrarDevolucionMcp } from "./registrar-devolucion";
+import { anularDevolucionMcp } from "./anular-devolucion";
 import { anularLlamadaMcp } from "./anular-llamada";
 import { marcarFallidaMcp } from "./marcar-fallida";
 import { asignarLlamadaSueltaMcp } from "./asignar-llamada-suelta";
@@ -63,6 +65,8 @@ export const ACCIONES = [
   cambiarPlataformaDeAbonoMcp,
   anularDealMcp,
   anularAbonoMcp,
+  registrarDevolucionMcp,
+  anularDevolucionMcp,
   anularLlamadaMcp,
   marcarFallidaMcp,
   asignarLlamadaSueltaMcp,

@@ -433,8 +433,9 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Vendido, Recaudado, Por cobrar, Entró a caja:** los cuatro nombres del dinero, uno por pregunta (ticket 374).
   **Vendido**, **Recaudado** y **Por cobrar** son tres cifras del MISMO conjunto de ventas (las que dejan pasar cohorte,
   periodo y closer) y van siempre juntas, en ese orden (369): Vendido es el valor que el closer escribió; Recaudado, lo
-  abonado a esas ventas a hoy; Por cobrar, lo que falta (Vendido − Recaudado, venta por venta). **Entró a caja** es otra
-  pregunta: los abonos con fecha en el periodo, de cualquier venta, por moneda y sin convertir. *Evitar: "Monto", "Contratado".* El vocabulario completo del Hub vive en
+  abonado a esas ventas a hoy, menos lo devuelto; Por cobrar, lo que falta (Vendido − Recaudado, venta por venta). **Entró a caja** es otra
+  pregunta: los abonos con fecha en el periodo, de cualquier venta, menos las devoluciones con fecha en el periodo (cada una
+  resta en su fecha, no en la del pago), por moneda y sin convertir. *Evitar: "Monto", "Contratado".* El vocabulario completo del Hub vive en
   `lib/vocabulario-metricas.ts`.
 - **Objetivo:** lo que la empresa quiere lograr. Siempre con su apellido: **Objetivo del día, de la semana, del mes, de la
   cohorte** (cupos) y **Objetivo de leads** por día. *"Meta" sola no se dice en pantalla (378, 4-nov): se confundía con

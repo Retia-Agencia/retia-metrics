@@ -5,7 +5,7 @@ import { esAdministrador, esRolValido, trabajaLeads } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import { aceptaAbono, ETAPAS_EN_ORDEN, NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { mapaDeTransiciones } from "@/lib/deals/mapa-transiciones";
-import { puedeDecidirDuplicado, puedeRegistrarAbono, puedeTrabajarDeal } from "@/lib/deals/permiso";
+import { puedeDecidirDuplicado, puedeRegistrarAbono, puedeRegistrarDevolucion, puedeTrabajarDeal } from "@/lib/deals/permiso";
 import { puedeEscribirEnElLead } from "@/lib/leads/escribir-en-la-persona";
 import { nombreDelDeal } from "@/lib/deals/nombre";
 import { PageShell } from "@/components/page-shell";
@@ -64,7 +64,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
 
   const datos = await cargarDatosDeFichaDeDeal(db, { programId: programa.id, dealId: id, session, rol });
   if (!datos) notFound();
-  const { resultado: { ficha, actor }, opciones, alertas, hechosDeEscalera, lineas, skusActivos, anexos } = datos;
+  const { resultado: { ficha, actor }, opciones, alertas, hechosDeEscalera, lineas, skusActivos, anexos, devoluciones } = datos;
   // Una vista suplantada no consume la señal de la persona real. Para el dueño normal,
   // abrir esta ficha es exactamente el gesto que marca el Deal como visto.
   const real = await requireSesionReal();
@@ -104,6 +104,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
   // La plata la responde `puedeRegistrarAbono`, la misma función que `registrarAbono` en el servidor.
   const puedeRegistrar = puedeTrabajar && trabajaLeads(actor);
   const puedeCobrar = !ficha.anulado && puedeRegistrarAbono(actor, { ownerUserId: ficha.owner?.id ?? null });
+  const puedeDevolver = !ficha.anulado && puedeRegistrarDevolucion(actor, { ownerUserId: ficha.owner?.id ?? null });
   const cerrado = ficha.etapa === "ganado_completo" || ficha.etapa === "cierre_perdido";
   const nombre = nombreDelDeal({
     leadNombre: ficha.lead.nombre,
@@ -201,6 +202,9 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
               opciones={opciones}
               puedeTrabajar={puedeTrabajar}
               puedeRegistrar={puedeCobrar}
+              puedeDevolver={puedeDevolver}
+              devoluciones={devoluciones}
+              lineas={lineas}
               aceptaAbono={aceptaAbono(ficha.etapa)}
               hoy={hoyEnBogota()}
               nombreDeEtapa={NOMBRE_DE_ETAPA}

@@ -856,7 +856,7 @@ día. Cola de migraciones: 301 y después 304. El 303 no toca la base y arranca 
 | [x] | 239 | [Subir y ver el comprobante de un abono desde la ficha](./239-comprobante-en-la-ficha.md) | 238 | done (cp-20261014-1) · 13-oct · implementó Codex, revisado; recorrido local y humo (4 roles) ok  |
 | [x] | 240 | [El comprobante se sube al registrar el abono](./240-comprobante-al-registrar-el-abono.md) | 239 | done (cp-20261014-1) · 13-oct · implementó Codex, revisado; recorrido local ok (abono + archivo en una transacción)  |
 | [x] | 241 | [Respaldo de los comprobantes en Drive, y barrido de pendientes](./241-respaldo-de-comprobantes-en-drive.md) | 238 | done (cp-20261014-1) · 13-oct · implementó Codex, revisado; probado contra la unidad real; cron diario 09:00 UTC  |
-| [ ] | 242 | [Una devolución se registra como devolución, no como abono anulado](../../tasks/242-devoluciones.md) | 240 | todo · 9-dic (decisión de Mani): Mani ratifica D-1 a D-8 por Gerencia, listo para construir · 14-oct · **prioridad**: hoy no hay forma correcta de devolver; decisiones D-1 a D-8 con Michael y Gerencia antes de construir |
+| [x] | 242 | [Una devolución se registra como devolución, no como abono anulado](./242-devoluciones.md) | 240 | done · 19-dic · ADR 0163 · PR #370 · migraciones 0197 y 0198 aplicadas |
 | [x] | 243 | [`/nerd-stats` revienta en producción](./243-nerd-stats-revienta.md) | · | **reemplazado · 7-dic** · fusionado en 435 · antes: todo · 14-oct · **prioridad**: causa raíz primero (posibles parámetros cruzados en el pooler, que afectaría a otras pantallas) |
 
 ## 14 · Ola O4 · la operación sin fricción (3-oct, noche)

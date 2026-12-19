@@ -53,7 +53,7 @@ export function totalesDeTodos(datos: DatosDelHubDeTodos, origen: string, hoy: s
         return { programa: programa.programa, cifra };
       }),
       `Ningún programa tiene caja en ${moneda.toUpperCase()} en el periodo`,
-      conListas ? { href: urlDeListaTodos({ metrica: "caja", periodo, origen, moneda: moneda.toUpperCase(), filtros }), nombre: "abonos", articulo: "los" } : undefined,
+      conListas ? { href: urlDeListaTodos({ metrica: "caja", periodo, origen, moneda: moneda.toUpperCase(), filtros }), nombre: "abonos y devoluciones", articulo: "los" } : undefined,
     );
     });
     return [
