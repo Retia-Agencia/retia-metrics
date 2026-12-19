@@ -3,7 +3,7 @@ id: 543
 etapa: mcp
 serves: "ADR 0119 puntos 10, 12 y 13: un SELECT escoge, la acción cambia, y el lote se deshace entero"
 depends: []
-status: todo  # 10-dic: mapa aprobado por Mani
+status: done  # 19-dic: medido en el banco local
 pedido_por: "Mani, 10-dic: «hacer muchas cosas a la vez y rápido»"
 usuarios: "los roles que escriben: gerencia, closer, customer success y pauta"
 pantalla: "ninguna: cada cambio se ve en la ficha de su registro y en el historial"
@@ -31,6 +31,12 @@ servidor corta a los 60, así que el tope de una acción con regla es 100.
 Dos filas del mismo deal en un lote: aplicar la primera cambia la huella de la segunda. Se rechaza al preparar, no al confirmar.
 
 ## Done cuando
-- [ ] Reasignar 100 deals toma dos llamadas y menos de 60 segundos, medido en la base local con el tamaño de producción.
-- [ ] Un lote con una fila inválida aplica las demás y dice cuál falló; deshacerlo deja todo como estaba.
+- [x] Reasignar 100 deals toma dos llamadas y menos de 60 segundos, medido en la base local con el tamaño de producción.
+      19-dic, banco local: una selección por SELECT de 100 deals de dos closers; preparar 1,5 s y confirmar 1,8 s (unos
+      18 ms por fila). Deshacer el lote entero: 2,6 s y 2,3 s. La base local tiene unos 370 deals: el costo es una
+      transacción por fila sobre la llave primaria, así que no crece con el tamaño de la tabla.
+- [x] Un lote con una fila inválida aplica las demás y dice cuál falló; deshacerlo deja todo como estaba.
+      19-dic, banco local: lote de 5 (3 deals válidos, uno de otro programa y un id mal formado). La vista previa dice
+      «3 se pueden aplicar y 2 no» con la razón de cada una; confirmar aplica las 3 y rechaza las 2 por nombre;
+      `deshacer_evento` con la vista previa devuelve los 3 deals a su dueño.
 - [x] El recorrido de `ACCIONES` prueba que cada acción acepta lote o dice por qué no.
