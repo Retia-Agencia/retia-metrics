@@ -1387,6 +1387,13 @@
       "when": 1797702779724,
       "tag": "0197_devoluciones_242",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1797704121427,
+      "tag": "0198_mcp_tablas_devoluciones",
+      "breakpoints": true
     }
   ]
 }
