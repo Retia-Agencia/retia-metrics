@@ -67,7 +67,24 @@ function nombresUnicos(nombres: readonly string[]): string[] {
   });
 }
 
-/** Un error de la base se traduce a lo que la persona (o su agente) puede corregir; lo demás sube como error interno. */
+/** Los nombres que se pueden leer, en una línea: el error de una vista que no existe los da para que el siguiente intento acierte. */
+const LEGIBLES = CONOCIDAS.join(", ");
+
+/**
+ * La columna parecida que sugiere Postgres en su pista (`hint`: «Perhaps you meant to reference the column "ventas.etapa"»), en
+ * español: el contrato de errores del MCP no deja pasar texto crudo de la base. Habla del esquema, nunca de los datos.
+ */
+function columnaParecida(error: unknown): string {
+  const pista = (error as { hint?: unknown }).hint;
+  if (typeof pista !== "string") return "";
+  const columnas = [...pista.matchAll(/column "([^"]+)"/g)].map((coincidencia) => `«${coincidencia[1]}»`);
+  return columnas.length > 0 ? ` ¿Quisiste decir ${columnas.join(" o ")}?` : "";
+}
+
+/**
+ * Un error de la base se traduce a lo que la persona (o su agente) puede corregir; lo demás sube como error interno. Los más
+ * frecuentes en la bitácora (ticket 541: vista, columna o función que no existe) traen lo necesario para acertar al segundo intento.
+ */
 function traducir(error: unknown): never {
   const codigo = (error as { code?: string }).code;
   const mensaje = error instanceof Error ? error.message : "";
@@ -78,11 +95,14 @@ function traducir(error: unknown): never {
   }
   if (codigo === "42703") {
     const columna = /column "([^"]+)"/.exec(mensaje)?.[1];
-    throw new ErrorDeApp(`La consulta usa ${columna ? `la columna «${columna}»` : "una columna"} que no existe. Mira las columnas de cada vista con definiciones_de_metricas.`, 422, "sql_42703");
+    throw new ErrorDeApp(`La consulta usa ${columna ? `la columna «${columna}»` : "una columna"} que no existe. Mira las columnas de cada vista con definiciones_de_metricas.${columnaParecida(error)}`, 422, "sql_42703");
   }
   if (codigo === "42P01") {
     const relacion = /relation "([^"]+)"/.exec(mensaje)?.[1];
-    throw new ErrorDeApp(`La consulta usa ${relacion ? `la vista o tabla «${relacion}»` : "una vista o tabla"} que no existe. Las que puedes leer están en definiciones_de_metricas (vistas de mcp_lectura y tablas de mcp_tablas).`, 422, "sql_42P01");
+    throw new ErrorDeApp(`La consulta usa ${relacion ? `la vista o tabla «${relacion}»` : "una vista o tabla"} que no existe. Puedes leer: ${LEGIBLES}. Sus columnas, en definiciones_de_metricas.`, 422, "sql_42P01");
+  }
+  if (codigo === "42883") {
+    throw new ErrorDeApp(`La consulta usa una función u operador que no existe para esos tipos de dato: revisa el nombre y convierte los valores (por ejemplo ::date, ::numeric o ::text). Los tipos de cada columna están en definiciones_de_metricas.`, 422, "sql_42883");
   }
   if (codigo === "22P02") {
     throw new ErrorDeApp("La consulta compara una columna con un valor que no admite (por ejemplo una etapa que no existe). Mira las columnas y sus valores válidos con definiciones_de_metricas, y los de cada filtro con opciones_de_filtros.", 422, "sql_22P02");
