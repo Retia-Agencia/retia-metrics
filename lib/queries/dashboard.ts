@@ -463,7 +463,8 @@ async function lineasVendidasSinCloserDelRango(
         lineaId: fila.lineaId, dealId: fila.dealId, skuId: fila.skuId, skuSlug: fila.skuSlug,
         skuNombre: fila.skuNombre, skuCodigo: fila.skuCodigo, cicloId: fila.cicloId,
         cicloCodigo: fila.cicloCodigo, precioListaUsd: Number(fila.precioListaUsd), precio,
-        comisionPorcentaje: fila.comisionPorcentaje, moneda: "USD", abonado, abonosVigentes,
+        // ⚠️ 242: este universo suma abonos por su cuenta y todavía NO resta devoluciones; `abonado` aquí es bruto.
+        comisionPorcentaje: fila.comisionPorcentaje, moneda: "USD", abonado, devuelto: 0, abonosVigentes,
         saldo: fila.monedaDistinta ? null : Math.round((precio - abonado) * 100) / 100,
         sinSaldoPorque: fila.monedaDistinta ? "moneda_distinta" : null, vendida, dia: fila.dia,
         etapa: fila.etapa, cicloFechaInicioClases: fila.cicloFechaInicioClases,

@@ -48,6 +48,8 @@ caerse, y la comisión y la conversión mienten. Nada de eso lanza un error.
 - **8-dic (decisión de Mani):** Mani aprueba D-1 a D-8 tal como están escritas; la recomendación del 14-oct deja de ser propuesta. Como toca dinero, Gerencia las ratifica antes de construir.
 - **8-dic (noche, decisión de Mani, revisión punto por punto):** D-1, D-2, D-3, D-5, D-7 y D-8 confirmadas. D-4 precisada: el closer pierde la comisión de esa venta solo si la devolución es total; una parcial no la toca. D-5: una devolución parcial grande sigue contando como venta. **D-6 cambia:** el closer también registra devoluciones, con las mismas restricciones que cualquier acción de su deal (comprobante, vista previa, confirmación).
 
+- **19-dic (decisión de Mani, al construir):** D-4 y D-5 se leen con la regla vigente de Cierre Perdido (DA-1): una devolución total mueve el deal a Cierre Perdido y la venta y su comisión salen de todos los periodos, también del mes en que se vendió; no hay descuento aparte en el mes de la devolución. Solo la caja se ancla a la fecha de la devolución (D-2). Se descartó dejar la venta en su mes original y descontarla después porque obligaba a cambiar la definición única de venta.
+
 ## Done cuando
 
 - [ ] Registrar una devolución resta de la caja en su fecha, no en la del pago, y la caja del mes del pago no cambia.

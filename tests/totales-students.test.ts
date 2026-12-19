@@ -6,6 +6,7 @@ function saldo(parcial: Partial<SaldoDeDeal> & Pick<SaldoDeDeal, "abonado" | "sa
   return {
     precio: 1000,
     moneda: "USD",
+    devuelto: 0,
     abonosVigentes: 1,
     sinSaldoPorque: null,
     ...parcial,

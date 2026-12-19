@@ -28,6 +28,7 @@ import {
   destinosDeCorreccion as destinosDeCorreccionPuros,
   esEtapaVendida,
   transicion,
+  transicionDeDevolucion,
   transicionDeVentaDirecta,
   transicionPendiente,
   type EtapaDeal,
@@ -139,6 +140,8 @@ export interface Movimiento {
   permitirSalirDeGanado?: true;
   /** Excepción S4: pago confirmado de un deal que todavía no tiene dueño. */
   ventaDirecta?: true;
+  /** Excepción DV (242, D-3): la devolución total que deja el deal en Cierre perdido. Solo la usa `registrarDevolucion`. */
+  devolucionTotal?: true;
   /**
    * Los campos que la flecha pide, escritos en la misma transaccion que el movimiento
    * (punto 6). Opcional: una flecha que no pide nada no los necesita.
@@ -239,7 +242,9 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
       ? { transicion: FLECHA_CORRECCION, pendienteA: pendienteCorregido }
       : mov.ventaDirecta
         ? { transicion: transicionDeVentaDirecta(de, mov.a), pendienteA: null }
-        : resolverTransicion(de, pendienteDe, mov.a, mov.pendiente ?? null);
+        : mov.devolucionTotal
+          ? { transicion: transicionDeDevolucion(de, mov.a), pendienteA: null }
+          : resolverTransicion(de, pendienteDe, mov.a, mov.pendiente ?? null);
     const { transicion: t, pendienteA } = resuelta;
     if (!t) {
       const faltantes = mov.a === de

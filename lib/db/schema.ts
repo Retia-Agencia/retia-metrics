@@ -1661,6 +1661,67 @@ export const abonos = pgTable(
   ],
 );
 
+/**
+ * Plata que entró y después se le devolvió al cliente (ticket 242). NO es un abono negativo: un negativo se sumaría sin
+ * querer en cualquier `sum(abonos.monto)` (D-1). Tampoco es anular: anular dice «este pago nunca pasó» y lo saca de toda
+ * métrica; la devolución conserva el abono y resta en su propia fecha (D-2). Lo neto lo calcula `lib/queries/saldo.ts`.
+ *
+ * Sale de una LÍNEA, como el abono, para que los filtros de cohorte y SKU cuenten el dinero por línea; el programa
+ * va en las dos FK compuestas (ADR 0125). Una devolución mal tecleada se anula, nunca se borra (ADR 0026).
+ */
+export const devoluciones = pgTable(
+  "devoluciones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dealId: uuid("deal_id").notNull(),
+    lineaId: uuid("linea_id").notNull(),
+    programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
+    /** Día de Bogotá en que salió la plata: ahí resta de la caja (D-2). */
+    fecha: date("fecha").notNull(),
+    monto: numeric("monto", { precision: 12, scale: 2 }).notNull(),
+    moneda: text("moneda").notNull().default("USD"),
+    /** Los pesos que dice el comprobante si se devolvió en COP; igual que en `abonos`, nunca se suman al USD (ADR 0161). */
+    montoCop: numeric("monto_cop", { precision: 14, scale: 2 }),
+    motivo: text("motivo").notNull(),
+    comprobanteUrl: text("comprobante_url"),
+    comprobanteArchivoId: uuid("comprobante_archivo_id").references(() => archivos.id, { onDelete: "restrict" }),
+    registradoPorUserId: uuid("registrado_por_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    /** Anulacion (ADR 0026). Ver la nota completa en `calls`. */
+    anuladoEn: timestamp("anulado_en", { withTimezone: true }),
+    anuladoPor: uuid("anulado_por").references(() => users.id, { onDelete: "restrict" }),
+    motivoAnulacion: text("motivo_anulacion"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "devoluciones_deal_programa_fk",
+      columns: [t.dealId, t.programId],
+      foreignColumns: [deals.id, deals.programId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "devoluciones_linea_programa_fk",
+      columns: [t.lineaId, t.programId],
+      foreignColumns: [dealLineas.id, dealLineas.programId],
+    }).onDelete("restrict"),
+    index("devoluciones_deal_idx").on(t.dealId),
+    index("devoluciones_programa_fecha_idx").on(t.programId, t.fecha),
+    uniqueIndex("devoluciones_comprobante_archivo_idx")
+      .on(t.comprobanteArchivoId)
+      .where(sql`${t.comprobanteArchivoId} is not null`),
+    check("devoluciones_monto_chk", sql`${t.monto} > 0`),
+    check("devoluciones_moneda_chk", sql`${t.moneda} in ('COP', 'USD')`),
+    check("devoluciones_monto_cop_chk", sql`${t.montoCop} is null or (${t.montoCop} > 0 and ${t.moneda} = 'USD')`),
+    check("devoluciones_motivo_chk", sql`length(trim(${t.motivo})) > 0`),
+    check("devoluciones_comprobante_chk", sql`${t.comprobanteUrl} is not null or ${t.comprobanteArchivoId} is not null`),
+    check(
+      "devoluciones_anulacion_completa",
+      sql`(${t.anuladoEn} IS NULL AND ${t.anuladoPor} IS NULL AND ${t.motivoAnulacion} IS NULL)
+          OR (${t.anuladoEn} IS NOT NULL AND ${t.anuladoPor} IS NOT NULL
+              AND (${t.motivoAnulacion} IS NULL OR length(trim(${t.motivoAnulacion})) > 0))`,
+    ),
+  ],
+);
+
 // ─────────────────────────────────────────────────────────── migracion
 
 /**
