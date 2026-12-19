@@ -14,7 +14,7 @@ export const filtroAplicado = z.object({
   ),
   como_quitarlo: z.string().optional().describe("Cómo cambiar un valor por defecto, o por qué quedó acotado."),
   no_aplica_a: z.array(z.string()).optional().describe("Bloques de la salida que este filtro NO restringe: responden del programa completo (o de la cohorte que diga su rótulo). Ausente, el filtro llega a toda cifra."),
-  criterio_de_closer: z.string().optional().describe("Solo en el filtro de closer: a quién se le atribuye cada cifra (quien tomó la llamada, el dueño del deal o quien registró el abono)."),
+  criterio_de_closer: z.string().optional().describe("Solo en el filtro de closer: a quién se le atribuye cada cifra (quien tomó la llamada, el dueño del deal o quien registró el abono o la devolución)."),
 }).strict().describe("Filtro que realmente llegó a la consulta.");
 
 export function salidaDeFiltrosAplicados(descripcion: string) {

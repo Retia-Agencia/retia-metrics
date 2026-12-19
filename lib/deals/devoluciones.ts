@@ -9,7 +9,7 @@ import { esquemaAbono } from "@/lib/abonos/esquema";
 import { avisoDeTasaImplicita } from "@/lib/abonos/cobro-en-cop";
 import { marcarListo, type ArchivoVerificado } from "@/lib/archivos";
 import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
-import { usd } from "@/lib/format";
+import { hoyEnBogota, usd } from "@/lib/format";
 import { saldosDeLineas, type SaldoDeLinea } from "@/lib/queries/saldo";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { dealBloqueado, exigirArchivoDelComprobante, type ActorDeAbono } from "./abonos";
@@ -102,6 +102,11 @@ export async function registrarDevolucion(
     const archivo = datos.archivo;
     if (!archivo && !entrada.comprobanteUrl) {
       throw new ErrorDeApp("Adjunta el comprobante de la devolución o pega su enlace.", 422);
+    }
+    // Una devolución mueve el saldo (y si es total, saca la venta) en cuanto se escribe: con fecha futura la caja la
+    // restaría días después que todo lo demás. Por eso, a diferencia del abono, no se registra antes de que ocurra.
+    if (entrada.fecha > hoyEnBogota()) {
+      throw new ErrorDeApp("La devolución no puede tener una fecha futura: regístrala el día en que salió la plata.", 422);
     }
     if (entrada.montoCop) {
       const aviso = avisoDeTasaImplicita(Number(entrada.montoCop), Number(entrada.monto));

@@ -70,6 +70,9 @@ describe("registrarDevolucion", () => {
   // Falla si la reja del tope deja de leer lo abonado NETO: se devolvería dos veces la misma plata (D-8).
   it("no devuelve más de lo abonado neto de la línea: exacto pasa, un centavo más se rechaza", async () => {
     await expect(registrarDevolucion(db, comoCloser(closer), devolucion("500.01"))).rejects.toMatchObject({ status: 422 });
+    // Una fecha futura cerraría el deal hoy y restaría de la caja después (hallazgo de la revisión del 19-dic).
+    await expect(registrarDevolucion(db, comoCloser(closer), { ...devolucionTotal("500"), fecha: "2999-01-01" }))
+      .rejects.toMatchObject({ status: 422 });
     await registrarDevolucion(db, comoCloser(closer), devolucion("200"));
     await expect(registrarDevolucion(db, comoCloser(closer), devolucion("300.01"))).rejects.toMatchObject({ status: 422 });
     await expect(registrarDevolucion(db, comoCloser(closer), devolucionTotal("300"))).resolves.toMatchObject({ total: true });

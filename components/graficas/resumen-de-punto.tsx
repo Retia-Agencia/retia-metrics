@@ -24,7 +24,7 @@ export function useResumenDePunto(punto: { slug: string; origen: string; cargar:
   const abrir = useCallback((titulo: string, resumen: ResumenDePunto) => {
     if (!punto) return;
     const { slug, origen, cargar } = punto;
-    setSeleccion({ titulo, descripcionCantidad: resumen.metrica === "caja" ? "abonos del periodo elegido." : undefined });
+    setSeleccion({ titulo, descripcionCantidad: resumen.metrica === "caja" ? "abonos y devoluciones del periodo elegido." : undefined });
     setDetalle(null);
     setError(false);
     setAbierto(true);

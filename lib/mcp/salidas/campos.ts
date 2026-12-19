@@ -53,7 +53,7 @@ export function campoDeTasa(clave: ClaveDeMetrica) {
 export const TEXTO_DE_CRITERIO_DE_CLOSER: Record<CriterioDeCloser, string> = {
   quien_tomo_la_llamada: "quien tomó la llamada",
   dueno_del_deal: "el dueño del deal",
-  quien_registro_el_abono: "quien registró el abono",
+  quien_registro_el_abono: "quien registró el abono o la devolución",
 };
 
 /**

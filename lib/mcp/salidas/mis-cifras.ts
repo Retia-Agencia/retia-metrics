@@ -49,7 +49,7 @@ const cifras = z.object({
 
 export const salidaDeMisCifras = z.object({
   programa,
-  criterio_de_closer: z.string().describe("A quién se le atribuye cada cifra: citas y realizadas a quien tomó la llamada, ventas y comisión al dueño del deal, caja a quien registró el abono. Por eso un closer puede tener citas y ventas sin realizadas."),
+  criterio_de_closer: z.string().describe("A quién se le atribuye cada cifra: citas y realizadas a quien tomó la llamada, ventas y comisión al dueño del deal, caja a quien registró el abono o la devolución. Por eso un closer puede tener citas y ventas sin realizadas."),
   enlace: z.string().url().describe("Enlace a Mi espacio > Métricas."),
   periodo: rango,
   cifras,

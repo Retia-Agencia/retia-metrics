@@ -194,7 +194,7 @@ export default async function ListaDeCifraPage({ params, searchParams }: Props) 
         {lista.sinSaldoCalculable ? <p className="text-sm">
           Aparte, <span className="cifra">{num(lista.sinSaldoCalculable)}</span> deals en Abonado no tienen saldo calculable (sin valor vendido o con abonos en otra moneda): no suman en el total ni cuentan como cero.
         </p> : null}
-        {conVentas ? <p className="text-sm text-muted-foreground">Vendido, Recaudado y Por cobrar de {soloCupo ? "estos cupos; los SKUs que no ocupan cupo, como un 1:1, no están" : "estas ventas"}. Lo recaudado es a hoy, sin importar cuándo se abonó.</p> : null}
+        {conVentas ? <p className="text-sm text-muted-foreground">Vendido, Recaudado y Por cobrar de {soloCupo ? "estos cupos; los SKUs que no ocupan cupo, como un 1:1, no están" : "estas ventas"}. Lo recaudado es lo abonado menos lo devuelto, a hoy, sin importar cuándo se abonó.</p> : null}
         <p className="text-sm text-muted-foreground">
           Más antiguos primero. Antigüedad en días calendario de Bogotá; fechas futuras: 0 días.
           {esMetricaDeEmbudo(metrica) ? " En el embudo por etapas, la fecha es la entrada del deal al embudo." : null}
