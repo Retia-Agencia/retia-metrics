@@ -154,7 +154,7 @@ export function validarSoloSelect(texto: string, conocidas: readonly string[]): 
       return rechazo("sql_funcion_prohibida", `No se permite usar «${palabra}»: la herramienta fija sola el alcance y no permite leer ajustes ni archivos.`);
     }
     if (ESQUEMAS_AJENOS.has(palabra)) {
-      return rechazo("sql_esquema_ajeno", `Solo existen las vistas de los esquemas mcp_lectura y mcp_tablas (no «${palabra}»). Llama definiciones_de_metricas para ver sus columnas.`);
+      return rechazo("sql_esquema_ajeno", `Solo existen las vistas de los esquemas mcp_lectura y mcp_tablas (no «${palabra}»): ${conocidas.join(", ")}. Llama definiciones_de_metricas para ver sus columnas.`);
     }
   }
   const primera = palabras[0]?.texto;
