@@ -21,7 +21,7 @@ corregir primero.
 ## Paso 2: lo que dijo la bitácora (19-dic)
 Del 10 al 19-dic, sin el barrido del 14 y 15-dic ni las llamadas del developer viendo como otro (son pruebas a propósito), las
 fallas reales son pocas y casi todas de la IA escribiendo SQL o claves de más. `consultar_hechos` no tuvo ninguna;
-`consultar_metrica`, una por herramienta y causa. Por herramienta:
+`consultar_metrica`, apenas una por causa. Por herramienta:
 - **`consultar_datos`** (la que más falla): esquema ajeno (`information_schema`, `public`), vista que no existe (`42P01`), columna
   que no existe (`42703`) y función con tipos que no casan (`42883`). Corregido: la vista que no existe y el esquema ajeno responden
   con la lista de lo que sí se puede leer; la columna y la función traen la pista de Postgres (la columna parecida, la conversión
