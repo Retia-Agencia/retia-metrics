@@ -20,7 +20,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 |---|---|
 | 082 | [Apagar las pestañas de gestión de la hoja](./082-apagar-las-pestanas-de-gestion.md) |
 | 418 | [Cuadre del Excel y retiro](./418-cuadre-del-excel-y-retiro.md) |
-| 242 | [Una devolución se registra como devolución, no como abono anulado](./242-devoluciones.md) |
 | 159 | [`closer_id` se retira: quién cobró y quién vendió son FK a `users`](./159-closer-id-se-retira.md) |
 
 ## Personas

@@ -3,7 +3,7 @@ id: 242
 etapa: dinero
 serves: "Mani, 14-oct: debe haber manera de hacer devoluciones (A-149)"
 depends: [240]
-status: todo  # 9-dic (decisión de Mani): Mani ratifica D-1 a D-8 por Gerencia; listo para construir
+status: done  # 19-dic: PR #370, ADR 0163, migraciones 0197 y 0198 aplicadas en producción
 ---
 
 # 242 — Una devolución se registra como devolución, no como abono anulado
@@ -50,14 +50,16 @@ caerse, y la comisión y la conversión mienten. Nada de eso lanza un error.
 
 - **19-dic (decisión de Mani, al construir):** D-4 y D-5 se leen con la regla vigente de Cierre Perdido (DA-1): una devolución total mueve el deal a Cierre Perdido y la venta y su comisión salen de todos los periodos, también del mes en que se vendió; no hay descuento aparte en el mes de la devolución. Solo la caja se ancla a la fecha de la devolución (D-2). Se descartó dejar la venta en su mes original y descontarla después porque obligaba a cambiar la definición única de venta.
 
+- **19-dic (construido, PR #370):** tabla `devoluciones` (0197) y vistas del MCP (0198) aplicadas en producción con el ok de Mani; ficha, MCP (`registrar_devolucion`, `anular_devolucion`), caja neta por fecha, saldo neto y ADR 0163. Revisión adversarial de Codex: un hallazgo (fecha futura), corregido. Queda fuera, para otro ticket: el aviso de reembolso de la pasarela absorbido del 453, que ahora tendría una tercera salida (registrar la devolución).
+
 ## Done cuando
 
-- [ ] Registrar una devolución resta de la caja en su fecha, no en la del pago, y la caja del mes del pago no cambia.
-- [ ] Una devolución total mueve el deal a Cierre perdido y deja de contar como venta desde esa fecha.
-- [ ] Anular un abono sigue funcionando igual y sigue siendo otra cosa.
-- [ ] No se puede devolver más de lo abonado vigente.
-- [ ] Un closer registra una devolución en su deal y no en uno ajeno; un rol que no trabaja leads no puede (probado forjando la petición).
-- [ ] El comprobante del reembolso se sube y se respalda en Drive como cualquier otro.
+- [x] Registrar una devolución resta de la caja en su fecha, no en la del pago, y la caja del mes del pago no cambia. `movimientosDeCaja` (`lib/queries/metricas-filtros.ts`); test «242: una devolución resta de la caja en SU fecha» en `tests/metricas-con-filas.test.ts` (cifra y lista cuadran).
+- [x] Una devolución total mueve el deal a Cierre perdido y deja de contar como venta desde esa fecha. Flecha DV del sistema con el motivo de pérdida elegido; venta y comisión con la regla vigente de Cierre Perdido (decisión del 19-dic). Test (b) de `tests/deals-devoluciones.test.ts`.
+- [x] Anular un abono sigue funcionando igual y sigue siendo otra cosa. Sin cambios en `anularAbono` salvo la reja que impide dejar más devuelto que abonado (test «anularAbono con devoluciones»); la suite de abonos sigue verde en el CI de #370.
+- [x] No se puede devolver más de lo abonado vigente. Tope en lo abonado neto de la línea, ni fechas futuras: test (a) de `tests/deals-devoluciones.test.ts`.
+- [x] Un closer registra una devolución en su deal y no en uno ajeno; un rol que no trabaja leads no puede (probado forjando la petición). `puedeRegistrarDevolucion` en el servidor (ficha y MCP); test (c) de `tests/deals-devoluciones.test.ts` y `tests/mcp-acciones-devoluciones.test.ts`.
+- [x] El comprobante del reembolso se sube y se respalda en Drive como cualquier otro. Subida con `pedirSubidaParaAbonoAccion` y respaldo en `lib/archivos/respaldo.ts`; test en `tests/respaldo-comprobantes.test.ts`.
 
 ## Anotaciones
 
