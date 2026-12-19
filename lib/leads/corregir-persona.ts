@@ -127,8 +127,8 @@ async function cambiarPrincipal(
 }
 
 /**
- * Todo en una transacción, bajo el bloqueo del lead (`bloquearLeadParaEscribir`, la misma puerta de la cédula y las notas):
- * gerencia en todas, el closer en las personas de sus deals, customer success en las de su programa. Una fila de
+ * Todo en una transacción, bajo el bloqueo del lead (`bloquearLeadParaEscribir` con `para: "corregir"`): quien administra,
+ * o quien trabaja un deal vigente de la persona (`corrigeLaPersona`). Una fila de
  * `change_log` por campo, de `leads` y de `lead_contactos`, con el actor y una misma `operacionId`. Sin nada que cambie,
  * se rechaza: una corrección vacía no deja rastro.
  */
@@ -141,7 +141,7 @@ export async function corregirPersona(
   return normalizando(async () => {
     const entrada = esquemaCorregirPersona.parse(datos);
     return (db as unknown as Transaccion).transaction(async (tx) => {
-      const lead = await bloquearLeadParaEscribir(tx, actor, entrada.leadId);
+      const lead = await bloquearLeadParaEscribir(tx, actor, entrada.leadId, { para: "corregir" });
       const [actual] = await tx.select({ nombre: leads.nombre, telefono: leads.telefono }).from(leads).where(eq(leads.id, lead.id));
       const contactos = await tx.select().from(leadContactos).where(eq(leadContactos.leadId, lead.id));
       const antes: DatosDeLaPersona = {

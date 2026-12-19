@@ -3,7 +3,7 @@ id: 546
 etapa: mcp
 serves: "ADR 0119 punto 3: las correcciones que la app todavía no tiene"
 depends: [540, 543, 545]
-status: todo  # 10-dic: mapa aprobado por Mani
+status: done  # 19-dic: el setter de la cita pasó al 544 (va por editar_registro)
 pedido_por: "Mani, 10-dic: escogió las cuatro y sumó el correo. Nació de una cita duplicada que tomó dos rodeos"
 usuarios: "gerencia en todas; el closer, la cita duplicada y los datos de contacto de sus deals"
 pantalla: "la ficha de la persona, para corregir la persona (pedido de una closer, 19-dic); lo demás, ninguna todavía"
@@ -18,7 +18,8 @@ medida_de_uso: "`change_log` con origen `mcp` en `leads`, `deal_lineas` y `calls
    teléfono nuevo ya es de otra persona, se rechaza y dice de quién; unir dos personas no entra aquí (ADR 0035).
 2. **`corregir_comision`**, solo gerencia. Cambia el porcentaje congelado de una línea vendida. La vista previa muestra la comisión
    antes y después, y de quién es.
-3. **Setter de una cita**, solo gerencia, por `editar_registro`. Solo alguien que pueda ser setter en ese programa.
+3. **Setter de una cita**, solo gerencia, por `editar_registro`. Solo alguien que pueda ser setter en ese programa. *(19-dic: pasa
+   al 544, que construye `editar_registro`; `calls.setter_user_id` queda `porHacer(544)`.)*
 4. **`anular_llamada` acepta una cita de Calendly con deal.** El registro queda anulado con su huella, así que el webhook no la vuelve
    a crear. Si era la única cita, avisa que el deal se queda sin ninguna.
 
@@ -49,12 +50,35 @@ El SQL de ese día no tocó `calls.email_lead`, las compras ni los eventos a Met
   reagenda de Calendly que llega con el correo viejo.
 - Que la comisión por línea, Mi espacio y el Hub lean el mismo porcentaje.
 
+**Comprobado (19-dic).** `calls.email_lead` es la foto del correo con que se agendó: Calendly la usa para cancelar y la bandeja
+para emparejar, y se queda con el correo viejo a propósito. Las compras guardan su correo y su `lead_id` al llegar. Meta lee
+`leads.email_normalizado` al enviar, así que toma el correo nuevo. Una reagenda de Calendly encuentra la llamada por la huella de
+la cita anterior, no por el correo (`reagendar` en `lib/calendly/eventos-de-cita.ts`); la reconciliación ahora busca también
+con los correos de los contactos. La ingesta reconoce cualquier contacto, principal o no (`contactosConocidos` en
+`lib/ingesta/ingerir.ts`), y la cita de un formulario se busca por el correo del envío. La comisión por línea, Mi espacio y el
+Hub leen el porcentaje por `saldosDeLineas` (`lib/queries/saldo.ts`); la tabla de líneas vendidas del Hub
+(`lib/queries/dashboard.ts`) lee la misma columna con su propia consulta.
+
 ## Done cuando
-- [ ] Cambiar el correo y recibir después un formulario y una reagenda con el viejo: una sola persona, un solo deal.
-- [ ] Una closer cambia nombre, correo, teléfono y cédula de la persona de su deal desde la ficha, en un paso, y el origen del deal no cambia.
-- [ ] La comisión corregida sale igual en la comisión por línea y en Mi espacio.
-- [ ] Repetir el webhook de una cita anulada, el de creada o el de cancelada, no crea ni cambia nada.
-- [ ] Anular una cita futura con «sí» cancela su reserva; con «no», la deja viva; una pasada no llama a Calendly. Igual al anular su
+- [x] Cambiar el correo y recibir después un formulario y una reagenda con el viejo: una sola persona, un solo deal.
+      `tests/corregir-persona.test.ts` (formulario con el correo viejo, y deshacer después de un formulario con el nuevo); la
+      reagenda va por la huella de la cita (comprobado arriba). En el banco local, dar de alta otra persona con el correo viejo
+      se rechaza.
+- [x] Una closer cambia nombre, correo, teléfono y cédula de la persona de su deal desde la ficha, en un paso, y el origen del deal no cambia.
+      19-dic, banco local: «Corregir datos» en la ficha como la closer dueña; el aviso trae «Deshacer». Por el MCP, la misma
+      corrección deja los contactos viejos como no principales, el `submission_origen_id` del deal igual y una fila de
+      `change_log` por campo con una `operacion_id`. Customer success y una closer sin deal de la persona se rechazan.
+- [x] La comisión corregida sale igual en la comisión por línea y en Mi espacio.
+      19-dic, banco local: una línea de 10,04 % a 5 %; `comision_por_linea` da 5 % en la línea y el mismo total del closer que
+      `mis_cifras`. El closer no ve la acción.
+- [x] Repetir el webhook de una cita anulada, el de creada o el de cancelada, no crea ni cambia nada.
+      `tests/anular-cancela-en-calendly.test.ts`; la reconciliación salta la cita anulada.
+- [x] Anular una cita futura con «sí» cancela su reserva; con «no», la deja viva; una pasada no llama a Calendly. Igual al anular su
       deal.
-- [ ] Si Calendly falla, la cita queda anulada y el deal muestra el aviso con «reintentar».
-- [ ] Cada corrección se deshace y deja rastro con origen `mcp`.
+      `tests/anular-cancela-en-calendly.test.ts` (llamada y deal); en el banco local la vista previa nombra la reserva y su fecha
+      con «sí» y avisa que sigue viva con «no».
+- [x] Si Calendly falla, la cita queda anulada y el deal muestra el aviso con «reintentar».
+      19-dic, banco local (sin Calendly): la cita quedó anulada con su huella, el deal en Re-agenda y con la nota para reintentar.
+- [x] Cada corrección se deshace y deja rastro con origen `mcp`.
+      Banco local: corregir y deshacer la persona, y un segundo deshacer rechazado; la comisión por `deshacer_evento` (solo
+      gerencia, `tests/mcp-acciones-corregir-comision.test.ts`); la anulación de una cita, por el deshacer de siempre.

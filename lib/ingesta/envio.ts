@@ -153,6 +153,19 @@ export function normalizarTelefono(v: unknown): string | null {
   return digitos.length >= DIGITOS_MINIMOS_TELEFONO ? digitos : null;
 }
 
+/**
+ * Si alguna respuesta del envío (a cualquier profundidad) es ese contacto, normalizado como lo guarda la ingesta:
+ * coincidencia exacta, no heurística (ADR 0027). La usan separar un correo y deshacer una corrección de la persona.
+ */
+export function traeElContacto(respuestas: unknown, tipo: "correo" | "telefono", valor: string): boolean {
+  if (typeof respuestas === "string" || typeof respuestas === "number") {
+    return (tipo === "correo" ? normalizarEmail(respuestas) : normalizarTelefono(respuestas)) === valor;
+  }
+  if (Array.isArray(respuestas)) return respuestas.some((r) => traeElContacto(r, tipo, valor));
+  if (respuestas && typeof respuestas === "object") return Object.values(respuestas).some((r) => traeElContacto(r, tipo, valor));
+  return false;
+}
+
 /** El teléfono (ya en dígitos) sin su indicativo: `57300…` y `300…` son el mismo celular. */
 export function ultimosDiezDigitos(telefono: string): string {
   return telefono.slice(-10);

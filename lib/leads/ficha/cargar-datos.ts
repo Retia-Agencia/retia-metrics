@@ -4,7 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { abonosDelLead } from "@/lib/queries/abonos-del-lead";
 import { anexosDelLead } from "@/lib/queries/anexos-del-lead";
 import { fichaDeLeadParaActor } from "@/lib/queries/operacion";
-import { puedeEscribirEnElLead } from "@/lib/leads/escribir-en-la-persona";
+import { puedeCorregirElLead, puedeEscribirEnElLead } from "@/lib/leads/escribir-en-la-persona";
 import { otrosProgramasDelCorreo } from "@/lib/queries/otros-programas-del-correo";
 
 export async function cargarDatosDeFichaDeLead(db: Db, entrada: { programId: string; leadId: string; userId: string; rol: Rol; operaComoCloser: boolean }) {
@@ -24,6 +24,7 @@ export async function cargarDatosDeFichaDeLead(db: Db, entrada: { programId: str
     resultado.duenosVigentes,
     visibles.has(entrada.programId),
   );
+  const puedeCorregir = puedeCorregirElLead(actor, resultado.duenosVigentes);
   const abonos = abonosDeTodos.filter((abono) => !resultado.dealsAjenos.has(abono.dealId));
-  return { resultado, otros, visibles, abonos, anexos, puedeEscribir, dealsQueAbre: resultado.dealsQueAbre, dealsDeOtros: resultado.dealsDeOtros };
+  return { resultado, otros, visibles, abonos, anexos, puedeEscribir, puedeCorregir, dealsQueAbre: resultado.dealsQueAbre, dealsDeOtros: resultado.dealsDeOtros };
 }

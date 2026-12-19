@@ -210,6 +210,11 @@ Usa «Comisión por línea»: por closer, cada venta con su SKU, valor, porcenta
 líneas que pagan comisión sin un abono propio y comprueba que el total coincide con el del Hub. Si todo está limpio,
 dilo así: también es un resultado.
 
+Si una línea quedó con el porcentaje equivocado, «Corregir comisión» lo cambia: la vista previa dice la comisión antes
+y después, en su moneda, y de qué closer es. Solo gerencia la corrige y solo gerencia la deshace.
+Los datos de una persona (nombre, correo, teléfono y cédula, por ejemplo cuando compró su pareja) se corrigen con
+«Corregir persona», sin tocar el deal ni su origen.
+
 *Decisión que habilita:* pagar la comisión con la auditoría hecha, sin revisar venta por venta.
 
 ### 8. Lo que no te deja ver claro

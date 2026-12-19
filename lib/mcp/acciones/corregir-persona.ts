@@ -4,7 +4,8 @@ import { huellaDeEstado } from "@/lib/db/huella";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { deshacerCorreccionDePersona, type CorreccionDeshecha } from "@/lib/deshacer/persona";
 import { corregirPersona, leerPersonaParaAccion as leerPersona, type DatosDeLaPersona, type PersonaCorregida } from "@/lib/leads/corregir-persona";
-import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
+import { puedeCorregirPersonas } from "@/lib/auth/roles";
+import type { SujetoDeAccionMcp } from "@/lib/mcp/herramientas/tipos";
 import { sinCreados } from "./creados";
 import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
@@ -37,6 +38,10 @@ async function huellaDePersona(db: Db, objetivo: ObjetivoAccionMcp, opciones?: {
   const persona = await leerPersona(db, objetivo.id, opciones?.bloquear);
   return persona ? huellaDeEstado(persona) : null;
 }
+
+/** La puerta de lista; la de cada persona (administrador o dueño de un deal vigente) la deciden `corregirPersona` y su deshacer. */
+const puedeCorregirEnMcp = (contexto: SujetoDeAccionMcp) =>
+  puedeCorregirPersonas({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser === true });
 
 const actorEnLaPersona = (actor: ActorDeMovimiento) => ({ userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser });
 
@@ -73,7 +78,7 @@ export const corregirPersonaMcp: AccionMcp<typeof argumentosCorregir, PersonaCor
   cuandoUsarla: "Cuando los datos de una persona están mal o quien compró no es quien se registró (su pareja, un familiar): cambia nombre, correo, teléfono y cédula en un paso. El correo y el teléfono nuevos quedan principales y los anteriores se quedan como contactos de la misma persona, así un formulario que llegue con el correo viejo no la duplica. El deal, sus llamadas y su origen no cambian. Si el correo o el teléfono nuevo ya es de otra persona del programa, se rechaza y dice de quién: unir dos personas no se hace aquí.",
   argumentos: argumentosCorregir,
   ejemplo: { persona_id: "00000000-0000-4000-8000-000000000000", correo: "persona@example.com" },
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: puedeCorregirEnMcp,
   objetivoAusente: OBJETIVO_AUSENTE,
   objetivos: (entrada) => [{ id: entrada.persona_id, nombre: entrada.nombre, correo: entrada.correo, telefono: entrada.telefono, cedula: entrada.cedula }],
   ubicar: (db, objetivo) => ubicarPersona(db, objetivo),
@@ -90,7 +95,8 @@ export const corregirPersonaMcp: AccionMcp<typeof argumentosCorregir, PersonaCor
         resumen: hecho
           ? `corregir la persona: ${unir(hecho.campos.map((campo) => `${ETIQUETA[campo]} ${hecho.antes[campo] ?? "vacío"} → ${hecho.despues[campo] ?? "vacío"}`), ", ")}`
           : "corregir la persona",
-        aviso: "El deal, sus llamadas y su origen no cambian: la venta sigue atribuida al anuncio que trajo el registro. El correo y el teléfono anteriores quedan como contactos no principales de la misma persona.",
+        // Solo si se aplicará: en una fila rechazada el aviso confunde y se pega a la razón.
+        ...(hecho ? { aviso: "El deal, sus llamadas y su origen no cambian: la venta sigue atribuida al anuncio que trajo el registro. El correo y el teléfono anteriores quedan como contactos no principales de la misma persona." } : {}),
       },
     };
   },
@@ -126,7 +132,7 @@ export const deshacerCorreccionDePersonaMcp: AccionMcp<typeof argumentosDeshacer
   cuandoUsarla: "Cuando una corrección de la persona (corregir_persona) quedó mal: devuelve nombre, correo, teléfono, cédula y contactos a como estaban. Si algo de eso cambió después, se rechaza y dice qué y cuándo.",
   argumentos: argumentosDeshacer,
   ejemplo: { persona_id: "00000000-0000-4000-8000-000000000000", evento_id: "00000000-0000-4000-8000-000000000001" },
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: puedeCorregirEnMcp,
   objetivoAusente: OBJETIVO_AUSENTE,
   objetivos: (entrada) => [{ id: entrada.persona_id, eventoId: entrada.evento_id }],
   ubicar: (db, objetivo) => ubicarPersona(db, objetivo),

@@ -1,13 +1,14 @@
 import { and, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
-import { changeLog, leadContactos, leads } from "@/lib/db/schema";
+import { changeLog, leadContactos, leads, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esViolacionUnica } from "@/lib/db/errores";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { fechaHoraEnBogota } from "@/lib/format";
+import { traeElContacto } from "@/lib/ingesta/envio";
 import { bloquearLeadParaEscribir, type ActorEnLaPersona, type Transaccion } from "@/lib/leads/escribir-en-la-persona";
 import { fijarCedula } from "@/lib/leads/fijar-cedula";
 
@@ -16,7 +17,8 @@ import { fijarCedula } from "@/lib/leads/fijar-cedula";
  * (`reversiones.deal_id` es obligatorio); este lee las filas de `change_log` de la `operacion_id` de la corrección y
  * devuelve cada campo a su valor anterior, con su propio rastro (otra `operacion_id`). Bajo el mismo bloqueo del lead,
  * exige que cada campo siga como la corrección lo dejó: si algo cambió después, rechaza y dice qué y cuándo. Eso mismo
- * impide deshacer dos veces, porque el primer deshacer ya cambió esos campos.
+ * impide deshacer dos veces, porque el primer deshacer ya cambió esos campos. Un contacto que la corrección creó se
+ * borra solo si ningún envío posterior lo trajo; si alguno lo usó, se queda como contacto no principal.
  */
 
 const esquemaDeshacer = z.object({
@@ -72,6 +74,16 @@ async function cambiosPosteriores(tx: Db, filas: readonly FilaDeLaCorreccion[], 
     .sort((a, b) => b.detectadoEn.getTime() - a.detectadoEn.getTime())[0]?.detectadoEn;
 }
 
+/** Qué contactos trae algún envío de la persona recibido después de la corrección (correo o teléfono en sus respuestas). */
+async function contactosUsadosDesde(tx: Db, leadId: string, desde: Date) {
+  const envios = await tx
+    .select({ respuestas: submissions.respuestas })
+    .from(submissions)
+    .where(and(eq(submissions.leadId, leadId), gt(submissions.createdAt, desde)));
+  return (contacto: Pick<typeof leadContactos.$inferSelect, "tipo" | "valor">) =>
+    envios.some((envio) => traeElContacto(envio.respuestas, contacto.tipo, contacto.valor));
+}
+
 export async function deshacerCorreccionDePersona(
   db: Db,
   actor: ActorEnLaPersona,
@@ -81,7 +93,7 @@ export async function deshacerCorreccionDePersona(
   return normalizando(async () => {
     const { leadId, operacionId } = esquemaDeshacer.parse(datos);
     return (db as unknown as Transaccion).transaction(async (tx) => {
-      await bloquearLeadParaEscribir(tx, actor, leadId);
+      await bloquearLeadParaEscribir(tx, actor, leadId, { para: "corregir" });
       const { filas, contactos } = await filasDeLaCorreccion(tx, leadId, operacionId);
       const [lead] = await tx.select().from(leads).where(eq(leads.id, leadId));
       const contactoPorId = new Map(contactos.map((contacto) => [contacto.id, contacto]));
@@ -100,6 +112,7 @@ export async function deshacerCorreccionDePersona(
         }
       }
 
+      const usado = await contactosUsadosDesde(tx, leadId, filas[0].detectadoEn);
       const nueva = crypto.randomUUID();
       const origen = opciones.origen ?? "app";
       const rastro = { db: tx, actorId: actor.userId, etiqueta: lead.nombre ?? lead.emailNormalizado, operacionId: nueva, origen };
@@ -107,9 +120,14 @@ export async function deshacerCorreccionDePersona(
         const porContacto = new Map<string, FilaDeLaCorreccion[]>();
         for (const fila of filas.filter((otra) => otra.tabla === "lead_contactos")) porContacto.set(fila.registroId!, [...(porContacto.get(fila.registroId!) ?? []), fila]);
         for (const [registroId, delContacto] of porContacto) {
-          // Un contacto que la corrección creó se quita; su bitácora deja cada campo que tenía.
+          // Un contacto que la corrección creó se quita solo si nadie lo usó (ADR 0026): si desde la corrección llegó un
+          // envío de la persona con él, se queda como no principal, o el siguiente formulario con él duplicaría a la persona.
           if (delContacto.some((fila) => fila.campo === "valor" && fila.valorAnterior === null)) {
             const contacto = contactoPorId.get(registroId)!;
+            if (usado(contacto)) {
+              if (contacto.esPrincipal) await editarConRastro({ ...rastro, tabla: leadContactos, nombreTabla: "lead_contactos" }, registroId, { esPrincipal: false });
+              continue;
+            }
             await tx.insert(changeLog).values(delContacto.map((fila) => ({
               tabla: "lead_contactos", registroId, etiqueta: rastro.etiqueta, campo: fila.campo,
               valorAnterior: textoDeBitacora((contacto as Record<string, unknown>)[fila.campo]), valorNuevo: null,

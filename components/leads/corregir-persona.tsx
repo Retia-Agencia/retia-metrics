@@ -33,7 +33,7 @@ const borradorDe = (persona: DatosDeLaFicha): Borrador => ({
 
 /**
  * Corregir la persona desde su ficha (ticket 546): nombre, correo, teléfono y cédula en un paso, para cuando quien compró
- * no es quien se registró. Solo se muestra si `puedeEditar` (proyección de `escribeEnLaPersona`); la reja de verdad es
+ * no es quien se registró. Solo se muestra si `puedeEditar` (proyección de `corrigeLaPersona`); la reja de verdad es
  * `corregirPersona` en el servidor. El aviso de éxito ofrece deshacer la corrección.
  */
 export function CorregirPersona({ leadId, persona, puedeEditar }: { leadId: string; persona: DatosDeLaFicha; puedeEditar: boolean }) {

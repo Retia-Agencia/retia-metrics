@@ -41,7 +41,7 @@ function entrada(o: { token: string; correo: string; nombre: string; telefono?: 
   };
 }
 
-const como = (userId: string, rol: "closer" | "gerente" = "closer") => ({ userId, rol, operaComoCloser: false });
+const como = (userId: string, rol: "closer" | "gerente" | "customer_success" = "closer") => ({ userId, rol, operaComoCloser: false });
 
 /** Una persona registrada por el formulario, con su deal de Closer. */
 async function registrada() {
@@ -103,6 +103,22 @@ describe("corregirPersona", () => {
   });
 });
 
+describe("quién corrige la persona", () => {
+  // Bug que atrapa: la corrección usaba la puerta de las notas y la cédula, así que customer success (o una closer ajena)
+  // cambiaba con quién se habla en un deal que no trabaja. El ticket la limita a gerencia y a quien trabaja un deal suyo.
+  it("customer success con membresía y una closer sin deal de la persona son rechazados", async () => {
+    const { lead } = await registrada();
+    const [cs, ajena] = await db.insert(users).values([
+      { email: "cs@retia.test", rol: "customer_success" },
+      { email: "ajena@retia.test", rol: "closer" },
+    ]).returning();
+    await db.insert(miembrosPrograma).values([{ userId: cs.id, programId }, { userId: ajena.id, programId }]);
+
+    await expect(corregirPersona(db, como(cs.id, "customer_success"), { leadId: lead.id, email: "compra@example.com" })).rejects.toMatchObject({ status: 403 });
+    await expect(corregirPersona(db, como(ajena.id), { leadId: lead.id, email: "compra@example.com" })).rejects.toMatchObject({ status: 403 });
+  });
+});
+
 describe("la ingesta después de corregir", () => {
   const CITA: ResultadoCita = { estado: "vigente", inicio: new Date("2099-10-01T15:00:00Z"), uuidInvitado: "UU-546" };
 
@@ -150,5 +166,18 @@ describe("deshacerCorreccionDePersona", () => {
     const resumen = (filas: (typeof leadContactos.$inferSelect)[]) => filas.map((c) => `${c.tipo}:${c.valor}:${c.esPrincipal}`).sort();
     expect(resumen(await db.select().from(leadContactos).where(eq(leadContactos.leadId, lead.id)))).toEqual(resumen(contactosAntes));
     await expect(deshacerCorreccionDePersona(db, como(closer), { leadId: lead.id, operacionId })).rejects.toMatchObject({ status: 409 });
+  });
+
+  // Bug que atrapa: deshacer borraba el contacto nuevo aunque un formulario ya hubiera llegado con él, y el siguiente
+  // formulario con ese correo abría una persona duplicada (ADR 0026: lo usado no se borra).
+  it("un correo nuevo que ya trajo un formulario no se borra al deshacer: el siguiente formulario con él cae en la misma persona", async () => {
+    const { lead } = await registrada();
+    const { operacionId } = await corregirPersona(db, como(closer), { leadId: lead.id, email: "compra@example.com" });
+    await ingerirEntradas(db, programId, [entrada({ token: "t5", correo: "compra@example.com", nombre: "Quien se registró", fecha: "2026-09-21T15:00:00Z" })]);
+
+    await deshacerCorreccionDePersona(db, como(closer), { leadId: lead.id, operacionId });
+    await ingerirEntradas(db, programId, [entrada({ token: "t6", correo: "compra@example.com", nombre: "Quien se registró", fecha: "2026-09-22T15:00:00Z" })]);
+
+    expect(await db.select({ id: leads.id, correo: leads.emailNormalizado }).from(leads)).toEqual([{ id: lead.id, correo: "registro@example.com" }]);
   });
 });

@@ -128,6 +128,10 @@ describe("acción MCP corregir_comision", () => {
     const previa = contenido(await preparar(dealId, lineaId, 15))!;
     await confirmar(previa.id as string);
     const [corregida] = await db.select({ id: changeLog.id }).from(changeLog).where(and(eq(changeLog.registroId, lineaId), eq(changeLog.origen, "mcp")));
+    // Bug que atrapa: el closer dueño del deal deshacía por la bitácora la corrección de gerencia y se saltaba `auditaComision`.
+    await expect(deshacerEvento(db, { userId: closerId, rol: "closer", operaComoCloser: true }, { dealId, evento: { tipo: "cambio", changeLogId: corregida.id } }, { origen: "app" }))
+      .rejects.toThrow(/Solo gerencia/);
+    expect(await porcentajeDe(lineaId)).toBe("15.00");
     const gerente = { userId: gerenteId, rol: "gerente" as const, operaComoCloser: false };
     await deshacerEvento(db, gerente, { dealId, evento: { tipo: "cambio", changeLogId: corregida.id } }, { origen: "mcp" });
     expect(await porcentajeDe(lineaId)).toBe("10.00");

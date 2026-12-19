@@ -45,7 +45,7 @@ function dia(instante: Date | null): string | null {
   return instante ? fecha(fechaDeInstanteEnBogota(instante)) : null;
 }
 
-export function FichaLeadCabecera({ ficha, puedeEscribir }: { ficha: FichaDeLead; puedeEscribir: boolean }) {
+export function FichaLeadCabecera({ ficha, puedeEscribir, puedeCorregir }: { ficha: FichaDeLead; puedeEscribir: boolean; puedeCorregir: boolean }) {
   return (
     <Card>
       <CardContent className="space-y-4">
@@ -58,7 +58,7 @@ export function FichaLeadCabecera({ ficha, puedeEscribir }: { ficha: FichaDeLead
           {ficha.unidoPorTelefono ? <Badge variant="info">Unido por teléfono</Badge> : null}
           {ficha.soloParciales ? <Badge variant="alerta">Abandonó el formulario</Badge> : null}
           <span className="ml-auto">
-            <CorregirPersona leadId={ficha.id} persona={ficha} puedeEditar={puedeEscribir} />
+            <CorregirPersona leadId={ficha.id} persona={ficha} puedeEditar={puedeCorregir} />
           </span>
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
