@@ -71,7 +71,7 @@ const salidaPreparar = z.object({
   texto_para_la_persona: z.string().describe("Resumen legible que debe mostrarse antes de confirmar."),
 }).strict();
 const filaCreado = z.object({
-  tipo: z.enum(TIPOS_DE_CREADO).describe("Qué es el registro creado: persona (el lead_id de crear_deal), deal, llamada, abono, actividad, sku, linea (de un deal) o cohorte."),
+  tipo: z.enum(TIPOS_DE_CREADO).describe("Qué es el registro creado: persona (el lead_id de crear_deal), deal, llamada, abono, devolucion, actividad, sku, linea (de un deal) o cohorte."),
   id: z.string().uuid().describe("Identificador del registro creado, para usarlo tal cual en el siguiente paso."),
 }).strict();
 const filaResultado = z.object({

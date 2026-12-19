@@ -34,7 +34,7 @@ export type UnidadDeMetrica = "cupos" | "lineas" | "personas" | "citas" | "deals
 
 export type MonedaDeMetrica = "usd" | "cop";
 
-/** Dimensiones de la caja (abonos). Sin módulo en `hechos/` desde el 10-nov (403 F4: no tenía llamador); la caja se lee por `filtroCaja`. */
+/** Dimensiones de la caja (abonos). Sin módulo en `hechos/` desde el 10-nov (403 F4: no tenía llamador); la caja se lee por `movimientosDeCaja`. */
 type DimensionAbono = "dia" | "semana" | "mes" | "dueno" | "cohorte" | "moneda";
 
 /** Los hechos de `docs/metricas.md` §1; todos tienen módulo en `lib/queries/hechos/` salvo `abono` (ver `DimensionAbono`). */
@@ -80,7 +80,7 @@ export type AnclaDeFecha =
   | "sin_fecha";
 
 /** Las tablas cuya lectura debe pasar por `vigente()` para esta métrica (ADR 0026, 0038). */
-type TablaConVigencia = "deals" | "deal_lineas" | "abonos" | "calls" | "deal_actividades";
+type TablaConVigencia = "deals" | "deal_lineas" | "abonos" | "devoluciones" | "calls" | "deal_actividades";
 
 /**
  * Cómo dice la métrica lo que NO pudo calcular (N3).
@@ -90,6 +90,10 @@ type TablaConVigencia = "deals" | "deal_lineas" | "abonos" | "calls" | "deal_act
  */
 type CoberturaDeMetrica = "no_aplica" | "exclusiones_contadas_aparte" | "razon_con_cobertura";
 
+/**
+ * A qué closer se le cuenta la fila. `quien_registro_el_abono` es la regla de la caja: quien registró cada movimiento,
+ * el abono o la devolución (242: una devolución resta de la caja de quien la registró, `movimientosDeCaja`).
+ */
 export type CriterioDeCloser =
   | "quien_tomo_la_llamada"
   | "dueno_del_deal"
@@ -408,7 +412,7 @@ const REGISTRO_BASE = {
     anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: DIMENSIONES_DE_VENTA,
     criterioDeCloser: "dueno_del_deal",
-    vigencia: ["deals", "deal_lineas", "abonos"],
+    vigencia: ["deals", "deal_lineas", "abonos", "devoluciones"],
     sumaEntreProgramas: true,
     cobertura: "exclusiones_contadas_aparte",
     funcionSql: DINERO_DE_VENTAS,
@@ -424,7 +428,7 @@ const REGISTRO_BASE = {
     anclaDeFecha: "primer_pago_de_la_linea",
     dimensiones: DIMENSIONES_DE_VENTA,
     criterioDeCloser: "dueno_del_deal",
-    vigencia: ["deals", "deal_lineas", "abonos"],
+    vigencia: ["deals", "deal_lineas", "abonos", "devoluciones"],
     sumaEntreProgramas: true,
     cobertura: "exclusiones_contadas_aparte",
     funcionSql: DINERO_DE_VENTAS,
@@ -439,10 +443,10 @@ const REGISTRO_BASE = {
     anclaDeFecha: "fecha_del_abono",
     dimensiones: DIMENSIONES_DE_ABONO,
     criterioDeCloser: "quien_registro_el_abono",
-    vigencia: ["abonos"],
+    vigencia: ["abonos", "devoluciones"],
     sumaEntreProgramas: true,
     cobertura: "no_aplica",
-    funcionSql: { archivo: "lib/queries/metricas-filtros.ts", nombre: "filtroCaja" },
+    funcionSql: { archivo: "lib/queries/metricas-filtros.ts", nombre: "movimientosDeCaja" },
     listas: ["caja"],
   }),
   // Comisión (393): Σ valor vendido × el % congelado en el deal; por closer va al dueño del deal.
@@ -1352,8 +1356,8 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     [{ nombre: "Valor vendido", explicacion: "El precio pactado, en USD. Lo ya pagado es Recaudado y lo que falta es Por cobrar." }],
   ),
   recaudado: texto(
-    "Cuánto de lo vendido ya se pagó.", "suma", ["abonos de las líneas vendidas de esas mismas ventas, a hoy"],
-    [{ nombre: "Abonos de las líneas", explicacion: "Todos los pagos de cada línea vendida hasta hoy. Una línea con abonos en otra moneda queda aparte." }],
+    "Cuánto de lo vendido ya se pagó, descontando lo que se devolvió.", "suma", ["abonos menos devoluciones de las líneas vendidas de esas mismas ventas, a hoy"],
+    [{ nombre: "Abonos de las líneas", explicacion: "Todos los pagos de cada línea vendida hasta hoy, menos lo que se le devolvió al cliente. Una línea con abonos o devoluciones en otra moneda queda aparte." }],
   ),
   por_cobrar: texto(
     "Cuánto falta por pagar de lo vendido.", "resta", ["Vendido", "Recaudado"],
@@ -1361,8 +1365,11 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     { unidadesDePartes: ["usd", "usd"] },
   ),
   entro_a_caja: texto(
-    "Cuánta plata entró en el periodo.", "suma", ["abonos del periodo, por moneda"],
-    [{ nombre: "Abono", explicacion: "Un pago registrado a una línea. Cuenta el día del pago; cada moneda se muestra aparte y los anulados no cuentan." }],
+    "Cuánta plata entró en el periodo, menos la que se devolvió en el periodo.", "suma", ["abonos del periodo menos devoluciones del periodo, por moneda"],
+    [
+      { nombre: "Abono", explicacion: "Un pago registrado a una línea. Cuenta el día del pago; cada moneda se muestra aparte y los anulados no cuentan." },
+      { nombre: "Devolución", explicacion: "Plata que entró y después se le devolvió al cliente. Resta el día en que salió, no el del pago: la caja del mes del pago no cambia. En la lista aparece como su propia fila, en negativo." },
+    ],
   ),
   comision: texto(
     "Cuánto se le debe pagar al closer por sus ventas, en USD.", "suma", ["valor vendido × porcentaje de comisión de cada línea vendida"],

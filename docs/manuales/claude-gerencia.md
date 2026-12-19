@@ -217,6 +217,18 @@ Los datos de una persona (nombre, correo, teléfono y cédula, por ejemplo cuand
 
 *Decisión que habilita:* pagar la comisión con la auditoría hecha, sin revisar venta por venta.
 
+### 7b. Una devolución no es un abono anulado
+
+> Registra una devolución de USD [monto] a [persona], con este comprobante: [enlace]
+
+Consulta la «Ficha de un deal» para ver sus abonos y líneas, y prepara `registrar_devolucion` (fecha, monto, motivo y enlace del
+comprobante). Muéstrale la vista previa completa: si es **parcial** el deal se queda donde está y el saldo sube; si es **total**
+(deja en cero lo abonado) pasa a Cierre perdido, la venta y su comisión salen de todos los periodos y hay que elegir un motivo de pérdida.
+Explícale que el abono sigue vigente y que la caja resta en la fecha de la devolución, no en la del pago: `anular_abono` es solo para un
+pago tecleado por error. Una devolución mal tecleada se quita con `anular_devolucion`, que no reabre el deal si una total lo cerró.
+
+*Decisión que habilita:* devolver sin falsear la caja del mes ya reportado ni la comisión del closer.
+
 ### 8. Lo que no te deja ver claro
 
 > ¿Qué datos están incompletos y no me dejan ver bien el negocio?

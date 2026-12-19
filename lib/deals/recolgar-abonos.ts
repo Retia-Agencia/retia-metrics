@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { abonos, dealLineas, deals, skus } from "@/lib/db/schema";
+import { abonos, dealLineas, deals, devoluciones, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { editarConRastro } from "@/lib/crm/rastro";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
@@ -10,7 +10,7 @@ export interface MovimientoDeRecolgado {
   abono: string;
   de: string;
   a: string | null;
-  motivo: "sin_clasificar" | "linea_anulada" | "sin_destino" | "ambiguo";
+  motivo: "sin_clasificar" | "linea_anulada" | "sin_destino" | "ambiguo" | "con_devoluciones";
   mover: boolean;
 }
 
@@ -42,11 +42,19 @@ export async function recolgarAbonos(db: Db, opciones: OpcionesDeRecolgado = {})
     .from(dealLineas)
     .where(and(inArray(dealLineas.dealId, dealIds), vigente(dealLineas)))
     .orderBy(asc(dealLineas.asignadaEn), asc(dealLineas.id));
+  // 242: un abono no se separa de las devoluciones que respalda. Se mira la tabla directo y no `saldosDeLineas`, que
+  // solo lee líneas vigentes y aquí la mitad de los orígenes son líneas anuladas.
+  const conDevoluciones = new Set((await db.selectDistinct({ lineaId: devoluciones.lineaId }).from(devoluciones)
+    .where(and(inArray(devoluciones.lineaId, [...new Set(candidatos.map((fila) => fila.lineaId))]), vigente(devoluciones))))
+    .map((fila) => fila.lineaId));
   const skuDestino = opciones.skuCodigo
     ? await db.select().from(skus).where(and(eq(skus.codigo, opciones.skuCodigo), eq(skus.activo, true)))
     : [];
 
   const plan: MovimientoDeRecolgado[] = candidatos.map((fila) => {
+    if (conDevoluciones.has(fila.lineaId)) {
+      return { deal: fila.dealId, abono: fila.abonoId, de: fila.lineaId, a: null, motivo: "con_devoluciones", mover: false };
+    }
     if (fila.productoSlug === "sin_clasificar") {
       const sku = skuDestino.find((x) => x.programId === fila.programId);
       if (!sku) return { deal: fila.dealId, abono: fila.abonoId, de: fila.lineaId, a: null, motivo: "sin_destino", mover: false };

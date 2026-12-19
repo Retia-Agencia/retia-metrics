@@ -48,7 +48,7 @@ export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "
 export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
-type TicketDeAccion = 242 | 544 | 547 | 548;
+type TicketDeAccion = 544 | 547 | 548;
 
 type Directa = { clase: "directa" };
 type PorAccion = { clase: "accion"; acciones: readonly [string, ...string[]] };
@@ -191,15 +191,17 @@ const COLUMNAS = {
       comisionSoltada: fija(RAZON.calculada),
     },
   },
-  // La pantalla, la acción del MCP y la vista de lectura las trae el resto del 242; hasta entonces nadie la lee por SQL.
+  // Como `abonos`: se lee con las reglas de filas del deal y se escribe por `registrar_devolucion` y `anular_devolucion` (ticket 242).
   devoluciones: {
     filas: "dueno",
-    lectura: "nadie",
+    lectura: "deal",
     columnas: {
-      id: fija(RAZON.identidad), dealId: fija(RAZON.une), lineaId: porHacer(242), programId: fija(RAZON.une),
-      fecha: porHacer(242), monto: porHacer(242), moneda: porHacer(242), montoCop: porHacer(242), motivo: porHacer(242),
-      comprobanteUrl: porHacer(242), comprobanteArchivoId: fija(RAZON.alSubir), registradoPorUserId: fija(RAZON.autoria),
-      anuladoEn: porHacer(242), anuladoPor: porHacer(242), motivoAnulacion: porHacer(242), createdAt: fija(RAZON.automatica),
+      id: fija(RAZON.identidad), dealId: fija(RAZON.une), lineaId: accion("registrar_devolucion"), programId: fija(RAZON.une),
+      fecha: accion("registrar_devolucion"), monto: accion("registrar_devolucion"), moneda: accion("registrar_devolucion"),
+      montoCop: accion("registrar_devolucion"), motivo: accion("registrar_devolucion"), comprobanteUrl: accion("registrar_devolucion"),
+      comprobanteArchivoId: fija(RAZON.alSubir), registradoPorUserId: fija(RAZON.autoria),
+      anuladoEn: accion("anular_devolucion"), anuladoPor: accion("anular_devolucion"), motivoAnulacion: accion("anular_devolucion"),
+      createdAt: fija(RAZON.automatica),
     },
   },
   submissions: {
@@ -886,6 +888,11 @@ const AUDIENCIA: {
     huellaMigracion: TODOS,
     createdAt: TODOS,
     comisionSoltada: COMISION,
+  },
+  devoluciones: {
+    id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, montoCop: TODOS,
+    motivo: EQUIPO, comprobanteUrl: CARTERA, comprobanteArchivoId: CARTERA, registradoPorUserId: EQUIPO,
+    anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
   },
   submissions: {
     id: TODOS, leadId: TODOS, sourceId: TODOS, token: TODOS, esParcial: TODOS, fechaEnvio: TODOS, utmSource: TODOS,

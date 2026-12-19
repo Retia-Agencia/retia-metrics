@@ -570,6 +570,9 @@ export interface AbonoAnulado {
   movioElDeal: boolean;
 }
 
+/** 242: una línea con devoluciones vigentes no pierde la plata que las respalda (anular o mover sus abonos, anular la línea). */
+export const LINEA_CON_DEVOLUCIONES = "Esta línea tiene devoluciones registradas: anula primero la devolución.";
+
 /** Escritura compartida de una anulación ya autorizada; el llamador recalcula el deal. */
 export async function anularAbonoVigente(tx: Db, entrada: {
   abonoId: string;
@@ -584,6 +587,12 @@ export async function anularAbonoVigente(tx: Db, entrada: {
     .where(and(eq(abonos.id, entrada.abonoId), incluyendoAnulados(abonos)));
   if (!abono) throw new ErrorDeApp("No existe el abono.", 404);
   if (abono.anuladoEn) throw new ErrorDeApp("El abono ya está anulado.", 409);
+  // 242: lo neto de la línea (abonos − devoluciones, `saldosDeLineas`) nunca queda negativo. Sin esta reja, anular el abono
+  // dejaría una devolución de plata que, para el CRM, nunca entró. Aquí pasan anularAbono, deshacer su alta y anular la línea.
+  const linea = (await saldosDeLineas(tx, [abono.dealId])).get(abono.lineaId);
+  if (linea && linea.devuelto > 0 && Math.round(linea.abonado * 100) < Math.round(Number(abono.monto) * 100)) {
+    throw new ErrorDeApp(LINEA_CON_DEVOLUCIONES, 409);
+  }
   await editarConRastro(
     {
       db: tx, tabla: abonos, nombreTabla: "abonos", actorId: entrada.actorId,

@@ -105,6 +105,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0160](./0160-las-graficas-se-dibujan-con-shadcn-y-recharts.md) | Las gráficas se dibujan con shadcn Chart sobre Recharts en una sola pieza; los colores son tokens y las reglas del dibujo, funciones puras. Reemplaza el 0091 |
 | [0161](./0161-el-abono-guarda-los-pesos-del-comprobante.md) | El abono guarda los pesos del comprobante (`abonos.monto_cop`) y el closer fija los USD con los que cuenta; sin conversión automática; los pesos entre los USD deben dar de 1.000 a 10.000 por dólar; los pesos reales mandan sobre cualquier TRM y los calculados se rotulan aprox.; la cédula se pide en el mismo formulario. Enmienda el 0124 y descarta el ticket 410 |
 | [0162](./0162-el-grupo-de-cierre-es-la-unica-medida-del-cierre.md) | El grupo de cierre (escalera) es la única forma de clasificar una venta: dimensión `grupo_de_cierre` del hecho venta con tres valores que suman Ventas; el tipo de cita solo clasifica Citas. Enmienda el 0109 y retira el tipo de cierre del 503b |
+| [0163](./0163-una-devolucion-no-es-una-anulacion.md) | Una devolución es una fila propia (`devoluciones`), no un abono negativo ni una anulación: resta de la caja en su fecha, lo abonado es neto, no se devuelve más de lo abonado y una total pasa el deal a Cierre Perdido con la regla vigente (sin descuento aparte de venta ni comisión) |
 
 **Origen y atribución**
 

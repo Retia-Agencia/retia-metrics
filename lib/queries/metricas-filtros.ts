@@ -1,6 +1,6 @@
 import { and, asc, between, eq, gt, inArray, isNotNull, isNull, lte, ne, notExists, notInArray, or, sql } from "drizzle-orm";
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
-import { abonos, calls, deals, dealEtapaHistorial, leads, submissions, users } from "@/lib/db/schema";
+import { abonos, calls, deals, dealEtapaHistorial, devoluciones, leads, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaDeCalendario } from "@/lib/dias-habiles";
@@ -102,18 +102,6 @@ export function porClaveDeDeal(claveCloser: string | null | undefined) {
   // La clave histórica vacía es "sin dueño" (ticket 188): la fila del comparativo sin closer.
   if (clave.clave === "") return isNull(deals.ownerUserId);
   return igualCloser(users.closerId, clave.clave);
-}
-
-/**
- * Etiqueta visible de quien registro un abono. La FK manda para filas nuevas; solo
- * una fila historica sin FK cae al texto copiado, hasta el corte del ticket 159.
- */
-export function closerDeAbono() {
-  return sql<string | null>`case
-    when ${abonos.registradoPorUserId} is not null
-      then ${etiquetaDeCloserSql()}
-    else ${abonos.closerId}
-  end`;
 }
 
 /**
@@ -396,7 +384,11 @@ export function claveDeFiltroDeDeals(filtro: FiltroDeDeals): string {
   return claveDe(campos);
 }
 
-/** Una definición del universo por métrica; la vigencia queda visible en cada lector. */
+/**
+ * Los ABONOS del universo de la caja. Una definición del universo por métrica; la vigencia queda visible en cada lector.
+ * Ninguna cifra de caja lee este filtro sola: la caja resta devoluciones y se lee de `movimientosDeCaja`. Lo usan
+ * directamente quienes cuentan abonos, no caja (el hecho `abono`, los deals con abono de la serie de Dinero).
+ */
 export function filtroCaja(alcance: Alcance, db: Db) {
   const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
   return and(
@@ -406,6 +398,96 @@ export function filtroCaja(alcance: Alcance, db: Db) {
     cohorteId || nombreDeSku || skuId ? inArray(abonos.lineaId, lineasDelFiltro(db, programId, { cohorteId, nombreDeSku, skuId })) : undefined,
     porCanal(abonos.dealId, alcance, db),
   );
+}
+
+/**
+ * Las DEVOLUCIONES del universo de la caja (ticket 242): los mismos ejes que el abono. Programa y fecha (la de la
+ * devolución, D-2), cohorte y SKU por SU línea (`lineasDelFiltro`), canal por su deal, y el closer es QUIEN REGISTRÓ la
+ * devolución, simétrico a «quien registró el abono» (`criterioDeCloser` de la caja). Una devolución siempre tiene quien
+ * la registró, así que una clave histórica (texto sin cuenta) no casa ninguna.
+ */
+function filtroDevoluciones(alcance: Alcance, db: Db) {
+  const { programId, rango, claveCloser, cohorteId, nombreDeSku, skuId } = alcance;
+  const clave = parsearClaveCloser(claveCloser);
+  return and(
+    eq(devoluciones.programId, programId),
+    between(devoluciones.fecha, rango.desde, rango.hasta),
+    clave == null ? undefined : clave.tipo === "usuario" ? eq(devoluciones.registradoPorUserId, clave.userId) : sql`false`,
+    cohorteId || nombreDeSku || skuId ? inArray(devoluciones.lineaId, lineasDelFiltro(db, programId, { cohorteId, nombreDeSku, skuId })) : undefined,
+    porCanal(devoluciones.dealId, alcance, db),
+  );
+}
+
+/** Alias SQL de `movimientosDeCaja`. */
+const MOVIMIENTOS_DE_CAJA = "movimientos_de_caja";
+
+export type TipoDeMovimientoDeCaja = "abono" | "devolucion";
+
+/**
+ * La CAJA de un periodo, fila por fila (ticket 242, D-2): los abonos vigentes con fecha en el periodo MÁS las
+ * devoluciones vigentes con fecha en el periodo, estas con monto NEGATIVO. Una devolución resta en SU fecha: la caja
+ * del mes del pago no cambia. Es la única definición de caja: la cifra (`cajaRecaudada`), su reparto por closer y por
+ * origen, la serie diaria y la lista detrás de la cifra leen esta subconsulta, así que la suma de la lista cuadra con
+ * la cifra. Ventas y comisión no la leen: una devolución total ya saca la venta por Cierre Perdido (decisión del 19-dic).
+ *
+ * Una sola ida a la base: es una subconsulta (`union all`) que cada lector agrupa. Sus columnas llevan el prefijo `caja_`
+ * porque drizzle las nombra sin la tabla: `id` o `fecha` chocarían con las de `deals` o `users` en un join. Nunca suma monedas distintas:
+ * todo lector agrupa por `moneda`. `nota` es la nota del abono o el motivo de la devolución.
+ */
+export function movimientosDeCaja(alcance: Alcance, db: Db) {
+  const deAbonos = db.select({
+    tipo: sql<TipoDeMovimientoDeCaja>`'abono'::text`.as("caja_tipo"),
+    id: sql<string>`${abonos.id}`.as("caja_id"),
+    dealId: sql<string>`${abonos.dealId}`.as("caja_deal_id"),
+    fecha: sql<string>`${abonos.fecha}`.as("caja_fecha"),
+    moneda: sql<string>`${abonos.moneda}`.as("caja_moneda"),
+    monto: sql<string>`${abonos.monto}`.as("caja_monto"),
+    registradoPorUserId: sql<string | null>`${abonos.registradoPorUserId}`.as("caja_registrado_por"),
+    closerTexto: sql<string | null>`${abonos.closerId}`.as("caja_closer_texto"),
+    nota: sql<string | null>`${abonos.nota}`.as("caja_nota"),
+  }).from(abonos).where(and(filtroCaja(alcance, db), vigente(abonos)));
+  const deDevoluciones = db.select({
+    tipo: sql<TipoDeMovimientoDeCaja>`'devolucion'::text`.as("caja_tipo"),
+    id: sql<string>`${devoluciones.id}`.as("caja_id"),
+    dealId: sql<string>`${devoluciones.dealId}`.as("caja_deal_id"),
+    fecha: sql<string>`${devoluciones.fecha}`.as("caja_fecha"),
+    moneda: sql<string>`${devoluciones.moneda}`.as("caja_moneda"),
+    monto: sql<string>`-${devoluciones.monto}`.as("caja_monto"),
+    registradoPorUserId: sql<string | null>`${devoluciones.registradoPorUserId}`.as("caja_registrado_por"),
+    closerTexto: sql<string | null>`null::text`.as("caja_closer_texto"),
+    nota: sql<string | null>`${devoluciones.motivo}`.as("caja_nota"),
+  }).from(devoluciones).where(and(filtroDevoluciones(alcance, db), vigente(devoluciones)));
+  return deAbonos.unionAll(deDevoluciones).as(MOVIMIENTOS_DE_CAJA);
+}
+
+export type MovimientosDeCaja = ReturnType<typeof movimientosDeCaja>;
+
+/** La suma de la caja (abonos menos devoluciones) de las filas agrupadas, en `float8`; agrupar siempre por moneda. */
+export function sumaDeCaja(caja: MovimientosDeCaja) {
+  return sql<number>`coalesce(sum(${caja.monto}), 0)::float8`;
+}
+
+/**
+ * Quien registró cada movimiento de caja, unido a `users`: la FK manda; un abono histórico sin FK casa la cuenta cuyo
+ * `closer_id` normaliza igual a su texto. La identidad del comparativo, igual que `porClaveConFk` al filtrar.
+ */
+export function usuarioDelMovimiento(caja: MovimientosDeCaja) {
+  return or(
+    eq(users.id, caja.registradoPorUserId),
+    and(isNull(caja.registradoPorUserId), eq(claveDeCloserSql(users.closerId), claveDeCloserSql(sql`${caja.closerTexto}`))),
+  );
+}
+
+/**
+ * Etiqueta visible de quien registró el movimiento (exige el join de `usuarioDelMovimiento`). La FK manda; solo un abono
+ * histórico sin FK cae al texto copiado, hasta el corte del ticket 159.
+ */
+export function closerDelMovimiento(caja: MovimientosDeCaja) {
+  return sql<string | null>`case
+    when ${caja.registradoPorUserId} is not null
+      then ${etiquetaDeCloserSql()}
+    else ${caja.closerTexto}
+  end`;
 }
 
 /**

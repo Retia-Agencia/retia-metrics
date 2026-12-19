@@ -161,7 +161,8 @@ const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; en
   bandeja: { herramienta: "bandeja", tope: 23, entrada: ({ slug }) => ({ programa: slug }) },
   "bandeja por sección": { herramienta: "bandeja", tope: 23, entrada: ({ slug }) => ({ programa: slug, seccion: "atencion" }) },
   "consultar_hechos por SKU": { herramienta: "consultar_hechos", tope: 7, entrada: ({ slug }) => ({ programa: slug, hecho: "abono", periodo: "este_mes", agrupar_por: ["sku"] }) },
-  ficha_de_deal: { herramienta: "ficha_de_deal", tope: 43, rol: "closer", entrada: ({ slug, dealId }) => ({ programa: slug, id_del_deal: dealId }) },
+  // +1 (242): las devoluciones del deal, una lectura (la misma de la pantalla).
+  ficha_de_deal: { herramienta: "ficha_de_deal", tope: 44, rol: "closer", entrada: ({ slug, dealId }) => ({ programa: slug, id_del_deal: dealId }) },
   // Una lectura más que la pantalla: el código de la cohorte de las tarjetas de la página, en una sola consulta.
   tablero_de_deals: { herramienta: "tablero_de_deals", tope: 21, entrada: ({ slug }) => ({ programa: slug }) },
   // Falla si la página 1 deja de leer el pie de columna por lotes (los montos de las tarjetas fuera de la página).

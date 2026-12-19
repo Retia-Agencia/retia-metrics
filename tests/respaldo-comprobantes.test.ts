@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { AlmacenEnMemoria } from "./helpers/almacen-en-memoria";
 import { EspejoEnMemoria } from "./helpers/espejo-en-memoria";
 import { respaldarComprobantes } from "@/lib/archivos/respaldo";
-import { abonos, archivos, deals, leadAnexos, leads, programs, users } from "@/lib/db/schema";
+import { abonos, archivos, deals, devoluciones, leadAnexos, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -75,8 +75,8 @@ async function archivoListo(id: string, ruta = `${id}.png`, createdAt = AHORA) {
   await almacen.escribir(ruta, PNG);
 }
 
-async function abonoPara(archivoId: string, paraDeal = dealId) {
-  await abonoDePrueba(db, {
+async function abonoPara(archivoId: string | null, paraDeal = dealId) {
+  return abonoDePrueba(db, {
     programId,
     dealId: paraDeal,
     fecha: "2026-10-13",
@@ -169,6 +169,23 @@ describe("respaldo de comprobantes", () => {
     await db.update(leadAnexos).set({ anuladoEn: AHORA, anuladoPor: actorId }).where(eq(leadAnexos.archivoId, archivoId));
     expect((await respaldarComprobantes(db, almacen, espejo, "raiz", AHORA)).movidos).toBe(1);
     expect(espejo.archivoDe(archivoId)?.nombre).toMatch(/^QUITADO /);
+  });
+
+  it("el comprobante de una devolución cae junto a los del deal, con DEVOLUCIÓN en el nombre, nunca en Sin abono", async () => {
+    // Bug (242): el respaldo solo conocía abonos y dejaba el comprobante de un reembolso en "Sin abono", sin persona ni monto.
+    const [abono] = await abonoPara(null);
+    const archivoId = "a1b2c3d4-3333-4333-8333-333333333333";
+    await archivoListo(archivoId);
+    await db.insert(devoluciones).values({
+      dealId, lineaId: abono.lineaId, programId, fecha: "2026-10-14", monto: "120", moneda: "USD",
+      motivo: "Reembolso", comprobanteArchivoId: archivoId, registradoPorUserId: actorId,
+    });
+
+    await respaldarComprobantes(db, almacen, espejo, "raiz", AHORA);
+    expect(espejo.archivoDe(archivoId)).toMatchObject({
+      nombre: "DEVOLUCIÓN 2026-10-14 Ana Pérez USD 120,00 (a1b2c3).png",
+      ruta: ["ComunicArte", "C3"],
+    });
   });
 
   it("barre solo pendientes de más de 24 horas sin referencia", async () => {

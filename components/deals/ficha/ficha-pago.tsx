@@ -11,6 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fecha, fechaHoraEnBogota, monto, pct, saldoLegible, usd } from "@/lib/format";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import type { FichaDeAbono, FichaDeDeal, OpcionesDeFicha } from "@/lib/queries/ficha-deal";
+import type { LineaDeDealVisible } from "@/lib/queries/lineas-de-deal";
+import type { FichaDeDevolucion } from "@/lib/deals/ficha/devoluciones-de-ficha";
 import {
   anularAbonoAccion,
   cambiarPlataformaDeAbonoAccion,
@@ -29,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { AYUDA_ENLACE_COMPROBANTE, ControlPlataforma, FormularioAbono, cobroDelAbono, conAvisoDeRepetido, datosInicialesDeAbono, faltanDelAbono } from "../formulario-abono";
 import { SubirArchivo } from "@/components/archivos/subir-archivo";
 import { DialogoDeshacer } from "./dialogo-deshacer";
+import { DialogoAnularDevolucion, DialogoRegistrarDevolucion, lineasConAbonado } from "./dialogo-devolucion";
 import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /**
@@ -44,6 +47,8 @@ import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 type Dialogo =
   | { tipo: "abono" }
+  | { tipo: "devolucion" }
+  | { tipo: "anular_devolucion"; devolucion: FichaDeDevolucion }
   | { tipo: "anular"; abono: FichaDeAbono }
   | { tipo: "plataforma"; abono: FichaDeAbono }
   | { tipo: "comprobante"; abono: FichaDeAbono; reemplazo: boolean }
@@ -55,6 +60,9 @@ export function FichaPago({
   opciones,
   puedeTrabajar,
   puedeRegistrar,
+  puedeDevolver,
+  devoluciones,
+  lineas,
   hoy,
   nombreDeEtapa,
   aceptaAbono,
@@ -67,6 +75,12 @@ export function FichaPago({
   puedeTrabajar: boolean;
   /** Ademas trabaja leads (un gerente administra pero no registra plata, ADR 0003). */
   puedeRegistrar: boolean;
+  /** Quien puede registrar o anular una devolución en este deal (`puedeRegistrarDevolucion`, calculado en el servidor). */
+  puedeDevolver: boolean;
+  /** Las devoluciones del deal, anuladas incluidas. */
+  devoluciones: FichaDeDevolucion[];
+  /** Las líneas del deal: de ellas sale el SKU y el tope de cada devolución. */
+  lineas: LineaDeDealVisible[];
   /** Día de negocio calculado por el servidor en Bogotá. */
   hoy: string;
   /** Calculado en el servidor: esta etapa admite una flecha de pago. */
@@ -119,6 +133,7 @@ export function FichaPago({
           <div>
             <dt className="text-xs text-muted-foreground">Abonado</dt>
             <dd className="cifra text-sm">{monto(s.abonado, moneda)}</dd>
+            {s.devuelto > 0 ? <dd className="cifra text-xs text-muted-foreground">Devuelto {monto(s.devuelto, moneda)}</dd> : null}
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">{legible.etiqueta}</dt>
@@ -132,6 +147,14 @@ export function FichaPago({
           <Button variant="secondary" onClick={() => setDialogo({ tipo: "abono" })}>
             Registrar abono
           </Button>
+        ) : null}
+        {puedeDevolver && !anulado && s.sinSaldoPorque !== "moneda_distinta" && lineasConAbonado(lineas).length > 0 ? (
+          <div className="space-y-1">
+            <Button variant="outline" onClick={() => setDialogo({ tipo: "devolucion" })}>
+              Registrar devolución
+            </Button>
+            <p className="text-xs text-muted-foreground">Para plata que ya entró y se devolvió. Si un abono fue un error de tecleo, anúlalo.</p>
+          </div>
         ) : null}
 
         <section className="space-y-2">
@@ -273,6 +296,58 @@ export function FichaPago({
         </ul>
       )}
 
+      {devoluciones.length > 0 ? (
+        <section className="border-t">
+          <h3 className="px-4 pt-3 text-sm font-medium">Devoluciones</h3>
+          <ul className="divide-y">
+            {devoluciones.map((d) => {
+              const anulada = d.anuladoEn != null;
+              const sku = lineas.find((l) => l.id === d.lineaId);
+              return (
+                <li key={d.id} className={anulada ? "space-y-1 px-4 py-3 text-sm opacity-60" : "space-y-1 px-4 py-3 text-sm"}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="neutro">Devolución</Badge>
+                    <span className={anulada ? "cifra line-through" : "cifra font-medium"}>−{monto(Number(d.monto), d.moneda)}</span>
+                    {d.montoCop != null ? <span className="cifra text-xs text-muted-foreground">{monto(Number(d.montoCop), "COP")} según el comprobante</span> : null}
+                    <span className="text-xs text-muted-foreground">{fecha(d.fecha)}</span>
+                    {sku ? <span className="text-xs text-muted-foreground">· {sku.skuNombre}</span> : null}
+                    {d.registradoPorNombre ? <span className="text-xs text-muted-foreground">· {d.registradoPorNombre}</span> : null}
+                    {d.comprobanteUrl ? (
+                      <a className="text-xs text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(d.comprobanteUrl)} target="_blank" rel="noreferrer">
+                        Comprobante
+                      </a>
+                    ) : null}
+                    {d.comprobanteArchivoId ? (
+                      <a
+                        className="text-xs text-marca-texto underline-offset-2 hover:underline"
+                        href={`/p/${programaSlug}/archivos/${d.comprobanteArchivoId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Ver comprobante
+                      </a>
+                    ) : null}
+                    {!anulada && puedeDevolver && !anulado ? (
+                      <Button size="xs" variant="ghost" className="ml-auto" onClick={() => setDialogo({ tipo: "anular_devolucion", devolucion: d })}>
+                        Anular devolución
+                      </Button>
+                    ) : null}
+                  </div>
+                  <p className="whitespace-pre-wrap text-xs text-muted-foreground">{d.motivo}</p>
+                  {anulada ? (
+                    <p className="text-xs text-muted-foreground">
+                      <Badge variant="neutro">Anulada</Badge> {d.anuladoPorNombre ?? ""}{d.motivoAnulacion ? ` · ${d.motivoAnulacion}` : ""}
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {dialogo?.tipo === "devolucion" ? <DialogoRegistrarDevolucion ficha={ficha} opciones={opciones} lineas={lineas} hoy={hoy} onCerrar={cerrar} /> : null}
+      {dialogo?.tipo === "anular_devolucion" ? <DialogoAnularDevolucion devolucion={dialogo.devolucion} onCerrar={cerrar} /> : null}
       {dialogo?.tipo === "anular" && dialogo.abono.eventoCreacion ? (
         <DialogoDeshacer
           abierto

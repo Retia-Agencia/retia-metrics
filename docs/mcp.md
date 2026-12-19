@@ -158,6 +158,19 @@ Lo que sorprende al mantenerlas:
   `lib/deals/llamadas.ts`), así que `registrar_abono`, `cambiar_plataforma_de_abono`, `reclamar_deal`, `reclamar_todos_por_settear`,
   `completar_agendada`, `pegar_grain`, `marcar_confirmacion`, `corregir_resultado`, `marcar_show` y `marcar_fallida` declaran
   `puede: trabajaLeadsEnMcp`: el gerente que no opera como closer no las ve, como en la pantalla.
+- **Devoluciones (ticket 242): `registrar_devolucion` y `anular_devolucion`.** Una devolución es plata que entró y después salió; no es
+  `anular_abono`, que dice «esto nunca pasó». El abono sigue vigente, la caja del mes del pago no cambia y la devolución resta en su
+  propia fecha. Las dos llaman `registrarDevolucion` y `anularDevolucion` de `lib/deals/devoluciones.ts` y declaran
+  `puede: registraDevolucionesEnMcp` (quien administra o trabaja leads; el deal lo decide `puedeRegistrarDevolucion`, que repite la
+  pregunta completa). `monto` es el USD devuelto y no supera lo abonado neto de la línea; `monto_cop` son los pesos del comprobante y
+  no se suman; `comprobante_url` es obligatorio (sin enlace, se registra en la app con el archivo). La vista previa dice si la
+  devolución es **total** o **parcial** con las mismas funciones puras de la pantalla (`esDevolucionTotal`, `devolucionCierraElDeal`):
+  una total de un deal en Ganado lo pasa a Cierre perdido, saca la venta y su comisión de todos los periodos y exige
+  `motivo_de_perdida_id` (un motivo de pérdida del catálogo de motivos, por `consultar_datos`); sin él la fila no se puede aplicar.
+  Una parcial no mueve el deal. Anular una devolución total no reabre el deal (reabrir es una decisión con su flecha). Ninguna se
+  deshace con `deshacer_evento` (la tabla no está en el registro de deshacer): `capacidades` publica `como_revertir`.
+  `ficha_de_deal` lista `devoluciones` (con `devolucion_id`, comprobante y anulación) junto a `abonos`; su `abonado` y el `recaudado`
+  de cada línea ya son netos y `devuelto` trae lo devuelto. `fraseDeAbonos` lo dice aparte («2 abonos por USD 300,00; devuelto USD 100,00»).
 - **La vista previa de `reclamar_todos_por_settear` no ensaya deal por deal**: pregunta la reja (`exigirQuePuedeReclamarTodos`) y cuenta los candidatos de
   `dealsPorSettearSinDueno` con las mismas consultas sin importar cuántos sean; `saltados` es 0 hasta que una carrera lo cambie al confirmar.
 - **Una anulación que no se puede aplicar no ofrece deshacerla**: el aviso de deshacer de `anular_deal`, `anular_abono` y
@@ -539,6 +552,7 @@ consultar_datos(sql) ── validarSoloSelect (solo da mejores errores) ──�
   el comprobante y la nota del abono) llega además a customer success en sus students, como en Students; lo que solo muestra la ficha del programa,
   a quien no `leePrograma`; la comisión, a quien no tiene las dos (`muestraComision`); la cédula, a quien no abre la ficha del lead
   en ese programa. `change_log` esconde el valor de un campo con la audiencia de su columna en su tabla.
+- **`devoluciones` se lee como `abonos`** (ticket 242): mismas filas (las del deal) y audiencias parecidas (el comprobante, `cartera`; el motivo y quién la registró, `equipo`). Cada fila trae su `anulado_en`: la devolución anulada no cuenta. Para lo abonado neto de un deal usa `ficha_de_deal`, no una resta a mano.
 - **Contacto para pauta (decisión 5 del 561):** paid trafficker lee por SQL el nombre, el correo y el teléfono de los leads de sus
   programas; solo la cédula le llega nula. Es a propósito (cruza audiencias y campañas por contacto) y no se enmascara.
 - **Índice por rol:** `definiciones_de_metricas` sin argumentos lista solo las tablas de las que el rol lee alguna fila

@@ -1,6 +1,6 @@
 import { abonoDePrueba, lineaConCupoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { calls, deals, dealEtapaHistorial, devoluciones, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cajaRecaudada, embudoDelRango, leadsDelRango, sinResultadoDelRango } from "@/lib/queries/dashboard";
 import { desglosesDelResumen, listaDeMetrica, resumenDeMetrica, TAMANO_PAGINA, type Metrica, type FilaDeMetrica } from "@/lib/queries/metricas-con-filas";
@@ -299,6 +299,35 @@ describe("ticket 167: el drill-down de la lista por clave de closer", () => {
     );
     expect(vista?.claveCloser).toBe(claveHistorica("Caro"));
     expect(vista?.lista.subtotal.caja).toEqual([{ moneda: "USD", total: 100 }]);
+  });
+});
+
+describe("242: una devolución resta de la caja en SU fecha, y la lista cuadra con la cifra", () => {
+  // Si la caja restara la devolución en el mes del pago, o la lista no la trajera como fila, la cifra del Hub y su lista
+  // discreparían (o el mes ya reportado cambiaría) sin ningún error.
+  it("septiembre conserva el pago; octubre lleva la devolución como fila negativa y su suma es la cifra", async () => {
+    const prog = await programaNuevo("devolucion");
+    const [closer] = await db.insert(users).values({ email: "devuelve@d.co", rol: "closer", closerId: "Devuelve" }).returning();
+    const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: prog, emailNormalizado: "dev@d.co" }).returning();
+    const [deal] = await db.insert(deals).values({ programId: prog, leadId: lead.id, ownerUserId: closer.id, etapa: "ganado_parcial" }).returning();
+    const [abono] = await abonoDePrueba(db, { dealId: deal.id, programId: prog, registradoPorUserId: closer.id, fecha: "2026-09-10", monto: "100", moneda: "USD" });
+    const [devolucion] = await db.insert(devoluciones).values({
+      dealId: deal.id, lineaId: abono.lineaId, programId: prog, fecha: "2026-10-01", monto: "40", moneda: "USD",
+      motivo: "El cliente desistió", comprobanteUrl: "https://drive.google.com/c", registradoPorUserId: closer.id,
+    }).returning();
+    const septiembre = { programId: prog, rango: { desde: "2026-09-01", hasta: "2026-09-30" } };
+    const octubre = { programId: prog, rango: { desde: "2026-10-01", hasta: "2026-10-31" } };
+
+    expect(await cajaRecaudada(septiembre, db)).toEqual([{ moneda: "USD", total: 100 }]);
+    expect(await cajaRecaudada(octubre, db)).toEqual([{ moneda: "USD", total: -40 }]);
+    // El closer de la devolución es quien la registró, como el del abono.
+    expect(await cajaRecaudada({ ...octubre, claveCloser: closer.id }, db)).toEqual([{ moneda: "USD", total: -40 }]);
+
+    const [lista] = await listaDeMetrica("caja", { ...octubre, hoy: "2026-10-02" }, 1, db);
+    expect(lista.filas.map((f) => ({ id: f.id, monto: f.monto, fecha: f.fecha, nota: f.nota }))).toEqual([
+      { id: devolucion.id, monto: -40, fecha: "2026-10-01", nota: "El cliente desistió" },
+    ]);
+    expect(lista.subtotal.caja).toEqual([{ moneda: "USD", total: -40 }]);
   });
 });
 

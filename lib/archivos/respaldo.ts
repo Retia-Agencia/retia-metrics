@@ -3,7 +3,7 @@ import { and, eq, lt } from "drizzle-orm";
 import type { Almacen } from "@/lib/archivos/almacen";
 import type { Espejo } from "@/lib/archivos/espejo";
 import { extensionDeTipo, TIPOS_PERMITIDOS, type TipoPermitido } from "@/lib/archivos/reglas";
-import { abonos, archivos, cohorts, deals, leadAnexos, leads, programs } from "@/lib/db/schema";
+import { abonos, archivos, cohorts, deals, devoluciones, leadAnexos, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { fechaDeInstanteEnBogota, monto } from "@/lib/format";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
@@ -14,6 +14,16 @@ export type ResumenRespaldo = {
   sinCambios: number;
   barridos: number;
   errores: string[];
+};
+
+/** Lo que el nombre del respaldo necesita de un abono o una devolución. */
+type MovimientoConComprobante = {
+  tipo: "abono" | "devolucion";
+  dealId: string;
+  fecha: string;
+  monto: string;
+  moneda: string;
+  anuladoEn: Date | null;
 };
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
@@ -51,10 +61,11 @@ export async function respaldarComprobantes(
   ahora: Date,
 ): Promise<ResumenRespaldo> {
   const limitePendientes = new Date(ahora.getTime() - UN_DIA_MS);
-  const [filasArchivos, filasAbonos, filasDeals, filasLeads, filasCohortes, filasProgramas, filasAnexos] =
+  const [filasArchivos, filasAbonos, filasDevoluciones, filasDeals, filasLeads, filasCohortes, filasProgramas, filasAnexos] =
     await Promise.all([
       db.select().from(archivos),
       db.select().from(abonos).where(incluyendoAnulados(abonos)),
+      db.select().from(devoluciones).where(incluyendoAnulados(devoluciones)),
       db.select().from(deals).where(incluyendoAnulados(deals)),
       db.select().from(leads),
       db.select().from(cohorts),
@@ -69,11 +80,14 @@ export async function respaldarComprobantes(
     barridos: 0,
     errores: [],
   };
-  const abonoPorArchivo = new Map(
-    filasAbonos
-      .filter((abono) => abono.comprobanteArchivoId)
-      .map((abono) => [abono.comprobanteArchivoId as string, abono]),
-  );
+  // Los comprobantes de plata del deal: abonos y devoluciones (242) caen en la misma carpeta de la cohorte; el nombre dice
+  // cuál es. Un archivo es de un solo movimiento (índice único por tabla y el flujo de subida del 239).
+  const movimientoPorArchivo = new Map<string, MovimientoConComprobante>([
+    ...filasAbonos.filter((abono) => abono.comprobanteArchivoId)
+      .map((abono) => [abono.comprobanteArchivoId as string, { ...abono, tipo: "abono" as const }] as const),
+    ...filasDevoluciones.filter((devolucion) => devolucion.comprobanteArchivoId)
+      .map((devolucion) => [devolucion.comprobanteArchivoId as string, { ...devolucion, tipo: "devolucion" as const }] as const),
+  ]);
   const anexoPorArchivo = new Map(
     filasAnexos
       .filter((anexo) => anexo.archivoId)
@@ -102,21 +116,23 @@ export async function respaldarComprobantes(
         const programa = programaPorId.get(archivo.programId);
         if (!programa) throw new Error("El programa del archivo no existe.");
         const carpetaPrograma = await asegurarCarpeta(programa.nombre, raizId);
-        const abono = abonoPorArchivo.get(archivo.id);
+        const movimiento = movimientoPorArchivo.get(archivo.id);
         let carpetaFinal: string;
         let nombre: string;
 
-        if (abono) {
-          const deal = dealPorId.get(abono.dealId);
-          if (!deal) throw new Error("El deal del abono no existe.");
+        if (movimiento) {
+          const deal = dealPorId.get(movimiento.dealId);
+          if (!deal) throw new Error(`El deal del ${movimiento.tipo === "abono" ? "abono" : "la devolución"} no existe.`);
           const lead = leadPorId.get(deal.leadId);
           const cohorte = deal.cohortId ? cohortePorId.get(deal.cohortId) : null;
           carpetaFinal = await asegurarCarpeta(cohorte?.codigo ?? "Sin cohorte", carpetaPrograma);
           const persona = lead?.nombre || "Sin nombre";
-          const prefijo = abono.anuladoEn ? "ANULADO " : "";
+          const prefijo = movimiento.tipo === "abono"
+            ? (movimiento.anuladoEn ? "ANULADO " : "")
+            : (movimiento.anuladoEn ? "ANULADA DEVOLUCIÓN " : "DEVOLUCIÓN ");
           nombre = nombreSeguro(
-            `${prefijo}${abono.fecha} ${persona} ${abono.moneda} ` +
-              `${valorSinMoneda(abono.monto, abono.moneda)} (${archivo.id.slice(0, 6)}).` +
+            `${prefijo}${movimiento.fecha} ${persona} ${movimiento.moneda} ` +
+              `${valorSinMoneda(movimiento.monto, movimiento.moneda)} (${archivo.id.slice(0, 6)}).` +
               extensionPara(archivo.tipoMime),
           );
         } else if (anexoPorArchivo.has(archivo.id)) {
@@ -191,7 +207,7 @@ export async function respaldarComprobantes(
     lt(archivos.createdAt, limitePendientes),
   ));
   for (const archivo of pendientesViejos) {
-    if (abonoPorArchivo.has(archivo.id)) continue;
+    if (movimientoPorArchivo.has(archivo.id)) continue;
     try {
       await almacen.borrar(archivo.ruta);
       await db.delete(archivos).where(and(

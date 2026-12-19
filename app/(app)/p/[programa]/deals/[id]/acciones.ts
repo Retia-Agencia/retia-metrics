@@ -13,6 +13,7 @@ import { programaDeObjeto } from "@/lib/auth/alcance";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { db } from "@/lib/db";
 import { etapaDealEnum } from "@/lib/db/schema";
+import { dealIdDeLaDevolucion } from "@/lib/deals/ficha/devoluciones-de-ficha";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { abonoVigenteConDeal, adjuntarComprobante, registrarAbono, pegarComprobante, cambiarPlataformaDeAbono } from "@/lib/deals/abonos";
@@ -29,6 +30,7 @@ import { moverConHecho } from "@/lib/deals/mover-con-hecho";
 import { esquemaMotivoLibre, exigirUnSoloMotivo } from "@/lib/deals/resolver-motivo-libre";
 import { resumenDelCambio } from "@/lib/deals/resumen-del-cambio";
 import { anularAbonoComo, anularDealComo } from "@/lib/deals/anular";
+import { anularDevolucion, registrarDevolucion } from "@/lib/deals/devoluciones";
 import { abreDealPorId, exigirAbonoVisible as exigirAbonoVisibleEnLib, exigirDealVisible as exigirDealVisibleEnLib, exigirLlamadaVisible as exigirLlamadaVisibleEnLib, type PuertaDelPrograma } from "@/lib/deals/alcance";
 import { OtroDealAbierto } from "@/lib/deals/deal-abierto";
 import { editarDeal, esquemaEditarDeal, type DatosEditarDeal } from "@/lib/deals/editar-deal";
@@ -548,7 +550,7 @@ export async function pedirSubidaParaAbonoAccion(
     const deal = await dealPorId(db, datos.dealId);
     if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
     if (!trabajaLeads(ctx.actor) || !puedeTrabajarDeal(ctx.actor, deal)) {
-      throw new ErrorDeApp("Solo el dueño del deal puede subir un comprobante para sus abonos.", 403);
+      throw new ErrorDeApp("Solo el dueño del deal puede subir un comprobante de sus pagos o devoluciones.", 403);
     }
     return pedirSubida(db, almacenDeArchivos(), {
       programId: deal.programId,
@@ -674,6 +676,65 @@ export async function anularAbonoAccion(entrada: EntradaAnularAbono): Promise<Re
     const { abonoId, motivo } = esquemaAnularAbonoAccion.parse(entrada);
     await exigirAbonoVisible(ctx, abonoId);
     return anularAbonoComo(db, actor, { abonoId, motivo }, { origen: "app" });
+  });
+}
+
+// ───────────────────────────────────────────── devoluciones (242)
+
+// El comprobante de una devolución sube por `pedirSubidaParaAbonoAccion`: mismo archivo del programa, mismo permiso.
+const esquemaDevolucionAccion = z.object({
+  dealId: id("Deal inválido."),
+  lineaId: textoOpcional(id("Línea inválida.")),
+  fecha: dia,
+  monto: z.string(),
+  moneda: z.literal("USD").default("USD"),
+  montoCop: textoOpcional(z.string()),
+  motivo: z.string().max(500),
+  comprobanteUrl: textoOpcional(esquemaEnlaceComprobante()),
+  archivoId: textoOpcional(id("Archivo inválido.")),
+  motivoPerdidaId: textoOpcional(id("Motivo inválido.")),
+});
+export type EntradaDevolucion = z.input<typeof esquemaDevolucionAccion>;
+
+export async function registrarDevolucionAccion(
+  entrada: EntradaDevolucion,
+): Promise<ResultadoFicha<{ total: boolean; etapa: EtapaDeal; movioElDeal: boolean }>> {
+  return correr(async (ctx) => {
+    const { actor } = ctx;
+    const datos = esquemaDevolucionAccion.parse(entrada);
+    await exigirDealVisible(ctx, datos.dealId);
+    const archivo = datos.archivoId
+      ? await verificarArchivo(db, almacenDeArchivos(), { archivoId: datos.archivoId, actorId: actor.userId })
+      : undefined;
+    const r = await registrarDevolucion(db, actor, {
+      dealId: datos.dealId,
+      lineaId: datos.lineaId,
+      fecha: datos.fecha,
+      monto: datos.monto,
+      moneda: datos.moneda,
+      montoCop: datos.montoCop,
+      motivo: datos.motivo,
+      comprobanteUrl: datos.comprobanteUrl,
+      motivoPerdidaId: datos.motivoPerdidaId,
+      archivo,
+    }, { origen: "app" });
+    return { total: r.total, etapa: r.etapa, movioElDeal: r.movioElDeal };
+  });
+}
+
+const esquemaAnularDevolucionAccion = z.object({ devolucionId: id("Devolución inválida."), motivo: z.string().max(500).optional() });
+export type EntradaAnularDevolucion = z.input<typeof esquemaAnularDevolucionAccion>;
+
+export async function anularDevolucionAccion(
+  entrada: EntradaAnularDevolucion,
+): Promise<ResultadoFicha<{ dealSigueEnCierrePerdido: boolean }>> {
+  return correr(async (ctx) => {
+    const { devolucionId, motivo } = esquemaAnularDevolucionAccion.parse(entrada);
+    // El alcance se decide con el deal de la devolución, no con uno que mande el cuerpo: una forjada ajena responde 404.
+    const dealId = await dealIdDeLaDevolucion(db, devolucionId);
+    if (!dealId) throw new ErrorDeApp("No existe la devolución.", 404);
+    await exigirDealVisible(ctx, dealId);
+    return anularDevolucion(db, ctx.actor, { devolucionId, motivo }, { origen: "app" });
   });
 }
 

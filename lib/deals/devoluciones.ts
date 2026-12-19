@@ -1,10 +1,10 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { devoluciones, motivos } from "@/lib/db/schema";
+import { devoluciones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import { trabajaLeads } from "@/lib/auth/roles";
+import { esAdministrador, trabajaLeads } from "@/lib/auth/roles";
 import { esquemaAbono } from "@/lib/abonos/esquema";
 import { avisoDeTasaImplicita } from "@/lib/abonos/cobro-en-cop";
 import { marcarListo, type ArchivoVerificado } from "@/lib/archivos";
@@ -13,10 +13,13 @@ import { usd } from "@/lib/format";
 import { saldosDeLineas, type SaldoDeLinea } from "@/lib/queries/saldo";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { dealBloqueado, exigirArchivoDelComprobante, type ActorDeAbono } from "./abonos";
-import type { EtapaDeal } from "./etapas";
+import { devolucionCierraElDeal, esDevolucionTotal, type EtapaDeal } from "./etapas";
+import { exigirTextoDelMotivo } from "./motivo-con-texto";
 import { lineaVigente } from "./lineas";
 import { moverEtapa } from "./mover-etapa";
 import { puedeRegistrarDevolucion } from "./permiso";
+
+export { devolucionCierraElDeal, esDevolucionTotal };
 
 /**
  * Registrar y anular una devolución (ticket 242, D-1 a D-8): plata que entró y después salió.
@@ -25,16 +28,14 @@ import { puedeRegistrarDevolucion } from "./permiso";
  *   propia fecha (D-2). Lo neto (abonos − devoluciones) lo calcula `saldosDeLineas`, nunca una suma de aquí (ADR 0024).
  * - **Tope (D-8):** no se devuelve más de lo abonado neto de la línea; un centavo más se rechaza.
  * - **Total o parcial (D-3):** total es la que deja en cero lo abonado neto de TODO el deal. Una total desde Ganado
- *   lleva el deal a Cierre perdido por la flecha DV del sistema, con el motivo de pérdida «Reembolso» del catálogo;
- *   una parcial no lo mueve (D-5: sigue siendo venta).
+ *   lleva el deal a Cierre perdido por la flecha DV del sistema, con el motivo de pérdida que elige quien la registra
+ *   (`motivoPerdidaId`, validado igual que el de cualquier Cierre perdido); una parcial no lo mueve (D-5: sigue siendo
+ *   venta). La regla vive en `devolucionCierraElDeal` (pura), la misma con la que la pantalla muestra el selector.
  * - **Comprobante obligatorio (D-7):** archivo o enlace. Moneda: la de la línea (USD), nunca se convierte.
  *
  * Toda escritura va en una transacción con el deal bloqueado, igual que el abono: dos devoluciones simultáneas no
  * pasan las dos el tope.
  */
-
-/** Nombre del motivo de pérdida con el que una devolución total cierra el deal. Fila del catálogo, nunca creada aquí. */
-const MOTIVO_DE_REEMBOLSO = "Reembolso";
 
 type Transaccion = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
@@ -43,6 +44,8 @@ const esquemaDevolucion = esquemaAbono
   .extend({
     motivo: z.string({ error: "Escribe el motivo de la devolución." }).trim()
       .min(1, "Escribe el motivo de la devolución.").max(500, "El motivo no puede superar 500 caracteres."),
+    /** El motivo de pérdida con el que una devolución que cierra el deal lo deja en Cierre perdido. Otra no lo usa. */
+    motivoPerdidaId: z.string().uuid("El motivo de pérdida no es válido.").optional(),
   });
 export type DatosRegistrarDevolucion = z.input<typeof esquemaDevolucion> & { archivo?: ArchivoVerificado };
 
@@ -63,20 +66,10 @@ export type DatosAnularDevolucion = z.input<typeof esquemaAnularDevolucion>;
 
 export interface DevolucionAnulada {
   /**
-   * El deal sigue en Cierre perdido por un reembolso aunque la plata ya no cuente como devuelta. Anular NO lo reabre:
+   * El deal quedó en Cierre perdido aunque la plata ya no cuente como devuelta. Anular NO lo reabre:
    * reabrir es una decisión humana con su flecha R (y su motivo de recuperación); la pantalla lo dice y ofrece moverlo.
    */
   dealSigueEnCierrePerdido: boolean;
-}
-
-/** El motivo «Reembolso» activo de la lista de pérdida, o `null` si el catálogo no lo tiene. */
-async function motivoDeReembolso(tx: Db): Promise<string | null> {
-  const [fila] = await tx.select({ id: motivos.id }).from(motivos).where(and(
-    eq(motivos.tipo, "perdida"),
-    eq(motivos.activo, true),
-    sql`lower(${motivos.nombre}) = lower(${MOTIVO_DE_REEMBOLSO})`,
-  ));
-  return fila?.id ?? null;
 }
 
 /** La línea de la que sale la devolución: la pedida o, si el deal tiene una sola línea con abonos vigentes, esa. */
@@ -122,7 +115,9 @@ export async function registrarDevolucion(
         throw new ErrorDeApp("El deal está anulado: no cuenta en ninguna métrica y no registra devoluciones.", 409);
       }
       if (!puedeRegistrarDevolucion(actor, deal)) {
-        if (!trabajaLeads(actor)) throw new ErrorDeApp("Solo un closer registra devoluciones de un deal.", 403);
+        if (!esAdministrador(actor.rol) && !trabajaLeads(actor)) {
+          throw new ErrorDeApp("Solo quien administra o el closer del deal registran devoluciones.", 403);
+        }
         if (deal.ownerUserId == null) {
           throw new ErrorDeApp("Este deal no tiene dueño: reclámalo antes de registrar una devolución.", 409);
         }
@@ -150,6 +145,25 @@ export async function registrarDevolucion(
         );
       }
 
+      // D-3: total = deja en cero lo abonado neto de TODO el deal. Se decide ANTES de escribir, con la misma lectura que
+      // el tope y el deal bloqueado, para pedir el motivo de pérdida sin haber escrito nada.
+      const delDeal = [...antes.values()].filter((fila) => fila.dealId === deal.id);
+      if (delDeal.some((fila) => fila.sinSaldoPorque === "moneda_distinta")) {
+        throw new ErrorDeApp("El deal tiene movimientos en otra moneda: no se puede saber si la devolución es total.", 409);
+      }
+      const abonadoDelDeal = delDeal.reduce((suma, fila) => suma + fila.abonado, 0);
+      const total = esDevolucionTotal(abonadoDelDeal, monto);
+      // Solo Ganado tiene la flecha DV. Un deal que ya estaba en Cierre perdido (o en A futuro) registra la devolución
+      // y no se mueve: el sistema no decide por una persona fuera de la venta (ADR 0143). Ahí el motivo se ignora.
+      const cierra = devolucionCierraElDeal(deal.etapa, abonadoDelDeal, monto);
+      if (cierra) {
+        if (!entrada.motivoPerdidaId) {
+          throw new ErrorDeApp("Una devolución total cierra el deal: elige el motivo de pérdida.", 422);
+        }
+        // Lista «perdida», activo, y si el motivo pide el porqué (`pide_texto`), lo da el motivo de la devolución.
+        await exigirTextoDelMotivo(tx, entrada.motivoPerdidaId, "perdida", entrada.motivo);
+      }
+
       if (archivo) {
         await exigirArchivoDelComprobante(tx, actor.userId, archivo.archivoId, deal.programId, false);
         await marcarListo(tx, archivo);
@@ -173,30 +187,12 @@ export async function registrarDevolucion(
         },
       );
 
-      // D-3: total = lo abonado neto de TODO el deal queda en cero. Se mide con la misma lectura que el tope, ya con
-      // la devolución escrita (la transacción lee sus propias escrituras).
-      const despues = [...(await saldosDeLineas(tx, [deal.id])).values()].filter((fila) => fila.dealId === deal.id);
-      if (despues.some((fila) => fila.sinSaldoPorque === "moneda_distinta")) {
-        throw new ErrorDeApp("El deal tiene movimientos en otra moneda: no se puede saber si la devolución es total.", 409);
-      }
-      const total = despues.reduce((suma, fila) => suma + fila.abonado, 0) <= 0;
-      // Solo Ganado tiene la flecha DV. Un deal que ya estaba en Cierre perdido (o en A futuro) registra la devolución
-      // y no se mueve: el sistema no decide por una persona fuera de la venta (ADR 0143).
-      if (!total || (deal.etapa !== "ganado_parcial" && deal.etapa !== "ganado_completo")) {
-        return { devolucionId, total, etapa: deal.etapa, movioElDeal: false };
-      }
-      const motivoId = await motivoDeReembolso(tx);
-      if (!motivoId) {
-        throw new ErrorDeApp(
-          `Falta el motivo de pérdida «${MOTIVO_DE_REEMBOLSO}» en el catálogo: sin él, una devolución total no puede cerrar el deal.`,
-          409,
-        );
-      }
+      if (!cierra) return { devolucionId, total, etapa: deal.etapa, movioElDeal: false };
       await moverEtapa(tx, {
         dealId: deal.id,
         a: "cierre_perdido",
         actor: { tipo: "sistema", porUsuario: actor.userId },
-        motivoId,
+        motivoId: entrada.motivoPerdidaId,
         devolucionTotal: true,
         origen,
       });
@@ -208,7 +204,7 @@ export async function registrarDevolucion(
 /**
  * Anula una devolución mal tecleada (ADR 0026: se anula, no se borra). El mismo permiso que registrarla (D-6).
  *
- * Si era la total que cerró el deal, el deal se queda en Cierre perdido: la plata vuelve a contar como abonada, pero
+ * Si el deal está en Cierre perdido (por esta devolución o por otra razón), se queda ahí: la plata vuelve a contar como abonada, pero
  * sacar un deal de una pérdida es una decisión humana (flecha R, con motivo de recuperación), no un efecto de corregir
  * un tecleo. Se devuelve `dealSigueEnCierrePerdido` para que la pantalla lo diga.
  */
@@ -241,8 +237,7 @@ export async function anularDevolucion(
         { anuladoEn: new Date(), anuladoPor: actor.userId, motivoAnulacion: motivo },
       );
 
-      const reembolso = deal.etapa === "cierre_perdido" ? await motivoDeReembolso(tx) : null;
-      return { dealSigueEnCierrePerdido: reembolso != null && deal.motivoId === reembolso };
+      return { dealSigueEnCierrePerdido: deal.etapa === "cierre_perdido" };
     });
   });
 }

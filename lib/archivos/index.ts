@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { and, eq, exists, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 
-import { abonos, archivos, leadAnexos } from "@/lib/db/schema";
+import { abonos, archivos, devoluciones, leadAnexos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
@@ -127,8 +127,8 @@ export async function urlParaVer(db: Db, almacen: Almacen, archivoId: string): P
 
 /**
  * ¿Este archivo es de este programa y sigue en pie? Cualquier estado: el estado `listo` lo exige `urlParaVer`.
- * El archivo de un anexo que se quitó ya no se abre; el de un comprobante (aunque también haya sido un
- * anexo que se quitó) o uno aún sin anexo, sí.
+ * El archivo de un anexo que se quitó ya no se abre; el de un comprobante de abono o devolución (aunque también
+ * haya sido un anexo que se quitó) o uno aún sin anexo, sí.
  */
 export async function archivoDelPrograma(db: Db, archivoId: string, programId: string): Promise<boolean> {
   const [archivo] = await db
@@ -142,6 +142,8 @@ export async function archivoDelPrograma(db: Db, archivoId: string, programId: s
         isNull(leadAnexos.id),
         vigente(leadAnexos),
         exists(db.select({ id: abonos.id }).from(abonos).where(and(eq(abonos.comprobanteArchivoId, archivos.id), incluyendoAnulados(abonos)))),
+        exists(db.select({ id: devoluciones.id }).from(devoluciones)
+          .where(and(eq(devoluciones.comprobanteArchivoId, archivos.id), incluyendoAnulados(devoluciones)))),
       ),
     ));
   return archivo != null;

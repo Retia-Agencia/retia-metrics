@@ -114,9 +114,13 @@ async function ladoIndependiente(tx: Db, programId: string, combo: Combo): Promi
           where dl.deal_id = c.id_del_deal and dl.anulada_en is null and s.slug = ${combo.sku.valor}::text
         ))
     ), pagos_por_linea as (
+      -- Lo abonado es neto (242): abonos menos devoluciones vigentes de la línea; cualquiera en otra moneda deja la línea sin cifra.
       select dl.id as linea_id,
-        coalesce(sum(a.monto) filter (where a.moneda = 'USD'), 0) as abonado,
-        coalesce(bool_or(a.moneda <> 'USD'), false) as moneda_distinta
+        coalesce(sum(a.monto) filter (where a.moneda = 'USD'), 0)
+          - coalesce((select sum(d.monto) from devoluciones d
+              where d.linea_id = dl.id and d.anulado_en is null and d.moneda = 'USD'), 0) as abonado,
+        coalesce(bool_or(a.moneda <> 'USD'), false)
+          or exists (select 1 from devoluciones d where d.linea_id = dl.id and d.anulado_en is null and d.moneda <> 'USD') as moneda_distinta
       from deal_lineas dl
       left join abonos a on a.linea_id = dl.id and a.anulado_en is null
       where dl.anulada_en is null
@@ -136,6 +140,7 @@ async function ladoIndependiente(tx: Db, programId: string, combo: Combo): Promi
         and (${combo.sku.valor}::text is null or s.slug = ${combo.sku.valor}::text)
     ), caja_filtrada as (
       -- La caja se filtra por la línea del abono, aun anulada (ADR 0137, filtroCaja): el abono es de esa línea.
+      -- Abonos menos devoluciones, cada uno en su fecha (movimientosDeCaja, 242).
       select a.id_del_abono, a.moneda, a.monto
       from crm_definicion.abonos a
       join abonos crudo on crudo.id = a.id_del_abono
@@ -144,6 +149,18 @@ async function ladoIndependiente(tx: Db, programId: string, combo: Combo): Promi
       where a.programa_id = ${programId}::uuid and a.deal_vigente
         and a.dia between ${combo.periodo.desde}::date and ${combo.periodo.hasta}::date
         and (${combo.closer.valor}::uuid is null or a.registrado_por = ${combo.closer.valor}::uuid)
+        and (${combo.cohorte.valor}::uuid is null or s.cohort_id = ${combo.cohorte.valor}::uuid)
+        and (${combo.sku.valor}::text is null or s.slug = ${combo.sku.valor}::text)
+      union all
+      -- 242: una devolución resta de la caja en SU fecha, por su línea y a quien la registró.
+      select d.id, d.moneda, -d.monto
+      from devoluciones d
+      join deals dd on dd.id = d.deal_id and dd.anulado_en is null
+      join deal_lineas dl on dl.id = d.linea_id
+      join skus s on s.id = dl.sku_id and s.program_id = dl.program_id
+      where d.program_id = ${programId}::uuid and d.anulado_en is null
+        and d.fecha between ${combo.periodo.desde}::date and ${combo.periodo.hasta}::date
+        and (${combo.closer.valor}::uuid is null or d.registrado_por_user_id = ${combo.closer.valor}::uuid)
         and (${combo.cohorte.valor}::uuid is null or s.cohort_id = ${combo.cohorte.valor}::uuid)
         and (${combo.sku.valor}::text is null or s.slug = ${combo.sku.valor}::text)
     )

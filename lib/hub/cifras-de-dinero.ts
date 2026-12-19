@@ -25,7 +25,7 @@ export const CONCEPTOS_DE_DINERO = ["skus_vendidos", "vendido", "recaudado", "po
 type ConceptoDeDinero = (typeof CONCEPTOS_DE_DINERO)[number];
 export type ExplicacionesDeDinero = Record<ConceptoDeDinero, ExplicacionDeConcepto>;
 
-/** Las listas que abre Dinero: las ventas del periodo (con sus tres columnas) y los abonos del periodo. */
+/** Las listas que abre Dinero: las ventas del periodo (con sus tres columnas) y los abonos y devoluciones del periodo. */
 type ListaDeDinero = "contratado" | "caja";
 
 /** Las monedas en que la base deja registrar un abono (conjunto cerrado, ADR 0124). */
@@ -179,7 +179,7 @@ export function cifrasDeEntroACaja(p: {
   const antes = new Map((p.anterior ?? []).map((fila) => [fila.moneda, fila.total]));
   const monedas = [...new Set([...actual.keys(), ...antes.keys()])].sort();
   if (monedas.length === 0) monedas.push(MONEDA_DE_CAJA);
-  const lista = listaDeDetalle(p.detalle, p.evidencia, { nombre: "abonos", articulo: "los" });
+  const lista = listaDeDetalle(p.detalle, p.evidencia, { nombre: "abonos y devoluciones", articulo: "los" });
   const origenPorMoneda = new Map((p.origen ?? []).map((fila) => [fila.moneda, fila]));
   return monedas.map((moneda) => {
     if (!esMoneda(moneda)) throw new Error(`Entró a caja trae una moneda que el CRM no registra: ${moneda}.`);

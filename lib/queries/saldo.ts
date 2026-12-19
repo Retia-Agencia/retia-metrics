@@ -252,9 +252,6 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
   for (const linea of lineas) {
     const suyas = sumas.filter((s) => s.lineaId === linea.lineaId);
     const suyasDevueltas = devueltas.filter((d) => d.lineaId === linea.lineaId);
-    const monedaDistinta = suyas.some((s) => s.moneda !== "USD") || suyasDevueltas.some((d) => d.moneda !== "USD");
-    const devuelto = monedaDistinta ? 0 : redondearUsd(suyasDevueltas.reduce((total, d) => total + Number(d.total), 0));
-    const abonado = monedaDistinta ? 0 : redondearUsd(suyas.reduce((total, s) => total + Number(s.total), 0) - devuelto);
     const abonosVigentes = suyas.reduce((total, s) => total + Number(s.cuantos), 0);
     const precio = Number(linea.precio);
     resultado.set(linea.lineaId, {
@@ -262,9 +259,12 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
       skuNombre: linea.skuNombre, skuCodigo: linea.skuCodigo, cicloId: linea.cicloId,
       cicloCodigo: linea.cicloCodigo, precioListaUsd: Number(linea.precioListaUsd),
       precio, comisionPorcentaje: linea.comisionPorcentaje,
-      moneda: "USD", abonado, devuelto, abonosVigentes,
-      saldo: monedaDistinta ? null : Math.round((precio - abonado) * 100) / 100,
-      sinSaldoPorque: monedaDistinta ? "moneda_distinta" : null,
+      moneda: "USD", abonosVigentes,
+      ...dineroDeLinea(precio, {
+        abonadoUsd: suyas.reduce((total, s) => total + Number(s.total), 0),
+        devueltoUsd: suyasDevueltas.reduce((total, d) => total + Number(d.total), 0),
+        monedaDistinta: suyas.some((s) => s.moneda !== "USD") || suyasDevueltas.some((d) => d.moneda !== "USD"),
+      }),
       vendida: esLineaVendida({
         etapa: linea.etapa,
         cortesia: linea.cortesia,
@@ -276,6 +276,22 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
   }
   return resultado;
   });
+}
+
+/**
+ * El dinero de una línea a partir de sus sumas: la regla única del saldo neto (242). `abonadoUsd` y `devueltoUsd` son
+ * las sumas BRUTAS en USD de sus abonos y devoluciones vigentes; con algún movimiento en otra moneda no hay cifra.
+ * La usan `saldosDeLineas` y quien lee esas sumas en su propia consulta para no sumar una ida a la base
+ * (`lineasVendidasDelRango`).
+ */
+export function dineroDeLinea(
+  precio: number,
+  sumas: { abonadoUsd: number; devueltoUsd: number; monedaDistinta: boolean },
+): Pick<SaldoDeLinea, "abonado" | "devuelto" | "saldo" | "sinSaldoPorque"> {
+  if (sumas.monedaDistinta) return { abonado: 0, devuelto: 0, saldo: null, sinSaldoPorque: "moneda_distinta" };
+  const devuelto = redondearUsd(sumas.devueltoUsd);
+  const abonado = redondearUsd(sumas.abonadoUsd - devuelto);
+  return { abonado, devuelto, saldo: Math.round((precio - abonado) * 100) / 100, sinSaldoPorque: null };
 }
 
 /** Suma decimal de abonos: cada lector decide su alcance y agrupa siempre por moneda. */

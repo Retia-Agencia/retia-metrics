@@ -100,12 +100,18 @@ export function montosSinMoneda(revision: { antes: Record<string, unknown> | nul
   return [...sinMoneda];
 }
 
-/** «2 abonos por USD 300,00» a partir del saldo de las líneas (`saldosDeLineas`, la definición única de abonos vigentes); null si no hay. */
-export function fraseDeAbonos(lineas: readonly { abonado: number; abonosVigentes: number; sinSaldoPorque: string | null }[]): string | null {
+/**
+ * «2 abonos por USD 300,00» a partir del saldo de las líneas (`saldosDeLineas`, la definición única de abonos vigentes); null si
+ * no hay. Las devoluciones van aparte («2 abonos por USD 300,00; devuelto USD 100,00»): el monto de los abonos es lo cobrado, no lo
+ * que quedó (`abonado` ya viene neto, así que se le suma lo devuelto).
+ */
+export function fraseDeAbonos(lineas: readonly { abonado: number; devuelto: number; abonosVigentes: number; sinSaldoPorque: string | null }[]): string | null {
   const cantidad = lineas.reduce((total, linea) => total + linea.abonosVigentes, 0);
   if (!cantidad) return null;
   const nombre = `${cantidad} ${cantidad === 1 ? "abono" : "abonos"}`;
   // Un abono en otra moneda no se suma con USD: se dice, no se convierte.
   if (lineas.some((linea) => linea.sinSaldoPorque === "moneda_distinta")) return `${nombre} (alguno en otra moneda: sin suma)`;
-  return `${nombre} por ${monto(lineas.reduce((total, linea) => total + linea.abonado, 0), "USD")}`;
+  const devuelto = lineas.reduce((total, linea) => total + linea.devuelto, 0);
+  const cobrado = lineas.reduce((total, linea) => total + linea.abonado + linea.devuelto, 0);
+  return `${nombre} por ${monto(cobrado, "USD")}${devuelto > 0 ? `; devuelto ${monto(devuelto, "USD")}` : ""}`;
 }

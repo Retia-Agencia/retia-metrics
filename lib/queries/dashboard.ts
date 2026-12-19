@@ -1,4 +1,4 @@
-import { sumaDeAbonos } from "@/lib/queries/saldo";
+import { dineroDeLinea } from "@/lib/queries/saldo";
 import {
   agendadaSql,
   canceladaSql,
@@ -8,10 +8,9 @@ import {
 } from "@/lib/deals/resultados-de-llamada";
 import {
   claveDeCanal,
-  closerDeAbono,
+  closerDelMovimiento,
   dealsDelCanal,
   fechaAnclaCall,
-  filtroCaja,
   filtroCierres,
   filtroCortesias,
   filtroDealsCreados,
@@ -22,10 +21,13 @@ import {
   citaVencidaSinResultado,
   idsDeVentasEn,
   llamadaOcurrio,
+  movimientosDeCaja,
+  sumaDeCaja,
+  usuarioDelMovimiento,
   ventasConDiaEn,
 } from "@/lib/queries/metricas-filtros";
 export { ventasConDiaEn } from "@/lib/queries/metricas-filtros";
-import { and, between, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, between, eq, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db as dbDeLaApp } from "@/lib/db";
 import {
@@ -33,6 +35,7 @@ import {
   calls,
   cohorts,
   dealLineas,
+  devoluciones,
   deals,
   leads,
   programs,
@@ -45,7 +48,7 @@ import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { diaDeCalendario, diaHabilDe, diasHabilesEntre, esperadoLineal, metaDeHoy, metaLineal } from "@/lib/dias-habiles";
 import { cuposDeLaCohorte, diaDeLaLinea, type VentaConDia } from "@/lib/queries/ventas-de-la-cohorte";
-import { claveCloserSql, claveDeCloserSql, claveHistorica, etiquetaDeCloserSql, parsearClaveCloser } from "@/lib/closers/identidad";
+import { claveCloserSql, claveHistorica, etiquetaDeCloserSql, parsearClaveCloser } from "@/lib/closers/identidad";
 import { cohorteActiva, type Cohorte } from "@/lib/queries/cohortes";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { cicloDelDeal, cohortesDelFiltro, type FiltroDeCohorte } from "@/lib/queries/deal-en-ciclo";
@@ -64,7 +67,7 @@ import { citaMarcadaConfirmadaSql } from "@/lib/deals/confirmacion-de-cita";
  * sobre PGlite sin Neon, igual que `lib/queries/programas.ts`.
  *
  * Reglas de dominio que gobiernan este archivo:
- *  - Caja recaudada = suma de `abonos.monto` por `abonos.fecha` (ADR 0013). NUNCA se
+ *  - Caja recaudada = abonos menos devoluciones, cada uno en su fecha (ADR 0013, 242 D-2; `movimientosDeCaja`). NUNCA se
  *    deriva de las ventas ni al reves. Se agrupa por moneda: nunca se mezclan dos
  *    monedas en un solo numero (restriccion dura de AGENTS.md).
  *  - Toda consulta filtra por `programId`: nunca se suman programas distintos.
@@ -414,6 +417,11 @@ async function lineasVendidasSinCloserDelRango(
       cuantos: sql<number>`count(*)::int`.as("abonos_vigentes_de_la_linea"),
       monedaDistinta: sql<boolean>`coalesce(bool_or(${abonos.moneda} <> 'USD'), false)`.as("moneda_distinta"),
     }).from(abonos).where(and(eq(abonos.lineaId, dealLineas.id), vigente(abonos))).as("abonos_de_la_linea");
+    // Las devoluciones de la línea en la misma lectura: el saldo neto sale de `dineroDeLinea`, la regla de `saldo.ts`.
+    const devolucionesDeLinea = db.select({
+      devuelto: sql<string>`coalesce(sum(${devoluciones.monto}) filter (where ${devoluciones.moneda} = 'USD'), 0)`.as("devuelto_usd"),
+      monedaDistinta: sql<boolean>`coalesce(bool_or(${devoluciones.moneda} <> 'USD'), false)`.as("devolucion_en_otra_moneda"),
+    }).from(devoluciones).where(and(eq(devoluciones.lineaId, dealLineas.id), vigente(devoluciones))).as("devoluciones_de_la_linea");
     const dia = diaDeLaLinea(abonosDeLinea.dia, ventas.dia);
     const filas = await db.select({
       lineaId: dealLineas.id, dealId: dealLineas.dealId, skuId: skus.id, skuSlug: skus.slug,
@@ -425,6 +433,7 @@ async function lineasVendidasSinCloserDelRango(
       cuentaComoCupo: skus.cuentaComoCupo, ownerUserId: deals.ownerUserId, dia,
       abonado: abonosDeLinea.abonado, abonosVigentes: abonosDeLinea.cuantos,
       abonosVigentesDelDeal: abonosDelDeal.cuantos, monedaDistinta: abonosDeLinea.monedaDistinta,
+      devuelto: devolucionesDeLinea.devuelto, devolucionEnOtraMoneda: devolucionesDeLinea.monedaDistinta,
       closer: etiquetaDeCloserSql(),
       claveCloser: claveCloserSql(users.id, users.closerId),
       claveCloserHistorica: sql<string | null>`case
@@ -440,6 +449,7 @@ async function lineasVendidasSinCloserDelRango(
       .innerJoin(cohorts, and(eq(cohorts.id, skus.cohortId), eq(cohorts.programId, skus.programId)))
       .leftJoin(abonosDelDeal, and(eq(abonosDelDeal.dealId, deals.id), incluyendoAnulados(abonosDelDeal)))
       .leftJoinLateral(abonosDeLinea, sql`true`)
+      .leftJoinLateral(devolucionesDeLinea, sql`true`)
       .where(and(
         eq(dealLineas.programId, alcance.programId), vigente(dealLineas),
         between(dia, alcance.rango.desde, alcance.rango.hasta),
@@ -457,16 +467,18 @@ async function lineasVendidasSinCloserDelRango(
         abonosVigentes, abonosVigentesDelDeal: Number(fila.abonosVigentesDelDeal ?? 0),
       });
       if (!vendida) return [];
-      const abonado = fila.monedaDistinta ? 0 : Number(fila.abonado ?? 0);
       const precio = Number(fila.precio);
       return [{
         lineaId: fila.lineaId, dealId: fila.dealId, skuId: fila.skuId, skuSlug: fila.skuSlug,
         skuNombre: fila.skuNombre, skuCodigo: fila.skuCodigo, cicloId: fila.cicloId,
         cicloCodigo: fila.cicloCodigo, precioListaUsd: Number(fila.precioListaUsd), precio,
-        // ⚠️ 242: este universo suma abonos por su cuenta y todavía NO resta devoluciones; `abonado` aquí es bruto.
-        comisionPorcentaje: fila.comisionPorcentaje, moneda: "USD", abonado, devuelto: 0, abonosVigentes,
-        saldo: fila.monedaDistinta ? null : Math.round((precio - abonado) * 100) / 100,
-        sinSaldoPorque: fila.monedaDistinta ? "moneda_distinta" : null, vendida, dia: fila.dia,
+        comisionPorcentaje: fila.comisionPorcentaje, moneda: "USD", abonosVigentes,
+        ...dineroDeLinea(precio, {
+          abonadoUsd: Number(fila.abonado ?? 0),
+          devueltoUsd: Number(fila.devuelto ?? 0),
+          monedaDistinta: Boolean(fila.monedaDistinta) || Boolean(fila.devolucionEnOtraMoneda),
+        }),
+        vendida, dia: fila.dia,
         etapa: fila.etapa, cicloFechaInicioClases: fila.cicloFechaInicioClases,
         cuentaComoCupo: fila.cuentaComoCupo, ownerUserId: fila.ownerUserId, closer: fila.closer, claveCloser: fila.claveCloser,
         claveCloserHistorica: fila.claveCloserHistorica,
@@ -621,24 +633,25 @@ export async function sinResultadoDelRango(
 }
 
 /**
- * Caja recaudada del rango, agrupada por moneda (ADR 0013). Suma `abonos.monto`
- * por `abonos.fecha` entre `desde` y `hasta`, inclusive. Nunca convierte moneda:
- * devuelve una fila por moneda presente en el rango, y sin abonos una sola de la moneda del
+ * Caja recaudada del rango, agrupada por moneda (ADR 0013): los abonos menos las devoluciones con fecha entre
+ * `desde` y `hasta`, inclusive, cada uno en SU fecha (`movimientosDeCaja`, 242 D-2). Nunca convierte moneda:
+ * devuelve una fila por moneda presente en el rango, y sin movimientos una sola de la moneda del
  * programa con 0 (D-3, `cajaConMonedaDelPrograma`).
  */
 export async function cajaRecaudada(
   alcance: Alcance,
   db: Db = dbDeLaApp,
 ): Promise<CajaPorMoneda[]> {
-  return unaVezPorSolicitud(db, claveDe("cajaRecaudada", claveDeAlcance(alcance)), () => db
-    .select({
-      moneda: abonos.moneda,
-      total: sql<number>`${sumaDeAbonos()}::float8`,
-    })
-    .from(abonos)
-    .where(and(filtroCaja(alcance, db), vigente(abonos)))
-    .groupBy(abonos.moneda)
-    .then(cajaConMonedaDelPrograma));
+  return unaVezPorSolicitud(db, claveDe("cajaRecaudada", claveDeAlcance(alcance)), () => {
+    const caja = movimientosDeCaja(alcance, db);
+    return db
+      .select({ moneda: caja.moneda, total: sumaDeCaja(caja) })
+      .from(caja)
+      // La vigencia de abonos y devoluciones ya la aplica `movimientosDeCaja`.
+      .where(incluyendoAnulados(caja))
+      .groupBy(caja.moneda)
+      .then(cajaConMonedaDelPrograma);
+  });
 }
 
 export interface CajaPorOrigen {
@@ -648,24 +661,28 @@ export interface CajaPorOrigen {
   completanVentasAnteriores: number;
 }
 
-/** La caja del periodo partida por el origen de cada abono, con el mismo universo de `cajaRecaudada`. */
+/**
+ * La caja del periodo partida por el origen de cada movimiento (abono o devolución, por su deal), con el mismo universo
+ * de `cajaRecaudada`: una devolución resta del grupo de su deal.
+ */
 export async function cajaPorOrigen(
   alcance: Alcance,
   db: Db = dbDeLaApp,
 ): Promise<CajaPorOrigen[]> {
   const { rango } = alcance;
+  const caja = movimientosDeCaja(alcance, db);
   const origen = sql<"de_ventas_del_periodo" | "completan_ventas_anteriores">`case
-    when ${inArray(abonos.dealId, idsDeVentasEn(db, rango))} then 'de_ventas_del_periodo'
+    when ${inArray(caja.dealId, idsDeVentasEn(db, rango))} then 'de_ventas_del_periodo'
     else 'completan_ventas_anteriores'
   end`;
   return unaVezPorSolicitud(db, claveDe("cajaPorOrigen", claveDeAlcance(alcance)), () => db
     .select({
-      moneda: abonos.moneda,
+      moneda: caja.moneda,
       origen,
-      total: sql<number>`${sumaDeAbonos()}::float8`,
+      total: sumaDeCaja(caja),
     })
-    .from(abonos)
-    .where(and(filtroCaja(alcance, db), vigente(abonos)))
+    .from(caja)
+    .where(incluyendoAnulados(caja))
     // Por posición: el CASE repetido llevaría parámetros con otra numeración y Postgres no lo reconocería como el mismo.
     .groupBy(sql`1`, sql`2`)
     .then((filas) => {
@@ -808,6 +825,11 @@ async function leerClosersConCuenta(
     .select({ userId: abonos.registradoPorUserId })
     .from(abonos)
     .where(and(eq(abonos.programId, programId), between(abonos.fecha, rango.desde, rango.hasta), vigente(abonos)));
+  // Quien registró una devolución del rango también tiene caja (negativa) en el comparativo: debe poder filtrarse.
+  const deDevoluciones = db
+    .select({ userId: devoluciones.registradoPorUserId })
+    .from(devoluciones)
+    .where(and(eq(devoluciones.programId, programId), between(devoluciones.fecha, rango.desde, rango.hasta), vigente(devoluciones)));
 
   const filas = await db
     .select({
@@ -815,7 +837,7 @@ async function leerClosersConCuenta(
       label: sql<string>`${etiquetaDeCloserSql()}`,
     })
     .from(users)
-    .where(or(inArray(users.id, owners), inArray(users.id, deCalls), inArray(users.id, deAbonos)));
+    .where(or(inArray(users.id, owners), inArray(users.id, deCalls), inArray(users.id, deAbonos), inArray(users.id, deDevoluciones)));
 
   return filas.sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -866,37 +888,28 @@ export interface OpcionesDelEmbudoPorCloser {
   sinTasas?: boolean;
 }
 
-/** La caja del rango por closer y moneda: no depende del instante, así que el Hub la lee una vez por solicitud. */
+/**
+ * La caja del rango por closer y moneda: quien registró cada abono o devolución (`movimientosDeCaja`). No depende del
+ * instante, así que el Hub la lee una vez por solicitud.
+ */
 function cajaPorCloser(
   alcance: Omit<Alcance, "claveCloser">,
   db: Db,
 ): Promise<{ clave: string; closerId: string | null; moneda: string; total: number }[]> {
-  return unaVezPorSolicitud(db, claveDe("cajaPorCloser", claveDeAlcance(alcance)), () =>
-    db
+  return unaVezPorSolicitud(db, claveDe("cajaPorCloser", claveDeAlcance(alcance)), () => {
+    const caja = movimientosDeCaja(alcance, db);
+    return db
       .select({
-        clave: claveCloserSql(users.id, abonos.closerId),
-        closerId: sql<string | null>`min(${closerDeAbono()})`,
-        moneda: abonos.moneda,
-        total: sql<number>`${sumaDeAbonos()}::float8`,
+        clave: claveCloserSql(users.id, sql`${caja.closerTexto}`),
+        closerId: sql<string | null>`min(${closerDelMovimiento(caja)})`,
+        moneda: caja.moneda,
+        total: sumaDeCaja(caja),
       })
-      .from(abonos)
-      .leftJoin(
-        users,
-        or(
-          eq(users.id, abonos.registradoPorUserId),
-          and(
-            isNull(abonos.registradoPorUserId),
-            eq(claveDeCloserSql(users.closerId), claveDeCloserSql(abonos.closerId)),
-          ),
-        ),
-      )
-      .where(
-        and(
-          filtroCaja(alcance, db),
-          vigente(abonos),
-        ),
-      )
-      .groupBy(claveCloserSql(users.id, abonos.closerId), abonos.moneda));
+      .from(caja)
+      .leftJoin(users, usuarioDelMovimiento(caja))
+      .where(incluyendoAnulados(caja))
+      .groupBy(claveCloserSql(users.id, sql`${caja.closerTexto}`), caja.moneda);
+  });
 }
 
 /** Los deals creados del rango por dueño de hoy, con el mismo filtro de la cifra `deals_creados`. */
