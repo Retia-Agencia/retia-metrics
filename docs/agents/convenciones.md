@@ -215,6 +215,10 @@
     `FORM_30X_API_KEY` de `.env.local` y de Vercel); sigue vivo fuera del CRM (HubSpot). Ya no hay fuente `form30x` ni variable de Form30x:
     `lib/form30x/` queda sin uso y se retira en un ticket aparte (ADR 0092 y 0093). Respaldo de lo borrado, fuera del repo:
     `work/retia/backups/second-brain-juridico-2026-11-14.json`.
+  - **Acceso directo primero (Mani, 19-dic):** Mani es developer; trabajando en el repo, una sesión lee la base y las APIs
+    (Supabase, Calendly, Typeform, Meta, Dapta) con los tokens de `.env.local`, no por el MCP del CRM: es más rápido y ve todo.
+    El MCP queda para probar el MCP y para escrituras de negocio (deals, abonos, llamadas), porque sus acciones dejan rastro con
+    actor y vista previa; un `UPDATE` a mano se salta ese rastro. Dapta no tiene token en `.env.local` todavía.
   - **Reglas:** leer es libre; **crear, editar o borrar en Typeform, Form30x, Calendly o la base pide el ok de Mani**
     (un webhook o un form editado por API se ve igual que uno bueno y no lanza error). Nunca imprimir un token
     ni pegarlo en un commit, un ticket o el chat: se comprueba por presencia o por lo que devuelve la API. Usa

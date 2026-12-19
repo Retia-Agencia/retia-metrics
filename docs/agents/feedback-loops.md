@@ -45,8 +45,8 @@
 ### Mirar producción
 
 - **Datos (Mani, 27-nov):** `psql "${DATABASE_URL_DIRECTA%%\?*}"` con las variables de `.env.local` (psql no acepta el
-  `?pgbouncer=`), y cada consulta dentro de `begin read only; … rollback;`. `consultar_datos` del MCP es para los usuarios, no para
-  diagnosticar. Escribir en producción pide el ok de Mani. Logs de Storage y de la API: conector de Supabase, proyecto `CRM Retia`.
+  `?pgbouncer=`), y cada consulta dentro de `begin read only; … rollback;`. `consultar_datos` y el resto del MCP son para los usuarios, no para
+  diagnosticar: la sesión usa los tokens de `.env.local` (convenciones.md, «Acceso directo primero»). Escribir en producción pide el ok de Mani. Logs de Storage y de la API: conector de Supabase, proyecto `CRM Retia`.
 - **Costo de una pantalla:** cada petición escribe `{"costo":{"ruta","consultas","identicas","nMasUno","msEnBase","ms"}}`. Se lee con
   `vercel logs --query costo --json --environment production --since 2h --until 1h --limit 1000`; la CLI 59 devuelve máximo 50 líneas,
   así que se parte la ventana hasta bajar de 50. Método y tabla: `docs/_archivo/estudio-rendimiento-y-conexion.md` §14.6. Tope de
