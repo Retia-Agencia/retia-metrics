@@ -248,7 +248,7 @@ describe("419 E-2: paridad cifra = lista en Dinero", () => {
 
     // Con dos monedas, el botón de la caja no dice un total que no es el de esa moneda.
     const abonosDeLaLista = await listaDe(detalleCaja);
-    expect(c.entroACaja[0].explicacion.evidencia?.boton).toBe("Ver todos los abonos");
+    expect(c.entroACaja[0].explicacion.evidencia?.boton).toBe("Ver todos los abonos y devoluciones");
     expect(abonosDeLaLista.subtotal.cantidad).toBe(5);
     expect(abonosDeLaLista.subtotal.caja.map((x) => [x.moneda, x.total]).sort()).toEqual(c.entroACaja.map((x) => [x.explicacion.filtros.at(-1)![1], x.valor]).sort());
 

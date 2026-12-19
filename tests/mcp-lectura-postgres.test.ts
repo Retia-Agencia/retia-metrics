@@ -22,7 +22,7 @@ const FIJAR = "select mcp_lectura.fijar_alcance($1::uuid[], $2::uuid, $3::text[]
  * las de deal las cubre la matriz de `tests/mcp-lectura-tablas.test.ts`.
  */
 const SIN_SIEMBRA = new Set([
-  "abonos", "archivos", "deal_lineas", "compras_pasarela", "cierres_de_ventas_whatsapp", "reportes_whatsapp", "gasto_pauta",
+  "abonos", "devoluciones", "archivos", "deal_lineas", "compras_pasarela", "cierres_de_ventas_whatsapp", "reportes_whatsapp", "gasto_pauta",
   "plan_inversion", "pauta_objetos", "fotos_pauta", "proyecciones_roas", "referentes_sugeridos_tematicas",
 ]);
 
