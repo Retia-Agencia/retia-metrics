@@ -95,10 +95,11 @@ describe("acción MCP corregir_comision", () => {
   it("gerencia corrige el % congelado: la vista previa dice el antes y el después, la comisión de todas las lecturas cambia y el rastro dice mcp", async () => {
     const { dealId, lineaId } = await dealVendido();
     const previa = contenido(await preparar(dealId, lineaId, 15))!;
-    const fila = (previa.filas as { se_puede_aplicar: boolean; dinero: { comision: { antes: { valor: number }; despues: { valor: number } } }; antes: { porcentaje: number; closer: { nombre: string } }; despues: { porcentaje: number } }[])[0];
+    const fila = (previa.filas as { se_puede_aplicar: boolean; dinero: { concepto: string; antes: { valor: number }; despues: { valor: number } }[]; antes: { porcentaje: number; closer: { nombre: string } }; despues: { porcentaje: number } }[])[0];
     expect(fila.se_puede_aplicar).toBe(true);
     expect([fila.antes.porcentaje, fila.despues.porcentaje, fila.antes.closer.nombre]).toEqual([10, 15, "Closer de la venta"]);
-    expect([fila.dinero.comision.antes.valor, fila.dinero.comision.despues.valor]).toEqual([100, 150]);
+    const comision = fila.dinero.find((cambio) => cambio.concepto === "comision")!;
+    expect([comision.antes.valor, comision.despues.valor]).toEqual([100, 150]);
     expect(await porcentajeDe(lineaId)).toBe("10.00");
 
     expect(contenido(await confirmar(previa.id as string))!.filas).toEqual([expect.objectContaining({ estado: "aplicada", evento_id: expect.any(String) })]);

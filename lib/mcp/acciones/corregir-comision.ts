@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { auditaComision } from "@/lib/auth/roles";
-import { porcentajeDeComision } from "@/lib/catalogo/skus";
+import { porcentajeDeComision } from "@/lib/catalogo/porcentaje-de-comision";
 import { huellaDeEstado } from "@/lib/db/huella";
 import { corregirComisionDeLinea, porcentajeCongeladoDeLinea } from "@/lib/deals/comision-de-linea";
 import { estadoParaAccionDeal, nombresDeCatalogosParaAccion } from "@/lib/deals/estado-para-accion";
@@ -21,7 +21,7 @@ const argumentos = z.object({
 
 interface Objetivo extends ObjetivoAccionMcp {
   lineaId: string;
-  porcentaje: number;
+  comision: number;
 }
 
 type Actor = Parameters<typeof corregirComisionDeLinea>[1];
@@ -40,7 +40,7 @@ export const corregirComisionMcp: AccionMcp<typeof argumentos> = {
     porcentaje: 12.5,
   },
   puede: (contexto) => auditaComision(contexto.rol),
-  objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, porcentaje: entrada.porcentaje }],
+  objetivos: (entrada) => [{ id: entrada.deal_id, lineaId: entrada.linea_id, comision: entrada.porcentaje }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
     const [deal, pctAntes, dineroAntes, catalogos] = await Promise.all([
@@ -51,7 +51,7 @@ export const corregirComisionMcp: AccionMcp<typeof argumentos> = {
     ]);
     const nombres = await nombresDeUsuariosYCohortes(db, deal?.ownerUserId ? [deal.ownerUserId] : [], []);
     const prueba = await ensayar(db, async (tx) => {
-      const cambio = await corregirComisionDeLinea(tx, actor as Actor, { dealId: objetivo.id, lineaId: objetivo.lineaId, porcentaje: objetivo.porcentaje }, { origen: "mcp" });
+      const cambio = await corregirComisionDeLinea(tx, actor as Actor, { dealId: objetivo.id, lineaId: objetivo.lineaId, porcentaje: objetivo.comision }, { origen: "mcp" });
       return { cambio, dinero: await dineroDelDeal(tx, objetivo.id) };
     });
     const closer = deal?.ownerUserId ? { id: deal.ownerUserId, nombre: nombres.usuarios.get(deal.ownerUserId) ?? "Sin nombre" } : null;
@@ -64,7 +64,7 @@ export const corregirComisionMcp: AccionMcp<typeof argumentos> = {
       detalle: {
         resumen: unir([
           `corregir la comisión de la línea ${catalogos.lineas.get(objetivo.lineaId) ?? "elegida"}`,
-          `porcentaje: ${frase(pctAntes)} → ${pctDePuntos(objetivo.porcentaje)}`,
+          `porcentaje: ${frase(pctAntes)} → ${pctDePuntos(objetivo.comision)}`,
           `la comisión es de ${closer ? entreComillas(closer.nombre) : "nadie (el deal no tiene dueño)"}`,
         ], ", "),
         aviso: "Si fue un error, se puede deshacer: la línea vuelve al porcentaje anterior. El porcentaje del SKU no cambia: las próximas ventas congelan el de ese día.",
@@ -78,7 +78,7 @@ export const corregirComisionMcp: AccionMcp<typeof argumentos> = {
   },
   async aplicar(db, actor, objetivo) {
     const o = objetivo as Objetivo;
-    return corregirComisionDeLinea(db, actor as Actor, { dealId: o.id, lineaId: o.lineaId, porcentaje: o.porcentaje }, { origen: "mcp" });
+    return corregirComisionDeLinea(db, actor as Actor, { dealId: o.id, lineaId: o.lineaId, porcentaje: o.comision }, { origen: "mcp" });
   },
   eventoDeshacer: (nuevos) => nuevos.find((evento) =>
     evento.tabla === "deal_lineas" && evento.resumen.some((cambio) => cambio.campo === "comisionPorcentaje")

@@ -215,6 +215,7 @@ export const COBERTURA_MCP: Readonly<Record<string, CoberturaDeServerAction>> = 
 export const ACCIONES_SIN_PAR_EN_LA_APP = {
   anular_llamada: "La app solo anula una llamada al deshacer su registro; no tiene server action propia.",
   // 535: las server actions de estas tres no tenían pantalla que las llamara y se borraron; el MCP usa su función de lib/.
+  corregir_comision: "Corrección que la app no tiene y el MCP sí, solo gerencia (ADR 0119 punto 3, ticket 546).",
   crear_persona: "La app crea la persona al crear el deal a mano; la acción suelta no tenía pantalla (535).",
   marcar_link_enviado: "La app no tiene botón para marcar el link enviado; la acción no tenía pantalla (535).",
   marcar_novedad_vista: "La app marca vistas las novedades de Calendly al abrir el deal, sin acción propia (537).",

@@ -2,7 +2,7 @@ import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { abonos, dealLineas, deals, skus, type ComisionSoltada } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { auditaComision } from "@/lib/auth/roles";
-import { porcentajeDeComision } from "@/lib/catalogo/skus";
+import { porcentajeDeComision } from "@/lib/catalogo/porcentaje-de-comision";
 import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
@@ -106,11 +106,11 @@ export async function corregirComisionDeLinea(
   if (!auditaComision(actor.rol)) throw new ErrorDeApp("Solo gerencia corrige la comisión de una línea.", 403);
   const valido = porcentajeDeComision.safeParse(entrada.porcentaje);
   if (!valido.success) throw new ErrorDeApp(valido.error.issues[0]?.message ?? "Comisión inválida.", 400);
-  const [linea] = await db.select({ congelado: dealLineas.comisionPorcentaje, dealAnulado: deals.anuladoEn })
+  const [linea] = await db.select({ congelado: dealLineas.comisionPorcentaje })
     .from(dealLineas).innerJoin(deals, eq(deals.id, dealLineas.dealId))
-    .where(and(eq(dealLineas.id, entrada.lineaId), eq(dealLineas.dealId, entrada.dealId), vigente(dealLineas)))
+    .where(and(eq(dealLineas.id, entrada.lineaId), eq(dealLineas.dealId, entrada.dealId), vigente(dealLineas), vigente(deals)))
     .for("update", { of: dealLineas });
-  if (!linea || linea.dealAnulado) throw new ErrorDeApp("No existe esa línea vigente en el deal.", 404);
+  if (!linea) throw new ErrorDeApp("No existe esa línea vigente en el deal.", 404);
   if (linea.congelado === null) throw new ErrorDeApp("La línea no tiene comisión congelada: la fija el sistema con el primer pago.", 409);
   const nuevo = valido.data.toFixed(2);
   if (Number(linea.congelado) === valido.data) throw new ErrorDeApp("La línea ya tiene ese porcentaje.", 409);

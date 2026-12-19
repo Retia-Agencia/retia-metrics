@@ -9,6 +9,7 @@ import { normalizando as normalizandoZod } from "@/lib/errors-zod";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { normalizarProducto } from "./normalizar-producto";
 import { codigoDeSku } from "./codigo-de-sku";
+import { porcentajeDeComision } from "./porcentaje-de-comision";
 import { heredarUmbrales, type HerenciaDeUmbrales } from "./objetivos";
 import { bloquearCiclo, sincronizarCiclo, traducirCruceDePeriodos } from "./ciclo";
 export { codigoDeSku } from "./codigo-de-sku";
@@ -19,11 +20,6 @@ const monto = (etiqueta: string) =>
   z.string().trim().regex(/^\d+(\.\d{1,2})?$/, `${etiqueta} debe ser un monto (por ejemplo 797 o 797.00).`)
     .refine((texto) => Number(texto) <= TOPE_VALOR_DE_LINEA_USD, `${etiqueta} no puede pasar de USD ${TOPE_VALOR_DE_LINEA_USD.toFixed(2)}.`);
 
-/** El porcentaje de comisión en puntos (15 = 15 %): lo valida igual el SKU que lo fija y la corrección de una línea ya congelada. */
-export const porcentajeDeComision = z.coerce.number()
-  .min(0, "La comisión debe estar entre 0 y 100.")
-  .max(100, "La comisión debe estar entre 0 y 100.")
-  .refine((valor) => /^\d+(\.\d{1,2})?$/.test(String(valor)), "La comisión debe tener máximo dos decimales.");
 
 /** Un día que existe en el calendario (AAAA-MM-DD). Lo comparten la pantalla, el esquema del SKU y el MCP. */
 const esDiaReal = (valor: string) => z.iso.date().safeParse(valor).success;
