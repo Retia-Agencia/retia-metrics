@@ -66,7 +66,7 @@ Los números no se tocan ni se envía nada a un lead real: las pruebas van a nú
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
 | Gráficas del Hub | [plan](../graficas/plan.md), tickets [576](../_archivo/tasks/576-graficas-entrada-citas-y-deals.md) y [577](../_archivo/tasks/577-graficas-plata-y-closers.md) | Las cuatro olas en main, aprobadas por Mani el 17-dic (#363, #364) y cuadradas con producción en solo lectura. Queda: el uso a los 30 días (criterio 4 del plan); lo mide Mani en la segunda semana de enero, antes de salir, y decide retirar o justificar. Las preguntas del grupo de cierre quedaron cerradas el 17-dic (#366, ADR 0162) |
 | Pushes al lead | [plan](../pushes/plan.md), tickets [570](../tasks/570-pushes-numero-y-plantillas.md) a [573](../tasks/573-juanito-avisa-y-suelta-los-pushes.md) | Empezar por el 570, que no espera a gerencia. Para encender faltan: pushes confirmados por gerencia, correo de cada closer para Kapso, quién paga el Meta de cada creador y quién recibe este frente cuando salga Mani |
-| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md), [554 cerrado](../_archivo/tasks/554-barrido-del-mcp-antes-del-onboarding.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Listo para el onboarding (14-dic): #314, #316, #320, #325 y #327 en main con revisión y CI verde; 0190 y 0191 aplicadas en producción. El barrido final sobre `88b1f109` no dejó errores internos con ningún rol. Siguen 544, 546 y 547. El 543 se cerró el 19-dic con las dos mediciones en el banco local. El 552 quedó a medias (#314 cerró los puntos 3, 4, 7, 9, 10, 11, 12 y 15) |
+| MCP tan libre como la base | [ticket 538](../tasks/538-el-mcp-tan-libre-como-la-base.md), [554 cerrado](../_archivo/tasks/554-barrido-del-mcp-antes-del-onboarding.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Listo para el onboarding (14-dic): #314, #316, #320, #325 y #327 en main con revisión y CI verde; 0190 y 0191 aplicadas en producción. El barrido final sobre `88b1f109` no dejó errores internos con ningún rol. Siguen 544, 546 y 547. El 543 se cerró el 19-dic con las dos mediciones en el banco local. El 552 está cerrado (19-dic) |
 
 ## Con fecha
 
@@ -80,7 +80,6 @@ Los números no se tocan ni se envía nada a un lead real: las pruebas van a nú
 | 24-dic | Medida de los 10 días del onboarding del MCP en `mcp_llamadas`; las filas de datos 16 a 31 siguen sin dueño ni fecha | ticket 555 |
 | 24-dic | Medir si `consultar_hechos` y `consultar_metrica` fallan en menos del 5 % de las llamadas (paso 2 en main, #369, 19-dic) | ticket 541 |
 | Sin fecha | Alejo confirma una semana de cierres de las 7:30 (salen 7 de 7 días); ver en la base de Juanito el primer aviso de agenda nueva | tickets 509 y 553 |
-| Sin fecha | Mani decide el «Queda abierto» del 552 (Calendly reenvía la cita de una llamada anulada): ticket propio o soltarlo | ticket 552 |
 | Diciembre | Mani apaga a mano las pestañas de gestión de las hojas | ticket 082 |
 | Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |
 | 10-ene | Uso a 30 días del aviso de agenda nueva | ticket 553 |

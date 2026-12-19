@@ -41,7 +41,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 547 | [La configuración del programa por el MCP](./547-configuracion-por-el-mcp.md) |
 | 548 | [Media por el MCP, en lote](./548-media-por-el-mcp.md) |
 | 551 | [Lo que la pantalla hace y el MCP no](./551-lo-que-la-pantalla-hace-y-el-mcp-no.md) |
-| 552 | [Cabos sueltos de la auditoría](./552-cabos-sueltos-de-la-auditoria.md) |
 | 555 | [Los huecos que dejó la prueba de las guías de onboarding](./555-huecos-del-mcp-del-onboarding.md) |
 | 443 | [El navegador recibe solo lo que la pantalla usa](./443-peso-del-cliente.md) |
 | 444 | [Lo que casi no cambia se lee de caché, con dueño e invalidación](./444-cache-de-lo-que-casi-no-cambia.md) |
