@@ -379,7 +379,7 @@ describe("el error de una columna o un valor inválido de consultar_datos", () =
     ["select 'abc'::int as marca", "sql_22P02", /no admite/],
     ["select 1 from nada", "sql_42P01", /«nada».*mcp_lectura\.ventas/],
     // Ticket 541: las dos causas que más repetían una vuelta traen lo que hace acertar al segundo intento.
-    ["select etapas from mcp_lectura.ventas", "sql_42703", /ventas\.etapa"/],
+    ["select etapas from mcp_lectura.ventas", "sql_42703", /¿Quisiste decir «ventas\.etapa»\?/],
     ["select lower(1) as marca", "sql_42883", /::text/],
   ])("sale en español para %s", async (consulta, causa, esperado) => {
     const error = await consultarDatos(conexion(), { sql: consulta, programaIds: [programaA], ...lectorDePrueba("gerente") }).catch((e: unknown) => e) as { message: string; causa?: string };

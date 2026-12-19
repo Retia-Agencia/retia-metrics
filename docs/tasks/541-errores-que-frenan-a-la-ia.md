@@ -24,8 +24,8 @@ fallas reales son pocas y casi todas de la IA escribiendo SQL o claves de más. 
 `consultar_metrica`, apenas una por causa. Por herramienta:
 - **`consultar_datos`** (la que más falla): esquema ajeno (`information_schema`, `public`), vista que no existe (`42P01`), columna
   que no existe (`42703`) y función con tipos que no casan (`42883`). Corregido: la vista que no existe y el esquema ajeno responden
-  con la lista de lo que sí se puede leer; la columna y la función traen la pista de Postgres (la columna parecida, la conversión
-  que falta). Así el segundo intento acierta sin pasar por `definiciones_de_metricas`.
+  con la lista de lo que sí se puede leer; la columna sugiere la parecida (de la pista de Postgres, en español) y la función dice qué
+  conversión falta. Así el segundo intento acierta sin pasar por `definiciones_de_metricas`.
 - **`buscar`, `capacidades`, `consultar_metrica`**: una clave de más (`clave_desconocida`) o un campo inválido, una vez cada una.
   El mensaje ya nombra los campos válidos; con una sola ocurrencia no hay patrón que corregir. La bitácora no guarda el nombre de
   la clave que sobró (a propósito), así que no se puede saber si fue siempre la misma.
