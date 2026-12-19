@@ -68,18 +68,23 @@ export interface ActorDeLlamada {
   operaComoCloser: boolean;
 }
 
-/** Anula una llamada nativa del CRM. Las de Calendly se devuelven a sueltas al deshacer su asignación. */
+/**
+ * Anula una llamada del CRM con deal. Una cita de Calendly se anula solo si quien llama ya decidió qué pasa con su reserva
+ * (`aceptaCitaDeCalendly`, ticket 546): queda anulada con su huella, así el webhook no la vuelve a crear. Sin ese permiso
+ * (deshacer el registro) se rechaza como antes, para que nadie deje la reserva viva sin que se le pregunte.
+ */
 export async function anularLlamada(
   db: Db,
   actor: ActorDeLlamada,
   datos: { callId: string; motivo?: string | null },
-  contexto: { reversionId?: string; permisoValidado?: true; origen?: OrigenOperativo } = {},
+  contexto: { reversionId?: string; permisoValidado?: true; origen?: OrigenOperativo; aceptaCitaDeCalendly?: true } = {},
 ): Promise<void> {
   return normalizando(async () => (db as unknown as Transaccion).transaction(async (tx) => {
     const [llamada] = await tx.select().from(calls)
       .where(and(eq(calls.id, datos.callId), incluyendoAnulados(calls)));
     if (!llamada) throw new ErrorDeApp("No existe la llamada.", 404);
-    if (llamada.origen !== "crm") throw new ErrorDeApp("Esta llamada viene de Calendly y no se anula desde aquí: se cancela la cita en Calendly o, si no se hizo, se marca como fallida.", 409);
+    const citaAceptada = llamada.origen === "calendly" && contexto.aceptaCitaDeCalendly;
+    if (llamada.origen !== "crm" && !citaAceptada) throw new ErrorDeApp("Esta llamada viene de Calendly y no se anula desde aquí: se cancela la cita en Calendly o, si no se hizo, se marca como fallida.", 409);
     if (llamada.dealId == null) throw new ErrorDeApp("Esta llamada no tiene deal: no se anula por este camino.", 409);
     const [deal] = await tx.select().from(deals)
       .where(and(eq(deals.id, llamada.dealId), incluyendoAnulados(deals)));

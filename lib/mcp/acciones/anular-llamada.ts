@@ -14,16 +14,19 @@ import { sinCreados } from "./creados";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { abreOperacionMcp } from "@/lib/mcp/herramientas/tipos";
 import { EN_LOTE_NOMBRANDO_CADA_FILA, llaveDelCampo } from "./tipos";
+import { diferirCancelacion, revisionDeReservas, ARGUMENTO_CANCELAR_EN_CALENDLY, QUE_HACE_AFUERA_AL_ANULAR } from "./reservas-al-anular";
 
 const argumentos = z.object({
   deal_id: z.string().uuid("Deal inválido."),
   llamada_id: z.string().uuid("Llamada inválida."),
   motivo: z.string().trim().min(1).max(500),
+  cancelar_en_calendly: ARGUMENTO_CANCELAR_EN_CALENDLY,
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {
   llamadaId: string;
   motivo: string;
+  cancelarEnCalendly: boolean;
 }
 
 async function ejecutar(
@@ -35,19 +38,19 @@ async function ejecutar(
   if (llamada.dealId !== objetivo.id) {
     throw new ErrorDeApp("No existe esa llamada en el deal.", 404);
   }
-  await anularLlamadaComo(
+  const reservas = await anularLlamadaComo(
     db,
     actor,
     { callId: objetivo.llamadaId, motivo: objetivo.motivo },
     { origen: "mcp" },
   );
-  return estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId);
+  return { reservas, llamada: await estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId) };
 }
 
 export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
   clave: "anular_llamada",
   titulo: "Anular llamada",
-  cuandoUsarla: "Cuando una llamada del CRM se registró por error y debe dejar de contar.",
+  cuandoUsarla: "Cuando una llamada o una cita de Calendly con deal se registró por error y debe dejar de contar. Si la cita es futura, pregunta si se cancela también su reserva en Calendly (sí por defecto).",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
@@ -59,6 +62,7 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
     id: entrada.deal_id,
     llamadaId: entrada.llamada_id,
     motivo: entrada.motivo,
+    cancelarEnCalendly: entrada.cancelar_en_calendly,
   }],
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
@@ -67,9 +71,10 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
       estadoParaAccionLlamada(db, objetivo.id, objetivo.llamadaId),
     ]);
     const prueba = await ensayar(db, async (tx) => ({
-      llamada: await ejecutar(tx, actor, objetivo),
+      ...await ejecutar(tx, actor, objetivo),
       deal: await estadoParaAccionDeal(tx, objetivo.id),
     }));
+    const calendly = revisionDeReservas(prueba.ok ? prueba.resultado.reservas : [], objetivo.cancelarEnCalendly);
     // Lo dice el efecto real del ensayo, no una copia de la regla de `reagendaSiQuedoSinCita`.
     const quedaEnReagenda = prueba.ok && deal?.pendiente !== "reagenda" && prueba.resultado.deal?.pendiente === "reagenda";
     return {
@@ -91,9 +96,11 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
         resumen: unir([
           `anular ${laLlamada(llamada?.fechaAgenda)}${llamada ? ` (resultado actual: ${ETIQUETA_DE_RESULTADO[llamada.resultado]})` : ""}`,
           `motivo: ${entreComillas(objetivo.motivo)}`,
+          calendly.resumen,
         ]),
         ...(prueba.ok ? { aviso: `${quedaEnReagenda ? "Era la única cita del deal: pasa a Re-agenda y aparece en «Re-agenda sin fecha» de la bandeja. " : ""}Si fue un error, se puede deshacer: la llamada vuelve al deal.` } : {}),
       },
+      ...calendly.fila,
     };
   },
   huella: (db, objetivo, opciones) => huellaDeAccionLlamada(
@@ -102,11 +109,16 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
     (objetivo as Objetivo).llamadaId,
     opciones,
   ),
-  aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
+  async aplicar(db, actor, base) {
+    const objetivo = base as Objetivo;
+    const { reservas } = await ejecutar(db, actor, objetivo);
+    return diferirCancelacion(reservas, objetivo.cancelarEnCalendly);
+  },
   creados: sinCreados,
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "calls" && evento.anulacion != null),
   seDeshace: true,
   llaveDeRepetido: llaveDelCampo("la llamada", "llamadaId"),
   lote: EN_LOTE_NOMBRANDO_CADA_FILA,
-  efectoExterno: false,
+  efectoExterno: true,
+  queHaceAfuera: QUE_HACE_AFUERA_AL_ANULAR,
 };

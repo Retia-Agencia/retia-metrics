@@ -429,12 +429,13 @@ function respuestaDeConfirmacion(
   filas: z.output<typeof filaResultado>[],
   vistas: Map<string, VistaGuardada>,
   invalidas: FilaInvalida[] | null,
+  comoDeshacerPropio?: string,
 ) {
   const comoDeshacer = !filas.some((fila) => fila.evento_id)
     ? null
-    : invalidas
+    : comoDeshacerPropio ?? (invalidas
       ? `Para deshacer todo el lote, prepara la acción deshacer_evento con vista_previa_id ${id}; para una sola fila, con su deal_id y evento_id.`
-      : "Para deshacer una fila aplicada, prepara la acción deshacer_evento con su deal_id y evento_id.";
+      : "Para deshacer una fila aplicada, prepara la acción deshacer_evento con su deal_id y evento_id.");
   const estructurado = { id, filas, ...(invalidas ? { invalidas } : {}), como_deshacer: comoDeshacer };
   const texto = [
     ...filas.map((fila) => {
@@ -494,7 +495,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar, typeof sal
       const filas = objetivos.map((objetivo) => guardados.get(objetivo.id) ?? (sigueEnCurso
         ? filaSinAplicar(objetivo.id, "en_curso", "La primera confirmación todavía no termina: repite esta misma en unos segundos; no prepares otra.")
         : noSeAplico(accion, objetivo)));
-      return respuestaDeConfirmacion(guardada.id, filas, vistas, invalidas);
+      return respuestaDeConfirmacion(guardada.id, filas, vistas, invalidas, accion.comoDeshacer);
     }
     const filas: z.output<typeof filaResultado>[] = [];
     for (const [i, objetivo] of objetivos.entries()) {
@@ -529,13 +530,17 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar, typeof sal
             throw new ErrorDeApp(accion.ubicar ? "El registro cambió desde la vista previa; prepárala de nuevo." : "El deal cambió desde la vista previa.", 409, "cambio_desde_vista_previa");
           }
           // Solo las acciones que se deshacen miran los eventos del deal; un SKU u otro objetivo que no es deal no los tiene.
-          const anteriores = new Set(accion.seDeshace ? (await eventosDeshacibles(tx, actor, objetivo.id)).map((evento) => evento.id) : []);
+          // La que trae su propio evento (una persona) lo devuelve al aplicar.
+          const delDeal = accion.seDeshace && !accion.eventoDelResultado;
+          const anteriores = new Set(delDeal ? (await eventosDeshacibles(tx, actor, objetivo.id)).map((evento) => evento.id) : []);
           const aplicacion = await accion.aplicar(tx, actor, objetivo, { origen: "mcp", anotarReserva, reservas });
-          const nuevos = accion.seDeshace
+          const nuevos = delDeal
             ? (await eventosDeshacibles(tx, actor, objetivo.id)).filter((evento) => !anteriores.has(evento.id) && evento.puedeDeshacer)
             : [];
-          const nuevo = accion.seDeshace ? accion.eventoDeshacer?.(nuevos, objetivo) : null;
-          const resultado = { objetivo_id: objetivo.id, estado: "aplicada" as const, razon: null, evento_id: nuevo?.id ?? null, aviso: avisoDe(aplicacion), creados: accion.creados(aplicacion, objetivo) };
+          const eventoId = accion.seDeshace && accion.eventoDelResultado
+            ? accion.eventoDelResultado(aplicacion)
+            : delDeal ? accion.eventoDeshacer?.(nuevos, objetivo)?.id ?? null : null;
+          const resultado = { objetivo_id: objetivo.id, estado: "aplicada" as const, razon: null, evento_id: eventoId, aviso: avisoDe(aplicacion), creados: accion.creados(aplicacion, objetivo) };
           await anotarFila(tx, guardada.id, resultado);
           return { fila: resultado, diferido: diferidoDe(aplicacion) };
         }), { origen: "mcp" });
@@ -587,6 +592,6 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar, typeof sal
         filas.push(fila);
       }
     }
-    return respuestaDeConfirmacion(guardada.id, filas, vistas, invalidas);
+    return respuestaDeConfirmacion(guardada.id, filas, vistas, invalidas, accion.comoDeshacer);
   },
 };

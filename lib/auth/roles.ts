@@ -389,6 +389,21 @@ export function escribeEnLaPersona(
   return marcaOnboardingDelPrograma(sujeto.rol) && hechos.membresiaActiva;
 }
 
+/**
+ * Quien puede corregir la IDENTIDAD de una persona (nombre, correo, teléfono y cédula a la vez, ticket 546): quien
+ * administra, o quien trabaja un deal vigente del lead (`puedeTrabajarDeal`: trabaja leads y es su dueño). Es más
+ * estrecha que `escribeEnLaPersona`: el customer success escribe notas y la cédula de sus students, pero no cambia con
+ * quién se habla. `trabajaUnDealDelLead` lo resuelve el llamador, como en `escribeEnLaPersona`.
+ */
+export function corrigeLaPersona(sujeto: SujetoDeCapacidad, hechos: { trabajaUnDealDelLead: boolean }): boolean {
+  return esAdministrador(sujeto.rol) || hechos.trabajaUnDealDelLead;
+}
+
+/** A nivel de lista (sin una persona concreta), si el rol puede llegar a corregir alguna: la puerta de la acción del MCP. */
+export function puedeCorregirPersonas(sujeto: SujetoDeCapacidad): boolean {
+  return esAdministrador(sujeto.rol) || trabajaLeads(sujeto);
+}
+
 /** Recibe por WhatsApp los avisos de estudiantes nuevos de sus membresias activas. */
 export function recibeAvisosDeEstudianteNuevo(rol: Rol | undefined | null): boolean {
   return rol === "customer_success";

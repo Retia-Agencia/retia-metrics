@@ -224,7 +224,9 @@ const registroAbonos = {
 
 const registroLineas = {
   id: identidad, dealId: identidad, programId: identidad, skuId: identidad,
-  precioListaUsd: sistema, valorVendidoUsd: sistema, comisionPorcentaje: sistema, asignadaPor: identidad,
+  precioListaUsd: sistema, valorVendidoUsd: sistema,
+  // Solo la corrección de gerencia (de un % a otro): congelarlo (de nada a un valor) lo hace el sistema y `razonDinamica` lo rechaza.
+  comisionPorcentaje: restaurar(dealLineas, "deal_lineas", "comisionPorcentaje"), asignadaPor: identidad,
   asignadaEn: identidad, anuladaEn: anulacion, anuladaPor: anulacion,
 } satisfies Record<keyof typeof dealLineas.$inferSelect, ReglaDeCampo>;
 

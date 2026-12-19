@@ -218,9 +218,11 @@ export async function registrarLlamadaDeCalendly(
     const previa = await llamadaPorHuella(tx, programId, cita.uuidInvitado);
     if (previa) {
       const [existente] = await tx
-        .select({ dealId: calls.dealId, emailLead: calls.emailLead, raw: calls.raw })
+        .select({ dealId: calls.dealId, emailLead: calls.emailLead, raw: calls.raw, anuladoEn: calls.anuladoEn })
         .from(calls)
         .where(and(eq(calls.id, previa), incluyendoAnulados(calls)));
+      // Una cita anulada no se toca ni mueve su deal: la huella solo impide que el aviso repetido la cree otra vez (546).
+      if (existente?.anuladoEn) return { tipo: "repetida", callId: previa };
       // La cita que creó el formulario no trae cuándo se reservó; Calendly sí lo sabe.
       const raw = existente?.raw as Record<string, unknown> | null;
       const faltaReserva = cita.reservadaEn && !raw?.reservadaEn;

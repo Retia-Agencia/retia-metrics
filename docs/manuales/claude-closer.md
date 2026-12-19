@@ -236,6 +236,20 @@ limpiarlos, decidiendo con ella qué le pasa a cada grupo.
 
 *Por qué importa:* lo que en la app son veinte clics es una frase, con la misma revisión antes de aplicar.
 
+### 10b. Quien compró no es quien se registró
+
+> En el deal de [persona] compró su pareja: cambia el nombre, el correo, el teléfono y la cédula por los de ella
+
+Prepara «Corregir persona» con los cuatro datos en un paso. La vista previa muestra el antes y el después; el correo y
+el teléfono anteriores se quedan como contactos de la misma persona, así un formulario que llegue con el correo viejo
+no la duplica, y el deal conserva su origen. Si el correo o el teléfono nuevo ya es de otra persona, se rechaza y dice
+de quién. Se deshace con «Deshacer corrección de persona»; también se hace desde la ficha de la persona en la app.
+
+Al anular una cita futura de Calendly, o un deal que la tenga, la reserva se cancela también en Calendly salvo que diga
+que no, y al lead le llega el correo de cancelación. Una cita que ya pasó no toca Calendly.
+
+*Por qué importa:* corregir la persona no le quita la venta al anuncio que la trajo ni cuenta una pérdida que no pasó.
+
 ### 11. Cierra el día de una sola vez
 
 > Te cuento mis llamadas de hoy: [nombre] sí asistió y quiere pagar el viernes, [nombre] no llegó, [nombre] asistió pero no le interesa

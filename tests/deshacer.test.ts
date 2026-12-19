@@ -365,8 +365,9 @@ describe("deshacer cambios", () => {
     const linkGrain = "https://grain.com/share/prueba";
     await editarConRastro({ db, tabla: calls, nombreTabla: "calls", actorId: dueno, etiqueta: "Lead" }, callId, { linkGrain });
 
-    expect((await error(anularLlamadaComo(db, actor(gerente, "gerente"), { callId }, { origen: "app" }))).status).toBe(409);
-    expect((await db.select().from(calls).where(eq(calls.id, callId)))[0]).toMatchObject({ linkGrain, anuladoEn: null });
+    // Una cita de Calendly con deal se anula (546): queda anulada ella, con el Grain que la persona le puso.
+    await anularLlamadaComo(db, actor(gerente, "gerente"), { callId }, { origen: "app" });
+    expect((await db.select().from(calls).where(eq(calls.id, callId)))[0]).toMatchObject({ linkGrain, anuladoPor: gerente });
 
     await anularDealComo(db, actor(gerente, "gerente"), { dealId }, { origen: "app" });
     expect((await db.select().from(deals).where(eq(deals.id, dealId)))[0]).toMatchObject({ ownerUserId: dueno, anuladoPor: gerente });

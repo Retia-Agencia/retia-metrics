@@ -1,8 +1,8 @@
 import { and, eq, inArray, lte, notInArray, sql } from "drizzle-orm";
-import { calls, deals, leads, sources, submissions } from "@/lib/db/schema";
+import { calls, deals, leadContactos, leads, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { tokenCalendly } from "@/lib/integraciones";
-import { vigente } from "@/lib/queries/vigente";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { normalizarEmail } from "@/lib/ingesta/identidad";
 import { resolverCitaDeEnvio } from "./resolver-cita";
 import { huellaDeCita, uuidDeHuella, uuidDeHuellaSql } from "./huella";
@@ -82,7 +82,8 @@ export async function alarmasCalendlyDe(
             from "calls"
             where "calls"."deal_id" = "deals"."id"
               and ${uuidDeHuellaSql(calls.huellaFila)} = "submissions"."calendly_invitado_uuid"
-              and ${vigente(calls)}
+              -- Una cita anulada tiene llamada: alguien decidió sobre ella y la reconciliación ya no la toca (546).
+              and ${incluyendoAnulados(calls)}
           )
       )
     group by "deals"."program_id"
@@ -235,15 +236,13 @@ export async function reconciliarCalendly(
     }
     const deal = candidatas[0];
     if (!ETAPAS_POR_REPARAR.includes(deal.etapa as typeof ETAPAS_POR_REPARAR[number])) continue;
-    const [llamada] = await db
-      .select({ id: calls.id, dealId: calls.dealId, fechaAgenda: calls.fechaAgenda, host: calls.calendlyHostEmail })
+    const [conLaHuella] = await db
+      .select({ id: calls.id, dealId: calls.dealId, fechaAgenda: calls.fechaAgenda, host: calls.calendlyHostEmail, resultado: calls.resultado, anuladoEn: calls.anuladoEn })
       .from(calls)
-      .where(and(
-        eq(calls.programId, programId),
-        eq(calls.huellaFila, huellaDeCita(uuid)),
-        eq(calls.resultado, "agendada"),
-        vigente(calls),
-      ));
+      .where(and(eq(calls.programId, programId), eq(calls.huellaFila, huellaDeCita(uuid)), incluyendoAnulados(calls)));
+    // Una cita anulada sigue siendo esa cita: no se vuelve a registrar ni mueve el deal (546).
+    if (conLaHuella?.anuladoEn) continue;
+    const llamada = conLaHuella?.resultado === "agendada" ? conLaHuella : undefined;
     if (llamada?.dealId === deal.id) {
       const efecto = await efectoSobreElDeal(db, deal.id, llamada.id, closerHost(llamada.host, closers), deal.email, llamada.fechaAgenda);
       if (efecto.movioAAgendado) resumen.dealsReparados++;
@@ -252,7 +251,15 @@ export async function reconciliarCalendly(
     if (llamada) continue;
     resumen.sinLlamada++;
     if (!token) continue;
-    const resuelta = await resolverCitaDeEnvio({ token, correo: deal.email, linkAgenda: cita.link });
+    // Tras corregir el correo de la persona, la cita sigue en Calendly con el viejo, que quedó como contacto (546).
+    const contactos = await db.select({ valor: leadContactos.valor }).from(leadContactos)
+      .where(and(eq(leadContactos.leadId, deal.leadId), eq(leadContactos.tipo, "correo")));
+    const resuelta = await resolverCitaDeEnvio({
+      token,
+      correo: deal.email,
+      otrosCorreos: contactos.map((contacto) => contacto.valor),
+      linkAgenda: cita.link,
+    });
     if (resuelta.estado !== "vigente") continue;
     const registrada = await registrarLlamadaDeCalendly(db, programId, {
       uuidInvitado: resuelta.uuidInvitado,

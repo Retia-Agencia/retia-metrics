@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { programaDeFichaDeLead } from "@/lib/auth/operacion";
-import { escribeEnLaPersona, type Rol } from "@/lib/auth/roles";
+import { corrigeLaPersona, escribeEnLaPersona, type Rol } from "@/lib/auth/roles";
 import { deals, leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { puedeTrabajarDeal } from "@/lib/deals/permiso";
@@ -35,12 +35,18 @@ export function puedeEscribirEnElLead(
   });
 }
 
+/** ¿Puede este actor corregir la identidad de ESTA persona? (`corrigeLaPersona`), para la reja y para la ficha. */
+export function puedeCorregirElLead(actor: ActorEnLaPersona, dealsDelLead: ReadonlyArray<{ ownerUserId: string | null }>): boolean {
+  return corrigeLaPersona(actor, { trabajaUnDealDelLead: dealsDelLead.some((deal) => puedeTrabajarDeal(actor, deal)) });
+}
+
 /**
  * Dentro de la transacción: bloquea el lead (`FOR UPDATE`), responde 404 si no existe o su programa
  * está fuera del alcance del actor (ADR 0048, ADR 0149), lee sus deals vigentes y responde 403 si el
- * actor no puede escribir en la persona. Devuelve el lead para escribir sobre él.
+ * actor no puede escribir en la persona. Devuelve el lead para escribir sobre él. Con `para: "corregir"` la pregunta es
+ * la más estrecha, `puedeCorregirElLead` (corregir su identidad, ticket 546).
  */
-export async function bloquearLeadParaEscribir(tx: Db, actor: ActorEnLaPersona, leadId: string) {
+export async function bloquearLeadParaEscribir(tx: Db, actor: ActorEnLaPersona, leadId: string, opciones: { para?: "escribir" | "corregir" } = {}) {
   const [lead] = await tx
     .select({ id: leads.id, programId: leads.programId, email: leads.emailNormalizado, cedula: leads.cedula })
     .from(leads)
@@ -55,6 +61,9 @@ export async function bloquearLeadParaEscribir(tx: Db, actor: ActorEnLaPersona, 
     .from(deals)
     .where(and(eq(deals.leadId, lead.id), eq(deals.programId, lead.programId), vigente(deals)));
   // `programaDeFichaDeLead` ya es cierto aquí (arriba): para el customer success es su membresía.
+  if (opciones.para === "corregir" && !puedeCorregirElLead(actor, dealsDelLead)) {
+    throw new ErrorDeApp("Solo quien trabaja un deal de esta persona o un administrador pueden corregir sus datos.", 403);
+  }
   if (!puedeEscribirEnElLead(actor, dealsDelLead, true)) {
     throw new ErrorDeApp("Solo quien trabaja a esta persona, un administrador o un customer success del programa pueden escribir en ella.", 403);
   }

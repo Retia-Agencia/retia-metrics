@@ -124,6 +124,23 @@ Lo que sorprende al mantenerlas:
   si la llamada no cambió después; si cambió, queda como está y la fila lo avisa.
 - **`anular_llamada` de la única cita de un Agendado le pone Re-agenda** (el sistema, PR1), y el deal cae en «Re-agenda sin
   fecha» de la bandeja; con otra cita en pie no cambia nada. Deshacer la anulación quita esa Re-agenda (`lib/deshacer/reagenda.ts`). La vista previa lo avisa antes de confirmar.
+- **`anular_llamada` acepta una cita de Calendly con deal, y `anular_llamada` y `anular_deal` preguntan por su reserva**
+  (ADR 0096 punto 6b, ticket 546): `cancelar_en_calendly` es verdadero por defecto y en un lote va en los argumentos comunes,
+  así se responde una vez. La vista previa nombra cada reserva futura con su fecha y avisa del correo de Calendly al lead; con
+  «no», avisa que la reserva sigue viva. La cancelación corre después de guardar (`diferido`, `lib/mcp/acciones/reservas-al-anular.ts`);
+  si falla, la anulación queda y el deal recibe la nota para reintentar. Una cita pasada no llama a Calendly. La cita anulada
+  conserva su huella: el webhook repetido (creada o cancelada) y la reconciliación no la crean, no la tocan ni mueven el deal.
+  Riesgo conocido, el mismo de `marcar_fallida`: si el proceso muere entre el commit y el `diferido`, la reserva sigue viva sin nota.
+- **`corregir_persona` cambia nombre, correo, teléfono y cédula en un paso** (`lib/leads/corregir-persona.ts`, ticket 546), desde
+  el MCP y desde la ficha de la persona. El correo y el teléfono nuevos quedan principales y los anteriores, contactos no
+  principales de la misma persona (la ingesta y Calendly los siguen reconociendo). Se rechaza si el valor nuevo ya es de otra
+  persona del programa y dice de quién. El deal, sus llamadas, el envío y el origen no cambian. Puede quien administra o quien
+  trabaja un deal vigente de la persona. Una fila de `change_log` por campo con una `operacion_id`: ese es su `evento_id`, y se
+  deshace con `deshacer_correccion_de_persona` (no con `deshacer_evento`, que es de deals), que rechaza si un campo cambió después.
+  Un nombre corregido a mano solo lo reemplaza un envío posterior hecho con el correo principal (`actualizarResumenes`).
+- **`corregir_comision` cambia el porcentaje congelado de una línea vendida** (`corregirComisionDeLinea`, ticket 546), solo
+  `auditaComision`. La vista previa da la comisión antes y después en su moneda y de qué closer es. Se deshace con
+  `deshacer_evento`, también solo `auditaComision`; el congelado que hace el sistema no se ofrece para deshacer.
 - **La vista previa de `mover_etapa` avisa cuando el movimiento no se podrá deshacer** (por ejemplo Agendado → Cierre perdido): la
   misma regla que usa el deshacer (`puedeVolverALaEtapa`, `lib/deals/etapas.ts`).
 - **Las vistas previas de líneas y cierre nombran el dinero propio de la acción (ticket 559).** `asignar_sku` sin valor dice el precio de
@@ -400,6 +417,8 @@ Lo que los guardianes exigen y se olvida:
 1. Un archivo en `lib/mcp/acciones/` con el molde de `marcar-show.ts`: `revisar` ensaya con `ensayar`, `huella`,
    `aplicar` llama la MISMA función de `lib/` que la pantalla, con `{ origen: "mcp" }` (si la función no lo
    acepta, se le agrega el parámetro opcional; no se duplica la escritura).
+   Una acción cuyo evento no es de un deal (la corrección de persona) declara `eventoDelResultado` (el `evento_id` sale de lo
+   que devolvió `aplicar`) y `comoDeshacer` (qué acción lo deshace).
    `creados` es obligatorio: los ids que la fila abrió, para encadenar el paso siguiente (`crear_persona` → `crear_deal`), o
    `sinCreados` si solo edita, mueve o anula. La función de `lib/` devuelve el id (si no lo devolvía, se le agrega) y un tipo
    nuevo de registro se agrega a `TIPOS_DE_CREADO`.

@@ -81,6 +81,8 @@ export interface ParametrosCita {
   token: string;
   /** El correo del lead, para acotar la busqueda de eventos. */
   correo: string;
+  /** Otros correos de la misma persona (contactos), que se prueban antes del fallback por fecha. */
+  otrosCorreos?: readonly string[];
   /** El uuid del invitado tomado del link (ver `uuidInvitadoDelLink`). */
   uuidInvitado: string;
   /** `fetch` inyectable; por defecto el global. */
@@ -278,6 +280,7 @@ async function citaEnEventosConcurrentes(
 export async function citaDeCalendly({
   token,
   correo,
+  otrosCorreos = [],
   uuidInvitado,
   fetch: fetchInyectado,
   ahora = new Date(),
@@ -286,21 +289,22 @@ export async function citaDeCalendly({
   if (!fetchImpl) throw new ErrorDeCalendly("No hay implementación de fetch disponible.");
 
   const organizacion = await organizacionDelToken(fetchImpl, token);
-
-  const url = `${BASE}/scheduled_events?organization=${encodeURIComponent(
-    organizacion,
-  )}&invitee_email=${encodeURIComponent(correo)}&count=100`;
-  const coleccion = await coleccionCompleta(fetchImpl, url, token, "eventos");
   const eventosEscaneados = new Set<string>();
 
-  for (const evento of coleccion) {
-    if (typeof evento !== "object" || evento === null) continue;
-    const e = evento as EventoCalendly;
-    const eventUri = typeof e.uri === "string" ? e.uri : null;
-    if (!eventUri) continue;
-    eventosEscaneados.add(eventUri);
-    const cita = await citaDelEvento(fetchImpl, token, e, uuidInvitado);
-    if (cita) return cita;
+  for (const unCorreo of new Set([correo, ...otrosCorreos].filter(Boolean))) {
+    const url = `${BASE}/scheduled_events?organization=${encodeURIComponent(
+      organizacion,
+    )}&invitee_email=${encodeURIComponent(unCorreo)}&count=100`;
+    const coleccion = await coleccionCompleta(fetchImpl, url, token, "eventos");
+    for (const evento of coleccion) {
+      if (typeof evento !== "object" || evento === null) continue;
+      const e = evento as EventoCalendly;
+      const eventUri = typeof e.uri === "string" ? e.uri : null;
+      if (!eventUri || eventosEscaneados.has(eventUri)) continue;
+      eventosEscaneados.add(eventUri);
+      const cita = await citaDelEvento(fetchImpl, token, e, uuidInvitado);
+      if (cita) return cita;
+    }
   }
 
   const dia = 24 * 60 * 60 * 1000;

@@ -12,7 +12,7 @@ import { NOMBRE_DE_ETAPA } from "@/lib/deals/etapas";
 import { abrirDeal } from "@/lib/deals/mover-etapa";
 import { puedeDecidirDuplicado } from "@/lib/deals/permiso";
 import { vigente } from "@/lib/queries/vigente";
-import { normalizarEmail } from "./identidad";
+import { traeElContacto } from "./envio";
 import { envioMasReciente } from "./envio-de-origen";
 import { etapaDeEntrada } from "./etapa-de-entrada";
 import { hechosDeEntradaDelEnvio } from "./regla-de-deals";
@@ -106,13 +106,7 @@ export async function confirmarCorreo(
   });
 }
 
-/** Si alguna respuesta (a cualquier profundidad) es ese correo, normalizado. */
-function traeElCorreo(respuestas: unknown, correo: string): boolean {
-  if (typeof respuestas === "string") return normalizarEmail(respuestas) === correo;
-  if (Array.isArray(respuestas)) return respuestas.some((r) => traeElCorreo(r, correo));
-  if (respuestas && typeof respuestas === "object") return Object.values(respuestas).some((r) => traeElCorreo(r, correo));
-  return false;
-}
+const traeElCorreo = (respuestas: unknown, correo: string) => traeElContacto(respuestas, "correo", correo);
 
 export interface CorreoSeparado {
   leadNuevoId: string;

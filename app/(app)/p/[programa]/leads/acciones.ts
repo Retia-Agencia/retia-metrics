@@ -17,6 +17,8 @@ import type { TipoPermitido } from "@/lib/archivos/reglas";
 import type { ActorEnLaPersona } from "@/lib/leads/escribir-en-la-persona";
 import { agregarArchivo, agregarNota, pedirSubidaDeAnexo, quitarAnexo } from "@/lib/leads/anexos";
 import { fijarCedula } from "@/lib/leads/fijar-cedula";
+import { corregirPersona, type DatosCorregirPersona } from "@/lib/leads/corregir-persona";
+import { deshacerCorreccionDePersona } from "@/lib/deshacer/persona";
 import { buscarLeads, type LeadEncontrado } from "@/lib/queries/leads";
 
 /**
@@ -150,6 +152,26 @@ export async function agregarArchivoAccion(entrada: { leadId: string; archivoId:
 export async function quitarAnexoAccion(entrada: { anexoId: string }) {
   return escribiendoEnLaPersona(async (actor) => {
     await quitarAnexo(db, actor, entrada);
+    return {};
+  });
+}
+
+/**
+ * Corrige nombre, correo, teléfono y cédula de la persona en un paso (ticket 546). Devuelve la operación para que el
+ * aviso ofrezca deshacerla. Students y las listas leen esos datos: su caché de ruta queda vieja.
+ */
+export async function corregirPersonaAccion(entrada: DatosCorregirPersona) {
+  return escribiendoEnLaPersona(async (actor) => {
+    const { operacionId, campos } = await corregirPersona(db, actor, entrada);
+    revalidatePath("/p/[programa]/students", "page");
+    return { operacionId, campos };
+  });
+}
+
+export async function deshacerCorreccionDePersonaAccion(entrada: { leadId: string; operacionId: string }) {
+  return escribiendoEnLaPersona(async (actor) => {
+    await deshacerCorreccionDePersona(db, actor, entrada);
+    revalidatePath("/p/[programa]/students", "page");
     return {};
   });
 }

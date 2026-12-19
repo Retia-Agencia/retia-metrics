@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { editarConRastro } from "@/lib/crm/rastro";
+import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { leads } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { normalizando } from "@/lib/errors-zod";
@@ -22,8 +22,14 @@ export type DatosFijarCedula = z.input<typeof esquemaFijarCedula>;
  * del input; el lead de un programa fuera del alcance responde 404 igual que uno inexistente
  * (ADR 0048). Devuelve la cédula guardada, o `null` si quedó vacía. Con `soloSiFalta` respeta la que ya
  * exista: se decide con el lead bloqueado, porque el formulario que la pidió pudo abrirse antes de que otro la guardara.
+ * `operacionId` la pasa la corrección de la persona (`corregir-persona.ts`), que escribe la cédula junto con los demás datos.
  */
-export async function fijarCedula(db: Db, actor: ActorEnLaPersona, datos: DatosFijarCedula, opciones: { soloSiFalta?: boolean } = {}): Promise<{ cedula: string | null }> {
+export async function fijarCedula(
+  db: Db,
+  actor: ActorEnLaPersona,
+  datos: DatosFijarCedula,
+  opciones: { soloSiFalta?: boolean; operacionId?: string; origen?: OrigenOperativo } = {},
+): Promise<{ cedula: string | null }> {
   return normalizando(async () => {
     const { leadId, cedula } = esquemaFijarCedula.parse(datos);
     return (db as unknown as Transaccion).transaction(async (tx) => {
@@ -31,7 +37,7 @@ export async function fijarCedula(db: Db, actor: ActorEnLaPersona, datos: DatosF
       if (opciones.soloSiFalta && lead.cedula) return { cedula: lead.cedula };
       const valor = cedula === "" ? null : cedula;
       await editarConRastro(
-        { db: tx, tabla: leads, nombreTabla: "leads", actorId: actor.userId, etiqueta: lead.email },
+        { db: tx, tabla: leads, nombreTabla: "leads", actorId: actor.userId, etiqueta: lead.email, operacionId: opciones.operacionId, origen: opciones.origen },
         lead.id,
         { cedula: valor },
       );

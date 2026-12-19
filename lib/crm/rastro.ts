@@ -50,7 +50,7 @@ import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
  */
 
 /** Las tablas operativas, por su nombre en la base. */
-type TablaConRastro = "deals" | "deal_lineas" | "calls" | "abonos" | "deal_actividades" | "piezas" | "leads" | "lead_anexos";
+type TablaConRastro = "deals" | "deal_lineas" | "calls" | "abonos" | "deal_actividades" | "piezas" | "leads" | "lead_anexos" | "lead_contactos";
 export type OrigenOperativo = "app" | "mcp" | "hotmart";
 
 /**
@@ -84,7 +84,7 @@ export interface Contexto {
   desdeDeshacerReagenda?: true;
   /** La operación de deshacer que causó esta escritura. */
   reversionId?: string;
-  /** La anulación que causó esta edición: un id por gesto, el mismo en toda su cascada, para deshacer justo lo que tocó. */
+  /** El gesto que causó la escritura (una anulación y su cascada, una corrección de la persona): un id, para deshacer justo lo que tocó. */
   operacionId?: string;
   /** Borde que originó la escritura; la app conserva el valor histórico por defecto. */
   origen?: OrigenOperativo;
@@ -130,7 +130,7 @@ export async function crearConRastro(
     // Una expresión SQL describe cómo escribir, no qué quedó escrito. La bitácora guarda
     // siempre el valor materializado que devolvió la misma escritura.
     const bitacora = aRegistrar.map(([campo, valor]) =>
-      filaDeBitacora(nombreTabla, actorId, id, etiqueta, campo, is(valor, SQL) ? fila[campo] : valor, ctx.reversionId, origen),
+      ({ ...filaDeBitacora(nombreTabla, actorId, id, etiqueta, campo, is(valor, SQL) ? fila[campo] : valor, ctx.reversionId, origen), operacionId: ctx.operacionId ?? null }),
     );
     if (bitacora.length > 0) await tx.insert(changeLog).values(bitacora);
   });

@@ -300,7 +300,7 @@ describe("anular el deal, forjando la peticion", () => {
 
     const r = await (await acciones()).anularDealAccion({ dealId, motivo: "lo registré mal", anuladoPor: closerB, userId: closerB } as never);
 
-    expect(r).toEqual({ ok: true });
+    expect(r).toEqual({ ok: true, cancelacionPendiente: false });
     const d = await deal(dealId);
     expect(d.anuladoPor).toBe(closerA);
     // El Kanban es otra ruta: se invalida por su patron.
@@ -311,7 +311,7 @@ describe("anular el deal, forjando la peticion", () => {
     const dealId = await nuevoDeal(programaA, closerA);
     auth.mockResolvedValue(sesion(gerente, "gerente", null));
     const r = await (await acciones()).anularDealAccion({ dealId, motivo: "duplicado con otro deal" });
-    expect(r).toEqual({ ok: true });
+    expect(r).toEqual({ ok: true, cancelacionPendiente: false });
     expect((await deal(dealId)).anuladoPor).toBe(gerente);
   });
 

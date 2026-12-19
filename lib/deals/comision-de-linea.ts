@@ -1,11 +1,14 @@
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { abonos, dealLineas, deals, skus, type ComisionSoltada } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { auditaComision } from "@/lib/auth/roles";
+import { porcentajeDeComision } from "@/lib/catalogo/porcentaje-de-comision";
 import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { esEtapaVendida } from "./etapas";
 import { esLineaVendida } from "./linea-vendida";
+import type { ActorDeDeal } from "./permiso";
 
 export interface ActorDeComisionDeLinea {
   actorId: string | null;
@@ -87,4 +90,41 @@ export async function soltarComisionDeLineas(
   await editarConRastro(
     { ...rastro, tabla: abonos, nombreTabla: "abonos", operacionId: anulacion.operacionId }, anulacion.abonoId, { comisionSoltada: soltada },
   );
+}
+
+/**
+ * Corrige el % congelado de una línea vendida (ticket 546). Es una corrección de gerencia: la comisión ya se fijó al primer pago
+ * y nada en la app la cambia. Solo una línea vigente de un deal vigente que ya tiene % congelado; una sin % no es una venta
+ * con comisión y la congela el sistema. La leen igual Mi espacio, el Hub y `comision_por_linea` (`saldosDeLineas`).
+ */
+export async function corregirComisionDeLinea(
+  db: Db,
+  actor: ActorDeDeal,
+  entrada: { dealId: string; lineaId: string; porcentaje: number },
+  opciones: { origen: OrigenOperativo },
+): Promise<{ antes: string; despues: string }> {
+  if (!auditaComision(actor.rol)) throw new ErrorDeApp("Solo gerencia corrige la comisión de una línea.", 403);
+  const valido = porcentajeDeComision.safeParse(entrada.porcentaje);
+  if (!valido.success) throw new ErrorDeApp(valido.error.issues[0]?.message ?? "Comisión inválida.", 400);
+  const [linea] = await db.select({ congelado: dealLineas.comisionPorcentaje })
+    .from(dealLineas).innerJoin(deals, eq(deals.id, dealLineas.dealId))
+    .where(and(eq(dealLineas.id, entrada.lineaId), eq(dealLineas.dealId, entrada.dealId), vigente(dealLineas), vigente(deals)))
+    .for("update", { of: dealLineas });
+  if (!linea) throw new ErrorDeApp("No existe esa línea vigente en el deal.", 404);
+  if (linea.congelado === null) throw new ErrorDeApp("La línea no tiene comisión congelada: la fija el sistema con el primer pago.", 409);
+  const nuevo = valido.data.toFixed(2);
+  if (Number(linea.congelado) === valido.data) throw new ErrorDeApp("La línea ya tiene ese porcentaje.", 409);
+  await editarConRastro(
+    { db, tabla: dealLineas, nombreTabla: "deal_lineas", actorId: actor.userId, etiqueta: entrada.lineaId, origen: opciones.origen },
+    entrada.lineaId,
+    { comisionPorcentaje: nuevo },
+  );
+  return { antes: linea.congelado, despues: nuevo };
+}
+
+/** El % congelado de una línea, o null si todavía no tiene: lo que la vista previa de la corrección y su huella leen. */
+export async function porcentajeCongeladoDeLinea(db: Db, lineaId: string): Promise<string | null> {
+  const [linea] = await db.select({ pct: dealLineas.comisionPorcentaje }).from(dealLineas)
+    .where(and(eq(dealLineas.id, lineaId), incluyendoAnulados(dealLineas)));
+  return linea?.pct ?? null;
 }

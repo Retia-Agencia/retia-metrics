@@ -9,7 +9,7 @@ import { normalizando } from "@/lib/errors-zod";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import { puedeDeshacer, puedeTrabajarDeal, type ActorDeDeal } from "@/lib/deals/permiso";
-import { esAdministrador } from "@/lib/auth/roles";
+import { auditaComision, esAdministrador } from "@/lib/auth/roles";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { anularAbono } from "@/lib/deals/abonos";
 import { anularDeal } from "@/lib/deals/anular-deal";
@@ -94,6 +94,9 @@ async function razonDinamica(tx: Db, filas: readonly FilaCambio[], lecturas: Lec
       return "Esta asignación de llamada no se puede deshacer.";
     }
   }
+  if (primera.tabla === "deal_lineas" && filas.some((fila) => fila.campo === "comisionPorcentaje" && fila.valorAnterior === null)) {
+    return "La comisión de una línea la congela el sistema: solo se deshace una corrección de gerencia.";
+  }
   if (primera.tabla === "deals") {
     const registroId = primera.registroId;
     const [deal] = await unaVez(lecturas, `deals\u0000${registroId}`, () => tx.select({ etapa: deals.etapa }).from(deals)
@@ -136,6 +139,10 @@ function rechazoDelCambio(actor: ActorDeDeal, eventos: EventosDelDeal, grupo: Gr
   // Recuperar la línea cuya anulación le quitó la marca de cortesía se la devuelve (ADR 0117): también es de quien administra.
   if ((grupo.some((fila) => fila.campo === "cortesia") || (!clasificacion && quitoLaCortesia(eventos, grupo))) && !esAdministrador(actor.rol)) {
     return new ErrorDeApp("Solo quien administra puede deshacer una cortesía.", 403);
+  }
+  // La corrección de la comisión es de quien la audita: el closer dueño no la revierte aunque el deal sea suyo.
+  if (grupo.some((fila) => fila.tabla === "deal_lineas" && fila.campo === "comisionPorcentaje") && !auditaComision(actor.rol)) {
+    return new ErrorDeApp("Solo gerencia deshace una corrección de comisión.", 403);
   }
   return puedeDeshacer(actor, { autorId: primera.userId, ownerUserId: deal.ownerUserId, campo: primera.campo })
     ? null

@@ -35,7 +35,7 @@ import { editarDeal, esquemaEditarDeal, type DatosEditarDeal } from "@/lib/deals
 import { programarLecturaDeGrain, programarLecturaDeGrainDelDeal } from "@/lib/grain/despues";
 import { agregarLlamadaSinCalendly, completarAgendada, corregirResultado, esquemaCompletar, esquemaCorregirResultado, esquemaMarcarConfirmacion, instante, marcarConfirmacion, marcarFallida, marcarShow, pegarGrain, reagendarLlamadaSinCalendly, RESULTADOS_FALLIDOS, dealIdDeLlamadaVigente, type DatosCorregirResultado, type DatosMarcarConfirmacion, type EntradaCompletarAgendada } from "@/lib/deals/llamadas";
 import type { HorarioDeEvento } from "@/lib/calendly/escritura";
-import { cancelarCitaEnCalendly, cancelarCitasReemplazadas } from "@/lib/calendly/una-cita-activa";
+import { cancelarCitaEnCalendly, cancelarCitasReemplazadas, cancelarReservasAnuladas } from "@/lib/calendly/una-cita-activa";
 import { avisandoReservaSinRegistrar, citaElegida, esquemaDiaDeAgenda, esquemaHoraDeAgenda, esquemaHoraElegida, exigirSinCitaAgendada, horasLibresDelDeal, reservarParaDeal, resolverHoraElegida } from "@/lib/deals/agendar-llamada";
 import { editarAcuerdoDePago } from "@/lib/deals/pago";
 import { desmarcarOnboarded, marcarOnboarded } from "@/lib/deals/estudiante";
@@ -413,16 +413,23 @@ export async function editarDealAccion(entrada: EntradaEditarDeal): Promise<Resu
   });
 }
 
-const esquemaAnular = z.object({ dealId: id("Deal inválido."), motivo: z.string().max(500).optional() });
+const esquemaAnular = z.object({
+  dealId: id("Deal inválido."),
+  motivo: z.string().max(500).optional(),
+  // ADR 0096 punto 6b: las reservas futuras de Calendly se cancelan salvo que quien anula diga que no.
+  cancelarEnCalendly: z.boolean().default(true),
+});
 export type EntradaAnularDeal = z.input<typeof esquemaAnular>;
 
-export async function anularDealAccion(entrada: EntradaAnularDeal): Promise<ResultadoFicha> {
+export async function anularDealAccion(entrada: EntradaAnularDeal): Promise<ResultadoFicha<{ cancelacionPendiente: boolean }>> {
   return correr(async (ctx) => {
     const { actor } = ctx;
-    const { dealId, motivo } = esquemaAnular.parse(entrada);
+    const { dealId, motivo, cancelarEnCalendly } = esquemaAnular.parse(entrada);
     await exigirDealVisible(ctx, dealId);
-    await anularDealComo(db, actor, { dealId, motivo }, { origen: "app" });
-    return {};
+    const reservas = await anularDealComo(db, actor, { dealId, motivo }, { origen: "app" });
+    // Después del commit: si Calendly falla, la anulación queda y el deal tiene la nota para reintentar.
+    const cancelacionPendiente = cancelarEnCalendly ? await cancelarReservasAnuladas(db, reservas) : false;
+    return { cancelacionPendiente };
   });
 }
 

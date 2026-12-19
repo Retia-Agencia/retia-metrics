@@ -17,6 +17,8 @@ import type { ResultadoCita } from "@/lib/ingesta/regla-de-deals";
 export async function resolverCitaDeEnvio(params: {
   token: string;
   correo: string;
+  /** Otros correos de la persona: tras corregir su correo, la cita sigue en Calendly con el viejo. */
+  otrosCorreos?: readonly string[];
   linkAgenda: string | null | undefined;
   fetch?: FetchLike;
 }): Promise<ResultadoCita> {
@@ -28,6 +30,7 @@ export async function resolverCitaDeEnvio(params: {
     const cita = await citaDeCalendly({
       token: params.token,
       correo: params.correo,
+      otrosCorreos: params.otrosCorreos,
       uuidInvitado,
       fetch: params.fetch,
     });
