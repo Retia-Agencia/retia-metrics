@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { FichaDeDeal, OpcionesDeFicha } from "@/lib/queries/ficha-deal";
+import { fechaHoraEnBogota } from "@/lib/format";
 import { anularDealAccion, editarDealAccion, marcarCortesiaAccion, type EntradaEditarDeal } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { Campo, claseTextarea } from "./campos";
 import { useAccion } from "./uso-accion";
@@ -71,7 +72,8 @@ export function FichaAcciones({ ficha, opciones, puedeTrabajar, administra }: Fi
       {editando && puedeEditarDatos ? (
         <DialogoEditar ficha={ficha} opciones={opciones} administra={administra} onCerrar={() => setEditando(false)} />
       ) : null}
-      {anulando && creacion?.deshacer ? (
+      {/* Con reservas vivas en Calendly va el diálogo de anular, que hace la pregunta; la acción deshace el alta igual. */}
+      {anulando && creacion?.deshacer && !ficha.llamadas.some((llamada) => llamada.reservaQueCancelaAnular) ? (
         <DialogoDeshacer
           abierto
           onAbrir={setAnulando}
@@ -216,8 +218,10 @@ function DialogoEditar({
 function DialogoAnular({ ficha, onCerrar }: { ficha: FichaDeDeal; onCerrar: () => void }) {
   const { pendiente, correr } = useAccion();
   const [motivo, setMotivo] = useState("");
+  const [cancelarEnCalendly, setCancelarEnCalendly] = useState(true);
   const abonos = ficha.saldo.abonosVigentes;
   const bloqueado = abonos > 0;
+  const reservas = ficha.llamadas.filter((llamada) => llamada.reservaQueCancelaAnular && llamada.fechaAgenda);
 
   return (
     <Dialog open onOpenChange={(v) => !v && onCerrar()}>
@@ -250,6 +254,22 @@ function DialogoAnular({ ficha, onCerrar }: { ficha: FichaDeDeal; onCerrar: () =
               />
             </Campo>
           )}
+
+          {!bloqueado && reservas.length > 0 ? (
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={cancelarEnCalendly}
+                onChange={(e) => setCancelarEnCalendly(e.currentTarget.checked)}
+              />
+              <span>
+                Cancelar también {reservas.length === 1 ? "la reserva" : "las reservas"} en Calendly
+                ({reservas.map((llamada) => fechaHoraEnBogota(llamada.fechaAgenda!)).join(", ")}). Al lead le llega el
+                correo de cancelación de Calendly.
+              </span>
+            </label>
+          ) : null}
         </div>
 
         <DialogFooter>
@@ -261,8 +281,10 @@ function DialogoAnular({ ficha, onCerrar }: { ficha: FichaDeDeal; onCerrar: () =
             variant="destructive"
             disabled={pendiente || bloqueado}
             onClick={() =>
-              correr(() => anularDealAccion({ dealId: ficha.dealId, motivo }), {
-                exito: "Deal anulado: ya no cuenta en ninguna métrica.",
+              correr(() => anularDealAccion({ dealId: ficha.dealId, motivo, cancelarEnCalendly }), {
+                exito: (r) => r.cancelacionPendiente
+                  ? "Deal anulado. La cancelación en Calendly quedó pendiente: el deal tiene la nota para reintentar."
+                  : "Deal anulado: ya no cuenta en ninguna métrica.",
                 alExito: onCerrar,
               })
             }

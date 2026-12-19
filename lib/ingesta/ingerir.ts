@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, max, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/tipos";
 import { changeLog, leadContactos, leads, sources, submissions } from "@/lib/db/schema";
 import { ARBOL_VACIO, emparejar } from "@/lib/atribucion/emparejar";
@@ -356,7 +356,9 @@ export async function ingerirEntradas(
         ),
       ];
       for (const leadId of tocados) leadsTocados.add(leadId);
-      const { actualizados, cambios } = await recalcularResumen(tx, tocados, creados);
+      // El correo con el que llegó cada envío de este lote: decide si reemplaza un nombre corregido a mano y cuál cita es suya.
+      const correoDeEnvio = new Map(escritos.map((f) => [f.id, envioPorLlave.get(llaveDeEnvio(f))?.identidad.correo ?? null]));
+      const { actualizados, cambios } = await recalcularResumen(tx, tocados, creados, null, correoDeEnvio);
       resultado.leadsNuevos = creados.size;
       resultado.leadsActualizados = actualizados;
       resultado.cambiosRegistrados = cambios + (await escribirTraidoPor(tx, programId, escritos, creados));
@@ -378,7 +380,6 @@ export async function ingerirEntradas(
           .from(leads)
           .where(inArray(leads.id, tocados));
         for (const lead of leadsTocados) {
-          const cita = opciones.citasPorCorreo?.get(lead.emailNormalizado);
           const delLote = enviosDelLote.get(lead.id) ?? [];
           const origen = envioMasReciente(delLote);
           const envio = delLote.find((e) => e.id === origen);
@@ -389,6 +390,11 @@ export async function ingerirEntradas(
             resultado.reglaDeDeals.push({ leadId: lead.id, accion: { tipo: "nada", motivo: "ningun envio nuevo en el lote" } });
             continue;
           }
+          // La cita se resolvió con el correo del FORMULARIO, que puede ser un contacto no principal de la persona (su
+          // correo viejo tras corregirla, ticket 546): se busca primero por ese y después por el principal.
+          const correoDelEnvio = correoDeEnvio.get(envio.id);
+          const cita = (correoDelEnvio ? opciones.citasPorCorreo?.get(correoDelEnvio) : undefined)
+            ?? opciones.citasPorCorreo?.get(lead.emailNormalizado);
           const hechos = hechosDeEntradaDelEnvio({
             esParcial: envio.esParcial,
             calificacion: envio.calificacion,
@@ -630,7 +636,6 @@ export function resumirEnvios(
   const conFecha = envios
     .filter((e) => e.fechaEnvio !== null)
     .sort((a, b) => a.fechaEnvio!.getTime() - b.fechaEnvio!.getTime() || porLlegada(a, b));
-  const sinFecha = envios.filter((e) => e.fechaEnvio === null);
 
   const calificados = envios.filter((e) => e.calificacion !== null);
   const completos = conFecha.filter((e) => !e.esParcial && e.calificacion !== null);
@@ -655,24 +660,8 @@ export function resumirEnvios(
     conValores.sort(porLlegada).at(-1) ??
     null;
 
-  // El nombre sigue el mismo criterio "mas reciente" que las fechas: entre los envios
-  // fechados, el ultimo con nombre no vacio (preferiendo un completo sobre un parcial);
-  // si ninguno fechado lo trae, un envio sin fecha (parcial) puede aportarlo; y si
-  // ningun envio del lead trae nombre, se conserva el actual (un lead creado a mano no
-  // pierde su nombre porque llegue un envio anonimo). `nombre` de `EnvioGuardado` ya
-  // viene recortado por `construirEnvio` (vacio = null).
-  const conNombre = (e: EnvioGuardado) => e.nombre !== null;
-  const completosFechadosConNombre = conFecha.filter((e) => !e.esParcial && conNombre(e));
-  const parcialesFechadosConNombre = conFecha.filter((e) => e.esParcial && conNombre(e));
-  const sinFechaConNombre = sinFecha.filter(conNombre);
-  const nombre =
-    completosFechadosConNombre.at(-1)?.nombre ??
-    parcialesFechadosConNombre.at(-1)?.nombre ??
-    sinFechaConNombre.at(-1)?.nombre ??
-    nombreActual;
-
   return {
-    nombre,
+    nombre: nombreDeLosEnvios(envios, nombreActual),
     telefono: telefonoPrincipal,
     calificacion: decide?.calificacion ?? null,
     puntaje: decideValores?.puntaje ?? null,
@@ -682,6 +671,47 @@ export function resumirEnvios(
     fechaUltimaAplicacion: conFecha.at(-1)?.fechaEnvio ?? null,
     numAplicaciones: new Set(envios.map((e) => `${e.sourceId}\u0000${e.token}`)).size,
   };
+}
+
+/**
+ * El nombre sigue el mismo criterio "mas reciente" que las fechas: entre los envios
+ * fechados, el ultimo con nombre no vacio (preferiendo un completo sobre un parcial);
+ * si ninguno fechado lo trae, un envio sin fecha (parcial) puede aportarlo; y si
+ * ningun envio trae nombre, se conserva el actual (un lead creado a mano no
+ * pierde su nombre porque llegue un envio anonimo). `nombre` de `EnvioGuardado` ya
+ * viene recortado por `construirEnvio` (vacio = null).
+ */
+function nombreDeLosEnvios(envios: EnvioGuardado[], nombreActual: string | null): string | null {
+  const conNombre = envios.filter((e) => e.nombre !== null);
+  const fechados = conNombre
+    .filter((e) => e.fechaEnvio !== null)
+    .sort((a, b) => a.fechaEnvio!.getTime() - b.fechaEnvio!.getTime() || porLlegada(a, b));
+  return (
+    fechados.filter((e) => !e.esParcial).at(-1)?.nombre ??
+    fechados.filter((e) => e.esParcial).at(-1)?.nombre ??
+    conNombre.filter((e) => e.fechaEnvio === null).at(-1)?.nombre ??
+    nombreActual
+  );
+}
+
+/**
+ * La ultima correccion a mano del nombre de cada lead (`corregirPersona`, ticket 546): una fila de `change_log` del
+ * nombre con origen de una persona y con `operacion_id`. El resumen que escribe la ingesta no lleva `operacion_id`,
+ * asi que no cuenta. Una consulta por lote de leads.
+ */
+async function nombresCorregidosAMano(tx: Db, leadIds: string[]): Promise<Map<string, Date>> {
+  const filas = await tx
+    .select({ leadId: changeLog.registroId, en: max(changeLog.detectadoEn) })
+    .from(changeLog)
+    .where(and(
+      eq(changeLog.tabla, "leads"),
+      eq(changeLog.campo, "nombre"),
+      inArray(changeLog.registroId, leadIds),
+      inArray(changeLog.origen, ["app", "mcp"]),
+      isNotNull(changeLog.operacionId),
+    ))
+    .groupBy(changeLog.registroId);
+  return new Map(filas.flatMap((f) => (f.leadId && f.en ? [[f.leadId, f.en] as const] : [])));
 }
 
 function comoTexto(v: unknown): string | null {
@@ -725,12 +755,18 @@ async function actualizarResumenes(tx: Db, filas: { id: string; resumen: Resumen
  *
  * `actorId`: cuando lo dispara una PERSONA (separar un correo, ticket 072) y no la ingesta,
  * el rastro sale como `app` con su usuario. Sin actor, es la ingesta (`sync`).
+ *
+ * Un nombre corregido a mano (ticket 546) solo lo reemplaza un envio recibido DESPUES de la correccion con el correo
+ * principal de la persona; los envios viejos y los que entran por un contacto no principal (su correo viejo) no lo
+ * pisan. `correoDeEnvio` trae el correo de los envios del lote; uno que no esta ahi no lo reemplaza, y como el nombre
+ * que ya escribio queda como `nombreActual`, recalcular despues no lo devuelve atras.
  */
 export async function recalcularResumen(
   tx: Db,
   leadIds: string[],
   creados: Set<string>,
   actorId: string | null = null,
+  correoDeEnvio: ReadonlyMap<string, string | null> = new Map(),
 ): Promise<{ actualizados: number; cambios: number }> {
   let actualizados = 0;
   let cambios = 0;
@@ -739,6 +775,7 @@ export async function recalcularResumen(
     const guardados = await tx.select().from(leads).where(inArray(leads.id, lote));
     const envios = await tx
       .select({
+        id: submissions.id,
         leadId: submissions.leadId,
         sourceId: submissions.sourceId,
         token: submissions.token,
@@ -764,16 +801,19 @@ export async function recalcularResumen(
         ),
       );
     const telefonoDe = new Map(principales.map((p) => [p.leadId, p.valor]));
+    const corregidos = await nombresCorregidosAMano(tx, lote);
 
     const ahora = new Date();
     const aEscribir: { id: string; resumen: Resumen }[] = [];
     const bitacora: (typeof changeLog.$inferInsert)[] = [];
     for (const lead of guardados) {
-      const resumen = resumirEnvios(
-        envios.filter((e) => e.leadId === lead.id),
-        telefonoDe.get(lead.id) ?? lead.telefono,
-        lead.nombre,
-      );
+      const delLead = envios.filter((e) => e.leadId === lead.id);
+      const resumen = resumirEnvios(delLead, telefonoDe.get(lead.id) ?? lead.telefono, lead.nombre);
+      const corregidoEn = corregidos.get(lead.id);
+      if (corregidoEn) {
+        const posterioresConElPrincipal = delLead.filter((e) => e.createdAt > corregidoEn && correoDeEnvio.get(e.id) === lead.emailNormalizado);
+        resumen.nombre = nombreDeLosEnvios(posterioresConElPrincipal, lead.nombre);
+      }
       const diffs = CAMPOS_DEL_RESUMEN.filter((c) => comoTexto(lead[c]) !== comoTexto(resumen[c]));
       if (diffs.length === 0) continue;
 

@@ -5,6 +5,7 @@ import { editarConRastro } from "@/lib/crm/rastro";
 import { vigente } from "@/lib/queries/vigente";
 import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
 import { fechaHoraEnBogota } from "@/lib/format";
+import { estaAgendada } from "@/lib/deals/resultados-de-llamada";
 import { registrarNovedadCalendly } from "@/lib/notificaciones-calendly/notificaciones";
 import { citaDeCalendly, type FetchLike } from "./cita";
 import { cancelarCita, tokenDeCalendlyDelPrograma } from "./escritura";
@@ -28,6 +29,55 @@ export function esCancelacionDeCitaActiva(
   ahora: Date,
 ): boolean {
   return llamada.resultado === "cancelada" && esCitaActivaParaCancelar(llamada, ahora);
+}
+
+/**
+ * Una cita agendada con reserva viva en Calendly que anular deja sin registro en el CRM (ADR 0096 punto 6b). Solo futura:
+ * la API no cancela un evento pasado.
+ */
+export function reservaQueCancelaLaAnulacion(llamada: typeof calls.$inferSelect, ahora: Date): boolean {
+  return estaAgendada(llamada.resultado) && esCitaActivaParaCancelar(llamada, ahora);
+}
+
+/**
+ * Las reservas que una anulación dejaría vivas en Calendly: la de una llamada o las de todas las citas vigentes de un deal.
+ * Se leen ANTES de anular, porque después la llamada ya no es vigente, y se cancelan después del commit.
+ */
+export async function reservasQueCancelaLaAnulacion(
+  db: Db,
+  donde: { callId: string } | { dealId: string },
+  ahora: Date = new Date(),
+): Promise<CancelacionDeCita[]> {
+  const filas = await db.select().from(calls)
+    .where(and("callId" in donde ? eq(calls.id, donde.callId) : eq(calls.dealId, donde.dealId), vigente(calls)));
+  return filas.flatMap((llamada) => llamada.dealId && reservaQueCancelaLaAnulacion(llamada, ahora)
+    ? [{ dealId: llamada.dealId, llamada }]
+    : []);
+}
+
+/** «la reserva del 13 nov 2099, 10:00» o «las reservas del … y del …», en hora de Bogotá. */
+export function nombrarReservas(reservas: readonly CancelacionDeCita[]): string {
+  const fechas = reservas.map(({ llamada }) => `del ${fechaHoraEnBogota(llamada.fechaAgenda!)}`);
+  const lista = fechas.length > 1 ? `${fechas.slice(0, -1).join(", ")} y ${fechas.at(-1)}` : fechas[0] ?? "";
+  return `${reservas.length === 1 ? "la reserva" : "las reservas"} ${lista}`;
+}
+
+/** Cancela en Calendly las reservas de citas ya anuladas. Corre después del commit; `true` si alguna quedó por reintentar. */
+export async function cancelarReservasAnuladas(
+  db: Db,
+  reservas: readonly CancelacionDeCita[],
+  opciones: { fetch?: FetchLike; ahora?: Date; origen?: OrigenOperativo } = {},
+): Promise<boolean> {
+  let pendiente = false;
+  for (const { dealId, llamada } of reservas) {
+    try {
+      pendiente = await cancelarCitaEnCalendly(db, dealId, llamada, "Cancelada", opciones) || pendiente;
+    } catch {
+      // La cancelación nunca revierte la anulación: si ni la nota se pudo dejar, queda pendiente.
+      pendiente = true;
+    }
+  }
+  return pendiente;
 }
 
 export async function reemplazarCitasAnteriores(

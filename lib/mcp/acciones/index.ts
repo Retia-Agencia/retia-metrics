@@ -1,6 +1,8 @@
 import { deshacerEventoMcp } from "./deshacer";
 import { moverEtapaMcp } from "./mover-etapa";
 import { marcarShowMcp } from "./marcar-show";
+import { corregirComisionMcp } from "./corregir-comision";
+import { corregirPersonaMcp, deshacerCorreccionDePersonaMcp } from "./corregir-persona";
 import { pegarGrainMcp } from "./pegar-grain";
 import { corregirResultadoMcp } from "./corregir-resultado";
 import { marcarConfirmacionMcp } from "./marcar-confirmacion";
@@ -115,6 +117,9 @@ export const ACCIONES = [
   reemplazarRecursoMcp,
   desactivarRecursoMcp,
   borrarRecursoMcp,
+  corregirPersonaMcp,
+  deshacerCorreccionDePersonaMcp,
+  corregirComisionMcp,
 ] as const satisfies readonly AccionMcp[];
 export const CLAVES_DE_ACCION = ACCIONES.map((accion) => accion.clave) as [string, ...string[]];
 

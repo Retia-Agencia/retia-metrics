@@ -179,6 +179,12 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
    */
   creados(resultado: R, objetivo: ObjetivoAccionMcp): CreadoMcp[];
   eventoDeshacer?(nuevos: EventoDeshacible[], objetivo: ObjetivoAccionMcp): EventoDeshacible | undefined;
+  /**
+   * Una acción que se deshace y cuyo objetivo no es un deal (la persona) no tiene eventos en la bitácora de un deal: el
+   * evento con que se deshace sale de lo que aplicó, y `comoDeshacer` le dice a confirmar_cambio con qué acción.
+   */
+  eventoDelResultado?(resultado: R): string;
+  comoDeshacer?: string;
   seDeshace: boolean;
   /** Cómo volver atrás cuando `seDeshace` es falso, en palabras de negocio: el índice de `capacidades` lo publica como `como_revertir`. */
   comoRevertir?: string;

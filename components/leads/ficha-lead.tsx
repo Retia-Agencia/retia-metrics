@@ -10,6 +10,7 @@ import type { LeadEnOtroPrograma } from "@/lib/queries/otros-programas-del-corre
 import { enlaceConVuelta } from "@/lib/navegacion/volver";
 import { TONO_DE_ETAPA, TONO_DE_PENDIENTE } from "@/components/deals/etapa-tono";
 import { CampoCedula } from "@/components/leads/campo-cedula";
+import { CorregirPersona } from "@/components/leads/corregir-persona";
 import { InsigniaDeCalidad } from "@/components/leads/insignia-de-calidad";
 import { EnvioDesplegable } from "@/components/leads/envio-desplegable";
 import { hrefSeguro } from "@/lib/enlaces/guardados";
@@ -56,6 +57,9 @@ export function FichaLeadCabecera({ ficha, puedeEscribir }: { ficha: FichaDeLead
           {ficha.leadValue ? <Badge variant="secondary">{ficha.leadValue}</Badge> : null}
           {ficha.unidoPorTelefono ? <Badge variant="info">Unido por teléfono</Badge> : null}
           {ficha.soloParciales ? <Badge variant="alerta">Abandonó el formulario</Badge> : null}
+          <span className="ml-auto">
+            <CorregirPersona leadId={ficha.id} persona={ficha} puedeEditar={puedeEscribir} />
+          </span>
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
           <Dato etiqueta="Correo">{ficha.email}</Dato>

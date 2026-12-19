@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, getTableColumns, inArray } from "drizzle-orm";
+import { reservaQueCancelaLaAnulacion } from "@/lib/calendly/una-cita-activa";
 import {
   abonos,
   calls,
@@ -78,6 +79,8 @@ export interface FichaDeLlamada {
   anuladoPorNombre: string | null;
   /** Atendida sin Grain (ADR 0066): derivada al leer con `esAtendidaSinGrain`, nunca guardada. */
   sinGrain: boolean;
+  /** Anularla deja viva una reserva futura en Calendly (`reservaQueCancelaLaAnulacion`): el diálogo pregunta si se cancela. */
+  reservaQueCancelaAnular: boolean;
   puedeMarcarAtendida: boolean;
   mensajeNoPuedeMarcarAtendida: string | null;
 }
@@ -771,6 +774,7 @@ export async function fichaDeDeal(
         motivoAnulacion: c.motivoAnulacion,
         anuladoPorNombre: nombreDe(c.anuladoPor),
         sinGrain: esAtendidaSinGrain(c),
+        reservaQueCancelaAnular: c.anuladoEn == null && reservaQueCancelaLaAnulacion(c, new Date()),
         ...disponibilidadParaMarcarAtendida(c.fechaAgenda, new Date()),
       }))
       // Lo mas reciente primero, por la fecha de la cita (o de la llamada); sin fecha, al final.

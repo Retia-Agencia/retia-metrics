@@ -94,6 +94,9 @@ async function razonDinamica(tx: Db, filas: readonly FilaCambio[], lecturas: Lec
       return "Esta asignación de llamada no se puede deshacer.";
     }
   }
+  if (primera.tabla === "deal_lineas" && filas.some((fila) => fila.campo === "comisionPorcentaje" && fila.valorAnterior === null)) {
+    return "La comisión de una línea la congela el sistema: solo se deshace una corrección de gerencia.";
+  }
   if (primera.tabla === "deals") {
     const registroId = primera.registroId;
     const [deal] = await unaVez(lecturas, `deals\u0000${registroId}`, () => tx.select({ etapa: deals.etapa }).from(deals)

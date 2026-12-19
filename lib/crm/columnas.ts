@@ -48,7 +48,7 @@ export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "
 export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
-type TicketDeAccion = 544 | 546 | 547 | 548;
+type TicketDeAccion = 544 | 547 | 548;
 
 type Directa = { clase: "directa" };
 type PorAccion = { clase: "accion"; acciones: readonly [string, ...string[]] };
@@ -152,7 +152,7 @@ const COLUMNAS = {
     columnas: {
       id: deshacer("calls", "id"),
       dealId: accion("asignar_llamada_suelta", "crear_deal_desde_suelta", "agendar_llamada", "reagendar_llamada", "deshacer_evento"),
-      programId: deshacer("calls", "programId"), setterUserId: porHacer(546),
+      programId: deshacer("calls", "programId"), setterUserId: porHacer(544),
       closerUserId: accion(
         "completar_agendada", "reasignar_deal", "agendar_llamada", "reagendar_llamada", "asignar_llamada_suelta",
         "crear_deal_desde_suelta", "deshacer_evento",
@@ -207,7 +207,7 @@ const COLUMNAS = {
     filas: "dueno",
     lectura: "persona",
     columnas: {
-      id: fija(RAZON.identidad), programId: fija(RAZON.une), emailNormalizado: porHacer(546), nombre: porHacer(544), telefono: porHacer(546),
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), emailNormalizado: accion("corregir_persona"), nombre: accion("corregir_persona"), telefono: accion("corregir_persona"),
       cedula: DIRECTA, fechaPrimeraAplicacion: fija(RAZON.calculada), fechaUltimaAplicacion: fija(RAZON.calculada),
       numAplicaciones: fija(RAZON.calculada), entrada: fija(RAZON.calculada), calificacion: fija(RAZON.calculada),
       puntaje: fija(RAZON.calculada), leadQuality: fija(RAZON.calculada), leadValue: fija(RAZON.calculada),
@@ -261,7 +261,7 @@ const COLUMNAS = {
       id: deshacer("deal_lineas", "id"), dealId: deshacer("deal_lineas", "dealId"), programId: deshacer("deal_lineas", "programId"),
       skuId: accion("cambiar_sku", "asignar_sku", "asignar_llamada_suelta", "registrar_abono"), precioListaUsd: deshacer("deal_lineas", "precioListaUsd"),
       valorVendidoUsd: accion("editar_valor_linea", "asignar_sku", "editar_deal", "mover_etapa", "asignar_llamada_suelta", "registrar_abono"),
-      comisionPorcentaje: porHacer(546),
+      comisionPorcentaje: accion("corregir_comision"),
       asignadaPor: deshacer("deal_lineas", "asignadaPor"), asignadaEn: deshacer("deal_lineas", "asignadaEn"),
       anuladaEn: accion("anular_linea", "quitar_linea", "cambiar_sku", "deshacer_evento"),
       anuladaPor: accion("anular_linea", "quitar_linea", "cambiar_sku", "deshacer_evento"),
@@ -272,8 +272,8 @@ const COLUMNAS = {
     lectura: "persona",
     columnas: {
       id: fija(RAZON.identidad), leadId: accion("separar_contacto"), programId: fija(RAZON.une), tipo: fija(RAZON.identidad),
-      valor: fija(RAZON.identidad), submissionId: fija(RAZON.une), esPrincipal: accion("separar_contacto"),
-      confirmado: accion("confirmar_contacto", "separar_contacto"), createdAt: fija(RAZON.automatica),
+      valor: fija(RAZON.identidad), submissionId: fija(RAZON.une), esPrincipal: accion("separar_contacto", "corregir_persona"),
+      confirmado: accion("confirmar_contacto", "separar_contacto", "corregir_persona"), createdAt: fija(RAZON.automatica),
     },
   },
   notificacionesCalendly: {

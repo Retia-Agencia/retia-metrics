@@ -19,6 +19,12 @@ const monto = (etiqueta: string) =>
   z.string().trim().regex(/^\d+(\.\d{1,2})?$/, `${etiqueta} debe ser un monto (por ejemplo 797 o 797.00).`)
     .refine((texto) => Number(texto) <= TOPE_VALOR_DE_LINEA_USD, `${etiqueta} no puede pasar de USD ${TOPE_VALOR_DE_LINEA_USD.toFixed(2)}.`);
 
+/** El porcentaje de comisión en puntos (15 = 15 %): lo valida igual el SKU que lo fija y la corrección de una línea ya congelada. */
+export const porcentajeDeComision = z.coerce.number()
+  .min(0, "La comisión debe estar entre 0 y 100.")
+  .max(100, "La comisión debe estar entre 0 y 100.")
+  .refine((valor) => /^\d+(\.\d{1,2})?$/.test(String(valor)), "La comisión debe tener máximo dos decimales.");
+
 /** Un día que existe en el calendario (AAAA-MM-DD). Lo comparten la pantalla, el esquema del SKU y el MCP. */
 const esDiaReal = (valor: string) => z.iso.date().safeParse(valor).success;
 const mensajeDeFecha = (etiqueta: string) => `${etiqueta} debe ser un día que exista, con formato AAAA-MM-DD.`;
@@ -61,10 +67,7 @@ export const esquemaSku = z.object({
   nombre: z.string().trim().min(1, "El nombre es obligatorio.").max(80, "Máximo 80 caracteres."),
   cohorteN: z.coerce.number().int("La cohorte debe ser un entero.").min(1, "La cohorte debe ser al menos 1."),
   precioListaUsd: monto("El precio de lista"),
-  comisionPorcentaje: z.coerce.number()
-    .min(0, "La comisión debe estar entre 0 y 100.")
-    .max(100, "La comisión debe estar entre 0 y 100.")
-    .refine((valor) => /^\d+(\.\d{1,2})?$/.test(String(valor)), "La comisión debe tener máximo dos decimales."),
+  comisionPorcentaje: porcentajeDeComision,
   cuentaComoCupo: z.boolean().default(false),
   predeterminado: z.boolean().default(false),
   fechaInicioVentas: fechaOpcional("La fecha de inicio de ventas"),
