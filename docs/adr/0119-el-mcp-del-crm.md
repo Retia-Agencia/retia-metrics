@@ -31,7 +31,7 @@ una cita duplicada, pidió dos rodeos. Además, las reglas estaban repartidas en
    - *Recursos de todos los programas* (los globales, sin programa): se crean y se editan solo en la app. Son de la
      administración global; el MCP solo cambia los recursos de un programa (`lib/mcp/acciones/recursos.ts`).
    - *Correcciones que la app todavía no tiene* y el MCP sí: correo y teléfono de una persona, comisión de una línea,
-     setter de una cita y cita de Calendly duplicada (ticket 546; el setter, con `editar_registro` del 544).
+     y cita de Calendly duplicada (ticket 546). El setter de una cita no se corrige: el 544 se descartó.
 4. **El MCP no inventa reglas de negocio.** Lo que la app no permite tampoco entra aquí, salvo la lista anterior. Por eso un
    closer no cede su deal: lo reasigna quien administra, y la cita pendiente sigue al nuevo dueño.
 
@@ -57,6 +57,8 @@ una cita duplicada, pidió dos rodeos. Además, las reglas estaban repartidas en
 11. **Cada columna tiene una clase** en un registro único y exhaustivo: *directa* (la cambia una acción genérica), *por su
     acción* (arrastra etapa, dinero, dueño o identidad), *fija* (con su razón) o *secreta*. El error de una columna que no es
     directa dice qué acción usar.
+    *Nota (20-dic):* la acción genérica (`editar_registro`, ticket 544) se descartó. El MCP ya se consulta como la base y
+    la auditoría de columnas decidió cuáles se editan; una columna directa se cambia con la acción que ya la escribe o en la app.
 12. **Topes:** 500 filas por lote en columnas directas y 100 por su acción, porque esas van una por una y el servidor corta a
     los 60 segundos. Lo que decide a dónde sale dinero o información (enlace de pago, grupo de WhatsApp) va de a uno, con el
     destino completo a la vista.

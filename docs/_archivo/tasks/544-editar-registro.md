@@ -3,7 +3,7 @@ id: 544
 etapa: mcp
 serves: "ADR 0119 punto 11: las columnas directas se cambian con una sola acción"
 depends: [540, 543]
-status: todo  # 10-dic: mapa aprobado por Mani
+status: descartado  # 20-dic: Mani lo descarta; el MCP ya se consulta como la base y la auditoría de columnas decidió cuáles se editan
 pedido_por: "Mani, 10-dic: «que el MCP se sienta así, muy flexible como si se tuviera un token de acceso directo a la base de datos»"
 usuarios: "los roles que escriben, en las columnas que su pantalla les deja cambiar"
 pantalla: "ninguna: cada cambio se ve en la ficha de su registro y en el historial"

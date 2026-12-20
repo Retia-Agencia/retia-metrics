@@ -48,7 +48,7 @@ export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "
 export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
-type TicketDeAccion = 544 | 547 | 548;
+type TicketDeAccion = 547 | 548;
 
 type Directa = { clase: "directa" };
 type PorAccion = { clase: "accion"; acciones: readonly [string, ...string[]] };
@@ -152,7 +152,7 @@ const COLUMNAS = {
     columnas: {
       id: deshacer("calls", "id"),
       dealId: accion("asignar_llamada_suelta", "crear_deal_desde_suelta", "agendar_llamada", "reagendar_llamada", "deshacer_evento"),
-      programId: deshacer("calls", "programId"), setterUserId: porHacer(544),
+      programId: deshacer("calls", "programId"), setterUserId: fija("Lo pone Calendly al colgar la cita en el deal"),
       closerUserId: accion(
         "completar_agendada", "reasignar_deal", "agendar_llamada", "reagendar_llamada", "asignar_llamada_suelta",
         "crear_deal_desde_suelta", "deshacer_evento",
@@ -225,7 +225,7 @@ const COLUMNAS = {
       numAplicaciones: fija(RAZON.calculada), entrada: fija(RAZON.calculada), calificacion: fija(RAZON.calculada),
       puntaje: fija(RAZON.calculada), leadQuality: fija(RAZON.calculada), leadValue: fija(RAZON.calculada),
       // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
-      traidoPorUserId: porHacer(544),
+      traidoPorUserId: fija(RAZON.deAfuera),
       createdAt: fija(RAZON.automatica), updatedAt: fija(RAZON.automatica),
     },
   },
