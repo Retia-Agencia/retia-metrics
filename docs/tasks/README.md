@@ -22,6 +22,12 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 418 | [Cuadre del Excel y retiro](./418-cuadre-del-excel-y-retiro.md) |
 | 159 | [`closer_id` se retira: quién cobró y quién vendió son FK a `users`](./159-closer-id-se-retira.md) |
 
+## Dinero
+
+| # | Ticket |
+|---|---|
+| 578 | [Un aviso de reembolso de Hotmart deja un pendiente en el CRM](./578-aviso-de-reembolso-de-hotmart.md) |
+
 ## Personas
 
 | # | Ticket |
