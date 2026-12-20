@@ -17,7 +17,7 @@ Crear las piezas de una semana son tantos formularios como piezas. Es el trabajo
 
 ## Qué entra
 Las 8 funciones de hoy: crear y editar pieza, crear y editar creador, crear tipo de pieza, crear link fijo, marcar publicada y
-descartar. Editar pieza y creador van por `editar_registro` (544) en sus columnas directas.
+descartar. Editar pieza y creador llevan su propia acción: `editar_registro` (544) se descartó.
 
 Va después de la parrilla (326) porque ese ticket puede cambiar qué es una pieza.
 

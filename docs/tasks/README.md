@@ -41,7 +41,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 526 | [Cero consultas repetidas, y cada pantalla lo más rápida posible](./526-cero-duplicacion-y-todo-rapido.md) |
 | 538 | [El MCP tan libre como la base: el mapa y su prueba](./538-el-mcp-tan-libre-como-la-base.md) |
 | 541 | [Las consultas que más fallan responden a la primera](./541-errores-que-frenan-a-la-ia.md) |
-| 544 | [`editar_registro`: una acción para las 72 columnas directas](./544-editar-registro.md) |
 | 547 | [La configuración del programa por el MCP](./547-configuracion-por-el-mcp.md) |
 | 548 | [Media por el MCP, en lote](./548-media-por-el-mcp.md) |
 | 551 | [Lo que la pantalla hace y el MCP no](./551-lo-que-la-pantalla-hace-y-el-mcp-no.md) |

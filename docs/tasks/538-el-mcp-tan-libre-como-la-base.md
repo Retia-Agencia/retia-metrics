@@ -2,7 +2,7 @@
 id: 538
 etapa: mcp
 serves: "ADR 0119: el MCP hace lo mismo que la pantalla, según el rol, pero rápido y en grandes cantidades"
-depends: [539, 540, 541, 542, 543, 544, 545, 546, 547]
+depends: [539, 540, 541, 542, 543, 545, 546, 547]
 status: todo  # 10-dic: mapa aprobado por Mani. Se cierra con los casos de abajo
 ---
 
@@ -11,7 +11,7 @@ status: todo  # 10-dic: mapa aprobado por Mani. Se cierra con los casos de abajo
 Las decisiones están en el [ADR 0119](../adr/0119-el-mcp-del-crm.md). Aquí quedan el orden del trabajo y la prueba final. La llave
 directa a la base se descartó.
 
-**Orden:** 539 primero, porque toca citas en muchos archivos. 540, 541 y 545 a la vez. Después 542 y 543, luego 544 y 546, y 547 por tandas. Media (548) va de último,
+**Orden:** 539 primero, porque toca citas en muchos archivos. 540, 541 y 545 a la vez. Después 542 y 543, luego 546 (el 544 se descartó), y 547 por tandas. Media (548) va de último,
 tras la parrilla, y no bloquea este cierre.
 
 ## Los 46 casos
