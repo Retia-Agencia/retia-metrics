@@ -16,7 +16,7 @@ export const PESTANAS_DE_MEDIA = [
   {
     id: "hoy",
     etiqueta: "Hoy",
-    vacia: "Aquí verás qué publicar hoy y qué te falta por subir. Llega pronto: todavía no hay un pipeline de media que mostrar.",
+    vacia: null,
   },
   {
     id: "banco",

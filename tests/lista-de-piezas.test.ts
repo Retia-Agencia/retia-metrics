@@ -3,6 +3,7 @@ import { creadores, piezas, programs, tiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ESTADOS_DE_PIEZA, estadoDePieza } from "@/lib/media/estado-de-pieza";
 import { filtroDePiezasDesdeUrl, hayFiltroActivo, piezasDeMedia, PIEZAS_POR_PAGINA } from "@/lib/media/lista-de-piezas";
+import { parrillaDelDia } from "@/lib/media/parrilla";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
@@ -14,6 +15,8 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 let db: Db;
 let cerrar: () => Promise<void>;
 let vaciar: () => Promise<void>;
+let programaA: string;
+let programaB: string;
 let creadorA: string;
 let creadorB: string;
 let ajeno: string;
@@ -53,10 +56,26 @@ beforeEach(async () => {
       { nombre: "Ajeno", slug: "ajeno", programId: pb.id },
     ])
     .returning();
+  programaA = pa.id;
+  programaB = pb.id;
   creadorA = a.id;
   creadorB = b.id;
   ajeno = x.id;
 }, 60_000);
+
+it("el cumplimiento excluye anuladas, otros meses y piezas del programa anterior del mismo creador", async () => {
+  const base = { creadorId: creadorA, programId: programaA, fechaPublicacion: HOY };
+  const publicadaEn = new Date();
+  await pieza({ ...base, publicadaEn });
+  await pieza({ ...base, fechaPublicacion: "2026-10-31" });
+  await pieza({ ...base, anuladoEn: publicadaEn, motivoAnulacion: "Duplicada" });
+  await pieza({ ...base, publicadaEn, fechaPublicacion: "2026-09-30" });
+  await pieza({ ...base, publicadaEn, programId: programaB });
+  const grupos = await parrillaDelDia(db, [{ id: creadorA, nombre: "Ana" }], HOY, async () => {
+    throw new Error("No hay piezas pendientes para hoy");
+  });
+  expect(grupos).toMatchObject([{ total: 2, publicadas: 1 }]);
+});
 
 describe("filtro desde la URL", () => {
   it("valida contra listas blancas: un valor raro vuelve al default", () => {

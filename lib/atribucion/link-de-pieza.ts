@@ -13,16 +13,7 @@ export { campanaDePieza };
 const SIN_PROGRAMA_SIN_LINK =
   "Este creador no tiene programa: su contenido se planea pero no tiene link ni mide ventas. Asígnale un programa para generarlo.";
 
-/**
- * El link de una pieza de contenido (ticket 317, ADR 0108). Sale del MISMO generador que el
- * organico y el closer (`generarLink`), sobre la fuente principal del programa de la pieza.
- * Derivado, nunca guardado (ADR 0024): cambiar la fuente cambia todos los links sin migrar.
- *
- *  - `utm_source` = la red de la pieza, o `creador` en un link fijo sin red
- *  - `utm_campaign` = `<tipo>_<creador>_<aaaammdd>` (o `<tipo>_<creador>` si es permanente)
- *  - `utm_content` = el codigo opaco de la pieza; solo lo lee el emparejador, con ese medio.
- */
-export async function linkDePieza(db: Db, piezaId: string): Promise<string> {
+async function datosDelLink(db: Db, piezaId: string) {
   const [fila] = await db
     .select({
       programId: piezas.programId,
@@ -39,6 +30,20 @@ export async function linkDePieza(db: Db, piezaId: string): Promise<string> {
     .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
     // Incluye las descartadas para poder decir "esta descartada" en vez de "no existe".
     .where(and(eq(piezas.id, piezaId), incluyendoAnulados(piezas)));
+  return fila;
+}
+
+/**
+ * El link de una pieza de contenido (ticket 317, ADR 0108). Sale del MISMO generador que el
+ * organico y el closer (`generarLink`), sobre la fuente principal del programa de la pieza.
+ * Derivado, nunca guardado (ADR 0024): cambiar la fuente cambia todos los links sin migrar.
+ *
+ *  - `utm_source` = la red de la pieza, o `creador` en un link fijo sin red
+ *  - `utm_campaign` = `<tipo>_<creador>_<aaaammdd>` (o `<tipo>_<creador>` si es permanente)
+ *  - `utm_content` = el codigo opaco de la pieza; solo lo lee el emparejador, con ese medio.
+ */
+export async function linkDePieza(db: Db, pieza: string | Awaited<ReturnType<typeof datosDelLink>>): Promise<string> {
+  const fila = typeof pieza === "string" ? await datosDelLink(db, pieza) : pieza;
   if (!fila) throw new ErrorDeApp("No existe la pieza.", 404);
   if (fila.anuladoEn) throw new ErrorDeApp("La pieza está descartada: no tiene link.", 422);
   if (!fila.programId) throw new ErrorDeApp(SIN_PROGRAMA_SIN_LINK, 422);

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Enlace } from "@/components/enlace";
 import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
 import { PESTANAS_DE_MEDIA } from "@/lib/media/pestanas";
+import { Parrilla } from "@/components/media/parrilla";
 import { PanelDeMedia } from "@/components/media/panel-de-media";
 import { PanelDeCreadores } from "@/components/media/panel-de-creadores";
 import { InfoUtmDeMedia } from "@/components/media/info-utm";
@@ -39,7 +40,7 @@ export default async function MediaPage({
 
   const pedido = (await searchParams) ?? {};
   const hoy = hoyEnBogota();
-  const { tab, visibles, conSinPrograma, programa, lista, tipos, filtro, total, paginas, pagina, vistas, creadoresConLinks, opciones } = await cargarDatosDeMedia(db, {
+  const { parrilla, tab, visibles, conSinPrograma, programa, lista, tipos, filtro, total, paginas, pagina, vistas, creadoresConLinks, opciones } = await cargarDatosDeMedia(db, {
     userId: session.user.id, rol, pedido, hoy,
   });
 
@@ -94,6 +95,8 @@ export default async function MediaPage({
               </nav>
             ) : null}
           </>
+        ) : parrilla ? (
+          <Parrilla grupos={parrilla} />
         ) : tab === "links" ? (
           <PanelDeCreadores creadores={creadoresConLinks} opciones={opciones} />
         ) : tab === "info" ? (
