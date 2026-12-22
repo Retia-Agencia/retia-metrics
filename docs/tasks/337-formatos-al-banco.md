@@ -24,3 +24,8 @@ funcionaron (propias y de referentes) en el celular.
 
 - Subida desde el celular con el usuario `media`, en 375 px.
 - Test: un formato de un creador de otro programa no le llega al agente del cruce.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.

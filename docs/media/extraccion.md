@@ -208,6 +208,23 @@ Agrupado por dónde viviría. "Quién lo pidió" es el facilitador salvo que se 
 
 Grain: cómo integrarlo · ManyChat: para qué lo usan, ¿se integra por API? · prompts para crear scripts · qué métricas de las stories con UTM sirven · el cockpit de búsqueda *"se puede convertir en manejador de contenido"*.
 
+### 4.4 Lo que pidió Daniel Tovar en la weekly del 4-nov (F6)
+
+Agregado el 22-dic. Fuente: [`weekly-2026-11-04-transcripcion.md`](../reportes/weekly-2026-11-04-transcripcion.md), líneas 8 a 123.
+
+| # | Pedido | Ticket |
+|---|---|---|
+| M19 | Subir el doc de guiones y que se cree **una fila por reel**, sin contar los marcados como no grabados | 579 |
+| M20 | Asignar rápido la misma carpeta de crudos a varios reels (un crudo trae de 5 a 9) | 579 |
+| M21 | Que media cambie el **orden de edición**, para intercalar camisetas y fondos | 579 |
+| M22 | Ver cuántos videos tiene cada editor según su capacidad (2, 3 o 4 al día) | 579 |
+| M23 | La **salud del pipeline**: videos por editar, videos por publicar y con cuántos días de anticipación toca grabar | 579 |
+| M24 | Usuario para el **editor** (sin ver la parrilla) y para el **audiovisual** (sube crudos) | 579 |
+| M25 | Que el reel editado y aprobado llegue solo a la parrilla, con su UTM y vista de calendario | 579, 326 |
+| M26 | **Descargar en PDF las transcripciones** por programa y cohorte: cerradas en la llamada, con seguimiento y no cerradas | 580 |
+
+Prioridad de Daniel: primero lo orgánico; los anuncios pueden esperar. Usar las transcripciones para generar guiones, «mucho después».
+
 ---
 
 ## 5. Lo que ya existe (y cuánto del pedido cubre)

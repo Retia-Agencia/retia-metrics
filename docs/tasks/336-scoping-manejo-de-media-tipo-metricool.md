@@ -55,3 +55,12 @@ celular, la parrilla de Francisco que existe porque él la pidió, el dinamismo 
   de media.
 - El mapa contra Metricool dice, para cada función que se propone, qué dolor del inventario resuelve.
 - 333 y 334 pueden partirse en tickets con lo levantado, o el documento dice qué falta.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.
+
+**22-dic:** la fecha límite pasó y no hay registro en el repo de que el levantamiento ocurriera. Queda por decidir si el cockpit sigue
+(decisión 2 de la auditoría). Para no repetirle preguntas a media, lo ya respondido está en
+[el plan](../media/plan-parrilla-y-cockpit.md).

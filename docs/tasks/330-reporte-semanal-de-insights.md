@@ -24,3 +24,8 @@ status: todo  # 8-dic (decisión de Mani): la pregunta 10 queda sin dueño
 - Test de proyección: ningún campo de identidad en lo que recibe `media` (guardián con lista blanca, molde del
   contrato del semáforo).
 - Recorrido con `media` y con gerente.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.

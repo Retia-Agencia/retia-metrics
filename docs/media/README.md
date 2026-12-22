@@ -35,12 +35,16 @@ conecta: lo que vende en las llamadas alimenta las historias, y cada historia se
 | F1 | [`crudo/2026-10-20-media-ops-machine-wispr.md`](./crudo/2026-10-20-media-ops-machine-wispr.md) | ✅ Completo: notas, resumen y el export de Wispr con marcas de tiempo |
 | F2 | [`crudo/2026-10-20-story-production-wispr.md`](./crudo/2026-10-20-story-production-wispr.md) | ✅ Completo: notas, resumen y transcript (sin marcas de tiempo; se corta en el break) |
 | F3 | [`crudo/2026-10-20-calendario-reels-grain.md`](./crudo/2026-10-20-calendario-reels-grain.md) | ✅ Completo, copia exacta del export (el export mismo termina a mitad de frase) |
-| F4 | [`crudo/2026-10-26-daily-tech-wispr.md`](./crudo/2026-10-26-daily-tech-wispr.md) | 🟡 Resumen de Wispr; el transcript completo está en el link del original |
+| F4 | [`crudo/2026-10-26-daily-tech-wispr.md`](./crudo/2026-10-26-daily-tech-wispr.md) | ✅ Resumen de Wispr y transcript completo |
 | F5 | [`crudo/2026-10-28-daily-tech-2-transcript.md`](./crudo/2026-10-28-daily-tech-2-transcript.md) | ✅ Transcript completo de la revisión de la propuesta con Michael (28-oct), pegado por Mani |
+| F6 | [`../reportes/weekly-2026-11-04-transcripcion.md`](../reportes/weekly-2026-11-04-transcripcion.md) | ✅ Weekly con Daniel Tovar (4-nov). Media va de la línea 8 a la 123: el flujo de edición y la descarga de transcripciones |
 
 ## Cómo se trabaja este subproyecto
 
-- **El crudo no se edita.** Es la fuente para aclarar cualquier cosa; la extracción cita F1, F2 y F3.
+- **Daniel Tovar aprueba cada movimiento antes de que quede fijo (22-dic).** Boceto antes de construir y pantalla funcionando
+  antes de unir a main, con pausa en las dos: [la regla](./plan-parrilla-y-cockpit.md#aprobacion-de-daniel).
+- **Las transcripciones mandan.** Si un documento o un ticket las contradice, se corrige el documento.
+- **El crudo no se edita.** Es la fuente para aclarar cualquier cosa; la extracción cita F1, F2, F3 y F6.
 - **La extracción manda.** Un cambio de alcance, una decisión cerrada o una regla nueva se escribe en
   `extraccion.md` en el mismo commit, y el deck y el documento publicado se regeneran desde ahí.
 - **Las decisiones cerradas que toquen un área decidida van con ADR** (`docs/adr/`), como en el resto del repo.

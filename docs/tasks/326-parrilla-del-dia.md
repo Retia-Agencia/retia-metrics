@@ -23,3 +23,19 @@ status: por grill
 ## Done cuando
 
 - Recorrido en 375 px con el usuario `media`: copiar link y marcar publicada en menos de tres toques.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.
+
+**La base del PR 375 se hizo antes de esta regla:** no se une a main hasta que Daniel la vea y la apruebe.
+
+## Lo que piden las transcripciones y la base no tiene
+
+- Ver día, semana y mes, y no solo hoy (F5, F6).
+- Una carpeta por día con las fotos y los videos, para bajarlos directo al celular (F2).
+- Que se vea de lejos si el CTA de hoy es **link** o **ManyChat**: con ManyChat hay que cambiar el botón ese día (F2).
+- «El creador no dejó», con el porqué, también cuando baja una historia (F2).
+- El link al video editado, que llega solo desde edición (F6, ticket 579).
+- El costo del editor sale del alcance: ninguna transcripción lo pide y el pago no se mapea (F4). Vuelve solo si Daniel lo pide.

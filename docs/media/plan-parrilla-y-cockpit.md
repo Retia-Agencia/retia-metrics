@@ -34,6 +34,7 @@ es el diseño de cada consulta (el cockpit ya tuvo que pasar a leer el históric
 2. **Primero la parrilla (326).** No depende del cockpit: se apoya en las piezas, que ya viven en el CRM (317 y 321).
 3. **Cada fila de la parrilla lleva,** además de creador, red, fecha, link con UTM y «ya publiqué»: el link al video
    editado, el estado de edición, el copy y el CTA, y el editor con su costo.
+   **22-dic:** el costo queda fuera hasta que Daniel lo pida (R4); lo demás sigue.
 4. **Las llaves de Supadata, Anthropic y Apify viven en el CRM**, como variables de entorno (`.env.local` y Vercel,
    `restricciones.md#secretos`), cuando se porte la pantalla de transcribir. Enmienda el ADR 0111 (ver su sección
    «Enmienda del 8-dic»).
@@ -41,35 +42,69 @@ es el diseño de cada consulta (el cockpit ya tuvo que pasar a leer el históric
    digan. Sin suposiciones: lo que no está escrito se pregunta.
 6. **Antes de enero:** la parrilla y este plan. Lo demás se construye solo si queda tiempo y con el mismo rigor.
 
-## Por cerrar en la reunión con media y Daniel Tovar
+<a id="aprobacion-de-daniel"></a>
+## Todo pasa por Daniel antes de quedar fijo (22-dic)
 
-Brief para la reunión (deck con la maqueta de la parrilla, privado de Mani hasta que lo comparta):
-https://claude.ai/artifact/LvUPhSzPx3iBubGJiMj2UP
+Daniel Tovar pidió ver lo que se haga, sobre todo lo visual, **antes** de que quede estandarizado, para no hacer cambios sobre la
+versión final (se lo dijo a Alejandro el 22-dic). Rige para todo el frente de media, tenga pantalla o no.
 
-| # | Pregunta | Por qué importa |
+| Pausa | Qué se le muestra | Qué no se hace hasta que responda |
 |---|---|---|
-| R1 | ¿Quién crea cada fila: el editor al entregar, media al planear la semana, o los dos? | Define quién entra al CRM y en qué orden; hoy no está escrito en ninguna parte |
-| R2 | ¿Por qué estados pasa una pieza (p. ej. por editar → editada → aprobada → publicada)? | Pendiente de media desde octubre (`propuesta.md` §7 #3) |
-| R3 | ¿El editor tiene usuario propio en el CRM? ¿Uno por editor? | Para que su entrega quede a su nombre |
-| R4 | El costo por video: ¿fijo por editor o por pieza? ¿Quién lo ve? | Es dato de dinero; puede no ser para todo el equipo |
-| R5 | ¿Dónde vive el video editado (Drive, otro)? | El campo guarda un link, no el archivo |
-| R6 | De las pantallas del cockpit, ¿cuáles usan de verdad? ¿Se pueden soltar calificar, referentes, sugeridos y descartes? | Define qué se porta y en qué orden |
-| R7 | ¿Quién presenta la parrilla a los creadores y quién es dueño de las reglas del calendario ahora que Michael salió? | `propuesta.md` §7 #14 y #16, sin dueño |
+| 1. Antes de construir | El boceto con datos ficticios, en computador y en celular si se usa ahí. Si no hay pantalla (un traslado, un cambio en n8n), qué va a cambiar en palabras simples y con un ejemplo | Escribir código, migrar o trasladar |
+| 2. Antes de unir a main | Lo mismo, ya funcionando, con los pasos que haría la persona que lo usa | Unir a main, publicar o correrlo en producción |
 
-## Orden después de la reunión (si alcanza el tiempo)
+- **Se para de verdad.** Tras mostrarle algo, el siguiente movimiento de media no arranca hasta tener su respuesta.
+- **Solo cuenta un sí explícito de Daniel**, directo o contado por quien lleve el frente. El silencio no aprueba, y el visto bueno de otra
+  persona no lo reemplaza.
+- **Si pide cambios,** se hacen y se le vuelve a mostrar. Lo aprobado no se cambia después sin mostrárselo otra vez.
+- **Un trabajo grande se parte en cortes** y cada corte tiene sus dos pausas.
+- **Queda escrito** en el Avance del ticket: fecha, enlace a lo que vio, respuesta y cambios pedidos.
+- Su aprobación no reemplaza los otros permisos: migrar, publicar o tocar n8n siguen pidiendo el suyo.
 
-1. **Parrilla (326)** con lo que se cierre en R1 a R5.
-2. **Pantallas vivas del cockpit**, una por una, adaptadas al sistema visual del CRM: transcribir y tandas; después
-   guiones limpios, colecciones y grabados. Se reescribe la capa de datos (el cockpit lee con supabase-js y RLS; el
-   CRM lee en el servidor con drizzle y el rol se enforza en cada ruta); la interfaz se adapta.
-3. **El traslado de cada bloque corre el día que su pantalla sale**, y la del cockpit pasa a solo lectura ese día.
-   Pendiente técnico: el importador del 322 hoy traslada todo junto; habría que partirlo por bloque o hacer un solo
-   corte cuando estén todas.
-4. **Motor (323):** la fachada para n8n cuando exista la pantalla que muestra los candidatos.
-5. **Lo dormido** (calificar, referentes, sugeridos, descartes) solo si R6 dice que se usa.
-6. **Apagar el cockpit (327)** cuando la última pantalla viva esté en el CRM.
+## Qué responden las transcripciones y qué sigue abierto (corregido el 22-dic)
+
+El 8-dic estas preguntas quedaron todas como abiertas, pero la weekly del 4-nov (F6) y el daily del 26-oct (F4) ya respondían
+varias. **Donde este plan choque con una transcripción, manda la transcripción.**
+
+| # | Pregunta | Lo que ya se dijo | Lo que falta |
+|---|---|---|---|
+| R1 | ¿Quién crea cada fila? | **Reels:** salen del doc de guiones que sube media, una por guion grabado (F6). **Historias:** del cruce del mes, organizadas por día (F2) | Si media revisa la lista antes de crear las filas |
+| R2 | ¿Por qué estados pasa una pieza? | Los pasos nombrados: por editar, editado, aprobado, publicado (F6). Para el editor basta «terminó, sí o no» (F4). «El creador no dejó» va aparte, con su porqué (F2) | Confirmarlos y ubicar las correcciones |
+| R3 | ¿El editor tiene usuario? | **Sí** (F6): asigna crudos y guiones y sube el link del reel editado; **no ve la parrilla**. El audiovisual también, para subir crudos | Cuántos son |
+| R4 | ¿Costo por video? | El pago al editor **no se mapea** (F4). Ninguna transcripción pide mostrar el costo; F1 solo lo usa de ejemplo | Que Daniel diga si lo quiere; mientras tanto no entra |
+| R5 | ¿Dónde vive el video? | Los crudos, en carpetas de Drive; el reel editado, como link que sube el editor (F6) | Dónde queda alojado el reel editado |
+| R6 | ¿Qué pantallas del cockpit usan? | Describieron transcribir, calificar, colecciones y guion limpio, y pidieron cambiar la calificación (F2, F3, F4) | Si aún usan calificar, referentes, sugeridos y descartes: la medición del 8-dic los da dormidos |
+| R7 | ¿Quién es dueño de las reglas del calendario y quién presenta el método? | Las reglas son de **Majo** (F4) | Quién lo presenta a los creadores |
+
+**Falta una fuente:** las reglas para asignar videos a editores. Daniel dice en F6 que las explicó en los videos, y esa parte no
+está transcrita en el repo (F2 se corta antes). Hay que pedirle el video o que las repita.
+
+Brief del 8-dic (deck con la maqueta de la parrilla, privado de Mani hasta que lo comparta):
+https://claude.ai/artifact/LvUPhSzPx3iBubGJiMj2UP. Es anterior a esta corrección.
+
+**Maqueta vigente (22-dic):** https://claude.ai/artifact/6rS3DSiwGxjFH32MxdYHP9. Corrige con las transcripciones la propuesta que circuló con el equipo
+(https://claude.ai/artifact/L3reegXoKHWBNJPJN1z7Sr).
+
+## Orden de trabajo (propuesta del 22-dic, la confirma Daniel)
+
+Cambia el orden del 8-dic: la edición sube, porque Daniel la llamó «el pedazo duro» y de ahí sale lo que llena la parrilla.
+
+1. **Mostrarle a Daniel la parrilla de hoy** (326, PR 375 abierto). Se construyó antes de esta regla: no se une a main sin su sí.
+2. **Boceto del flujo de edición** (579) y las preguntas abiertas de arriba, con Daniel, Majo y Dani. Es también buena parte del
+   levantamiento (336).
+3. **Flujo de edición** (579), corte por corte, y lo que falta de la parrilla (326).
+4. **Descarga de transcripciones** (580): pequeña y no depende de lo anterior.
+5. **Pantallas vivas del cockpit**, una por una: transcribir y tandas; después guiones limpios, colecciones y grabados. El
+   traslado de cada bloque corre el día que su pantalla sale, y la del cockpit pasa a solo lectura ese día. Pendiente técnico: el
+   importador del 322 traslada todo junto; habría que partirlo por bloque o hacer un solo corte al final.
+6. **Motor (323):** la fachada para n8n cuando exista la pantalla que muestra los candidatos.
+7. **Lo dormido** del cockpit, solo si R6 dice que se usa. **Apagar el cockpit (327)** cuando la última pantalla viva esté en el CRM.
+8. **Insights con IA para guiones** (329 a 332): Daniel los dejó para «mucho después» (F6).
+
+El cockpit tenía fecha de revisión el 19-dic (ticket 336). No hay registro de que el levantamiento ocurriera, así que seguir o no
+con los puntos 5 a 7 está por decidirse.
 
 ## Si Mani sale antes de terminar
 
 El cockpit sigue funcionando tal como está (su base, su app y sus workflows de n8n no se tocaron). La 0108 queda como
-esquema listo y vacío. Quien lo reemplace retoma desde el punto 2 con este documento y los tickets 322 a 327.
+esquema listo y vacío. Quien lo reemplace retoma desde el orden de trabajo de arriba con los tickets 322 a 327, 579 y 580.

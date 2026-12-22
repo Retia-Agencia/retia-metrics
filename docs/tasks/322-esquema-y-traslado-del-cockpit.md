@@ -67,3 +67,8 @@ extracción real contra PGlite: los 16 conteos cuadran con el cockpit, la segund
 Migración **0108_cockpit-contenido** generada y leída (16 `CREATE TABLE`, sin `DROP`, con el RLS a mano), **sin aplicar**. Falta aplicarla y correr el traslado real (`npm run cockpit:importar -- --aplicar`), que piden el ok de Mani.
 
 - **8-dic (auditoría del tracker):** código en main (`1101ae93`, `526918fe`, merge `d20214a2`); la migración 0108 está aplicada en producción (las 16 tablas existen) pero todas están vacías (`referentes`, `candidatos`, `calificaciones`, `transcripciones`, `guiones_limpios`, `colecciones`, `videos_*` en 0), así que el traslado real no se ha corrido. `creadores` tiene 2 filas y `tematicas` 0. Falta correr `npm run cockpit:importar -- --aplicar` con el ok de Mani. El README decía «en curso» y el archivo «todo»: lo real es `en main`.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.

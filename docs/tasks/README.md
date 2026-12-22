@@ -76,6 +76,8 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 |---|---|
 | 336 | [Scoping: el manejo de media dentro del CRM, con Metricool de referente](./336-scoping-manejo-de-media-tipo-metricool.md) |
 | 326 | [La parrilla del día](./326-parrilla-del-dia.md) |
+| 579 | [El flujo de edición: del doc de guiones al reel listo para publicar](./579-flujo-de-edicion.md) |
+| 580 | [Descargar las transcripciones de las llamadas por tipo de cierre](./580-descargar-transcripciones.md) |
 | 322 | [El esquema del cockpit en el CRM y el traslado único](./322-esquema-y-traslado-del-cockpit.md) |
 | 323 | [La fachada del CRM para n8n y el repunte de los workflows](./323-fachada-para-n8n.md) |
 | 324 | [Banco I: referentes, candidatos y calificación](./324-referentes-y-calificacion.md) |
@@ -90,5 +92,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 331 | [El aviso semanal de insights por WhatsApp](./331-aviso-semanal-por-whatsapp.md) |
 | 332 | [El agente del cruce: propuestas en el banco](./332-agente-del-cruce.md) |
 
-El frente de media va en este orden: 336 (levantamiento, fecha límite 19-dic), 326 (parrilla) y después 322 y 323 juntos. Plan:
-[`docs/media/plan-parrilla-y-cockpit.md`](../media/plan-parrilla-y-cockpit.md).
+**En media nada queda fijo sin el sí de Daniel Tovar:** se le muestra el boceto antes de construir y la pantalla antes de unir a main.
+La regla y el orden de trabajo (326, 579, 580 y después el cockpit) están en
+[`docs/media/plan-parrilla-y-cockpit.md`](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel).

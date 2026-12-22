@@ -31,3 +31,11 @@ status: todo
 - Tests con la IA simulada: frontera de programa, idempotencia, versión del prompt, el filtro de datos personales
   muerde una cita con un teléfono.
 - 20 llamadas reales extraídas en la base local y revisadas por Mani.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.
+
+**Orden (22-dic):** Daniel dejó el uso de transcripciones para guiones para «mucho después» (F6). Antes va la descarga (580). Lo
+mismo vale para el 330, el 331 y el 332.

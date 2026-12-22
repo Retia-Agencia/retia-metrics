@@ -24,3 +24,8 @@ Va después de la parrilla (326) porque ese ticket puede cambiar qué es una pie
 ## Done cuando
 - [ ] «Crea las piezas de esta semana con esta lista» toma dos llamadas y las piezas aparecen en Media.
 - [ ] Las 8 funciones están `expuesta` en `cobertura.ts`, con los roles de la pantalla Media.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.

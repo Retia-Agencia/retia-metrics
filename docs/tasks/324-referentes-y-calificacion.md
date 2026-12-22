@@ -22,3 +22,8 @@ status: todo
 
 - Media califica en el CRM y la calificación llega al aprendizaje que lee el motor.
 - Recorrido con el usuario `media` en celular; humo verde.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.

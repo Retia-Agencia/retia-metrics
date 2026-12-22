@@ -30,3 +30,8 @@ creador y un inbox donde caigan los crudos.
 ## Done cuando
 
 - Subir, mover del inbox al banco y ver el aviso con el usuario `media`, en 375 px.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.

@@ -20,3 +20,8 @@ describa su pipeline completo: nada de este alcance se inventa (propuesta §4.1)
 ## Avance
 
 - **8-dic (decisión de Mani):** igual que el 333: se desbloquea con el 336 (Mani con media, visto bueno de Dani Tovar); Michael salió.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.

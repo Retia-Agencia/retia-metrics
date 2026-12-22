@@ -20,3 +20,8 @@ status: todo
 
 - Tests con la IA simulada: frontera de programa, trazabilidad propuesta → insights, no escribe en `piezas`.
 - Una corrida real revisada con coordinación de media.
+
+## Pausas con Daniel
+
+Rige [la regla de aprobación](../media/plan-parrilla-y-cockpit.md#aprobacion-de-daniel): se le muestra a Daniel Tovar antes de
+construir y otra vez antes de unir a main, y se espera su respuesta. Cada una se anota en este archivo.

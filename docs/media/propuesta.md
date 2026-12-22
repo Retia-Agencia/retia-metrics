@@ -308,7 +308,7 @@ Las prioridades en orden están en [`mapa-mece.md`](./mapa-mece.md) §7.
 | 10 | ¿Cuánto pesa cada escalón al resumir los insights? **(F5: Michael la piensa y responde)** | Gerencia | El reporte semanal (ticket 330) |
 | 11 | ¿Cómo está montado ManyChat, quién cambia la palabra o el botón y cómo se mide el lead que entra por "comenta la palabra"? **(F5: Michael la lleva con Majo)** | Coordinación de media | Que esos leads no lleguen sin pieza; el aviso del ticket 334 |
 | 12 | ~~¿Se quiere un tablero por lanzamiento?~~ **Respondida (F5):** útil, no es prioridad; después del paso 5 | Gerencia | Después del paso 5 |
-| 14 | ¿Quién es el dueño de las reglas del calendario si Michael sale? **(F4: Michael la responde)** | Gerencia | 334 |
+| 14 | ~~¿Quién es el dueño de las reglas del calendario?~~ **Respondida (F4):** Majo | Gerencia | 334 |
 | 15 | ¿Cuántos días hábiles es "pagó rápido", por programa? Y, si se quieren rótulos del calor, qué es alto, medio, bajo y casi nada **(F5: es de gerencia)** | Gerencia | Los valores de 319, 320 y 335 |
 | 16 | ¿Quién presenta el método a los creadores (sentada con Milena y Rosario)? **(F5: sin respuesta)** | Gerencia | La adopción del piloto |
 | 17 | Cuántos reels salen de una sesión de grabación y cuántos scripts por creador | Coordinación de media | La plantilla (334) y la cantidad de las hojas de reels |
