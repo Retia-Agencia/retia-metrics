@@ -76,9 +76,9 @@ describe("mensaje del reporte por WhatsApp", () => {
       "1001 A, 1002 L",
     ].join("\n"));
     expect(mensaje).toContain("🚀 Lanzamiento: Inversión COP 322.697 · 7 registros Meta · CPL COP 46.100\n• #5102 Registro Lanzamiento: Inversión COP 322.697 · 7 reg · COP 46.100 c/u");
-    expect(mensaje).toContain("• #1001 Ventas abiertas: Inversión COP 300.000 · Agendas según Meta 2 · Costo por agenda (según Meta) COP 150.000");
-    expect(mensaje).not.toContain("• #1002 Retargeting:");
-    expect(mensaje).toContain("• Pausadas con gasto: Inversión COP 200.000 · Agendas según Meta 0");
+    // Sin clasificar no cuentan como agenda: salen en 🆕 y no se repiten en el desglose.
+    expect(mensaje).not.toContain("• #1001 Ventas abiertas:");
+    expect(mensaje).not.toContain("• Pausadas con gasto:");
     expect(mensaje).toContain("Inversión total del programa: COP 932.557");
     const mensajeConUnaNueva = armarMensajeDeLaHora([{
       ...bloque(),
@@ -145,7 +145,7 @@ describe("mensaje del reporte por WhatsApp", () => {
       "",
       "CRM: https://crm.test",
       "ℹ️ Las agendas de hoy pueden seguir subiendo: Meta las cuenta el día en que la persona vio el anuncio, aunque agende después.",
-      "ℹ️ Costo por agenda = gasto de campañas de agenda ÷ agendas Meta (pixel); el lanzamiento va aparte. CPL de lanzamiento = gasto de lanzamiento ÷ registros Meta (pixel). CRM = citas con UTM de pauta.",
+      "ℹ️ Costo por agenda = gasto de campañas de agenda ÷ agendas Meta (pixel); el lanzamiento y las campañas sin clasificar van aparte. CPL de lanzamiento = gasto de lanzamiento ÷ registros Meta (pixel). CRM = citas con UTM de pauta.",
     ].join("\n"));
     expect(mensaje).not.toContain("✅ Sin errores en esta corrida");
   });

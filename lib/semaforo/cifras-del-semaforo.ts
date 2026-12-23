@@ -88,7 +88,7 @@ export function cifrasDelSemaforo(e: EntradaDeCifrasDelSemaforo): CifrasDelSemaf
     estado: estadoDelSemaforo(m),
     linea: otras > 0 ? { antes: "Sin contar ", cifra: cop(otras), despues: " de otras campañas" } : undefined,
     notas: otras > 0
-      ? [["Otras campañas", `Lanzamientos y tráfico a Instagram gastaron ${cop(otras)} en el mismo día. No entran en el costo por agenda; sí en la inversión.`]]
+      ? [["Otras campañas", `Lanzamientos, tráfico a Instagram y campañas sin clasificar gastaron ${cop(otras)} en el mismo día. No entran en el costo por agenda; sí en la inversión.`]]
       : undefined,
   });
   const agendas = armarCifra({

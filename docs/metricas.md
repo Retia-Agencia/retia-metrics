@@ -552,9 +552,10 @@ Es la métrica del semáforo por WhatsApp. Para un programa y un día:
 1. **Gasto:**
    - Hoy: la última foto de cada campaña hasta el momento del cálculo (§1.7).
    - Un día cerrado: `gasto_pauta` de ese día (§1.6), el de Meta más el manual de área Paid.
-   - Entra el gasto de campañas clasificadas como **agenda** y el de las campañas todavía sin clasificar. El gasto
-     manual de área Paid, que no tiene campaña, también cuenta como agenda. Las campañas de **lanzamiento** se
-     muestran aparte y no entran al costo; agenda + lanzamiento forman el gasto total del programa (314, 26-oct).
+   - Entra solo el gasto de campañas clasificadas como **agenda**. El gasto manual de área Paid, que no tiene
+     campaña, también cuenta como agenda. Una campaña **sin clasificar** no entra al costo, ni al color, ni a la racha
+     hasta que alguien la clasifique: el reporte la lista en 🆕 y su gasto sí está en el total del programa (22-dic;
+     antes contaba como agenda, 314). Las campañas de **lanzamiento** se muestran aparte y tampoco entran al costo.
    - Lo que viene en USD se pasa a COP con la TRM del día.
 2. **Agendas:** el semáforo usa las agendas que reporta Meta (pixel). Muestra al lado las agendas del CRM (§1.2)
    creadas ese día, hasta el momento del cálculo, de área **Paid** (§2), para detectar diferencias. El costo por agenda
@@ -566,7 +567,7 @@ Es la métrica del semáforo por WhatsApp. Para un programa y un día:
    el paid trafficker (266).
 5. **Color** (`lib/semaforo/color.ts`): durante el día, al cierre y para la racha de días cerrados se compara
    siempre contra el objetivo de la cohorte activa: ≤ meta 🟢; ≤ aceptable 🟡; más 🔴. Sin agendas de Meta pero
-   con gasto 🔴; sin gasto ⚪; sin dato de agendas de Meta ⚪ (ADR 0088 y 0089, enmiendas del 16-oct).
+   con gasto 🔴; sin gasto de agenda ⚪; sin dato de agendas de Meta ⚪ (ADR 0088 y 0089, enmiendas del 16-oct).
 6. **Racha de días cerrados** (`racha`, 17-oct, Mani): el color del último día cerrado (ayer) y cuántos días
    cerrados seguidos tienen ESE mismo color (🟢, 🟡 o 🔴), contra el umbral **de hoy** (no el que había esos días),
    hasta 20. Se corta en el primer día de otro color o ⚪, y hoy no cuenta. Antes solo contaba el rojo, y un día
