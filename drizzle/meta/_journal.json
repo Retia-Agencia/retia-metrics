@@ -1394,6 +1394,20 @@
       "when": 1797704121427,
       "tag": "0198_mcp_tablas_devoluciones",
       "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1798012712236,
+      "tag": "0199_exige_cedula_517",
+      "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1798012712959,
+      "tag": "0200_mcp_tablas_exige_cedula",
+      "breakpoints": true
     }
   ]
 }
