@@ -421,11 +421,20 @@ describe("acciones MCP ola 2", () => {
     expect((await preparar("deshacer_evento", elAlta)).filas).toEqual([expect.objectContaining({ se_puede_aplicar: false, razon: expect.any(String) })]);
   });
 
-  // Falla si registrar_abono pierde la cédula que se le manda, o si pisa la que la persona ya tenía.
+  // Falla si registrar_abono pierde la cédula que se le manda, pisa la que ya había o confirma «guardar» cuando otro guardó una tras la vista previa.
   it("registrar_abono guarda la cédula que falta y la vista previa avisa cuando ya hay una", async () => {
     const dealId = await nuevoDeal("atendido");
     const cedulaDelLead = async () => (await db.select({ cedula: leads.cedula }).from(deals).innerJoin(leads, eq(leads.id, deals.leadId)).where(eq(deals.id, dealId)))[0].cedula;
     const pago = { deal_id: dealId, fecha: "2026-11-13", monto: "25", plataforma_id: plataformaId };
+
+    const ponerCedula = async (cedula: string | null) => {
+      const [{ leadId }] = await db.select({ leadId: deals.leadId }).from(deals).where(eq(deals.id, dealId));
+      await db.update(leads).set({ cedula }).where(eq(leads.id, leadId));
+    };
+    const vencida = await preparar("registrar_abono", { ...pago, comprobante_url: "https://example.test/cedula-1", cedula: "1.020.304.050" });
+    await ponerCedula("555");
+    expect((await confirmar(vencida.id as string)).filas).toEqual([expect.objectContaining({ estado: "rechazada" })]);
+    await ponerCedula(null);
 
     const previa = await preparar("registrar_abono", { ...pago, comprobante_url: "https://example.test/cedula-1", cedula: "1.020.304.050" });
     expect(previa.texto_para_la_persona).toContain("1020304050");

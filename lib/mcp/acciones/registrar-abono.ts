@@ -12,6 +12,7 @@ import {
   nombresDeCatalogosParaAccion,
 } from "@/lib/deals/estado-para-accion";
 import { cop, fecha, monto, usd } from "@/lib/format";
+import { huellaDeEstado } from "@/lib/db/huella";
 import { TOPE_ABONO_USD } from "@/lib/db/limites-de-dinero";
 import { normalizarCedula } from "@/lib/leads/cedula";
 import { ensayar } from "./ensayo";
@@ -125,7 +126,13 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
       },
     };
   },
-  huella: (db, objetivo, opciones) => huellaDeAccionAbonos(db, objetivo.id, opciones),
+  // Con cédula en la acción, la huella cambia si alguien guardó una tras la vista previa: si no, se confirmaría «guardar» y no se guardaría.
+  async huella(db, objetivo, opciones) {
+    const base = await huellaDeAccionAbonos(db, objetivo.id, opciones);
+    if (!base || !normalizarCedula((objetivo as Objetivo).datos.cedula ?? "")) return base;
+    const persona = await dealVigenteConSlugDelPrograma(db, objetivo.id, opciones);
+    return huellaDeEstado({ base, leadSinCedula: persona?.leadSinCedula });
+  },
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: (registrado): CreadoMcp[] => [{ tipo: "abono", id: registrado.abonoId }],
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "abonos" && evento.esCreacion),
