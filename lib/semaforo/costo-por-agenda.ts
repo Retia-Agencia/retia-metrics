@@ -54,6 +54,7 @@ export interface CostoPorAgenda {
   agendasCrm: number;
   costo: number | null;
   costoCobertura: RazonConCobertura;
+  /** Las de agenda y las sin clasificar (`proposito` nulo): estas se listan para preguntar, pero no suman a `gasto` ni a `agendasMeta`. */
   campanas: CampanaSemaforo[];
   lanzamiento: {
     gasto: number;
@@ -140,6 +141,8 @@ function sumarEnCop(porDia: ReadonlyMap<string, number>, filas: FilaDeGasto[], i
   for (const [i, fila] of filas.entries()) {
     const esLanzamiento = fila.proposito === "lanzamiento";
     const esOtro = fila.proposito === "otro";
+    // Una campaña sin clasificar no es de agenda hasta que alguien responda; el gasto manual, que no tiene campaña, sí.
+    const esAgenda = fila.proposito === "agenda" || fila.campanaId === null;
     const claveCampana = fila.campanaId ?? "sin-campana";
     const campana = campanas.get(claveCampana) ?? {
       idMeta: fila.campanaIdMeta ?? "",
@@ -157,17 +160,17 @@ function sumarEnCop(porDia: ReadonlyMap<string, number>, filas: FilaDeGasto[], i
     if (convertido === null) sinTrm.set(fila.dia, (sinTrm.get(fila.dia) ?? 0) + 1);
     gastoTotal += montoCop;
     if (esLanzamiento) gastoLanzamiento += montoCop;
-    else if (!esOtro) gasto += montoCop;
+    else if (esAgenda) gasto += montoCop;
     const cuenta = porCuenta.get(fila.cuentaId) ?? { gasto: 0, gastoTotal: 0, agendasMeta: 0, tieneAgendasMeta: false };
     cuenta.gastoTotal += montoCop;
-    if (!esLanzamiento && !esOtro) cuenta.gasto += montoCop;
-    if (!esLanzamiento && !esOtro && fila.agendasMeta !== null) {
+    if (esAgenda) cuenta.gasto += montoCop;
+    if (esAgenda && fila.agendasMeta !== null) {
       cuenta.agendasMeta += fila.agendasMeta;
       cuenta.tieneAgendasMeta = true;
     }
     porCuenta.set(fila.cuentaId, cuenta);
     campana.gasto += montoCop;
-    if (!esLanzamiento && !esOtro && fila.agendasMeta !== null) {
+    if (esAgenda && fila.agendasMeta !== null) {
       agendasMeta += fila.agendasMeta;
       tieneAgendasMeta = true;
     }

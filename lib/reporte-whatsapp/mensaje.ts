@@ -20,7 +20,7 @@ const NOMBRE_DEL_COLOR = {
 const MOTIVO = {
   sin_cohorte: "No hay cohorte activa",
   sin_umbral: "Falta cargar la meta en el CRM",
-  sin_pauta: "No hay gasto de pauta hoy",
+  sin_pauta: "No hay gasto en campañas de agenda",
   sin_agendas_meta: "Meta no reporta agendas de este programa",
   meta_sin_contar: "Meta aún no cuenta las agendas del CRM (las cuenta con retraso)",
 } as const;
@@ -117,7 +117,9 @@ function lineasMetrica(metrica: Metrica, tipo: Bloque["tipo"]): string[] {
   lineas.push(
     `${ROTULO.inversion} ${pesos(metrica.gasto)} · ${ROTULO.agendasMeta} ${metrica.agendasMeta === null ? "—" : num(metrica.agendasMeta)} · ${ROTULO.agendasCrm} ${num(metrica.agendasCrm)}`,
   );
-  const campanasActivas = metrica.campanas.filter((campana) => campana.activa);
+  // Las sin clasificar ya salen en 🆕 y no entran al costo: no se repiten en el desglose de agenda.
+  const deAgenda = metrica.campanas.filter((campana) => campana.proposito !== null);
+  const campanasActivas = deAgenda.filter((campana) => campana.activa);
   const campanas = campanasActivas.some((campana) => campana.codigo !== null)
     ? campanasActivas
     : [];
@@ -132,7 +134,7 @@ function lineasMetrica(metrica: Metrica, tipo: Bloque["tipo"]): string[] {
       `• ${campana.codigo ? `#${campana.codigo} ` : ""}${nombresCortos[indice]}: ${ROTULO.inversion} ${pesos(campana.gasto)} · ${ROTULO.agendasMeta} ${campana.agendasMeta === null ? "—" : num(campana.agendasMeta)} · ${ROTULO.costoAgendaMeta} ${costoCampana}`,
     );
   }
-  const pausadas = metrica.campanas.filter((campana) => !campana.activa && campana.gasto > 0);
+  const pausadas = deAgenda.filter((campana) => !campana.activa && campana.gasto > 0);
   if (pausadas.length > 0) {
     const gastoPausado = pausadas.reduce((total, campana) => total + campana.gasto, 0);
     const agendasPausadas = pausadas.reduce((total, campana) => total + (campana.agendasMeta ?? 0), 0);
@@ -295,6 +297,6 @@ export function armarMensajeDeLaHora(
   if (bloques.some((bloque) => bloque.tipo === "dia")) {
     lineas.push("ℹ️ Las agendas de hoy pueden seguir subiendo: Meta las cuenta el día en que la persona vio el anuncio, aunque agende después.");
   }
-  lineas.push("ℹ️ Costo por agenda = gasto de campañas de agenda ÷ agendas Meta (pixel); el lanzamiento va aparte. CPL de lanzamiento = gasto de lanzamiento ÷ registros Meta (pixel). CRM = citas con UTM de pauta.");
+  lineas.push("ℹ️ Costo por agenda = gasto de campañas de agenda ÷ agendas Meta (pixel); el lanzamiento y las campañas sin clasificar van aparte. CPL de lanzamiento = gasto de lanzamiento ÷ registros Meta (pixel). CRM = citas con UTM de pauta.");
   return lineas.join("\n");
 }
