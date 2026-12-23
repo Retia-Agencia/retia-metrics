@@ -12,6 +12,7 @@ import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { cargarDatosDeStudents } from "@/lib/students/cargar-datos";
 import { lineasDeStudents } from "@/lib/students/lineas-de-students";
 import { campoPrograma, programaVisible } from "./programa";
+import { faltaCedula } from "@/lib/leads/cedula";
 import { campoDePagina, campoDeTamanoDePagina, cortarPagina, fraseDeSiguientePagina } from "./paginacion";
 import type { Herramienta } from "./tipos";
 
@@ -66,6 +67,7 @@ export const studentsMcp: Herramienta<typeof entradaStudents, typeof salidaDeStu
       nombre: s.nombre,
       email: s.email,
       cedula: s.cedula,
+      cedula_falta: faltaCedula(s),
       onboarding: { hecho: s.onboardedAt != null, fecha: s.onboardedAt ? fechaDeInstanteEnBogota(s.onboardedAt) : null },
       etapa: { clave: s.etapa, nombre: NOMBRE_DE_ETAPA[s.etapa] },
       sku: { codigo: linea.skuCodigo, nombre: linea.skuNombre },

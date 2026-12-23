@@ -28,6 +28,7 @@ falsa: el cliente pagó lo acordado y el saldo en USD seguía abierto.
    de la transacción de `registrarAbono` con `fijarCedula`, el único escritor de `leads.cedula`.
 6. **El MCP** acepta `monto_cop` en `registrar_abono` y lo devuelve por abono en la ficha del deal. También acepta `cedula`,
    opcional y con la regla del punto 5: Customer Success la necesita y quien cobra hablando con Claude no tenía dónde dejarla.
+   Un programa puede exigirla (`programs.exige_cedula`): el aviso y Students marcan la que falta, sin bloquear el pago.
 
 ## Descartado
 

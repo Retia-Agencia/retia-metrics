@@ -19,6 +19,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { TONO_DE_ETAPA } from "@/components/deals/etapa-tono";
 import { OnboardingCelda } from "@/components/deals/onboarding-celda";
 import { puedeMarcarOnboarding } from "@/lib/deals/permiso";
+import { faltaCedula } from "@/lib/leads/cedula";
 import { BarraDeLista, ControlDeOrden } from "@/components/filtros/barra-de-lista";
 import { BuscadorUrl } from "@/components/filtros/buscador-url";
 import type { FiltroDeclarado } from "@/components/filtros/declaracion";
@@ -224,7 +225,7 @@ export default async function StudentsDelProgramaPage({ params, searchParams }: 
                       </td>
                       <td>
                         <CeldaDeal href={hrefNombre} extra={f.cedula ? "cifra" : "text-muted-foreground"}>
-                          {f.cedula ?? "—"}
+                          {faltaCedula(f) ? <Badge variant="alerta">Falta</Badge> : f.cedula ?? "—"}
                         </CeldaDeal>
                       </td>
                       {/* Onboarding: el toggle es la ÚNICA acción del customer success (ticket

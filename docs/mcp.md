@@ -220,6 +220,8 @@ Lo que sorprende al mantenerlas:
   exceso en USD. `marcar_fallida` y `mover_etapa` validan el motivo contra la lista que pide la flecha y la razón lista los motivos válidos.
   `marcar_fallida` deja Re-agenda solo en Agendado y Atendido; en las demás etapas guarda el resultado sin tocar el deal, y solo si la llamada sigue agendada.
   `marcar_show`, `pegar_grain` y `corregir_resultado` valen en cualquier etapa; un deal que ya pasó de Atendido, o está cerrado, no se mueve.
+  `editar_programa` con `exige_cedula` enciende el aviso de cédula faltante del programa (aviso a Customer Success y
+  `cedula_falta` en `students`); no bloquea pagos ni etapas.
   `editar_programa` rechaza el nombre de otro programa (sin distinguir mayúsculas) y `guardar_objetivo` no deja una métrica en porcentaje sobre 100.
   Una acción que no cambiaría nada se rechaza con «no cambia nada» y no es aplicable: `marcar_confirmacion` (ya confirmada o con resultado), `marcar_fallida` con el resultado
   que la llamada ya tiene, `editar_sku`, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
