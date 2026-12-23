@@ -160,6 +160,43 @@ describe("ingerirEntradas", () => {
     ]);
   });
 
+  // Falla si corregir el correo antes de terminar el formulario pierde el envio (la base rechazaba el lead sin fecha),
+  // duplica a la persona o la deja con el dato equivocado de principal.
+  it("quien corrige su correo y su telefono en el mismo formulario es UN lead con lo ultimo que escribio", async () => {
+    await ingerirEntradas(db, programId, [entrada({ token: "t1", correo: "gredd@correo.co", telefono: "3001111111", nombre: "Gredd", fecha: null })]);
+    const r = await ingerirEntradas(db, programId, [
+      entrada({ token: "t1", correo: "elkin@correo.co", telefono: "3002222222", nombre: "Elkin", fecha: null, pregunta: "Si" }),
+    ]);
+
+    expect(r).toMatchObject({ leadsNuevos: 0, posiblesDuplicados: [] });
+    const [lead, ...otros] = await db.select().from(leads);
+    expect(otros).toEqual([]);
+    expect(lead).toMatchObject({ emailNormalizado: "elkin@correo.co", telefono: "3002222222", nombre: "Elkin", numAplicaciones: 1 });
+    const contactos = await db.select().from(leadContactos);
+    expect(contactos.map((c) => [c.valor, c.esPrincipal, c.confirmado]).sort()).toEqual([
+      ["3001111111", false, true],
+      ["3002222222", true, true],
+      ["elkin@correo.co", true, true],
+      ["gredd@correo.co", false, true],
+    ]);
+
+    // La completa trae un tercer correo: misma persona. Y su principal ya no lo cambia un parcial atrasado.
+    await ingerirEntradas(db, programId, [entrada({ token: "t1", correo: "elkin.g@correo.co", telefono: "3002222222", pregunta: "Si" })]);
+    await ingerirEntradas(db, programId, [entrada({ token: "t1", correo: "elkin@correo.co", fecha: null, pregunta: "Si" })]);
+    expect((await db.select().from(leads)).map((l) => l.emailNormalizado)).toEqual(["elkin.g@correo.co"]);
+  });
+
+  // Falla si corregir el correo en un formulario nuevo le cambia el principal a alguien que ya existia, o le quita la marca.
+  it("si el formulario entro por el telefono de otra persona, el correo corregido hereda la marca y no toca el principal", async () => {
+    await ingerirEntradas(db, programId, [entrada({ token: "t1", correo: "papa@correo.co", telefono: "3001234567" })]);
+    await ingerirEntradas(db, programId, [entrada({ token: "t2", correo: "hjia@correo.co", telefono: "3001234567", fecha: null })]);
+    await ingerirEntradas(db, programId, [entrada({ token: "t2", correo: "hija@correo.co", telefono: "3001234567", fecha: null, pregunta: "Si" })]);
+
+    expect((await db.select().from(leads)).map((l) => l.emailNormalizado)).toEqual(["papa@correo.co"]);
+    const [hija] = await db.select().from(leadContactos).where(eq(leadContactos.valor, "hija@correo.co"));
+    expect(hija).toMatchObject({ esPrincipal: false, confirmado: false });
+  });
+
   it("un telefono conocido con otro correo une al MISMO lead, marcado y sin confirmar", async () => {
     await ingerirEntradas(db, programId, [entrada({ token: "t1", correo: "papa@correo.co", telefono: "3001234567" })]);
     const r = await ingerirEntradas(db, programId, [

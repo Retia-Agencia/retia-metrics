@@ -14,9 +14,11 @@ import { reconciliarCalendly } from "@/lib/calendly/reconciliar";
 import {
   resolverIdentidad,
   type ContactoConocido,
+  type DuenoDeFormulario,
   type LeadRef,
   type PosibleDuplicado,
 } from "./identidad";
+import { ascenderContactosCorregidos } from "./contacto-corregido";
 
 /**
  * La escritura de la ingesta (tickets 048, 049 y 050): lo que entra por la puerta
@@ -99,6 +101,11 @@ function cuantasRespuestas(e: Envio): number {
 
 function llaveDeEnvio(e: { sourceId: string; token: string; esParcial: boolean }): string {
   return `${e.sourceId}\u0000${e.token}\u0000${e.esParcial ? "p" : "c"}`;
+}
+
+/** El formulario de un envio: la parcial y la completa comparten el token. */
+function llaveDeFormulario(e: { sourceId: string; token: string }): string {
+  return `${e.sourceId}\u0000${e.token}`;
 }
 
 function llaveDeLead(lead: LeadRef): string {
@@ -187,7 +194,8 @@ export async function ingerirEntradas(
   const escrito = await (db as { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> }).transaction(
     async (tx) => {
       // 2. Lo que el programa ya sabe de estas personas.
-      const conocidos = await contactosConocidos(tx, programId, envios);
+      const formularios = await formulariosConocidos(tx, envios);
+      const conocidos = await contactosConocidos(tx, programId, envios, [...formularios.values()].map((d) => d.leadId));
 
       // 3. Decidir de quien es cada envio. La llave del envio va en `token` porque la
       // parcial y la completa comparten el token de Typeform.
@@ -197,8 +205,10 @@ export async function ingerirEntradas(
           posicion: e.posicionEnHoja,
           correo: e.identidad.correo,
           telefono: e.identidad.telefono,
+          formulario: llaveDeFormulario(e),
         })),
         conocidos,
+        formularios,
       );
       resultado.posiblesDuplicados = identidad.posiblesDuplicados;
 
@@ -349,6 +359,15 @@ export async function ingerirEntradas(
         resultado.contactosNuevos += filas.length;
       }
 
+      // 6b. Si la persona corrigio su correo o su telefono en el mismo formulario, el ultimo es el principal.
+      const contactosAscendidos = await ascenderContactosCorregidos(
+        tx,
+        escritos.flatMap((f) => {
+          const identidadDelEnvio = envioPorLlave.get(llaveDeEnvio(f))?.identidad;
+          return f.leadId && identidadDelEnvio ? [{ ...f, leadId: f.leadId, ...identidadDelEnvio }] : [];
+        }),
+      );
+
       // 7. El resumen de cada lead tocado, recalculado desde TODOS sus envios.
       const tocados = [
         ...new Set(
@@ -361,7 +380,7 @@ export async function ingerirEntradas(
       const { actualizados, cambios } = await recalcularResumen(tx, tocados, creados, null, correoDeEnvio);
       resultado.leadsNuevos = creados.size;
       resultado.leadsActualizados = actualizados;
-      resultado.cambiosRegistrados = cambios + (await escribirTraidoPor(tx, programId, escritos, creados));
+      resultado.cambiosRegistrados = cambios + contactosAscendidos + (await escribirTraidoPor(tx, programId, escritos, creados));
 
       // 8. La regla de deals (ticket 052), SOLO si el llamador la pidio. Corre DENTRO
       // de esta misma transaccion, despues del resumen. Decide con los hechos del ENVIO que
@@ -473,6 +492,36 @@ async function escribirTraidoPor(
   return cambios;
 }
 
+/** De quien es cada formulario de este lote que ya tiene un envio guardado, por la llave del envio y por la del formulario. */
+async function formulariosConocidos(tx: Db, envios: Envio[]): Promise<Map<string, DuenoDeFormulario>> {
+  const duenos = new Map<string, DuenoDeFormulario>();
+  for (const lote of enLotes(envios)) {
+    const filas = await tx
+      .select({
+        sourceId: submissions.sourceId,
+        token: submissions.token,
+        esParcial: submissions.esParcial,
+        leadId: submissions.leadId,
+        sinConfirmar: sql<boolean>`exists (select 1 from "lead_contactos" c where c."submission_id" = "submissions"."id" and not c."confirmado")`,
+      })
+      .from(submissions)
+      .where(
+        and(
+          inArray(submissions.sourceId, [...new Set(lote.map((e) => e.sourceId))]),
+          inArray(submissions.token, [...new Set(lote.map((e) => e.token))]),
+          isNotNull(submissions.leadId),
+        ),
+      );
+    for (const f of filas) {
+      if (!f.leadId) continue;
+      const dueno = { leadId: f.leadId, confirmado: !f.sinConfirmar };
+      duenos.set(llaveDeEnvio(f), dueno);
+      duenos.set(llaveDeFormulario(f), dueno);
+    }
+  }
+  return duenos;
+}
+
 /**
  * Los contactos que el programa ya tiene para las personas de este lote, y TODOS los
  * contactos de esos leads (no solo los que casan): sin eso, un telefono nuevo de un
@@ -481,11 +530,11 @@ async function escribirTraidoPor(
  * El correo de `leads.email_normalizado` entra tambien como conocido: es la llave
  * unica del lead, y un lead cuyo contacto faltara pareceria nuevo y chocaria con ella.
  */
-async function contactosConocidos(tx: Db, programId: string, envios: Envio[]): Promise<ContactoConocido[]> {
+async function contactosConocidos(tx: Db, programId: string, envios: Envio[], duenosDeFormulario: string[]): Promise<ContactoConocido[]> {
   const correos = [...new Set(envios.flatMap((e) => (e.identidad.correo ? [e.identidad.correo] : [])))];
   const telefonos = [...new Set(envios.flatMap((e) => (e.identidad.telefono ? [e.identidad.telefono] : [])))];
 
-  const leadIds = new Set<string>();
+  const leadIds = new Set<string>(duenosDeFormulario);
   const conocidos: ContactoConocido[] = [];
 
   for (const lote of enLotes(correos)) {

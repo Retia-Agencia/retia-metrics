@@ -6,10 +6,13 @@
  * Reglas, en orden:
  *  1. **El correo manda.** Mismo correo dentro del programa → el mismo Lead, sin preguntar
  *     (la llave unica del ADR 0005).
- *  2. **El telefono une y MARCA.** Correo distinto (o ausente) con un telefono conocido →
+ *  2. **El mismo formulario es la misma persona.** Quien corrige su correo antes de terminar manda
+ *     otra version del mismo envio: cae en el Lead que ese formulario ya tiene, y el correo nuevo
+ *     hereda su marca si la tenia.
+ *  3. **El telefono une y MARCA.** Correo distinto (o ausente) con un telefono conocido →
  *     el envio se suma a ese Lead, marcado, y el correo nuevo entra SIN confirmar. Un
  *     gerente separa o confirma (etapa 6).
- *  3. Sin correo y sin un telefono conocido → no hay Lead: la llave del Lead es el correo.
+ *  4. Sin correo, sin formulario y sin un telefono conocido → no hay Lead: la llave del Lead es el correo.
  *
  * 🩸 La marca y no la fusion: 37 telefonos de un programa tienen mas de un correo y parte son
  * personas distintas con numero compartido (una familia, un numero de trabajo). Fusionar
@@ -30,6 +33,14 @@ export interface EnvioParaIdentidad {
   /** Ya normalizados (`normalizarEmail`, `normalizarTelefono`). */
   correo: string | null;
   telefono: string | null;
+  /** El formulario al que pertenece el envio: lo comparten sus parciales y su completa. */
+  formulario?: string;
+}
+
+/** De quien es un formulario ya guardado. `confirmado` falso: su correo entro por telefono y nadie lo confirmo. */
+export interface DuenoDeFormulario {
+  leadId: string;
+  confirmado: boolean;
 }
 
 /** Lo que el programa ya tiene en `lead_contactos` (y el correo principal de cada lead). */
@@ -50,7 +61,7 @@ interface Asignacion {
   token: string;
   posicion: number | null;
   lead: LeadRef | null;
-  motivo: "nuevo" | "correo" | "telefono" | "sin_contacto" | "sin_correo";
+  motivo: "nuevo" | "correo" | "formulario" | "telefono" | "sin_contacto" | "sin_correo";
   /** Unido por telefono, o por un correo que entro asi y sigue sin confirmar. */
   marcado: boolean;
 }
@@ -95,11 +106,16 @@ function enOrden(a: EnvioParaIdentidad, b: EnvioParaIdentidad): number {
 export function resolverIdentidad(
   envios: EnvioParaIdentidad[],
   conocidos: ContactoConocido[],
+  /** Por `token` del envio (su propia fila guardada) y por `formulario` (cualquiera de sus hermanas). */
+  formularios: ReadonlyMap<string, DuenoDeFormulario> = new Map(),
 ): ResultadoIdentidad {
   type Dueno = { lead: LeadRef; confirmado: boolean };
   const porCorreo = new Map<string, Dueno>();
   const porTelefono = new Map<string, Dueno>();
   const tieneTelefono = new Set<string>();
+  const porFormulario = new Map<string, Dueno>(
+    [...formularios].map(([llave, d]) => [llave, { lead: { tipo: "existente", leadId: d.leadId }, confirmado: d.confirmado }]),
+  );
 
   for (const c of conocidos) {
     const dueno = { lead: { tipo: "existente", leadId: c.leadId } as LeadRef, confirmado: c.confirmado ?? true };
@@ -128,30 +144,49 @@ export function resolverIdentidad(
     tieneTelefono.add(llave);
   };
 
+  const asignar = (e: EnvioParaIdentidad, asignacion: Pick<Asignacion, "lead" | "motivo" | "marcado">) => {
+    asignaciones.push({ token: e.token, posicion: e.posicion, ...asignacion });
+    if (asignacion.lead && e.formulario && !porFormulario.has(e.formulario)) {
+      porFormulario.set(e.formulario, { lead: asignacion.lead, confirmado: !asignacion.marcado });
+    }
+  };
+
   for (const e of [...envios].sort(enOrden)) {
-    const base = { token: e.token, posicion: e.posicion };
     const delCorreo = e.correo ? porCorreo.get(e.correo) : undefined;
+    const delFormulario = porFormulario.get(e.token) ?? (e.formulario ? porFormulario.get(e.formulario) : undefined);
+    const dueno = delCorreo ?? delFormulario;
     const delTelefono = e.telefono ? porTelefono.get(e.telefono) : undefined;
 
-    // 1. El correo manda.
-    if (delCorreo) {
-      asignaciones.push({ ...base, lead: delCorreo.lead, motivo: "correo", marcado: !delCorreo.confirmado });
-      if (e.telefono && !delTelefono) sumarTelefono(delCorreo.lead, e.telefono, e.token);
-      else if (delTelefono && llaveDe(delTelefono.lead) !== llaveDe(delCorreo.lead)) {
+    // 1 y 2. El correo manda; si es nuevo, decide el formulario.
+    if (dueno) {
+      asignar(e, { lead: dueno.lead, motivo: delCorreo ? "correo" : "formulario", marcado: !dueno.confirmado });
+      if (e.correo && !delCorreo) {
+        porCorreo.set(e.correo, dueno);
+        contactosNuevos.push({
+          lead: dueno.lead,
+          tipo: "correo",
+          valor: e.correo,
+          token: e.token,
+          esPrincipal: false,
+          confirmado: dueno.confirmado,
+        });
+      }
+      if (e.telefono && !delTelefono) sumarTelefono(dueno.lead, e.telefono, e.token);
+      else if (delTelefono && llaveDe(delTelefono.lead) !== llaveDe(dueno.lead)) {
         // El telefono ya es de OTRO lead. No se le quita (es unico por programa) ni se
-        // mueve el envio: el correo manda. Pero un gerente tiene que verlo.
+        // mueve el envio. Pero un gerente tiene que verlo.
         posiblesDuplicados.push({
           token: e.token,
           motivo: "telefono_de_otro_lead",
-          leads: [llaveDe(delCorreo.lead), llaveDe(delTelefono.lead)],
+          leads: [llaveDe(dueno.lead), llaveDe(delTelefono.lead)],
         });
       }
       continue;
     }
 
-    // 2. El telefono une, y marca.
+    // 3. El telefono une, y marca.
     if (delTelefono) {
-      asignaciones.push({ ...base, lead: delTelefono.lead, motivo: "telefono", marcado: true });
+      asignar(e, { lead: delTelefono.lead, motivo: "telefono", marcado: true });
       if (e.correo) {
         porCorreo.set(e.correo, { lead: delTelefono.lead, confirmado: false });
         contactosNuevos.push({
@@ -171,16 +206,16 @@ export function resolverIdentidad(
       continue;
     }
 
-    // 3. Sin correo no hay Lead que crear.
+    // 4. Sin correo no hay Lead que crear.
     if (!e.correo) {
-      asignaciones.push({ ...base, lead: null, motivo: e.telefono ? "sin_correo" : "sin_contacto", marcado: false });
+      asignar(e, { lead: null, motivo: e.telefono ? "sin_correo" : "sin_contacto", marcado: false });
       continue;
     }
 
     // Un Lead nuevo, con su correo como principal.
     const lead: LeadRef = { tipo: "nuevo", correo: e.correo };
     porCorreo.set(e.correo, { lead, confirmado: true });
-    asignaciones.push({ ...base, lead, motivo: "nuevo", marcado: false });
+    asignar(e, { lead, motivo: "nuevo", marcado: false });
     contactosNuevos.push({ lead, tipo: "correo", valor: e.correo, token: e.token, esPrincipal: true, confirmado: true });
     if (e.telefono) sumarTelefono(lead, e.telefono, e.token);
   }

@@ -29,6 +29,12 @@ Cuando el costo de los dos errores es asimétrico, se elige el reversible. Medid
 Tactical tienen más de un correo** (pareja, socio, el celular de la casa), y el script de la hoja
 fusionaba por teléfono.
 
+**El mismo formulario es la misma persona** (23-dic). Quien corrige su correo antes de terminar manda
+otra versión del mismo envío (mismo token). Cae en el Lead que ese formulario ya tiene, sin marca, y lo
+último que escribió queda como principal; lo anterior sigue como contacto. Solo reemplaza un principal
+que llegó en ese mismo formulario, nunca uno de otro envío o corregido a mano. Un correo que ya es de
+otro Lead sigue mandando. Antes se creaba un Lead sin envíos, la base lo rechazaba y el registro se perdía.
+
 **4. El dueño no es del Lead, es del Deal** (ADR 0037).
 
 **Implementado:** `resolverIdentidad` en `lib/ingesta/identidad.ts`, cableada en `ingerirEntradas`.
