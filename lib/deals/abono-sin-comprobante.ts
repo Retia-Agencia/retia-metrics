@@ -1,5 +1,6 @@
 import { and, inArray, isNull } from "drizzle-orm";
 import { hrefDeComprobante } from "@/lib/abonos/enlace-comprobante";
+import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { abonos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
@@ -14,12 +15,16 @@ export async function dealsConAbonoSinComprobante(db: Db, dealIds: readonly stri
   return new Set((await fechaDeAbonoSinComprobantePorDeal(db, dealIds)).keys());
 }
 
-/** Fecha del abono vigente sin comprobante más antiguo de cada deal (ticket 428). */
+/** Fecha del abono vigente sin comprobante más antiguo de cada deal. El tablero y Mi espacio la piden en la misma solicitud. */
 export async function fechaDeAbonoSinComprobantePorDeal(
   db: Db,
   dealIds: readonly string[],
-): Promise<Map<string, string>> {
+): Promise<ReadonlyMap<string, string>> {
   if (dealIds.length === 0) return new Map();
+  return unaVezPorSolicitud(db, claveDe("fechaDeAbonoSinComprobantePorDeal", dealIds), () => leerFechas(db, dealIds));
+}
+
+async function leerFechas(db: Db, dealIds: readonly string[]): Promise<Map<string, string>> {
   const filas = await db
     .select({
       dealId: abonos.dealId,

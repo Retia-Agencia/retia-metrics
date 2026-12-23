@@ -68,7 +68,7 @@ interface Universo {
   /** La llamada Show sin Grain más antigua de cada deal (ticket 226), por dealId. */
   showSinGrain: Map<string, Date>;
   /** El abono vigente sin comprobante más antiguo de cada deal (ticket 428), por dealId. */
-  abonoSinComprobante: Map<string, string>;
+  abonoSinComprobante: ReadonlyMap<string, string>;
   /** La cita pasada sin resultado más antigua de cada deal (390), por dealId: lo que el closer debe marcar. */
   citaSinResultado: Map<string, Date>;
 }
@@ -104,7 +104,7 @@ async function leerUniverso(
   const fechas = new Map<string, FechasDeDeal>();
   const showSinGrain = new Map<string, Date>();
   const citaSinResultado = new Map<string, Date>();
-  let abonoSinComprobante = new Map<string, string>();
+  let abonoSinComprobante: ReadonlyMap<string, string> = new Map();
   const etapaPorDeal = new Map(tarjetas.map((t) => [t.dealId, t.etapa as string]));
   if (ids.length > 0) {
     const filasDeal = await db

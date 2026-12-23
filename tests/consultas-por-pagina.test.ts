@@ -159,7 +159,7 @@ const PAGINAS = {
   "/p/[programa]/hub?seccion=graficas": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 27, escalaConProgramas: false, cargar: datosDelHubDelPrograma("graficas") }, // 577: +10, «Cuándo cierran» (ventas por grupo de cierre, con la escalera que las ubica), «No cerró» (la escalera del periodo), las dos fotos de hoy (compromisos y cartera con sus saldos) y el comparativo por closer con Cupos, Vendido y Deals, sin el grupo de citas de las tasas (`sinTasas`, -2); no crece con deals. 576: +4, deals por canal y por etapa, citas por resultado y agendas por día. Fuera de este cargador queda la lectura de las opciones de canal de la página (+1, memorizada y compartida con resolverCanalDelHub).
   "/mi-espacio (closer)": {
     pagina: "app/(app)/mi-espacio/page.tsx",
-    tope: 40, // -1 (534): `opcionesDeFicha` ya no lee las cohortes futuras de destino (Próxima cohorte se retiró). +5 (Mi día, Fase 2a): los pendientes leen el universo del closer una vez (tablero, fechas, abonos, llamadas, Calendly); el costo no crece con deals.
+    tope: 39, // -1 (534): `opcionesDeFicha` ya no lee las cohortes futuras de destino (Próxima cohorte se retiró). +5 (Mi día, Fase 2a): los pendientes leen el universo del closer una vez (tablero, fechas, abonos, llamadas, Calendly); el costo no crece con deals.
     // +2 (Mi día, Fase 2b): las tasas del mes leen el grupo de citas una vez (citas y días para madurar).
     // +1 (512): el universo del tablero lee los ciclos de las líneas una vez, por lotes; no crece con deals.
     escalaConProgramas: false,
