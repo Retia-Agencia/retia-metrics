@@ -198,8 +198,9 @@ deal que ya cerró). `anular_abono` es solo para un pago tecleado por error.
 
 Si el cliente pagó en pesos, explícale que al registrar el abono se elige la moneda: con pesos se teclean los pesos del
 comprobante y los USD con los que cuenta el pago (el CRM sugiere los USD con la TRM del día, pero tú los fijas). Claude también
-puede registrarlo: `monto` es el USD y `monto_cop` los pesos del comprobante. Si el cliente aún no tiene cédula, el formulario de la
-app la pide (opcional).
+puede registrarlo: `monto` es el USD y `monto_cop` los pesos del comprobante. Si el cliente aún no tiene cédula, pídesela al closer:
+el formulario de la app la pide y Claude la puede mandar con el abono (`cedula`). Se guarda solo si falta y el pago se puede
+registrar sin ella.
 
 ### 8. Pregúntale lo que quieras a tu pipeline
 
