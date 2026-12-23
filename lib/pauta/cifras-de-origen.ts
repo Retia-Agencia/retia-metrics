@@ -24,6 +24,7 @@ import {
 export const VER_POR_ORIGEN = [
   { id: "cuenta", etiqueta: "Cuenta" },
   { id: "canal", etiqueta: "Canal" },
+  { id: "proposito", etiqueta: "Propósito" },
   { id: "campana", etiqueta: "Campaña" },
   { id: "anuncio", etiqueta: "Anuncio" },
 ] as const;
@@ -72,6 +73,7 @@ function etiquetaDeNivel(nivel: NivelPauta): string {
     case "anuncio": case "anuncio_sin_identificar": return "Anuncio";
     case "canal": return "Canal";
     case "cuenta_meta": return "Cuenta de Meta";
+    case "proposito": return "Propósito";
     default: return "Origen";
   }
 }
@@ -137,8 +139,10 @@ export function filaDeQueTraeVentas(r: RenglonRoas, c: ContextoDeOrigen, clave: 
   filtros.push(["Periodo", c.periodo]);
   const periodo = `${r.nivel === "total" ? "toda la pauta" : `${etiquetaDeNivel(r.nivel).toLowerCase()} ${nombre}`}, ${c.periodo}`;
   const base = { filtros, periodo };
-  const sinGasto = r.gastoCop === null ? SIN_GASTO_CANAL : r.nivel === "sin_anuncio" ? SIN_GASTO : null;
-  const inversion = r.gastoCop === null || r.nivel === "sin_anuncio" ? null : r.gastoCop;
+  // «Sin campaña» solo tiene inversión si hay gasto cargado a mano; sin él es como «Sin campaña de Meta».
+  const sinCampanaNiGasto = r.nivel === "sin_anuncio" || (r.nivel === "proposito" && r.id === "sin_campana" && r.gastoCop === 0 && r.gastoUsd === 0);
+  const sinGasto = r.gastoCop === null ? SIN_GASTO_CANAL : sinCampanaNiGasto ? SIN_GASTO : null;
+  const inversion = sinGasto ? null : r.gastoCop;
   const costo = inversion === null || r.agendas === 0 ? null : inversion / r.agendas;
   const roas = r.roas;
   return {
@@ -182,11 +186,20 @@ export function filaDeQueTraeVentas(r: RenglonRoas, c: ContextoDeOrigen, clave: 
   };
 }
 
-/** Las filas de la vista elegida, en el orden de la tabla. La fila Total va siempre primero. */
+/**
+ * Las filas de la vista elegida, en el orden de la tabla. La fila Total va siempre primero y, debajo, la de Agenda: el
+ * retorno de las campañas de agenda se compara con el total en cualquier vista. Es un subtotal: no suma con las demás.
+ */
 export function filasDeQueTraeVentas(c: ContextoDeOrigen, verPor: VerPorOrigen): FilaDeQueTraeVentas[] {
   const { vista } = c;
   const filas = [filaDeQueTraeVentas(vista.total, c, "total")];
   const conActividad = (r: RenglonRoas) => r.registros > 0 || r.agendas > 0 || r.ventas > 0;
+  if (verPor === "proposito") {
+    for (const r of vista.propositos) filas.push(filaDeQueTraeVentas(r, c, `proposito:${r.id}`));
+    return filas;
+  }
+  const agenda = vista.propositos.find((r) => r.id === "agenda");
+  if (agenda) filas.push(filaDeQueTraeVentas(agenda, c, "proposito:agenda", "Solo campañas de agenda"));
   if (verPor === "canal") {
     for (const r of vista.canales) filas.push(filaDeQueTraeVentas(r, c, `canal:${r.id}`));
     return filas;
