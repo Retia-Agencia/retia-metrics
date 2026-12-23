@@ -170,7 +170,7 @@ function pendientesDe(envios: readonly FilaPorEnvioPauta[], ahora: Date): number
 
 function calcularRoas(r: RenglonRoas, envios: readonly FilaPorEnvioPauta[], cobertura: CoberturaDeGasto, ahora: Date, esLanzamiento = false) {
   if (r.gastoUsd === null) { r.roas = razonVacia(MOTIVO_GASTO_POR_CANAL); return; }
-  if (esLanzamiento && r.gastoUsd > 0 && r.registros === 0 && r.ventas === 0) { r.roas = razonVacia(MOTIVO_LANZAMIENTO_SIN_REGISTROS); return; }
+  if (esLanzamiento && (r.gastoUsd > 0 || (r.gastoCop ?? 0) > 0) && r.registros === 0 && r.ventas === 0) { r.roas = razonVacia(MOTIVO_LANZAMIENTO_SIN_REGISTROS); return; }
   const ventas = envios.filter((envio) => envio.venta !== null);
   const base = ventas.filter((envio) => diaCubierto(envio.diaEnvio, cobertura)).length;
   const faltan = ventas.length - base;

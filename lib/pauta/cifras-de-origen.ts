@@ -140,7 +140,7 @@ export function filaDeQueTraeVentas(r: RenglonRoas, c: ContextoDeOrigen, clave: 
   const periodo = `${r.nivel === "total" ? "toda la pauta" : `${etiquetaDeNivel(r.nivel).toLowerCase()} ${nombre}`}, ${c.periodo}`;
   const base = { filtros, periodo };
   // «Sin campaña» solo tiene inversión si hay gasto cargado a mano; sin él es como «Sin campaña de Meta».
-  const sinCampanaNiGasto = r.nivel === "sin_anuncio" || (r.nivel === "proposito" && r.id === "sin_campana" && r.gastoCop === 0);
+  const sinCampanaNiGasto = r.nivel === "sin_anuncio" || (r.nivel === "proposito" && r.id === "sin_campana" && r.gastoCop === 0 && r.gastoUsd === 0);
   const sinGasto = r.gastoCop === null ? SIN_GASTO_CANAL : sinCampanaNiGasto ? SIN_GASTO : null;
   const inversion = sinGasto ? null : r.gastoCop;
   const costo = inversion === null || r.agendas === 0 ? null : inversion / r.agendas;
