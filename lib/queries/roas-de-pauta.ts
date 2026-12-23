@@ -160,7 +160,7 @@ function sumarEnvio(r: RenglonRoas, e: FilaPorEnvioPauta, hoy: string) {
 }
 
 export const MOTIVO_GASTO_POR_CANAL = "Meta da el gasto por anuncio, no por canal";
-export const MOTIVO_LANZAMIENTO_SIN_REGISTROS = "Lanzamiento sin registros en el CRM: sus ventas no están aquí";
+export const MOTIVO_LANZAMIENTO_SIN_REGISTROS = "Lanzamiento sin registros del CRM en este periodo y filtro: su retorno no se puede calcular";
 
 /** Las citas por venir de deals abiertos sin venta de estos envíos: la madurez de la cohorte (355). */
 function pendientesDe(envios: readonly FilaPorEnvioPauta[], ahora: Date): number {
