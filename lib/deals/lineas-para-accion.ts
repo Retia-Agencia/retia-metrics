@@ -81,12 +81,13 @@ export async function huellaDeAccionLineas(db: Db, dealId: string, opciones?: { 
 }
 
 /** El deal VIGENTE con el slug de su programa (la ruta del catálogo de SKUs) y si su lead aún no tiene cédula (el formulario del abono la pide); `null` si no existe o está anulado. */
-export async function dealVigenteConSlugDelPrograma(db: Db, dealId: string): Promise<{ programId: string; programaSlug: string; leadSinCedula: boolean } | null> {
-  const [deal] = await db.select({ programId: deals.programId, programaSlug: programs.slug, cedula: leads.cedula })
+export async function dealVigenteConSlugDelPrograma(db: Db, dealId: string, opciones: { bloquear?: true } = {}): Promise<{ programId: string; programaSlug: string; leadSinCedula: boolean } | null> {
+  const consulta = db.select({ programId: deals.programId, programaSlug: programs.slug, cedula: leads.cedula })
     .from(deals)
     .innerJoin(programs, eq(programs.id, deals.programId))
     .innerJoin(leads, eq(leads.id, deals.leadId))
     .where(and(eq(deals.id, dealId), vigente(deals)))
     .limit(1);
+  const [deal] = opciones.bloquear ? await consulta.for("update", { of: leads }) : await consulta;
   return deal ? { programId: deal.programId, programaSlug: deal.programaSlug, leadSinCedula: !deal.cedula?.trim() } : null;
 }

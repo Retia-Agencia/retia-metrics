@@ -321,7 +321,7 @@ export function FormularioAbono({ dealId, moneda, plataformas, datos: datosDelPa
         onValueChange={(plataformaId) => cambiar({ plataformaId })}
       />
     </Campo>
-    {opcionesSku?.leadSinCedula ? <Campo etiqueta="Cédula del cliente (opcional)" ayuda="Este cliente aún no tiene cédula. Si la tienes, queda guardada con el pago; no es obligatoria.">
+    {opcionesSku?.leadSinCedula ? <Campo etiqueta="Cédula o documento del cliente" ayuda="Este cliente aún no tiene cédula: pídele la cédula o el documento. Puedes registrar el pago sin ella.">
       <input className={`${claseInput} cifra`} autoComplete="off" maxLength={LARGO_MAXIMO_DE_CEDULA} value={datos.cedula} onChange={(e) => cambiar({ cedula: e.target.value })} />
     </Campo> : null}
     <Campo etiqueta="Comprobante (link o archivo)" ayuda={`${datos.subidaFallo ? "" : "Obligatorio. "}Sube el archivo o pega un link. ${AYUDA_ENLACE_COMPROBANTE}`}>

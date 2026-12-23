@@ -5,13 +5,16 @@ import { esquemaEnlaceComprobante } from "@/lib/abonos/enlace-comprobante";
 import { registrarAbono, type AbonoRegistrado } from "@/lib/deals/abonos";
 import { esquemaDiaDeAgenda } from "@/lib/deals/agendar-llamada";
 import { exigirDealVisible } from "@/lib/deals/alcance";
+import { dealVigenteConSlugDelPrograma } from "@/lib/deals/lineas-para-accion";
 import {
   estadoParaAccionDeal,
   huellaDeAccionAbonos,
   nombresDeCatalogosParaAccion,
 } from "@/lib/deals/estado-para-accion";
 import { cop, fecha, monto, usd } from "@/lib/format";
+import { huellaDeEstado } from "@/lib/db/huella";
 import { TOPE_ABONO_USD } from "@/lib/db/limites-de-dinero";
+import { normalizarCedula } from "@/lib/leads/cedula";
 import { ensayar } from "./ensayo";
 import { cambioDeEtapa, elAbono, unir } from "./resumen";
 import { cambioDeDineroDelDeal, dineroDelDeal } from "./dinero-del-deal";
@@ -33,6 +36,7 @@ const argumentos = z.object({
   confirmar_sobrepago: z.boolean().optional(),
   confirmar_comprobante_repetido: z.boolean().optional(),
   comprobante_url: esquemaEnlaceComprobante(MENSAJE_COMPROBANTE_MCP),
+  cedula: z.string().trim().max(60, "La cédula es demasiado larga.").optional().describe("Cédula o documento del cliente. Solo se guarda si la persona no tiene."),
 }).strict();
 
 interface Objetivo extends ObjetivoAccionMcp {
@@ -56,13 +60,14 @@ async function ejecutar(
     confirmarSobrepago: objetivo.datos.confirmar_sobrepago,
     confirmarComprobanteRepetido: objetivo.datos.confirmar_comprobante_repetido,
     comprobanteUrl: objetivo.datos.comprobante_url,
+    cedula: objetivo.datos.cedula,
   }, { origen: "mcp" });
 }
 
 export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = {
   clave: "registrar_abono",
   titulo: "Registrar abono",
-  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. monto es siempre el USD con el que el abono cuenta en ventas, saldos y caja. Si el cliente pagó en pesos, monto_cop (opcional, solo dígitos, por ejemplo 1700000) son los pesos que dice el comprobante y monto el USD que cuentan para el closer: no se convierten solos, y los pesos entre los USD deben dar entre 1.000 y 10.000 pesos por dólar o se rechaza. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. confirmar_comprobante_repetido: true lo registra aunque el mismo comprobante ya esté en otro deal del programa; la vista previa dice de quién es, y solo se usa cuando la persona lo confirma. ${MENSAJE_COMPROBANTE_MCP}`,
+  cuandoUsarla: `Cuando se recibió un pago y existe un enlace al comprobante. monto es siempre el USD con el que el abono cuenta en ventas, saldos y caja. Si el cliente pagó en pesos, monto_cop (opcional, solo dígitos, por ejemplo 1700000) son los pesos que dice el comprobante y monto el USD que cuentan para el closer: no se convierten solos, y los pesos entre los USD deben dar entre 1.000 y 10.000 pesos por dólar o se rechaza. linea_id (opcional) es la línea del deal que paga el abono, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con cupo (por ejemplo programa y 1:1), y falla si no es una línea vigente de ese deal. confirmar_sobrepago: true registra un pago mayor al saldo de la línea; queda en la bitácora. cedula (opcional) es el documento del cliente: pídelo si la ficha dice que no tiene; se guarda solo si falta y el abono se puede registrar sin él. confirmar_comprobante_repetido: true lo registra aunque el mismo comprobante ya esté en otro deal del programa; la vista previa dice de quién es, y solo se usa cuando la persona lo confirma. ${MENSAJE_COMPROBANTE_MCP}`,
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
@@ -77,11 +82,13 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
   async revisar(db, actor, base) {
     const objetivo = base as Objetivo;
     const { datos } = objetivo;
-    const [deal, dinero, nombres, igual] = await Promise.all([
+    const cedula = normalizarCedula(datos.cedula ?? "");
+    const [deal, dinero, nombres, igual, persona] = await Promise.all([
       estadoParaAccionDeal(db, objetivo.id),
       dineroDelDeal(db, objetivo.id),
       nombresDeCatalogosParaAccion(db, objetivo.id, { plataformas: [datos.plataforma_id], lineas: [datos.linea_id] }),
       abonoIgualEnElDeal(db, { dealId: objetivo.id, fecha: datos.fecha, monto: datos.monto, moneda: "USD", url: datos.comprobante_url }),
+      cedula ? dealVigenteConSlugDelPrograma(db, objetivo.id) : null,
     ]);
     const prueba = await ensayar(db, async (tx) => ({
       resultado: await ejecutar(tx, actor, objetivo),
@@ -105,6 +112,7 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
             nombres.plataformas.get(datos.plataforma_id) && `por ${nombres.plataformas.get(datos.plataforma_id)}`,
             datos.linea_id && nombres.lineas.get(datos.linea_id) && `en la línea ${nombres.lineas.get(datos.linea_id)}`,
             `comprobante ${datos.comprobante_url}`,
+            persona && (persona.leadSinCedula ? `guardar la cédula ${cedula}` : "la cédula que mandaste no se guarda: la persona ya tiene una"),
             datos.confirmar_sobrepago && "con el sobrepago confirmado",
             prueba.ok && prueba.resultado.resultado.repetidoDe && `con el comprobante repetido confirmado: ya está en el deal de ${prueba.resultado.resultado.repetidoDe}`,
           ], ", "),
@@ -118,7 +126,13 @@ export const registrarAbonoMcp: AccionMcp<typeof argumentos, AbonoRegistrado> = 
       },
     };
   },
-  huella: (db, objetivo, opciones) => huellaDeAccionAbonos(db, objetivo.id, opciones),
+  // Con cédula en la acción, la huella cambia si alguien guardó una tras la vista previa: si no, se confirmaría «guardar» y no se guardaría.
+  async huella(db, objetivo, opciones) {
+    const base = await huellaDeAccionAbonos(db, objetivo.id, opciones);
+    if (!base || !normalizarCedula((objetivo as Objetivo).datos.cedula ?? "")) return base;
+    const persona = await dealVigenteConSlugDelPrograma(db, objetivo.id, opciones);
+    return huellaDeEstado({ base, leadSinCedula: persona?.leadSinCedula });
+  },
   aplicar: (db, actor, objetivo) => ejecutar(db, actor, objetivo as Objetivo),
   creados: (registrado): CreadoMcp[] => [{ tipo: "abono", id: registrado.abonoId }],
   eventoDeshacer: (nuevos) => nuevos.find((evento) => evento.tabla === "abonos" && evento.esCreacion),
