@@ -186,7 +186,8 @@ dueño del deal.
 
 > ¿Qué campañas de [programa] están trayendo ventas y cuáles solo gastan?
 
-Usa el «ROAS de pauta» por campaña: registros, agendas, ventas, gasto y ROAS de cada una. Separa las que venden, las
+Empieza con el «ROAS de pauta» por propósito: di el ROAS de Agenda al lado del total, y si un lanzamiento sale con «—» aclara
+que sus ventas no están en el CRM, no que sean cero. Luego usa el «ROAS de pauta» por campaña: registros, agendas, ventas, gasto y ROAS de cada una. Separa las que venden, las
 que agendan pero no venden y las que gastan sin traer registros. Si el ROAS es parcial porque hay agendas pendientes,
 dilo. Si los nombres de campaña del formulario no coinciden con los de Meta, dilo también.
 

@@ -498,7 +498,7 @@ Subtítulo: "El ROAS de hoy es parcial mientras haya citas pendientes; el proyec
 ### 5.1 "¿Qué trae ventas?"
 Subtítulo: "Inversión, agendas y ventas por origen. «Revisar» marca lo que gastó sin traer agendas."
 
-- **Ver por:** Cuenta | Canal | Campaña (por defecto) | Anuncio.
+- **Ver por:** Cuenta | Canal | Propósito | Campaña (por defecto) | Anuncio. Debajo del Total va siempre «Solo campañas de agenda», para comparar su ROAS con el total.
 - **Columnas:** nombre, Inversión, Agendadas, Costo por agenda, Ventas, ROAS. Toda celda es una Cifra.
 - Sin gasto (orgánico, referidos, sin origen) → "—" con el título "Sin gasto: no viene de pauta".
 - En Canal, badges neutros "de pauta / orgánico / referidos / sin origen".

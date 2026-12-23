@@ -297,7 +297,7 @@ const VISTA_ROAS_VACIA = {
   total: { nivel: "total", id: null, nombre: "Total Paid", padreId: null, registros: 0, agendas: 0, shows: 0,
     noShows: 0, ventas: 0, ventasCompletas: 0, ventasParciales: 0, ventasEnLlamada: 0, ventasDespues: 0,
     ventasSinLlamada: 0, valorVendidoUsd: 0, sinValorVendido: 0, gastoUsd: 0, roas: { valor: null, base: 0, faltan: 0, motivo: null }, desdeDias: null, hastaDias: null },
-  campanas: [], conjuntos: [], anuncios: [], anunciosSinIdentificar: [], canales: [],
+  propositos: [], campanas: [], conjuntos: [], anuncios: [], anunciosSinIdentificar: [], canales: [],
   sinAnuncio: { nivel: "sin_anuncio", id: null, nombre: "Sin campaña de Meta", padreId: null, registros: 0, agendas: 0,
     shows: 0, noShows: 0, ventas: 0, ventasCompletas: 0, ventasParciales: 0, ventasEnLlamada: 0,
     ventasDespues: 0, ventasSinLlamada: 0, valorVendidoUsd: 0, sinValorVendido: 0, gastoUsd: 0, roas: { valor: null, base: 0, faltan: 0, motivo: null },

@@ -13,6 +13,7 @@ import { diaDeCalendario, diasEntre } from "@/lib/dias-habiles";
 import { arbolesDesdeObjetos } from "@/lib/pauta/arbol";
 import { objetosDePautaDeProgramas } from "@/lib/pauta/objetos-del-programa";
 import { diaCubierto, motivoDeGasto, type CoberturaDeGasto } from "@/lib/pauta/cobertura-de-gasto";
+import type { PropositoCampana } from "@/lib/pauta/proposito";
 import type { Rango } from "@/lib/queries/dashboard";
 import { medianaDe, ubicacionesDeEscaleraDeLotes, ventasDeProgramas, type Escalon } from "@/lib/queries/escalera";
 import { dineroDeConjuntosDeVentas } from "@/lib/queries/dinero-de-ventas";
@@ -24,12 +25,20 @@ import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { diaDeEnvio } from "@/lib/queries/hechos/fechas";
 import { dealEnCiclo, type FiltroDeCohorte, cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 
-export const NIVELES_PAUTA = ["cuenta_meta", "campana", "conjunto", "anuncio", "anuncio_sin_identificar", "sin_anuncio", "canal", "total"] as const;
+export const NIVELES_PAUTA = ["cuenta_meta", "proposito", "campana", "conjunto", "anuncio", "anuncio_sin_identificar", "sin_anuncio", "canal", "total"] as const;
 /**
  * El renglón de «Ver por Cuenta» que junta lo que no es de ninguna cuenta de Meta (416): el gasto cargado a mano y los
  * envíos de pauta sin campaña identificada. Existe para que las cuentas sumen el total; su id es este texto, no un uuid.
  */
 export const SIN_CUENTA = "sin-cuenta";
+/**
+ * Los grupos del desglose por propósito de campaña, en su orden. «Sin clasificar» es una campaña a la que nadie le ha
+ * dicho para qué es; «Sin campaña», los envíos sin campaña de Meta y el gasto cargado a mano. Juntos suman el total.
+ */
+export const GRUPOS_DE_PROPOSITO = {
+  agenda: "Agenda", lanzamiento: "Lanzamiento", otro: "Otro", sin_clasificar: "Sin clasificar", sin_campana: "Sin campaña",
+} as const satisfies Record<PropositoCampana | "sin_clasificar" | "sin_campana", string>;
+export type GrupoDeProposito = keyof typeof GRUPOS_DE_PROPOSITO;
 export type NivelPauta = (typeof NIVELES_PAUTA)[number];
 export const NIVEL_PAUTA_POR_DEFECTO: NivelPauta = "total";
 export type PasoPauta = "registro" | "agenda" | "show" | "no_show" | "venta" | "pendiente";
@@ -43,6 +52,7 @@ interface CitaDePauta {
 }
 
 export interface FilaPorEnvioPauta extends AtribucionDePauta {
+  proposito: GrupoDeProposito;
   dealId: string | null;
   etapa: string | null;
   citas: CitaDePauta[];
@@ -80,6 +90,8 @@ export interface VistaRoasDePauta {
   total: RenglonRoas;
   /** Por cuenta de Meta (416), de más a menos inversión, con «Sin cuenta de Meta» al final si tiene algo: suman el total. */
   cuentas: RenglonRoas[];
+  /** Por propósito de campaña (`GRUPOS_DE_PROPOSITO`), los que tienen algo: suman el total. */
+  propositos: RenglonRoas[];
   campanas: RenglonRoas[];
   conjuntos: RenglonRoas[];
   anuncios: RenglonRoas[];
@@ -148,6 +160,7 @@ function sumarEnvio(r: RenglonRoas, e: FilaPorEnvioPauta, hoy: string) {
 }
 
 export const MOTIVO_GASTO_POR_CANAL = "Meta da el gasto por anuncio, no por canal";
+export const MOTIVO_LANZAMIENTO_SIN_REGISTROS = "Lanzamiento sin registros en el CRM: sus ventas no están aquí";
 
 /** Las citas por venir de deals abiertos sin venta de estos envíos: la madurez de la cohorte (355). */
 function pendientesDe(envios: readonly FilaPorEnvioPauta[], ahora: Date): number {
@@ -155,8 +168,9 @@ function pendientesDe(envios: readonly FilaPorEnvioPauta[], ahora: Date): number
     c, { etapa: e.etapa, tieneVenta: e.venta !== null }, ahora)).length, 0);
 }
 
-function calcularRoas(r: RenglonRoas, envios: readonly FilaPorEnvioPauta[], cobertura: CoberturaDeGasto, ahora: Date) {
+function calcularRoas(r: RenglonRoas, envios: readonly FilaPorEnvioPauta[], cobertura: CoberturaDeGasto, ahora: Date, esLanzamiento = false) {
   if (r.gastoUsd === null) { r.roas = razonVacia(MOTIVO_GASTO_POR_CANAL); return; }
+  if (esLanzamiento && r.gastoUsd > 0 && r.registros === 0 && r.ventas === 0) { r.roas = razonVacia(MOTIVO_LANZAMIENTO_SIN_REGISTROS); return; }
   const ventas = envios.filter((envio) => envio.venta !== null);
   const base = ventas.filter((envio) => diaCubierto(envio.diaEnvio, cobertura)).length;
   const faltan = ventas.length - base;
@@ -503,13 +517,23 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
         g.porCuenta.set(cuenta, (g.porCuenta.get(cuenta) ?? 0) + monto);
       }
     }
+    /** El grupo de un objeto de Meta es el de su campaña. */
+    const propositoDe = (idMeta: string | null): GrupoDeProposito => {
+      let objeto = idMeta === null ? undefined : objetosPorMeta.get(idMeta);
+      const visitados = new Set<string>();
+      while (objeto && objeto.nivel !== "campana" && !visitados.has(objeto.idMeta)) {
+        visitados.add(objeto.idMeta);
+        objeto = objeto.padreIdMeta ? objetosPorMeta.get(objeto.padreIdMeta) : undefined;
+      }
+      return objeto?.nivel === "campana" ? objeto.proposito ?? "sin_clasificar" : "sin_campana";
+    };
     const coberturaGasto = gasto.cobertura;
     const enviosEnRango = enviosPorPedido[i];
     const parejas = parejasPorPedido[i];
     const idsCargados = new Set(enviosEnRango.map((e) => e.id));
     const idsExtra = [...new Set(parejas.flatMap((p) => [p.parcialId, p.completoId]))]
       .filter((id) => !idsCargados.has(id));
-    return { pedido, objetos, arbol: arboles.get(pedido.programId)!, gasto, gastoEnCop, objetosPorMeta, coberturaGasto,
+    return { pedido, objetos, arbol: arboles.get(pedido.programId)!, gasto, gastoEnCop, objetosPorMeta, propositoDe, coberturaGasto,
       enviosEnRango, parejas, idsExtra, ventasPrograma: delPrograma(ventasPorPrograma, pedido.programId),
       cuentasMeta: delPrograma(cuentasPorPrograma, pedido.programId), ventasPorFecha: ventasPorFechaPorPedido[i] };
   });
@@ -520,12 +544,12 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
     }))),
   ]);
   const atribuidos = preparados.map((preparado, i) => {
-    const { pedido: { rango }, enviosEnRango, parejas, objetos, arbol } = preparado;
+    const { pedido: { rango }, enviosEnRango, parejas, objetos, arbol, propositoDe } = preparado;
     const enviosExtra = extrasPorPedido[i];
     const enviosCrudos = [...enviosEnRango, ...enviosExtra];
     const atribucion = atribuirEnviosDePauta(enviosCrudos, parejas, objetos, arbol, rango);
     const canonicos = new Map<string, FilaPorEnvioPauta>([...atribucion.canonicos].filter(([, e]) => !corte || perteneceAlCorte(e, corte)).map(([id, envio]) =>
-      [id, { ...envio, dealId: null, etapa: null, citas: [], venta: null }]));
+      [id, { ...envio, proposito: propositoDe(envio.campanaId), dealId: null, etapa: null, citas: [], venta: null }]));
     const filaPorEnvioId = new Map([...atribucion.filaPorEnvioId].filter(([, e]) => canonicos.has(e.envioId)).map(([id, envio]) =>
       [id, canonicos.get(envio.envioId)!]));
     return { ...preparado, canonicos, filaPorEnvioId };
@@ -562,7 +586,7 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
   ]);
   const ubicacionesPorPrograma = new Map(lotes.map((lote, i) => [lote.programId, ubicacionesPorLote[i]]));
   return conDeals.map((armado, i) => {
-    const { pedido: { programId, rango, hoy, ahora }, objetos, arbol, gasto, gastoEnCop, objetosPorMeta, coberturaGasto,
+    const { pedido: { programId, rango, hoy, ahora }, objetos, arbol, gasto, gastoEnCop, objetosPorMeta, propositoDe, coberturaGasto,
       ventasPrograma, cuentasMeta, ventasPorFecha, dealsDelUniverso, envioPorDeal, universo, diaVenta, vendidos } = armado;
     const citas = citasPorPedido[i];
     const dealPorId = new Map(dealsDelUniverso.map((d) => [d.id, d]));
@@ -600,11 +624,14 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
     const anunciosSinIdentificar = new Map<string, RenglonRoas>();
     const cuentas = new Map(cuentasMeta.map((c) => [c.id, renglonBase("cuenta_meta", c.id, c.nombre, null)]));
     cuentas.set(SIN_CUENTA, renglonBase("cuenta_meta", SIN_CUENTA, NOMBRE_SIN_CUENTA, null));
+    const propositos = new Map((Object.keys(GRUPOS_DE_PROPOSITO) as GrupoDeProposito[])
+      .map((id) => [id, renglonBase("proposito", id, GRUPOS_DE_PROPOSITO[id], null)]));
     const claveDeCuenta = (e: FilaPorEnvioPauta) => e.cuentaId ?? SIN_CUENTA;
     for (const e of universo) {
       sumarEnvio(total, e, hoy);
       const cuenta = cuentas.get(claveDeCuenta(e));
       if (cuenta) sumarEnvio(cuenta, e, hoy);
+      sumarEnvio(propositos.get(e.proposito)!, e, hoy);
       if (!e.campanaId) { sumarEnvio(sinAnuncio, e, hoy); continue; }
       const c = campanas.get(e.campanaId!) ?? renglonBase("campana", e.campanaId, e.campanaNombre!, null);
       sumarEnvio(c, e, hoy); campanas.set(e.campanaId, c);
@@ -653,6 +680,13 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
         const fila = cuentas.get(cuentaId ?? SIN_CUENTA); if (fila) fila[campo] = (fila[campo] ?? 0) + monto;
       }
     }
+    // Por propósito, el de la campaña del anuncio; el gasto sin objeto de Meta (a mano) no tiene campaña. Un corte solo deja
+    // gasto con objeto, así que ahí no hay gasto a mano que sumar.
+    for (const [g, campo] of [[gasto, "gastoUsd"], [gastoEnCop, "gastoCop"]] as const) {
+      const sumarGasto = (id: GrupoDeProposito, monto: number) => { const fila = propositos.get(id)!; fila[campo] = (fila[campo] ?? 0) + monto; };
+      for (const [idMeta, monto] of g.porAnuncio) sumarGasto(propositoDe(idMeta), monto);
+      if (!corte) for (const fila of g.filas) if (fila.idMetaAnuncio === null) sumarGasto("sin_campana", fila.montoUsd);
+    }
     // El mismo universo agrupado por canal (par UTM): la otra vista de la tabla. El gasto por canal
     // no se puede repartir (Meta lo da por anuncio, no por par UTM), así que su ROAS no aplica: la
     // columna Gasto/ROAS de canal queda en 0/—, con la misma cobertura.
@@ -664,16 +698,19 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
     const porCampana = Map.groupBy(universo, (e) => e.campanaId);
     const gruposDeRenglones: ReadonlyArray<[Map<string, RenglonRoas>, Map<string | null, FilaPorEnvioPauta[]>]> = [
       [cuentas, Map.groupBy(universo, claveDeCuenta)],
+      [propositos, Map.groupBy(universo, (e) => e.proposito)],
       [campanas, porCampana],
       [conjuntos, Map.groupBy(universo, (e) => e.conjuntoId)],
       [anuncios, Map.groupBy(universo, (e) => e.anuncioId)],
       [anunciosSinIdentificar, Map.groupBy(universo.filter((e) => e.anuncioId === null), (e) => e.campanaId)],
       [canalesMap, Map.groupBy(universo, (e) => e.canalClave)],
     ];
+    // La campaña, sus conjuntos y sus anuncios dicen lo mismo que su grupo: el retorno de un lanzamiento no es 0 en una fila y «—» en otra.
+    const esLanzamiento = (r: RenglonRoas) => (r.nivel === "proposito" ? r.id : propositoDe(r.id)) === "lanzamiento";
     calcularRoas(total, universo, coberturaGasto, ahora);
     calcularRoas(sinAnuncio, porCampana.get(null) ?? [], coberturaGasto, ahora);
     for (const [renglones, enviosPorId] of gruposDeRenglones) {
-      for (const fila of renglones.values()) calcularRoas(fila, enviosPorId.get(fila.id) ?? [], coberturaGasto, ahora);
+      for (const fila of renglones.values()) calcularRoas(fila, enviosPorId.get(fila.id) ?? [], coberturaGasto, ahora, esLanzamiento(fila));
     }
     // Con gasto en cualquiera de las dos monedas: sin TRM del día, el USD queda en 0 aunque haya inversión en pesos (416).
     const visible = (r: RenglonRoas) => r.registros > 0 || r.agendas > 0 || r.ventas > 0 || (r.gastoUsd ?? 0) > 0 || (r.gastoCop ?? 0) > 0;
@@ -699,7 +736,7 @@ async function leerRoasDeRangos(db: Db, pedidos: readonly PedidoDeRoas[], corte:
     const agendasPendientes = pendientesDe(universo, ahora);
     const cuentasVisibles = [...cuentas.values()].filter(visible)
       .sort((a, b) => Number(a.id === SIN_CUENTA) - Number(b.id === SIN_CUENTA) || (b.gastoCop ?? 0) - (a.gastoCop ?? 0));
-    return { envios: universo, total, cuentas: cuentasVisibles, campanas: [...campanas.values()].filter(visible),
+    return { envios: universo, total, cuentas: cuentasVisibles, propositos: [...propositos.values()].filter(visible), campanas: [...campanas.values()].filter(visible),
       conjuntos: [...conjuntos.values()].filter(visible), anuncios: [...anuncios.values()].filter(visible),
       anunciosSinIdentificar: [...anunciosSinIdentificar.values()].filter(visible), sinAnuncio,
       canales: [...canalesMap.values()].filter(visible), cobertura, reconciliacion, agendasPendientes, citasSinMarcar,
@@ -715,6 +752,7 @@ export function filtrarEnviosDePauta(envios: readonly FilaPorEnvioPauta[], nivel
   if (!id) return [];
   if (nivel === "anuncio_sin_identificar") return envios.filter((e) => e.campanaId === id && e.anuncioId === null);
   if (nivel === "canal") return envios.filter((e) => e.canalClave === id);
+  if (nivel === "proposito") return envios.filter((e) => e.proposito === id);
   if (nivel === "cuenta_meta") return envios.filter((e) => (e.cuentaId ?? SIN_CUENTA) === id);
   return envios.filter((e) => nivel === "campana" ? e.campanaId === id : nivel === "conjunto" ? e.conjuntoId === id : e.anuncioId === id);
 }
@@ -725,6 +763,7 @@ export function renglonesRoasDeVista(vista: VistaRoasDePauta, nivel: NivelPauta)
     case "total":
     case "sin_anuncio": return null;
     case "cuenta_meta": return vista.cuentas;
+    case "proposito": return vista.propositos;
     case "campana": return vista.campanas;
     case "conjunto": return vista.conjuntos;
     case "anuncio": return vista.anuncios;

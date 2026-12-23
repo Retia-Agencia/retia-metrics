@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { emparejar, type ArbolDePauta } from "@/lib/atribucion/emparejar";
+import type { PropositoCampana } from "@/lib/pauta/proposito";
 import type { Area } from "@/lib/atribucion/canal";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { utmsDeLaProyeccion } from "@/lib/atribucion/utm-del-envio";
@@ -45,7 +46,7 @@ export type EnvioParaAtribucion = Parameters<typeof utmsDeLaProyeccion>[0] & {
 };
 export interface ObjetoParaAtribucion {
   idMeta: string; nombre: string; nivel: "campana" | "conjunto" | "anuncio";
-  cuentaId: string; padreIdMeta: string | null;
+  cuentaId: string; padreIdMeta: string | null; proposito: PropositoCampana | null;
 }
 
 /**
