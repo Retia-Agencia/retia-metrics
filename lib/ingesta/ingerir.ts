@@ -401,6 +401,8 @@ export async function ingerirEntradas(
           })
           .from(leads)
           .where(inArray(leads.id, tocados));
+        // El sobre anota el primero: va delante el lead que tiene el envio.
+        leadsTocados.sort((a, b) => Number(enviosDelLote.has(b.id)) - Number(enviosDelLote.has(a.id)));
         for (const lead of leadsTocados) {
           const delLote = enviosDelLote.get(lead.id) ?? [];
           const origen = envioMasReciente(delLote);

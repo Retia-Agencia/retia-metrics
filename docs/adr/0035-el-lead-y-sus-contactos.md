@@ -30,7 +30,7 @@ Tactical tienen más de un correo** (pareja, socio, el celular de la casa), y el
 fusionaba por teléfono.
 
 **El mismo formulario es la misma persona** (23-dic). Quien corrige su correo antes de terminar manda
-otra versión del mismo envío (mismo token). Cae en el Lead que ese formulario ya tiene, sin marca, y lo
+otra versión del mismo envío (mismo token). Cae en el Lead que ese formulario ya tiene, hereda la marca si la tenía, y lo
 último que escribió queda como principal; lo anterior sigue como contacto. Solo reemplaza un principal
 que llegó en ese mismo formulario, nunca uno de otro envío o corregido a mano. Un correo que ya es de
 otro Lead sigue mandando. Antes se creaba un Lead sin envíos, la base lo rechazaba y el registro se perdía.
