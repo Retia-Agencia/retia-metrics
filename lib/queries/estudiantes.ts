@@ -1,5 +1,5 @@
 import { and, eq, inArray, max, min } from "drizzle-orm";
-import { abonos, cohorts, dealLineas, deals, leads, skus, users } from "@/lib/db/schema";
+import { abonos, cohorts, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { etapaVendida } from "@/lib/queries/metricas-filtros";
@@ -29,6 +29,8 @@ export interface Estudiante {
   telefono: string | null;
   /** Documento de identidad normalizado (ticket 517), o `null`. */
   cedula: string | null;
+  /** `programs.exige_cedula` del programa de la lista. */
+  exigeCedula: boolean;
   etapa: EtapaDeal;
   cohortId: string | null;
   codigoCohorte: string | null;
@@ -85,6 +87,7 @@ export async function estudiantesDe(db: Db, programId: string, filtro: FiltroSku
       email: leads.emailNormalizado,
       telefono: leads.telefono,
       cedula: leads.cedula,
+      exigeCedula: programs.exigeCedula,
       etapa: deals.etapa,
       cohortId: deals.cohortId,
       codigoCohorte: cohorts.codigo,
@@ -98,6 +101,7 @@ export async function estudiantesDe(db: Db, programId: string, filtro: FiltroSku
     })
     .from(deals)
     .innerJoin(leads, eq(leads.id, deals.leadId))
+    .innerJoin(programs, eq(programs.id, deals.programId))
     .leftJoin(cohorts, eq(cohorts.id, deals.cohortId))
     .leftJoin(users, eq(users.id, deals.ownerUserId))
     .leftJoin(pagos, eq(pagos.dealId, deals.id))

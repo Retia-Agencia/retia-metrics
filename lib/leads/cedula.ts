@@ -15,3 +15,8 @@ export const LARGO_MAXIMO_DE_CEDULA = 20;
 export function normalizarCedula(texto: string): string {
   return texto.replace(/[\s.\-]/g, "").toUpperCase();
 }
+
+/** Falta la cédula solo donde el programa la exige. */
+export function faltaCedula({ cedula, exigeCedula }: { cedula: string | null; exigeCedula: boolean }): boolean {
+  return exigeCedula && !cedula?.trim();
+}

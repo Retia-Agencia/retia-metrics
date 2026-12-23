@@ -172,7 +172,7 @@ const COBERTURA_DECLARADA = {
   "app/(app)/p/[programa]/leads/acciones.ts#separarCorreoAccion": { clase: "expuesta", accion: "separar_contacto" },
   "app/(app)/p/[programa]/leads/acciones.ts#corregirPersonaAccion": { clase: "expuesta", accion: "corregir_persona" },
   "app/(app)/p/[programa]/leads/acciones.ts#deshacerCorreccionDePersonaAccion": { clase: "expuesta", accion: "deshacer_correccion_de_persona" },
-  "app/(app)/p/[programa]/leads/acciones.ts#fijarCedulaAccion": { clase: "fuera", razon: "Decidido en el ticket 517: la cédula no tiene acción MCP por ahora." },
+  "app/(app)/p/[programa]/leads/acciones.ts#fijarCedulaAccion": { clase: "fuera", razon: "La cédula sola no tiene acción (ticket 517): desde el MCP la escriben corregir_persona y registrar_abono." },
   "app/(app)/p/[programa]/leads/acciones.ts#pedirSubidaDeAnexoAccion": { clase: "fuera", razon: "Prepara la subida de un ARCHIVO de la persona; el MCP no sube archivos (ticket 569)." },
   "app/(app)/p/[programa]/leads/acciones.ts#agregarArchivoAccion": { clase: "fuera", razon: "Agrega un archivo que solo se sube desde la app; el MCP no sube archivos y solo los lee en la ficha de la persona (ticket 569)." },
   "app/(app)/p/[programa]/leads/acciones.ts#agregarNotaAccion": { clase: "fuera", razon: "Las notas y archivos de la persona se agregan y se quitan en la app; el asistente solo los lee en la ficha de la persona (ticket 569)." },

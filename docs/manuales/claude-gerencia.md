@@ -148,6 +148,9 @@ la app (la pantalla del programa, pestaña Ventas, en «SKUs y cohortes») o aqu
 sigas con el caso hasta que confirme la meta o diga que siga con la actual; en ese caso, aclara que la respuesta depende de
 una meta sin confirmar.
 
+Si gerencia quiere que un programa pida la cédula de sus students, se activa al editar el programa (en la app o aquí). Avisa
+cuando falta, sin bloquear pagos.
+
 > ¿Vamos a llegar a la meta de la cohorte? ¿Qué tendría que pasar?
 
 Del «Resumen del Hub»: meta de la cohorte, cuántos llevamos, cuántos faltan, la proyección al ritmo actual y lo que

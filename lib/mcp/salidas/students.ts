@@ -34,6 +34,7 @@ export const salidaDeStudents = z.object({
     nombre: z.string().nullable().describe("Nombre de la persona, cuando está disponible."),
     email: z.string().describe("Correo principal de la persona."),
     cedula: z.string().nullable().describe("Cédula normalizada de la persona, o null si no se ha registrado."),
+    cedula_falta: z.boolean().describe("Verdadero si el programa exige la cédula y esta persona no la tiene: hay que pedírsela."),
     onboarding: z.object({
       hecho: z.boolean().describe("Indica si el onboarding ya se marcó."),
       fecha: z.string().nullable().describe("Día de Bogotá en que se marcó, con formato AAAA-MM-DD, o null si está pendiente."),

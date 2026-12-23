@@ -345,7 +345,7 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
   // Falla si una edición parcial pisa lo que no vino (en especial una URL que `esquemaPrograma` convierte en null al faltar),
   // si la vista previa muestra campos que no cambian, o si el rastro no dice mcp.
   it("edita lo que viene, conserva el resto, muestra solo lo que cambia y deja rastro mcp", async () => {
-    await db.update(programs).set({ webUrl: "https://web.retia.test", calendlyUrl: "https://calendly.com/retia/a", diasSinActividad: 4, muestraMinimaConversion: 25, cortePagoRapidoDias: 7 })
+    await db.update(programs).set({ webUrl: "https://web.retia.test", calendlyUrl: "https://calendly.com/retia/a", diasSinActividad: 4, muestraMinimaConversion: 25, cortePagoRapidoDias: 7, exigeCedula: true })
       .where(eq(programs.id, programId));
     const previa = await filaDePrevia("editar_programa", { programa_id: programId, dias_sin_actividad: 6, corte_pago_rapido_dias: null });
     expect(previa).toMatchObject({
@@ -360,7 +360,7 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
     expect(aplicada.creados).toEqual([]);
     expect(await programa()).toMatchObject({
       nombre: "Config A", slug: "config-a", webUrl: "https://web.retia.test", calendlyUrl: "https://calendly.com/retia/a",
-      diasSinActividad: 6, muestraMinimaConversion: 25, cortePagoRapidoDias: null,
+      diasSinActividad: 6, muestraMinimaConversion: 25, cortePagoRapidoDias: null, exigeCedula: true,
     });
     const rastro = (await rastroDe("programs")).filter((c) => c.registroId === programId);
     expect(rastro.map((c) => c.campo).sort()).toEqual(["cortePagoRapidoDias", "diasSinActividad"].sort());

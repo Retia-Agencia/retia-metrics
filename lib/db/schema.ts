@@ -363,6 +363,8 @@ export const programs = pgTable(
     muestraMinimaConversion: integer("muestra_minima_conversion").notNull().default(20),
     /** Dias que tarda en madurar una cohorte de citas: antes de eso su % de cierre todavia puede subir (352, C-17). Por defecto 30. */
     diasParaMadurar: integer("dias_para_madurar").notNull().default(30),
+    /** Si el programa pide la cédula de sus students: el aviso a Customer Success y Students la marcan como faltante. No bloquea nada. */
+    exigeCedula: boolean("exige_cedula").notNull().default(false),
     /**
      * Plantilla de lead del programa (ADR 0019, ticket 016): en que encabezado de SU
      * hoja esta cada campo. Misma forma que `sources.mapeoColumnas`.

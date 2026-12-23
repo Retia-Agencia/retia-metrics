@@ -342,7 +342,7 @@ const COLUMNAS = {
     lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), slug: fija(RAZON.identidad), nombre: DIRECTA, cortePagoRapidoDias: DIRECTA, webUrl: DIRECTA,
-      calendlyUrl: DIRECTA, calendlyEventType: porHacer(547), calendlyOrgCompartida: porHacer(547), muestraMinimaConversion: DIRECTA,
+      calendlyUrl: DIRECTA, calendlyEventType: porHacer(547), calendlyOrgCompartida: porHacer(547), muestraMinimaConversion: DIRECTA, exigeCedula: DIRECTA,
       diasParaMadurar: DIRECTA, plantillaLead: DIRECTA, diasSinActividad: DIRECTA, activo: porHacer(547), metaLeadsDia: DIRECTA,
     },
   },
@@ -951,7 +951,7 @@ const AUDIENCIA: {
   },
   programs: {
     id: TODOS, slug: TODOS, nombre: TODOS, cortePagoRapidoDias: PROGRAMA, webUrl: PROGRAMA, calendlyUrl: PROGRAMA,
-    calendlyEventType: PROGRAMA, calendlyOrgCompartida: PROGRAMA, muestraMinimaConversion: PROGRAMA, diasParaMadurar: PROGRAMA,
+    calendlyEventType: PROGRAMA, calendlyOrgCompartida: PROGRAMA, muestraMinimaConversion: PROGRAMA, exigeCedula: PROGRAMA, diasParaMadurar: PROGRAMA,
     plantillaLead: PROGRAMA, diasSinActividad: PROGRAMA, activo: TODOS, metaLeadsDia: PROGRAMA,
   },
   enlacesPago: {
