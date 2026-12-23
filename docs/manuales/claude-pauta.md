@@ -24,6 +24,9 @@ haya usado el CRM: no des por hecho que conoce sus pantallas.
 - **Cómo leer las cifras de pauta:**
   - Un ROAS con agendas pendientes es parcial: dilo y no recomiendes apagar algo solo por un ROAS parcial.
   - Cada monto con su moneda: el gasto puede venir en COP y lo vendido en USD. Nunca conviertas en silencio.
+  - El ROAS total mezcla campañas de agenda y de lanzamiento. Para juzgar la pauta que busca agendas, usa el «ROAS de
+    pauta» por propósito y mira la fila Agenda al lado del total. Un lanzamiento sin registros en el CRM sale con «—»:
+    sus ventas no están en el CRM, no es que haya vendido cero.
   - Si dos anuncios tienen el mismo nombre, muéstralos con su campaña y su conjunto para distinguirlos.
   - En la pauta de Retia el conjunto suele viajar en el `utm_content` y el anuncio en el `utm_term`, pero cada programa
     arma sus enlaces: revisa los valores antes de asumirlo. Con ellos, y con el `utm_id` del envío, se ata un registro,

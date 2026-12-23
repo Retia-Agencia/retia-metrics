@@ -28,7 +28,7 @@ import { cierreDelDiaDeBogota, hoyEnBogota } from "@/lib/format";
 import { resolverFiltroStudents, studentsDelPrograma } from "@/lib/queries/estudiantes";
 import { origenDelPrograma, resumenDeOrigen } from "@/lib/queries/origen";
 import { estadoDeCobertura } from "@/lib/cobertura";
-import { cargarRoasDePauta, MOTIVO_GASTO_POR_CANAL } from "@/lib/queries/roas-de-pauta";
+import { cargarRoasDePauta, MOTIVO_GASTO_POR_CANAL, MOTIVO_LANZAMIENTO_SIN_REGISTROS } from "@/lib/queries/roas-de-pauta";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -448,6 +448,32 @@ describe("pauta_roas", () => {
     const detalle = await pedir({ id: "ad-a" });
     expect(detalle.estructurado).toMatchObject({ nivel: "anuncio", identificador: "ad-a", nombre: "Anuncio A", desglose: null });
     await expect(pedir({ id: "no-existe" })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("nivel proposito: las mismas filas del Hub, y el lanzamiento sin registros llega sin ROAS y con su motivo", async () => {
+    // Falla si el MCP da otro reparto que Hub › Pauta o si entrega como 0 el retorno del lanzamiento.
+    await envio(programaA, fuenteA, "proposito-roas@retia.test", "ad-a");
+    const [cuenta] = await db.select().from(cuentasPublicitarias);
+    const comun = { cuentaId: cuenta.id, programId: programaA, estado: "ACTIVE" };
+    const reto = await db.insert(pautaObjetos).values([
+      { ...comun, idMeta: "camp-reto", nivel: "campana", nombre: "Reto", proposito: "lanzamiento" },
+      { ...comun, idMeta: "set-reto", nivel: "conjunto", padreIdMeta: "camp-reto", nombre: "Conjunto reto" },
+      { ...comun, idMeta: "ad-reto", nivel: "anuncio", padreIdMeta: "set-reto", nombre: "Anuncio reto" },
+    ]).returning();
+    await db.insert(gastoPauta).values({ programId: programaA, fecha: "2026-11-02", monto: "200000", moneda: "COP", origen: "meta_api",
+      pautaObjetoId: reto.find((objeto) => objeto.idMeta === "ad-reto")!.id });
+    const directa = await cargarRoasDePauta(db, programaA, RANGO, HOY);
+    const salida = await ejecutarHerramienta(pautaRoasMcp, contexto(paidId, "paid_trafficker"), {
+      programa: "decision-a", tamano_de_pagina: 50, periodo: "custom", desde: RANGO.desde, hasta: RANGO.hasta, nivel: "proposito",
+    });
+    expect(pautaRoasMcp.salida.safeParse(salida.estructurado).success).toBe(true);
+    const { filas } = salida.estructurado.desglose as { filas: Array<Record<string, unknown>> };
+    expect(filas).toHaveLength(directa.propositos.length);
+    for (const r of directa.propositos) {
+      expect(filas.find((f) => f.identificador === r.id)).toMatchObject({ envios: r.registros, ventas: r.ventas,
+        vendido_usd: r.valorVendidoUsd, gasto_usd: r.gastoUsd, roas: r.roas.valor, motivo: r.roas.motivo });
+    }
+    expect(filas.find((f) => f.identificador === "lanzamiento")).toMatchObject({ roas: null, motivo: MOTIVO_LANZAMIENTO_SIN_REGISTROS });
   });
 
   it("nivel canal: gasto y ROAS no disponibles (null con motivo) aunque haya gasto real; nunca 0", async () => {

@@ -124,8 +124,10 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas, typeof salidaDePautaR
   nombre: "pauta_roas",
   titulo: "ROAS de pauta",
   descripcion:
-    "Úsala cuando necesites evaluar el rendimiento de pauta: el ROAS del periodo en la misma jerarquía del Hub. Con nivel campana, conjunto, anuncio, canal o cuenta_meta lista todas las filas de ese nivel, 50 por página (tamano_de_pagina cambia cuántas), ordenadas por gasto o por roas; con un id trae el detalle de una sola. " +
+    "Úsala cuando necesites evaluar el rendimiento de pauta: el ROAS del periodo en la misma jerarquía del Hub. Con nivel proposito, campana, conjunto, anuncio, canal o cuenta_meta lista todas las filas de ese nivel, 50 por página (tamano_de_pagina cambia cuántas), ordenadas por gasto o por roas; con un id trae el detalle de una sola. " +
     "Las fechas son días de Bogotá. Envíos, agendadas, ventas y vendido son de la cohorte de registro (los envíos de pauta del periodo y lo que esas personas hicieron después), no las ventas del periodo por su fecha del Hub; la conciliación entre las dos viene aparte. " +
+    "Con nivel proposito reparte todo el total según para qué es cada campaña: Agenda, Lanzamiento, Otro, Sin clasificar y Sin campaña (incluye el gasto cargado a mano); el ROAS de agenda es la fila Agenda. " +
+    "Un lanzamiento con gasto y cero registros en el periodo y filtro pedidos trae el ROAS sin dato (no_calculable): el CRM no tiene ventas que atribuirle, así que no lo presentes como 0. " +
     "Con nivel canal el gasto y el ROAS vienen sin dato (no_calculable) aunque el total sí tenga gasto: Meta da el gasto por anuncio, no por canal; para el gasto de un canal baja a campana, conjunto o anuncio. " +
     "Vendido y gasto están en USD; la cobertura siempre acompaña al ROAS, parcial se declara y — significa que no se puede calcular. Las citas de hoy cuentan hasta el cierre del día, como la tabla semanal de Pauta: las agendas pendientes son citas de días posteriores a hoy, y una cita de más tarde hoy cuenta como sin marcar.",
   entrada: entradaRoas,
@@ -156,7 +158,7 @@ export const pautaRoasMcp: Herramienta<typeof entradaRoas, typeof salidaDePautaR
         `De la cohorte de registro · ${VOCABULARIO_PAUTA_SEMANAL.envios}: ${num(fila.registros)} · ${nombreCorto("agendadas").toLocaleLowerCase()}: ${num(fila.agendas)} · ${nombreCorto("shows").toLocaleLowerCase()}: ${num(fila.shows)} · ${nombreCorto("ventas").toLocaleLowerCase()}: ${num(fila.ventas)}`,
         ...(desglose ? [
           `Desglose: ${num(desglose.total)} filas, por ${desglose.orden}. Página ${num(desglose.pagina)}. ${desglose.hay_otra_pagina ? `Hay otra página; pide pagina ${desglose.pagina + 1}.` : "No hay otra página."}`,
-          ...desglose.filas.map((f) => `- ${f.nombre} · ${VOCABULARIO_PAUTA_SEMANAL.roas}: ${f.roas === null ? "—" : num(f.roas, 2)}${f.estado === "parcial" ? " (parcial)" : ""} · ${nombreCorto("vendido").toLocaleLowerCase()}: ${monto(f.vendido_usd, "USD")} · ${VOCABULARIO_PAUTA_SEMANAL.gasto.toLocaleLowerCase()}: ${f.gasto_usd === null ? "—" : monto(f.gasto_usd, "USD")} · ${num(f.agendadas)} ${nombreCorto("agendadas").toLocaleLowerCase()} · ${num(f.ventas)} ${nombreCorto("ventas").toLocaleLowerCase()}`),
+          ...desglose.filas.map((f) => `- ${f.nombre} · ${VOCABULARIO_PAUTA_SEMANAL.roas}: ${f.roas === null ? `—${f.motivo ? ` (${f.motivo})` : ""}` : num(f.roas, 2)}${f.estado === "parcial" ? " (parcial)" : ""} · ${nombreCorto("vendido").toLocaleLowerCase()}: ${monto(f.vendido_usd, "USD")} · ${VOCABULARIO_PAUTA_SEMANAL.gasto.toLocaleLowerCase()}: ${f.gasto_usd === null ? "—" : monto(f.gasto_usd, "USD")} · ${num(f.agendadas)} ${nombreCorto("agendadas").toLocaleLowerCase()} · ${num(f.ventas)} ${nombreCorto("ventas").toLocaleLowerCase()}`),
         ] : []),
         enlace,
       ].join("\n"),

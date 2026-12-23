@@ -114,6 +114,7 @@ const desgloseDeRoas = z.object({
     vendido_usd: z.number().describe("Valor vendido en USD."),
     gasto_usd: z.number().nullable().describe("Gasto en USD, o null cuando no está disponible; null nunca es 0. En el nivel canal siempre es null: Meta da el gasto por anuncio, no por canal."),
     roas: z.number().nullable().describe("Retorno por cada dólar gastado; null significa que no se puede calcular."),
+    motivo: roas.shape.motivo,
     estado: roas.shape.estado,
   }).strict()).describe("Filas de la página."),
 }).strict();
@@ -170,7 +171,7 @@ export function aDesgloseDeRoas(args: {
     filas: ordenados.slice(inicio, inicio + tamano).map((fila) => ({
       identificador: fila.id!, nombre: fila.nombre, ...contenedores(fila),
       envios: fila.registros, agendadas: fila.agendas, realizadas: fila.shows, ventas: fila.ventas,
-      vendido_usd: fila.valorVendidoUsd, gasto_usd: fila.gastoUsd, roas: fila.roas.valor, estado: estadoDeCobertura(fila.roas),
+      vendido_usd: fila.valorVendidoUsd, gasto_usd: fila.gastoUsd, roas: fila.roas.valor, motivo: fila.roas.motivo, estado: estadoDeCobertura(fila.roas),
     })),
   };
 }
