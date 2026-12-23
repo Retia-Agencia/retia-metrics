@@ -48,7 +48,7 @@ ticket. Aquí queda lo que no es código. Sin cifras ni nombres: el repo es púb
 | 20 | Ningún programa configuró su objetivo de leads por día: todos tienen el valor por defecto (`editar_programa meta_leads_dia`) | gerencia y pauta |
 | 21 | Ninguna cohorte tiene presupuesto de inversión: `plan_inversion` está vacío (`guardar_tramo_de_plan`). Un programa tiene cuentas de Meta en dos monedas y el plan no se convierte | pauta |
 | 22 | El acuerdo de pago casi nunca se captura (H-OPE-16, H-ACM-13): decidir con la prueba de necesidad si el campo se sigue pidiendo | gerencia |
-| 23 | Comprobantes guardados con enlace temporal de Kapso, que vencen (H-ACM-14): reemplazarlos por archivos con `pegar_comprobante` | closers |
+| 23 | Comprobantes guardados con enlace temporal de Kapso, que vencen (H-ACM-14): descargar la imagen y subirla en la app con «Cambiar comprobante». El CRM ya los cuenta como «sin comprobante», así que le salen como pendientes al dueño del deal | closers |
 | 24 | Un abono probablemente duplicado infla la caja de un mes (H-MET-8) | gerencia |
 | 25 | Casi nadie marca citas confirmadas, así que `show_sin_confirmar` repite la asistencia (H-MET-22): usar la marca o retirar la tasa | gerencia |
 | 26 | Datos de prueba en producción: leads `.test`, un canal de prueba y una cohorte con fechas lejanas sin deals (H-OPE-17, H-MET-28) | developer |

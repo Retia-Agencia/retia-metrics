@@ -9,7 +9,7 @@ import {
   copDeAbono, convertirUsdACop, resumenMonetarioDeLinea, tasaDeVenta,
   totalesMonetariosDeStudents, type CifraConvertida, type CifraDeAbonoEnCop, type VistaMonedaStudents,
 } from "@/lib/students/moneda";
-import { hrefSeguro } from "@/lib/enlaces/guardados";
+import { hrefDeComprobante } from "@/lib/abonos/enlace-comprobante";
 
 export function PagosDeStudentCelda({ nombre, pagos, slug, lineaId, vista }: {
   nombre: string; pagos: PagosDeStudent; slug: string; lineaId?: string; vista: VistaMonedaStudents;
@@ -94,8 +94,8 @@ export function PagosDeStudentCelda({ nombre, pagos, slug, lineaId, vista }: {
                           </div>
                           {abono.nota ? <p className="text-xs">Nota: {abono.nota}</p> : null}
                           {abono.comprobanteArchivoId ? <Comprobante href={`/p/${slug}/archivos/${abono.comprobanteArchivoId}`} linea={linea} />
-                            : abono.comprobanteUrl ? <Comprobante href={hrefSeguro(abono.comprobanteUrl)} linea={linea} />
-                              : <Badge variant="alerta">Sin comprobante</Badge>}
+                            : hrefDeComprobante(abono.comprobanteUrl) ? <Comprobante href={hrefDeComprobante(abono.comprobanteUrl)} linea={linea} />
+                              : <Badge variant="alerta">{abono.comprobanteUrl ? "Comprobante vencido" : "Sin comprobante"}</Badge>}
                           {anulado ? <p className="text-xs">Anulado el {fechaHoraEnBogota(abono.anuladoEn!)}{abono.anuladoPorNombre ? ` por ${abono.anuladoPorNombre}` : ""}{abono.motivoAnulacion ? `. Motivo: ${abono.motivoAnulacion}` : ""}</p> : null}
                         </li>;
                       })}

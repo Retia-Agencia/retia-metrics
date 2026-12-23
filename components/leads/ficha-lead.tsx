@@ -13,7 +13,7 @@ import { CampoCedula } from "@/components/leads/campo-cedula";
 import { CorregirPersona } from "@/components/leads/corregir-persona";
 import { InsigniaDeCalidad } from "@/components/leads/insignia-de-calidad";
 import { EnvioDesplegable } from "@/components/leads/envio-desplegable";
-import { hrefSeguro } from "@/lib/enlaces/guardados";
+import { hrefDeComprobante } from "@/lib/abonos/enlace-comprobante";
 
 /**
  * Las piezas de la ficha del Lead (tickets 073 y 184). Solo lectura: cada envio delega su
@@ -289,12 +289,12 @@ export function FichaLeadAbonos({ abonos, slug }: { abonos: AbonoDelLead[]; slug
                 >
                   Ver comprobante
                 </a>
-              ) : a.comprobanteUrl ? (
-                <a className="text-xs text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(a.comprobanteUrl)} target="_blank" rel="noreferrer">
+              ) : hrefDeComprobante(a.comprobanteUrl) ? (
+                <a className="text-xs text-marca-texto underline-offset-2 hover:underline" href={hrefDeComprobante(a.comprobanteUrl)} target="_blank" rel="noreferrer">
                   Ver comprobante
                 </a>
               ) : (
-                <Badge variant="alerta">Sin comprobante</Badge>
+                <Badge variant="alerta">{a.comprobanteUrl ? "Comprobante vencido" : "Sin comprobante"}</Badge>
               )}
             </li>
           ))}

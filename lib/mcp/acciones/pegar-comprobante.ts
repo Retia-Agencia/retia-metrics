@@ -53,7 +53,7 @@ const tieneComprobante = (abono: { comprobanteUrl: string | null; comprobanteArc
 export const pegarComprobanteMcp: AccionMcp<typeof argumentos> = {
   clave: "pegar_comprobante",
   titulo: "Pegar enlace del comprobante",
-  cuandoUsarla: "Cuando un abono ya registrado necesita el enlace de su comprobante (comprobante tardío). No cambia la caja ni la etapa del deal. Si el abono ya tenía comprobante, motivo es obligatorio para reemplazarlo. confirmar_comprobante_repetido: true lo guarda aunque el mismo comprobante ya esté en otro deal del programa; la vista previa dice de quién es, y solo se usa cuando la persona lo confirma. El MCP no sube archivos: solo recibe el enlace. Un enlace temporal, como los copiados de WhatsApp o Kapso, se rechaza porque vence: la imagen se sube en la app.",
+  cuandoUsarla: "Cuando un abono ya registrado necesita el enlace de su comprobante (comprobante tardío). No cambia la caja ni la etapa del deal. Si el abono ya tenía comprobante, aunque su enlace haya vencido, motivo es obligatorio para reemplazarlo. confirmar_comprobante_repetido: true lo guarda aunque el mismo comprobante ya esté en otro deal del programa; la vista previa dice de quién es, y solo se usa cuando la persona lo confirma. El MCP no sube archivos: solo recibe el enlace. Un enlace temporal, como los copiados de WhatsApp o Kapso, se rechaza porque vence: la imagen se sube en la app.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
