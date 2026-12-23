@@ -6,7 +6,7 @@ import { miembrosActivos, traidoPorDeEnvios } from "@/lib/atribucion/captacion-d
 import { utmsDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import { ErrorDeApp } from "@/lib/errors";
 import type { Calificacion } from "./calificacion";
-import { construirEnvio, type EntradaEnvio, type Envio } from "./envio";
+import { construirEnvio, traeElContacto, type EntradaEnvio, type Envio } from "./envio";
 import { envioMasReciente, type EnvioCandidato } from "./envio-de-origen";
 import { aplicarReglaDeDeal, hechosDeEntradaDelEnvio, type AccionDeDeal, type ResultadoCita } from "./regla-de-deals";
 import type { CitaACancelar } from "@/lib/calendly/una-cita-activa";
@@ -194,8 +194,9 @@ export async function ingerirEntradas(
   const escrito = await (db as { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> }).transaction(
     async (tx) => {
       // 2. Lo que el programa ya sabe de estas personas.
-      const formularios = await formulariosConocidos(tx, envios);
-      const conocidos = await contactosConocidos(tx, programId, envios, [...formularios.values()].map((d) => d.leadId));
+      await bloquearFormularios(tx, envios);
+      const guardados = await enviosDeLosFormularios(tx, envios);
+      const conocidos = await contactosConocidos(tx, programId, envios, guardados.map((g) => g.leadId));
 
       // 3. Decidir de quien es cada envio. La llave del envio va en `token` porque la
       // parcial y la completa comparten el token de Typeform.
@@ -208,7 +209,7 @@ export async function ingerirEntradas(
           formulario: llaveDeFormulario(e),
         })),
         conocidos,
-        formularios,
+        duenosDeFormulario(guardados, conocidos),
       );
       resultado.posiblesDuplicados = identidad.posiblesDuplicados;
 
@@ -369,10 +370,12 @@ export async function ingerirEntradas(
       );
 
       // 7. El resumen de cada lead tocado, recalculado desde TODOS sus envios.
+      // `enviosDelLote` suma al que conserva su envio aunque el correo nuevo ya sea de otro lead.
       const tocados = [
-        ...new Set(
-          identidad.asignaciones.map((a) => resolverLead(a.lead)).filter((id): id is string => id !== null),
-        ),
+        ...new Set([
+          ...identidad.asignaciones.map((a) => resolverLead(a.lead)).filter((id): id is string => id !== null),
+          ...enviosDelLote.keys(),
+        ]),
       ];
       for (const leadId of tocados) leadsTocados.add(leadId);
       // El correo con el que llegó cada envío de este lote: decide si reemplaza un nombre corregido a mano y cuál cita es suya.
@@ -492,17 +495,28 @@ async function escribirTraidoPor(
   return cambios;
 }
 
-/** De quien es cada formulario de este lote que ya tiene un envio guardado, por la llave del envio y por la del formulario. */
-async function formulariosConocidos(tx: Db, envios: Envio[]): Promise<Map<string, DuenoDeFormulario>> {
-  const duenos = new Map<string, DuenoDeFormulario>();
+/**
+ * Dos versiones del mismo formulario que llegan a la vez se procesan una tras otra: sin esto cada una decide sin ver a
+ * la otra y quedan dos leads, o dos correos principales. Solo el webhook; una hoja se lee en un solo proceso.
+ */
+async function bloquearFormularios(tx: Db, envios: Envio[]): Promise<void> {
+  const llaves = [...new Set(envios.filter((e) => e.posicionEnHoja === null).map(llaveDeFormulario))].sort();
+  for (const llave of llaves) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${llave.replace("\u0000", ":")}, 0))`);
+}
+
+type EnvioDelFormulario = Pick<typeof submissions.$inferSelect, "sourceId" | "token" | "esParcial" | "respuestas"> & { leadId: string };
+
+/** Los envios ya guardados, y con lead, de los formularios de este lote. */
+async function enviosDeLosFormularios(tx: Db, envios: Envio[]): Promise<EnvioDelFormulario[]> {
+  const guardados: EnvioDelFormulario[] = [];
   for (const lote of enLotes(envios)) {
     const filas = await tx
       .select({
         sourceId: submissions.sourceId,
         token: submissions.token,
         esParcial: submissions.esParcial,
+        respuestas: submissions.respuestas,
         leadId: submissions.leadId,
-        sinConfirmar: sql<boolean>`exists (select 1 from "lead_contactos" c where c."submission_id" = "submissions"."id" and not c."confirmado")`,
       })
       .from(submissions)
       .where(
@@ -512,12 +526,25 @@ async function formulariosConocidos(tx: Db, envios: Envio[]): Promise<Map<string
           isNotNull(submissions.leadId),
         ),
       );
-    for (const f of filas) {
-      if (!f.leadId) continue;
-      const dueno = { leadId: f.leadId, confirmado: !f.sinConfirmar };
-      duenos.set(llaveDeEnvio(f), dueno);
-      duenos.set(llaveDeFormulario(f), dueno);
-    }
+    guardados.push(...filas.flatMap((f) => (f.leadId ? [{ ...f, leadId: f.leadId }] : [])));
+  }
+  return guardados;
+}
+
+/**
+ * De quien es cada formulario, por la llave del envio y por la del formulario. Solo cuenta como confirmado si lo que se
+ * guardo trae un correo confirmado de ese lead: el que entro por el telefono de otra persona sigue marcado.
+ */
+function duenosDeFormulario(guardados: EnvioDelFormulario[], conocidos: ContactoConocido[]): Map<string, DuenoDeFormulario> {
+  const correos = new Map<string, string[]>();
+  for (const c of conocidos) {
+    if (c.tipo === "correo" && c.confirmado) correos.set(c.leadId, [...(correos.get(c.leadId) ?? []), c.valor]);
+  }
+  const duenos = new Map<string, DuenoDeFormulario>();
+  for (const g of guardados) {
+    const confirmado = (correos.get(g.leadId) ?? []).some((correo) => traeElContacto(g.respuestas, "correo", correo));
+    duenos.set(llaveDeEnvio(g), { leadId: g.leadId, confirmado });
+    duenos.set(llaveDeFormulario(g), { leadId: g.leadId, confirmado });
   }
   return duenos;
 }

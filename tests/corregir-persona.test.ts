@@ -139,6 +139,20 @@ describe("la ingesta después de corregir", () => {
     expect(await db.select({ dealId: calls.dealId }).from(calls)).toEqual([{ dealId: deal.id }]);
   });
 
+  // Bug que atrapa: corregir de vuelta a un correo que ya era contacto conserva su envío, y la completa del mismo
+  // formulario le devolvía el principal al correo equivocado.
+  it("la completa del mismo formulario no pisa el correo que una persona escogió a mano", async () => {
+    const { lead } = await registrada();
+    await ingerirEntradas(db, programId, [entrada({ token: "t5", correo: "bien@example.com", nombre: "Ana", fecha: "1/1/0001 0:00:00" })]);
+    await ingerirEntradas(db, programId, [entrada({ token: "t5", correo: "mal@example.com", nombre: "Ana", fecha: "1/1/0001 0:00:00" })]);
+    const [ana] = await db.select().from(leads).where(eq(leads.emailNormalizado, "mal@example.com"));
+    expect(ana.id).not.toBe(lead.id);
+    await corregirPersona(db, { ...como(closer), rol: "gerente" }, { leadId: ana.id, email: "bien@example.com" });
+    await ingerirEntradas(db, programId, [entrada({ token: "t5", correo: "mal@example.com", nombre: "Ana" })]);
+
+    expect((await db.select().from(leads).where(eq(leads.id, ana.id)))[0].emailNormalizado).toBe("bien@example.com");
+  });
+
   // Bug que atrapa: un nombre corregido que nada vuelve a cambiar; la persona que llena otra vez con su correo principal
   // trae el nombre que ella misma escribió.
   it("un formulario posterior con el correo principal sí reemplaza el nombre corregido", async () => {

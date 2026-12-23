@@ -197,6 +197,31 @@ describe("ingerirEntradas", () => {
     expect(hija).toMatchObject({ esPrincipal: false, confirmado: false });
   });
 
+  // Falla si un formulario unido por el telefono de otra persona pierde la marca porque no dejo un contacto propio sin
+  // confirmar: el correo corregido entraria CONFIRMADO en la ficha de otra persona, y ya no se podria separar.
+  it.each([
+    ["sin correo todavia", ""],
+    ["con un correo que ya estaba marcado", "hija@correo.co"],
+  ])("un formulario unido por telefono %s sigue marcado al corregir el correo", async (_caso, primero) => {
+    await ingerirEntradas(db, programId, [entrada({ token: "t1", correo: "papa@correo.co", telefono: "3001234567" })]);
+    await ingerirEntradas(db, programId, [entrada({ token: "t2", correo: "hija@correo.co", telefono: "3001234567" })]);
+    await ingerirEntradas(db, programId, [entrada({ token: "t3", correo: primero, telefono: "3001234567", fecha: null })]);
+    await ingerirEntradas(db, programId, [entrada({ token: "t3", correo: "hija2@correo.co", telefono: "3001234567", pregunta: "Si" })]);
+
+    const [corregido] = await db.select().from(leadContactos).where(eq(leadContactos.valor, "hija2@correo.co"));
+    expect(corregido).toMatchObject({ esPrincipal: false, confirmado: false });
+  });
+
+  // Falla si el envio se queda en su lead pero el resumen se recalcula solo en el dueño del correo nuevo.
+  it("si el correo corregido ya es de otro lead, el envio sigue en el suyo y su resumen se actualiza", async () => {
+    await ingerirEntradas(db, programId, [entrada({ token: "t0", correo: "beto@correo.co", nombre: "Beto" })]);
+    await ingerirEntradas(db, programId, [entrada({ token: "t1", correo: "ana@correo.co", nombre: "Ana", fecha: null })]);
+    await ingerirEntradas(db, programId, [entrada({ token: "t1", correo: "beto@correo.co", nombre: "Ana Pérez", fecha: null, pregunta: "Si" })]);
+
+    const filas = await db.select().from(leads);
+    expect(filas.map((l) => [l.emailNormalizado, l.nombre]).sort()).toEqual([["ana@correo.co", "Ana Pérez"], ["beto@correo.co", "Beto"]]);
+  });
+
   it("un telefono conocido con otro correo une al MISMO lead, marcado y sin confirmar", async () => {
     await ingerirEntradas(db, programId, [entrada({ token: "t1", correo: "papa@correo.co", telefono: "3001234567" })]);
     const r = await ingerirEntradas(db, programId, [

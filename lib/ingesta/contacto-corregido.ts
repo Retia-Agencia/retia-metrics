@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { changeLog, leadContactos, leads, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 
@@ -44,6 +44,7 @@ export async function ascenderContactosCorregidos(tx: Db, escritos: EnvioEscrito
       if (!principal || !ultimo || ultimo === principal) continue;
       if (principal.sourceId !== e.sourceId || principal.token !== e.token) continue;
       if (e.esParcial && (await tieneCompleta(tx, e))) continue;
+      if (await escogidoAMano(tx, principal.id)) continue;
 
       await tx.update(leadContactos).set({ esPrincipal: false }).where(eq(leadContactos.id, principal.id));
       await tx.update(leadContactos).set({ esPrincipal: true }).where(eq(leadContactos.id, ultimo.id));
@@ -65,6 +66,22 @@ export async function ascenderContactosCorregidos(tx: Db, escritos: EnvioEscrito
     }
   }
   return correos;
+}
+
+/** Una correccion a mano hacia un contacto que ya existia conserva su envio: solo la bitacora dice que lo escogio una persona. */
+async function escogidoAMano(tx: Db, contactoId: string): Promise<boolean> {
+  const filas = await tx
+    .select({ id: changeLog.id })
+    .from(changeLog)
+    .where(and(
+      eq(changeLog.tabla, "lead_contactos"),
+      eq(changeLog.registroId, contactoId),
+      eq(changeLog.campo, "esPrincipal"),
+      inArray(changeLog.origen, ["app", "mcp"]),
+      isNotNull(changeLog.operacionId),
+    ))
+    .limit(1);
+  return filas.length > 0;
 }
 
 async function tieneCompleta(tx: Db, e: EnvioEscrito): Promise<boolean> {
