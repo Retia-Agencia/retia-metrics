@@ -40,7 +40,7 @@ async function ejecutar(roles: readonly Rol[], fn: (actor: ActorDeMedia) => Prom
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
     await fn({ id: session.user.id, rol });
     // Confirmar crea piezas y corregir un link las cambia: también se ven en Piezas, en Edición y en la cola del editor.
-    for (const ruta of ["/media", "/media/grabaciones", "/media/edicion", "/edicion", "/grabaciones"]) revalidatePath(ruta);
+    for (const ruta of ["/media", "/media/inicio", "/media/grabaciones", "/media/edicion", "/edicion", "/grabaciones"]) revalidatePath(ruta);
     revalidatePath("/media/grabaciones/[id]", "page");
     return { ok: true };
   } catch (error) {
