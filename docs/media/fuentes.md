@@ -67,6 +67,7 @@ transcrito. Se piden en la llamada del 336.
 | El crudo vive en el Drive de audiovisual y el editado en Frame; la app guarda links | Daniel Tovar; Dani R. | ADR 0164 punto 4 |
 | Aprobar se hace en la app, no en Frame **(propuesta de tech)** | Tech | ticket 580 |
 | La maqueta es la dirección visual | Mani | arriba, §1 |
+| El piso común de los dos carriles, y no más pantallas nuevas en el cockpit | Mani | plan de ataque, «Decidido» |
 
 Y el 22-dic: en media, Daniel ve el boceto antes de construir y la pantalla antes de unir a main
 ([la regla](./plan-de-ataque.md#pausas-con-daniel)).

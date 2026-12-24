@@ -12,6 +12,8 @@ status: todo
 > de la parrilla. Qué se porta lo cierra la pregunta 13 del 336: en 30 días solo se calificó 1 video y nadie tocó los referentes
 > ([lo medido](../media/plan-parrilla-y-cockpit.md)).
 
+> **También 24-dic (Mani):** el buscador por tema (Virlo) no suma pantallas en el cockpit; lo que falte se construye aquí.
+
 ## Alcance
 
 - Portar al CRM las pantallas del cockpit que media usa para ver candidatos, calificarlos (fuego / producción

@@ -36,7 +36,9 @@ quién aprobó. Sin eso la parrilla no tiene qué agendar ni las saludes qué co
 
 Repartir y aprobar (580), confirmar la grabación (579), agendar sola (334).
 
-## Supuestos (se confirman antes de la migración)
+## Supuestos
+
+Mani aprobó los dos primeros el 24-dic con el piso común; el tercero lo confirma media.
 
 - **El guion es su propia tabla** (`guiones`) y la pieza apunta a él. Si fuera un texto dentro de la pieza, lo que no se grabó no
   tendría dónde vivir.

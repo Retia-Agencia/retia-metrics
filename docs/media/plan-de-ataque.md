@@ -2,7 +2,6 @@
 
 > Mani y Alejandro, a la vez, desde el 24-dic-2026. **Qué** se construye lo dice [`norte.md`](./norte.md); aquí está quién, en qué orden
 > y cómo no se pisan. De dónde sale cada dato: [`fuentes.md`](./fuentes.md). El estado de cada trabajo vive en su ticket, no aquí.
-> **(propuesta)** marca lo que Mani aún no ha confirmado.
 
 ## La idea
 
@@ -27,7 +26,7 @@ pierda nada, porque el cockpit sigue funcionando como está. Si el tiempo se aca
 - La parrilla va antes que el cockpit en B porque el cockpit hoy funciona y la parrilla no existe.
 - El 580 entra pegando links. La conexión con Frame es un paso posterior y no frena.
 
-## El piso común **(propuesta)**
+## El piso común (aprobado por Mani, 24-dic)
 
 Es lo único que los dos necesitan igual, y por eso se acuerda y entra a main antes de abrir más ramas.
 
@@ -85,16 +84,20 @@ supuestos del ticket antes de aplicarla. No busques fuentes por fuera: están en
 
 ```
 Carril B de media. Lee AGENTS.md, docs/media/plan-de-ataque.md, docs/media/norte.md §4 y el ticket 334 entero, y abre la maqueta
-docs/bocetos/media-ciclo-completo.html (Parrilla › Espacios y normas). /implement el turno 0: la función pura de espacios por día con su
-test, sin migración ni pantalla. No busques fuentes por fuera: están en docs/media/fuentes.md.
+docs/bocetos/media-ciclo-completo.html (Parrilla › Espacios y normas). Implementa solo el turno 0: la función pura de espacios por día
+con su test, sin migración ni pantalla. Rama nueva desde main y PR corto. No busques fuentes por fuera: están en docs/media/fuentes.md.
 ```
+
+## Decidido
+
+- **D1, el piso común:** aprobado como está (Mani, 24-dic).
+- **D2, el buscador por tema (Virlo):** no se agregan pantallas nuevas en el cockpit, porque se harían dos veces. Lo hecho queda, y lo que
+  falte se construye en el CRM con el 324 (Mani, 24-dic; Alejandro aún no ha respondido).
 
 ## Lo que falta decidir
 
 | # | Decisión | De quién | Recomendación | Frena |
 |---|---|---|---|---|
-| D1 | El piso común de arriba | Mani | Aprobarlo como está | Todo |
-| D2 | El buscador por tema (Virlo) que se está construyendo en el cockpit | Mani y Alejandro | No agregar pantallas nuevas allá: se harían dos veces. Lo hecho queda, y lo que falte se construye en el CRM con el 324 | 584, 324 |
 | D3 | Quién ve un guion o una colección sin creador | Mani | Media y gerencia, hasta que se le asigne uno | 325 |
 | D4 | Editor y audiovisual: roles nuevos o una marca | Mani | Roles nuevos (ADR 0164, punto 7) | 580 |
 | D5 | Mismo cuerpo con dos finales: ¿un guion o dos? | Majo y Dani | Dos piezas con el mismo guion de base, hasta que digan | 333, 582 |
