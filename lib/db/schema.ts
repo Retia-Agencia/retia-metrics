@@ -1959,6 +1959,119 @@ export const creadores = pgTable(
 );
 
 /**
+ * Un espacio de publicación de un creador (ticket 334, ADR 0164 punto 5). Es solo identidad: su nombre, su hora y sus tipos los
+ * dice cada norma. Así, un cambio de un solo día sigue apuntando al mismo espacio aunque otra norma releve a la que lo creó.
+ */
+export const parrillaEspacios = pgTable(
+  "parrilla_espacios",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    creadorId: uuid("creador_id").notNull().references(() => creadores.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("parrilla_espacios_id_creador_uq").on(t.id, t.creadorId)],
+);
+
+/**
+ * La semana tipo de un creador, desde una fecha. Una norma nueva no edita la anterior: la releva. `hasta` es inclusive; nula, rige
+ * hasta que otra la releve. Cuál rige cada día no se guarda.
+ */
+export const parrillaNormas = pgTable(
+  "parrilla_normas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    creadorId: uuid("creador_id").notNull().references(() => creadores.id, { onDelete: "restrict" }),
+    desde: date("desde").notNull(),
+    hasta: date("hasta"),
+    creadaPor: uuid("creada_por").references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("parrilla_normas_id_creador_uq").on(t.id, t.creadorId),
+    // Dos normas pueden empezar el mismo día (la abierta y una temporada), pero no con el mismo fin: no se sabría cuál rige.
+    unique("parrilla_normas_periodo_uq").on(t.creadorId, t.desde, t.hasta).nullsNotDistinct(),
+    check("parrilla_normas_fechas", sql`${t.hasta} IS NULL OR ${t.hasta} >= ${t.desde}`),
+  ],
+);
+
+/** Cómo se llama y a qué hora va un espacio mientras rige esa norma. `hora` es 'HH:MM' en 24 horas, hora de Bogotá. */
+export const parrillaNormaEspacios = pgTable(
+  "parrilla_norma_espacios",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    creadorId: uuid("creador_id").notNull().references(() => creadores.id, { onDelete: "restrict" }),
+    normaId: uuid("norma_id").notNull(),
+    espacioId: uuid("espacio_id").notNull(),
+    nombre: text("nombre").notNull(),
+    hora: text("hora").notNull(),
+  },
+  (t) => [
+    unique("parrilla_norma_espacios_uq").on(t.normaId, t.espacioId, t.creadorId),
+    foreignKey({
+      name: "parrilla_norma_espacios_norma_fk",
+      columns: [t.normaId, t.creadorId],
+      foreignColumns: [parrillaNormas.id, parrillaNormas.creadorId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "parrilla_norma_espacios_espacio_fk",
+      columns: [t.espacioId, t.creadorId],
+      foreignColumns: [parrillaEspacios.id, parrillaEspacios.creadorId],
+    }).onDelete("restrict"),
+    check("parrilla_norma_espacios_nombre", sql`length(trim(${t.nombre})) > 0`),
+    check("parrilla_norma_espacios_hora", sql`${t.hora} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+  ],
+);
+
+/** Qué tipo va en un espacio cada día de la semana (0=domingo..6=sábado, como `diaDeLaSemana`). Sin fila, ese día no hay espacio. */
+export const parrillaNormaTipos = pgTable(
+  "parrilla_norma_tipos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    creadorId: uuid("creador_id").notNull().references(() => creadores.id, { onDelete: "restrict" }),
+    normaId: uuid("norma_id").notNull(),
+    espacioId: uuid("espacio_id").notNull(),
+    diaSemana: integer("dia_semana").notNull(),
+    tipoId: uuid("tipo_id").notNull().references(() => tiposPieza.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    unique("parrilla_norma_tipos_dia_uq").on(t.normaId, t.espacioId, t.diaSemana),
+    foreignKey({
+      name: "parrilla_norma_tipos_espacio_fk",
+      columns: [t.normaId, t.espacioId, t.creadorId],
+      foreignColumns: [parrillaNormaEspacios.normaId, parrillaNormaEspacios.espacioId, parrillaNormaEspacios.creadorId],
+    }).onDelete("cascade"),
+    check("parrilla_norma_tipos_dia_semana", sql`${t.diaSemana} BETWEEN 0 AND 6`),
+  ],
+);
+
+/** Cómo queda un espacio en UNA fecha, diga lo que diga la norma: lo abre, lo cambia o, con `tipo_id` nulo, lo cierra. */
+export const parrillaCambiosDeUnDia = pgTable(
+  "parrilla_cambios_de_un_dia",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    creadorId: uuid("creador_id").notNull().references(() => creadores.id, { onDelete: "restrict" }),
+    espacioId: uuid("espacio_id").notNull(),
+    fecha: date("fecha").notNull(),
+    nombre: text("nombre").notNull(),
+    hora: text("hora").notNull(),
+    tipoId: uuid("tipo_id").references(() => tiposPieza.id, { onDelete: "restrict" }),
+    creadoPor: uuid("creado_por").references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("parrilla_cambios_de_un_dia_uq").on(t.espacioId, t.fecha),
+    index("parrilla_cambios_de_un_dia_creador_fecha_idx").on(t.creadorId, t.fecha),
+    foreignKey({
+      name: "parrilla_cambios_de_un_dia_espacio_fk",
+      columns: [t.espacioId, t.creadorId],
+      foreignColumns: [parrillaEspacios.id, parrillaEspacios.creadorId],
+    }).onDelete("restrict"),
+    check("parrilla_cambios_de_un_dia_nombre", sql`length(trim(${t.nombre})) > 0`),
+    check("parrilla_cambios_de_un_dia_hora", sql`${t.hora} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+  ],
+);
+
+/**
  * La sesión en que un creador graba varios guiones de corrido (ADR 0164 punto 3). Aquí solo lo que el guion necesita para
  * decir a cuál va; el crudo y la confirmación llegan con el ticket 579.
  */
