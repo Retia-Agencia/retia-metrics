@@ -11,7 +11,7 @@ export const salidaDeMedia = z.object({
     nombre: z.string().describe("Nombre legible del programa."),
     slug: z.string().describe("Identificador opaco del programa usado en sus enlaces."),
   }).strict().describe("Programa al que pertenecen las piezas y los creadores."),
-  total: z.number().int().describe("Piezas vigentes que cumplen los filtros; las descartadas no cuentan."),
+  total: z.number().int().describe("Piezas vigentes que cumplen los filtros; las anuladas no cuentan."),
   pagina: z.number().int().describe("Página devuelta; si se pidió una que no existe, es la última."),
   hay_otra_pagina: z.boolean().describe("Indica si quedan piezas en otra página."),
   piezas: z.array(z.object({

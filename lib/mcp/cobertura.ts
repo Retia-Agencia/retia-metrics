@@ -36,7 +36,7 @@ const COBERTURA_DECLARADA = {
   "app/(app)/media/acciones.ts#crearLinkFijoAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
   "app/(app)/media/acciones.ts#editarPiezaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
   "app/(app)/media/acciones.ts#marcarPublicadaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
-  "app/(app)/media/acciones.ts#descartarPiezaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
+  "app/(app)/media/acciones.ts#anularPiezaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
 
   "app/(app)/p/[programa]/hub/acciones-graficas.ts#detalleDePuntoAccion": { clase: "lectura", herramienta: "consultar_metrica" },
   "app/(app)/p/[programa]/hub/acciones-tabla-semanal.ts#evidenciaDeCeldaSemanalAccion": { clase: "lectura", herramienta: "consultar_metrica" },

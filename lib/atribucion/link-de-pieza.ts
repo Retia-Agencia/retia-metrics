@@ -37,10 +37,10 @@ export async function linkDePieza(db: Db, piezaId: string): Promise<string> {
     .from(piezas)
     .innerJoin(creadores, eq(creadores.id, piezas.creadorId))
     .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
-    // Incluye las descartadas para poder decir "esta descartada" en vez de "no existe".
+    // Incluye las anuladas para poder decir "esta anulada" en vez de "no existe".
     .where(and(eq(piezas.id, piezaId), incluyendoAnulados(piezas)));
   if (!fila) throw new ErrorDeApp("No existe la pieza.", 404);
-  if (fila.anuladoEn) throw new ErrorDeApp("La pieza está descartada: no tiene link.", 422);
+  if (fila.anuladoEn) throw new ErrorDeApp("La pieza está anulada: no tiene link.", 422);
   if (!fila.programId) throw new ErrorDeApp(SIN_PROGRAMA_SIN_LINK, 422);
   const destino = await destinoDeCaptacion(db, fila.programId);
   return generarLink(destino.url, {

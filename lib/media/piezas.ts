@@ -109,7 +109,7 @@ async function leerCreador(db: Db, id: string) {
 }
 
 async function leerPieza(db: Db, id: string) {
-  // Incluye las descartadas: las acciones deciden que hacer con ellas (422, o no-op idempotente).
+  // Incluye las anuladas: las acciones deciden que hacer con ellas (422, o no-op idempotente).
   const [pieza] = await db.select().from(piezas).where(and(eq(piezas.id, id), incluyendoAnulados(piezas)));
   if (!pieza) throw new ErrorDeApp("No existe la pieza.", 404);
   return pieza;
@@ -220,11 +220,11 @@ export async function crearLinkFijoDeCreador(
   });
 }
 
-/** Edita los campos de una pieza viva. Una pieza descartada no se edita. */
+/** Edita los campos de una pieza viva. Una pieza anulada no se edita. */
 export async function editarPieza(actor: ActorDeMedia, id: string, entrada: EdicionPieza, db: Db = dbDeLaApp): Promise<boolean> {
   const datos = validar(esquemaEdicionPieza, entrada);
   const pieza = await piezaAccesible(db, actor, id);
-  if (pieza.anuladoEn) throw new ErrorDeApp("La pieza está descartada y no se edita.", 422);
+  if (pieza.anuladoEn) throw new ErrorDeApp("La pieza está anulada y no se edita.", 422);
   if (pieza.permanente) throw new ErrorDeApp("Un link fijo se gestiona desde Creadores.", 422);
   const [creador] = await db.select({ slug: creadores.slug }).from(creadores).where(eq(creadores.id, pieza.creadorId));
   return editarConRastro(
@@ -250,7 +250,7 @@ export async function editarPieza(actor: ActorDeMedia, id: string, entrada: Edic
 /** "Ya publiqué": marca el instante (idempotente: la segunda vez no cambia ni escribe nada). */
 export async function marcarPublicada(actor: ActorDeMedia, id: string, db: Db = dbDeLaApp): Promise<boolean> {
   const pieza = await piezaAccesible(db, actor, id);
-  if (pieza.anuladoEn) throw new ErrorDeApp("La pieza está descartada.", 422);
+  if (pieza.anuladoEn) throw new ErrorDeApp("La pieza está anulada.", 422);
   if (pieza.publicadaEn) return false;
   return editarConRastro(
     { db, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta: `pieza ${pieza.codigo}` },
@@ -260,16 +260,16 @@ export async function marcarPublicada(actor: ActorDeMedia, id: string, db: Db = 
 }
 
 /**
- * Descarta una pieza: se ANULA con quien y por que, nunca se borra (ADR 0026). Una pieza
- * descartada deja de emparejar (318) pero sus leads ya atribuidos no se pierden.
+ * Anula una pieza creada por error: quedan quien y por que, nunca se borra (ADR 0026). Una pieza
+ * anulada deja de emparejar (318) pero sus leads ya atribuidos no se pierden.
  */
-export async function descartarPieza(
+export async function anularPieza(
   actor: ActorDeMedia,
   id: string,
   motivo: string,
   db: Db = dbDeLaApp,
 ): Promise<boolean> {
-  const razon = validar(z.string().trim().min(1, "Cuéntanos por qué se descarta.").max(300), motivo);
+  const razon = validar(z.string().trim().min(1, "Cuéntanos por qué se anula.").max(300), motivo);
   const pieza = await piezaAccesible(db, actor, id);
   if (pieza.anuladoEn) return false;
   return editarConRastro(

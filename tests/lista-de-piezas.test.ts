@@ -97,7 +97,7 @@ describe("la lista de piezas", () => {
     expect((await piezasDeMedia(db, [], filtroDePiezasDesdeUrl({}), HOY, 1)).total).toBe(0);
   });
 
-  it("no cuenta las descartadas", async () => {
+  it("no cuenta las anuladas", async () => {
     await pieza({ creadorId: creadorA });
     await pieza({ creadorId: creadorA, anuladoEn: new Date(), motivoAnulacion: "x" });
     expect((await piezasDeMedia(db, [creadorA], filtroDePiezasDesdeUrl({}), HOY, 1)).total).toBe(1);

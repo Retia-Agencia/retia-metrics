@@ -11,7 +11,7 @@ import { crearCreador, crearTipoDePieza, editarCreador, type EntradaNuevoCreador
 import {
   crearPieza,
   crearLinkFijoDeCreador,
-  descartarPieza,
+  anularPieza,
   editarPieza,
   linkDeLaPieza,
   marcarPublicada,
@@ -97,6 +97,6 @@ export async function editarPiezaAccion(id: string, entrada: EdicionPieza): Prom
 export async function marcarPublicadaAccion(id: string): Promise<ResultadoAccion> {
   return ejecutar((a) => marcarPublicada(a, id, db));
 }
-export async function descartarPiezaAccion(id: string, motivo: string): Promise<ResultadoAccion> {
-  return ejecutar((a) => descartarPieza(a, id, motivo, db));
+export async function anularPiezaAccion(id: string, motivo: string): Promise<ResultadoAccion> {
+  return ejecutar((a) => anularPieza(a, id, motivo, db));
 }

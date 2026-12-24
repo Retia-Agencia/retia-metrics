@@ -20,7 +20,7 @@ import { crearLinkFijoDeCreador, exigirAccesoAlCreador, type ActorDeMedia } from
  *
  * Cambiar el programa de un creador (ADR 0110 punto 2: "si entra a un programa, se le asigna
  * y mide desde ese dia"): una pieza no cambia de programa, asi que su permanente VIVA se
- * descarta con motivo automatico y se crea otra igual (tipo, red, CTA) bajo el programa nuevo,
+ * anula con motivo automatico y se crea otra igual (tipo, red, CTA) bajo el programa nuevo,
  * con codigo nuevo, TODO en la misma transaccion. El link fijo anterior deja de emparejar
  * (aviso `pieza_desconocida`), pero las piezas viejas y sus leads ya atribuidos conservan su
  * historia. Las piezas con fecha no se mudan: quedan en el programa con el que nacieron.
