@@ -225,7 +225,7 @@ Lo que sorprende al mantenerlas:
   `cedula_falta` en `students`); no bloquea pagos ni etapas.
   `editar_programa` rechaza el nombre de otro programa (sin distinguir mayúsculas) y `guardar_objetivo` no deja una métrica en porcentaje sobre 100.
   Una acción que no cambiaría nada se rechaza con «no cambia nada» y no es aplicable: `marcar_confirmacion` (ya confirmada o con resultado), `marcar_fallida` con el resultado
-  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `guardar_reporte`, `guardar_cierre_de_ventas`, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
+  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `guardar_reporte`, `guardar_cierre_de_ventas`, las siete de plataformas y enlaces de pago, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
   con origen y destino iguales dice que son la misma cohorte. Los argumentos de ejemplo de `capacidades` llevan el prefijo «(ejemplo)» y se rechazan si llegan tal cual; en un lote,
   un aviso repetido se cuenta con «(N filas)» en vez de colapsarse. `crear_sku` de una cohorte nueva declara `objetivos_heredados` y los nombra en el resumen.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
@@ -267,6 +267,18 @@ Lo que sorprende al mantenerlas:
 - **`guardar_reporte` y `guardar_cierre_de_ventas` solo guardan la configuración**: no mandan nada; Juanito la lee cuando consulta al
   CRM. Van de a un programa, cambian solo lo que se manda, y la vista previa trae el grupo completo (o dice que cae al de alertas
   de Retia), qué se manda, a qué horas y si queda encendido. El CRM solo valida la forma del id del grupo.
+- **Las plataformas y los enlaces de pago van de a uno y siempre dentro de un programa** (`lib/mcp/acciones/pagos.ts`). La vista
+  previa trae la URL completa, su dominio aparte, el monto con su moneda, el SKU, la plataforma y si lo ven los closers; al
+  reemplazar o desactivar, qué enlace deja de mostrarse y qué queda. La URL no pasa por `ocultarSecreto` aunque lleve un código: es
+  lo que se le manda al cliente y los closers ya la ven entera en Recursos. `monto` es texto con punto decimal («1.200» se rechaza)
+  y `moneda` es obligatoria: el valor por defecto de la app no aplica aquí. Un nombre de enlace repetido pide el id.
+  - La huella (`huellaDePagos`) cubre los enlaces vigentes, las plataformas y los SKUs del programa: un cambio en cualquiera
+    rechaza la confirmación, y dos vistas previas iguales no crean dos enlaces.
+  - `crear_plataforma` es de quien opera, porque la app la ofrece al registrar un abono; vincula la que ya existe en vez de
+    duplicarla. Las otras seis son de quien configura el programa: el closer no abre esa pestaña. Desvincular no desactiva los
+    enlaces de la plataforma ni toca sus abonos, y la vista previa lo dice.
+  - El CRM no apaga un enlace en PayPal ni en Hotmart: el aviso pide desactivarlo también allá. Renombrar, desactivar o borrar una
+    plataforma se hace en la app.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
   `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
   `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.

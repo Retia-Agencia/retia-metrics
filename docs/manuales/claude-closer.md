@@ -196,6 +196,9 @@ en la fecha de la devolución, no en la del pago. Si devuelve **todo** lo abonad
 pérdida; una devolución parcial deja el deal donde está y sube su saldo. Si se tecleó mal, `anular_devolucion` la quita (no reabre un
 deal que ya cerró). `anular_abono` es solo para un pago tecleado por error.
 
+Si el cliente pagó por un medio que el programa todavía no tiene, Claude puede crear esa plataforma de pago, igual que el
+formulario del abono. Los enlaces de pago los administra gerencia.
+
 Si el cliente pagó en pesos, explícale que al registrar el abono se elige la moneda: con pesos se teclean los pesos del
 comprobante y los USD con los que cuenta el pago (el CRM sugiere los USD con la TRM del día, pero tú los fijas). Claude también
 puede registrarlo: `monto` es el USD y `monto_cop` los pesos del comprobante. Si el cliente aún no tiene cédula, pídesela al closer:

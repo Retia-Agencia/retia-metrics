@@ -6,12 +6,14 @@ import {
   cierresDeVentasWhatsapp,
   cuentasPublicitarias,
   deals,
+  enlacesPago,
   entregasWebhook,
   leads,
   miembrosPrograma,
   motivos,
   planInversion,
   plataformasPago,
+  plataformasPrograma,
   programs,
   recursos,
   reportesWhatsapp,
@@ -35,7 +37,7 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
  * no arma, y compartirlo la obligaría a reiniciar su estado por cada grupo. Usa la base de PGlite y la ruta real del MCP.
  *
  * Las acciones de configuración: notas de cohorte, plan de inversión diario, valores de catálogo, recursos, programa y sus
- * fuentes, el reproceso de un envío y los envíos por WhatsApp. Cada grupo prueba lo que ningún otro test ve: que confirmar aplica el cambio con el rastro
+ * fuentes, el reproceso de un envío, los envíos por WhatsApp y las plataformas y enlaces de pago. Cada grupo prueba lo que ningún otro test ve: que confirmar aplica el cambio con el rastro
  * `mcp` y que quien no tiene la capacidad de su pantalla no la descubre y recibe 403 si la fuerza.
  */
 
@@ -266,7 +268,7 @@ describe("valores de catálogo", () => {
     expect(await db.select().from(motivos).where(eq(motivos.nombre, "(ejemplo) Nombre del valor"))).toHaveLength(0);
   });
 
-  // Falla si una propiedad inventada se descarta en silencio, o si una plataforma de pago (dinero, fuera del MCP) entra por el catálogo genérico.
+  // Falla si una propiedad inventada se descarta en silencio, o si una plataforma de pago (tiene sus propias acciones) entra por el catálogo genérico.
   it("rechaza propiedades que el catálogo no tiene y no acepta el catálogo de plataformas", async () => {
     expect(await filaDePrevia("agregar_valor_de_catalogo", motivo({ nombre: "X", propiedades: { inventada: true } })))
       .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Propiedades:") });
@@ -567,5 +569,54 @@ describe("envíos por WhatsApp", () => {
     await expect(guardarReporte(db, actor, otroProgramId, { activo: false, destino: GRUPO, horas: [], horaCierre: null, metricas: [] })).rejects.toMatchObject({ status: 403 });
     await expect(guardarCierreDeVentas(db, actor, otroProgramId, { activo: false, destino: GRUPO })).rejects.toMatchObject({ status: 403 });
     expect(await claves(tokens.closer)).not.toContain("guardar_reporte");
+  });
+});
+
+describe("plataformas y enlaces de pago", () => {
+  const enlace = (extra: Record<string, unknown> = {}) =>
+    ({ plataforma: "Pasarela", nombre: "Pago completo", monto: "1200.50", moneda: "USD", url: "https://pasarela.ejemplo.com/pago/abc?t=codigo-largo", ...extra });
+  const vigentes = () => db.select().from(enlacesPago).where(and(eq(enlacesPago.vigente, true), eq(enlacesPago.activo, true)));
+  const rechazadaPorCambio = { estado: "rechazada", razon: expect.stringContaining("cambió desde la vista previa") };
+  const alConfirmar = async (previa: Record<string, unknown>) => (contenido(await confirmar(previa.id as string))!.filas as Fila[])[0];
+
+  beforeEach(async () => {
+    const [plataforma] = await db.insert(plataformasPago).values({ nombre: "Pasarela" }).returning();
+    await db.insert(plataformasPrograma).values({ plataformaId: plataforma.id, programId });
+  });
+
+  // Falla si la moneda ausente cae al USD por defecto del esquema de la app, o si un separador de miles se lee como decimal.
+  it("ni la moneda ni el monto se adivinan", async () => {
+    expect(texto(await preparar("crear_enlace_de_pago", enlace({ moneda: undefined })))).toContain("Opciones: USD");
+    for (const monto of ["1.200.000", "1.200", "1,200", "1200,50"]) {
+      expect(texto(await preparar("crear_enlace_de_pago", enlace({ monto }))), monto).toContain("sin separador de miles");
+    }
+    expect((await filaDePrevia("crear_enlace_de_pago", enlace())).despues).toMatchObject({ monto: "1200.50", moneda: "USD" });
+  });
+
+  // Falla si la vista previa recorta o enmascara la URL, si dos vistas previas iguales crean dos enlaces, o si se reemplaza uno que
+  // otra persona ya cambió.
+  it("el destino va completo y un cambio después de la vista previa rechaza la confirmación", async () => {
+    const [una, otra] = [contenido(await preparar("crear_enlace_de_pago", enlace()))!, contenido(await preparar("crear_enlace_de_pago", enlace()))!];
+    expect(una.texto_para_la_persona).toContain("https://pasarela.ejemplo.com/pago/abc?t=codigo-largo (dominio: pasarela.ejemplo.com)");
+    expect(await alConfirmar(una)).toMatchObject({ estado: "aplicada", creados: [{ tipo: "enlace_de_pago" }] });
+    expect(await alConfirmar(otra)).toMatchObject(rechazadaPorCambio);
+    expect(await vigentes()).toHaveLength(1);
+
+    const reemplazo = { enlace: "pago COMPLETO", nueva_url: "https://otro.ejemplo.com/pago" };
+    const [primero, segundo] = [contenido(await preparar("reemplazar_enlace_de_pago", reemplazo))!, contenido(await preparar("reemplazar_enlace_de_pago", { ...reemplazo, nueva_url: "https://otro.ejemplo.com/b" }))!];
+    expect(await alConfirmar(primero)).toMatchObject({ estado: "aplicada" });
+    expect(await alConfirmar(segundo)).toMatchObject(rechazadaPorCambio);
+    expect((await vigentes()).map((fila) => fila.url)).toEqual([reemplazo.nueva_url]);
+    expect((await rastroDe("enlaces_pago")).every((fila) => fila.origen === "mcp" && fila.userId === gerenteId)).toBe(true);
+  });
+
+  // Falla si desvincular calla que los enlaces de la plataforma siguen cobrando, o si con dos enlaces del mismo nombre escoge uno.
+  it("desvincular nombra los enlaces que siguen vivos y un nombre repetido pide el id", async () => {
+    await aplicar("crear_enlace_de_pago", enlace());
+    await aplicar("crear_enlace_de_pago", enlace({ monto: "300", url: "https://pasarela.ejemplo.com/pago/dos" }));
+    expect((await filaDePrevia("desvincular_plataforma", { plataforma: "pasarela" })).detalle?.aviso).toContain("https://pasarela.ejemplo.com/pago/dos");
+    expect(await filaDePrevia("desactivar_enlace_de_pago", { enlace: "Pago completo" }))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Pídelo por su id") });
+    expect(await vigentes()).toHaveLength(2);
   });
 });

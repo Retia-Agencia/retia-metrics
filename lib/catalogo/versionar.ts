@@ -2,7 +2,6 @@ import { eq } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { changeLog } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { ejecutarJuntas } from "@/lib/db/ejecutar-juntas";
 import { ErrorDeApp } from "@/lib/errors";
 import { esViolacionUnica } from "@/lib/db/errores";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
@@ -20,7 +19,7 @@ import type { OrigenOperativo } from "@/lib/crm/rastro";
  *
  * La base tiene un indice unico PARCIAL (una sola version vigente por clave). Si se
  * inserta la fila nueva mientras la vieja sigue `vigente = true`, Postgres rechaza
- * con 23505. Por eso, dentro del mismo lote atomico (`ejecutarJuntas`): PRIMERO el
+ * con 23505. Por eso, dentro de la misma transaccion: PRIMERO el
  * UPDATE que baja la vieja, DESPUES el INSERT de la nueva.
  */
 
@@ -53,9 +52,15 @@ export interface OpcionesReemplazo {
   origen?: OrigenOperativo;
 }
 
+type Transaccional = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
+
 /**
  * Reemplaza la fila vigente `id` por una copia con la URL nueva. Devuelve la fila
- * nueva ya vigente. Lanza 404 si la fila no existe.
+ * nueva ya vigente. Lanza 404 si la fila no existe y 409 si ya no es la vigente.
+ *
+ * La fila se toma antes de mirar si es la vigente: `enlaces_pago` no tiene el indice
+ * unico de `recursos`, y sin el bloqueo dos reemplazos a la vez dejarian dos enlaces
+ * vigentes cobrando.
  */
 export async function reemplazarVersionado(opciones: OpcionesReemplazo): Promise<FilaVersionada> {
   const { db, tabla, nombreTabla, nombreEntidad, etiqueta, userId, id, nuevaUrl, origen = "app" } = opciones;
@@ -63,67 +68,47 @@ export async function reemplazarVersionado(opciones: OpcionesReemplazo): Promise
   const columnas = tabla as unknown as Record<string, unknown>;
   const idCol = columnas.id as never;
 
-  const [anterior] = (await db
-    .select()
-    .from(tabla as never)
-    .where(eq(idCol, id))) as FilaVersionada[];
-  if (!anterior) throw new ErrorDeApp(`No existe ${nombreEntidad} con ese id.`, 404);
-
-  const nuevoId = crypto.randomUUID();
-  // La fila nueva copia todo lo de la anterior salvo id/vigente/reemplazaA/url.
-  const { id: _viejoId, createdAt: _createdAt, ...resto } = anterior as Record<string, unknown>;
-  void _viejoId;
-  void _createdAt;
-  const filaNueva = {
-    ...resto,
-    id: nuevoId,
-    url: nuevaUrl,
-    vigente: true,
-    reemplazaA: id,
-  };
-  const etiquetaFila = etiqueta(filaNueva as FilaVersionada);
-
   try {
-    await ejecutarJuntas(db, (tx) => [
+    return await (db as unknown as Transaccional).transaction(async (tx) => {
+      const [anterior] = (await tx
+        .select()
+        .from(tabla as never)
+        .where(eq(idCol, id))
+        .for("no key update")) as FilaVersionada[];
+      if (!anterior) throw new ErrorDeApp(`No existe ${nombreEntidad} con ese id.`, 404);
+      if (!anterior.vigente) {
+        throw new ErrorDeApp("Ese enlace ya fue reemplazado por otro. Recarga y reemplaza el que está vigente.", 409);
+      }
+
+      const nuevoId = crypto.randomUUID();
+      // La fila nueva copia todo lo de la anterior salvo id/vigente/reemplazaA/url.
+      const { id: _viejoId, createdAt: _createdAt, ...resto } = anterior as Record<string, unknown>;
+      void _viejoId;
+      void _createdAt;
+      const filaNueva = { ...resto, id: nuevoId, url: nuevaUrl, vigente: true, reemplazaA: id };
+      const rastro = {
+        tabla: nombreTabla,
+        registroId: nuevoId,
+        etiqueta: etiqueta(filaNueva as unknown as FilaVersionada),
+        origen,
+        userId,
+      };
+
       // 1) PRIMERO baja la vigente anterior: libera el cupo del indice parcial.
-      (tx as Db)
-        .update(tabla as never)
-        .set({ vigente: false } as never)
-        .where(eq(idCol, id)),
+      await tx.update(tabla as never).set({ vigente: false } as never).where(eq(idCol, id));
       // 2) DESPUES inserta la nueva vigente.
-      (tx as Db).insert(tabla as never).values(filaNueva as never),
+      const [creada] = (await tx.insert(tabla as never).values(filaNueva as never).returning()) as unknown as FilaVersionada[];
       // change_log: la version nueva, con la url que cambio y a quien reemplaza.
-      (tx as Db).insert(changeLog).values({
-        tabla: nombreTabla,
-        registroId: nuevoId,
-        etiqueta: etiquetaFila,
-        campo: "url",
-        valorAnterior: String(anterior.url),
-        valorNuevo: nuevaUrl,
-        origen,
-        userId,
-      }),
-      (tx as Db).insert(changeLog).values({
-        tabla: nombreTabla,
-        registroId: nuevoId,
-        etiqueta: etiquetaFila,
-        campo: "reemplazaA",
-        valorAnterior: null,
-        valorNuevo: id,
-        origen,
-        userId,
-      }),
-    ]);
+      await tx.insert(changeLog).values([
+        { ...rastro, campo: "url", valorAnterior: String(anterior.url), valorNuevo: nuevaUrl },
+        { ...rastro, campo: "reemplazaA", valorAnterior: null, valorNuevo: id },
+      ]);
+      return creada;
+    });
   } catch (error) {
     if (esViolacionUnica(error)) {
       throw new ErrorDeApp(`Ya existe otra versión vigente de ${nombreEntidad}.`, 409);
     }
     throw error;
   }
-
-  const [creada] = (await db
-    .select()
-    .from(tabla as never)
-    .where(eq(idCol, nuevoId))) as FilaVersionada[];
-  return creada;
 }

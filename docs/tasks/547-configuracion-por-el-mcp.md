@@ -3,7 +3,7 @@ id: 547
 etapa: mcp
 serves: "ADR 0119 punto 1: lo que gerencia configura en la app, también por el MCP"
 depends: [543]
-status: en curso  # 24-dic: tandas A, B y C en PR; faltan D a F
+status: en curso  # 24-dic: tandas A a D en PR; faltan E y F
 pedido_por: "Mani, 10-dic: la regla general del 538. Cambia la decisión del 532, que las dejó fuera por ser de una sola vez"
 usuarios: "gerencia y developer; el closer, su propia cuenta de Calendly"
 pantalla: "ninguna: el cambio se ve en Programa, Catálogos y Salud"
@@ -41,6 +41,10 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
 - **Tanda C (24-dic), en PR sobre la B.** `guardar_reporte` y `guardar_cierre_de_ventas`. Llaman la función de la pantalla; el
   alcance del programa, que vivía en la server action, pasó a esa función. Como en el resto de la pestaña, quien administra ahora
   puede guardarlos en un programa inactivo, que no envía nada hasta activarse.
+- **Tanda D (24-dic), en PR sobre la C.** `crear_plataforma`, `vincular_plataforma`, `desvincular_plataforma`,
+  `crear_enlace_de_pago`, `reemplazar_enlace_de_pago`, `asignar_sku_de_enlace_de_pago` y `desactivar_enlace_de_pago` cubren las once
+  funciones. Llaman la función de la pantalla, que ya tenía el permiso y el alcance. Reemplazar un enlace ya reemplazado dejaba dos
+  vigentes, también en la app: ahora se rechaza.
 - **Las entregas para gerencia, cerrado en la B.** `entregas_webhook` y `sobres_crudos` se leen con la nueva lectura `salud`, y el
   `cuerpo` del envío queda solo para el developer. Las vistas las regenera la migración 0211.
 - `tests/mcp-estado-de-integraciones.test.ts` siembra un secreto en cada integración y en la fuente, y revisa la respuesta completa: es la

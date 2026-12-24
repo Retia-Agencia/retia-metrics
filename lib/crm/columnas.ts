@@ -353,9 +353,11 @@ const COLUMNAS = {
     filas: "programa",
     lectura: "catalogo",
     columnas: {
-      id: fija(RAZON.identidad), programId: fija(RAZON.une), plataformaId: porHacer(547), nombre: DIRECTA, monto: porHacer(547),
-      moneda: porHacer(547), url: porHacer(547), vigente: porHacer(547), reemplazaA: fija(RAZON.identidad), skuId: DIRECTA,
-      activo: DIRECTA, createdAt: fija(RAZON.automatica),
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), plataformaId: accion("crear_enlace_de_pago"), nombre: DIRECTA,
+      monto: accion("crear_enlace_de_pago"), moneda: accion("crear_enlace_de_pago"),
+      url: accion("crear_enlace_de_pago", "reemplazar_enlace_de_pago"), vigente: accion("reemplazar_enlace_de_pago"),
+      reemplazaA: fija(RAZON.identidad), skuId: accion("asignar_sku_de_enlace_de_pago"), activo: accion("desactivar_enlace_de_pago"),
+      createdAt: fija(RAZON.automatica),
     },
   },
   integraciones: {
@@ -459,7 +461,8 @@ const COLUMNAS = {
     filas: "programa",
     lectura: "catalogo",
     columnas: {
-      id: fija(RAZON.identidad), plataformaId: porHacer(547), programId: porHacer(547), createdAt: fija(RAZON.automatica),
+      id: fija(RAZON.identidad), plataformaId: accion("vincular_plataforma", "desvincular_plataforma"),
+      programId: accion("vincular_plataforma", "desvincular_plataforma"), createdAt: fija(RAZON.automatica),
     },
   },
   tiposPieza: {

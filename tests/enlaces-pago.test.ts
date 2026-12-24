@@ -165,6 +165,14 @@ describe("reemplazar enlace de pago", () => {
     expect(todas.find((r) => r.id === v1.id)!.vigente).toBe(false);
   });
 
+  // Falla si reemplazar no mira que el enlace siga vigente: `enlaces_pago` no tiene indice unico y quedarian dos cobrando.
+  it("reemplazar un enlace ya reemplazado es un 409 y sigue habiendo uno solo vigente", async () => {
+    const v1 = await crearEnlacePago(db, actorGerente, enlaceValido());
+    const v2 = await reemplazarEnlacePago(db, actorGerente, v1.id, "https://paypal.com/checkout/v2");
+    await expect(reemplazarEnlacePago(db, actorGerente, v1.id, "https://paypal.com/checkout/v3")).rejects.toMatchObject({ status: 409 });
+    expect((await db.select().from(enlacesPago).where(eq(enlacesPago.vigente, true))).map((fila) => fila.id)).toEqual([v2.id]);
+  });
+
   it("una URL http:// al reemplazar es un 400", async () => {
     const v1 = await crearEnlacePago(db, actorGerente, enlaceValido());
     const error = await reemplazarEnlacePago(db, actorGerente, v1.id, "http://x.com/y").catch((e) => e);

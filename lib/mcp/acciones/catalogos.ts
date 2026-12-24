@@ -42,7 +42,7 @@ import { MARCA_DE_EJEMPLO, SIN_LOTE_POR_VALOR, llaveDelObjetivo } from "./tipos"
  * operativa por defecto: la función de `lib/` no valida programa alguno (ADR 0119 punto 7).
  *
  * Solo entran los catálogos que NO se vinculan a programas (`vinculadoAProgramas`, hoy motivos). Las plataformas de pago
- * son dinero: su alta y sus vínculos se hacen en la app mirando la pantalla.
+ * tienen sus propias acciones (`pagos.ts`), que se piden dentro de un programa; renombrarlas o desactivarlas se hace en la app.
  *
  * Ninguna lectura del MCP lista ids de catálogos, así que un valor se pide por su nombre (o su id). Agregar devuelve el id
  * del valor creado.

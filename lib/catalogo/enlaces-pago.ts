@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
-import { asociarPrograma } from "./plataformas";
+import { asociarPrograma, type OpcionesDeEscrituraDePagos } from "./plataformas";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
 import { reemplazarVersionado, type FilaVersionada } from "./versionar";
 import { exigirAccesoAlPrograma, type ActorConAcceso } from "./acceso-programa";
@@ -45,7 +45,8 @@ export const esquemaEnlacePago = z.object({
   monto: z
     .string()
     .trim()
-    .regex(/^\d+(\.\d{1,2})?$/, "El monto debe ser un número (por ejemplo 797 o 797.00).")
+    .max(13, "El monto es demasiado grande.")
+    .regex(/^\d+(\.\d{1,2})?$/, "El monto va sin separador de miles y con punto para los decimales (por ejemplo 1200 o 1200.50).")
     .refine((v) => Number(v) > 0, "El monto debe ser mayor que cero."),
   moneda: z.enum(MONEDAS).default("USD"),
   url: esquemaUrlHttps(),
@@ -153,17 +154,18 @@ export async function crearEnlacePago(
   db: Db,
   actor: Actor,
   input: EntradaEnlacePago,
+  opciones: OpcionesDeEscrituraDePagos = {},
 ): Promise<EnlacePagoVista> {
   return normalizando(async () => {
     const datos = esquemaEnlacePago.parse(input);
     await exigirAcceso(db, actor, datos.programId);
     await exigirSkuDelPrograma(db, datos.skuId, datos.programId);
-    const fila = await moldeEnlaces(db).crear(actor.id, datos as unknown as CamposEnlacePago);
+    const fila = await moldeEnlaces(db).crear(actor.id, datos as unknown as CamposEnlacePago, opciones.origen);
     // El vinculo plataforma-programa es dato propio, no derivado de esta tabla
     // (ADR 0034), asi que crear un enlace lo escribe si falta: si no, la plataforma
     // que el closer acaba de usar para cobrar NO le saldria en el selector del abono
     // de ese mismo programa. `asociarPrograma` es idempotente y ya verifico el acceso.
-    await asociarPrograma(db, actor, datos.plataformaId, datos.programId);
+    await asociarPrograma(db, actor, datos.plataformaId, datos.programId, opciones);
     return fila as EnlacePagoVista;
   });
 }
@@ -177,6 +179,7 @@ export async function reemplazarEnlacePago(
   actor: Actor,
   id: string,
   nuevaUrl: string,
+  opciones: OpcionesDeEscrituraDePagos = {},
 ): Promise<EnlacePagoVista> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
@@ -193,6 +196,7 @@ export async function reemplazarEnlacePago(
       userId: actor.id,
       id: objetivoId,
       nuevaUrl: url,
+      origen: opciones.origen,
     });
     return fila as unknown as EnlacePagoVista;
   });
@@ -203,13 +207,14 @@ export async function desactivarEnlacePago(
   db: Db,
   actor: Actor,
   id: string,
+  opciones: OpcionesDeEscrituraDePagos = {},
 ): Promise<EnlacePagoVista> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
     const actual = await leerEnlace(db, objetivoId);
     if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
     await exigirAcceso(db, actor, actual.programId);
-    const fila = await moldeEnlaces(db).desactivar(actor.id, objetivoId);
+    const fila = await moldeEnlaces(db).desactivar(actor.id, objetivoId, opciones.origen);
     return fila as EnlacePagoVista;
   });
 }
@@ -225,6 +230,7 @@ export async function asignarSkuDeEnlacePago(
   actor: Actor,
   id: string,
   skuId: string | null,
+  opciones: OpcionesDeEscrituraDePagos = {},
 ): Promise<EnlacePagoVista> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
@@ -241,7 +247,7 @@ export async function asignarSkuDeEnlacePago(
       skuId,
     });
     await exigirSkuDelPrograma(db, datos.skuId, actual.programId, actual.skuId);
-    const fila = await moldeEnlaces(db).editar(actor.id, objetivoId, datos as unknown as CamposEnlacePago);
+    const fila = await moldeEnlaces(db).editar(actor.id, objetivoId, datos as unknown as CamposEnlacePago, opciones.origen);
     return fila as EnlacePagoVista;
   });
 }

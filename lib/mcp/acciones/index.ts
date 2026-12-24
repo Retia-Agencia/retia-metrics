@@ -44,6 +44,10 @@ import {
   activarProgramaMcp, crearProgramaMcp, desactivarProgramaMcp, editarPlantillaDelLeadMcp, editarProgramaMcp, marcarSetterPorDefectoMcp,
 } from "./programa";
 import { activarFuenteMcp, crearFuenteMcp, desactivarFuenteMcp, editarFuenteMcp, marcarFuentePrincipalMcp } from "./fuentes";
+import {
+  asignarSkuDeEnlaceDePagoMcp, crearEnlaceDePagoMcp, crearPlataformaMcp, desactivarEnlaceDePagoMcp, desvincularPlataformaMcp,
+  reemplazarEnlaceDePagoMcp, vincularPlataformaMcp,
+} from "./pagos";
 import { reprocesarEnvioMcp } from "./reprocesar-envio";
 import { guardarCierreDeVentasMcp, guardarReporteMcp } from "./reportes";
 import { editarNotasDeCohorteMcp } from "./notas-de-cohorte";
@@ -122,6 +126,13 @@ export const ACCIONES = [
   activarFuenteMcp,
   desactivarFuenteMcp,
   marcarFuentePrincipalMcp,
+  crearPlataformaMcp,
+  vincularPlataformaMcp,
+  desvincularPlataformaMcp,
+  crearEnlaceDePagoMcp,
+  reemplazarEnlaceDePagoMcp,
+  asignarSkuDeEnlaceDePagoMcp,
+  desactivarEnlaceDePagoMcp,
   reprocesarEnvioMcp,
   editarNotasDeCohorteMcp,
   guardarTramoDePlanMcp,
