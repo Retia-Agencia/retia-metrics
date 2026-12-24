@@ -36,7 +36,7 @@ export default async function GrabacionPage({ params }: { params: Promise<{ id: 
         <div className="flex flex-wrap items-center gap-3">
           <BadgeDeGrabacion estado={grabacion.estado} />
           {grabacion.guiones.some((guion) => guion.pieza) ? (
-            <Button variant="outline" size="sm" render={<Enlace precarga="al-pasar" href={`/media?creador=${grabacion.creadorId}&grabacion=${grabacion.id}`} />}>Ver las piezas</Button>
+            <Button variant="outline" size="sm" nativeButton={false} render={<Enlace precarga="al-pasar" href={`/media?creador=${grabacion.creadorId}&grabacion=${grabacion.id}`} />}>Ver las piezas</Button>
           ) : null}
         </div>
         <Bloque titulo="Crudos" descripcion={grabacion.crudos.length === 0 ? "La carpeta con las cámaras y el audio. La pega audiovisual o tú." : undefined}>

@@ -45,10 +45,10 @@ editor recibe un archivo de horas y otro con 40 o 50 guiones, y nadie le avisa a
 ## Avance
 
 - **24-dic, la grabación completa** ([#395](https://github.com/Retia-Agencia/retia-metrics/pull/395)): `/media/grabaciones`, su detalle y `/grabaciones`. Si está confirmada
-  no se guarda: lo dice `estaConfirmada` (`lib/media/estado-de-grabacion.ts`). Falta el recorrido en pantalla.
+  no se guarda: lo dice `estaConfirmada` (`lib/media/estado-de-grabacion.ts`). Recorrido en la base local
+  como media, gerencia, audiovisual y editor; falta que lo vea quien lo pidió.
 - **Por fuera de este PR:** el lector del documento, el aviso a la búsqueda de referentes (espera el 323; el motivo ya queda guardado) y
   hasta qué fecha alcanzan los videos al agendar (entra con el 581).
-
 - **24-dic:** la tabla `grabaciones` (creador y fecha) y el motivo de no grabado del guion entran con el piso común del
   [333](./333-estados-y-tipos-de-pieza.md). Aquí se les suma el crudo y la confirmación.
 - **Lector del documento de guiones: sin empezar.** Nadie ha visto el formato real; espera la pregunta 18 del
@@ -56,6 +56,7 @@ editor recibe un archivo de horas y otro con 40 o 50 guiones, y nadie le avisa a
 
 ## Done cuando
 
-- [ ] Una grabación de 14 guiones con 11 grabados deja 11 piezas, cada una con su guion y su crudo, y 3 guiones con motivo.
-- [ ] Confirmar dos veces no duplica piezas.
-- [ ] Un guion marcado «no gustó» no vuelve a salir como sugerido para ese creador (al llegar el 323).
+- [x] Una grabación de 14 guiones con 11 grabados deja 11 piezas, cada una con su guion y su crudo, y 3 guiones con motivo
+  (`tests/grabaciones-de-media.test.ts`).
+- [x] Confirmar dos veces no duplica piezas (el mismo test, también con dos personas a la vez).
+- [ ] Un guion marcado «no gustó» no vuelve a salir como sugerido para ese creador (al llegar el 323). Al armar otra grabación ya no se ofrece.
