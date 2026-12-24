@@ -3,7 +3,7 @@ import type { Rol } from "@/lib/auth/roles";
 import { capacidadesDeEdicion, piezas, tiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
-import { porCreador } from "./capacidad-de-edicion";
+import { capacidadesVigentes, porCreador, videosDelDia } from "./capacidad-de-edicion";
 import { POR_EDITAR, capacidadesDeLaVista, entregadaDesde, leerCapacidades } from "./cargar-edicion";
 import { editoresActivos } from "./editores";
 import { creadoresVisibles } from "./piezas";
@@ -14,6 +14,7 @@ export interface SaludDeCreador {
   creadorId: string;
   creador: string;
   porEditar: number;
+  /** Solo lo de quienes hoy editan para el creador: es lo que gasta el cupo del día. */
   entregadasHoy: number;
   capacidades: CapacidadVista[];
   salud: SaludDeEdicion | null;
@@ -46,19 +47,17 @@ export async function cargarInicio(db: Db, { userId, rol, hoy }: { userId: strin
   return activos
     .map((creador) => {
       const suyos = conteosDe.get(creador.id) ?? [];
+      const capacidades = capacidadesDe.get(creador.id) ?? [];
+      const editanHoy = capacidadesVigentes(capacidades, hoy).filter((fila) => videosDelDia(fila, hoy) > 0).map((fila) => fila.editorId);
+      const entregadasHoy = new Map(editanHoy.map((id) => [id, suyos.find((fila) => fila.editorId === id)?.entregadasHoy ?? 0]));
       const porEditar = suyos.reduce((suma, fila) => suma + fila.porEditar, 0);
       return {
         creadorId: creador.id,
         creador: creador.nombre,
         porEditar,
-        entregadasHoy: suyos.reduce((suma, fila) => suma + fila.entregadasHoy, 0),
+        entregadasHoy: [...entregadasHoy.values()].reduce((suma, entregadas) => suma + entregadas, 0),
         capacidades: vistasDe.get(creador.id) ?? [],
-        salud: saludDeEdicion({
-          porEditar,
-          capacidades: capacidadesDe.get(creador.id) ?? [],
-          entregadasHoy: new Map(suyos.flatMap((fila) => (fila.editorId ? [[fila.editorId, fila.entregadasHoy] as const] : []))),
-          hoy,
-        }),
+        salud: saludDeEdicion({ porEditar, capacidades, entregadasHoy, hoy }),
       };
     })
     .sort((a, b) =>

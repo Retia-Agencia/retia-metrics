@@ -199,11 +199,13 @@ describe("Inicio", () => {
     const capacidad = { creadorId, videosPorDia: 2, diasQueEdita: TODOS_LOS_DIAS, rigeDesde: hoy, creadaPor: ids.media };
     await db.insert(capacidadesDeEdicion).values([{ ...capacidad, editorId: ids.editor }, { ...capacidad, editorId: ids.otro }]);
     await db.update(users).set({ activo: false }).where(eq(users.id, ids.otro));
-    const [disenada] = await db.insert(tiposPieza).values({ nombre: "Carrusel", parteUtm: "carrusel", clase: "se_disena" }).returning();
+    const [disenada] = await db.select().from(tiposPieza).where(eq(tiposPieza.clase, "se_disena"));
+    const [sinCapacidad] = await db.insert(users).values({ email: "sin-capacidad@retia.test", rol: "editor", nombre: "Sin capacidad" }).returning();
 
     await pieza();
     await enCola(ids.editor, 1);
     await enCola(ids.editor, 2, { ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
+    await enCola(sinCapacidad.id, 1, entregada());
     await pieza({ tipoId: disenada.id });
     await pieza({ permanente: true });
     await pieza({ anuladoEn: new Date() });

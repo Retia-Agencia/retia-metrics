@@ -2,6 +2,7 @@ import { Enlace } from "@/components/enlace";
 import { Card, CardContent } from "@/components/ui/card";
 import { diaCercano, num } from "@/lib/format";
 import type { SaludDeCreador } from "@/lib/media/cargar-inicio";
+import type { SaludDeEdicion } from "@/lib/media/salud-de-edicion";
 import { Bloque, Vacio } from "./piezas-para-editar";
 import { ReglaDeCapacidad } from "./regla-de-capacidad";
 
@@ -41,6 +42,12 @@ function queHacer({ creador, salud }: SaludDeCreador, hoy: string): string {
   return `Graba con ${creador} a más tardar ${diaCercano(salud.grabarAMasTardar, hoy)}`;
 }
 
+function hastaCuando({ trabajoHasta, primerDiaSinMaterial }: SaludDeEdicion, hoy: string): string {
+  if (trabajoHasta === primerDiaSinMaterial) return `Hay trabajo hasta ${diaCercano(trabajoHasta, hoy)}, pero ese día ya no se completa.`;
+  const queda = trabajoHasta ? `Hay trabajo hasta ${diaCercano(trabajoHasta, hoy)}.` : "Ya no queda nada por editar.";
+  return `${queda} El primer día en que falta material es ${diaCercano(primerDiaSinMaterial, hoy)}.`;
+}
+
 const enlace = "rounded-lg text-sm text-marca-texto underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 function Detalle({ fila, hoy }: { fila: SaludDeCreador; hoy: string }) {
@@ -51,7 +58,7 @@ function Detalle({ fila, hoy }: { fila: SaludDeCreador; hoy: string }) {
       <p className="text-sm text-muted-foreground">
         {capacidades.length === 0
           ? "Falta anotar cuántos videos le editan al día: sin eso no se sabe para cuándo hay que grabar. "
-          : "Según lo anotado, nadie le sigue editando, y así no se sabe para cuándo hay que grabar. "}
+          : "Con lo anotado, de aquí a un año no sale una fecha para grabar. Revisa quién le edita y cuánto al día. "}
         <Enlace precarga="al-pasar" href={enEdicion} className={enlace}>Anotarlo en Edición</Enlace>
       </p>
     );
@@ -76,13 +83,12 @@ function Detalle({ fila, hoy }: { fila: SaludDeCreador; hoy: string }) {
             </div>
           ))}
           {fila.entregadasHoy > 0 ? (
-            <p>Hoy ya {fila.entregadasHoy === 1 ? "se entregó 1 video" : `se entregaron ${num(fila.entregadasHoy)} videos`}: se descuentan de lo que falta editar hoy.</p>
+            <p>Hoy ya {fila.entregadasHoy === 1 ? "se entregó 1 video: se descuenta" : `se entregaron ${num(fila.entregadasHoy)} videos: se descuentan`} de lo que falta editar hoy.</p>
           ) : null}
         </dd>
         <dt className="text-muted-foreground">Alcanza</dt>
         <dd>
-          {salud.trabajoHasta ? `Hay trabajo hasta ${diaCercano(salud.trabajoHasta, hoy)}. ` : "Ya no queda nada por editar. "}
-          El primer día en que falta material es {diaCercano(salud.primerDiaSinMaterial, hoy)}.
+          {hastaCuando(salud, hoy)}
         </dd>
       </dl>
       <p className="pt-3 text-xs text-muted-foreground">Se cuenta con que el crudo llega el mismo día en que se graba.</p>

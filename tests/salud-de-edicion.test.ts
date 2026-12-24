@@ -59,12 +59,14 @@ describe("saludDeEdicion", () => {
     expect(salud(10, capacidades, LUNES)).toMatchObject({ trabajoHasta: "2026-12-09", primerDiaSinMaterial: "2026-12-10" });
   });
 
-  it("devuelve null si los videos no se terminan nunca, y no confunde con eso a quien empieza semanas después", () => {
+  it("devuelve null si en un año no llega a faltar material, y no confunde con eso a quien empieza semanas después", () => {
     const sinSalida = [
       [],
       [fila({ videosPorDia: 0 })],
       [fila({ diasQueEdita: [] })],
       [fila(), fila({ videosPorDia: 0, rigeDesde: "2026-12-08" })],
+      // Un año mal escrito no puede dejar la pantalla recorriendo millones de días.
+      [fila({ rigeDesde: "9999-12-31" })],
     ];
     for (const capacidades of sinSalida) expect(salud(6, capacidades, LUNES)).toBeNull();
     expect(salud(1, [fila({ rigeDesde: "2027-01-04" })], LUNES)).toMatchObject({ trabajoHasta: "2027-01-04", primerDiaSinMaterial: "2027-01-04" });
