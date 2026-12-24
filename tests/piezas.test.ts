@@ -78,7 +78,7 @@ beforeEach(async () => {
   closer = { id: c.id, rol: "closer" };
   await db.insert(usuariosProgramasAlcance).values({ userId: ma.id, programId: programB });
 
-  const tipo = await tiposDePieza(db).crear(m.id, { nombre: "Reel" });
+  const tipo = await tiposDePieza(db).crear(m.id, { nombre: "Reel", parteUtm: "reel", clase: "se_edita" });
   tipoId = tipo.id as string;
   const conPrograma = await creadores(db).crear(m.id, { nombre: "Ana", slug: "ana", programId: programA });
   creadorConPrograma = conPrograma.id as string;

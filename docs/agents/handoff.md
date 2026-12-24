@@ -67,7 +67,7 @@ Los números no se tocan ni se envía nada a un lead real: las pruebas van a nú
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
-| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | Piso común aprobado por Mani (24-dic): arranca el turno 0 de los dos carriles. Falta el sí de Daniel a la maqueta antes de hacer pantallas. Los PR 375 y 376 de Alejandro chocan con main: del 376 ya se pasó lo vigente, el 375 se rehace dentro del 326 |
+| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | Piso común en [#387](https://github.com/Retia-Agencia/retia-metrics/pull/387): 0201 y 0202 aplicadas en producción el 24-dic con el sí de Mani; falta unirlo. En PR también #383 a #386, sin pantalla. Falta el sí de Daniel a la maqueta antes de hacer pantallas. Los PR 375 y 376 de Alejandro chocan con main: del 376 ya se pasó lo vigente, el 375 se rehace dentro del 326 |
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | S-12 y luego el paso 14. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive) |
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |

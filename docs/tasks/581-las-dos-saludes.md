@@ -3,7 +3,7 @@ id: 581
 etapa: media
 serves: "ADR 0164 punto 6 · docs/media/norte.md §5"
 depends: [334, 580]
-status: todo  # 24-dic: el cálculo está claro; cuánto tarda cada paso es configurable y las preguntas 4 a 6 del 336 solo dan el valor inicial
+status: en curso  # 24-dic: la salud de edición está en PR, sin pantalla; el cálculo está claro; cuánto tarda cada paso es configurable y las preguntas 4 a 6 del 336 solo dan el valor inicial
 pedido_por: "Daniel Tovar, 24-dic: «ese es el endpoint de todo esto, el tema de costoeficiencia»"
 usuarios: "gerencia y 2 de coordinación de media"
 pantalla: "Media › Inicio, lo primero que se ve"
@@ -25,6 +25,11 @@ medida_de_uso: "días al mes en que un editor quedó sin material y espacios que
   días hábiles para que llegue el crudo y días entre editado y publicable. Un sábado cuenta si alguien edita sábado.
 - Dos funciones puras sobre piezas, espacios y capacidad. Ninguna cifra se guarda.
 - El aviso fuera de la pantalla va por la puerta de avisos del ADR 0114, si gerencia lo pide.
+
+## Avance
+
+- **24-dic, salud de edición** ([#386](https://github.com/Retia-Agencia/retia-metrics/pull/386)): `saludDeEdicion` en `lib/media/salud-de-edicion.ts`, pura y con el ejemplo de F7 como
+  test. Se une con la pantalla que la llame, para no dejar código muerto en main. La de publicación espera los espacios del [334](./334-plantilla-tareas-avisos-calendario.md).
 
 ## Done cuando
 

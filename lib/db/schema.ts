@@ -1907,19 +1907,30 @@ export const motivos = pgTable(
   (t) => [uniqueIndex("motivos_tipo_nombre_idx").on(t.tipo, sql`lower(${t.nombre})`)],
 );
 
+/** Quién produce un tipo de contenido (ADR 0164 punto 5). Es lo único del tipo con lo que decide el código. */
+export const claseDeContenidoEnum = pgEnum("clase_de_contenido", ["se_edita", "se_disena", "la_sube_el_creador"]);
+
 /**
- * Tipos de pieza de contenido (ticket 316, ADR 0110): catalogo editable por media. Sin
- * significado todavia; el codigo no decide con su valor, solo la agrupa y arma `utm_campaign`.
+ * Tipos de pieza de contenido (ADR 0110, ADR 0164): catálogo editable por media. `parte_utm` va aparte del nombre para
+ * que renombrar un tipo no cambie links ya publicados. `link-de-pieza.ts` todavía arma el link con el nombre: lo pasa a
+ * `parte_utm` la pantalla del ticket 333, antes de que un tipo se pueda renombrar.
  */
 export const tiposPieza = pgTable(
   "tipos_pieza",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     nombre: text("nombre").notNull(),
+    parteUtm: text("parte_utm").notNull(),
+    clase: claseDeContenidoEnum("clase").notNull(),
     activo: boolean("activo").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("tipos_pieza_nombre_idx").on(sql`lower(${t.nombre})`)],
+  (t) => [
+    uniqueIndex("tipos_pieza_nombre_idx").on(sql`lower(${t.nombre})`),
+    uniqueIndex("tipos_pieza_parte_utm_idx").on(t.parteUtm),
+    // La forma que devuelve `sanearUtm`: el link la lleva tal cual.
+    check("tipos_pieza_parte_utm_forma", sql`${t.parteUtm} ~ '^[a-z0-9]+(_[a-z0-9]+)*$'`),
+  ],
 );
 
 /**
@@ -1945,11 +1956,67 @@ export const creadores = pgTable(
 );
 
 /**
+ * La sesión en que un creador graba varios guiones de corrido (ADR 0164 punto 3). Aquí solo lo que el guion necesita para
+ * decir a cuál va; el crudo y la confirmación llegan con el ticket 579.
+ */
+export const grabaciones = pgTable(
+  "grabaciones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    creadorId: uuid("creador_id").notNull().references(() => creadores.id, { onDelete: "restrict" }),
+    fecha: date("fecha").notNull(),
+    creadaPor: uuid("creada_por").references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("grabaciones_id_creador_uq").on(t.id, t.creadorId)],
+);
+
+export const origenDeGuionEnum = pgEnum("origen_de_guion", ["cockpit", "instagram", "idea_del_creador"]);
+export const motivoNoGrabadoEnum = pgEnum("motivo_no_grabado", ["falto_tiempo", "no_gusto"]);
+
+/**
+ * El guion que se lleva a grabar, uno por video (ADR 0164). Aparte de `guiones_limpios`, que se reescribe al rehacerlo:
+ * lo que ya se grabó no puede cambiar solo. El video de referencia usa la llave de los demás videos, `(red, external_id)`.
+ */
+export const guiones = pgTable(
+  "guiones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    creadorId: uuid("creador_id").notNull().references(() => creadores.id, { onDelete: "restrict" }),
+    titulo: text("titulo").notNull(),
+    texto: text("texto").notNull(),
+    origen: origenDeGuionEnum("origen").notNull(),
+    videoRed: text("video_red"),
+    videoExternalId: text("video_external_id"),
+    videoUrl: text("video_url"),
+    grabacionId: uuid("grabacion_id"),
+    motivoNoGrabado: motivoNoGrabadoEnum("motivo_no_grabado"),
+    creadoPor: uuid("creado_por").references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("guiones_id_creador_uq").on(t.id, t.creadorId),
+    // Un guion solo va a una grabación de su mismo creador.
+    foreignKey({
+      name: "guiones_grabacion_creador_fk",
+      columns: [t.grabacionId, t.creadorId],
+      foreignColumns: [grabaciones.id, grabaciones.creadorId],
+    }).onDelete("restrict"),
+    check("guiones_con_texto", sql`length(trim(${t.titulo})) > 0 AND length(trim(${t.texto})) > 0`),
+    check("guiones_video_completo", sql`(${t.videoRed} IS NULL) = (${t.videoExternalId} IS NULL)`),
+    check("guiones_motivo_con_grabacion", sql`${t.motivoNoGrabado} IS NULL OR ${t.grabacionId} IS NOT NULL`),
+  ],
+);
+
+/**
  * La pieza de contenido (ticket 316, ADR 0110): lo que se publica y vuelve con sus leads.
- * `program_id` es el del creador (o nulo) y NO cambia. O trae `fecha_publicacion` o es
- * `permanente` (el link fijo del creador, una por creador y red). `codigo` es opaco y
- * lo genera el servidor: viaja en `utm_content` (ADR 0108). `publicada_en` es el unico
- * estado por ahora. Se anula, no se borra (ADR 0026): con leads se descarta.
+ * `program_id` es el del creador (o nulo) y NO cambia. `permanente` es el link fijo del creador (una por
+ * creador y red) y nunca lleva fecha; las demás la reciben al agendarse. `codigo` es opaco y lo genera el
+ * servidor: viaja en `utm_content` (ADR 0108). Se anula, no se borra (ADR 0026).
+ *
+ * El estado no se guarda: sale de los hechos (ADR 0164 punto 1), y cada hecho exige aquí su prueba. Pedir una
+ * corrección vacía juntos fecha y autor de editada y de aprobada (quién la había entregado queda en `change_log`); el
+ * link del editado puede quedarse.
  */
 export const piezas = pgTable(
   "piezas",
@@ -1969,7 +2036,24 @@ export const piezas = pgTable(
     fechaPublicacion: date("fecha_publicacion"),
     permanente: boolean("permanente").notNull().default(false),
     codigo: text("codigo").notNull(),
+    guionId: uuid("guion_id"),
+    /** La carpeta del crudo en el Drive de audiovisual, y desde qué segundo hasta cuál está esta pieza. */
+    crudoUrl: text("crudo_url"),
+    crudoDesdeSeg: integer("crudo_desde_seg"),
+    crudoHastaSeg: integer("crudo_hasta_seg"),
+    editorId: uuid("editor_id").references(() => users.id, { onDelete: "restrict" }),
+    enviadaEn: timestamp("enviada_en", { withTimezone: true }),
+    enviadaPor: uuid("enviada_por").references(() => users.id, { onDelete: "restrict" }),
+    /** El video editado, en Frame. */
+    editadoUrl: text("editado_url"),
+    editadaEn: timestamp("editada_en", { withTimezone: true }),
+    /** Quién registró la entrega: el editor, o media por él. Nulo si la registró el sistema. */
+    editadaPor: uuid("editada_por").references(() => users.id, { onDelete: "restrict" }),
+    aprobadaEn: timestamp("aprobada_en", { withTimezone: true }),
+    aprobadaPor: uuid("aprobada_por").references(() => users.id, { onDelete: "restrict" }),
+    copy: text("copy"),
     publicadaEn: timestamp("publicada_en", { withTimezone: true }),
+    publicadaUrl: text("publicada_url"),
     creadaPor: uuid("creada_por").references(() => users.id, { onDelete: "restrict" }),
     anuladoEn: timestamp("anulado_en", { withTimezone: true }),
     anuladoPor: uuid("anulado_por").references(() => users.id, { onDelete: "restrict" }),
@@ -1984,8 +2068,29 @@ export const piezas = pgTable(
       .where(sql`${t.permanente} AND ${t.anuladoEn} IS NULL`),
     index("piezas_programa_idx").on(t.programId),
     index("piezas_creador_idx").on(t.creadorId),
-    check("piezas_fecha_o_permanente", sql`(${t.fechaPublicacion} IS NOT NULL) <> ${t.permanente}`),
+    // Una pieza solo lleva un guion de su mismo creador. Dos piezas pueden compartirlo (final orgánico y final de venta).
+    foreignKey({
+      name: "piezas_guion_creador_fk",
+      columns: [t.guionId, t.creadorId],
+      foreignColumns: [guiones.id, guiones.creadorId],
+    }).onDelete("restrict"),
+    check("piezas_permanente_sin_fecha", sql`NOT ${t.permanente} OR ${t.fechaPublicacion} IS NULL`),
     check("piezas_red_o_permanente", sql`${t.red} IS NOT NULL OR ${t.permanente}`),
+    check(
+      "piezas_crudo_tramo",
+      sql`(${t.crudoDesdeSeg} IS NULL OR (${t.crudoUrl} IS NOT NULL AND ${t.crudoDesdeSeg} >= 0))
+          AND (${t.crudoHastaSeg} IS NULL OR (${t.crudoDesdeSeg} IS NOT NULL AND ${t.crudoHastaSeg} > ${t.crudoDesdeSeg}))`,
+    ),
+    check(
+      "piezas_enviada_completa",
+      sql`(${t.enviadaEn} IS NULL) = (${t.enviadaPor} IS NULL) AND (${t.enviadaEn} IS NULL OR ${t.editorId} IS NOT NULL)`,
+    ),
+    check(
+      "piezas_editada_completa",
+      sql`(${t.editadaEn} IS NULL OR ${t.editadoUrl} IS NOT NULL) AND (${t.editadaPor} IS NULL OR ${t.editadaEn} IS NOT NULL)`,
+    ),
+    check("piezas_aprobada_completa", sql`(${t.aprobadaEn} IS NULL) = (${t.aprobadaPor} IS NULL)`),
+    check("piezas_publicada_url_con_fecha", sql`${t.publicadaUrl} IS NULL OR ${t.publicadaEn} IS NOT NULL`),
   ],
 );
 

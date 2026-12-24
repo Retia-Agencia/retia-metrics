@@ -564,7 +564,7 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
     await base.db.insert(sources).values({
       programId: programaId, nombre: "Principal paginas", tipo: "webhook", proveedor: "typeform", activo: true, principal: true, urlPublica: "https://form.typeform.com/to/paginas",
     });
-    const [tipo] = await base.db.insert(tiposPieza).values({ nombre: "Reel paginas" }).returning();
+    const [tipo] = await base.db.insert(tiposPieza).values({ nombre: "Reel paginas", parteUtm: "reel_paginas", clase: "se_edita" }).returning();
     const [creador] = await base.db.insert(creadores).values({ nombre: "Creadora paginas", slug: "creadora-paginas", programId: programaId }).returning();
     await base.db.insert(piezas).values([
       { nombre: "Pieza 1", tipoId: tipo!.id, creadorId: creador!.id, red: "instagram", codigo: "pgn00001", fechaPublicacion: "2026-11-05" },

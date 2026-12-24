@@ -102,5 +102,6 @@ export async function editarCreador(actor: ActorDeMedia, id: string, entrada: En
 /** Un tipo de pieza nuevo (catalogo de media). Solo quien trabaja contenido. */
 export async function crearTipoDePieza(actor: ActorDeMedia, nombre: string, db: Db = dbDeLaApp) {
   exigirQueTrabajaContenido(actor);
-  return normalizando(() => tiposDePieza(db).crear(actor.id, { nombre }));
+  // shortcut: la pantalla de hoy solo pide el nombre, así que nace como «se edita»; la del 334 pregunta la clase.
+  return normalizando(() => tiposDePieza(db).crear(actor.id, { nombre, parteUtm: sanearUtm(nombre), clase: "se_edita" }));
 }

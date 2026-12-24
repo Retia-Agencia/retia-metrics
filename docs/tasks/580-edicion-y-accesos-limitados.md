@@ -27,10 +27,22 @@ medida_de_uso: "piezas entregadas por el propio editor contra las que media regi
 
 ## Se decide en el grill
 
-- **Rol nuevo o marca.** Propuesta: roles `editor` y `audiovisual`, porque los roles no heredan (ADR 0003) y una marca sobre `media`
-  empezaría por quitar permisos.
-- El costo por video: quién lo ve y si existe (pregunta 14).
-- Si la conexión con Frame entra en este ticket o en uno propio. Pegar el link funciona sin ella.
+Preparado el 24-dic. Cada fila trae una propuesta para que Mani la acepte o la cambie; las que dependen de media dicen con qué se arranca.
+
+| # | Decisión | De quién | Propuesta | Si se decide lo contrario |
+|---|---|---|---|---|
+| 1 | Rol nuevo o marca (D4 del [plan](../media/plan-de-ataque.md)) | Mani | Roles `editor` y `audiovisual`: los roles no heredan (ADR 0003) y una marca sobre `media` empezaría por quitar permisos | `piezas.editor_id` apunta a un usuario y sirve igual; cambia quién abre qué ruta |
+| 2 | ¿Todo editor entra a la app? | Mani | Sí, cada uno con su usuario. Sin usuario no se le puede enviar una pieza | Haría falta una tabla de editores aparte de `users` |
+| 3 | ¿Quién da la última aprobación? (pregunta 9 del 336) | Majo y Dani | Una sola aprobación, de media, con fecha y nombre. Lo que diga el creador se conversa por fuera | Un segundo hecho con fecha en `piezas` |
+| 4 | Corrección: ¿se cuenta cuántas veces volvió? (pregunta 5) | Mani | Pedir corrección vacía la fecha de editado (y la de aprobado, si la tenía) y deja rastro en `change_log`; no hay contador | El contador se saca del rastro, sin columna nueva |
+| 5 | ¿Media puede entregar por el editor? | Mani | Sí, y queda el nombre de quien registró. Es lo que mide si los editores lo usan | Se quita el permiso; no cambia la base |
+| 6 | Reglas para asignar videos (pregunta 19) | Daniel | Media reparte a mano y pone el orden. La app no sugiere editor | Una sugerencia encima, sin cambiar lo guardado |
+| 7 | Costo por video (pregunta 14) | Daniel | No entra: nadie dijo si es por pieza o nómina | Ticket propio |
+| 8 | Conexión con Frame (pregunta 17) | Mani | Ticket propio, cuando se sepa el plan y la versión. Este sale pegando el link | Crece este ticket y espera a Adobe |
+
+Lo que este ticket agrega a la base, sobre el piso común del [333](./333-estados-y-tipos-de-pieza.md): la capacidad por pareja editor y
+creador (videos al día, días que edita, desde qué fecha rige) y el orden de la cola. La función del [581](./581-las-dos-saludes.md) ya
+espera la capacidad con esa forma. Dos filas de la misma pareja con la misma fecha las impide la base.
 
 ## Frame: sí hay conexión (documentación leída el 24-dic)
 

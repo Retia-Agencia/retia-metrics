@@ -1,4 +1,4 @@
-import { and, eq, gte, isNotNull, isNull, lt, type SQL } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lt, or, type SQL } from "drizzle-orm";
 import { piezas } from "@/lib/db/schema";
 
 /**
@@ -35,6 +35,6 @@ export function condicionDeEstado(estado: EstadoDePieza, hoy: string): SQL | und
     case "atrasada":
       return and(isNull(piezas.publicadaEn), eq(piezas.permanente, false), lt(piezas.fechaPublicacion, hoy));
     case "programada":
-      return and(isNull(piezas.publicadaEn), eq(piezas.permanente, false), gte(piezas.fechaPublicacion, hoy));
+      return and(isNull(piezas.publicadaEn), eq(piezas.permanente, false), or(isNull(piezas.fechaPublicacion), gte(piezas.fechaPublicacion, hoy)));
   }
 }

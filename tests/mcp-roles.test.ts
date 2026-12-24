@@ -138,7 +138,7 @@ describe("MCP por rol y alcance", () => {
       { nombre: "Creadora A", slug: "creadora-a", programId: programaA },
       { nombre: "Creadora B", slug: "creadora-b", programId: programaB },
     ]).returning();
-    const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel de prueba" }).returning();
+    const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel de prueba", parteUtm: "reel_de_prueba", clase: "se_edita" }).returning();
     await db.insert(piezas).values([deA, deB].map((creador, i) => ({
       codigo: `pieza-mcp-${i}`, nombre: `Pieza ${creador.nombre}`, creadorId: creador.id, programId: creador.programId,
       tipoId: tipo.id, red: "instagram", permanente: true,
