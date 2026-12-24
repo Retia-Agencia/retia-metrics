@@ -1,7 +1,8 @@
 import { eq, max } from "drizzle-orm";
 import { exigirAccesoAlPrograma, type ActorConAcceso } from "./acceso-programa";
 import { moldeDeCatalogo } from "./molde";
-import { archivoDelPrograma } from "@/lib/archivos";
+import { archivoParaPush, pedirSubida } from "@/lib/archivos";
+import type { Almacen } from "@/lib/archivos/almacen";
 import { configuraPrograma } from "@/lib/auth/roles";
 import { crearConRastro } from "@/lib/crm/rastro";
 import { esViolacionUnica } from "@/lib/db/errores";
@@ -21,10 +22,16 @@ const catalogo = (db: Db) => moldeDeCatalogo({
   dependientes: [{ tabla: pushPlantillas, columna: pushPlantillas.pushId }],
 }, db);
 
-async function exigirQuienConfigura(db: Db, actor: ActorConAcceso, programId: string): Promise<void> {
+export async function exigirQuienConfigura(db: Db, actor: ActorConAcceso, programId: string): Promise<void> {
   const mensaje = "No puedes configurar los pushes de este programa.";
   if (!configuraPrograma(actor.rol)) throw new ErrorDeApp(mensaje, 403);
   await exigirAccesoAlPrograma(db, actor, programId, mensaje);
+}
+
+export async function exigirKapso(db: Db, programId: string) {
+  const kapso = await credencialesKapso(db, programId);
+  if (!kapso) throw new ErrorDeApp("Primero conecta el número de WhatsApp en Integraciones.", 422);
+  return kapso;
 }
 
 /** El programa sale de la fila guardada, nunca de lo que mande el llamador. */
@@ -66,6 +73,14 @@ export async function borrarPush(db: Db, actor: ActorConAcceso, id: string) {
   return catalogo(db).borrarSiNoSeUso(actor.id, id);
 }
 
+/** Comprueba el permiso ANTES de dar la URL de subida. Quien subió el archivo lo confirma con `confirmarArchivo`. */
+export async function pedirSubidaParaPush(
+  db: Db, almacen: Almacen, actor: ActorConAcceso, archivo: { programId: string; tipoMime: string; bytes: number },
+) {
+  await exigirQuienConfigura(db, actor, archivo.programId);
+  return pedirSubida(db, almacen, { ...archivo, actorId: actor.id, para: "pushes" });
+}
+
 /** Guarda un mensaje como versión nueva, sin aprobar. La vigente no se toca. */
 export async function crearVersionDePush(
   db: Db, actor: ActorConAcceso, pushId: string, input: EntradaMensajeDePush,
@@ -73,10 +88,9 @@ export async function crearVersionDePush(
   return normalizando(async () => {
     const push = await pushConfigurable(db, actor, pushId);
     const mensaje = esquemaMensajeDePush.parse(input);
-    const kapso = await credencialesKapso(db, push.programId);
-    if (!kapso) throw new ErrorDeApp("Primero conecta el número de WhatsApp en Integraciones.", 422);
-    if (mensaje.archivoId && !(await archivoDelPrograma(db, mensaje.archivoId, push.programId))) {
-      throw new ErrorDeApp("Ese archivo no es de este programa.", 400);
+    const kapso = await exigirKapso(db, push.programId);
+    if (mensaje.archivoId && !(await archivoParaPush(db, mensaje.archivoId, push.programId))) {
+      throw new ErrorDeApp("Ese archivo no se subió para un push de este programa. Súbelo aquí.", 400);
     }
     const [{ ultima }] = await db.select({ ultima: max(pushPlantillas.version) })
       .from(pushPlantillas).where(eq(pushPlantillas.pushId, pushId));

@@ -2,7 +2,8 @@ import { and, eq, lt } from "drizzle-orm";
 
 import type { Almacen } from "@/lib/archivos/almacen";
 import type { Espejo } from "@/lib/archivos/espejo";
-import { extensionDeTipo, TIPOS_PERMITIDOS, type TipoPermitido } from "@/lib/archivos/reglas";
+import { esArchivoDePush } from "@/lib/archivos";
+import { esTipoDeArchivo, extensionDeTipo } from "@/lib/archivos/reglas";
 import { abonos, archivos, cohorts, deals, devoluciones, leadAnexos, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { fechaDeInstanteEnBogota, monto } from "@/lib/format";
@@ -34,10 +35,8 @@ function nombreSeguro(nombre: string): string {
 }
 
 function extensionPara(tipoMime: string): string {
-  if (!TIPOS_PERMITIDOS.includes(tipoMime as TipoPermitido)) {
-    throw new Error("El tipo MIME del archivo no es válido.");
-  }
-  return extensionDeTipo(tipoMime as TipoPermitido);
+  if (!esTipoDeArchivo(tipoMime)) throw new Error("El tipo MIME del archivo no es válido.");
+  return extensionDeTipo(tipoMime);
 }
 
 function valorSinMoneda(valor: string | number, moneda: string): string {
@@ -146,7 +145,7 @@ export async function respaldarComprobantes(
               `(${archivo.id.slice(0, 6)}).${extensionPara(archivo.tipoMime)}`,
           );
         } else {
-          carpetaFinal = await asegurarCarpeta("Sin abono", carpetaPrograma);
+          carpetaFinal = await asegurarCarpeta(esArchivoDePush(archivo.ruta) ? "Pushes" : "Sin abono", carpetaPrograma);
           nombre = nombreSeguro(
             `${fechaDeInstanteEnBogota(archivo.createdAt)} (${archivo.id.slice(0, 6)}).` +
               extensionPara(archivo.tipoMime),

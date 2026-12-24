@@ -7,7 +7,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import type { Almacen } from "./almacen";
 
 const DURACION_URL_SEGUNDOS = 5 * 60;
-const RUTA_VALIDA = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/\d{4}-(0[1-9]|1[0-2])\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|png|webp|pdf)$/i;
+const RUTA_VALIDA = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/(pushes\/)?\d{4}-(0[1-9]|1[0-2])\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|png|webp|pdf|mp4)$/i;
 
 export function esRutaLocalValida(ruta: string): boolean {
   return !ruta.includes("..") && RUTA_VALIDA.test(ruta);

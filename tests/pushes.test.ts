@@ -1,10 +1,12 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { borrarPush, crearPush, crearVersionDePush, editarPush, prenderPush } from "@/lib/catalogo/pushes";
-import { archivos, changeLog, programs, pushes, pushPlantillas, users } from "@/lib/db/schema";
+import { archivos, changeLog, integraciones, programs, pushes, pushPlantillas, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esViolacionCheck, esViolacionUnica, nombreDeConstraint } from "@/lib/db/errores";
-import type { EntradaPush } from "@/lib/pushes/reglas";
+import { consultarAprobaciones, pedirAprobacion } from "@/lib/pushes/aprobacion";
+import { impedimentoDeEnvio, type EntradaPush } from "@/lib/pushes/reglas";
+import { AlmacenEnMemoria } from "./helpers/almacen-en-memoria";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { sembrarIntegracion } from "./helpers/integracion-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -38,6 +40,13 @@ beforeEach(async () => {
   await sembrarIntegracion(db, programId, "kapso", { llaveApi: "llave" }, { phoneNumberId: "1", wabaId: "2" });
 });
 afterAll(async () => cerrar());
+
+async function sembrarArchivo(cambio: Partial<typeof archivos.$inferInsert> = {}): Promise<string> {
+  const [archivo] = await db.insert(archivos).values({
+    programId, ruta: "p/pushes/2026-12/video.mp4", tipoMime: "video/mp4", bytes: 1, estado: "listo", subidoPorUserId: actor.id, ...cambio,
+  }).returning();
+  return archivo.id;
+}
 
 const versiones = () => db.select().from(pushPlantillas).orderBy(pushPlantillas.version);
 
@@ -110,14 +119,21 @@ describe("configurar pushes", () => {
     expect(await db.select({ id: pushes.id, activo: pushes.activo }).from(pushes)).toEqual([{ id: usado, activo: false }]);
   });
 
-  it("no guarda un mensaje sin número conectado ni con el archivo de otro programa", async () => {
+  it("no guarda un mensaje sin número conectado", async () => {
     const sinNumero = await crearPush(db, actor, { ...vispera, programId: otroPrograma });
     await expect(crearVersionDePush(db, actor, sinNumero, mensaje)).rejects.toMatchObject({ status: 422 });
-    const [ajeno] = await db.insert(archivos)
-      .values({ programId: otroPrograma, ruta: "b/video", tipoMime: "image/png", bytes: 1, subidoPorUserId: actor.id }).returning();
-    const push = await crearPush(db, actor, { ...vispera, programId });
-    await expect(crearVersionDePush(db, actor, push, { ...mensaje, archivoId: ajeno.id })).rejects.toMatchObject({ status: 400 });
     expect(await versiones()).toHaveLength(0);
+  });
+
+  // Falla si a un lead le puede llegar el comprobante de pago de otra persona, o un archivo que nadie verificó.
+  it.each<[string, Partial<typeof archivos.$inferInsert>]>([
+    ["el de otro programa", { programId: "otro" }],
+    ["un comprobante", { ruta: "p/2026-12/comprobante.png" }],
+    ["uno sin verificar", { estado: "pendiente" }],
+  ])("no adjunta %s", async (_, cambio) => {
+    const archivoId = await sembrarArchivo({ ...cambio, ...(cambio.programId && { programId: otroPrograma }) });
+    const push = await crearPush(db, actor, { ...vispera, programId });
+    await expect(crearVersionDePush(db, actor, push, { ...mensaje, archivoId })).rejects.toMatchObject({ status: 400 });
   });
 
   it("un closer no puede configurar pushes", async () => {
@@ -125,5 +141,181 @@ describe("configurar pushes", () => {
     const closer = { id: actor.id, rol: "closer" as const };
     await expect(crearPush(db, closer, { ...vispera, programId })).rejects.toMatchObject({ status: 403 });
     await expect(crearVersionDePush(db, closer, push, mensaje)).rejects.toMatchObject({ status: 403 });
+    const version = await crearVersionDePush(db, actor, push, mensaje);
+    const { f } = kapsoDePrueba();
+    await expect(pedirAprobacion(db, new AlmacenEnMemoria(), closer, version, f)).rejects.toMatchObject({ status: 403 });
+    expect(f).not.toHaveBeenCalled();
+  });
+});
+
+type PlantillaDeMeta = { id: string; name: string; status: string; category: string; rejected_reason?: string };
+
+/** Un Kapso con sus plantillas en memoria: rechaza un nombre repetido y busca por parte del nombre, como Meta. */
+function kapsoDePrueba() {
+  const plantillas: PlantillaDeMeta[] = [];
+  const creadas: Record<string, unknown>[] = [];
+  const f = vi.fn(async (entrada: string | URL | Request, init?: RequestInit) => {
+    const { pathname, searchParams } = new URL(String(entrada));
+    if (pathname.endsWith("/whatsapp/media")) return Response.json({ data: { target: { handle: "4::muestra" } } });
+    if (init?.method === "POST") {
+      const cuerpo = JSON.parse(String(init.body)) as { name: string; category: string };
+      if (plantillas.some(({ name }) => name === cuerpo.name)) return Response.json({ error: { message: "raw error" } }, { status: 400 });
+      creadas.push(cuerpo);
+      const plantilla = { id: `meta-${plantillas.length + 1}`, name: cuerpo.name, status: "PENDING", category: cuerpo.category };
+      plantillas.push(plantilla);
+      return Response.json({ id: plantilla.id, status: plantilla.status, category: plantilla.category });
+    }
+    const id = pathname.split("/message_templates/")[1];
+    if (!id) return Response.json({ data: plantillas.filter(({ name }) => name.includes(searchParams.get("name") ?? "")).reverse() });
+    const plantilla = plantillas.find((otra) => otra.id === id);
+    return plantilla ? Response.json(plantilla) : Response.json({ error: { message: "raw error" } }, { status: 404 });
+  });
+  /** Meta decide sobre la plantilla de una versión. */
+  const decidir = (version: number, cambio: Partial<PlantillaDeMeta>) =>
+    Object.assign(plantillas.find(({ name }) => name.endsWith(`_v${version}`))!, cambio);
+  return { f: f as typeof f & typeof globalThis.fetch, plantillas, creadas, decidir };
+}
+
+describe("aprobación en Meta", () => {
+  const almacen = new AlmacenEnMemoria();
+  let push: string;
+  beforeEach(async () => { push = await crearPush(db, actor, { ...vispera, programId }); });
+
+  const mandar = async (f: typeof globalThis.fetch, entrada = mensaje as Parameters<typeof crearVersionDePush>[3]) => {
+    const id = await crearVersionDePush(db, actor, push, entrada);
+    await pedirAprobacion(db, almacen, actor, id, f);
+    return id;
+  };
+  const enUso = async () => (await versiones()).filter(({ vigente }) => vigente).map(({ version }) => version);
+  const enviables = async () => (await versiones()).filter((v) => impedimentoDeEnvio(v, "2") === null).map(({ version }) => version);
+
+  // Falla si un push se queda sin mensaje mientras Meta revisa el nuevo, si uno viejo pisa a uno nuevo, o si una pausa
+  // revive el anterior.
+  it("la vigente envía hasta que aprueben una más nueva, y nunca se vuelve atrás", async () => {
+    const { f, decidir } = kapsoDePrueba();
+    await mandar(f);
+    expect(await enviables()).toEqual([]);
+    decidir(1, { status: "APPROVED" });
+    await consultarAprobaciones(db, programId, f);
+    await mandar(f);
+    await mandar(f);
+    expect(await enviables()).toEqual([1]);
+
+    decidir(3, { status: "APPROVED" });
+    await Promise.all([consultarAprobaciones(db, programId, f), consultarAprobaciones(db, programId, f)]);
+    expect(await enviables()).toEqual([3]);
+    decidir(2, { status: "APPROVED" });
+    decidir(3, { status: "PAUSED" });
+    await consultarAprobaciones(db, programId, f);
+    expect(await enUso()).toEqual([3]);
+    expect(await enviables()).toEqual([]);
+    // Preguntar no es un hecho: si dejara rastro, cada visita a la pantalla llenaría la bitácora.
+    expect(await db.select().from(changeLog).where(eq(changeLog.campo, "consultadaEn"))).toEqual([]);
+  });
+
+  // Falla si una caída de Kapso deja el mensaje atascado, o si reintentar crea dos plantillas.
+  it("si la respuesta se pierde queda por enviar, y el reintento la encuentra", async () => {
+    const { f, creadas } = kapsoDePrueba();
+    const id = await crearVersionDePush(db, actor, push, mensaje);
+    const sinRespuesta = vi.fn(async (...args: Parameters<typeof globalThis.fetch>) => {
+      const respuesta = await f(...args);
+      if (args[1]?.method === "POST") throw new TypeError("raw error");
+      return respuesta;
+    });
+    await expect(pedirAprobacion(db, almacen, actor, id, sinRespuesta)).rejects.toMatchObject({ message: expect.stringContaining("no respondió") });
+    expect((await versiones())[0].estado).toBe("por_enviar");
+    await pedirAprobacion(db, almacen, actor, id, f);
+    expect((await versiones())[0]).toMatchObject({ estado: "en_revision", plantillaMetaId: "meta-1" });
+    expect(creadas).toHaveLength(1);
+  });
+
+  // Falla si mandarlo desde dos pestañas a la vez le dice a una que corrija un mensaje que sí quedó en revisión.
+  it("dos envíos a la vez del mismo mensaje dejan una plantilla y ningún error", async () => {
+    const { f, creadas } = kapsoDePrueba();
+    const id = await crearVersionDePush(db, actor, push, mensaje);
+    const busquedas: (() => void)[] = [];
+    const juntos = (async (...args: Parameters<typeof globalThis.fetch>) => {
+      if (args[1]?.method !== "POST" && busquedas.length < 2) {
+        const respuesta = await f(...args);
+        await new Promise<void>((seguir) => { if (busquedas.push(seguir) === 2) busquedas.forEach((soltar) => soltar()); });
+        return respuesta;
+      }
+      return f(...args);
+    }) as typeof globalThis.fetch;
+    await Promise.all([pedirAprobacion(db, almacen, actor, id, juntos), pedirAprobacion(db, almacen, actor, id, juntos)]);
+    expect((await versiones())[0]).toMatchObject({ estado: "en_revision", plantillaMetaId: "meta-1" });
+    expect(creadas).toHaveLength(1);
+  });
+
+  // Falla si algo que no es una aprobación deja enviar, o si a gerencia le llega el texto crudo de Meta.
+  it.each<[string, Partial<PlantillaDeMeta>, string, RegExp]>([
+    ["un estado que no conocemos", { status: "NEW_STATUS" }, "bloqueada", /no reconocemos/],
+    ["una razón conocida", { status: "REJECTED", rejected_reason: "INVALID_FORMAT" }, "rechazada", /formato/],
+    ["una razón nueva", { status: "REJECTED", rejected_reason: "NEW_REASON" }, "rechazada", /no dijo por qué/],
+    ["una plantilla borrada en Meta", { id: "borrada" }, "bloqueada", /ya no tiene/],
+  ])("%s no se envía y se explica en palabras", async (_, cambio, estado, motivo) => {
+    const { f, decidir } = kapsoDePrueba();
+    await mandar(f);
+    decidir(1, { status: "APPROVED" });
+    await consultarAprobaciones(db, programId, f);
+    decidir(1, cambio);
+    await consultarAprobaciones(db, programId, f);
+    const [version] = await versiones();
+    expect(version).toMatchObject({ estado, motivo: expect.stringMatching(motivo) });
+    expect(version.motivo).not.toMatch(/raw|NEW|INVALID/);
+    expect(await enviables()).toEqual([]);
+  });
+
+  // Falla si una respuesta que se demoró deshace la aprobación que otra consulta ya guardó.
+  it("una respuesta que llega tarde no pisa a la más nueva", async () => {
+    const { f, decidir } = kapsoDePrueba();
+    await mandar(f);
+    let soltar = () => {};
+    const espera = new Promise<void>((resolver) => { soltar = resolver; });
+    const lenta = consultarAprobaciones(db, programId, async (...args) => {
+      const respuesta = await f(...args);
+      await espera;
+      return respuesta;
+    });
+    await vi.waitFor(() => expect(f).toHaveBeenCalledTimes(3));
+    await new Promise((resolver) => setTimeout(resolver, 5));
+    decidir(1, { status: "APPROVED" });
+    await consultarAprobaciones(db, programId, f);
+    soltar();
+    await lenta;
+    expect(await enviables()).toEqual([1]);
+  });
+
+  // Falla si, al cambiar de cuenta de WhatsApp, se intenta usar allá un mensaje que esa cuenta no tiene.
+  it("lo de otra cuenta no se envía ni se manda a aprobar", async () => {
+    const { f, decidir } = kapsoDePrueba();
+    await mandar(f);
+    decidir(1, { status: "APPROVED" });
+    await consultarAprobaciones(db, programId, f);
+    const pendiente = await crearVersionDePush(db, actor, push, mensaje);
+    await db.update(integraciones).set({ config: { phoneNumberId: "1", wabaId: "3" } }).where(eq(integraciones.programId, programId));
+    f.mockClear();
+    await expect(pedirAprobacion(db, almacen, actor, pendiente, f)).rejects.toMatchObject({ status: 409 });
+    await consultarAprobaciones(db, programId, f);
+    expect(f).not.toHaveBeenCalled();
+    expect(impedimentoDeEnvio((await versiones())[0], "3")).toMatch(/otra cuenta/);
+  });
+
+  // Falla si Meta recibe la plantilla sin la muestra del archivo o sin un ejemplo por dato: la rechaza siempre.
+  it("la plantilla lleva la muestra del archivo, un ejemplo por dato y sus botones", async () => {
+    const { f, creadas } = kapsoDePrueba();
+    await mandar(f, {
+      cuerpo: "Hola {{nombre}}, es a las {{hora}}. {{nombre}}, te esperamos.",
+      archivoId: await sembrarArchivo(),
+      botones: [{ accion: "confirmar", texto: "Confirmar" }],
+    });
+    expect(creadas[0]).toMatchObject({
+      category: "UTILITY", parameter_format: "NAMED",
+      components: [
+        { type: "HEADER", format: "VIDEO", example: { header_handle: ["4::muestra"] } },
+        { type: "BODY", example: { body_text_named_params: [{ param_name: "nombre" }, { param_name: "hora" }] } },
+        { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: "Confirmar" }] },
+      ],
+    });
   });
 });
