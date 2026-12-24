@@ -609,7 +609,7 @@ const COLUMNAS = {
     lectura: "contenido",
     columnas: {
       id: fija(RAZON.identidad), programId: porHacer(548), creadorId: porHacer(548), tipoId: porHacer(548), nombre: DIRECTA,
-      red: porHacer(548), cta: DIRECTA, fechaPublicacion: DIRECTA, permanente: porHacer(548), codigo: fija(RAZON.identidad),
+      red: porHacer(548), cta: DIRECTA, fechaPublicacion: DIRECTA, espacioId: porHacer(548), permanente: porHacer(548), codigo: fija(RAZON.identidad),
       publicadaEn: porHacer(548), creadaPor: fija(RAZON.autoria), anuladoEn: porHacer(548), anuladoPor: porHacer(548),
       motivoAnulacion: porHacer(548), createdAt: fija(RAZON.automatica),
       guionId: porHacer(548), crudoUrl: DIRECTA, crudoDesdeSeg: DIRECTA, crudoHastaSeg: DIRECTA,
@@ -623,7 +623,7 @@ const COLUMNAS = {
     lectura: "contenido",
     columnas: {
       id: fija(RAZON.identidad), nombre: DIRECTA, slug: fija(RAZON.identidad), cuentas: DIRECTA, programId: porHacer(548),
-      activo: DIRECTA, createdAt: fija(RAZON.automatica),
+      encargadoId: porHacer(548), activo: DIRECTA, createdAt: fija(RAZON.automatica),
     },
   },
   changeLog: {
@@ -820,31 +820,45 @@ const COLUMNAS = {
   parrillaEspacios: {
     filas: "programa",
     lectura: "contenido",
-    columnas: { id: SIN_USO, creadorId: SIN_USO, createdAt: SIN_USO },
+    columnas: { id: fija(RAZON.identidad), creadorId: fija(RAZON.une), createdAt: fija(RAZON.automatica) },
   },
   parrillaNormas: {
     filas: "programa",
     lectura: "contenido",
-    columnas: { id: SIN_USO, creadorId: SIN_USO, desde: SIN_USO, hasta: SIN_USO, creadaPor: SIN_USO, createdAt: SIN_USO },
+    columnas: {
+      id: fija(RAZON.identidad), creadorId: porHacer(548), desde: porHacer(548), hasta: porHacer(548), creadaPor: fija(RAZON.autoria),
+      createdAt: fija(RAZON.automatica),
+    },
   },
   parrillaNormaEspacios: {
     filas: "programa",
     lectura: "contenido",
-    columnas: { id: SIN_USO, creadorId: SIN_USO, normaId: SIN_USO, espacioId: SIN_USO, nombre: SIN_USO, hora: SIN_USO },
+    columnas: {
+      id: fija(RAZON.identidad), creadorId: fija(RAZON.une), normaId: fija(RAZON.une), espacioId: fija(RAZON.une), nombre: porHacer(548),
+      hora: porHacer(548),
+    },
   },
   parrillaNormaTipos: {
     filas: "programa",
     lectura: "contenido",
     columnas: {
-      id: SIN_USO, creadorId: SIN_USO, normaId: SIN_USO, espacioId: SIN_USO, diaSemana: SIN_USO, tipoId: SIN_USO,
+      id: fija(RAZON.identidad), creadorId: fija(RAZON.une), normaId: fija(RAZON.une), espacioId: fija(RAZON.une),
+      diaSemana: porHacer(548), tipoId: porHacer(548),
     },
   },
   parrillaCambiosDeUnDia: {
     filas: "programa",
     lectura: "contenido",
     columnas: {
-      id: SIN_USO, creadorId: SIN_USO, espacioId: SIN_USO, fecha: SIN_USO, nombre: SIN_USO, hora: SIN_USO,
-      tipoId: SIN_USO, creadoPor: SIN_USO, createdAt: SIN_USO,
+      id: fija(RAZON.identidad), creadorId: fija(RAZON.une), espacioId: fija(RAZON.une), fecha: porHacer(548), nombre: porHacer(548),
+      hora: porHacer(548), tipoId: porHacer(548), creadoPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
+    },
+  },
+  parrillaReglas: {
+    filas: "global",
+    lectura: "contenido",
+    columnas: {
+      id: fija(RAZON.identidad), diasParaElCrudo: porHacer(548), diasParaPublicar: porHacer(548), siFaltaTipo: porHacer(548),
     },
   },
   grabaciones: {

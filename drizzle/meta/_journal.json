@@ -1499,6 +1499,20 @@
       "when": 1798143721631,
       "tag": "0213_mcp_tablas_aprobacion_570",
       "breakpoints": true
+    },
+    {
+      "idx": 214,
+      "version": "7",
+      "when": 1798152265590,
+      "tag": "0214_espacios_y_reglas_334",
+      "breakpoints": true
+    },
+    {
+      "idx": 215,
+      "version": "7",
+      "when": 1798152276537,
+      "tag": "0215_mcp_tablas_espacios_y_reglas_334",
+      "breakpoints": true
     }
   ]
 }
