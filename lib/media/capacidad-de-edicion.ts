@@ -25,6 +25,11 @@ export function videosDelDia(capacidad: CapacidadDeEdicion, dia: string): number
   return capacidad.diasQueEdita.includes(diaDeLaSemana(dia)) ? capacidad.videosPorDia : 0;
 }
 
+/** Lo que le falta por entregar ese día. Nunca es negativo: lo que alguien entrega de más no le quita cupo a otro. */
+export function cupoRestante(capacidad: CapacidadDeEdicion, dia: string, entregadas: number): number {
+  return Math.max(videosDelDia(capacidad, dia) - entregadas, 0);
+}
+
 /** Las filas de cada creador, en el orden en que llegaron. */
 export function porCreador<F extends { creadorId: string }>(filas: readonly F[]): Map<string, F[]> {
   const grupos = new Map<string, F[]>();
@@ -42,9 +47,9 @@ export function loQueTocaHoy<P extends { creadorId: string }>(entrada: {
 }): { tocanHoy: P[]; siguen: P[] } {
   const faltan = new Map<string, number>();
   for (const [creadorId, filas] of porCreador(entrada.capacidades)) {
-    for (const vigente of capacidadesVigentes(filas, entrada.hoy)) faltan.set(creadorId, videosDelDia(vigente, entrada.hoy));
+    const entregadas = entrada.entregadasHoy.filter((pieza) => pieza.creadorId === creadorId).length;
+    for (const vigente of capacidadesVigentes(filas, entrada.hoy)) faltan.set(creadorId, cupoRestante(vigente, entrada.hoy, entregadas));
   }
-  for (const { creadorId } of entrada.entregadasHoy) faltan.set(creadorId, (faltan.get(creadorId) ?? 0) - 1);
 
   const tocanHoy: P[] = [];
   const siguen: P[] = [];

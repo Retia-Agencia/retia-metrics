@@ -1,9 +1,14 @@
 /**
  * Las pestañas de /media (ticket 321) y el selector de programa: datos puros, sin pantalla. La pestaña y el programa
  * viven en la URL (`?tab=` y `?programa=`); el cargador de la página y los componentes leen la misma definición.
- * «Grabaciones» y «Edición» son la excepción: tienen ruta propia (tickets 579 y 580).
+ * Las de `RUTAS_PROPIAS` son la excepción.
  */
 export const PESTANAS_DE_MEDIA = [
+  {
+    id: "inicio",
+    etiqueta: "Inicio",
+    vacia: null,
+  },
   {
     id: "creadores",
     etiqueta: "Piezas",
@@ -47,20 +52,22 @@ export const PESTANAS_DE_MEDIA = [
 ] as const;
 export type PestanaDeMedia = (typeof PESTANAS_DE_MEDIA)[number]["id"];
 
-/** Se filtran por creador, no por programa. */
-const CON_RUTA_PROPIA: Partial<Record<PestanaDeMedia, string>> = { grabaciones: "/media/grabaciones", edicion: "/media/edicion" };
-
-export const tieneRutaPropia = (tab: PestanaDeMedia) => tab in CON_RUTA_PROPIA;
+/** Las pestañas con pantalla y cargador propios. No se filtran por programa. */
+export const RUTAS_PROPIAS: Partial<Record<PestanaDeMedia, string>> = {
+  inicio: "/media/inicio",
+  grabaciones: "/media/grabaciones",
+  edicion: "/media/edicion",
+};
 
 export function pestanaValida(valor: string | undefined): PestanaDeMedia {
-  return PESTANAS_DE_MEDIA.find((p) => p.id === valor && !tieneRutaPropia(p.id))?.id ?? "creadores";
+  return PESTANAS_DE_MEDIA.find((p) => p.id === valor && !RUTAS_PROPIAS[p.id])?.id ?? "creadores";
 }
 
 /** El selector de programa: `programa` es un id o "ninguno"; vacio = todos los del alcance. */
 export const SIN_PROGRAMA = "ninguno";
 
 export function hrefDeMedia(tab: PestanaDeMedia, programa: string | undefined, pagina?: number) {
-  const propia = CON_RUTA_PROPIA[tab];
+  const propia = RUTAS_PROPIAS[tab];
   if (propia) return propia;
   const q = new URLSearchParams();
   if (tab !== "creadores") q.set("tab", tab);
