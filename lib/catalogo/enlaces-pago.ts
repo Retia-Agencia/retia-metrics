@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { and, eq } from "drizzle-orm";
-import { enlacesPago, skus } from "@/lib/db/schema";
+import { enlacesPago, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp, ErrorDeCampo } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
+import { codigoOff, enlacesQueRecibenCompras } from "@/lib/pagos/traducir";
 import { asociarPrograma, type OpcionesDeEscrituraDePagos } from "./plataformas";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
-import { reemplazarVersionado, type FilaVersionada } from "./versionar";
+import { exigirVigente, reemplazarVersionado, type FilaVersionada } from "./versionar";
 import { exigirAccesoAlPrograma, type ActorConAcceso } from "./acceso-programa";
 import { MONEDAS } from "@/lib/monedas";
 
@@ -45,9 +46,10 @@ export const esquemaEnlacePago = z.object({
   monto: z
     .string()
     .trim()
-    .max(13, "El monto es demasiado grande.")
     .regex(/^\d+(\.\d{1,2})?$/, "El monto va sin separador de miles y con punto para los decimales (por ejemplo 1200 o 1200.50).")
-    .refine((v) => Number(v) > 0, "El monto debe ser mayor que cero."),
+    .refine((v) => Number(v) > 0, "El monto debe ser mayor que cero.")
+    // La columna es numeric(12,2): diez enteros y dos decimales.
+    .refine((v) => !(Number(v) >= 1e10), "El monto es demasiado grande: máximo 10 dígitos antes del punto."),
   moneda: z.enum(MONEDAS).default("USD"),
   url: esquemaUrlHttps(),
   /**
@@ -145,6 +147,56 @@ async function leerEnlace(db: Db, id: string): Promise<EnlacePagoVista | undefin
 }
 
 /**
+ * Escribe un enlace con el programa tomado: los cambios a los enlaces de un programa van uno detrás del otro, así que lo
+ * que cada uno revisa (que siga vigente, que su oferta no choque) sigue siendo cierto cuando escribe.
+ */
+function conLosEnlacesTomados<T>(db: Db, programId: string, escribir: (tx: Db) => Promise<T>): Promise<T> {
+  return db.transaction(async (txBase) => {
+    const tx = txBase as Db;
+    await tx.select({ id: programs.id }).from(programs).where(eq(programs.id, programId)).for("no key update");
+    return escribir(tx);
+  });
+}
+
+/** Cambia un enlace que existe: acceso a su programa, enlaces tomados y la fila releída, que debe seguir vigente. */
+async function cambiarEnlace(
+  db: Db,
+  actor: Actor,
+  id: string,
+  escribir: (tx: Db, actual: EnlacePagoVista) => Promise<unknown>,
+): Promise<EnlacePagoVista> {
+  const objetivoId = idValido(id);
+  const visto = await leerEnlace(db, objetivoId);
+  if (!visto) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
+  await exigirAcceso(db, actor, visto.programId);
+  return conLosEnlacesTomados(db, visto.programId, async (tx) => {
+    const actual = (await leerEnlace(tx, objetivoId))!;
+    exigirVigente(actual);
+    return (await escribir(tx, actual)) as EnlacePagoVista;
+  });
+}
+
+/**
+ * Una compra de Hotmart se reconoce solo por la oferta (`off=`) de su enlace: dos enlaces vivos con la misma oferta y
+ * distinto SKU la mandarían a cualquiera de los dos. Se revisa el enlace ya escrito, dentro de su transacción, así que el
+ * que se reemplaza ya no cuenta; sin SKU cuenta como distinto.
+ */
+async function exigirOfertaSinAmbiguedad(tx: Db, escrito: EnlacePagoVista): Promise<void> {
+  const oferta = codigoOff(escrito.url);
+  if (!oferta) return;
+  const vivos = await enlacesQueRecibenCompras(tx, escrito.programId);
+  if (!vivos.some((enlace) => enlace.id === escrito.id)) return;
+  const otro = vivos.find((enlace) => enlace.id !== escrito.id && codigoOff(enlace.url) === oferta && enlace.skuId !== escrito.skuId);
+  if (!otro) return;
+  throw new ErrorDeApp(
+    `El enlace «${otro.nombre}» (${otro.url}) usa la misma oferta de Hotmart (off=${oferta}) ${otro.skuId ? "con otro SKU" : "y está sin SKU"}: ` +
+      `el CRM no sabría a cuál llevar cada compra. Los dos deben vender el mismo SKU. Para cambiarlo, retira «${otro.nombre}», ` +
+      "guarda este y, si lo sigues necesitando, créalo de nuevo con el mismo SKU.",
+    409,
+  );
+}
+
+/**
  * Crea un enlace de pago vigente. El actor debe poder gestionar el programa destino
  * (administrador siempre; closer solo en sus programas activos). Un enlace de pago
  * SIEMPRE es de un programa (no hay global), asi que no aplica la asimetria del
@@ -160,13 +212,16 @@ export async function crearEnlacePago(
     const datos = esquemaEnlacePago.parse(input);
     await exigirAcceso(db, actor, datos.programId);
     await exigirSkuDelPrograma(db, datos.skuId, datos.programId);
-    const fila = await moldeEnlaces(db).crear(actor.id, datos as unknown as CamposEnlacePago, opciones.origen);
-    // El vinculo plataforma-programa es dato propio, no derivado de esta tabla
-    // (ADR 0034), asi que crear un enlace lo escribe si falta: si no, la plataforma
-    // que el closer acaba de usar para cobrar NO le saldria en el selector del abono
-    // de ese mismo programa. `asociarPrograma` es idempotente y ya verifico el acceso.
-    await asociarPrograma(db, actor, datos.plataformaId, datos.programId, opciones);
-    return fila as EnlacePagoVista;
+    return conLosEnlacesTomados(db, datos.programId, async (tx) => {
+      const fila = (await moldeEnlaces(tx).crear(actor.id, datos as unknown as CamposEnlacePago, opciones.origen)) as EnlacePagoVista;
+      await exigirOfertaSinAmbiguedad(tx, fila);
+      // El vinculo plataforma-programa es dato propio, no derivado de esta tabla
+      // (ADR 0034), asi que crear un enlace lo escribe si falta: si no, la plataforma
+      // que el closer acaba de usar para cobrar NO le saldria en el selector del abono
+      // de ese mismo programa. `asociarPrograma` es idempotente y ya verifico el acceso.
+      await asociarPrograma(tx, actor, datos.plataformaId, datos.programId, opciones);
+      return fila;
+    });
   });
 }
 
@@ -182,41 +237,34 @@ export async function reemplazarEnlacePago(
   opciones: OpcionesDeEscrituraDePagos = {},
 ): Promise<EnlacePagoVista> {
   return normalizando(async () => {
-    const objetivoId = idValido(id);
     const url = esquemaUrlHttps().parse(nuevaUrl);
-    const actual = await leerEnlace(db, objetivoId);
-    if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
-    await exigirAcceso(db, actor, actual.programId);
-    const fila = await reemplazarVersionado({
-      db,
-      tabla: enlacesPago,
-      nombreTabla: "enlaces_pago",
-      nombreEntidad: "un enlace de pago",
-      etiqueta: (f: FilaVersionada) => `${String(f.nombre)} · ${f.monto} ${f.moneda}`,
-      userId: actor.id,
-      id: objetivoId,
-      nuevaUrl: url,
-      origen: opciones.origen,
+    return cambiarEnlace(db, actor, id, async (tx, actual) => {
+      const fila = (await reemplazarVersionado({
+        db: tx,
+        tabla: enlacesPago,
+        nombreTabla: "enlaces_pago",
+        nombreEntidad: "un enlace de pago",
+        etiqueta: (f: FilaVersionada) => `${String(f.nombre)} · ${f.monto} ${f.moneda}`,
+        userId: actor.id,
+        id: actual.id,
+        nuevaUrl: url,
+        origen: opciones.origen,
+      })) as unknown as EnlacePagoVista;
+      await exigirOfertaSinAmbiguedad(tx, fila);
+      return fila;
     });
-    return fila as unknown as EnlacePagoVista;
   });
 }
 
-/** Desactiva un enlace de pago (no lo borra). Requiere acceso al programa. */
+/** Desactiva un enlace de pago vigente (no lo borra). Requiere acceso al programa. */
 export async function desactivarEnlacePago(
   db: Db,
   actor: Actor,
   id: string,
   opciones: OpcionesDeEscrituraDePagos = {},
 ): Promise<EnlacePagoVista> {
-  return normalizando(async () => {
-    const objetivoId = idValido(id);
-    const actual = await leerEnlace(db, objetivoId);
-    if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
-    await exigirAcceso(db, actor, actual.programId);
-    const fila = await moldeEnlaces(db).desactivar(actor.id, objetivoId, opciones.origen);
-    return fila as EnlacePagoVista;
-  });
+  return normalizando(() =>
+    cambiarEnlace(db, actor, id, (tx, actual) => moldeEnlaces(tx).desactivar(actor.id, actual.id, opciones.origen)));
 }
 
 /**
@@ -232,22 +280,20 @@ export async function asignarSkuDeEnlacePago(
   skuId: string | null,
   opciones: OpcionesDeEscrituraDePagos = {},
 ): Promise<EnlacePagoVista> {
-  return normalizando(async () => {
-    const objetivoId = idValido(id);
-    const actual = await leerEnlace(db, objetivoId);
-    if (!actual) throw new ErrorDeApp("No existe un enlace de pago con ese id.", 404);
-    await exigirAcceso(db, actor, actual.programId);
-    const datos = esquemaEnlacePago.parse({
-      programId: actual.programId,
-      plataformaId: actual.plataformaId,
-      nombre: actual.nombre,
-      monto: actual.monto,
-      moneda: actual.moneda,
-      url: actual.url,
-      skuId,
-    });
-    await exigirSkuDelPrograma(db, datos.skuId, actual.programId, actual.skuId);
-    const fila = await moldeEnlaces(db).editar(actor.id, objetivoId, datos as unknown as CamposEnlacePago, opciones.origen);
-    return fila as EnlacePagoVista;
-  });
+  return normalizando(() =>
+    cambiarEnlace(db, actor, id, async (tx, actual) => {
+      const datos = esquemaEnlacePago.parse({
+        programId: actual.programId,
+        plataformaId: actual.plataformaId,
+        nombre: actual.nombre,
+        monto: actual.monto,
+        moneda: actual.moneda,
+        url: actual.url,
+        skuId,
+      });
+      await exigirSkuDelPrograma(tx, datos.skuId, actual.programId, actual.skuId);
+      const fila = (await moldeEnlaces(tx).editar(actor.id, actual.id, datos as unknown as CamposEnlacePago, opciones.origen)) as EnlacePagoVista;
+      await exigirOfertaSinAmbiguedad(tx, fila);
+      return fila;
+    }));
 }

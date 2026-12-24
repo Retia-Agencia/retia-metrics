@@ -28,13 +28,14 @@ export interface FilaVersionada {
   id: string;
   url: string;
   vigente: boolean;
+  activo: boolean;
   reemplazaA: string | null;
   [columna: string]: unknown;
 }
 
 export interface OpcionesReemplazo {
   db: Db;
-  /** La tabla de Drizzle. Debe tener columnas `id`, `url`, `vigente`, `reemplazaA`. */
+  /** La tabla de Drizzle. Debe tener columnas `id`, `url`, `vigente`, `activo`, `reemplazaA`. */
   tabla: PgTable;
   /** Nombre real de la tabla; se guarda en `change_log.tabla`. */
   nombreTabla: string;
@@ -52,11 +53,15 @@ export interface OpcionesReemplazo {
   origen?: OrigenOperativo;
 }
 
-type Transaccional = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
+/** 409 si la fila ya fue reemplazada o retirada: quien la cambia desde una pestaña vieja creería que tocó la que está viva. */
+export function exigirVigente(fila: Pick<FilaVersionada, "vigente" | "activo">): void {
+  if (fila.vigente && fila.activo) return;
+  throw new ErrorDeApp("Ese enlace ya no está vigente: lo reemplazaron o lo retiraron. Recarga para ver los que siguen vivos.", 409);
+}
 
 /**
  * Reemplaza la fila vigente `id` por una copia con la URL nueva. Devuelve la fila
- * nueva ya vigente. Lanza 404 si la fila no existe y 409 si ya no es la vigente.
+ * nueva ya vigente. Lanza 404 si la fila no existe y 409 si ya la reemplazaron o la retiraron.
  *
  * La fila se toma antes de mirar si es la vigente: `enlaces_pago` no tiene el indice
  * unico de `recursos`, y sin el bloqueo dos reemplazos a la vez dejarian dos enlaces
@@ -69,16 +74,15 @@ export async function reemplazarVersionado(opciones: OpcionesReemplazo): Promise
   const idCol = columnas.id as never;
 
   try {
-    return await (db as unknown as Transaccional).transaction(async (tx) => {
+    return await db.transaction(async (txBase) => {
+      const tx = txBase as Db;
       const [anterior] = (await tx
         .select()
         .from(tabla as never)
         .where(eq(idCol, id))
         .for("no key update")) as FilaVersionada[];
       if (!anterior) throw new ErrorDeApp(`No existe ${nombreEntidad} con ese id.`, 404);
-      if (!anterior.vigente) {
-        throw new ErrorDeApp("Ese enlace ya fue reemplazado por otro. Recarga y reemplaza el que está vigente.", 409);
-      }
+      exigirVigente(anterior);
 
       const nuevoId = crypto.randomUUID();
       // La fila nueva copia todo lo de la anterior salvo id/vigente/reemplazaA/url.

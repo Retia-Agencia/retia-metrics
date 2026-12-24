@@ -277,6 +277,9 @@ Lo que sorprende al mantenerlas:
   - `crear_plataforma` es de quien opera, porque la app la ofrece al registrar un abono; vincula la que ya existe en vez de
     duplicarla. Las otras seis son de quien configura el programa: el closer no abre esa pestaña. Desvincular no desactiva los
     enlaces de la plataforma ni toca sus abonos, y la vista previa lo dice.
+  - Dos enlaces vivos de Hotmart con la misma oferta (`off=`) deben vender el mismo SKU: la compra se reconoce solo por la oferta.
+    Crear, reemplazar y asignar SKU lo rechazan, en la app y aquí; para cambiar el SKU se retira uno, se cambia el otro y se crea de
+    nuevo el retirado. Un enlace ya reemplazado o retirado no se cambia.
   - El CRM no apaga un enlace en PayPal ni en Hotmart: el aviso pide desactivarlo también allá. Renombrar, desactivar o borrar una
     plataforma se hace en la app.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por

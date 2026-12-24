@@ -43,8 +43,9 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
   puede guardarlos en un programa inactivo, que no envía nada hasta activarse.
 - **Tanda D (24-dic), en PR sobre la C.** `crear_plataforma`, `vincular_plataforma`, `desvincular_plataforma`,
   `crear_enlace_de_pago`, `reemplazar_enlace_de_pago`, `asignar_sku_de_enlace_de_pago` y `desactivar_enlace_de_pago` cubren las once
-  funciones. Llaman la función de la pantalla, que ya tenía el permiso y el alcance. Reemplazar un enlace ya reemplazado dejaba dos
-  vigentes, también en la app: ahora se rechaza.
+  funciones. Llaman la función de la pantalla, que ya tenía el permiso y el alcance. Cambiar un enlace ya
+  reemplazado o retirado se rechaza, también en la app: antes quedaban dos vigentes, o decía «listo» con el nuevo aún cobrando. Dos
+  enlaces vivos de Hotmart con la misma oferta y distinto SKU también se rechazan: la compra iba a cualquiera de los dos.
 - **Las entregas para gerencia, cerrado en la B.** `entregas_webhook` y `sobres_crudos` se leen con la nueva lectura `salud`, y el
   `cuerpo` del envío queda solo para el developer. Las vistas las regenera la migración 0211.
 - `tests/mcp-estado-de-integraciones.test.ts` siembra un secreto en cada integración y en la fuente, y revisa la respuesta completa: es la
