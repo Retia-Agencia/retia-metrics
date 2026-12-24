@@ -22,6 +22,13 @@ mergear, y los que tocan dinero o permisos con un revisor nuevo antes. Todo camb
 Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
 ```
 
+Para media (el ciclo completo y el cockpit adentro; pedido por Daniel Tovar el 24-dic):
+
+```
+/implement el ticket 333 de media. Lee AGENTS.md, docs/agents/handoff.md, docs/media/norte.md entero y el ADR 0164; abre la maqueta
+docs/bocetos/media-ciclo-completo.html. Orden en norte.md §9. Lo marcado (propuesta) se confirma con Mani antes de migrar.
+```
+
 Para los pushes al lead por WhatsApp oficial (aprobado el 15-dic, sin construir):
 
 ```
@@ -75,7 +82,7 @@ Los números no se tocan ni se envía nada a un lead real: las pruebas van a nú
 | Sin fecha | Fase 1 medida el 19-dic (24 h sin idénticas); arrancar la fase 2: tope y medidor comparables, cada ruta bajo su tope | ticket 526 |
 | Tras el deploy de #306 | `duracion_ms` de `resumen_del_hub` y `pauta_roas` en `mcp_llamadas`; con eso se cierra el 550 | ticket 550 |
 | 16-dic | p95 de `resumen_del_hub` en producción (tarea programada `medir-p95-528`) | ticket 528 |
-| 19-dic | Fecha límite del levantamiento de media; si no ocurrió, se vuelve a decidir el cockpit | ticket 336, decisión 2 |
+| Primera semana de enero | Llamada con Majo y Dani para cerrar las preguntas de media; el 333 puede arrancar sin ella | ticket 336, `docs/media/norte.md` |
 | 23-dic | Medir `leida_en` de las novedades de Calendly y evaluar qué se marca y por qué canal | decisión 5 |
 | 24-dic | Medida de los 10 días del onboarding del MCP en `mcp_llamadas`; las filas de datos 16 a 31 siguen sin dueño ni fecha | ticket 555 |
 | 24-dic | Medir si `consultar_hechos` y `consultar_metrica` fallan en menos del 5 % de las llamadas (paso 2 en main, #369, 19-dic) | ticket 541 |

@@ -1,20 +1,43 @@
 ---
 id: 333
 etapa: media
-serves: "ADR 0110 punto 5 · propuesta.md §6 paso 4"
-depends: [316]
-status: bloqueado  # 8-dic (decisión de Mani): se desbloquea con el 336
+serves: "ADR 0164 puntos 1 y 2 · docs/media/norte.md §2 y §3"
+depends: [316, 317]
+status: todo  # 24-dic: desbloqueado por F6 y F7; va primero entre los que se construyen
+pedido_por: "Daniel Tovar, 24-dic: «debería tener su script, su carpeta de crudos de solamente ese reel, el video editado y la UTM»"
+usuarios: "2 de coordinación de media y gerencia; después el editor y audiovisual (580)"
+pantalla: "Media › Piezas y la ficha de la pieza"
+medida_de_uso: "piezas creadas por semana y cuántas llegan a Publicado"
 ---
 
-# 333 — Los estados de la pieza con su significado
+# 333 · La pieza completa y sus estados
 
-**Bloqueado:** preguntas 3 (estados) y 2 (pipeline de reels) a coordinación de media (`docs/media/propuesta.md` §7).
+## Por qué
+
+La pieza de hoy (`lib/db/schema.ts`, tabla `piezas`) sabe su link y si se publicó. Le falta todo lo de antes: guion, crudo, editado y
+quién aprobó. Sin eso la parrilla no tiene qué agendar ni las saludes qué contar.
 
 ## Alcance
 
-- Catálogo de estados editable, cada uno anclado a `por_hacer | en_curso | publicada | descartada`; `publicada_en`
-  pasa a ser el momento en que la pieza entró a un estado `publicada`. Rastro de cada cambio de estado.
+- **Lo que guarda:** su guion (uno por video, no el archivo de 40), link del crudo y minutos, link del editado, link de lo publicado
+  y copy. Todo opcional: cada dato llega en su paso.
+- **Estado derivado** en `lib/media/estado-de-pieza.ts`: Grabado, Enviado, Editado, Aprobado, Publicado. Es la única función que lo
+  responde, en memoria y en SQL. «Atrasada» deja de ser un estado y pasa a alerta: su fecha pasó y no está publicada.
+- **Los cinco tipos** de F7. El código solo necesita saber si se graba, si se edita y si la publica el creador; el nombre es de media.
+- **Sin «descartada»:** `descartarPieza` (`lib/media/piezas.ts:266`) pasa a llamarse anular, sale de los filtros y se usa solo para
+  un registro creado por error.
+- **Todas llevan link con UTM** (ADR 0108), también las orgánicas.
+- **Pantalla:** carpetas por creador y grabación (F6: «dejarlo por carpetas»), filtro por estado y por mes, y «Crear pieza» para lo
+  que no viene de una grabación.
+- **Resultados:** el nombre de la pieza abre el video publicado.
 
-## Avance
+## Fuera
 
-- **8-dic (decisión de Mani):** se desbloquea con el 336 (Mani con media, visto bueno de Dani Tovar); Michael salió.
+Repartir y aprobar (580), confirmar la grabación (579), agendar sola (334).
+
+## Done cuando
+
+- [ ] Una pieza recorre los cinco estados sin que nadie escoja uno de una lista.
+- [ ] La lista y la insignia dan el mismo estado para las mismas filas (`tests/lista-de-piezas.test.ts`).
+- [ ] «Descartada» no aparece en ninguna pantalla, en el MCP ni en la guía de media.
+- [ ] Desde Resultados se abre el video publicado.

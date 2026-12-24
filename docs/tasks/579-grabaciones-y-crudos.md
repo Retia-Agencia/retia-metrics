@@ -1,0 +1,34 @@
+---
+id: 579
+etapa: media
+serves: "ADR 0164 puntos 3 y 4 · docs/media/norte.md §2, pasos 2 y 3"
+depends: [333]
+status: todo  # 24-dic: creado con F7. La marca es a mano; lo automático es el 582
+pedido_por: "Daniel Tovar, 24-dic: «entender finalmente cuáles se grabaron [...] qué crudos corresponden a esos videos»"
+usuarios: "2 de coordinación de media y 1 de audiovisual"
+pantalla: "Media › Grabaciones"
+medida_de_uso: "grabaciones confirmadas contra grabaciones agendadas"
+---
+
+# 579 · Grabaciones: qué se grabó y qué crudo le toca a cada video
+
+## Por qué
+
+Se graba de corrido: un crudo (cámara 1, cámara 2 y audio) trae varios reels, y no siempre se graba todo lo que se llevó. Hoy el
+editor recibe un archivo de horas y otro con 40 o 50 guiones, y nadie le avisa a la búsqueda qué no sirvió.
+
+## Alcance
+
+- **La grabación:** creador, fecha y los guiones que se llevan. Al agendarla dice hasta qué fecha alcanzan esos videos (F6, 581).
+- **El crudo:** uno o varios por grabación, cada uno con el link de su carpeta de Drive.
+- **Confirmar:** media marca cada guion, se grabó o no. De los que sí, en qué crudo y, si lo sabe, desde qué minuto; se acepta «crudo
+  1: del reel 1 al 8». Confirmar **crea las piezas** en Grabado, cada una con su guion.
+- **De los que no, por qué:** faltó tiempo (va de primero en la próxima) o no gustó (se le avisa a la búsqueda de referentes para no
+  volver a traerlo). Los dos motivos son propuesta: los cierra la pregunta 7 del 336.
+- La marca se guarda ya. Que el motor de n8n la lea depende del 323.
+
+## Done cuando
+
+- [ ] Una grabación de 14 guiones con 11 grabados deja 11 piezas, cada una con su guion y su crudo, y 3 guiones con motivo.
+- [ ] Confirmar dos veces no duplica piezas.
+- [ ] Un guion marcado «no gustó» no vuelve a salir como sugerido para ese creador (al llegar el 323).

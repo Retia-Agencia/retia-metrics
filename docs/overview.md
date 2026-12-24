@@ -682,12 +682,18 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Calidad de la traza:** hasta qué nivel se sabe el origen de un **envío**: anuncio (N3), conjunto o campaña (N2), solo
   área (N1) o sin UTM (N0). Se mide sobre los envíos, no sobre las ventas.
 
-**Media (ADR 0107 a 0112)**
+**Media (ADR 0107 a 0112 y 0164)**
 
 - **Creador:** la persona o cuenta para la que media produce contenido. Puede pertenecer a un programa o no: sin
   programa tiene pipeline pero no ventas. Es el "cliente" del cockpit viejo. *No es un usuario ni un rol.*
 - **Pieza:** una unidad de contenido planeada o publicada (una historia, un reel, un carrusel), de un creador, con su
   link. Une el contenido con los leads que trae.
+- **Estado de la pieza:** Grabado, Enviado, Editado, Aprobado o Publicado; sale de hechos con fecha, nadie lo escoge (ADR 0164).
+- **Grabación:** la sesión de un creador, con los guiones que se llevan. **Crudo:** la carpeta de una toma de corrido (cámaras y audio),
+  que trae varios videos.
+- **Parrilla:** los espacios de publicación por día y creador. **Espacio:** un turno del día (mañana, mediodía, tarde). **Norma:** qué va
+  en cada espacio, de tal fecha en adelante.
+- **Salud de edición:** hasta qué día tienen trabajo los editores. **Salud de publicación:** hasta qué día hay qué publicar.
 - **Pieza permanente:** la pieza sin fecha que es el link fijo de un creador, para lo que publica por su cuenta.
 - **Escalera de conversión:** la jerarquía de qué tan rápido y qué tan lejos llegó un deal, en siete escalones: pagó en la llamada,
   pagó rápido, pagó después, pagó sin llamada registrada, atendió y no compró, agendó y no se presentó, dejó datos y sin

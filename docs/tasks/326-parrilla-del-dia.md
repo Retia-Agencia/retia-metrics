@@ -1,25 +1,35 @@
 ---
 id: 326
 etapa: media
-serves: "propuesta.md §6 paso 2 (la parrilla reemplaza las notas del celular) y §4.2"
-depends: [317, 321]
-status: por grill
+serves: "docs/media/norte.md §4 · F6 y F7"
+depends: [333, 334]
+status: todo  # 24-dic: el diseño quedó en la maqueta; espera la pieza (333) y las normas (334)
+pedido_por: "Daniel Tovar, 24-dic: «una vista por creador y una vista por persona de media que maneja varios creadores»"
+usuarios: "2 de coordinación de media, a diario, y gerencia"
+pantalla: "Media › Parrilla, y lo de hoy en Media › Inicio"
+medida_de_uso: "porcentaje de piezas del mes marcadas Publicado el día que tocaba"
 ---
 
-# 326 — La parrilla del día
+# 326 · La parrilla: semana, mes y lo de hoy
 
 ## Alcance
 
-- Media › Hoy: las piezas con fecha de hoy, por creador, cada una con su link para copiar y "ya publiqué". Las
-  vencidas sin publicar arriba, en tono de alerta. Pensada para el celular.
-- "El creador no dejó" en una pieza del día, con el motivo (texto corto) y quién lo marcó; cuenta aparte en el
-  cumplimiento, porque no es lo mismo que no publicar (faltante 3 de la verificación del 28-oct).
-- Cumplimiento del periodo por creador ("de 30, 25"), contando por `publicada_en`.
+- **Semana:** cada creador con sus espacios por día; cada espacio dice su pieza y su estado, o que está vacío. Se mueve una pieza
+  arrastrando o con «Mover a», para que sirva en el celular.
+- **Mes:** el mes completo de un vistazo y el cierre: cuántos se publicaron y cuántos quedan (F6).
+- **Dos vistas:** un creador, o todos los de una persona de media. Qué creadores lleva cada quien es un dato.
+- **Hoy, para el celular:** lo que toca publicar, con «Copiar link» y «Ya publiqué», que pide el link del video. Lo que no salió ayer
+  va arriba, con «Pasar al próximo espacio».
+- La pieza propia del creador se ve como espacio ocupado.
 
 ## Avance
 
-- **8-dic (grill de Mani):** va **primero** en la línea de media, antes del cockpit. Cada fila suma el link al video editado, el estado de edición, el copy y el CTA, y el editor con su costo. Antes de construir: maqueta y brief en una reunión con media y Daniel Tovar, que cierra R1 a R5 de [`docs/media/plan-parrilla-y-cockpit.md`](../media/plan-parrilla-y-cockpit.md) (quién crea cada fila, estados de la pieza, usuario del editor, quién ve el costo, dónde vive el video). Dato que lo motiva: media no ha creado ninguna pieza real (las 4 de producción son de prueba y están anuladas).
+- **8-dic (grill de Mani):** va antes que las pantallas del cockpit. Media no ha creado ninguna pieza real.
+- **24-dic:** «El creador no dejó» sale de este ticket: el creador no revisa siempre (F6). Si hay que anotar cuándo pide quitar algo lo
+  responde la pregunta 9 del 336. El costo del editor sale de la fila (pregunta 14).
 
 ## Done cuando
 
-- Recorrido en 375 px con el usuario `media`: copiar link y marcar publicada en menos de tres toques.
+- [ ] En 375 px, con el usuario `media`: copiar el link y marcar publicada en menos de tres toques.
+- [ ] El mes da los mismos publicados que la lista de Piezas con el mismo filtro.
+- [ ] Majo y Dani dejan de usar sus notas del celular para publicar.

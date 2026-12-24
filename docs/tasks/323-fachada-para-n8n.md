@@ -17,6 +17,8 @@ status: todo
 - Repuntar el motor de reels y el de descubrimiento a la fachada, en n8n, con una corrida de prueba comparada contra
   la última corrida en el cockpit. Desde ese día el cockpit queda de solo lectura.
 - Editar los workflows de n8n pide el ok de Mani.
+- **Lo que no se grabó vuelve al motor (F7, 24-dic):** la configuración de cada corrida lleva los guiones marcados «no gustó» de ese
+  creador (579), para no volver a traer ese contenido.
 
 ## Avance
 
@@ -25,4 +27,5 @@ status: todo
 ## Done cuando
 
 - Tests de las rutas: sin secreto 401 sin cuerpo; entrada inválida 400; nada personal en la respuesta.
+- Un video rechazado en una grabación no vuelve a salir como candidato en la corrida siguiente.
 - Una corrida real del motor escribió sus candidatos en el CRM.

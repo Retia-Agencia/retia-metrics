@@ -8,6 +8,10 @@ status: todo
 
 # 324 — Banco I: referentes, candidatos y calificación
 
+> **24-dic:** estas pantallas son la pestaña Referentes de **Media › Guiones** ([`docs/media/norte.md`](../media/norte.md)). Van después
+> de la parrilla. Qué se porta lo cierra la pregunta 13 del 336: en 30 días solo se calificó 1 video y nadie tocó los referentes
+> ([lo medido](../media/plan-parrilla-y-cockpit.md)).
+
 ## Alcance
 
 - Portar al CRM las pantallas del cockpit que media usa para ver candidatos, calificarlos (fuego / producción

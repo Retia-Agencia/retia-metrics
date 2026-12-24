@@ -1,0 +1,32 @@
+---
+id: 581
+etapa: media
+serves: "ADR 0164 punto 6 · docs/media/norte.md §5"
+depends: [334, 580]
+status: por grill  # 24-dic: el cálculo está claro; faltan los días de cada paso (preguntas 4 a 6 del 336)
+pedido_por: "Daniel Tovar, 24-dic: «ese es el endpoint de todo esto, el tema de costoeficiencia»"
+usuarios: "gerencia y 2 de coordinación de media"
+pantalla: "Media › Inicio, lo primero que se ve"
+medida_de_uso: "días al mes en que un editor quedó sin material y espacios que quedaron vacíos"
+---
+
+# 581 · Las dos saludes: cuándo hay que grabar sí o sí
+
+## Alcance
+
+- **Edición:** hasta qué día tiene trabajo cada editor, por creador: piezas en Grabado y Enviado contra su capacidad diaria, en días
+  hábiles (`docs/agents/restricciones.md#dias-habiles`).
+- **Publicación:** el primer espacio que se queda sin pieza, con lo aprobado y con lo que va a salir de edición a ese ritmo.
+- **La frase de arriba** dice qué hacer, no qué pasa: «Graba con Vieira a más tardar el martes». Una por creador, el más urgente
+  primero, con la cuenta a un toque.
+- **No confundir causas:** si hay crudos de sobra y la parrilla se vacía, falta edición, no otra grabación.
+- **Al agendar una grabación** (579): «estos 12 alcanzan hasta tal fecha».
+- Dos funciones puras sobre piezas, espacios y capacidad. Ninguna cifra se guarda.
+- El aviso fuera de la pantalla va por la puerta de avisos del ADR 0114, si gerencia lo pide.
+
+## Done cuando
+
+- [ ] El ejemplo de F7 es un test: 6 videos, dos editores (2 y 1 al día), lunes; el trabajo se acaba el martes y pide grabar antes
+      del miércoles.
+- [ ] Un caso con crudos de sobra y parrilla vacía no pide grabar.
+- [ ] Majo y Dani comparan una semana real contra su cuenta a mano y coincide.

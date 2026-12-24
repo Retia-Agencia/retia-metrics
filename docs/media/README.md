@@ -3,8 +3,8 @@
 > **Prioridad alta (Mani, 26-oct-2026).** Retia quiere centralizar toda su operación: el CRM hoy es solo
 > comercial y debe integrar también media, pauta y creación de contenido. Este subproyecto nace de la
 > sesión "Creación Media Ops Machine" (20-oct-2026). **El plan se aprobó el 28-oct** (grill con Mani): ADR 0107 a
-> 0112 y tickets 315 a 335 (`docs/tasks/README.md`, Ola O11 en `docs/_archivo/plan-reparto.md` §4). Lo que falta lo
-> responde media: `propuesta.md` §7.
+> 0112 y tickets 315 a 335 (`docs/tasks/README.md`, Ola O11 en `docs/_archivo/plan-reparto.md` §4). **El 24-dic Daniel Tovar,
+> Majo y Dani Rodríguez describieron el ciclo completo: manda [`norte.md`](./norte.md)** (ADR 0164). Lo que falta está en el ticket 336.
 
 ## La idea en una línea
 
@@ -16,11 +16,12 @@ conecta: lo que vende en las llamadas alimenta las historias, y cada historia se
 
 | Capa | Archivo | Para qué |
 |---|---|---|
-| **Visión (vigente)** | [`propuesta.md`](./propuesta.md) | El norte: los dos componentes, la escalera de conversión, el pipeline de media, cómo cabe en el CRM, la crítica y lo que falta saber. No es el plan de implementación (sale en otra sesión con grill). **Manda sobre la extracción donde chocan**. Publicada: [Media en el CRM: la visión](https://claude.ai/artifact/25FBDYzAhL345FbBQVsUL3) |
-| **Mapa MECE y prioridades** | [`mapa-mece.md`](./mapa-mece.md) | (29-oct) El árbol hoja por hoja con lo que falta (cantidad y duración), lo cerrado en el daily del 28-oct, los insumos que se piden a gerencia y a media y dónde entran en el plan, las consideraciones por ticket y el orden de prioridades |
+| **El norte (vigente)** | [`norte.md`](./norte.md) | (24-dic) El ciclo de media de punta a punta: estados, pieza, parrilla con normas, las dos saludes, quién entra, qué cambió desde octubre y en qué orden se construye. [Maqueta navegable](https://claude.ai/artifact/L3reegXoKHWBNJPJN1z7Sr) |
+| **Visión de octubre** | [`propuesta.md`](./propuesta.md) | Vigente para el componente 1 (qué contenido vende); el componente 2 lo reemplaza `norte.md`. Los dos componentes, la escalera de conversión, el pipeline de media, cómo cabe en el CRM, la crítica y lo que falta saber. No es el plan de implementación (sale en otra sesión con grill). **Manda sobre la extracción donde chocan**. Publicada: [Media en el CRM: la visión](https://claude.ai/artifact/25FBDYzAhL345FbBQVsUL3) |
+| Mapa MECE de octubre | [`mapa-mece.md`](./mapa-mece.md) | (29-oct) Sirve por sus tiempos y cantidades; su orden y sus consideraciones de 326, 333, 334 y 336 los reemplaza `norte.md`. El árbol hoja por hoja con lo que falta (cantidad y duración), lo cerrado en el daily del 28-oct, los insumos que se piden a gerencia y a media y dónde entran en el plan, las consideraciones por ticket y el orden de prioridades |
 | Resumen para gerencia | [`gerencia/deck/`](./gerencia/deck/) | El deck de 13 slides (fuente de la página publicada), con la narración y las referencias en las notas del presentador de cada slide |
 | Extracción | [`extraccion.md`](./extraccion.md) | Todo lo que se dijo y lo que se pidió, depurado: dolores, árbol, procesos y reglas, los 18 pedidos a Manu (M1 a M18), lo que ya existe, la propuesta, las 16 capacidades, el roadmap, las 15 decisiones y las referencias (§9) |
-| Crudo | [`crudo/`](./crudo/) | Las tres grabaciones de la sesión: F1 y F2 de Wispr, F3 de Grain |
+| Crudo | [`crudo/`](./crudo/) | Las grabaciones: F1 a F3 del 20-oct, F4 y F5 de los daily de octubre, F6 y F7 del 24-dic |
 
 **Versiones publicadas (privadas; se comparten desde el menú Share):**
 
@@ -37,12 +38,13 @@ conecta: lo que vende en las llamadas alimenta las historias, y cada historia se
 | F3 | [`crudo/2026-10-20-calendario-reels-grain.md`](./crudo/2026-10-20-calendario-reels-grain.md) | ✅ Completo, copia exacta del export (el export mismo termina a mitad de frase) |
 | F4 | [`crudo/2026-10-26-daily-tech-wispr.md`](./crudo/2026-10-26-daily-tech-wispr.md) | 🟡 Resumen de Wispr; el transcript completo está en el link del original |
 | F5 | [`crudo/2026-10-28-daily-tech-2-transcript.md`](./crudo/2026-10-28-daily-tech-2-transcript.md) | ✅ Transcript completo de la revisión de la propuesta con Michael (28-oct), pegado por Mani |
+| F6, F7 | [`crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md`](./crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md) | 🟡 Extracto de las citas de trabajo (repo público); el transcript completo está en Wispr Flow de Mani |
 
 ## Cómo se trabaja este subproyecto
 
 - **El crudo no se edita.** Es la fuente para aclarar cualquier cosa; la extracción cita F1, F2 y F3.
-- **La extracción manda.** Un cambio de alcance, una decisión cerrada o una regla nueva se escribe en
-  `extraccion.md` en el mismo commit, y el deck y el documento publicado se regeneran desde ahí.
+- **El norte manda.** Un cambio de alcance, una decisión cerrada o una regla nueva se escribe en `norte.md` en el mismo commit, y
+  la maqueta se actualiza desde ahí. `extraccion.md` queda como el registro de lo que se dijo en octubre.
 - **Las decisiones cerradas que toquen un área decidida van con ADR** (`docs/adr/`), como en el resto del repo.
   La primera que lo necesita es la convención de UTM de stories (D4).
 - **Del roadmap salen tickets** en `docs/tasks/`, igual que en el resto del repo, cuando las decisiones de la fase 0 estén cerradas.

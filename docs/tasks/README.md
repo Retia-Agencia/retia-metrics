@@ -74,21 +74,26 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 
 | # | Ticket |
 |---|---|
-| 336 | [Scoping: el manejo de media dentro del CRM, con Metricool de referente](./336-scoping-manejo-de-media-tipo-metricool.md) |
-| 326 | [La parrilla del día](./326-parrilla-del-dia.md) |
+| 336 | [Cerrar con Majo y Dani lo que falta para construir media](./336-scoping-manejo-de-media-tipo-metricool.md) |
+| 326 | [La parrilla: semana, mes y lo de hoy](./326-parrilla-del-dia.md) |
 | 322 | [El esquema del cockpit en el CRM y el traslado único](./322-esquema-y-traslado-del-cockpit.md) |
 | 323 | [La fachada del CRM para n8n y el repunte de los workflows](./323-fachada-para-n8n.md) |
 | 324 | [Banco I: referentes, candidatos y calificación](./324-referentes-y-calificacion.md) |
 | 325 | [Banco II: colecciones y guiones limpios](./325-colecciones-y-guiones.md) |
 | 327 | [Apagar el cockpit](./327-apagar-el-cockpit.md) |
-| 333 | [Los estados de la pieza con su significado](./333-estados-y-tipos-de-pieza.md) |
-| 334 | [Plantilla de recurrencias, tareas, avisos, calendario y desviaciones](./334-plantilla-tareas-avisos-calendario.md) |
+| 333 | [La pieza completa y sus estados](./333-estados-y-tipos-de-pieza.md) |
+| 334 | [Espacios y normas: la parrilla se llena sola](./334-plantilla-tareas-avisos-calendario.md) |
+| 579 | [Grabaciones: qué se grabó y qué crudo le toca a cada video](./579-grabaciones-y-crudos.md) |
+| 580 | [Edición: repartir, entregar y aprobar, con accesos limitados](./580-edicion-y-accesos-limitados.md) |
+| 581 | [Las dos saludes: cuándo hay que grabar sí o sí](./581-las-dos-saludes.md) |
+| 582 | [El crudo se cruza solo con sus guiones](./582-cruce-del-crudo-por-transcripcion.md) |
+| 583 | [La app de Retia, con dos módulos: Comercial y Media](./583-la-app-de-retia-con-dos-modulos.md) |
 | 337 | [Subir formatos al banco](./337-formatos-al-banco.md) |
-| 338 | [Insumos del creador e inbox de crudos](./338-insumos-del-creador.md) |
+| 338 | [Insumos del creador](./338-insumos-del-creador.md) |
 | 329 | [Los insights de cada llamada](./329-insights-por-llamada.md) |
 | 330 | [El reporte semanal de insights](./330-reporte-semanal-de-insights.md) |
 | 331 | [El aviso semanal de insights por WhatsApp](./331-aviso-semanal-por-whatsapp.md) |
 | 332 | [El agente del cruce: propuestas en el banco](./332-agente-del-cruce.md) |
 
-El frente de media va en este orden: 336 (levantamiento, fecha límite 19-dic), 326 (parrilla) y después 322 y 323 juntos. Plan:
-[`docs/media/plan-parrilla-y-cockpit.md`](../media/plan-parrilla-y-cockpit.md).
+Orden de media (24-dic): 336, 333, 580, 579, 334 con 326, 581, el cockpit y 582. Por qué:
+[`docs/media/norte.md`](../media/norte.md) §9.

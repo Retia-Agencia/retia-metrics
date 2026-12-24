@@ -46,3 +46,9 @@ el cockpit en el CRM no permite la frontera de programa en el tipo ni cruzar ref
   como variables de entorno (`.env.local` y Vercel), cuando esa pantalla se porte. Reemplaza la última consecuencia.
   Los workflows de n8n conservan las suyas.
 - Plan, cifras y preguntas abiertas: `docs/media/plan-parrilla-y-cockpit.md`.
+
+## Enmienda del 24-dic-2026 (ADR 0164)
+
+- El cockpit completo entra al módulo Media de la app de Retia, en la pantalla **Guiones** (Mani, 24-dic).
+- El guion limpio deja de salir como un solo archivo de 40 o 50 reels: cada video tiene el suyo.
+- La búsqueda de referentes recibe lo que no se grabó y por qué, para no volver a traerlo.

@@ -3,10 +3,14 @@ id: 338
 etapa: media
 serves: "F4 (daily del 26-oct: banco de insumos del creador e inbox de crudos) · verificación de crudos del 28-oct, faltante 2"
 depends: [316, 321]
-status: todo
+status: por grill  # 24-dic: nadie lo repitió el 24-dic; se confirma con media (336, pregunta 12)
 ---
 
-# 338 — Insumos del creador e inbox de crudos
+# 338 — Insumos del creador
+
+> **24-dic:** los crudos de las **grabaciones** ya no van aquí ni a Storage: viven en el Drive de audiovisual y se enlazan en el 579
+> (F7). Aquí queda solo lo que el creador manda por su cuenta (selfies y videos para historias). Si sigue haciendo falta lo responde la
+> pregunta 12 del 336.
 
 ## Por qué
 
