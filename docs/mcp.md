@@ -225,7 +225,7 @@ Lo que sorprende al mantenerlas:
   `cedula_falta` en `students`); no bloquea pagos ni etapas.
   `editar_programa` rechaza el nombre de otro programa (sin distinguir mayúsculas) y `guardar_objetivo` no deja una métrica en porcentaje sobre 100.
   Una acción que no cambiaría nada se rechaza con «no cambia nada» y no es aplicable: `marcar_confirmacion` (ya confirmada o con resultado), `marcar_fallida` con el resultado
-  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
+  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `guardar_reporte`, `guardar_cierre_de_ventas`, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
   con origen y destino iguales dice que son la misma cohorte. Los argumentos de ejemplo de `capacidades` llevan el prefijo «(ejemplo)» y se rechazan si llegan tal cual; en un lote,
   un aviso repetido se cuenta con «(N filas)» en vez de colapsarse. `crear_sku` de una cohorte nueva declara `objetivos_heredados` y los nombra en el resumen.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
@@ -264,6 +264,9 @@ Lo que sorprende al mantenerlas:
 - **`reprocesar_envio` corre después del commit** (`diferido`), porque puede cancelar una cita en Calendly: la vista previa no lo
   ensaya, dice qué puede pasar, y el aviso de la fila dice cómo terminó. Cada envío se reprocesa una vez, también
   si la app y el MCP lo piden a la vez: `reprocesarSobre`, la función de los dos caminos, lo reclama antes de procesar.
+- **`guardar_reporte` y `guardar_cierre_de_ventas` solo guardan la configuración**: no mandan nada; Juanito la lee cuando consulta al
+  CRM. Van de a un programa, cambian solo lo que se manda, y la vista previa trae el grupo completo (o dice que cae al de alertas
+  de Retia), qué se manda, a qué horas y si queda encendido. El CRM solo valida la forma del id del grupo.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
   `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
   `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.

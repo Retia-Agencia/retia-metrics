@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import {
   changeLog,
   cohorts,
+  cierresDeVentasWhatsapp,
   cuentasPublicitarias,
   deals,
   entregasWebhook,
@@ -13,12 +14,15 @@ import {
   plataformasPago,
   programs,
   recursos,
+  reportesWhatsapp,
   sobresCrudos,
   sources,
   users,
   usuariosProgramasAlcance,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { guardarCierreDeVentas } from "@/lib/catalogo/cierres-de-ventas-whatsapp";
+import { guardarReporte } from "@/lib/catalogo/reportes-whatsapp";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -31,7 +35,7 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
  * no arma, y compartirlo la obligaría a reiniciar su estado por cada grupo. Usa la base de PGlite y la ruta real del MCP.
  *
  * Las acciones de configuración: notas de cohorte, plan de inversión diario, valores de catálogo, recursos, programa y sus
- * fuentes, y el reproceso de un envío. Cada grupo prueba lo que ningún otro test ve: que confirmar aplica el cambio con el rastro
+ * fuentes, el reproceso de un envío y los envíos por WhatsApp. Cada grupo prueba lo que ningún otro test ve: que confirmar aplica el cambio con el rastro
  * `mcp` y que quien no tiene la capacidad de su pantalla no la descubre y recibe 403 si la fuerza.
  */
 
@@ -523,5 +527,45 @@ describe("programa, fuentes y envíos", () => {
     ] as const) {
       expect(await filaDePrevia("reprocesar_envio", { sobre_id: sobre.id })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining(razon) });
     }
+  });
+});
+
+describe("envíos por WhatsApp", () => {
+  const GRUPO = "120363000000000000@g.us";
+
+  // Falla si cambiar un dato borra los demás (la función de la pantalla reemplaza la ficha entera), si la vista previa recorta el
+  // grupo o calla a cuál cae por defecto, o si se aplica sobre una configuración que alguien cambió después de la vista previa.
+  it("el reporte cambia solo lo pedido, con el grupo completo a la vista", async () => {
+    await db.insert(reportesWhatsapp).values({ programId, activo: false, destino: GRUPO, horas: [8], horaCierre: 20 });
+    const fila = async () => (await db.select().from(reportesWhatsapp))[0];
+
+    expect((await filaDePrevia("guardar_reporte", { horas: [9, 14] })).detalle?.resumen).toContain(`queda APAGADO; grupo: ${GRUPO}`);
+    await aplicar("guardar_reporte", { horas: [9, 14] });
+    expect(await fila()).toMatchObject({ activo: false, destino: GRUPO, horas: [9, 14], horaCierre: 20 });
+    expect((await rastroDe("reportes_whatsapp")).every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
+    expect(await filaDePrevia("guardar_reporte", { horas: [14, 9] })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") });
+    expect((await filaDePrevia("guardar_reporte", { grupo: null })).detalle?.resumen).toContain("grupo de alertas de Retia");
+
+    const previa = contenido(await preparar("guardar_reporte", { hora_cierre: null }))!;
+    await db.update(reportesWhatsapp).set({ destino: null });
+    expect((contenido(await confirmar(previa.id as string))!.filas as Fila[])[0]).toMatchObject({ estado: "rechazada", razon: expect.stringContaining("cambió desde la vista previa") });
+    expect((await fila()).horaCierre).toBe(20);
+  });
+
+  // Falla si el cierre acepta nacer sin grupo, o si apagarlo lo borra.
+  it("el cierre de ventas pide grupo la primera vez y lo conserva al apagarlo", async () => {
+    expect((await filaDePrevia("guardar_cierre_de_ventas", { activo: true })).se_puede_aplicar).toBe(false);
+    await aplicar("guardar_cierre_de_ventas", { activo: true, grupo: GRUPO });
+    await aplicar("guardar_cierre_de_ventas", { activo: false });
+    expect(await db.select().from(cierresDeVentasWhatsapp)).toMatchObject([{ activo: false, destino: GRUPO }]);
+  });
+
+  // Falla si el alcance vuelve a preguntarse solo en la server action: un gerente limitado mandaría cifras de un programa ajeno.
+  it("un gerente limitado no configura los envíos de un programa ajeno", async () => {
+    const [limitado] = await db.select().from(users).where(eq(users.email, "limitado-532@retia.test"));
+    const actor = { id: limitado.id, rol: "gerente" as const };
+    await expect(guardarReporte(db, actor, otroProgramId, { activo: false, destino: GRUPO, horas: [], horaCierre: null, metricas: [] })).rejects.toMatchObject({ status: 403 });
+    await expect(guardarCierreDeVentas(db, actor, otroProgramId, { activo: false, destino: GRUPO })).rejects.toMatchObject({ status: 403 });
+    expect(await claves(tokens.closer)).not.toContain("guardar_reporte");
   });
 });

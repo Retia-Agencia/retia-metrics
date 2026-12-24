@@ -256,6 +256,10 @@ nacen inactivos, y el secreto de un formulario se genera o se pega en la app: da
 llegó y falló, busca su error con «Consultar datos», corrige la causa y ofrece reprocesarlo; cada envío se reprocesa una sola vez.
 Crear programas, ver las entregas y reprocesar es solo para quien administra todos los programas.
 
+El reporte de pauta y el cierre de ventas por WhatsApp de cada programa también se configuran desde aquí: encenderlos o apagarlos,
+el grupo, las horas y las métricas. «Apaga el cierre de ventas de [programa]» o «manda el reporte de [programa] a las 9 y a las
+15». Antes de decir que sí, lee el grupo completo: a ese grupo salen cifras del negocio. Guardar no manda ningún mensaje.
+
 ### 9. Pon a prueba una intuición
 
 > ¿Los leads que agendan el mismo día que se registran compran más que los que agendan después?

@@ -1,11 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { esAdministrador, type Rol } from "@/lib/auth/roles";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
+import { huellaDeEstado } from "@/lib/db/huella";
 import { cierresDeVentasWhatsapp, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
+import { exigirAccesoAlPrograma } from "./acceso-programa";
 import { moldeDeCatalogo } from "./molde";
 
 /**
@@ -77,21 +80,30 @@ export async function cierreDeVentasDelPrograma(db: Db, programId: string): Prom
   });
 }
 
+/** Lo que hay guardado, para que el MCP note un cambio entre la vista previa y el sí. */
+export async function huellaDeCierreDeVentas(db: Db, programId: string, bloquear?: true): Promise<string> {
+  const consulta = db.select().from(cierresDeVentasWhatsapp).where(eq(cierresDeVentasWhatsapp.programId, programId));
+  const [fila] = bloquear ? await consulta.for("update") : await consulta;
+  return huellaDeEstado(fila ?? null);
+}
+
 export async function guardarCierreDeVentas(
   db: Db,
   actor: ActorCierre,
   programId: string,
   input: EntradaCierreDeVentasWhatsapp,
+  { origen }: { origen?: OrigenOperativo } = {},
 ): Promise<CierreDeVentasWhatsapp> {
   if (!esAdministrador(actor.rol)) {
     throw new ErrorDeApp("Solo quien administra configura el cierre de ventas.", 403);
   }
+  await exigirAccesoAlPrograma(db, actor, programId, "No autorizado para este programa.");
   return normalizando(async () => {
     const datos = esquemaCierreDeVentasWhatsapp.parse({ programId, ...input });
     const actual = await cierreDeVentasDelPrograma(db, programId);
     const guardada = actual
-      ? await catalogo(db).editar(actor.id, actual.id, datos)
-      : await catalogo(db).crear(actor.id, datos);
+      ? await catalogo(db).editar(actor.id, actual.id, datos, origen)
+      : await catalogo(db).crear(actor.id, datos, origen);
     return guardada as CierreDeVentasWhatsapp;
   });
 }

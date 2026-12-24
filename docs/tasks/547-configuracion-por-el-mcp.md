@@ -3,7 +3,7 @@ id: 547
 etapa: mcp
 serves: "ADR 0119 punto 1: lo que gerencia configura en la app, también por el MCP"
 depends: [543]
-status: en curso  # 24-dic: tandas A y B en PR; faltan C a F
+status: en curso  # 24-dic: tandas A, B y C en PR; faltan D a F
 pedido_por: "Mani, 10-dic: la regla general del 538. Cambia la decisión del 532, que las dejó fuera por ser de una sola vez"
 usuarios: "gerencia y developer; el closer, su propia cuenta de Calendly"
 pantalla: "ninguna: el cambio se ve en Programa, Catálogos y Salud"
@@ -38,6 +38,9 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
   `reprocesar_envio`. Todas llaman la función de la pantalla. Reprocesar registraba su entrega en la server action: ahora lo hace
   `reprocesarSobre`, que además reclama el envío para que dos pedidos a la vez no lo procesen dos veces. El mapeo rechaza un campo
   que la ingesta no lee.
+- **Tanda C (24-dic), en PR sobre la B.** `guardar_reporte` y `guardar_cierre_de_ventas`. Llaman la función de la pantalla; el
+  alcance del programa, que vivía en la server action, pasó a esa función. Como en el resto de la pestaña, quien administra ahora
+  puede guardarlos en un programa inactivo, que no envía nada hasta activarse.
 - **Las entregas para gerencia, cerrado en la B.** `entregas_webhook` y `sobres_crudos` se leen con la nueva lectura `salud`, y el
   `cuerpo` del envío queda solo para el developer. Las vistas las regenera la migración 0211.
 - `tests/mcp-estado-de-integraciones.test.ts` siembra un secreto en cada integración y en la fuente, y revisa la respuesta completa: es la

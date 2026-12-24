@@ -62,8 +62,8 @@ const COBERTURA_DECLARADA = {
   "app/(app)/p/[programa]/recursos/acciones.ts#desactivarRecursoAccion": { clase: "expuesta", accion: "desactivar_recurso" },
   "app/(app)/p/[programa]/recursos/acciones.ts#borrarRecursoAccion": { clase: "expuesta", accion: "borrar_recurso" },
 
-  "app/(app)/p/[programa]/programa/acciones-reporte-whatsapp.ts#guardarReporteWhatsappAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
-  "app/(app)/p/[programa]/programa/acciones-cierre-de-ventas.ts#guardarCierreDeVentasAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-reporte-whatsapp.ts#guardarReporteWhatsappAccion": { clase: "expuesta", accion: "guardar_reporte" },
+  "app/(app)/p/[programa]/programa/acciones-cierre-de-ventas.ts#guardarCierreDeVentasAccion": { clase: "expuesta", accion: "guardar_cierre_de_ventas" },
   "app/(app)/p/[programa]/programa/acciones.ts#crearOVincularPlataformaAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones.ts#asociarPlataformaAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones.ts#desasociarPlataformaAccion": { clase: "fuera", razon: "Un enlace de pago o una plataforma mal creados cobran mal: se configura en la app mirando la pantalla (ticket 532)." },
