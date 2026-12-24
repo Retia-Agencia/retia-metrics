@@ -190,7 +190,7 @@ const PAGINAS = {
   "/ajustes/salud": { pagina: "app/(app)/ajustes/salud/page.tsx", tope: 20, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeSalud(db, { slugPedido: s.programas[0]!.slug, hoy: HOY, ahora: new Date(`${HOY}T12:00:00-05:00`), fetchCalendly: async () => new Response("{}") }) },
   "/ajustes/usuarios": { pagina: "app/(app)/ajustes/usuarios/page.tsx", tope: 7, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeUsuarios(db, { userId: s.closerId, rol: "developer" }) },
   "/hub/lista": { pagina: "app/(app)/hub/lista/page.tsx", tope: 6, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeListaDelHub(db, { programas: s.programas, metrica: "leads", periodo: resolverPeriodo({ preset: "este_mes" }, { hoy: HOY }), hoy: HOY, pagina: 1 }) },
-  "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) },
+  "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY, carpetas: true }) },
   "/nerd-stats/bitacora": { pagina: "app/(app)/nerd-stats/bitacora/page.tsx", tope: 6, escalaConProgramas: false, cargar: (db) => cargarDatosDeBitacora(db, { busqueda: {} }) },
   "/nerd-stats": { pagina: "app/(app)/nerd-stats/page.tsx", tope: 16, escalaConProgramas: false, cargar: (db) => cargarDatosDeNerdStats(db) },
   "/recursos": { pagina: "app/(app)/recursos/page.tsx", tope: 1, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeRedireccionARecursos(db, { userId: s.closerId, rol: "closer", operaComoCloser: false }) },
@@ -576,8 +576,10 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
   it.each([
     ["/p/[programa]/deals/[id] con deal y llamada de varios cambios", (db: Db, s: Sembrado) =>
       cargarDatosDeFichaDeDeal(db, { session: sesionCloser(s), programId: s.programas[0]!.id, dealId: s.dealId, rol: "closer" })],
-    ["/media (gerente) con piezas y link fijo", (db: Db) =>
-      cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY })],
+    ["/media (gerente) con carpetas y link fijo", (db: Db) =>
+      cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY, carpetas: true })],
+    ["/media (gerente) con la lista de piezas y link fijo", (db: Db) =>
+      cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: { red: "instagram" }, hoy: HOY, carpetas: true })],
     // Va al final: marcarlo visto apaga la novedad que las anteriores también ven.
     ["/p/[programa]/deals/[id] abierta por su dueño con novedad sin ver", async (db: Db, s: Sembrado) => {
       const datos = await cargarDatosDeFichaDeDeal(db, { session: sesionCloser(s), programId: s.programas[0]!.id, dealId: s.dealId, rol: "closer" });

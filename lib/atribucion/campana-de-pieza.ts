@@ -4,11 +4,12 @@
  * esta regla darian una vista previa que no coincide con el link real.
  */
 export function campanaDePieza(p: {
-  tipo: string;
+  /** `tipos_pieza.parte_utm`, no el nombre: renombrar un tipo no cambia links ya publicados. */
+  parteUtm: string;
   creadorSlug: string;
   fechaPublicacion: string | null;
   permanente: boolean;
 }): string {
   const fecha = !p.permanente && p.fechaPublicacion ? p.fechaPublicacion.replaceAll("-", "") : null;
-  return [p.tipo, p.creadorSlug, fecha].filter((x): x is string => Boolean(x)).join("_");
+  return [p.parteUtm, p.creadorSlug, fecha].filter((x): x is string => Boolean(x)).join("_");
 }

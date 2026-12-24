@@ -1912,8 +1912,7 @@ export const claseDeContenidoEnum = pgEnum("clase_de_contenido", ["se_edita", "s
 
 /**
  * Tipos de pieza de contenido (ADR 0110, ADR 0164): catálogo editable por media. `parte_utm` va aparte del nombre para
- * que renombrar un tipo no cambie links ya publicados. `link-de-pieza.ts` todavía arma el link con el nombre: lo pasa a
- * `parte_utm` la pantalla del ticket 333, antes de que un tipo se pueda renombrar.
+ * que renombrar un tipo no cambie links ya publicados (`link-de-pieza.ts` arma el link con ella).
  */
 export const tiposPieza = pgTable(
   "tipos_pieza",

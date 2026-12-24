@@ -584,9 +584,11 @@ const COLUMNAS = {
       red: porHacer(548), cta: DIRECTA, fechaPublicacion: DIRECTA, permanente: porHacer(548), codigo: fija(RAZON.identidad),
       publicadaEn: porHacer(548), creadaPor: fija(RAZON.autoria), anuladoEn: porHacer(548), anuladoPor: porHacer(548),
       motivoAnulacion: porHacer(548), createdAt: fija(RAZON.automatica),
-      guionId: SIN_USO, crudoUrl: SIN_USO, crudoDesdeSeg: SIN_USO, crudoHastaSeg: SIN_USO, editorId: SIN_USO,
-      enviadaEn: SIN_USO, enviadaPor: SIN_USO, editadoUrl: SIN_USO, editadaEn: SIN_USO, editadaPor: SIN_USO,
-      aprobadaEn: SIN_USO, aprobadaPor: SIN_USO, copy: SIN_USO, publicadaUrl: SIN_USO,
+      guionId: porHacer(548), crudoUrl: DIRECTA, crudoDesdeSeg: DIRECTA, crudoHastaSeg: DIRECTA, copy: DIRECTA,
+      publicadaUrl: DIRECTA,
+      // La pantalla ya los muestra; quien los escribe llega con el ticket 580.
+      enviadaEn: porHacer(548), editadoUrl: porHacer(548), editadaEn: porHacer(548), aprobadaEn: porHacer(548),
+      editorId: SIN_USO, enviadaPor: SIN_USO, editadaPor: SIN_USO, aprobadaPor: SIN_USO,
     },
   },
   creadores: {
@@ -791,15 +793,15 @@ const COLUMNAS = {
   grabaciones: {
     filas: "programa",
     lectura: "contenido",
-    columnas: { id: SIN_USO, creadorId: SIN_USO, fecha: SIN_USO, creadaPor: SIN_USO, createdAt: SIN_USO },
+    columnas: { id: fija(RAZON.identidad), creadorId: porHacer(548), fecha: porHacer(548), creadaPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica) },
   },
   guiones: {
     filas: "programa",
     lectura: "contenido",
     columnas: {
-      id: SIN_USO, creadorId: SIN_USO, titulo: SIN_USO, texto: SIN_USO, origen: SIN_USO, videoRed: SIN_USO,
-      videoExternalId: SIN_USO, videoUrl: SIN_USO, grabacionId: SIN_USO, motivoNoGrabado: SIN_USO, creadoPor: SIN_USO,
-      createdAt: SIN_USO,
+      id: fija(RAZON.identidad), creadorId: fija(RAZON.une), titulo: porHacer(548), texto: porHacer(548), origen: porHacer(548),
+      videoRed: SIN_USO, videoExternalId: SIN_USO, videoUrl: SIN_USO, grabacionId: porHacer(548), motivoNoGrabado: SIN_USO,
+      creadoPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
     },
   },
   guionesLimpios: {
