@@ -185,7 +185,7 @@ las filas originales se quedan donde estaban, con su texto, y solo se les anota 
 | ✓ | Grupo | Junta | Qué cierra | Quién | Estado |
 |---|---|---|---|---|---|
 | [ ] | G1 · Recorrido SKU en producción | 459, 464, 465 | Un closer abre un deal y ve sus líneas propuestas y su SKU predeterminado; gerencia crea un SKU y nace su ciclo; gerencia crea un ciclo y ve los umbrales heredados | Padre, con el navegador | todo |
-| [ ] | G2 · Arreglo de datos del 460 | 460 | Re-colgar las líneas `sin_clasificar` a los SKUs de Michael y el abono huérfano del deal `bf940c18…` con `scripts/recolgar-abonos.ts --aplicar` | Padre, con ok de Mani y confirmación de Michael (dados el 21-nov) | en curso |
+| [x] | G2 · Arreglo de datos del 460 | 460 | Re-colgar las líneas `sin_clasificar` a los SKUs de Michael y el abono huérfano del deal `bf940c18…` con `scripts/recolgar-abonos.ts --aplicar` | Padre, con ok de Mani y confirmación de Michael (dados el 21-nov) | done · el ensayo del 24-dic-2026 dio 0 pendientes; el script se retiró sin haberse aplicado |
 | [ ] | G3 · Cierre del 376 | 461, 462, 463 | `deals.comision_porcentaje` sin lectores (461), test propio de Students agrupado (462), retiro destructivo (463) | H4 prepara, H5 migra (ola 2) | en curso |
 | [ ] | G4 · MCP en vivo | 348, 383, 407 | Conectar el MCP y comparar una cifra con el Hub; `consultar_datos` y `definiciones_de_metricas` como developer; petición forjada (programa ajeno, `set_config`, varias sentencias); gerente limitado y paid trafficker | Padre, con el conector `retia-crm` | todo |
 
