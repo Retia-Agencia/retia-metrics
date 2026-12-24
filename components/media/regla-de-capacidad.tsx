@@ -1,16 +1,6 @@
 import { fecha, num } from "@/lib/format";
+import { DIAS } from "@/lib/media/semana";
 import type { CapacidadVista } from "@/lib/media/tipos-de-edicion";
-
-/** De lunes a domingo; el número es el de `diaDeLaSemana` (0 es domingo). */
-export const DIAS = [
-  { valor: 1, corto: "lun" },
-  { valor: 2, corto: "mar" },
-  { valor: 3, corto: "mié" },
-  { valor: 4, corto: "jue" },
-  { valor: 5, corto: "vie" },
-  { valor: 6, corto: "sáb" },
-  { valor: 0, corto: "dom" },
-];
 
 type Regla = Pick<NonNullable<CapacidadVista["hoy"]>, "videosPorDia" | "diasQueEdita">;
 

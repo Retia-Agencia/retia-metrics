@@ -15,6 +15,11 @@ export const PESTANAS_DE_MEDIA = [
     vacia: null,
   },
   {
+    id: "parrilla",
+    etiqueta: "Parrilla",
+    vacia: null,
+  },
+  {
     id: "grabaciones",
     etiqueta: "Grabaciones",
     vacia: null,
@@ -55,6 +60,7 @@ export type PestanaDeMedia = (typeof PESTANAS_DE_MEDIA)[number]["id"];
 /** Las pestañas con pantalla y cargador propios. No se filtran por programa. */
 export const RUTAS_PROPIAS: Partial<Record<PestanaDeMedia, string>> = {
   inicio: "/media/inicio",
+  parrilla: "/media/parrilla",
   grabaciones: "/media/grabaciones",
   edicion: "/media/edicion",
 };
@@ -75,4 +81,15 @@ export function hrefDeMedia(tab: PestanaDeMedia, programa: string | undefined, p
   if (pagina && pagina > 1) q.set("pagina", String(pagina));
   const s = q.toString();
   return s ? `/media?${s}` : "/media";
+}
+
+/** Las vistas de la parrilla (`?vista=`); una desconocida o ninguna abre la primera. */
+export const VISTAS_DE_PARRILLA = ["normas"] as const;
+export type VistaDeParrilla = (typeof VISTAS_DE_PARRILLA)[number];
+
+export const vistaDeParrilla = (valor: string | undefined): VistaDeParrilla => VISTAS_DE_PARRILLA.find((vista) => vista === valor) ?? VISTAS_DE_PARRILLA[0];
+
+export function hrefDeParrilla(vista: VistaDeParrilla, creadorId?: string): string {
+  const q = new URLSearchParams({ vista, ...(creadorId ? { creador: creadorId } : {}) });
+  return `${RUTAS_PROPIAS.parrilla}?${q}`;
 }

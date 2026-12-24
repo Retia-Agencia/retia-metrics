@@ -1,0 +1,144 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  creadores,
+  parrillaCambiosDeUnDia,
+  parrillaEspacios,
+  parrillaNormaEspacios,
+  parrillaNormas,
+  parrillaNormaTipos,
+  programs,
+  tiposPieza,
+  users,
+  usuariosProgramasAlcance,
+} from "@/lib/db/schema";
+import type { Db } from "@/lib/db/tipos";
+import { diaDeLaSemana, diasDelRango, sumarDias } from "@/lib/dias-habiles";
+import { hoyEnBogota } from "@/lib/format";
+import { espaciosDelDia } from "@/lib/media/espacios-del-dia";
+import { leerParrilla } from "@/lib/media/normas";
+import { ponerCadaSemana } from "@/lib/media/semana";
+import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+
+/** Guardar espacios y normas por sus server actions: qué día cambia lo decide lo que quedó en la base. */
+const auth = vi.fn();
+vi.mock("@/lib/auth", () => ({ auth }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+let db: Db;
+vi.mock("@/lib/db", () => ({
+  get db() {
+    return db;
+  },
+}));
+
+let cerrar: () => Promise<void>;
+let vaciar: () => Promise<void>;
+let ids: Record<"media" | "acotado", string>;
+let creadorId: string;
+let organico: string;
+let venta: string;
+
+const hoy = hoyEnBogota();
+const enDias = (n: number) => sumarDias(hoy, n);
+const TODOS_LOS_DIAS = [0, 1, 2, 3, 4, 5, 6];
+const ESPACIO = { id: "11111111-1111-4111-8111-111111111111", nombre: "Mañana", hora: "08:00" };
+const semanaDe = (tipoId: string) => [{ ...ESPACIO, tipoPorDia: Object.fromEntries(TODOS_LOS_DIAS.map((dia) => [dia, tipoId])) }];
+
+const entrarComo = (quien: keyof typeof ids) => auth.mockResolvedValue({ user: { id: ids[quien], email: `${quien}@retia.test`, rol: "media", closerId: null } });
+const acciones = () => import("@/app/(app)/media/parrilla/acciones");
+const parrilla = async () => (await leerParrilla(db, [creadorId])).get(creadorId)!;
+const tiposDel = async (dia: string) => espaciosDelDia(dia, await parrilla()).map((espacio) => espacio.tipoId);
+
+/** Una norma que ya venía puesta: por la pantalla no se puede guardar hacia atrás. */
+async function yaPuesta(desde: string, hasta: string | null, tipoId: string) {
+  await db.insert(parrillaEspacios).values({ id: ESPACIO.id, creadorId }).onConflictDoNothing();
+  const [{ id: normaId }] = await db.insert(parrillaNormas).values({ creadorId, desde, hasta }).returning();
+  const deLaNorma = { creadorId, normaId, espacioId: ESPACIO.id };
+  await db.insert(parrillaNormaEspacios).values({ ...deLaNorma, nombre: ESPACIO.nombre, hora: ESPACIO.hora });
+  await db.insert(parrillaNormaTipos).values(TODOS_LOS_DIAS.map((diaSemana) => ({ ...deLaNorma, diaSemana, tipoId })));
+}
+
+beforeAll(async () => {
+  ({ db, cerrar, vaciar } = await crearBaseReutilizable());
+});
+afterAll(async () => cerrar());
+
+beforeEach(async () => {
+  await vaciar();
+  auth.mockReset();
+  const [a, b] = await db.insert(programs).values([
+    { ...PROGRAMA_DE_PRUEBA, slug: "a", nombre: "A" },
+    { ...PROGRAMA_DE_PRUEBA, slug: "b", nombre: "B" },
+  ]).returning();
+  const [media, acotado] = await db.insert(users).values([
+    { email: "media@retia.test", rol: "media", nombre: "Media" },
+    { email: "acotado@retia.test", rol: "media", nombre: "Acotado" },
+  ]).returning();
+  ids = { media: media.id, acotado: acotado.id };
+  await db.insert(usuariosProgramasAlcance).values({ userId: acotado.id, programId: b.id });
+  creadorId = (await db.insert(creadores).values({ nombre: "Ana", slug: "ana", programId: a.id }).returning())[0].id;
+  const tipos = await db.insert(tiposPieza).values([
+    { nombre: "Reel orgánico", parteUtm: "organico", clase: "se_edita" },
+    { nombre: "Reel de venta", parteUtm: "venta", clase: "se_edita" },
+  ]).returning();
+  [organico, venta] = tipos.map((tipo) => tipo.id);
+  entrarComo("media");
+});
+
+describe("guardar normas", () => {
+  // Falla si guardar una norma futura edita la que rige en vez de relevarla: cambiaría lo que se publica esta semana.
+  it("una norma futura no mueve ningún día antes de su fecha", async () => {
+    await yaPuesta(enDias(-30), null, organico);
+    const { guardarNormaAccion } = await acciones();
+    expect(await guardarNormaAccion({ creadorId, desde: enDias(7), hasta: null, espacios: semanaDe(venta) })).toEqual({ ok: true });
+
+    const { normas, cambios } = await parrilla();
+    for (const dia of diasDelRango(enDias(-7), enDias(6))) expect(espaciosDelDia(dia, { normas, cambios }), dia).toEqual([{ ...ESPACIO, tipoId: organico }]);
+    expect(await tiposDel(enDias(7))).toEqual([venta]);
+  });
+
+  // Falla si el cambio solo toca la norma que rige ese día: se perdería al empezar la siguiente o al volver la anterior.
+  it("«todos los martes desde ese día» también cambia la que vuelve al terminar una temporada y las que empiezan después", async () => {
+    await yaPuesta(enDias(-30), null, organico);
+    await yaPuesta(enDias(-1), enDias(8), organico);
+    await yaPuesta(enDias(21), null, organico);
+    const { cambiarCadaSemanaAccion } = await acciones();
+    expect(await cambiarCadaSemanaAccion({ creadorId, fecha: enDias(7), espacio: ESPACIO, tipoId: venta })).toEqual({ ok: true });
+
+    const esperado = { 0: organico, 7: venta, 8: organico, 14: venta, 15: organico, 21: venta, 22: organico, 28: venta };
+    for (const [n, tipoId] of Object.entries(esperado)) expect(await tiposDel(enDias(Number(n))), `en ${n} días`).toEqual([tipoId]);
+  });
+
+  // Falla si una de las escrituras olvida preguntar por el programa del creador: las pantallas ya lo esconden, la acción no.
+  it("quien solo ve otro programa no escribe en la parrilla de este creador", async () => {
+    entrarComo("acotado");
+    const a = await acciones();
+    const cambio = { creadorId, fecha: hoy, espacio: ESPACIO, tipoId: venta };
+    for (const intento of [
+      a.guardarNormaAccion({ creadorId, desde: hoy, hasta: null, espacios: semanaDe(venta) }),
+      a.cambiarUnDiaAccion(cambio),
+      a.cambiarCadaSemanaAccion(cambio),
+      a.asignarEncargadoAccion(creadorId, ids.acotado),
+    ]) expect((await intento).ok).toBe(false);
+    for (const tabla of [parrillaNormas, parrillaCambiosDeUnDia, parrillaEspacios]) expect(await db.select().from(tabla)).toEqual([]);
+  });
+
+  // Falla si solo cuentan las piezas como uso: la base no impide cambiar la clase, y la semana pediría otra cantidad de videos.
+  it("un tipo puesto en una semana, aunque no tenga piezas, no cambia quién lo hace", async () => {
+    await yaPuesta(enDias(-1), null, organico);
+    const { editarTipoAccion } = await acciones();
+    expect((await editarTipoAccion(organico, { nombre: "Reel", clase: "se_disena" })).ok).toBe(false);
+    expect(await editarTipoAccion(venta, { nombre: "Historia", clase: "se_disena" })).toEqual({ ok: true });
+  });
+});
+
+// Falla si cambiarle la hora a los martes corre la hora de los demás días: la hora es del espacio entero.
+it("un día que pasa a otra hora se va a otro espacio y los demás días se quedan", () => {
+  const martes = 2;
+  const semana = ponerCadaSemana(semanaDe("reel"), martes, { ...ESPACIO, hora: "15:00" }, "venta", "nuevo");
+  expect(semana.map(({ id, hora, tipoPorDia }) => [id, hora, tipoPorDia[martes], tipoPorDia[diaDeLaSemana("2026-12-23")]])).toEqual([
+    [ESPACIO.id, "08:00", undefined, "reel"],
+    ["nuevo", "15:00", "venta", undefined],
+  ]);
+});

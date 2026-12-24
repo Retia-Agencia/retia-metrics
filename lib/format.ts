@@ -303,6 +303,11 @@ export function horaLegibleEnBogota(instante: Date | string): string {
   return horaLegible.format(new Date(instante)).replace(/\s+/g, " ");
 }
 
+/** Una hora suelta, 'HH:MM', para leerla en pantalla: "15:00" → "3:00 p. m.". */
+export function horaSuelta(hora: string): string {
+  return horaLegibleEnBogota(`2026-01-01T${hora}:00-05:00`);
+}
+
 /** La hora del reloj (0 a 23) de un instante en Bogotá, para decidir "antes o después de las 18". */
 export function horaDelDiaEnBogota(instante: Date | string): number {
   return Number(horaDelDia.format(new Date(instante)));

@@ -7,7 +7,7 @@ import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
-import { crearCreador, crearTipoDePieza, editarCreador, type EntradaNuevoCreador } from "@/lib/media/creadores";
+import { crearCreador, editarCreador, type EntradaNuevoCreador } from "@/lib/media/creadores";
 import { guardarGuionDePieza, type EntradaGuion } from "@/lib/media/guion-de-pieza";
 import {
   crearPieza,
@@ -67,9 +67,6 @@ export async function crearCreadorAccion(entrada: EntradaNuevoCreador): Promise<
 }
 export async function editarCreadorAccion(id: string, entrada: EntradaCreador): Promise<ResultadoAccion> {
   return ejecutar((a) => editarCreador(a, id, entrada, db));
-}
-export async function crearTipoDePiezaAccion(nombre: string): Promise<ResultadoAccion> {
-  return ejecutar((a) => crearTipoDePieza(a, nombre, db));
 }
 export async function crearPiezaAccion(entrada: EntradaPieza): Promise<ResultadoAccion> {
   try {
