@@ -3,7 +3,7 @@ id: 580
 etapa: media
 serves: "ADR 0164 puntos 4 y 7 · docs/media/norte.md §2 (pasos 4 a 6) y §6"
 depends: [333]
-status: en curso  # 24-dic: base aplicada en producción (0203 y 0204); siguen los accesos y las pantallas
+status: en curso  # 24-dic: base en producción (0203 y 0204); accesos y pantallas en PR, Daniel los ve antes de unir
 pedido_por: "Daniel Tovar, 24-dic: «que él tenga un acceso con ciertos permisos»; Dani Rodríguez: «que ellos pudieran poner el link»"
 usuarios: "los editores (sin contar, pregunta 4 del 336), 1 de audiovisual y 2 de media"
 pantalla: "Media › Edición; el editor y audiovisual ven solo su propia pantalla"
@@ -56,10 +56,17 @@ pareja editor y creador (videos al día, días que edita, desde qué fecha rige)
 - **24-dic, la base:** 0203 y 0204 aplicadas en producción con el sí de Mani: `capacidades_de_edicion`, `piezas.orden_en_cola` y los
   dos valores del rol. La app no los asigna hasta que entren a `ROLES`, cada uno con su pantalla. La de audiovisual va en el
   [579](./579-grabaciones-y-crudos.md): hoy la base no tiene dónde guardar la carpeta de una grabación.
+- **24-dic, accesos y pantallas:** `/media/edicion` (media) y `/edicion` (el editor, lo único que abre). Las puertas que se abrían por
+  descarte («cualquier rol menos media») preguntan ahora `soloAbreSuPantalla`; la conexión de IA se revisa también al autorizarla y en
+  cada llamada, así que una clave anterior al cambio de rol deja de servir.
+- **Antes de crear al primer editor:** que el despliegue esté vivo. El código anterior no conoce el rol y lo trata como closer
+  (`lib/auth/campos-de-sesion.ts`). Lo mismo vale para `audiovisual` hasta el 579.
+- **Cómo cuenta «hoy»:** por creador, lo que rige ese día menos lo que el editor ya entregó en el día. El editor puede adelantar.
 
 ## Done cuando
 
-- [ ] Con un usuario de cada tipo, cualquier otra ruta responde 403 o 404 (`tests/paginas.test.ts`, `tests/roles.test.ts`).
+- [ ] Con un usuario de cada tipo, cualquier otra ruta lo devuelve a su pantalla o responde 403 o 404 (`tests/paginas.test.ts`,
+  `tests/roles.test.ts`). El editor, listo; audiovisual va con el 579.
 - [ ] Un editor real entrega una semana completa sin que media registre nada por él.
-- [ ] Subir la capacidad de un editor desde una fecha futura no cambia la cuenta de los días anteriores.
-- [ ] El editor y audiovisual no pueden conectar su IA al CRM, y `docs/mcp.md` lo dice.
+- [x] Subir la capacidad de un editor desde una fecha futura no cambia la cuenta de los días anteriores (`tests/capacidad-de-edicion.test.ts`).
+- [ ] El editor y audiovisual no pueden conectar su IA al CRM, y `docs/mcp.md` lo dice. El editor, listo; audiovisual va con el 579.
