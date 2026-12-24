@@ -21,6 +21,7 @@ export interface ProgramaVista {
   cortePagoRapidoDias: number | null;
   /** Meta de leads por día hábil del programa (ADR 0151 punto 5); nula = sin meta. */
   metaLeadsDia: number | null;
+  exigeCedula: boolean;
   activo: boolean;
 }
 
@@ -32,6 +33,7 @@ export interface Borrador {
   diasSinActividad: string;
   cortePagoRapidoDias: string;
   metaLeadsDia: string;
+  exigeCedula: boolean;
 }
 
 export function aBorrador(p: ProgramaVista): Borrador {
@@ -43,6 +45,7 @@ export function aBorrador(p: ProgramaVista): Borrador {
     diasSinActividad: String(p.diasSinActividad),
     cortePagoRapidoDias: p.cortePagoRapidoDias == null ? "" : String(p.cortePagoRapidoDias),
     metaLeadsDia: p.metaLeadsDia == null ? "" : String(p.metaLeadsDia),
+    exigeCedula: p.exigeCedula,
   };
 }
 
@@ -56,6 +59,7 @@ export function aEntrada(b: Borrador) {
     diasSinActividad: b.diasSinActividad || undefined,
     cortePagoRapidoDias: b.cortePagoRapidoDias,
     metaLeadsDia: b.metaLeadsDia,
+    exigeCedula: b.exigeCedula,
   };
 }
 
@@ -152,6 +156,15 @@ export function FormularioPrograma({
           className={claseInput}
           aria-label="Meta de leads por día hábil"
         />
+      </label>
+
+      <label className="flex items-center gap-2 text-sm sm:col-span-2">
+        <input
+          type="checkbox"
+          checked={borrador.exigeCedula}
+          onChange={(e) => setBorrador({ ...borrador, exigeCedula: e.target.checked })}
+        />
+        <span>Pedir la cédula de los students (avisa si falta; no bloquea pagos)</span>
       </label>
 
       {/* `webUrl` y `calendlyUrl` ya no se muestran (vacias en produccion y sin

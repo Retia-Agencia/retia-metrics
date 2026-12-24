@@ -153,6 +153,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
     diasSinActividad: programa.diasSinActividad,
     cortePagoRapidoDias: programa.cortePagoRapidoDias,
     metaLeadsDia: programa.metaLeadsDia,
+    exigeCedula: programa.exigeCedula,
     activo: programa.activo,
   };
 

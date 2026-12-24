@@ -1,5 +1,9 @@
 # Media en el CRM: la visión (v2, 26-oct-2026)
 
+> **24-dic-2026:** el componente 2 (§4), las filas de §2 sobre edición, dueños y contenido propio del creador, los pasos 2, 4 y 6 de §6
+> y las preguntas 1 a 3, 14, 16 y 17 de §7 los reemplaza [`norte.md`](./norte.md) y el
+> [ticket 336](../tasks/336-scoping-manejo-de-media-tipo-metricool.md). Sigue vigente el componente 1 (§3).
+
 > **Qué es.** El norte del subproyecto de media: lo que se quiere lograr, cómo se ve cuando funciona, cómo
 > cabe en el CRM y qué tan bien se sostiene cuando se mira con ojo crítico. **No es el plan de
 > implementación**: ese sale en otra sesión, acotado y con grill, construido sobre este documento.
@@ -177,6 +181,8 @@ repiten los que no compraron. A media le llega cada semana, por programa, solo e
 ---
 
 ## 4. Componente 2: el pipeline de media, sin depender de la memoria
+
+> Reemplazado por [`norte.md`](./norte.md) el 24-dic. Queda por la tabla de Metricool (§4.3) y la crítica (§4.5).
 
 ### 4.1 La regla para construirlo
 

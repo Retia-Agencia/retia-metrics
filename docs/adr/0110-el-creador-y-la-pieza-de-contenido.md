@@ -1,6 +1,8 @@
 # 0110: El creador y la pieza de contenido son datos; los estados tienen significado fijo
 
 - **Estado:** aceptado · 28-oct-2026 (Mani, grill del plan de media).
+- **Enmendado por:** ADR 0164 (24-dic): los puntos 5 y 6 ya no rigen (los estados son hechos en participio, sin «descartada») y la
+  pieza del punto 3 suma su guion, su crudo y su editado.
 - **Confirma:** ADR 0012 (instancias en la base, tipos en el código), ADR 0026 (no se borra lo usado), ADR 0042
   (rastro), ADR 0043 (el programa es frontera).
 

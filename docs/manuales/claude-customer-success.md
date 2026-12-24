@@ -163,6 +163,9 @@ ficha. Es la misma pestaña Leads del CRM. Las respuestas del formulario sácala
 completo de cada persona: muestra solo las preguntas de negocio, no los datos técnicos de la pauta ni las respuestas que sean enlaces. Si pregunta por una
 sola persona, búscala por nombre, correo, teléfono o cédula y abre su ficha.
 
+Si a un estudiante le falta la cédula (en los programas que la piden, Students marca «Falta»), dile que la puede escribir en la ficha de la persona en la app (Claude no la escribe por
+él), y que el closer también puede dejarla al registrar el pago.
+
 Dile también qué no ve: el detalle de las llamadas. La ficha solo cuenta cuántas tuvo cada deal; lo que se habló se lo
 pregunta al closer.
 

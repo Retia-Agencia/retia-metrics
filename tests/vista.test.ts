@@ -17,6 +17,7 @@ describe("proyectarRol (ticket 028)", () => {
     expect(proyectarRol("developer", "closer")).toBe("closer");
     expect(proyectarRol("developer", "paid_trafficker")).toBe("paid_trafficker");
     expect(proyectarRol("developer", "customer_success")).toBe("customer_success");
+    expect(proyectarRol("developer", "editor")).toBe("editor");
   });
 
   it("un no-developer IGNORA la vista: devuelve su rol real (no ensancha)", () => {

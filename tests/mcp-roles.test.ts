@@ -109,6 +109,14 @@ function argumentos(nombre: string, programa: string): Record<string, unknown> {
 }
 
 describe("MCP por rol y alcance", () => {
+  // Falla si la conexión solo se revisa al emitirla: quien conectó su IA como closer seguiría leyendo el CRM como editor.
+  it("el token de quien pasó a editor deja de servir", async () => {
+    const persona = await emitirActor("paso-a-editor@retia.test", "closer", true, 200);
+    expect((await post("tools/list", {}, persona.token)).status).toBe(200);
+    await db.update(users).set({ rol: "editor" }).where(eq(users.id, persona.id));
+    expect((await post("tools/list", {}, persona.token)).status).toBe(403);
+  });
+
   it("tools/list de cada actor sale del mismo registro que el servidor", async () => {
     for (const actor of actores) {
       const respuesta = await json(await post("tools/list", {}, actor.token));
@@ -138,10 +146,10 @@ describe("MCP por rol y alcance", () => {
       { nombre: "Creadora A", slug: "creadora-a", programId: programaA },
       { nombre: "Creadora B", slug: "creadora-b", programId: programaB },
     ]).returning();
-    const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel de prueba" }).returning();
+    const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel de prueba", parteUtm: "reel_de_prueba", clase: "se_edita" }).returning();
     await db.insert(piezas).values([deA, deB].map((creador, i) => ({
       codigo: `pieza-mcp-${i}`, nombre: `Pieza ${creador.nombre}`, creadorId: creador.id, programId: creador.programId,
-      tipoId: tipo.id, red: "instagram", permanente: true,
+      tipoId: tipo.id, red: "instagram",
     })));
     const gerente = actores.find((item) => item.rol === "gerente" && !item.limitado)!;
     const { estructurado } = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", pagina: 1, tamano_de_pagina: 15 });

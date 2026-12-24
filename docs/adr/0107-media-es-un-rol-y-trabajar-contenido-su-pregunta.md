@@ -1,6 +1,7 @@
 # 0107: Media es un rol, y "trabaja contenido" es su pregunta
 
 - **Estado:** aceptado · 28-oct-2026 (Mani, grill del plan de media sobre `docs/media/propuesta.md`).
+- **Enmendado por:** ADR 0164 (el punto 5: entran también el editor y audiovisual, cada uno solo a lo suyo).
 - **Enmienda:** ADR 0094 (el alcance configurable lo tiene también `media`).
 - **Confirma:** ADR 0025 (el developer pasa toda guarda), ADR 0003 (los roles no heredan), ADR 0012.
 

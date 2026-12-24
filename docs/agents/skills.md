@@ -22,7 +22,7 @@ reunión. Las definiciones de métricas viven solo en `docs/metricas.md`.
 | Tocar `lib/queries/` o `lib/db/schema.ts` | `docs/contrato-metricas-y-datos.md` |
 | Tocar `lib/db/`, un pool o un 504 | `contratos.md` (conexión, topes, costo por render) y `docs/_archivo/estudio-rendimiento-y-conexion.md` §14 |
 | Tocar `lib/mcp/` | `docs/mcp.md`, sobre todo su contrato de mantenimiento (§5) |
-| Trabajar en media o el cockpit | `docs/media/README.md` |
+| Trabajar en media o el cockpit | `docs/media/plan-de-ataque.md` y `norte.md`; toda fuente ya buscada está en `docs/media/fuentes.md` |
 | Desplegar, migrar, configurar un programa o tocar un secreto | `docs/operations.md` (§2.1 configura un programa de punta a punta) |
 | Anotar algo visto en la app | `docs/anotaciones.md`, con su id `A-NN` |
 | Escribir un manual para usuarios | `docs/manuales/README.md` |

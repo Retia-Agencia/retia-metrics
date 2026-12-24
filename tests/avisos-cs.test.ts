@@ -165,6 +165,11 @@ describe("avisos de estudiante nuevo", () => {
     expect(textoDe(conComprobante)).toContain("Monto abonado: USD 500,00 (COP 1.700.000)");
     expect(textoDe(mezclado)).toContain("Cédula: —");
     expect(textoDe(mezclado)).toContain("Monto abonado: USD 600,00 (aprox. COP 2.100.000 a TRM)");
+
+    await db.update(programs).set({ exigeCedula: true });
+    const exigida = (await estudiantesNuevosPendientes(db, { origen: "https://crm.retia.test" })).entregas;
+    expect(exigida.find((fila) => fila.texto.includes(mezclado))!.texto).toContain("Cédula: FALTA, pídela");
+    expect(exigida.find((fila) => fila.texto.includes(conComprobante))!.texto).toContain("Cédula: 1020304050");
   });
 
   // Falla si Customer Success recibe «estudiante nuevo» de una venta que se deshizo antes de entregar el aviso.

@@ -60,6 +60,7 @@ async function crearPrograma(slug: string, opciones: { cohorte?: boolean; objeti
     padreIdMeta: null,
     nombre: "Campaña",
     estado: "ACTIVE",
+    proposito: "agenda",
   }).returning();
   let cohortId: string | null = null;
   if (opciones.cohorte !== false) {
@@ -176,7 +177,7 @@ describe("semáforo del programa", () => {
     ]);
   });
 
-  it("separa lanzamiento y deja sin clasificar dentro del costo de agenda", async () => {
+  it("separa lanzamiento del costo de agenda", async () => {
     const p = await crearPrograma("propositos");
     const [lanzamiento] = await db.insert(pautaObjetos).values({
       cuentaId: p.cuentaId, programId: p.programId, idMeta: "campana-lanzamiento-8830",
@@ -189,7 +190,7 @@ describe("semáforo del programa", () => {
       programId: p.programId, dia: "2026-10-16", hasta: new Date("2026-10-16T11:05:00-05:00"),
     });
     expect(resultado).toMatchObject({ gasto: 100000, gastoTotal: 1000000, agendasMeta: 2, costo: 50000 });
-    expect(resultado.campanas[0]).toMatchObject({ proposito: null, activa: true, gasto: 100000 });
+    expect(resultado.campanas[0]).toMatchObject({ proposito: "agenda", activa: true, gasto: 100000 });
     expect(resultado.lanzamiento).toMatchObject({
       gasto: 900000,
       registrosMeta: 6,
@@ -199,6 +200,34 @@ describe("semáforo del programa", () => {
     // Exacto, no toMatchObject: una llave de más (el `id` interno) tumbó el semáforo del 27-oct.
     expect(Object.keys(resultado.lanzamiento.campanas[0]).sort())
       .toEqual(Object.keys(resultado.campanas[0]).sort());
+  });
+
+  it("una campaña sin clasificar se lista pero no entra al costo, ni al color, ni a la racha", async () => {
+    // Si vuelve a contar como agenda, una campaña nueva de otro tipo pinta rojo "sin agendas" y suma días en rojo.
+    const p = await crearPrograma("sin-clasificar");
+    await db.update(pautaObjetos).set({ proposito: null }).where(eq(pautaObjetos.id, p.campanaId));
+    const [conjunto] = await db.insert(pautaObjetos).values({
+      cuentaId: p.cuentaId, programId: p.programId, idMeta: "conjunto-nuevo", nivel: "conjunto",
+      padreIdMeta: "campana-sin-clasificar", nombre: "Conjunto", estado: "ACTIVE",
+      eventoOptimizacion: "invitee_meeting_scheduled",
+    }).returning();
+    const [anuncio] = await db.insert(pautaObjetos).values({
+      cuentaId: p.cuentaId, programId: p.programId, idMeta: "anuncio-nuevo", nivel: "anuncio",
+      padreIdMeta: conjunto.idMeta, nombre: "Anuncio", estado: "ACTIVE",
+    }).returning();
+    await db.insert(gastoPauta).values({
+      programId: p.programId, fecha: "2026-10-15", monto: "90000", moneda: "COP", origen: "meta_api", pautaObjetoId: anuncio.id,
+    });
+    await foto({ ...p, dia: "2026-10-16", hora: "11:00", gasto: 100000, agendasMeta: 2 });
+
+    const dia = await semaforoDelPrograma(db, {
+      programId: p.programId, ahora: new Date("2026-10-16T11:05:00-05:00"), tipo: "dia",
+    });
+
+    expect(dia).toMatchObject({
+      color: "sin_dato", motivo: "sin_pauta", gasto: 0, agendasMeta: 0, costo: null, gastoTotal: 100000, racha: null,
+      campanas: [{ proposito: null, gasto: 100000 }],
+    });
   });
 
   it("distingue registros de lanzamiento ausentes de cero registros", async () => {
@@ -231,6 +260,7 @@ describe("semáforo del programa", () => {
       padreIdMeta: null,
       nombre: "Campaña USD sin recortar",
       estado: "ACTIVE",
+      proposito: "agenda",
     }).returning();
     await db.insert(tasasCambio).values({
       vigenteDesde: "2026-10-16",
@@ -293,6 +323,7 @@ describe("semáforo del programa", () => {
       padreIdMeta: null,
       nombre: "Campaña USD",
       estado: "ACTIVE",
+      proposito: "agenda",
     }).returning();
     const crearAnuncio = async (campanaIdMeta: string, sufijo: string) => {
       const [conjunto] = await db.insert(pautaObjetos).values({

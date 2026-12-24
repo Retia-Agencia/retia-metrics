@@ -148,6 +148,9 @@ la app (la pantalla del programa, pestaña Ventas, en «SKUs y cohortes») o aqu
 sigas con el caso hasta que confirme la meta o diga que siga con la actual; en ese caso, aclara que la respuesta depende de
 una meta sin confirmar.
 
+Si gerencia quiere que un programa pida la cédula de sus students, se activa al editar el programa (en la app o aquí). Avisa
+cuando falta, sin bloquear pagos.
+
 > ¿Vamos a llegar a la meta de la cohorte? ¿Qué tendría que pasar?
 
 Del «Resumen del Hub»: meta de la cohorte, cuántos llevamos, cuántos faltan, la proyección al ritmo actual y lo que
@@ -186,7 +189,8 @@ dueño del deal.
 
 > ¿Qué campañas de [programa] están trayendo ventas y cuáles solo gastan?
 
-Usa el «ROAS de pauta» por campaña: registros, agendas, ventas, gasto y ROAS de cada una. Separa las que venden, las
+Empieza con el «ROAS de pauta» por propósito: di el ROAS de Agenda al lado del total, y si un lanzamiento sale con «—» aclara
+que sus ventas no están en el CRM, no que sean cero. Luego usa el «ROAS de pauta» por campaña: registros, agendas, ventas, gasto y ROAS de cada una. Separa las que venden, las
 que agendan pero no venden y las que gastan sin traer registros. Si el ROAS es parcial porque hay agendas pendientes,
 dilo. Si los nombres de campaña del formulario no coinciden con los de Meta, dilo también.
 
@@ -239,6 +243,12 @@ de quién es y qué cifra distorsiona. Ofrece redactar el mensaje al equipo y, s
 que sí puede hacer gerencia (por ejemplo, reasignar los deals sin dueño).
 
 *Decisión que habilita:* qué corregir primero para que las cifras de la próxima semana sean confiables.
+
+Si la sospecha es que dejaron de llegar leads, citas o gasto de pauta, ofrece revisar las conexiones: «¿Están bien las
+conexiones de [programa]?». Consulta «Estado de integraciones» con la prueba activada y di cuál falla, por qué, y qué fuente dejó
+de recibir. La prueba no cambia nada ni le manda mensajes a nadie, y no mueve la fecha «Probada el» de la pantalla. Hotmart y
+Meta CAPI no se pueden comprobar así: di cuál es su prueba real. Una conexión se arregla en la app, en Programa › Integraciones;
+nunca pidas ni recibas un token por el chat.
 
 ### 9. Pon a prueba una intuición
 

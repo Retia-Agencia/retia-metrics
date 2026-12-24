@@ -223,15 +223,20 @@ describe("adjuntar comprobante", () => {
   });
 });
 
-it("una URL o un archivo bastan como comprobante y solo falta cuando ambos son nulos", async () => {
+// Falla si un enlace que ya no abre vuelve a contar como soporte: el pago queda sin comprobante y nadie se entera.
+it("una URL o un archivo bastan como comprobante, y un enlace que vence o de WhatsApp Web cuenta como faltante", async () => {
   const conUrl = await nuevoAbono();
   const conArchivo = await nuevoAbono();
   const sinComprobante = await nuevoAbono();
+  const vencido = await nuevoAbono();
+  const deWhatsapp = await nuevoAbono();
   await db.update(abonos).set({ comprobanteUrl: "https://drive.google.com/comprobante" }).where(eq(abonos.id, conUrl.abonoId));
+  await db.update(abonos).set({ comprobanteUrl: "https://cubo.example.test/pago.jpeg?X-Amz-Expires=3600" }).where(eq(abonos.id, vencido.abonoId));
+  await db.update(abonos).set({ comprobanteUrl: "blob:https://web.whatsapp.com/abc" }).where(eq(abonos.id, deWhatsapp.abonoId));
   await db.update(abonos).set({ comprobanteArchivoId: await archivoListo() }).where(eq(abonos.id, conArchivo.abonoId));
 
-  expect(await dealsConAbonoSinComprobante(db, [conUrl.dealId, conArchivo.dealId, sinComprobante.dealId]))
-    .toEqual(new Set([sinComprobante.dealId]));
+  expect(await dealsConAbonoSinComprobante(db, [conUrl.dealId, conArchivo.dealId, sinComprobante.dealId, vencido.dealId, deWhatsapp.dealId]))
+    .toEqual(new Set([sinComprobante.dealId, vencido.dealId, deWhatsapp.dealId]));
 });
 
 describe("registrar abono con archivo", () => {

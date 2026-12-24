@@ -32,6 +32,7 @@ import { AYUDA_ENLACE_COMPROBANTE, ControlPlataforma, FormularioAbono, cobroDelA
 import { SubirArchivo } from "@/components/archivos/subir-archivo";
 import { DialogoDeshacer } from "./dialogo-deshacer";
 import { DialogoAnularDevolucion, DialogoRegistrarDevolucion, lineasConAbonado } from "./dialogo-devolucion";
+import { hrefDeComprobante } from "@/lib/abonos/enlace-comprobante";
 import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /**
@@ -248,10 +249,12 @@ export function FichaPago({
                   <span className="text-xs text-muted-foreground">{fecha(a.fecha)}</span>
                   {a.plataformaNombre ? <span className="text-xs text-muted-foreground">· {a.plataformaNombre}</span> : null}
                   {!a.plataformaId && !anulada ? <Badge variant="alerta">Sin plataforma</Badge> : null}
-                  {a.comprobanteUrl ? (
-                    <a className="text-xs text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(a.comprobanteUrl)} target="_blank" rel="noreferrer">
+                  {hrefDeComprobante(a.comprobanteUrl) ? (
+                    <a className="text-xs text-marca-texto underline-offset-2 hover:underline" href={hrefDeComprobante(a.comprobanteUrl)} target="_blank" rel="noreferrer">
                       Comprobante
                     </a>
+                  ) : a.comprobanteUrl ? (
+                    <Badge variant="alerta">Comprobante vencido</Badge>
                   ) : null}
                   {a.comprobanteArchivoId ? (
                     <a

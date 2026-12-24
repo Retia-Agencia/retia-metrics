@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { administraGlobal, administraUsuarios, editaObjetivo, esAdministrador, leePrograma, manejaPauta, manejaPautaGlobal, marcaOnboarding, puedeAcceder, esRolValido, puedeSerMiembro, puedeTocarMembresia, trabajaLeads, trabajaContenido, puedeConfigurarOperaComoCloser, tieneAlcanceConfigurable, veDetalleTecnico, veEquipoComercial, veSoloLoBasicoDelLead, veTableroDelPrograma, configuraPrograma, type Rol } from "@/lib/auth/roles";
+import { ROLES, administraGlobal, administraUsuarios, editaObjetivo, esAdministrador, leePrograma, manejaPauta, manejaPautaGlobal, marcaOnboarding, puedeAcceder, esRolValido, puedeSerMiembro, puedeTocarMembresia, soloAbreSuPantalla, trabajaLeads, trabajaContenido, puedeConfigurarOperaComoCloser, tieneAlcanceConfigurable, veDetalleTecnico, veEquipoComercial, veSoloLoBasicoDelLead, veStudents, veTableroDelPrograma, configuraPrograma, type Rol } from "@/lib/auth/roles";
 import { VALOR_PROGRAMA_TODOS, navParaRol, programaDeRuta, rutaAlCambiarDePrograma, rutaInicial } from "@/lib/nav";
 import { authConfig } from "@/lib/auth/config";
 
@@ -187,7 +187,7 @@ describe("marcaOnboarding (ticket 145)", () => {
 describe("veSoloLoBasicoDelLead", () => {
   it("solo la cumple customer_success", () => {
     expect(veSoloLoBasicoDelLead(sujeto("customer_success"))).toBe(true);
-    for (const rol of ["gerente", "closer", "developer", "paid_trafficker", "media"] as const) {
+    for (const rol of ["gerente", "closer", "developer", "paid_trafficker", "media", "editor"] as const) {
       expect(veSoloLoBasicoDelLead(sujeto(rol))).toBe(false);
     }
   });
@@ -467,7 +467,7 @@ describe("navegacion por rol", () => {
 
   // Bug (9-dic): con la marca, customer success dejaba de entrar a Students y caía en Mi espacio.
   it("«Opera como closer» no cambia la pantalla de entrada de ningún rol (ADR 0154)", () => {
-    for (const rol of ["developer", "gerente", "closer", "customer_success", "paid_trafficker", "media"] as const) {
+    for (const rol of ["developer", "gerente", "closer", "customer_success", "paid_trafficker", "media", "editor"] as const) {
       for (const programa of ["programa-a", null]) {
         expect(rutaInicial(sujeto(rol, true), programa), rol).toBe(rutaInicial(sujeto(rol), programa));
       }
@@ -642,7 +642,7 @@ describe("el Hub reemplaza al Dashboard y a Metas (ticket 250, ADR 0086)", () =>
 });
 
 describe("media y trabajaContenido (ADR 0107, ticket 315)", () => {
-  const TODOS: Rol[] = ["gerente", "closer", "developer", "paid_trafficker", "customer_success", "media"];
+  const TODOS: Rol[] = ["gerente", "closer", "developer", "paid_trafficker", "customer_success", "media", "editor"];
 
   it("trabajaContenido la cumplen media, gerente y developer; nadie más", () => {
     for (const rol of TODOS) {
@@ -694,5 +694,30 @@ describe("media y trabajaContenido (ADR 0107, ticket 315)", () => {
     expect(navParaRol(sujeto("developer"), { slug: "programa-a", activo: true }).map((i) => i.href)).toContain("/media");
     expect(navParaRol(sujeto("closer"), { slug: "programa-a", activo: true }).map((i) => i.href)).not.toContain("/media");
     expect(navParaRol(sujeto("paid_trafficker"), { slug: "programa-a", activo: true }).map((i) => i.href)).not.toContain("/media");
+  });
+});
+
+describe("el editor solo abre su pantalla (ADR 0164, ticket 580)", () => {
+  // Falla si una pregunta escrita por descarte («cualquier rol menos…») deja entrar al editor. Se prueba con la marca
+  // «Opera como closer» encendida: es lo que conserva quien antes tuvo otro rol.
+  it("no cumple ninguna otra pregunta, ni con «Opera como closer» de un rol anterior", () => {
+    const editor = sujeto("editor", true);
+    expect(trabajaLeads(editor)).toBe(false);
+    expect(puedeSerMiembro(editor)).toBe(false);
+    expect(veSoloLoBasicoDelLead(editor)).toBe(false);
+    expect(puedeConfigurarOperaComoCloser("editor")).toBe(false);
+    expect(tieneAlcanceConfigurable("editor")).toBe(false);
+    for (const alcanceLimitado of [false, true]) expect(administraGlobal({ rol: "editor", alcanceLimitado })).toBe(false);
+    for (const pregunta of [administraUsuarios, configuraPrograma, esAdministrador, leePrograma, manejaPauta, marcaOnboarding, veDetalleTecnico, veEquipoComercial, veStudents, veTableroDelPrograma]) {
+      expect(pregunta("editor"), pregunta.name).toBe(false);
+    }
+  });
+
+  it("es el único rol que solo abre su pantalla: su menú y su entrada son su cola, con o sin programa", () => {
+    expect(ROLES.filter(soloAbreSuPantalla)).toEqual(["editor"]);
+    for (const programa of [{ slug: "programa-a", activo: true }, null]) {
+      expect(navParaRol(sujeto("editor", true), programa).map((item) => item.href)).toEqual(["/edicion"]);
+      expect(rutaInicial(sujeto("editor", true), programa?.slug ?? null)).toBe("/edicion");
+    }
   });
 });

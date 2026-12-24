@@ -1,15 +1,19 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ResultadoAccion } from "@/app/(app)/media/acciones";
+import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /** Piezas comunes de los pop-ups de media: marco, campo con etiqueta, link con su desglose y la accion con aviso. */
 
 export const campoSelect = "h-9 w-full rounded-lg border border-border bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+
+export const campoTexto = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** Vive abierto mientras esta montado: el padre lo monta al abrir, asi el formulario arranca limpio. */
 export function DialogoDeMedia({
@@ -53,21 +57,46 @@ export function copiar(url: string) {
   );
 }
 
+export function EnlaceExterno({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a
+      href={hrefSeguro(href)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1.5 rounded-lg text-sm text-marca-texto underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {children}
+      <ExternalLink aria-hidden className="size-3.5 shrink-0" />
+      <span className="sr-only">(se abre en otra pestaña)</span>
+    </a>
+  );
+}
+
+/** El error del servidor junto a la acción que lo causó: el aviso flotante se va solo. */
+export function ErrorDeAccion({ error }: { error: string | null }) {
+  return error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null;
+}
+
 /** Corre una server action con aviso de exito o error y refresca la pagina. */
 export function useAccionDeMedia() {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   function correr(accion: () => Promise<ResultadoAccion>, ok: string, despues?: (r: ResultadoAccion & { ok: true }) => void) {
+    setError(null);
     empezar(async () => {
       const r = await accion();
       if (r.ok) {
         toast.success(ok);
         despues?.(r);
         router.refresh();
-      } else toast.error(r.error);
+      } else {
+        setError(r.error);
+        toast.error(r.error);
+      }
     });
   }
-  return { pendiente, correr };
+  return { pendiente, error, correr };
 }
 
 /** El link con su boton de copiar y, debajo, cada parametro del UTM con un nombre que se entiende (`desglose` lo arma el servidor). */

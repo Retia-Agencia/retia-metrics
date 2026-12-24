@@ -1,4 +1,5 @@
 import { cop, monto } from "@/lib/format";
+import { faltaCedula } from "@/lib/leads/cedula";
 
 export interface DatosDeAvisoEstudianteNuevo {
   programa: string;
@@ -6,6 +7,7 @@ export interface DatosDeAvisoEstudianteNuevo {
   telefono: string | null;
   correo: string | null;
   cedula: string | null;
+  exigeCedula: boolean;
   cohorte: string | null;
   etapa: "ganado_parcial" | "ganado_completo";
   abonado: number | null;
@@ -23,7 +25,7 @@ export function textoDeAvisoEstudianteNuevo(datos: DatosDeAvisoEstudianteNuevo):
     `Nombre: ${datos.nombre ?? "—"}`,
     `Celular: ${datos.telefono ?? "—"}`,
     `Correo: ${datos.correo ?? "—"}`,
-    `Cédula: ${datos.cedula ?? "—"}`,
+    `Cédula: ${faltaCedula(datos) ? "FALTA, pídela" : datos.cedula?.trim() || "—"}`,
     `Cohorte: ${datos.cohorte ?? "—"}`,
     `Etapa: ${etapa}`,
     `Monto abonado: ${datos.abonado === null ? "—" : `${monto(datos.abonado, datos.moneda)}${textoDePesos(datos.pesos)}`}`,

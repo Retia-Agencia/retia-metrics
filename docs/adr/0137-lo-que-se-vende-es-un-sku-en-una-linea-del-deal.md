@@ -69,7 +69,7 @@ demás (cohorte, precio, producto) se lea del SKU.
     rechazando con 409, así que un doble clic o un reintento no duplican la línea. La confirmación (`confirmarRepetido`,
     como `confirmarSobrepago`) la llevan «Asignar SKU» y «Agregar» del formulario de abono, «Cambiar SKU» (dos cupos de C3
     deben poder pasar a C4) y, en el MCP, `confirmar_repetido` de `asignar_sku` y `cambiar_sku`. El sistema nunca la
-    envía: las propuestas por defecto, la pasarela y el re-colgado no repiten SKU por su cuenta; solo el cambio de SKU
+    envía: las propuestas por defecto y la pasarela no repiten SKU por su cuenta; solo el cambio de SKU
     del ADR 0157 mueve juntos dos cupos vencidos del mismo SKU. Reclasificar un cobro «Sin clasificar» a un SKU que el
     deal ya tiene funde los abonos en una línea sin confirmación, y con varias elige la primera cuyo saldo los admite.
     **Enmienda del 6-dic-2026 (Mani, ticket 510):** anular una línea anula sus abonos vigentes, como anular un deal

@@ -52,6 +52,7 @@ interface DatosDelPrograma {
   cortePagoRapidoDias: number | null;
   /** Meta de leads por día hábil (ADR 0151 punto 5): del programa, no del ciclo; nula = sin meta. */
   metaLeadsDia: number | null;
+  exigeCedula: boolean;
 }
 
 interface FuenteDeLaFicha {
@@ -174,6 +175,7 @@ export async function fichaDelPrograma(
       diasSinActividad: Number(programa.diasSinActividad),
       cortePagoRapidoDias: programa.cortePagoRapidoDias == null ? null : Number(programa.cortePagoRapidoDias),
       metaLeadsDia: programa.metaLeadsDia == null ? null : Number(programa.metaLeadsDia),
+      exigeCedula: Boolean(programa.exigeCedula),
     },
     cohortes: cohortes
       .map((cohorte) => aCohorteVista(cohorte, precios.get(cohorte.id) ?? null))

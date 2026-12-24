@@ -37,10 +37,10 @@ beforeEach(async () => {
   sourceId = (await db.insert(sources).values({ programId, nombre: "Formulario" }).returning())[0].id;
   cuentaId = (await db.insert(cuentasPublicitarias).values({ programId, idMeta: "cuenta", nombre: "Cuenta", moneda: "USD", zonaHoraria: "America/Bogota" }).returning())[0].id;
   await db.insert(pautaObjetos).values([
-    { programId, cuentaId, idMeta: "camp", nivel: "campana", nombre: "Campaña única", estado: "ACTIVE" },
+    { programId, cuentaId, idMeta: "camp", nivel: "campana", nombre: "Campaña única", estado: "ACTIVE", proposito: "agenda" },
     { programId, cuentaId, idMeta: "set", nivel: "conjunto", nombre: "Conjunto", padreIdMeta: "camp", estado: "ACTIVE" },
     { programId, cuentaId, idMeta: "ad", nivel: "anuncio", nombre: "Anuncio", padreIdMeta: "set", estado: "ACTIVE" },
-    { programId, cuentaId, idMeta: "ambigua1", nivel: "campana", nombre: "Repetida", estado: "ACTIVE" },
+    { programId, cuentaId, idMeta: "ambigua1", nivel: "campana", nombre: "Repetida", estado: "ACTIVE", proposito: "agenda" },
     { programId, cuentaId, idMeta: "ambigua2", nivel: "campana", nombre: "Repetida", estado: "ACTIVE" },
   ]);
 });

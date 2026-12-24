@@ -36,6 +36,7 @@ import { cargarDatosDeSalud } from "@/lib/ajustes/salud/cargar-datos";
 import { cargarDatosDeUsuarios } from "@/lib/ajustes/usuarios/cargar-datos";
 import { cargarDatosDeListaDelHub } from "@/lib/hub-todos/lista/cargar-datos";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
+import { cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
 import { cargarDatosDeBitacora } from "@/lib/nerd-stats/bitacora/cargar-datos";
 import { cargarDatosDeNerdStats } from "@/lib/nerd-stats/cargar-datos";
 import { cargarDatosDeCalls } from "@/lib/calls/cargar-datos";
@@ -159,7 +160,7 @@ const PAGINAS = {
   "/p/[programa]/hub?seccion=graficas": { pagina: "app/(app)/p/[programa]/hub/page.tsx", tope: 27, escalaConProgramas: false, cargar: datosDelHubDelPrograma("graficas") }, // 577: +10, «Cuándo cierran» (ventas por grupo de cierre, con la escalera que las ubica), «No cerró» (la escalera del periodo), las dos fotos de hoy (compromisos y cartera con sus saldos) y el comparativo por closer con Cupos, Vendido y Deals, sin el grupo de citas de las tasas (`sinTasas`, -2); no crece con deals. 576: +4, deals por canal y por etapa, citas por resultado y agendas por día. Fuera de este cargador queda la lectura de las opciones de canal de la página (+1, memorizada y compartida con resolverCanalDelHub).
   "/mi-espacio (closer)": {
     pagina: "app/(app)/mi-espacio/page.tsx",
-    tope: 40, // -1 (534): `opcionesDeFicha` ya no lee las cohortes futuras de destino (Próxima cohorte se retiró). +5 (Mi día, Fase 2a): los pendientes leen el universo del closer una vez (tablero, fechas, abonos, llamadas, Calendly); el costo no crece con deals.
+    tope: 39, // -1 (534): `opcionesDeFicha` ya no lee las cohortes futuras de destino (Próxima cohorte se retiró). +5 (Mi día, Fase 2a): los pendientes leen el universo del closer una vez (tablero, fechas, abonos, llamadas, Calendly); el costo no crece con deals.
     // +2 (Mi día, Fase 2b): las tasas del mes leen el grupo de citas una vez (citas y días para madurar).
     // +1 (512): el universo del tablero lee los ciclos de las líneas una vez, por lotes; no crece con deals.
     escalaConProgramas: false,
@@ -190,7 +191,9 @@ const PAGINAS = {
   "/ajustes/salud": { pagina: "app/(app)/ajustes/salud/page.tsx", tope: 20, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeSalud(db, { slugPedido: s.programas[0]!.slug, hoy: HOY, ahora: new Date(`${HOY}T12:00:00-05:00`), fetchCalendly: async () => new Response("{}") }) },
   "/ajustes/usuarios": { pagina: "app/(app)/ajustes/usuarios/page.tsx", tope: 7, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeUsuarios(db, { userId: s.closerId, rol: "developer" }) },
   "/hub/lista": { pagina: "app/(app)/hub/lista/page.tsx", tope: 6, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeListaDelHub(db, { programas: s.programas, metrica: "leads", periodo: resolverPeriodo({ preset: "este_mes" }, { hoy: HOY }), hoy: HOY, pagina: 1 }) },
-  "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) },
+  "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY, carpetas: true }) },
+  "/media/edicion": { pagina: "app/(app)/media/edicion/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db, s) => cargarEdicion(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, editores, piezas y capacidades: una lectura de cada uno.
+  "/edicion": { pagina: "app/(app)/edicion/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarMiCola(db, { userId: s.closerId, hoy: HOY }) }, // Sus piezas y sus capacidades.
   "/nerd-stats/bitacora": { pagina: "app/(app)/nerd-stats/bitacora/page.tsx", tope: 6, escalaConProgramas: false, cargar: (db) => cargarDatosDeBitacora(db, { busqueda: {} }) },
   "/nerd-stats": { pagina: "app/(app)/nerd-stats/page.tsx", tope: 16, escalaConProgramas: false, cargar: (db) => cargarDatosDeNerdStats(db) },
   "/recursos": { pagina: "app/(app)/recursos/page.tsx", tope: 1, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeRedireccionARecursos(db, { userId: s.closerId, rol: "closer", operaComoCloser: false }) },
@@ -564,7 +567,7 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
     await base.db.insert(sources).values({
       programId: programaId, nombre: "Principal paginas", tipo: "webhook", proveedor: "typeform", activo: true, principal: true, urlPublica: "https://form.typeform.com/to/paginas",
     });
-    const [tipo] = await base.db.insert(tiposPieza).values({ nombre: "Reel paginas" }).returning();
+    const [tipo] = await base.db.insert(tiposPieza).values({ nombre: "Reel paginas", parteUtm: "reel_paginas", clase: "se_edita" }).returning();
     const [creador] = await base.db.insert(creadores).values({ nombre: "Creadora paginas", slug: "creadora-paginas", programId: programaId }).returning();
     await base.db.insert(piezas).values([
       { nombre: "Pieza 1", tipoId: tipo!.id, creadorId: creador!.id, red: "instagram", codigo: "pgn00001", fechaPublicacion: "2026-11-05" },
@@ -576,8 +579,10 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
   it.each([
     ["/p/[programa]/deals/[id] con deal y llamada de varios cambios", (db: Db, s: Sembrado) =>
       cargarDatosDeFichaDeDeal(db, { session: sesionCloser(s), programId: s.programas[0]!.id, dealId: s.dealId, rol: "closer" })],
-    ["/media (gerente) con piezas y link fijo", (db: Db) =>
-      cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY })],
+    ["/media (gerente) con carpetas y link fijo", (db: Db) =>
+      cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY, carpetas: true })],
+    ["/media (gerente) con la lista de piezas y link fijo", (db: Db) =>
+      cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: { red: "instagram" }, hoy: HOY, carpetas: true })],
     // Va al final: marcarlo visto apaga la novedad que las anteriores también ven.
     ["/p/[programa]/deals/[id] abierta por su dueño con novedad sin ver", async (db: Db, s: Sembrado) => {
       const datos = await cargarDatosDeFichaDeDeal(db, { session: sesionCloser(s), programId: s.programas[0]!.id, dealId: s.dealId, rol: "closer" });

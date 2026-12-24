@@ -1,4 +1,4 @@
-import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
+import { esquemaUrlHttps, hrefSeguro } from "@/lib/enlaces/guardados";
 
 /** Parámetros con que cada almacén firma un enlace temporal; basta con que un grupo esté completo. */
 const FIRMAS_TEMPORALES: readonly (readonly string[])[] = [
@@ -25,7 +25,13 @@ export function enlaceVence(enlace: string): boolean {
     || (pathname.toLowerCase().includes("/object/sign/") && parametros.has("token"));
 }
 
-/** El enlace de un comprobante que entra, igual para la app y el MCP. Uno vencido que ya estaba guardado no pasa por aquí. */
+/** El `href` de un comprobante ya guardado, o `undefined` si no sirve de soporte: vence o no es web (`blob:`). */
+export function hrefDeComprobante(enlace: string | null | undefined): string | undefined {
+  const href = hrefSeguro(enlace);
+  return href && !enlaceVence(href) ? href : undefined;
+}
+
+/** El enlace de un comprobante que entra, igual para la app y el MCP. */
 export const esquemaEnlaceComprobante = (mensajeSiFalta?: string) =>
   esquemaUrlHttps("El comprobante debe ser una URL válida.", mensajeSiFalta)
     .refine((enlace) => !enlaceVence(enlace), "Ese enlace vence y el comprobante se perdería. Descarga la imagen y súbela como archivo.");

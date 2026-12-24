@@ -1,7 +1,7 @@
 import type { Session } from "next-auth";
 import { eq } from "drizzle-orm";
 import { camposDeSesionDeUsuario } from "@/lib/auth/campos-de-sesion";
-import { esAccesoTotal } from "@/lib/auth/roles";
+import { AuthorizationError, esAccesoTotal, puedeConectarIa } from "@/lib/auth/roles";
 import { rolDeVistaConValor, sesionEfectivaConVista } from "@/lib/auth/vista";
 import { users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -52,6 +52,8 @@ export async function sesionDeToken(
   const rol = session.user.suplantadoPor
     ? await rolDeVistaConValor(session, undefined)
     : await rolDeVistaConValor(real, entrada.vista);
+  // Un token puede ser anterior al rol de hoy: la conexión se decide en cada llamada, no al emitirlo.
+  if (!puedeConectarIa(rol)) throw new AuthorizationError("Este rol no conecta una IA al CRM.");
   return {
     session,
     rol,

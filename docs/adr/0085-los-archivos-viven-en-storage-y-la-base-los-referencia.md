@@ -37,7 +37,7 @@ que el archivo no puede pasar por la función; y **los respaldos de Supabase no 
 8. **Respaldo propio** (C-4): una copia a Google Drive de Retia, que es un **espejo derivado** del CRM, nunca una
    fuente. La estructura de carpetas y nombres se define en el ticket 241.
 9. **No espera a Supabase Pro** (C-5): comprimido cabe en el plan gratis cerca de un año. S1 sigue abierta por la base.
-10. **"¿Este abono tiene comprobante?" tiene una sola respuesta**, `tieneComprobante` (link o archivo listo), que usan
+10. **"¿Este abono tiene comprobante?" tiene una sola respuesta**, `abonoTieneComprobante` (archivo, o link que no vence), que usan
     el kanban, el Inbox y la ficha.
 
 ## Consecuencias

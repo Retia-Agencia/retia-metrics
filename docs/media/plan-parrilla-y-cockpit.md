@@ -1,5 +1,9 @@
 # Media en el CRM: la parrilla primero, el cockpit después (plan del 8-dic-2026)
 
+> **24-dic-2026:** la reunión con media y Daniel Tovar ocurrió. El diseño y el orden de construcción viven en [`norte.md`](./norte.md).
+> Aquí sigue vigente lo medido del cockpit. Cómo se muda: [`cockpit-mapa-y-migracion.md`](./cockpit-mapa-y-migracion.md); quién y
+> cuándo: [`plan-de-ataque.md`](./plan-de-ataque.md).
+
 Grill de Mani del 8-dic sobre los tickets 322 y 323. Reemplaza el orden del ADR 0111 punto 2 (traslado → fachada →
 pantallas) por: **parrilla → reunión con media → pantallas del cockpit portadas, cada una con su traslado**.
 
@@ -32,7 +36,7 @@ es el diseño de cada consulta (el cockpit ya tuvo que pasar a leer el históric
    foto que se pone vieja el mismo día (media sigue escribiendo en el cockpit) y el 323 dejaría los candidatos en
    tablas que nadie ve.
 2. **Primero la parrilla (326).** No depende del cockpit: se apoya en las piezas, que ya viven en el CRM (317 y 321).
-3. **Cada fila de la parrilla lleva,** además de creador, red, fecha, link con UTM y «ya publiqué»: el link al video
+3. *(Reemplazado por `norte.md` §3.)* **Cada fila de la parrilla lleva,** además de creador, red, fecha, link con UTM y «ya publiqué»: el link al video
    editado, el estado de edición, el copy y el CTA, y el editor con su costo.
 4. **Las llaves de Supadata, Anthropic y Apify viven en el CRM**, como variables de entorno (`.env.local` y Vercel,
    `restricciones.md#secretos`), cuando se porte la pantalla de transcribir. Enmienda el ADR 0111 (ver su sección
@@ -46,19 +50,22 @@ es el diseño de cada consulta (el cockpit ya tuvo que pasar a leer el históric
 Brief para la reunión (deck con la maqueta de la parrilla, privado de Mani hasta que lo comparta):
 https://claude.ai/artifact/LvUPhSzPx3iBubGJiMj2UP
 
-| # | Pregunta | Por qué importa |
+| # | Pregunta | Respuesta del 24-dic |
 |---|---|---|
-| R1 | ¿Quién crea cada fila: el editor al entregar, media al planear la semana, o los dos? | Define quién entra al CRM y en qué orden; hoy no está escrito en ninguna parte |
-| R2 | ¿Por qué estados pasa una pieza (p. ej. por editar → editada → aprobada → publicada)? | Pendiente de media desde octubre (`propuesta.md` §7 #3) |
-| R3 | ¿El editor tiene usuario propio en el CRM? ¿Uno por editor? | Para que su entrega quede a su nombre |
-| R4 | El costo por video: ¿fijo por editor o por pieza? ¿Quién lo ve? | Es dato de dinero; puede no ser para todo el equipo |
-| R5 | ¿Dónde vive el video editado (Drive, otro)? | El campo guarda un link, no el archivo |
-| R6 | De las pantallas del cockpit, ¿cuáles usan de verdad? ¿Se pueden soltar calificar, referentes, sugeridos y descartes? | Define qué se porta y en qué orden |
-| R7 | ¿Quién presenta la parrilla a los creadores y quién es dueño de las reglas del calendario ahora que Michael salió? | `propuesta.md` §7 #14 y #16, sin dueño |
+| R1 | ¿Quién crea cada fila: el editor al entregar, media al planear la semana, o los dos? | **Media.** Las crea al confirmar la grabación, o con «Crear pieza» (F6) |
+| R2 | ¿Por qué estados pasa una pieza (p. ej. por editar → editada → aprobada → publicada)? | **En participio y sin «descartada»** (F6, F7; ADR 0164) |
+| R3 | ¿El editor tiene usuario propio en el CRM? ¿Uno por editor? | **Sí, limitado a su cola** (F6). También audiovisual (F7). Cómo: ticket 580 |
+| R4 | El costo por video: ¿fijo por editor o por pieza? ¿Quién lo ve? | Sin responder. Daniel habló de nómina, no de pago por video (F7). Ticket 336, pregunta 14 |
+| R5 | ¿Dónde vive el video editado (Drive, otro)? | **En Frame**; el crudo, en el Drive de audiovisual (F6, F7) |
+| R6 | De las pantallas del cockpit, ¿cuáles usan de verdad? ¿Se pueden soltar calificar, referentes, sugeridos y descartes? | Sin responder. Mani: el cockpit entra completo. Ticket 336, pregunta 13 |
+| R7 | ¿Quién presenta la parrilla a los creadores y quién es dueño de las reglas del calendario ahora que Michael salió? | Las reglas las explican Majo y Dani y las aprueba Daniel (F7). Quién lo presenta a los creadores, sin responder |
 
-## Orden después de la reunión (si alcanza el tiempo)
+## Cómo se muda el cockpit
 
-1. **Parrilla (326)** con lo que se cierre en R1 a R5.
+Reemplazado el 24-dic por el plan de ataque: la parrilla y el cockpit van en un carril propio, a la vez que la pieza. Lo de abajo es el
+razonamiento del 8-dic.
+
+1. **Primero la pieza, la edición y la parrilla** (333, 580, 579, 334, 326).
 2. **Pantallas vivas del cockpit**, una por una, adaptadas al sistema visual del CRM: transcribir y tandas; después
    guiones limpios, colecciones y grabados. Se reescribe la capa de datos (el cockpit lee con supabase-js y RLS; el
    CRM lee en el servidor con drizzle y el rol se enforza en cada ruta); la interfaz se adapta.

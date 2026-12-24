@@ -21,6 +21,9 @@ descartar. Editar pieza y creador llevan su propia acción: `editar_registro` (5
 
 Va después de la parrilla (326) porque ese ticket puede cambiar qué es una pieza.
 
+**24-dic:** la lista cambia con el ADR 0164. «Descartar» pasa a anular, y se suman repartir a edición, aprobar, pedir corrección,
+confirmar una grabación y crear una norma. Se vuelve a contar cuando cierren 333, 334, 579 y 580.
+
 ## Done cuando
 - [ ] «Crea las piezas de esta semana con esta lista» toma dos llamadas y las piezas aparecen en Media.
 - [ ] Las 8 funciones están `expuesta` en `cobertura.ts`, con los roles de la pantalla Media.

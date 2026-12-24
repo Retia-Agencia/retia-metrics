@@ -1,6 +1,6 @@
 # 0161: El abono guarda los pesos del comprobante
 
-- **Estado:** aceptado, 16-dic-2026 (Mani).
+- **Estado:** aceptado, 16-dic-2026 (Mani). Punto 6 enmendado el 23-dic-2026 (Mani): la cédula entra por `registrar_abono`.
 - **Enmienda:** ADR 0124 (la moneda del abono sigue siendo USD; la columna de pesos no es otra moneda) y descarta la conversión
   automática que proponía el ticket 410.
 - **Confirma:** ADR 0024 (el saldo y lo abonado tienen una sola definición) y 0013 (caja y ventas son métricas separadas).
@@ -26,8 +26,9 @@ falsa: el cliente pagó lo acordado y el saldo en USD seguía abierto.
    salen de multiplicar por una TRM se rotulan «aprox.».
 5. **La cédula se pide en el mismo formulario** solo si el lead no la tiene y es opcional. Si alguien guardó una entretanto, se respeta. Se escribe dentro
    de la transacción de `registrarAbono` con `fijarCedula`, el único escritor de `leads.cedula`.
-6. **El MCP** acepta `monto_cop` en `registrar_abono` y lo devuelve por abono en la ficha del deal; la cédula no se agrega a la
-   acción.
+6. **El MCP** acepta `monto_cop` en `registrar_abono` y lo devuelve por abono en la ficha del deal. También acepta `cedula`,
+   opcional y con la regla del punto 5: Customer Success la necesita y quien cobra hablando con Claude no tenía dónde dejarla.
+   Un programa puede exigirla (`programs.exige_cedula`): el aviso y Students marcan la que falta, sin bloquear el pago.
 
 ## Descartado
 

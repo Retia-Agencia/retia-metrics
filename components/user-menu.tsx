@@ -26,7 +26,7 @@ import { cambiarVista, verComoUsuario } from "@/app/(app)/acciones-vista";
 import type { Vista } from "@/lib/auth/vista";
 import type { UsuarioSuplantable } from "@/lib/catalogo/usuarios";
 
-import { ETIQUETA_ROL, ROLES, type Rol } from "@/lib/auth/roles";
+import { ETIQUETA_ROL, ROLES, soloAbreSuPantalla, type Rol } from "@/lib/auth/roles";
 
 /** Como se nombra cada VISTA del "ver como" (ticket 028). */
 const ETIQUETA_VISTA: Record<Vista, string> = {
@@ -36,6 +36,7 @@ const ETIQUETA_VISTA: Record<Vista, string> = {
   paid_trafficker: "Como paid trafficker",
   customer_success: "Como Customer Success",
   media: "Como Media",
+  editor: "Como editor",
 };
 
 type Props = {
@@ -224,17 +225,21 @@ export function UserMenu({
          * llamadas y students por programa— en una ruta. Reemplaza el enlace a "Mi
          * perfil". Base UI quiere `render` para que el item sea un enlace, no `asChild`.
          */}
-        <DropdownMenuItem render={<Enlace precarga="navegacion" href="/mi-espacio" />}>
-          <UserCircle className="size-4" />
-          Mi espacio
-        </DropdownMenuItem>
-        {/* El manual (`/manual`, cualquier rol con sesión): pestaña nueva y sin precarga, es un handler, no una página. */}
-        <DropdownMenuItem
-          render={<a href="/manual" target="_blank" rel="noopener noreferrer" />}
-        >
-          <BookOpen className="size-4" />
-          Manual
-        </DropdownMenuItem>
+        {soloAbreSuPantalla(rol) ? null : (
+          <>
+            <DropdownMenuItem render={<Enlace precarga="navegacion" href="/mi-espacio" />}>
+              <UserCircle className="size-4" />
+              Mi espacio
+            </DropdownMenuItem>
+            {/* El manual (`/manual`): pestaña nueva y sin precarga, es un handler, no una página. */}
+            <DropdownMenuItem
+              render={<a href="/manual" target="_blank" rel="noopener noreferrer" />}
+            >
+              <BookOpen className="size-4" />
+              Manual
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuItem onClick={() => signOut({ redirectTo: "/login" })}>
           <LogOut className="size-4" />
           Cerrar sesión

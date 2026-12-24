@@ -22,6 +22,13 @@ mergear, y los que tocan dinero o permisos con un revisor nuevo antes. Todo camb
 Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Ningún test corre en local.
 ```
 
+Para media (el ciclo completo y el cockpit adentro; pedido por Daniel Tovar el 24-dic):
+
+```
+Media va en dos carriles, Mani y Alejandro a la vez. Lee AGENTS.md y docs/media/plan-de-ataque.md: ahí está tu carril, tu turno y su
+prompt. Espacios, tipos, reparto y ritmo son datos, nunca constantes (norte §4). Nada se vuelve a investigar: docs/media/fuentes.md.
+```
+
 Para los pushes al lead por WhatsApp oficial (aprobado el 15-dic, sin construir):
 
 ```
@@ -60,6 +67,7 @@ Los números no se tocan ni se envía nada a un lead real: las pruebas van a nú
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
+| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | Piso común en [#387](https://github.com/Retia-Agencia/retia-metrics/pull/387): en main y con 0201 y 0202 aplicadas (24-dic); Alejandro ya puede arrancar las tablas del 334. La pantalla de piezas y sus estados está en main ([#390](https://github.com/Retia-Agencia/retia-metrics/pull/390), 24-dic). El 580 (repartir, entregar y aprobar) tiene su base en producción (0203 y 0204) y sus pantallas en PR: Daniel las ve antes de unir. El primer usuario editor se crea solo con ese despliegue vivo. La próxima migración es la 0205. El #386 espera en borrador a la pantalla del 581. Los PR 375 y 376 de Alejandro chocan con main: del 376 ya se pasó lo vigente, el 375 se rehace dentro del 326 |
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | S-12 y luego el paso 14. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive) |
 | Scripts de una sola vez (S-12) | [frente 2](../auditoria-2026-12-09/02-alcance-y-redundancia.md) y `docs/operations.md` §13 | Mani aprobó borrarlos el 9-dic. De los 13, `cuadre-del-hub` y `cargar-enlaces-pago` siguen en uso y se quedan. Los otros 11 salen por PR, cada uno que escribió en producción con evidencia de que corrió y su fila |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
@@ -75,7 +83,7 @@ Los números no se tocan ni se envía nada a un lead real: las pruebas van a nú
 | Sin fecha | Fase 1 medida el 19-dic (24 h sin idénticas); arrancar la fase 2: tope y medidor comparables, cada ruta bajo su tope | ticket 526 |
 | Tras el deploy de #306 | `duracion_ms` de `resumen_del_hub` y `pauta_roas` en `mcp_llamadas`; con eso se cierra el 550 | ticket 550 |
 | 16-dic | p95 de `resumen_del_hub` en producción (tarea programada `medir-p95-528`) | ticket 528 |
-| 19-dic | Fecha límite del levantamiento de media; si no ocurrió, se vuelve a decidir el cockpit | ticket 336, decisión 2 |
+| Primera semana de enero | Llamada con Majo y Dani para cerrar las preguntas de media; el 333 puede arrancar sin ella | ticket 336, `docs/media/norte.md` |
 | 23-dic | Medir `leida_en` de las novedades de Calendly y evaluar qué se marca y por qué canal | decisión 5 |
 | 24-dic | Medida de los 10 días del onboarding del MCP en `mcp_llamadas`; las filas de datos 16 a 31 siguen sin dueño ni fecha | ticket 555 |
 | 24-dic | Medir si `consultar_hechos` y `consultar_metrica` fallan en menos del 5 % de las llamadas (paso 2 en main, #369, 19-dic) | ticket 541 |

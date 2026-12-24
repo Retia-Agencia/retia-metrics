@@ -45,6 +45,7 @@ const argumentosEditar = z.object({
   corte_pago_rapido_dias: esquemaPrograma.shape.cortePagoRapidoDias.optional(),
   meta_leads_dia: esquemaPrograma.shape.metaLeadsDia.optional()
     .describe("Meta de leads por día hábil de todo el programa (entero ≥ 0), o null para dejarlo sin meta."),
+  exige_cedula: esquemaPrograma.shape.exigeCedula.describe("Si el programa pide la cédula de sus students: avisa cuando falta, sin bloquear pagos ni etapas."),
 }).strict();
 
 interface ObjetivoEditar extends ObjetivoAccionMcp {
@@ -64,6 +65,7 @@ function entradaCompleta(actual: ProgramaGeneral, datos: ObjetivoEditar["datos"]
     muestraMinimaConversion: datos.muestra_minima_conversion ?? actual.muestraMinimaConversion,
     cortePagoRapidoDias: datos.corte_pago_rapido_dias !== undefined ? datos.corte_pago_rapido_dias : actual.cortePagoRapidoDias,
     metaLeadsDia: datos.meta_leads_dia !== undefined ? datos.meta_leads_dia : actual.metaLeadsDia,
+    exigeCedula: datos.exige_cedula ?? actual.exigeCedula,
   };
 }
 
@@ -77,7 +79,7 @@ async function ejecutarEditar(db: Db, actor: ActorDeMovimiento, { datos }: Objet
 export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<ReturnType<typeof ejecutarEditar>>> = {
   clave: "editar_programa",
   titulo: "Editar los datos generales de un programa",
-  cuandoUsarla: "Cuando administración cambia el nombre de un programa o sus parámetros: página web, enlace de Calendly, días sin actividad, muestra mínima de conversión, corte de pago rápido o meta de leads por día. Solo se pasa lo que cambia; lo demás se conserva. El slug (la dirección del programa) nunca se cambia desde el MCP.",
+  cuandoUsarla: "Cuando administración cambia el nombre de un programa o sus parámetros: página web, enlace de Calendly, días sin actividad, muestra mínima de conversión, corte de pago rápido, meta de leads por día o si exige la cédula. Solo se pasa lo que cambia; lo demás se conserva. El slug (la dirección del programa) nunca se cambia desde el MCP.",
   argumentos: argumentosEditar,
   ejemplo: {
     dias_sin_actividad: 5,

@@ -7,7 +7,7 @@ import { calls, cuentasPublicitarias, deals, dealEtapaHistorial, gastoPauta, lea
 import type { Db } from "@/lib/db/tipos";
 import { listaDeMetrica, proyectarParaPauta } from "@/lib/queries/metricas-con-filas";
 import { estadoDeCobertura } from "@/lib/cobertura";
-import { cargarRoasDePauta, cargarRoasDeRangos, filtrarEnviosDePauta, MOTIVO_GASTO_POR_CANAL, type PedidoDeRoas } from "@/lib/queries/roas-de-pauta";
+import { cargarRoasDePauta, cargarRoasDeRangos, filtrarEnviosDePauta, MOTIVO_GASTO_POR_CANAL, MOTIVO_LANZAMIENTO_SIN_REGISTROS, type PedidoDeRoas } from "@/lib/queries/roas-de-pauta";
 import { abrirSolicitud, moduloConMemoria } from "./helpers/memoria-por-solicitud";
 import { cifrasDeSinOrigen, filasDeQueTraeVentas, listaDeOrigen, type ContextoDeOrigen } from "@/lib/pauta/cifras-de-origen";
 import { COLUMNAS_CSV_CITAS_PAUTA, csvDeCitasPauta } from "@/lib/pauta/csv-citas";
@@ -62,7 +62,7 @@ async function sembrarBase() {
 afterAll(async () => cerrar());
 
 async function envio(opts: { dia?: string; anuncio?: boolean; programa?: "otro"; parcial?: boolean; token?: string;
-  fechaEnvioNull?: boolean; createdAt?: string; campanaId?: boolean; campanaNombre?: boolean } = {}) {
+  fechaEnvioNull?: boolean; createdAt?: string; campanaId?: boolean; campanaNombre?: boolean; anuncioId?: string } = {}) {
   const programa = opts.programa ? otroProgramId : programId;
   const fuente = opts.programa ? sourceOtro : sourceId;
   const lead = (await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa, emailNormalizado: `roas-${++secuencia}@test.co`, nombre: `Lead ${secuencia}` }).returning())[0];
@@ -71,7 +71,7 @@ async function envio(opts: { dia?: string; anuncio?: boolean; programa?: "otro";
     fechaEnvio: opts.fechaEnvioNull ? null : new Date(`${opts.dia ?? "2026-10-02"}T10:00:00-05:00`),
     createdAt: new Date(opts.createdAt ?? `${opts.dia ?? "2026-10-02"}T10:00:00-05:00`),
     utmSource: "facebook", utmMedium: "cpc", utmCampaign: opts.campanaNombre ? "Campaña 1" : null,
-    utmId: opts.campanaId ? "camp1" : opts.anuncio === false ? null : "ad1" }).returning())[0];
+    utmId: opts.anuncioId ? opts.anuncioId : opts.campanaId ? "camp1" : opts.anuncio === false ? null : "ad1" }).returning())[0];
   return { leadId: lead.id, envioId: fila.id, programa };
 }
 
@@ -287,6 +287,62 @@ describe("ROAS de Pauta: casos que siembran sus propias ventas y citas", () => {
     const vista = await cargarRoasDePauta(db, programId, RANGO, HOY, new Date("2026-10-02T12:00:00-05:00"));
     expect(vista.agendasPendientes).toBe(0);
     expect(estadoDeCobertura(vista.total.roas)).toBe("completa");
+  });
+
+  /** Una campaña con su propósito, su anuncio `ad-<proposito>` y su gasto del 1-oct en COP (TRM 4.000). */
+  async function campanaConGasto(proposito: "agenda" | "lanzamiento" | "otro", monto: string) {
+    const [cuenta] = await db.select().from(cuentasPublicitarias);
+    const comun = { cuentaId: cuenta.id, programId, estado: "ACTIVE" };
+    const objetos = await db.insert(pautaObjetos).values([
+      { ...comun, idMeta: `camp-${proposito}`, nivel: "campana", nombre: `Campaña ${proposito}`, proposito },
+      { ...comun, idMeta: `set-${proposito}`, nivel: "conjunto", padreIdMeta: `camp-${proposito}`, nombre: `Conjunto ${proposito}` },
+      { ...comun, idMeta: `ad-${proposito}`, nivel: "anuncio", padreIdMeta: `set-${proposito}`, nombre: `Anuncio ${proposito}` },
+    ]).returning();
+    await db.insert(gastoPauta).values({ programId, fecha: "2026-10-01", monto, moneda: "COP", origen: "meta_api",
+      pautaObjetoId: objetos.find((o) => o.nivel === "anuncio")!.id });
+  }
+
+  it("por propósito, el gasto se mueve con sus registros, citas y ventas, y los grupos suman el total", async () => {
+    // Falla si el gasto del reto se separa pero su venta se queda en agenda, o si un grupo pierde el gasto a mano: el ROAS
+    // de agenda sale inflado y los grupos dejan de sumar el total.
+    await campanaConGasto("agenda", "400000");
+    await campanaConGasto("lanzamiento", "200000");
+    await campanaConGasto("otro", "40000");
+    await db.insert(gastoPauta).values({ programId, fecha: "2026-10-01", monto: "80000", moneda: "COP", origen: "manual", area: "paid" });
+    const deAgenda = await vender(await envio({ anuncioId: "ad-agenda" }), "500", "2026-10-05");
+    await db.insert(calls).values({ programId, dealId: deAgenda.id, resultado: "show" });
+    await vender(await envio({ anuncioId: "ad-lanzamiento" }), "100", "2026-10-05");
+    await envio();
+    await vender(await envio({ anuncio: false }), "30", "2026-10-05");
+
+    const c = await contexto();
+    const { propositos, total } = c.vista;
+    expect(propositos.map((r) => [r.id, r.registros, r.agendas, r.ventas, r.valorVendidoUsd, r.gastoUsd, r.roas.valor])).toEqual([
+      ["agenda", 1, 1, 1, 500, 100, 5],
+      ["lanzamiento", 1, 0, 1, 100, 50, 2],
+      ["otro", 0, 0, 0, 0, 10, 0],
+      ["sin_clasificar", 1, 0, 0, 0, 150, 0],
+      ["sin_campana", 1, 0, 1, 30, 20, 1.5],
+    ]);
+    for (const campo of ["registros", "agendas", "ventas", "valorVendidoUsd", "gastoUsd", "gastoCop"] as const) {
+      expect(propositos.reduce((n, r) => n + r[campo]!, 0), campo).toBeCloseTo(total[campo]!);
+    }
+    // El ROAS de agenda va justo debajo del total en la vista por defecto, y su lista cuenta lo mismo que la celda.
+    const [filaTotal, filaAgenda] = filasDeQueTraeVentas(c, "campana");
+    expect(filaTotal.roas.valor).toBeCloseTo(630 / 330);
+    expect(filaAgenda).toMatchObject({ nivel: "proposito", id: "agenda", roas: { valor: 5 } });
+    const [lista] = await listaDeMetrica("pauta_meta", { programId, rango: RANGO, hoy: HOY, nivel: "proposito", idMeta: "agenda", paso: "venta" }, 1, db);
+    expect(lista.subtotal.cantidad).toBe(1);
+  });
+
+  it("un lanzamiento con gasto y sin registros en el CRM no tiene retorno: «—» con motivo, nunca 0", async () => {
+    // Falla si el reto, que vende por fuera del CRM, vuelve a mostrar ROAS 0 en su grupo o en su campaña.
+    await campanaConGasto("lanzamiento", "200000");
+    const c = await contexto();
+    const sinRetorno = { valor: null, motivo: MOTIVO_LANZAMIENTO_SIN_REGISTROS };
+    expect(c.vista.propositos.find((r) => r.id === "lanzamiento")).toMatchObject({ gastoUsd: 50, registros: 0, roas: sinRetorno });
+    expect(c.vista.campanas.find((r) => r.id === "camp-lanzamiento")!.roas).toMatchObject(sinRetorno);
+    expect(filasDeQueTraeVentas(c, "proposito").find((f) => f.id === "lanzamiento")!.roas.valor).toBeNull();
   });
 
   it("«Revisar» marca el anuncio que gastó sin traer agendas, y solo ese", async () => {

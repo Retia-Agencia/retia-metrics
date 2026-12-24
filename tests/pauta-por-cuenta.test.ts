@@ -225,8 +225,8 @@ describe("416 · «Ver por Cuenta» y la dimensión de cuenta del gasto", () => 
     expect(filtrarEnviosDePauta(vista.envios, "cuenta_meta", rosario.id!)).toHaveLength(2);
     expect(filtrarEnviosDePauta(vista.envios, "cuenta_meta", SIN_CUENTA)).toHaveLength(1);
     const filas = filasDeQueTraeVentas({ vista, periodo: "del 5 al 18 oct" }, "cuenta");
-    expect(filas.map((f) => f.nombre)).toEqual(["Total Paid", "Rosario", "Milena", "Sin cuenta de Meta"]);
-    expect(filas[1].inversion.valor).toBe(700_000);
+    expect(filas.map((f) => f.nombre)).toEqual(["Total Paid", "Solo campañas de agenda", "Rosario", "Milena", "Sin cuenta de Meta"]);
+    expect(filas[2].inversion.valor).toBe(700_000);
   });
 
   it("el hecho de gasto agrupa y filtra por cuenta (lo que usará «Ver solo»)", async () => {

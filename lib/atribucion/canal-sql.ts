@@ -39,7 +39,7 @@ export function categoriaUtmSql() {
 /**
  * Gemela SQL del aviso `pieza_desconocida` del emparejador (ADR 0108): el envio es de medio
  * `contenido` y su `utm_content` no esta entre los codigos de las piezas vivas del programa
- * (`codigosVivos`: subconsulta ya acotada a ese programa y sin las descartadas). Un codigo
+ * (`codigosVivos`: subconsulta ya acotada a ese programa y sin las anuladas). Un codigo
  * ausente tambien es desconocido. `utm_content` cae a `respuestas` como en `utmsDelEnvio`.
  */
 export function piezaDesconocidaSql(codigosVivos: SQLWrapper) {

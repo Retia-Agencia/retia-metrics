@@ -198,8 +198,9 @@ deal que ya cerró). `anular_abono` es solo para un pago tecleado por error.
 
 Si el cliente pagó en pesos, explícale que al registrar el abono se elige la moneda: con pesos se teclean los pesos del
 comprobante y los USD con los que cuenta el pago (el CRM sugiere los USD con la TRM del día, pero tú los fijas). Claude también
-puede registrarlo: `monto` es el USD y `monto_cop` los pesos del comprobante. Si el cliente aún no tiene cédula, el formulario de la
-app la pide (opcional).
+puede registrarlo: `monto` es el USD y `monto_cop` los pesos del comprobante. Si el cliente aún no tiene cédula, pídesela al closer:
+el formulario de la app la pide y Claude la puede mandar con el abono (`cedula`). Se guarda solo si falta y el pago se puede
+registrar sin ella.
 
 ### 8. Pregúntale lo que quieras a tu pipeline
 
@@ -294,7 +295,8 @@ Consulta «Horas disponibles» para ese deal. Ofrece preparar la cita en una de 
 - Es lo mismo que agendar desde la ficha del deal: usa el mismo calendario y solo deja escoger una hora libre.
 - Necesita su **evento personal de Calendly** en ese programa: se elige una vez en Mi espacio › Info › «Cuentas de Calendly
   por programa», primero la cuenta y luego el evento (no el de postulación). Si falta, el CRM lo avisa al pedir las horas:
-  explícale esos pasos y vuelve a intentar cuando los haga. Los deals en etapas anteriores a Agendado usan el calendario del programa y no lo necesitan.
+  explícale esos pasos y vuelve a intentar cuando los haga. Para ver qué cuenta tiene vinculada y qué eventos puede elegir, consulta
+  «Estado de integraciones»: solo trae los suyos. Los deals en etapas anteriores a Agendado usan el calendario del programa y no lo necesitan.
 - Preparar no reserva nada. La vista previa dice el correo del lead, el día, la hora y en qué calendario queda.
 - Al confirmar, Calendly reserva y le envía la invitación al lead. Eso no se deshace: para corregirlo hay que reagendar
   o cancelar, y el lead también se entera. Por eso conviene leer el correo y la hora antes del sí.

@@ -1,5 +1,8 @@
 # Mapa MECE de la operación de media: el norte, lo que falta y cómo aplicarlo a los tickets
 
+> **24-dic-2026:** el ciclo, el orden de construcción y lo que aquí se dice de 326, 333, 334, 336 y 338 lo reemplaza
+> [`norte.md`](./norte.md). Este mapa queda por sus tiempos y cantidades de octubre (§2), que nadie ha vuelto a medir.
+
 > **Qué es.** La lectura de las sesiones del 20-oct (F1 a F3), el daily del 26-oct (F4) y la revisión del 28-oct
 > (F5, [`crudo/2026-10-28-daily-tech-2-transcript.md`](./crudo/2026-10-28-daily-tech-2-transcript.md)) con el método
 > que la propia sesión enseñó (F1: MECE, "cada hoja se responde con un dato: cuánto demora y cuánto hay que

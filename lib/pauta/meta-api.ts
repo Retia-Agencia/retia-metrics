@@ -1,4 +1,5 @@
 import { ErrorDeApp } from "@/lib/errors";
+import { ocultarSecreto } from "@/lib/integraciones/ocultar-secreto";
 
 const META_BASE = "https://graph.facebook.com/v26.0";
 export const EVENTO_AGENDA_META = "invitee_meeting_scheduled";
@@ -41,7 +42,7 @@ const TIEMPO_MAXIMO_META_MS = 30_000;
 
 function mensajeSeguro(mensaje: unknown, token: string): string {
   const texto = typeof mensaje === "string" && mensaje.trim() ? mensaje : "respuesta inválida";
-  return texto.replaceAll(token, "(oculto)");
+  return ocultarSecreto(texto, token);
 }
 
 async function consultar<T>(url: URL, token: string, f: FetchMeta): Promise<RespuestaMeta<T>> {

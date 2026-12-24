@@ -1,22 +1,56 @@
 ---
 id: 334
 etapa: media
-serves: "propuesta.md §4.4 y §6 paso 4 (el pipeline sin depender de la memoria)"
+serves: "ADR 0164 punto 5 · docs/media/norte.md §4"
 depends: [333]
-status: bloqueado  # 8-dic (decisión de Mani): se desbloquea con el 336
+status: en curso  # 24-dic: turno 0 (la función de espacios) hecho; siguen tablas y pantalla, que esperan la migración del 333
+pedido_por: "Daniel Tovar, 24-dic: «generar normas que se puedan cambiar con mucha facilidad [...] de tal fecha en adelante»; Mani, 24-dic: espacios, reparto y tipos, todo configurable"
+usuarios: "2 de coordinación de media y gerencia"
+pantalla: "Media › Parrilla, pestaña Espacios y normas, y «+ Espacio» en el calendario"
+medida_de_uso: "normas creadas por mes, y piezas movidas a mano contra agendadas solas"
 ---
 
-# 334 — Plantilla de recurrencias, tareas, avisos, calendario y desviaciones
+# 334 · Espacios y normas: la parrilla se llena sola
 
-**Bloqueado:** preguntas 1 (un mes de ejemplo), 2 y 3 a coordinación de media. Se parte en tickets cuando media
-describa su pipeline completo: nada de este alcance se inventa (propuesta §4.1).
+Antes era «plantilla de recurrencias, tareas y avisos». F7 pidió otra cosa: **espacios de publicación**. Las tareas del equipo (F3) no
+se construyen mientras nadie las vuelva a pedir. Se ve funcionando en la maqueta, Parrilla › Espacios y normas.
 
-## Alcance (a confirmar)
+## Alcance
 
-- Plantilla relativa al calendario en días hábiles, con responsable y dos fechas cuando haga falta; tareas que genera;
-  avisos por la vista y por WhatsApp (entre ellos, el día en que toca cambiar la palabra o el botón de ManyChat,
-  faltante 3 de la verificación del 28-oct; espera la pregunta 11 de la propuesta); calendario día, semana y mes; registro de desviaciones con quién y por qué.
+- **Espacio:** nombre y hora. Cada creador tiene los que quiera al día; se agregan, se renombran y se quitan. Ningún número de
+  espacios, hora ni día de la semana vive en el código.
+- **Tipo de contenido:** catálogo que media edita (nombre, parte del UTM y si se edita, se diseña o la sube el creador). Un tipo ya
+  usado no se borra ni cambia de clase. Si las historias de venta entran, son una fila más.
+- **Norma:** creador, desde qué fecha, sus espacios y qué tipo va en cada uno por día de la semana. Rige hasta que otra la releve;
+  nunca se edita hacia atrás.
+- **Hasta cuándo, si se sabe:** una norma puede traer fecha de fin, y al terminar vuelve la anterior. Media ya trabaja así: la de
+  diciembre rige del 14 al 4 de enero, con días de un video y días de dos, y un festivo sin publicar.
+- **Un solo día:** abrir, cambiar o cerrar un espacio en una fecha sin tocar la norma, o convertirlo en «todos los martes desde ese
+  día», que también cambia las normas ya puestas para después.
+- **Reparto:** subir o bajar cuántos orgánicos y cuántos de venta por semana; el sistema los reparte entre los días. El porcentaje
+  se calcula de los espacios y no se guarda aparte.
+- **Atajos:** copiar la semana de otro creador, repetir el lunes, pasar lo del creador al lunes (F7).
+- **Reglas:** si falta un video del tipo pedido, se usa uno de otro tipo o se deja vacío y se avisa.
+- **Antes de aplicar, dice qué cambia:** cuántos videos pide a la semana contra cuántos se editan, y hasta cuándo alcanza.
+- **Agenda sola:** cada pieza toma el siguiente espacio libre de su tipo. Lo movido a mano no se vuelve a mover; lo publicado, nunca.
+- Una sola función responde «qué espacios hay este día para este creador». La usan la parrilla (326) y las saludes (581).
+
+## Supuestos
+
+- Un espacio lleva una sola pieza. Un sábado de diciembre juntó dos videos en uno: eso se resuelve al editar, no en la parrilla.
+- La fecha de fin sale de cómo trabaja media hoy; nadie la pidió con esas palabras.
+- Un cambio de un solo día manda sobre la norma: si después se quita ese espacio de la semana, ese día queda como se puso a mano.
+- Si dos normas empiezan el mismo día, gana la que termina primero (la temporada va encima de la abierta).
 
 ## Avance
 
-- **8-dic (decisión de Mani):** igual que el 333: se desbloquea con el 336 (Mani con media, visto bueno de Dani Tovar); Michael salió.
+- **24-dic, turno 0:** `espaciosDelDia` en `lib/media/espacios-del-dia.ts`, pura y con su test. Sin migración ni pantalla. De la norma
+  futura queda probado que no mueve los días anteriores; que lo publicado no se mueva se prueba al agendar piezas.
+
+## Done cuando
+
+- [x] Una norma con fecha de fin le devuelve el turno a la anterior al día siguiente (misma función, mismo test).
+- [ ] Una norma con fecha futura no mueve nada antes de esa fecha, y lo publicado queda igual (test sobre la función de espacios).
+- [x] Un espacio de un solo día no aparece la semana siguiente; uno de «todos los martes» sí (la misma función, mismo test).
+- [ ] Si se quita un espacio que tenía una pieza movida a mano, la pieza vuelve a la fila y no se pierde.
+- [ ] Majo o Dani crean un espacio y cambian una norma sin ayuda, y la parrilla se reacomoda.

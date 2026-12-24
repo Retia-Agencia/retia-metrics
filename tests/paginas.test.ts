@@ -297,7 +297,7 @@ const VISTA_ROAS_VACIA = {
   total: { nivel: "total", id: null, nombre: "Total Paid", padreId: null, registros: 0, agendas: 0, shows: 0,
     noShows: 0, ventas: 0, ventasCompletas: 0, ventasParciales: 0, ventasEnLlamada: 0, ventasDespues: 0,
     ventasSinLlamada: 0, valorVendidoUsd: 0, sinValorVendido: 0, gastoUsd: 0, roas: { valor: null, base: 0, faltan: 0, motivo: null }, desdeDias: null, hastaDias: null },
-  campanas: [], conjuntos: [], anuncios: [], anunciosSinIdentificar: [], canales: [],
+  propositos: [], campanas: [], conjuntos: [], anuncios: [], anunciosSinIdentificar: [], canales: [],
   sinAnuncio: { nivel: "sin_anuncio", id: null, nombre: "Sin campaña de Meta", padreId: null, registros: 0, agendas: 0,
     shows: 0, noShows: 0, ventas: 0, ventasCompletas: 0, ventasParciales: 0, ventasEnLlamada: 0,
     ventasDespues: 0, ventasSinLlamada: 0, valorVendidoUsd: 0, sinValorVendido: 0, gastoUsd: 0, roas: { valor: null, base: 0, faltan: 0, motivo: null },
@@ -485,6 +485,8 @@ const sesionDeveloper = { user: { id: "u-3", email: "dev@retia.co", rol: "develo
 const sesionPaidTrafficker = { user: { id: "u-4", email: "pauta@retia.co", rol: "paid_trafficker", closerId: null } };
 const sesionGerenteLimitado = { user: { ...sesionGerente.user, alcanceLimitado: true } };
 const sesionMedia = { user: { id: "u-6", email: "media@retia.co", rol: "media", closerId: null } };
+// Con «Opera como closer» de un rol anterior: la marca no le abre nada (ADR 0164).
+const sesionEditor = { user: { id: "u-7", email: "editor@retia.co", rol: "editor", closerId: null, operaComoCloser: true } };
 const sesionCustomerSuccess = { user: { id: "u-5", email: "cs@retia.co", rol: "customer_success", closerId: null } };
 
 beforeEach(() => {
@@ -1034,8 +1036,11 @@ describe("el menú del closer: 4 rutas cerradas en el servidor (ticket 224, ADR 
     }
   });
 
-  it("media recibe 404 en Leads, Deals, Calls, Inbox, Students, Hub, Programa y Ajustes, aunque fuerce la URL (ADR 0107)", async () => {
-    auth.mockResolvedValue(sesionMedia);
+  it.each([
+    ["media (ADR 0107)", sesionMedia, []],
+    ["el editor (ADR 0164)", sesionEditor, ["@/app/(app)/p/[programa]/recursos/page", "@/app/(app)/mi-espacio/page", "@/app/(app)/media/page", "@/app/(app)/media/edicion/page"]],
+  ])("%s no abre Leads, Deals, Calls, Inbox, Students, Hub, Programa ni Ajustes, aunque fuerce la URL", async (_nombre, sesion, ademas) => {
+    auth.mockResolvedValue(sesion);
     const rutas = [
       "@/app/(app)/p/[programa]/leads/page",
       "@/app/(app)/p/[programa]/deals/page",
@@ -1047,9 +1052,19 @@ describe("el menú del closer: 4 rutas cerradas en el servidor (ticket 224, ADR 
       "@/app/(app)/p/[programa]/programa/page",
       "@/app/(app)/ajustes/page",
       "@/app/(app)/ajustes/usuarios/page",
+      ...ademas,
     ];
     for (const ruta of rutas) {
       expect(await correr(ruta), ruta).toBe("notFound");
+    }
+  });
+
+  it("la cola del editor la abre él; media y un closer van a su propia pantalla", async () => {
+    auth.mockResolvedValue(sesionEditor);
+    expect(await correr("@/app/(app)/edicion/page")).toBe("paso-la-guarda");
+    for (const sesion of [sesionMedia, sesionCloser]) {
+      auth.mockResolvedValue(sesion);
+      expect(await correr("@/app/(app)/edicion/page")).toBe("notFound");
     }
   });
 
