@@ -52,7 +52,7 @@ beforeAll(async () => {
   await sembrarIntegracion(db, programa.id, "hotmart", { hottok: SECRETOS.hotmart });
   await db.insert(sources).values({ programId: programa.id, nombre: "Formulario", tipo: "webhook", proveedor: "typeform", secretoWebhook: SECRETOS.fuente });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 afterAll(async () => { estado.db = null; vi.unstubAllEnvs(); await cerrar(); });
 
 function consultar(id: string, rol: Rol, entrada: { probar?: boolean; eventos_de?: string } = {}) {
@@ -82,6 +82,21 @@ describe("estado_de_integraciones", () => {
     });
     for (const nombre of ["Calendly", "Meta"]) expect(filas.find((fila) => fila.nombre === nombre)?.prueba.detalle).toContain("(oculto)");
     expect(await db.select().from(integraciones)).toEqual(antes);
+  });
+
+  // Falla si un proveedor que nunca contesta deja sin respuesta a las demás conexiones.
+  it("un proveedor colgado vence en su fila y las demás responden", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const proveedor = vi.fn(async (url: string | URL) =>
+      String(url).includes("calendly") ? new Promise<Response>(() => {}) : Response.json({}, { status: 401 }));
+    vi.stubGlobal("fetch", proveedor);
+    const consulta = consultar(gerenteId, "gerente", { probar: true });
+    await vi.waitFor(() => expect(proveedor.mock.calls.some(([url]) => String(url).includes("calendly"))).toBe(true), { interval: 10 });
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    const { integraciones: filas } = (await consulta).estructurado as { integraciones: { nombre: string; prueba: { detalle: string } }[] };
+    expect(filas).toHaveLength(6);
+    expect(filas.filter((fila) => fila.prueba.detalle.includes("no respondió a tiempo")).map((fila) => fila.nombre)).toEqual(["Calendly"]);
   });
 
   // Falla si un closer lee la configuración del programa o los eventos de Calendly de otro, también forjando la acción de la pantalla.

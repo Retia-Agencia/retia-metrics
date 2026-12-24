@@ -24,14 +24,23 @@ const entradaEstadoDeIntegraciones = z.object({
 
 type Prueba = { resultado: "funciona" | "falla" | "sin_prueba"; detalle: string };
 
-/** Una prueba que falla es el dato de su fila, no una falla de la herramienta. */
+/** Por debajo de los 60 s de la ruta: un proveedor colgado ocupa su fila, no la respuesta entera. */
+const TOPE_DE_PRUEBA_MS = 20_000;
+
+/** Una prueba que falla, o que no contesta a tiempo, es el dato de su fila, no una falla de la herramienta. */
 async function resultadoDe(probar: () => Promise<string>): Promise<Prueba> {
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const vencimiento = new Promise<never>((_, rechazar) => {
+    reloj = setTimeout(() => rechazar(new ErrorDeApp("El servicio no respondió a tiempo. Vuelve a intentarlo.", 504)), TOPE_DE_PRUEBA_MS);
+  });
   try {
-    return { resultado: "funciona", detalle: await probar() };
+    return { resultado: "funciona", detalle: await Promise.race([probar(), vencimiento]) };
   } catch (error) {
     if (error instanceof ErrorDeApp) return { resultado: "falla", detalle: error.message };
     console.error("[mcp: una prueba de conexión falló sin explicación]", error);
     return { resultado: "falla", detalle: "No se pudo completar la prueba. Vuelve a intentarlo." };
+  } finally {
+    clearTimeout(reloj);
   }
 }
 
