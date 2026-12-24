@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { Rol } from "../auth/roles";
 import { META_LEADS_DIA_POR_DEFECTO } from "../cohortes-por-defecto";
 import {
   pgEnum,
@@ -37,6 +38,8 @@ export const rolEnum = pgEnum("rol", [
   "paid_trafficker",
   "customer_success",
   "media",
+  "editor",
+  "audiovisual",
 ]);
 
 /**
@@ -203,7 +206,8 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull().unique(),
     nombre: text("nombre"),
-    rol: rolEnum("rol").notNull().default("closer"),
+    /** La app solo asigna los de `ROLES`: `editor` y `audiovisual` ya están en la base y entran allá con su pantalla (580, 579). */
+    rol: rolEnum("rol").$type<Rol>().notNull().default("closer"),
     /** Identificador con el que este closer aparece en la BBDD de Google Sheets. */
     closerId: text("closer_id"),
     /**
@@ -2043,6 +2047,8 @@ export const piezas = pgTable(
     editorId: uuid("editor_id").references(() => users.id, { onDelete: "restrict" }),
     enviadaEn: timestamp("enviada_en", { withTimezone: true }),
     enviadaPor: uuid("enviada_por").references(() => users.id, { onDelete: "restrict" }),
+    /** Su puesto en la cola de su editor, que decide media (580). Dos iguales se desempatan por fecha de envío. */
+    ordenEnCola: integer("orden_en_cola"),
     /** El video editado, en Frame. */
     editadoUrl: text("editado_url"),
     editadaEn: timestamp("editada_en", { withTimezone: true }),
@@ -2088,8 +2094,36 @@ export const piezas = pgTable(
       "piezas_editada_completa",
       sql`(${t.editadaEn} IS NULL OR ${t.editadoUrl} IS NOT NULL) AND (${t.editadaPor} IS NULL OR ${t.editadaEn} IS NOT NULL)`,
     ),
+    check("piezas_orden_con_envio", sql`${t.ordenEnCola} IS NULL OR ${t.enviadaEn} IS NOT NULL`),
     check("piezas_aprobada_completa", sql`(${t.aprobadaEn} IS NULL) = (${t.aprobadaPor} IS NULL)`),
     check("piezas_publicada_url_con_fecha", sql`${t.publicadaUrl} IS NULL OR ${t.publicadaEn} IS NOT NULL`),
+  ],
+);
+
+/**
+ * Cuántos videos al día edita una persona para un creador, qué días y desde cuándo (ADR 0164 punto 6). Un cambio es otra fila con
+ * su fecha: la anterior sigue explicando los días que ya pasaron. Cero videos = desde ese día ya no edita para el creador.
+ */
+export const capacidadesDeEdicion = pgTable(
+  "capacidades_de_edicion",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    editorId: uuid("editor_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    creadorId: uuid("creador_id").notNull().references(() => creadores.id, { onDelete: "restrict" }),
+    videosPorDia: integer("videos_por_dia").notNull(),
+    /** 0 = domingo … 6 = sábado, como `diaDeLaSemana`. */
+    diasQueEdita: integer("dias_que_edita").array().notNull(),
+    rigeDesde: date("rige_desde").notNull(),
+    creadaPor: uuid("creada_por").notNull().references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("capacidades_de_edicion_pareja_fecha_uq").on(t.editorId, t.creadorId, t.rigeDesde),
+    check("capacidades_de_edicion_videos", sql`${t.videosPorDia} >= 0`),
+    check(
+      "capacidades_de_edicion_dias",
+      sql`${t.diasQueEdita} <@ ARRAY[0,1,2,3,4,5,6] AND (${t.videosPorDia} = 0 OR cardinality(${t.diasQueEdita}) > 0)`,
+    ),
   ],
 );
 

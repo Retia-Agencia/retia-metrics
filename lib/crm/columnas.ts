@@ -588,6 +588,7 @@ const COLUMNAS = {
       // La pantalla ya muestra los hechos; quien los escribe llega con el ticket 580.
       editorId: SIN_USO, enviadaEn: porHacer(548), enviadaPor: SIN_USO, editadoUrl: porHacer(548), editadaEn: porHacer(548),
       editadaPor: SIN_USO, aprobadaEn: porHacer(548), aprobadaPor: SIN_USO, copy: DIRECTA, publicadaUrl: DIRECTA,
+      ordenEnCola: porHacer(548),
     },
   },
   creadores: {
@@ -801,6 +802,14 @@ const COLUMNAS = {
       id: fija(RAZON.identidad), creadorId: fija(RAZON.une), titulo: porHacer(548), texto: porHacer(548), origen: porHacer(548),
       videoRed: SIN_USO, videoExternalId: SIN_USO, videoUrl: SIN_USO, grabacionId: porHacer(548), motivoNoGrabado: SIN_USO,
       creadoPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
+    },
+  },
+  capacidadesDeEdicion: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: {
+      id: fija(RAZON.identidad), editorId: porHacer(548), creadorId: porHacer(548), videosPorDia: porHacer(548), diasQueEdita: porHacer(548),
+      rigeDesde: porHacer(548), creadaPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
     },
   },
   guionesLimpios: {
