@@ -92,7 +92,8 @@ export interface Catalogo<Entrada extends Record<string, unknown>> {
   // La entrada se tipa con `Entrada` para el llamador, pero SIEMPRE se revalida en
   // runtime con el esquema zod dentro del molde (defensa de borde, ADR 0012).
   // `origen` es el último parámetro de toda escritura: quién la pidió queda en el rastro (por defecto, la app).
-  crear: (userId: string, input: Entrada, origen?: OrigenOperativo) => Promise<FilaCatalogo>;
+  // En `crear` lo sigue `id`, que solo pasa quien necesita que repetir el alta caiga en la misma fila; llega validado.
+  crear: (userId: string, input: Entrada, origen?: OrigenOperativo, id?: string) => Promise<FilaCatalogo>;
   editar: (userId: string, id: string, input: Entrada, origen?: OrigenOperativo) => Promise<FilaCatalogo>;
   desactivar: (userId: string, id: string, origen?: OrigenOperativo) => Promise<FilaCatalogo>;
   reactivar: (userId: string, id: string, origen?: OrigenOperativo) => Promise<FilaCatalogo>;
@@ -161,12 +162,11 @@ export function moldeDeCatalogo<Entrada extends Record<string, unknown>>(
       return filas as FilaCatalogo[];
     },
 
-    async crear(userId, input, origen = "app") {
+    async crear(userId, input, origen = "app", id = crypto.randomUUID()) {
       // El ZodError sale tal cual: respuestaDeError ya lo convierte en 400.
       const datos = esquema.parse(input) as Record<string, unknown>;
       // El id se genera en codigo para poder meter el alta y su change_log en el
       // mismo lote (batch no deja encadenar el id recien insertado).
-      const id = crypto.randomUUID();
       const etiquetaFila = etiqueta({ id, activo: true, ...datos } as FilaCatalogo);
 
       try {

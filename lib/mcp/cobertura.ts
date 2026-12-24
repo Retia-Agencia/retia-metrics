@@ -86,6 +86,14 @@ const COBERTURA_DECLARADA = {
   "app/(app)/acciones-calendly.ts#asignarEventoDeMembresiaAccion": { clase: "expuesta", accion: "asignar_evento_de_calendly" },
   "app/(app)/p/[programa]/programa/acciones-umbrales.ts#guardarUmbralAccion": { clase: "expuesta", accion: "guardar_umbral" },
 
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#guardarPushAccion": { clase: "fuera", razon: "Los pushes se arman en la app, con su vista previa; escribirlos por el MCP queda para el ticket 547." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#enviarMensajeARevisionAccion": { clase: "fuera", razon: "Los pushes se arman en la app, con su vista previa; escribirlos por el MCP queda para el ticket 547." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#prenderPushAccion": { clase: "fuera", razon: "Los pushes se arman en la app, con su vista previa; escribirlos por el MCP queda para el ticket 547." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#borrarPushAccion": { clase: "fuera", razon: "Los pushes se arman en la app, con su vista previa; escribirlos por el MCP queda para el ticket 547." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#pedirSubidaDePushAccion": { clase: "fuera", razon: "Sube un archivo desde el navegador: se hace en la app." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#confirmarArchivoDePushAccion": { clase: "fuera", razon: "Sube un archivo desde el navegador: se hace en la app." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#actualizarAprobacionesAccion": { clase: "lectura", herramienta: "consultar_datos", razon: "Por el MCP se lee lo último que contestó Meta; volver a preguntarle se hace en la app." },
+
   "app/(app)/p/[programa]/programa/acciones-meta.ts#vincularCuentaMetaAccion": { clase: "expuesta", accion: "vincular_cuenta_meta" },
   "app/(app)/p/[programa]/programa/acciones-meta.ts#activarCuentaMetaAccion": { clase: "expuesta", accion: "activar_cuenta_meta" },
   "app/(app)/p/[programa]/programa/acciones-meta.ts#desactivarCuentaMetaAccion": { clase: "expuesta", accion: "desactivar_cuenta_meta" },

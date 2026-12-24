@@ -1,4 +1,4 @@
-import { MAX_BYTES, TIPOS_PERMITIDOS, type TipoPermitido } from "./reglas";
+import { excesoDePeso, TIPOS_PERMITIDOS, type TipoPermitido } from "./reglas";
 
 const LADO_MAXIMO = 2000;
 const CALIDAD_JPEG = 0.85;
@@ -35,6 +35,18 @@ export async function comprimirComprobante(archivo: File): Promise<File> {
     }
   }
 
-  if (preparado.size > MAX_BYTES) throw new Error("El archivo supera 5 MB después de prepararlo.");
-  return preparado;
+  return siCabe(preparado);
+}
+
+function siCabe(archivo: File): File {
+  const exceso = excesoDePeso(archivo.type, archivo.size);
+  if (exceso) throw new Error(exceso);
+  return archivo;
+}
+
+/** Un push puede llevar además un video, que sube tal cual. */
+export async function prepararParaPush(archivo: File): Promise<File> {
+  if (!archivo.type.startsWith("video/")) return comprimirComprobante(archivo);
+  if (archivo.type !== "video/mp4") throw new Error("WhatsApp solo admite video en MP4. Expórtalo en ese formato.");
+  return siCabe(archivo);
 }
