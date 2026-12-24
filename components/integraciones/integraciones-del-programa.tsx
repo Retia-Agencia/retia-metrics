@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { TipoIntegracion } from "@/lib/db/schema";
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { CuentasDelPrograma } from "@/components/pauta/cuentas-del-programa";
+import { NumeroDeWhatsapp } from "@/components/integraciones/numero-de-whatsapp";
 import { conectarCalendlyAccion } from "@/app/(app)/p/[programa]/programa/acciones-programa";
 import { LARGO_MAXIMO_SECRETO } from "@/lib/integraciones/limites";
 import { rutaDelWebhookDePagos } from "@/lib/pagos/ruta";
@@ -48,7 +49,7 @@ function Config({ config }: { config: ConfigVisible }) {
 }
 
 export function IntegracionesDelPrograma({
-  programId, integraciones, cuentasMeta, disponiblesMeta, errorMeta, roundRobin, resumenCapi, tipos,
+  programId, integraciones, cuentasMeta, disponiblesMeta, errorMeta, roundRobin, resumenCapi, tipos, estadoDelNumero,
 }: {
   programId: string;
   integraciones: IntegracionVisible[];
@@ -60,6 +61,8 @@ export function IntegracionesDelPrograma({
   roundRobin: { calendlyUrl: string | null; orgCompartida: boolean; configurado: boolean };
   resumenCapi: ResumenMetaCapi;
   tipos?: readonly TipoIntegracion[];
+  /** Lo que Kapso responde en vivo del número; se pinta en el servidor y llega después que la página. */
+  estadoDelNumero?: ReactNode;
 }) {
   const router = useRouter();
   const [editando, setEditando] = useState<TipoIntegracion | null>(null);
@@ -124,6 +127,10 @@ export function IntegracionesDelPrograma({
           integracion={integracion}
           resumen={resumenCapi}
         />
+      ) : integracion.tipo === "kapso" ? (
+        <NumeroDeWhatsapp key={integracion.tipo} programId={programId} integracion={integracion}>
+          {estadoDelNumero}
+        </NumeroDeWhatsapp>
       ) : (
         <Card key={integracion.tipo}>
           <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">

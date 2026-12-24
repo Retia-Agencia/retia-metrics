@@ -4,6 +4,7 @@ import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
+import { esViolacionUnica, nombreDeConstraint } from "@/lib/db/errores";
 import { INTEGRACIONES, probarIntegracion, type ConfigIntegracion } from "./registro";
 import { registrarCambioDeSecreto } from "./rastro";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
@@ -63,10 +64,17 @@ export async function guardarIntegracion(
     const config = tipo === "meta_capi"
       ? { ...(configInicial ?? {}), ...probada, encendido: false, ultimaPruebaEn: null }
       : { ...(configInicial ?? {}), ...probada };
-    await db.transaction(async (tx) => escribir(tx as Db, {
-      actorId, programId, tipo, secretos: { [definicion.llave]: valor }, config,
-      probadaEn: new Date(), campo: definicion.llave,
-    }));
+    try {
+      await db.transaction(async (tx) => escribir(tx as Db, {
+        actorId, programId, tipo, secretos: { [definicion.llave]: valor }, config,
+        probadaEn: new Date(), campo: definicion.llave,
+      }));
+    } catch (error) {
+      if (esViolacionUnica(error) && nombreDeConstraint(error) === "integraciones_numero_idx") {
+        throw new ErrorDeApp("Ese número ya está conectado en otro programa.", 409);
+      }
+      throw error;
+    }
     return config;
   });
 }
@@ -161,6 +169,18 @@ export async function credencialesMetaCapi(
   const config = (fila?.config ?? {}) as ConfigIntegracion;
   if (!token || typeof config.datasetId !== "string") return null;
   return { token, datasetId: config.datasetId, encendido: config.encendido === true };
+}
+
+export async function credencialesKapso(
+  db: Db, programId: string,
+): Promise<{ llaveApi: string; phoneNumberId: string; wabaId: string } | null> {
+  const [fila] = await db.select({ secretos: integraciones.secretos, config: integraciones.config })
+    .from(integraciones)
+    .where(and(eq(integraciones.programId, programId), eq(integraciones.tipo, "kapso")));
+  const llaveApi = (fila?.secretos as Secretos | undefined)?.llaveApi;
+  const { phoneNumberId, wabaId } = (fila?.config ?? {}) as ConfigIntegracion;
+  if (!llaveApi || typeof phoneNumberId !== "string" || typeof wabaId !== "string") return null;
+  return { llaveApi, phoneNumberId, wabaId };
 }
 
 export async function configurarMetaCapi(
