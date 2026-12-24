@@ -38,15 +38,16 @@ export interface CambioDeUnDia {
   tipoId: string | null;
 }
 
+const fin = (n: Norma) => n.hasta ?? "9999-12-31";
+
 /**
  * Rige la que empezó más tarde entre las que cubren el día; por eso, al terminar una con fecha de fin, vuelve la anterior.
  * Si dos empiezan el mismo día gana la que termina primero: es la temporada puesta encima de la norma abierta.
  */
+const porPrioridad = (a: Norma, b: Norma) => b.desde.localeCompare(a.desde) || fin(a).localeCompare(fin(b));
+
 function normaVigente(normas: Norma[], dia: string): Norma | undefined {
-  const fin = (n: Norma) => n.hasta ?? "9999-12-31";
-  return normas
-    .filter((n) => n.desde <= dia && dia <= fin(n))
-    .sort((a, b) => b.desde.localeCompare(a.desde) || fin(a).localeCompare(fin(b)))[0];
+  return normas.filter((n) => n.desde <= dia && dia <= fin(n)).sort(porPrioridad)[0];
 }
 
 /** Los espacios abiertos de ese día, por hora. Vacío si no rige ninguna norma ni se abrió uno a mano. */
@@ -63,4 +64,12 @@ export function espaciosDelDia(dia: string, { normas, cambios }: { normas: Norma
     else abiertos.set(espacio.id, { ...espacio, tipoId });
   }
   return [...abiertos.values()].sort((a, b) => a.hora.localeCompare(b.hora) || a.id.localeCompare(b.id));
+}
+
+/** Cómo se llamaba y a qué hora iba un espacio que ese día ya no está abierto: lo publicado en él se sigue viendo ahí. */
+export function espacioQueHubo(espacioId: string, dia: string, { normas, cambios }: { normas: Norma[]; cambios: CambioDeUnDia[] }): Espacio | undefined {
+  return [
+    ...cambios.filter((cambio) => cambio.fecha === dia).map((cambio) => cambio.espacio),
+    ...normas.filter((norma) => norma.desde <= dia).sort(porPrioridad).flatMap((norma) => norma.espacios),
+  ].find((espacio) => espacio.id === espacioId);
 }
