@@ -23,9 +23,8 @@ import {
 } from "@/app/(app)/p/[programa]/programa/acciones-fuentes";
 import { PROVEEDORES_FORMULARIO, rutaDelWebhook, type ProveedorFormulario } from "@/lib/catalogo/fuentes-webhook";
 import type { ColumnaResuelta } from "@/lib/sheets/probar-fuente";
-import type { FuenteDeLaFicha, ProgramaConFuentes, SaludDeLaFicha } from "@/lib/catalogo/fuentes-de-la-ficha";
+import { MARCA_DE_SALUD, type FuenteDeLaFicha, type ProgramaConFuentes, type SaludDeLaFicha } from "@/lib/catalogo/fuentes-de-la-ficha";
 import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
-import type { EstadoDeFuente } from "@/lib/queries/salud-fuentes";
 import {
   aMapeo,
   aPares,
@@ -519,15 +518,6 @@ function aEntrada(b: Borrador, programId: string) {
     ...umbrales,
   };
 }
-
-/** Que dice la marca de cada estado, y con que tono (docs/structure.md §9). */
-const MARCA_DE_SALUD: Record<EstadoDeFuente, { texto: (hace: string) => string; tono: "exito" | "info" | "alerta" | "peligro" }> = {
-  al_dia: { texto: (h) => `recibiendo · último ${h}`, tono: "exito" },
-  volvio: { texto: (h) => `volvió · último ${h}`, tono: "info" },
-  sin_respuestas: { texto: (h) => `sin respuestas · último ${h}`, tono: "alerta" },
-  muerta: { texto: (h) => `muerta · último ${h}`, tono: "peligro" },
-  sin_envios: { texto: () => "todavía sin envíos", tono: "alerta" },
-};
 
 function MarcaDeSalud({ salud }: { salud: SaludDeLaFicha }) {
   const marca = MARCA_DE_SALUD[salud.estado];

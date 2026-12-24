@@ -70,10 +70,10 @@ const COBERTURA_DECLARADA = {
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#configurarMetaCapiAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#mandarPruebaMetaCapiAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarRoundRobinAccion": { clase: "fuera", razon: "Es un identificador propio y de una sola vez, que solo un administrador cambia sobre su propia fila: se hace en el perfil de la app (ticket 532)." },
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#probarIntegracionAccion": { clase: "lectura", herramienta: null, razon: "Las pruebas de integraciones todavía solo se consultan en la app." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#probarIntegracionAccion": { clase: "lectura", herramienta: "estado_de_integraciones" },
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#sincronizarMetaDelProgramaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
 
-  "app/(app)/acciones-calendly.ts#eventosDeMembresiaAccion": { clase: "lectura", herramienta: null, razon: "Los tipos de evento de Calendly todavía solo se consultan en la app." },
+  "app/(app)/acciones-calendly.ts#eventosDeMembresiaAccion": { clase: "lectura", herramienta: "estado_de_integraciones" },
   "app/(app)/acciones-calendly.ts#asignarEventoDeMembresiaAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-umbrales.ts#guardarUmbralAccion": { clase: "expuesta", accion: "guardar_umbral" },
 
@@ -146,7 +146,7 @@ const COBERTURA_DECLARADA = {
 
   "app/(app)/p/[programa]/programa/acciones-fuentes.ts#crearFuenteAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-fuentes.ts#editarFuenteAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
-  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#probarFuenteAccion": { clase: "lectura", herramienta: null, razon: "Las pruebas de fuentes todavía solo se consultan en la app." },
+  "app/(app)/p/[programa]/programa/acciones-fuentes.ts#probarFuenteAccion": { clase: "lectura", herramienta: "estado_de_integraciones" },
   "app/(app)/p/[programa]/programa/acciones-fuentes.ts#activarFuenteAccion": { clase: "fuera", razon: "Configuración estructural del programa con validación visual: se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-fuentes.ts#rotarSecretoFuenteAccion": { clase: "fuera", razon: "Los tokens y secretos de integraciones siempre quedan fuera del MCP." },
   "app/(app)/p/[programa]/programa/acciones-fuentes.ts#guardarSecretoFuenteAccion": { clase: "fuera", razon: "Los tokens y secretos de integraciones siempre quedan fuera del MCP." },
@@ -186,7 +186,7 @@ const COBERTURA_DECLARADA = {
   "app/(app)/p/[programa]/leads/acciones.ts#quitarAnexoAccion": { clase: "fuera", razon: "Las notas y archivos de la persona se agregan y se quitan en la app; el asistente solo los lee en la ficha de la persona (ticket 569)." },
 
   "app/(app)/ajustes/salud/acciones.ts#reprocesarSobreAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
-  "app/(app)/ajustes/salud/acciones.ts#cargarMasEntregasAccion": { clase: "lectura", herramienta: null, razon: "El historial técnico de entregas todavía solo se consulta en la app." },
+  "app/(app)/ajustes/salud/acciones.ts#cargarMasEntregasAccion": { clase: "lectura", herramienta: null, razon: "El developer lee las entregas con consultar_datos; la gerencia sin alcance limitado, que las ve en Salud, todavía no: su permiso está en la vista de lectura y cambiarlo pide una migración." },
 
   "app/(app)/p/[programa]/inbox/acciones.ts#reclamarDealAccion": { clase: "expuesta", accion: "reclamar_deal" },
   "app/(app)/p/[programa]/inbox/acciones.ts#reclamarTodosPorSettearAccion": { clase: "expuesta", accion: "reclamar_todos_por_settear" },

@@ -3,7 +3,7 @@ id: 547
 etapa: mcp
 serves: "ADR 0119 punto 1: lo que gerencia configura en la app, también por el MCP"
 depends: [543]
-status: todo  # 10-dic: mapa aprobado por Mani
+status: en curso  # 24-dic: tanda A en PR; faltan B a F
 pedido_por: "Mani, 10-dic: la regla general del 538. Cambia la decisión del 532, que las dejó fuera por ser de una sola vez"
 usuarios: "gerencia y developer; el closer, su propia cuenta de Calendly"
 pantalla: "ninguna: el cambio se ve en Programa, Catálogos y Salud"
@@ -28,6 +28,15 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
   fuente se quedan en la app. Al crear una fuente, la respuesta manda a la app a ver su secreto.
 - El grupo de WhatsApp y el enlace de pago van de a uno, con el destino completo en la vista previa.
 - `cobertura.ts` tiene cruzadas las razones de reprocesar un envío y del reparto de turnos: se corrigen al pasarlas a expuestas.
+
+## Avance
+- **Tanda A (24-dic), en PR.** `estado_de_integraciones` responde las integraciones, las fuentes y los eventos de Calendly con las
+  funciones de la pantalla; con `probar` las comprueba sin escribir. El closer solo ve su cuenta. La acción de la pantalla que lee los
+  eventos dejaba pedir los de otro closer del mismo programa: ahora responde que no existe.
+- **Queda abierto de la A: las entregas para gerencia.** El developer ya las lee con `consultar_datos`; la gerencia sin alcance
+  limitado las ve en Salud pero no por SQL. Igualarlo es una migración de la vista de lectura.
+- `tests/mcp-estado-de-integraciones.test.ts` siembra un secreto en cada integración y en la fuente, y revisa la respuesta completa: es la
+  base del test de secretos de las demás tandas.
 
 ## Done cuando
 - [ ] Las 33 funciones están `expuesta` en `cobertura.ts` y las 4 lecturas tienen su herramienta.
