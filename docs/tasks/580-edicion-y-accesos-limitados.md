@@ -3,7 +3,7 @@ id: 580
 etapa: media
 serves: "ADR 0164 puntos 4 y 7 · docs/media/norte.md §2 (pasos 4 a 6) y §6"
 depends: [333]
-status: todo  # 24-dic: grill cerrado con Mani; va después de la pantalla del 333
+status: en curso  # 24-dic: base aplicada en producción (0203 y 0204); siguen los accesos y las pantallas
 pedido_por: "Daniel Tovar, 24-dic: «que él tenga un acceso con ciertos permisos»; Dani Rodríguez: «que ellos pudieran poner el link»"
 usuarios: "los editores (sin contar, pregunta 4 del 336), 1 de audiovisual y 2 de media"
 pantalla: "Media › Edición; el editor y audiovisual ven solo su propia pantalla"
@@ -48,6 +48,14 @@ Mani decidió arrancar sin esperar a media (24-dic). Si responden otra cosa, se 
 Lo que este ticket agrega a la base, sobre el piso común del [333](./333-estados-y-tipos-de-pieza.md): los dos roles, la capacidad por
 pareja editor y creador (videos al día, días que edita, desde qué fecha rige) y el orden de la cola. La función del
 [581](./581-las-dos-saludes.md) ya espera la capacidad con esa forma. Dos filas de la misma pareja con la misma fecha las impide la base.
+
+- **La cola es una por editor**, aunque edite para varios creadores, y la capacidad va en videos enteros por día.
+
+## Avance
+
+- **24-dic, la base:** 0203 y 0204 aplicadas en producción con el sí de Mani: `capacidades_de_edicion`, `piezas.orden_en_cola` y los
+  dos valores del rol. La app no los asigna hasta que entren a `ROLES`, cada uno con su pantalla. La de audiovisual va en el
+  [579](./579-grabaciones-y-crudos.md): hoy la base no tiene dónde guardar la carpeta de una grabación.
 
 ## Done cuando
 
