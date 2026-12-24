@@ -73,7 +73,7 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
               const { espacios, sinEspacio } = fila.dias[i];
               return (
                 <div key={fila.creadorId} className={cn("min-w-0 space-y-1.5 rounded-lg lg:p-1", dia === hoy && "lg:bg-muted/60")}>
-                  <p className="text-xs font-medium text-muted-foreground lg:hidden">{fila.creador}</p>
+                  {dia >= hoy || espacios.length + sinEspacio.length > 0 ? <p className="text-xs font-medium text-muted-foreground lg:hidden">{fila.creador}</p> : null}
                   {espacios.map((espacio) => {
                     const movible = espacio.pieza && espacio.estado !== "publicada" ? { ...espacio.pieza, clase: espacio.clase } : null;
                     const aqui = recibe(fila, dia, espacio);
@@ -181,7 +181,7 @@ function DialogoDeCasilla({ casilla, hoy, onCerrar, alCambiarEspacio }: { casill
   return (
     <DialogoDeMedia
       titulo={pieza?.nombre ?? espacio?.pieza?.nombre ?? "Espacio sin pieza"}
-      descripcion={espacio ? `${fila.creador}, ${cuando} a las ${horaSuelta(espacio.hora)}. ${espacio.tipo}. ${comoVa(espacio, hoy)}.` : `${fila.creador}, ${cuando}, sin espacio.`}
+      descripcion={espacio ? `${fila.creador}, ${cuando} a las ${horaSuelta(espacio.hora)}, ${espacio.tipo}. ${comoVa(espacio, hoy)}.` : `${fila.creador}, ${cuando}, sin espacio.`}
       onCerrar={onCerrar}
     >
       {pieza ? (

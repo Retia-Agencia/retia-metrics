@@ -60,7 +60,7 @@ function Publicacion({ fila: { creador, creadorId, publicacion }, hoy }: { fila:
   const { hayHasta, vacio } = publicacion;
   if (!vacio) return hayHasta ? `Todos sus espacios tienen video hasta ${diaCercano(hayHasta, hoy)}.` : "Sus espacios no piden videos editados.";
   const hueco = `${diaCercano(vacio.dia, hoy)} a las ${horaSuelta(vacio.hora)}`;
-  return `${hayHasta ? `Hay qué publicar hasta ${diaCercano(hayHasta, hoy)}.` : "Todavía no hay un día con todos sus videos."} El primer espacio sin video es ${hueco}. ${FALTA[vacio.falta]}.`;
+  return `${hayHasta ? `Hay qué publicar hasta ${diaCercano(hayHasta, hoy)}.` : "Todavía no hay un día con todos sus videos."} El primer espacio sin video es ${hueco}: ${FALTA[vacio.falta].toLowerCase()}.`;
 }
 
 function hastaCuando({ trabajoHasta, primerDiaSinMaterial }: SaludDeEdicion, hoy: string): string {

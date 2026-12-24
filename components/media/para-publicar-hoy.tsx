@@ -7,7 +7,7 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { marcarPublicadaAccion } from "@/app/(app)/media/acciones";
 import { pasarAlProximoEspacioAccion } from "@/app/(app)/media/parrilla/acciones";
-import { fecha } from "@/lib/format";
+import { fecha, horaSuelta } from "@/lib/format";
 import type { ParaPublicar, PiezaParaPublicar, RenglonDeHoy } from "@/lib/media/tipos-de-parrilla";
 import { DialogoDeMedia, EnlaceExterno, ErrorDeAccion, Etiqueta, copiar, useAccionDeMedia } from "./dialogo-de-media";
 import { ESTADOS_DE_ESPACIO, FALTA } from "./estado-de-espacio";
@@ -83,16 +83,16 @@ function NoSalio({ pieza, alPublicar }: { pieza: PiezaParaPublicar; alPublicar: 
 function Renglon({ renglon, pedirLink }: { renglon: RenglonDeHoy; pedirLink: (pieza: PiezaSinLink) => void }) {
   const { pendiente, error, correr } = useAccionDeMedia();
   const { creador, hora, tipo, estado, falta, pieza } = renglon;
-  const cuando = hora ?? "sin espacio";
+  const cuando = hora ? horaSuelta(hora) : "Sin espacio";
   if (!pieza) {
     const titulo = estado === "lo_sube_el_creador" ? tipo : "Espacio vacío";
-    return <Fila titulo={titulo} detalle={`${creador}, ${cuando}${titulo === tipo ? "" : `, ${tipo}`}.`} estado={<Etiquetado estado={estado} falta={falta} />} />;
+    return <Fila titulo={titulo} detalle={`${cuando}, ${creador}${titulo === tipo ? "" : `, ${tipo}`}.`} estado={<Etiquetado estado={estado} falta={falta} />} />;
   }
   const { link } = pieza;
   return (
-    <Fila titulo={pieza.nombre} detalle={`${creador}, ${cuando}, ${pieza.tipo}${pieza.red ? ` en ${pieza.red}` : ""}.`} estado={<Etiquetado estado={estado} falta={falta} />} error={error}>
+    <Fila titulo={pieza.nombre} detalle={`${cuando}, ${creador}, ${pieza.tipo}${pieza.red ? ` en ${pieza.red}` : ""}.`} estado={<Etiquetado estado={estado} falta={falta} />} error={error}>
       {pieza.cta ? <p className="text-sm break-words"><span className="text-muted-foreground">Llamado a la acción:</span> {pieza.cta}</p> : null}
-      {pieza.editadoUrl ? <EnlaceExterno href={pieza.editadoUrl}>Abrir el video editado</EnlaceExterno> : null}
+      {pieza.editadoUrl ? <p><EnlaceExterno href={pieza.editadoUrl}>Abrir el video editado</EnlaceExterno></p> : null}
       {link.ok ? null : <p className="text-sm text-muted-foreground">{link.motivo}</p>}
       {estado === "publicada" ? (
         pieza.publicadaUrl ? null : (
