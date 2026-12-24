@@ -3,16 +3,16 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
-import { descartarPiezaAccion, marcarPublicadaAccion } from "@/app/(app)/media/acciones";
+import { anularPiezaAccion, marcarPublicadaAccion } from "@/app/(app)/media/acciones";
 import { fecha } from "@/lib/format";
 import { BadgeDeEstado } from "./estado-de-pieza";
 import { BloqueDeLink, DialogoDeMedia, useAccionDeMedia } from "./dialogo-de-media";
 import type { PiezaVista } from "@/lib/media/tipos-de-vista";
 
-/** El pop-up de una pieza: sus datos, su link con el UTM desglosado y las dos acciones (publicar, descartar). */
+/** El pop-up de una pieza: sus datos, su link con el UTM desglosado y las dos acciones (publicar, anular). */
 export function DetalleDePieza({ pieza, onCerrar }: { pieza: PiezaVista; onCerrar: () => void }) {
   const { pendiente, correr } = useAccionDeMedia();
-  const [descartando, setDescartando] = useState(false);
+  const [anulando, setAnulando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const publicada = pieza.estado === "publicada";
 
@@ -38,10 +38,10 @@ export function DetalleDePieza({ pieza, onCerrar }: { pieza: PiezaVista; onCerra
         {pieza.link.ok ? <BloqueDeLink url={pieza.link.url} desglose={pieza.link.desglose} /> : <p className="text-sm text-muted-foreground">{pieza.link.motivo}</p>}
       </div>
 
-      {descartando ? (
+      {anulando ? (
         <div className="space-y-2">
           <label className="block space-y-1">
-            <span className="block text-xs font-medium text-muted-foreground">¿Por qué se descarta?</span>
+            <span className="block text-xs font-medium text-muted-foreground">¿Por qué se anula? Solo para una pieza creada por error.</span>
             <textarea
               className="min-h-20 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               value={motivo}
@@ -49,20 +49,20 @@ export function DetalleDePieza({ pieza, onCerrar }: { pieza: PiezaVista; onCerra
             />
           </label>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setDescartando(false)}>Volver</Button>
+            <Button type="button" variant="ghost" onClick={() => setAnulando(false)}>Volver</Button>
             <Button
               type="button"
               variant="destructive"
               disabled={pendiente || motivo.trim() === ""}
-              onClick={() => correr(() => descartarPiezaAccion(pieza.id, motivo.trim()), "Pieza descartada", onCerrar)}
+              onClick={() => correr(() => anularPiezaAccion(pieza.id, motivo.trim()), "Pieza anulada", onCerrar)}
             >
-              Descartar pieza
+              Anular pieza
             </Button>
           </DialogFooter>
         </div>
       ) : (
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => setDescartando(true)}>Descartar</Button>
+          <Button type="button" variant="ghost" onClick={() => setAnulando(true)}>Anular</Button>
           {publicada ? null : (
             <Button type="button" disabled={pendiente} onClick={() => correr(() => marcarPublicadaAccion(pieza.id), "Marcada como publicada", onCerrar)}>
               Ya publiqué

@@ -134,7 +134,7 @@ export async function origenDelPrograma(
     // programa no se reconoce y cae en `pieza_desconocida`, igual que uno que no existe.
     // Se leen TAMBIEN las anuladas (incluyendoAnulados): esto no es una metrica, es el dato del
     // emparejador, que decide por la marca `anulada` y no por si la fila existe. Una pieza
-    // descartada tiene que reconocerse para avisar `pieza_desconocida`, no desaparecer.
+    // anulada tiene que reconocerse para avisar `pieza_desconocida`, no desaparecer.
     db.select({
       id: piezas.id,
       codigo: piezas.codigo,
