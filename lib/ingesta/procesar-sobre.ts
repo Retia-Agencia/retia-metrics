@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { calls, programs, sobresCrudos, sources } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { normalizarEmail } from "./identidad";
@@ -7,6 +7,7 @@ import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { resolverCitaDeEnvio } from "@/lib/calendly/resolver-cita";
 import { uuidInvitadoDelLink } from "@/lib/calendly/cita";
 import { huellaDeCita } from "@/lib/calendly/colgar-llamada";
+import { registrarEntrega } from "@/lib/queries/entregas-webhook";
 import { vigente } from "@/lib/queries/vigente";
 import type { ResultadoCita } from "@/lib/ingesta/regla-de-deals";
 import type { EntradaEnvio } from "@/lib/ingesta/envio";
@@ -195,11 +196,13 @@ function mensajeDe(error: unknown): string {
 /**
  * Reprocesa un sobre con error (ticket 110): vuelve a correr `procesarSobre` sobre el
  * cuerpo ya guardado, marca `reprocesado_en` y ACTUALIZA `error` (nulo si esta vez
- * salio bien). Devuelve el resultado para que la server action registre una entrega
- * NUEVA. La verificacion de rol la hace la server action; aqui solo se toca la base.
+ * salio bien) y registra el resultado como una entrega NUEVA. La verificacion de rol la
+ * hace el llamador (la server action o la accion del MCP); aqui solo se toca la base.
  *
- * Un sobre sin error (ya procesado) no se reprocesa: devuelve `null`. Y uno que no
- * existe tambien: el llamador lo traduce a "nada que hacer".
+ * Cada sobre se reprocesa una sola vez, aunque lo pidan dos a la vez: antes de procesar se
+ * RECLAMA marcando `reprocesado_en`, y solo uno lo logra. El error sigue a la vista
+ * mientras se procesa. Un sobre que no existe, sin error o ya reclamado devuelve `null`: el
+ * llamador lo traduce a "nada que hacer".
  */
 export interface Reproceso {
   resultado: ResultadoProcesamiento;
@@ -212,7 +215,6 @@ export async function reprocesarSobre(db: Db, sobreId: string): Promise<Reproces
   const [sobre] = await db
     .select({
       id: sobresCrudos.id,
-      cuerpo: sobresCrudos.cuerpo,
       error: sobresCrudos.error,
       sourceId: sobresCrudos.sourceId,
     })
@@ -238,22 +240,48 @@ export async function reprocesarSobre(db: Db, sobreId: string): Promise<Reproces
   // retirado: el valor legado solo queda en el enum hasta la migración.
   if (!fuente?.proveedor || !esProveedorRegistrado(fuente.proveedor)) return null;
 
-  const resultado = await procesarSobre(
-    db,
-    {
-      id: fuente.id,
-      programId: fuente.programId,
-      proveedor: fuente.proveedor,
-      tzFechas: fuente.tzFechas,
-      mapeoColumnas: fuente.mapeoColumnas as MapeoColumnas | null,
-    },
-    sobre.cuerpo,
-  );
-
-  await db
+  const reclamadoEn = new Date();
+  const [reclamado] = await db
     .update(sobresCrudos)
-    .set({ error: resultado.error, reprocesadoEn: new Date() })
-    .where(eq(sobresCrudos.id, sobre.id));
+    .set({ reprocesadoEn: reclamadoEn })
+    .where(and(eq(sobresCrudos.id, sobre.id), isNotNull(sobresCrudos.error), isNull(sobresCrudos.reprocesadoEn)))
+    .returning();
+  if (!reclamado) return null;
+
+  let resultado: ResultadoProcesamiento;
+  try {
+    resultado = await procesarSobre(
+      db,
+      {
+        id: fuente.id,
+        programId: fuente.programId,
+        proveedor: fuente.proveedor,
+        tzFechas: fuente.tzFechas,
+        mapeoColumnas: fuente.mapeoColumnas as MapeoColumnas | null,
+      },
+      reclamado.cuerpo,
+    );
+  } catch (error) {
+    // Sin resultado no hubo reproceso: se suelta el reclamo propio para poder reintentarlo.
+    await db
+      .update(sobresCrudos)
+      .set({ reprocesadoEn: null })
+      .where(and(eq(sobresCrudos.id, sobre.id), eq(sobresCrudos.reprocesadoEn, reclamadoEn)));
+    throw error;
+  }
+
+  await db.update(sobresCrudos).set({ error: resultado.error }).where(eq(sobresCrudos.id, sobre.id));
+
+  // El reproceso es una entrega mas. Es un 200: no viene de la red del proveedor, pero es el
+  // codigo con el que se acepta un sobre con firma buena.
+  await registrarEntrega(db, {
+    programId: fuente.programId,
+    sourceId: fuente.id,
+    sobreId: sobre.id,
+    leadId: resultado.leadId,
+    codigoHttp: 200,
+    motivo: resultado.motivo,
+  });
 
   return { resultado, sobreId: sobre.id, sourceId: fuente.id, programId: fuente.programId };
 }

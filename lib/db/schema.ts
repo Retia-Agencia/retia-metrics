@@ -2728,7 +2728,7 @@ export const enlacesPago = pgTable(
  * decide con el como se prueba y quien lee su secreto (`INTEGRACIONES` en
  * `lib/integraciones/`). Agregar una integracion es un valor aqui y una entrada alli.
  */
-export const tipoIntegracionEnum = pgEnum("tipo_integracion", ["dapta", "typeform", "calendly", "meta", "meta_capi", "hotmart"]);
+export const tipoIntegracionEnum = pgEnum("tipo_integracion", ["dapta", "typeform", "calendly", "meta", "meta_capi", "hotmart", "kapso"]);
 
 /**
  * Las conexiones de un programa con sus proveedores (ADR 0095, ticket 278): una fila por
@@ -2754,7 +2754,99 @@ export const integraciones = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("integraciones_programa_tipo_idx").on(t.programId, t.tipo)],
+  (t) => [
+    uniqueIndex("integraciones_programa_tipo_idx").on(t.programId, t.tipo),
+    // Un número de WhatsApp es de un solo programa: si dos lo comparten, uno le escribe a los leads del otro.
+    uniqueIndex("integraciones_numero_idx").on(sql`(${t.config}->>'phoneNumberId')`),
+  ],
+);
+
+/** Cuándo sale un push, contado desde la cita. El sentido va aquí y no en el signo del tiempo. */
+export const momentoDePushEnum = pgEnum("momento_de_push", ["al_agendar", "al_reagendar", "antes", "despues"]);
+
+export const confirmacionDePushEnum = pgEnum("confirmacion_de_push", ["confirmada", "sin_confirmar"]);
+
+/**
+ * Un aviso por WhatsApp al lead: cuándo sale y a quién. Lo que dice vive en `push_plantillas`, así que cambiar
+ * la hora o los filtros aplica al instante y no pasa por Meta. En los filtros, nulo es «todos».
+ */
+export const pushes = pgTable(
+  "pushes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
+    nombre: text("nombre").notNull(),
+    /** Prendido. Nace apagado: todavía no hay un mensaje aprobado. */
+    activo: boolean("activo").notNull().default(false),
+    momento: momentoDePushEnum("momento").notNull(),
+    /** «1 hora antes». Excluye `dias` y `hora`. */
+    minutos: integer("minutos"),
+    /** «La víspera a las 19:00» es 1 y 19:00; 0 es el mismo día de la cita. `hora` es 'HH:MM', hora de Bogotá. */
+    dias: integer("dias"),
+    hora: text("hora"),
+    /** 0 = domingo … 6 = sábado, como `diaDeLaSemana`. */
+    diasSemanaCita: integer("dias_semana_cita").array(),
+    confirmacion: confirmacionDePushEnum("confirmacion"),
+    resultados: resultadoLlamadaEnum("resultados").array(),
+    /** No sale si a la persona ya le salió otro push en las últimas N horas. */
+    frenoHoras: integer("freno_horas"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("pushes_id_programa_uq").on(t.id, t.programId),
+    index("pushes_programa_idx").on(t.programId),
+    check(
+      "pushes_momento",
+      sql`CASE WHEN ${t.momento} IN ('al_agendar', 'al_reagendar')
+        THEN ${t.minutos} IS NULL AND ${t.dias} IS NULL AND ${t.hora} IS NULL
+        ELSE (${t.minutos} IS NOT NULL AND ${t.dias} IS NULL AND ${t.hora} IS NULL)
+          OR (${t.minutos} IS NULL AND ${t.dias} IS NOT NULL AND ${t.hora} IS NOT NULL) END`,
+    ),
+    check("pushes_tiempos", sql`${t.minutos} > 0 AND ${t.dias} >= 0 AND ${t.frenoHoras} > 0`),
+    check("pushes_hora", sql`${t.hora} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+    check("pushes_dias_semana", sql`${t.diasSemanaCita} <@ ARRAY[0,1,2,3,4,5,6] AND cardinality(${t.diasSemanaCita}) > 0`),
+    check("pushes_resultados", sql`${t.resultados} IS NULL OR (${t.momento} = 'despues' AND cardinality(${t.resultados}) > 0)`),
+  ],
+);
+
+/**
+ * Lo que dice un push. Cada fila es una versión y una plantilla de Meta con nombre propio: no se edita, se crea
+ * otra, y la vigente sigue enviando hasta que aprueben la nueva.
+ */
+export const pushPlantillas = pgTable(
+  "push_plantillas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
+    pushId: uuid("push_id").notNull(),
+    version: integer("version").notNull(),
+    cuerpo: text("cuerpo").notNull(),
+    archivoId: uuid("archivo_id"),
+    /** `BotonDePush[]` de `lib/pushes/reglas.ts`. */
+    botones: jsonb("botones").notNull(),
+    /** La cuenta de WhatsApp donde vive la plantilla: si el programa cambia de cuenta, allá no existe. */
+    wabaId: text("waba_id").notNull(),
+    nombreMeta: text("nombre_meta").notNull(),
+    vigente: boolean("vigente").notNull().default(false),
+    aprobadaEn: timestamp("aprobada_en", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("push_plantillas_version_uq").on(t.pushId, t.version),
+    unique("push_plantillas_nombre_meta_uq").on(t.wabaId, t.nombreMeta),
+    uniqueIndex("push_plantillas_vigente_idx").on(t.pushId).where(sql`${t.vigente}`),
+    foreignKey({
+      name: "push_plantillas_push_programa_fk",
+      columns: [t.pushId, t.programId],
+      foreignColumns: [pushes.id, pushes.programId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "push_plantillas_archivo_programa_fk",
+      columns: [t.archivoId, t.programId],
+      foreignColumns: [archivos.id, archivos.programId],
+    }).onDelete("restrict"),
+    check("push_plantillas_vigente_aprobada", sql`NOT ${t.vigente} OR ${t.aprobadaEn} IS NOT NULL`),
+  ],
 );
 
 /** Una fila por compra aceptada por una pasarela; la transacción es la reja de idempotencia. */

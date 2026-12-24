@@ -1,5 +1,5 @@
 import { Enlace } from "@/components/enlace";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { paginaConCapacidad } from "@/lib/auth/page-guards";
@@ -31,6 +31,7 @@ import {
 } from "@/lib/catalogo/umbrales";
 import { ActivarPrograma, EditarPrograma } from "./editar-programa";
 import { EquipoDelPrograma } from "./equipo-del-programa";
+import { EstadoDelNumero } from "./estado-del-numero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -181,7 +182,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
     {
       id: SECCIONES_DE_LA_FICHA[2],
       etiqueta: "Integraciones",
-      descripcion: "Formularios, Calendly, Meta y los avisos por WhatsApp.",
+      descripcion: "Formularios, Calendly, Meta, el número de WhatsApp y los avisos.",
       href: urlConSeccion(base, query, SECCIONES_DE_LA_FICHA[2]),
     },
   ];
@@ -469,6 +470,11 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                   configurado: programa.calendlyRoundRobinConfigurado,
                 }}
                 resumenCapi={resumenCapi}
+                estadoDelNumero={estadosIntegraciones.some((estado) => estado.tipo === "kapso" && estado.configurada) ? (
+                  <Suspense fallback={<p className="text-sm text-muted-foreground">Consultando el número en Kapso…</p>}>
+                    <EstadoDelNumero programId={programa.id} />
+                  </Suspense>
+                ) : null}
               />
 
               <Card>

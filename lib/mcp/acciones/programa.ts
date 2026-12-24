@@ -1,14 +1,19 @@
 import { z } from "zod";
 import { configuraPrograma } from "@/lib/auth/roles";
 import {
+  huellaDeEstadoYPlantilla,
   huellaDeProgramaGeneral,
+  huellaDeProgramasExistentes,
   huellaDeSetterPorDefecto,
+  leerEstadoYPlantillaParaAccion,
   leerProgramaGeneralParaAccion,
   etiquetaDeCampoDePrograma,
   resumenDePrograma,
   type CampoDeProgramaVisible,
 } from "@/lib/catalogo/configuracion-para-accion";
-import { editarPrograma, esquemaPrograma, type EntradaPrograma } from "@/lib/catalogo/programas";
+import {
+  crearPrograma, desactivarPrograma, editarPlantillaLead, editarPrograma, esquemaPrograma, reactivarPrograma, type EntradaPrograma,
+} from "@/lib/catalogo/programas";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import { marcarSetterPorDefecto, setterPorDefectoDelPrograma } from "@/lib/deals/setter-por-defecto";
@@ -16,17 +21,18 @@ import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
 import { nombresDeUsuariosYCohortes, resolverDueno } from "@/lib/queries/resolver-filtros";
 import { ensayar } from "./ensayo";
-import { sinCreados } from "./creados";
+import { sinCreados, type CreadoMcp } from "./creados";
+import { administraCatalogosEnMcp } from "./capacidad";
+import { argumentoDeMapeo, CAMPOS_VALIDOS, cambiosDeMapeo } from "./mapeo";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { MARCA_DE_EJEMPLO, SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
 
 /**
- * Acciones del programa en la pestaña Programa. Llaman las MISMAS funciones que la
- * pantalla (`editarPrograma` y `marcarSetterPorDefecto`): validación, rastro en `change_log` con origen mcp y reglas del
- * setter viven allá. Capacidad: `configuraPrograma`, la de la pantalla (las dos server actions de la app piden `gerente`).
- * Puerta del programa: `"ficha"`, la de la pestaña Programa, que deja a administración entrar a un programa
- * inactivo. Ninguna abre filas, así que declaran `sinCreados`.
+ * Acciones del programa en la pestaña Programa. Llaman las MISMAS funciones de `lib/` que la
+ * pantalla: validación, rastro en `change_log` con origen mcp y reglas viven allá. Capacidad: `configuraPrograma`, la de
+ * la pantalla (sus server actions piden `gerente`). Puerta del programa: `"ficha"`, la de la pestaña Programa, que deja
+ * a administración entrar a un programa inactivo. La excepción es crear uno: es administración global, como en la app.
  */
 
 // ───────────────────────────────────────────── editar programa
@@ -197,6 +203,188 @@ export const marcarSetterPorDefectoMcp: AccionMcp<typeof argumentosSetter, Await
   aplicar: (db, actor, objetivo) => ejecutarSetter(db, actor, objetivo as ObjetivoSetter),
   creados: sinCreados,
   seDeshace: false,
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
+  lote: SIN_LOTE_POR_PROGRAMA,
+  efectoExterno: false,
+};
+
+// ───────────────────────────────────────────── crear programa
+
+const argumentosCrear = z.object({
+  programa_id: programaDelPedido,
+  nombre: esquemaPrograma.shape.nombre.describe("Nombre del programa nuevo (máximo 120 caracteres). No puede repetir el de otro."),
+  slug: esquemaPrograma.shape.slug
+    .describe("La dirección del programa en el CRM: minúsculas, números y guiones. No se puede cambiar después."),
+}).strict();
+
+interface ObjetivoCrear extends ObjetivoAccionMcp {
+  nombre: string;
+  slug: string;
+}
+
+const ejecutarCrear = (db: Db, actor: ActorDeMovimiento, { nombre, slug }: ObjetivoCrear) =>
+  crearPrograma(db, actor.userId, { nombre, slug }, { origen: "mcp" });
+
+export const crearProgramaMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnType<typeof ejecutarCrear>>> = {
+  clave: "crear_programa",
+  titulo: "Crear un programa",
+  cuandoUsarla: "Cuando administración abre un programa nuevo. Nace inactivo: nadie lo ve en la operación hasta completar su configuración y activarlo con activar_programa. El programa del pedido es cualquiera que ya exista; no cambia.",
+  argumentos: argumentosCrear,
+  ejemplo: {
+    nombre: `${MARCA_DE_EJEMPLO} Nombre del programa`,
+    slug: "programa-nuevo",
+  },
+  puede: administraCatalogosEnMcp,
+  objetivoAusente: "No existe ese programa.",
+  objetivos: (entrada) => [{ id: entrada.programa_id, nombre: entrada.nombre, slug: entrada.slug }],
+  async ubicar(db, objetivo) {
+    const programa = await leerProgramaParaAccion(db, objetivo.id);
+    return programa ? { programId: programa.id, nombre: (objetivo as ObjetivoCrear).nombre, antes: null } : null;
+  },
+  async revisar(db, actor, base) {
+    const objetivo = base as ObjetivoCrear;
+    const prueba = await ensayar(db, (tx) => ejecutarCrear(tx, actor, objetivo));
+    return {
+      antes: null,
+      despues: prueba.ok ? { nombre: objetivo.nombre, slug: objetivo.slug, activo: false } : null,
+      sePuedeAplicar: prueba.ok,
+      razon: prueba.ok ? null : prueba.razon,
+      detalle: { resumen: `crear el programa «${objetivo.nombre}» con la dirección ${objetivo.slug}, inactivo; la dirección no se cambia después` },
+    };
+  },
+  huella: (db) => huellaDeProgramasExistentes(db),
+  aplicar: (db, actor, objetivo) => ejecutarCrear(db, actor, objetivo as ObjetivoCrear),
+  creados: (programa): CreadoMcp[] => [{ tipo: "programa", id: String(programa.id) }],
+  seDeshace: false,
+  comoRevertir: "Un programa no se borra: se deja inactivo, y con editar_programa se le cambia el nombre.",
+  llaveDeRepetido: llaveDelObjetivo("el programa"),
+  lote: SIN_LOTE_POR_PROGRAMA,
+  efectoExterno: false,
+};
+
+// ───────────────────────────────────────────── activar y desactivar programa
+
+const argumentosDelPrograma = z.object({ programa_id: programaDelPedido }).strict();
+
+function cambioDeActivo(propia: {
+  activo: boolean;
+  resumen: string;
+  yaEsta: string;
+  ejecutar: typeof reactivarPrograma;
+} & Pick<AccionMcp, "clave" | "titulo" | "cuandoUsarla" | "comoRevertir">): AccionMcp<typeof argumentosDelPrograma> {
+  const { activo, resumen, yaEsta, ejecutar, ...textos } = propia;
+  const escribir = async (db: Db, actor: ActorDeMovimiento, id: string) => {
+    if ((await leerEstadoYPlantillaParaAccion(db, id))?.activo === activo) throw new ErrorDeApp(yaEsta, 409);
+    return ejecutar(db, actor.userId, id, { origen: "mcp" });
+  };
+  return {
+    ...textos,
+    argumentos: argumentosDelPrograma,
+    ejemplo: {},
+    puede: (contexto) => configuraPrograma(contexto.rol),
+    puerta: "ficha",
+    objetivoAusente: "No existe ese programa.",
+    objetivos: (entrada) => [{ id: entrada.programa_id }],
+    async ubicar(db, objetivo) {
+      const programa = await leerEstadoYPlantillaParaAccion(db, objetivo.id);
+      return programa ? { programId: programa.id, nombre: programa.nombre, antes: { activo: programa.activo } } : null;
+    },
+    async revisar(db, actor, objetivo) {
+      const actual = await leerEstadoYPlantillaParaAccion(db, objetivo.id);
+      const prueba = await ensayar(db, (tx) => escribir(tx, actor, objetivo.id));
+      return {
+        antes: actual && { activo: actual.activo },
+        despues: prueba.ok ? { activo } : null,
+        sePuedeAplicar: prueba.ok,
+        razon: prueba.ok ? null : prueba.razon,
+        detalle: { resumen },
+      };
+    },
+    huella: (db, objetivo, opciones) => huellaDeEstadoYPlantilla(db, objetivo.id, opciones?.bloquear),
+    aplicar: (db, actor, objetivo) => escribir(db, actor, objetivo.id),
+    creados: sinCreados,
+    seDeshace: false,
+    llaveDeRepetido: llaveDelObjetivo("el programa"),
+    lote: SIN_LOTE_POR_PROGRAMA,
+    efectoExterno: false,
+  };
+}
+
+export const activarProgramaMcp = cambioDeActivo({
+  clave: "activar_programa",
+  titulo: "Activar un programa",
+  cuandoUsarla: "Cuando administración abre a la operación un programa inactivo. Solo se activa con su configuración completa: si falta un paso, la respuesta dice cuál.",
+  activo: true,
+  resumen: "activar el programa: entra a la navegación y a la operación del equipo",
+  yaEsta: "El programa ya está activo: no cambia nada.",
+  ejecutar: reactivarPrograma,
+  comoRevertir: "Se desactiva con desactivar_programa.",
+});
+
+export const desactivarProgramaMcp = cambioDeActivo({
+  clave: "desactivar_programa",
+  titulo: "Desactivar un programa",
+  cuandoUsarla: "Cuando administración saca un programa de la operación. Conserva todos sus datos; deja de salir en la navegación y en las consultas de la operación.",
+  activo: false,
+  resumen: "desactivar el programa: sale de la navegación y de la operación del equipo; sus datos se conservan y sus fuentes activas siguen recibiendo envíos",
+  yaEsta: "El programa ya está inactivo: no cambia nada.",
+  ejecutar: desactivarPrograma,
+  comoRevertir: "Se activa de nuevo con activar_programa, si su configuración sigue completa.",
+});
+
+// ───────────────────────────────────────────── plantilla del lead
+
+const argumentosPlantilla = z.object({
+  programa_id: programaDelPedido,
+  plantilla: argumentoDeMapeo.describe(`La plantilla COMPLETA que queda: campo del CRM → texto de la pregunta o encabezado (uno o varios). Reemplaza la actual: lo que no venga se quita, y vacía la borra. ${CAMPOS_VALIDOS}`),
+}).strict();
+
+interface ObjetivoPlantilla extends ObjetivoAccionMcp {
+  plantilla: z.output<typeof argumentoDeMapeo>;
+}
+
+async function ejecutarPlantilla(db: Db, actor: ActorDeMovimiento, { id, plantilla }: ObjetivoPlantilla) {
+  const actual = await leerEstadoYPlantillaParaAccion(db, id);
+  if (!actual) throw new ErrorDeApp("No existe ese programa.", 404);
+  const cambios = cambiosDeMapeo(actual.plantillaLead, plantilla);
+  if (cambios.length === 0) throw new ErrorDeApp("La plantilla ya es esa: no cambia nada.", 409);
+  await editarPlantillaLead(db, actor.userId, id, plantilla, { origen: "mcp" });
+  return cambios;
+}
+
+export const editarPlantillaDelLeadMcp: AccionMcp<typeof argumentosPlantilla, Awaited<ReturnType<typeof ejecutarPlantilla>>> = {
+  clave: "editar_plantilla_del_lead",
+  titulo: "Editar la plantilla del lead de un programa",
+  cuandoUsarla: "Cuando cambia qué pregunta de los formularios del programa alimenta cada campo de la persona. Vale para todas sus fuentes, salvo lo que cada una ajuste en su mapeo. Reemplaza la plantilla entera: lee antes la actual (programs.plantilla_lead, por consultar_datos) y manda también lo que no cambia.",
+  argumentos: argumentosPlantilla,
+  ejemplo: {
+    plantilla: { telefono: `${MARCA_DE_EJEMPLO} Tu número de WhatsApp` },
+  },
+  puede: (contexto) => configuraPrograma(contexto.rol),
+  puerta: "ficha",
+  objetivoAusente: "No existe ese programa.",
+  objetivos: (entrada) => [{ id: entrada.programa_id, plantilla: entrada.plantilla }],
+  async ubicar(db, objetivo) {
+    const programa = await leerProgramaParaAccion(db, objetivo.id);
+    return programa ? { programId: programa.id, nombre: programa.nombre, antes: null } : null;
+  },
+  async revisar(db, actor, base) {
+    const objetivo = base as ObjetivoPlantilla;
+    const actual = await leerEstadoYPlantillaParaAccion(db, objetivo.id);
+    const prueba = await ensayar(db, (tx) => ejecutarPlantilla(tx, actor, objetivo));
+    return {
+      antes: actual && { plantilla: actual.plantillaLead },
+      despues: prueba.ok ? { plantilla: objetivo.plantilla } : null,
+      sePuedeAplicar: prueba.ok,
+      razon: prueba.ok ? null : prueba.razon,
+      detalle: { resumen: `cambiar la plantilla del lead: ${prueba.ok ? prueba.resultado.join("; ") : "sin cambios"}` },
+    };
+  },
+  huella: (db, objetivo, opciones) => huellaDeEstadoYPlantilla(db, objetivo.id, opciones?.bloquear),
+  aplicar: (db, actor, objetivo) => ejecutarPlantilla(db, actor, objetivo as ObjetivoPlantilla),
+  creados: sinCreados,
+  seDeshace: false,
+  comoRevertir: "Se vuelve a guardar la plantilla anterior con esta misma acción; la vista previa la muestra en «antes».",
   llaveDeRepetido: llaveDelObjetivo("el programa"),
   lote: SIN_LOTE_POR_PROGRAMA,
   efectoExterno: false,

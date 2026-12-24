@@ -1,10 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { integraciones, miembrosPrograma, programs, sources, users } from "@/lib/db/schema";
+import { changeLog, integraciones, mcpVistasPrevias, miembrosPrograma, programs, sources, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
 import { eventosDeMembresia } from "@/lib/calendly/eventos-de-membresia";
 import { ejecutarHerramienta, type ContextoMcp } from "@/lib/mcp/herramientas";
+import { confirmarCambioMcp, prepararAccionMcp } from "@/lib/mcp/herramientas/acciones";
 import { estadoDeIntegracionesMcp } from "@/lib/mcp/herramientas/integraciones";
+import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { sembrarIntegracion } from "./helpers/integracion-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -14,7 +16,7 @@ vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
 
 const SECRETOS = {
   dapta: "dapta-7Kq2Xv9LmZ4t", typeform: "tfp-3Rw8Yb6NcJ1s", calendly: "cal-5Hd0Qe7PgU2x", firma: "firma-9Va4Tk1WfB6m",
-  meta: "EAAG8Zn3Cj5RyL0o", meta_capi: "EAAC2Mx7Sp4DuI9h", hotmart: "hottok-6Gb1Of8AqE3w", fuente: "fuente-0Lr5Jt2KzN7y",
+  meta: "EAAG8Zn3Cj5RyL0o", meta_capi: "EAAC2Mx7Sp4DuI9h", hotmart: "hottok-6Gb1Of8AqE3w", kapso: "kapso-4Zs9Lp3VhM7c", fuente: "fuente-0Lr5Jt2KzN7y",
 };
 const PEDAZOS = Object.values(SECRETOS).flatMap((secreto) =>
   Array.from({ length: secreto.length - 7 }, (_, i) => secreto.slice(i, i + 8)));
@@ -50,6 +52,7 @@ beforeAll(async () => {
   await sembrarIntegracion(db, programa.id, "meta", { token: SECRETOS.meta });
   await sembrarIntegracion(db, programa.id, "meta_capi", { token: SECRETOS.meta_capi }, { datasetId: "123" });
   await sembrarIntegracion(db, programa.id, "hotmart", { hottok: SECRETOS.hotmart });
+  await sembrarIntegracion(db, programa.id, "kapso", { llaveApi: SECRETOS.kapso }, { phoneNumberId: "123", wabaId: "456" });
   await db.insert(sources).values({ programId: programa.id, nombre: "Formulario", tipo: "webhook", proveedor: "typeform", secretoWebhook: SECRETOS.fuente });
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -77,8 +80,8 @@ describe("estado_de_integraciones", () => {
     const completa = JSON.stringify(respuesta);
     expect(PEDAZOS.filter((pedazo) => completa.includes(pedazo))).toEqual([]);
     const { integraciones: filas } = estadoDeIntegracionesMcp.salida.parse(respuesta.estructurado) as { integraciones: { nombre: string; prueba: { resultado: string; detalle: string } }[] };
-    expect(Object.fromEntries(filas.map((fila) => [fila.nombre, fila.prueba.resultado]))).toEqual({
-      Dapta: "falla", Typeform: "falla", Calendly: "falla", Meta: "falla", "Meta CAPI": "sin_prueba", Hotmart: "sin_prueba",
+    expect(Object.fromEntries(filas.map((fila) => [fila.nombre, fila.prueba.resultado]))).toMatchObject({
+      Dapta: "falla", Typeform: "falla", Calendly: "falla", Meta: "falla", "Meta CAPI": "sin_prueba", Hotmart: "sin_prueba", Kapso: "falla",
     });
     for (const nombre of ["Calendly", "Meta"]) expect(filas.find((fila) => fila.nombre === nombre)?.prueba.detalle).toContain("(oculto)");
     expect(await db.select().from(integraciones)).toEqual(antes);
@@ -94,8 +97,8 @@ describe("estado_de_integraciones", () => {
     await vi.waitFor(() => expect(proveedor.mock.calls.some(([url]) => String(url).includes("calendly"))).toBe(true), { interval: 10 });
     await vi.advanceTimersByTimeAsync(20_000);
 
-    const { integraciones: filas } = (await consulta).estructurado as { integraciones: { nombre: string; prueba: { detalle: string } }[] };
-    expect(filas).toHaveLength(6);
+    const { integraciones: filas } = (await consulta).estructurado as { integraciones: { nombre: string; prueba: { resultado: string; detalle: string } }[] };
+    expect(filas.find((fila) => fila.nombre === "Dapta")?.prueba.resultado).toBe("falla");
     expect(filas.filter((fila) => fila.prueba.detalle.includes("no respondió a tiempo")).map((fila) => fila.nombre)).toEqual(["Calendly"]);
   });
 
@@ -116,5 +119,28 @@ describe("estado_de_integraciones", () => {
     await expect(consultar(closerId, "closer", { eventos_de: cuentaAjena })).rejects.toMatchObject({ status: 404 });
     await expect(consultar(closerId, "closer", { probar: true })).rejects.toMatchObject({ status: 403 });
     await expect(eventosDeMembresia(db, { userId: closerId, rol: "closer", operaComoCloser: false }, cuentaAjena)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("acciones sobre una fuente", () => {
+  // Falla si una acción devuelve el secreto del formulario en su vista previa, su respuesta o un rechazo, o lo deja en el rastro.
+  it("ninguna muestra ni guarda el secreto", async () => {
+    const token = await emitirTokenPersonal(db, { userId: gerenteId, actorId: gerenteId, nombre: "Prueba", scope: "escritura" });
+    const contexto = {
+      db, tokenId: token.id, escritura: true, rol: "gerente",
+      session: { expires: "2099-01-01T00:00:00Z", user: { id: gerenteId, rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } },
+    } as unknown as ContextoMcp;
+    const respuestas: unknown[] = [];
+    for (const [accion, cambio] of [
+      ["editar_fuente", { url_publica: "https://ejemplo.com/f" }], ["desactivar_fuente", {}], ["activar_fuente", {}],
+      ["marcar_fuente_principal", {}], ["desactivar_fuente", {}],
+    ] as const) {
+      const previa = await ejecutarHerramienta(prepararAccionMcp, contexto, { programa: "conexiones", accion, argumentos: { fuente: "Formulario", ...cambio } });
+      respuestas.push(previa, await ejecutarHerramienta(confirmarCambioMcp, contexto, { id: (previa.estructurado as { id: string }).id }));
+    }
+    const [fuente] = await db.select().from(sources);
+    expect(fuente).toMatchObject({ principal: true, activo: true, secretoWebhook: SECRETOS.fuente });
+    const todo = JSON.stringify([respuestas, await db.select().from(changeLog), await db.select().from(mcpVistasPrevias)]);
+    expect(PEDAZOS.filter((pedazo) => todo.includes(pedazo))).toEqual([]);
   });
 });

@@ -353,6 +353,16 @@ describe("reprocesar un sobre con error", () => {
     const [sobre] = await db.insert(sobresCrudos).values({ sourceId, programId, cuerpo, error: null }).returning();
     expect(await reprocesarSobre(db, sobre.id)).toBeNull();
   });
+
+  // Falla si dos personas, o la app y el MCP, reprocesan el mismo envío a la vez y se ingiere dos veces.
+  it("dos reprocesos a la vez del mismo sobre dejan una sola entrega", async () => {
+    const cuerpo = JSON.stringify(conEstado(fixture(), "descartado"));
+    const [sobre] = await db.insert(sobresCrudos).values({ sourceId, programId, cuerpo, error: "fallo anterior" }).returning();
+
+    const reprocesos = await Promise.all([reprocesarSobre(db, sobre.id), reprocesarSobre(db, sobre.id)]);
+    expect(reprocesos.filter((reproceso) => reproceso !== null)).toHaveLength(1);
+    expect(await db.select().from(entregasWebhook)).toHaveLength(1);
+  });
 });
 
 // ─────────────────────────────────────────── la server action exige esAdministrador
