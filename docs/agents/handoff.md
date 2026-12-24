@@ -21,14 +21,14 @@ Comunicarte. No se envía nada a un lead real: las pruebas van a números autori
 
 ## PR abiertos, en orden (24-dic)
 
-Cada uno sale del anterior de su fila. Al unir uno, el siguiente pasa solo a apuntar a `main`: se actualiza con `main`, se espera el CI y
+Cada uno sale del anterior y lleva sus commits adentro: ninguno se une antes que el de arriba. Al unir uno, el siguiente pasa solo a apuntar a `main`: se actualiza con `main`, se espera el CI y
 se une. Las migraciones se aplican justo antes de unir su PR. En producción van hasta la 0208.
 
 | Fila | PR | Qué es | Migración | Qué espera |
 |---|---|---|---|---|
 | Media | [#386](https://github.com/Retia-Agencia/retia-metrics/pull/386) | 581, las dos saludes en Media › Inicio | — | Que Daniel la vea |
 | Media | [#395](https://github.com/Retia-Agencia/retia-metrics/pull/395), después del 386 | 579, grabaciones, crudos y rol audiovisual | 0207 y 0208, ya aplicadas | Que Daniel la vea. El primer usuario audiovisual se crea solo con esto desplegado |
-| Pushes y MCP | [#397](https://github.com/Retia-Agencia/retia-metrics/pull/397) | 570 parte 1, conectar el número | 0209 y 0210 | El sí de Mani |
+| Pushes y MCP | [#397](https://github.com/Retia-Agencia/retia-metrics/pull/397) | 570 parte 1, conectar el número | 0209 y 0210 | El #395: su rama sale de esa y trae sus pantallas |
 | Pushes y MCP | [#398](https://github.com/Retia-Agencia/retia-metrics/pull/398) | 547 B, programa y fuentes | 0211 | Lo anterior |
 | Pushes | [#399](https://github.com/Retia-Agencia/retia-metrics/pull/399) y [#401](https://github.com/Retia-Agencia/retia-metrics/pull/401) | 570 partes 2 y 3, archivos, aprobación y la pestaña | 0212 y 0213 | Lo anterior |
 | MCP | [#400](https://github.com/Retia-Agencia/retia-metrics/pull/400), [#402](https://github.com/Retia-Agencia/retia-metrics/pull/402), [#403](https://github.com/Retia-Agencia/retia-metrics/pull/403) y la tanda de Calendly | 547 C a F, reportes, pagos, Meta y Calendly | — | Lo anterior. Chocan con #401 en `cobertura.ts` y `columnas.ts` |
