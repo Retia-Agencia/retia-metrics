@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
 import { cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
+import { editarPieza } from "@/lib/media/piezas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
@@ -142,6 +143,22 @@ describe("los pasos de una pieza", () => {
       editadaEn: null, editadaPor: null, aprobadaEn: null, aprobadaPor: null,
       editorId: ids.editor, ordenEnCola: 4, editadoUrl: FRAME,
     });
+  });
+});
+
+describe("editar los datos de una pieza enviada", () => {
+  // Falla si el formulario de la pieza le quita el crudo a un video que ya está en una cola: el editor no podría hacerlo.
+  it("la carpeta del crudo se cambia, pero no se quita", async () => {
+    const enviada = await enCola(ids.editor, 1);
+    const editar = (crudoUrl: string | null) => editarPieza(
+      { id: ids.media, rol: "media" },
+      enviada.id,
+      { nombre: enviada.nombre, tipoId, red: "instagram", cta: null, copy: null, fechaPublicacion: null, crudoUrl, crudoDesdeSeg: null, crudoHastaSeg: null },
+      db,
+    );
+    await expect(editar(null)).rejects.toMatchObject({ status: 422 });
+    await editar("https://example.com/otro");
+    expect((await leer(enviada.id)).crudoUrl).toBe("https://example.com/otro");
   });
 });
 

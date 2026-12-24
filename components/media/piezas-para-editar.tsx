@@ -47,7 +47,7 @@ export function GuionYCrudo({ pieza }: { pieza: PiezaParaEditar }) {
       {pieza.crudo ? (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <EnlaceExterno href={pieza.crudo.url}>Abrir la carpeta del crudo</EnlaceExterno>
-          {tramo ? <span className="cifra">{tramo}</span> : null}
+          {tramo ? <span>{tramo}</span> : null}
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">Sin crudo.</p>

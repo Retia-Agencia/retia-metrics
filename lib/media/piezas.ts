@@ -248,6 +248,7 @@ export async function editarPieza(actor: ActorDeMedia, id: string, entrada: Edic
   const pieza = await piezaEditable(db, actor, id);
   // Los CHECK de `piezas` sobre el crudo, dichos antes de llegar a la base. Quitar la carpeta se lleva sus minutos.
   const quitaElCrudo = pieza.crudoUrl !== null && datos.crudoUrl === null;
+  if (quitaElCrudo && pieza.enviadaEn) throw new ErrorDeApp("La pieza ya se envió a un editor: puedes cambiar la carpeta del crudo, no quitarla.", 422);
   const desde = quitaElCrudo ? null : datos.crudoDesdeSeg;
   const hasta = quitaElCrudo ? null : datos.crudoHastaSeg;
   if (datos.crudoUrl === null && (desde !== null || hasta !== null)) throw new ErrorDeApp("Sin la carpeta del crudo no hay minutos: pega primero su enlace.", 400);

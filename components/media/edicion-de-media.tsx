@@ -175,9 +175,9 @@ function FilaDeCola({ pieza, anterior, siguiente, otros }: { pieza: PiezaEnEdici
             <ArrowDown aria-hidden />
           </BotonDeOrden>
           {otros.length > 0 ? (
-            <Button type="button" size="sm" variant="ghost" aria-expanded={abierto === "cambiar"} onClick={() => alternar("cambiar")}>Cambiar de editor</Button>
+            <Button type="button" size="sm" variant="ghost" aria-label={`Cambiar de editor: ${pieza.nombre}`} aria-expanded={abierto === "cambiar"} onClick={() => alternar("cambiar")}>Cambiar de editor</Button>
           ) : null}
-          <Button type="button" size="sm" variant="ghost" aria-expanded={abierto === "entregar"} onClick={() => alternar("entregar")}>Entregar en su nombre</Button>
+          <Button type="button" size="sm" variant="ghost" aria-label={`Entregar en su nombre: ${pieza.nombre}`} aria-expanded={abierto === "entregar"} onClick={() => alternar("entregar")}>Entregar en su nombre</Button>
         </div>
       </div>
       <ErrorDeAccion error={error} />
