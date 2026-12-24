@@ -155,6 +155,7 @@ describe("ruta MCP real", () => {
         "cartera_vencida",
         "students",
         "horas_disponibles",
+        "estado_de_integraciones",
         "mis_cifras",
         "comision_por_linea",
       ]);

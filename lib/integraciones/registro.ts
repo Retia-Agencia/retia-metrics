@@ -3,6 +3,7 @@ import type { TipoIntegracion } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
 import { ErrorDeCalendly, organizacionDelToken, type FetchLike } from "@/lib/calendly/cita";
 import { LARGO_MAXIMO_SECRETO } from "./limites";
+import { ocultarSecreto } from "./ocultar-secreto";
 import { cuentasVisibles, usuarioDelToken } from "@/lib/pauta/meta-api";
 import { numeroEnKapso } from "@/lib/kapso/numero";
 
@@ -14,6 +15,8 @@ type Definicion = {
   llave: "llaveApi" | "token" | "hottok";
   esquema: z.ZodType<string>;
   probar: (valor: string, f: Fetch, config?: ConfigIntegracion) => Promise<ConfigIntegracion>;
+  /** Por qué pasar `probar` no demuestra que la conexión sirva, y cuál es la prueba real. */
+  pruebaReal?: string;
 };
 
 const valorPegado = (nombre: string) => z.string().trim()
@@ -90,12 +93,13 @@ export const INTEGRACIONES = {
         : null;
       return { dataset: typeof nombre === "string" && nombre.trim() ? nombre : "Dataset" };
     },
+    pruebaReal: "La prueba real es el evento de prueba, que se manda desde la pantalla Programa.",
   },
   hotmart: {
     nombre: "Hotmart", campo: "hottok", llave: "hottok",
     esquema: valorPegado("El hottok de Hotmart"),
-    // Hotmart no ofrece una API para probar el hottok: la prueba real es el primer evento.
     probar: async () => ({}),
+    pruebaReal: "Hotmart no ofrece cómo probar el hottok: la prueba real es el primer evento que llega.",
   },
   kapso: {
     nombre: "Kapso", campo: "ID del número y la llave de la API", llave: "llaveApi",
@@ -104,13 +108,19 @@ export const INTEGRACIONES = {
   },
 } satisfies Record<TipoIntegracion, Definicion>;
 
+/** El motivo por el que esta integración no se puede dar por buena con una consulta; `null` si `probarIntegracion` sí lo demuestra. */
+export function pruebaRealDe(tipo: TipoIntegracion): string | null {
+  const definicion: Definicion = INTEGRACIONES[tipo];
+  return definicion.pruebaReal ?? null;
+}
+
 export async function probarIntegracion(tipo: TipoIntegracion, valor: string, f: Fetch, config?: ConfigIntegracion) {
   try {
     return await INTEGRACIONES[tipo].probar(valor, f, config);
   } catch (error) {
     // El motivo que da el proveedor (token rechazado, 429, 5xx) es lo que permite actuar; sin él el
-    // gerente no distingue un token malo de una caída. Solo pasan mensajes escritos por nosotros.
-    const causa = error instanceof ErrorDeCalendly || error instanceof ErrorDeApp ? ` ${error.message}` : "";
+    // gerente no distingue un token malo de una caída. Solo pasan estos dos errores, y sin el secreto.
+    const causa = error instanceof ErrorDeCalendly || error instanceof ErrorDeApp ? ` ${ocultarSecreto(error.message, valor)}` : "";
     throw new ErrorDeApp(`No se pudo probar ${INTEGRACIONES[tipo].nombre}.${causa} Revisa el ${INTEGRACIONES[tipo].campo} e inténtalo de nuevo.`, 422);
   }
 }

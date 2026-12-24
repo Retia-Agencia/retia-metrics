@@ -40,3 +40,7 @@ export function enlaceDeMedia(programId: string): string {
 export function enlaceDeMisMetricas(): string {
   return absoluta("/mi-espacio?tab=metricas");
 }
+
+export function enlaceDeInfoPropia(): string {
+  return absoluta("/mi-espacio?tab=info");
+}

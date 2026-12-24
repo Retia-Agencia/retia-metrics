@@ -38,6 +38,7 @@ import { cargarDatosDeListaDelHub } from "@/lib/hub-todos/lista/cargar-datos";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
 import { cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
 import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones } from "@/lib/media/cargar-grabaciones";
+import { cargarInicio } from "@/lib/media/cargar-inicio";
 import { cargarDatosDeBitacora } from "@/lib/nerd-stats/bitacora/cargar-datos";
 import { cargarDatosDeNerdStats } from "@/lib/nerd-stats/cargar-datos";
 import { cargarDatosDeCalls } from "@/lib/calls/cargar-datos";
@@ -193,6 +194,7 @@ const PAGINAS = {
   "/ajustes/usuarios": { pagina: "app/(app)/ajustes/usuarios/page.tsx", tope: 7, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeUsuarios(db, { userId: s.closerId, rol: "developer" }) },
   "/hub/lista": { pagina: "app/(app)/hub/lista/page.tsx", tope: 6, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeListaDelHub(db, { programas: s.programas, metrica: "leads", periodo: resolverPeriodo({ preset: "este_mes" }, { hoy: HOY }), hoy: HOY, pagina: 1 }) },
   "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY, carpetas: true }) },
+  "/media/inicio": { pagina: "app/(app)/media/inicio/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db, s) => cargarInicio(db, { userId: s.closerId, rol: "developer", hoy: HOY }) }, // Creadores, editores, conteo de piezas y capacidades: una lectura de cada uno.
   "/media/edicion": { pagina: "app/(app)/media/edicion/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db, s) => cargarEdicion(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, editores, piezas y capacidades: una lectura de cada uno.
   "/edicion": { pagina: "app/(app)/edicion/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarMiCola(db, { userId: s.closerId, hoy: HOY }) }, // Sus piezas y sus capacidades.
   "/media/grabaciones": { pagina: "app/(app)/media/grabaciones/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarGrabaciones(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, grabaciones y audiovisuales; el escenario no trae ninguna.

@@ -87,16 +87,33 @@ export async function guardarClaveFirmaCalendly(
   }));
 }
 
-export async function probarIntegracionGuardada(
-  db: Db, actorId: string, programId: string, tipo: TipoIntegracion,
-  f: typeof globalThis.fetch = globalThis.fetch,
-): Promise<ConfigIntegracion> {
+const TIEMPO_MAXIMO_DE_PRUEBA_MS = 10_000;
+const fetchConTope: typeof globalThis.fetch = (url, init) =>
+  globalThis.fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(TIEMPO_MAXIMO_DE_PRUEBA_MS) });
+
+async function credencialGuardada(db: Db, programId: string, tipo: TipoIntegracion): Promise<{ valor: string; config: ConfigIntegracion }> {
   const definicion = INTEGRACIONES[tipo];
   const valor = await secreto(db, programId, tipo, definicion.llave);
   if (!valor) throw new ErrorDeApp(`Primero conecta ${definicion.nombre} en Integraciones.`, 422);
-  const [filaActual] = await db.select({ config: integraciones.config }).from(integraciones)
+  const [fila] = await db.select({ config: integraciones.config }).from(integraciones)
     .where(and(eq(integraciones.programId, programId), eq(integraciones.tipo, tipo)));
-  const actual = (filaActual?.config ?? {}) as ConfigIntegracion;
+  return { valor, config: (fila?.config ?? {}) as ConfigIntegracion };
+}
+
+/** Prueba el secreto guardado contra el proveedor sin escribir el resultado: la de una lectura. Falla con el motivo si no sirve. */
+export async function comprobarIntegracionGuardada(
+  db: Db, programId: string, tipo: TipoIntegracion, f: typeof globalThis.fetch = fetchConTope,
+): Promise<void> {
+  const { valor, config } = await credencialGuardada(db, programId, tipo);
+  await probarIntegracion(tipo, valor, f, config);
+}
+
+/** La misma prueba, y además guarda su fecha y los datos de la cuenta: el botón «Probar» de la pantalla. */
+export async function probarIntegracionGuardada(
+  db: Db, actorId: string, programId: string, tipo: TipoIntegracion,
+  f: typeof globalThis.fetch = fetchConTope,
+): Promise<ConfigIntegracion> {
+  const { valor, config: actual } = await credencialGuardada(db, programId, tipo);
   let config: ConfigIntegracion;
   try {
     config = { ...actual, ...await probarIntegracion(tipo, valor, f, actual) };

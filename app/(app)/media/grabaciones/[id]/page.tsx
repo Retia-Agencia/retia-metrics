@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { fecha, hoyEnBogota } from "@/lib/format";
 import { cargarGrabacion } from "@/lib/media/cargar-grabaciones";
 import { Enlace } from "@/components/enlace";
+import { AlcanceDeLaGrabacion } from "@/components/media/alcance-de-grabacion";
 import { ConfirmarGrabacion } from "@/components/media/confirmar-grabacion";
 import { CrudosDeGrabacion } from "@/components/media/crudos-de-grabacion";
 import { AccionesDeGrabacion } from "@/components/media/datos-de-grabacion";
@@ -22,7 +23,8 @@ export default async function GrabacionPage({ params }: { params: Promise<{ id: 
   if (!esRolValido(rol) || !trabajaContenido(rol)) notFound();
 
   const { id } = await params;
-  const grabacion = await cargarGrabacion(db, { userId: session.user.id, rol, grabacionId: id, hoy: hoyEnBogota() });
+  const hoy = hoyEnBogota();
+  const grabacion = await cargarGrabacion(db, { userId: session.user.id, rol, grabacionId: id, hoy });
   if (!grabacion) notFound();
 
   return (
@@ -36,9 +38,10 @@ export default async function GrabacionPage({ params }: { params: Promise<{ id: 
         <div className="flex flex-wrap items-center gap-3">
           <BadgeDeGrabacion estado={grabacion.estado} />
           {grabacion.guiones.some((guion) => guion.pieza) ? (
-            <Button variant="outline" size="sm" render={<Enlace precarga="al-pasar" href={`/media?creador=${grabacion.creadorId}&grabacion=${grabacion.id}`} />}>Ver las piezas</Button>
+            <Button variant="outline" size="sm" nativeButton={false} render={<Enlace precarga="al-pasar" href={`/media?creador=${grabacion.creadorId}&grabacion=${grabacion.id}`} />}>Ver las piezas</Button>
           ) : null}
         </div>
+        {grabacion.alcance ? <AlcanceDeLaGrabacion alcance={grabacion.alcance} creador={grabacion.creador} creadorId={grabacion.creadorId} hoy={hoy} /> : null}
         <Bloque titulo="Crudos" descripcion={grabacion.crudos.length === 0 ? "La carpeta con las cámaras y el audio. La pega audiovisual o tú." : undefined}>
           <CrudosDeGrabacion grabacionId={grabacion.id} crudos={grabacion.crudos} />
         </Bloque>

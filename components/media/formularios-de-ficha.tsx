@@ -8,7 +8,7 @@ import { anularPiezaAccion, editarPiezaAccion, guardarGuionAccion, marcarPublica
 import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
 import type { OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
 import { CamposDePieza } from "./campos-de-pieza";
-import { Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
+import { ErrorDeAccion, Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
 import { PATRON_DE_MINUTOS, aMinutos, aSegundos } from "./minutos";
 
 /** Los formularios que la ficha de una pieza abre dentro del mismo panel, uno a la vez. */
@@ -25,6 +25,7 @@ function Formulario({
   boton,
   destructivo = false,
   pendiente,
+  error,
   onEnviar,
   onVolver,
   children,
@@ -32,6 +33,7 @@ function Formulario({
   boton: string;
   destructivo?: boolean;
   pendiente: boolean;
+  error: string | null;
   onEnviar: () => void;
   onVolver: () => void;
   children: ReactNode;
@@ -45,6 +47,7 @@ function Formulario({
       }}
     >
       {children}
+      <ErrorDeAccion error={error} />
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onVolver}>Volver</Button>
         <Button type="submit" variant={destructivo ? "destructive" : "default"} disabled={pendiente}>{boton}</Button>
@@ -55,13 +58,14 @@ function Formulario({
 
 /** «Ya publiqué» y, en una pieza ya publicada, agregar o cambiar el link del video. */
 export function PublicarPieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver: () => void }) {
-  const { pendiente, correr } = useAccionDeMedia();
+  const { pendiente, error, correr } = useAccionDeMedia();
   const [url, setUrl] = useState(pieza.publicadaUrl ?? "");
   const publicada = pieza.estado === "publicado";
   return (
     <Formulario
       boton={publicada ? "Guardar link" : "Marcar como publicada"}
       pendiente={pendiente}
+      error={error}
       onVolver={onVolver}
       onEnviar={() => correr(() => marcarPublicadaAccion(pieza.id, url.trim() || null), publicada ? "Link guardado" : "Marcada como publicada", onVolver)}
     >
@@ -76,13 +80,14 @@ export function PublicarPieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver
 }
 
 export function GuionDePieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver: () => void }) {
-  const { pendiente, correr } = useAccionDeMedia();
+  const { pendiente, error, correr } = useAccionDeMedia();
   const [texto, setTexto] = useState(pieza.guion?.texto ?? "");
   const [origen, setOrigen] = useState<OrigenDeGuion | "">(pieza.guion?.origen ?? "");
   return (
     <Formulario
       boton="Guardar guion"
       pendiente={pendiente}
+      error={error}
       onVolver={onVolver}
       onEnviar={() => {
         if (origen !== "") correr(() => guardarGuionAccion(pieza.id, { texto, origen }), "Guion guardado", onVolver);
@@ -105,7 +110,7 @@ export function GuionDePieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver:
 }
 
 export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: PiezaVista; opciones: OpcionesDeMedia; enfocar: CampoAEnfocar; onVolver: () => void }) {
-  const { pendiente, correr } = useAccionDeMedia();
+  const { pendiente, error, correr } = useAccionDeMedia();
   const [f, setF] = useState({
     nombre: pieza.nombre,
     tipoId: pieza.tipoId,
@@ -124,6 +129,7 @@ export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: Pie
     <Formulario
       boton="Guardar cambios"
       pendiente={pendiente}
+      error={error}
       onVolver={onVolver}
       onEnviar={() =>
         correr(
@@ -180,13 +186,14 @@ export function CampoDeMinutos({ texto, valor, onCambiar }: { texto: string; val
 }
 
 export function AnularPieza({ pieza, onVolver, onAnulada }: { pieza: PiezaVista; onVolver: () => void; onAnulada: () => void }) {
-  const { pendiente, correr } = useAccionDeMedia();
+  const { pendiente, error, correr } = useAccionDeMedia();
   const [motivo, setMotivo] = useState("");
   return (
     <Formulario
       boton="Anular pieza"
       destructivo
       pendiente={pendiente}
+      error={error}
       onVolver={onVolver}
       onEnviar={() => correr(() => anularPiezaAccion(pieza.id, motivo.trim()), "Pieza anulada", onAnulada)}
     >
