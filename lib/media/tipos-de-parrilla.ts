@@ -44,8 +44,8 @@ export interface FilaDeSemana {
 export interface SemanaVista {
   lunes: string;
   filas: FilaDeSemana[];
-  /** Los tipos que se pueden poner en un espacio. */
-  tipos: { id: string; nombre: string }[];
+  /** Los inactivos también: un espacio viejo puede tener uno. */
+  tipos: { id: string; nombre: string; activo: boolean }[];
   /** Puestas a mano en un día que ya pasó y sin publicar. */
   atrasadas: number;
   filtro: FiltroDeCreadores;

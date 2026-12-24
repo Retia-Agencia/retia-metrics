@@ -55,7 +55,7 @@ export async function cargarSemana(db: Db, entrada: Entrada): Promise<SemanaVist
           dia, espacioId: id, hora, tipo: tipoDe.get(tipoId)!.nombre, clase: tipoDe.get(tipoId)!.clase, pieza: pieza && { id: pieza.id, nombre: pieza.nombre },
         }))),
     })),
-    tipos: tipos.filter((tipo) => tipo.activo).map(({ id, nombre }) => ({ id, nombre })),
+    tipos: tipos.map(({ id, nombre, activo }) => ({ id, nombre, activo })),
     atrasadas: agendas.reduce((suma, { agenda }) => suma + agenda.atrasadas.length, 0),
     filtro,
   };

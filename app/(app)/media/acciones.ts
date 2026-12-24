@@ -55,7 +55,7 @@ async function ejecutar(fn: (actor: ActorDeMedia) => Promise<unknown>): Promise<
   try {
     const session = await requireRole("media", "gerente");
     await fn(await actorDe(session));
-    revalidatePath("/media");
+    for (const ruta of ["/media", "/media/inicio", "/media/parrilla"]) revalidatePath(ruta);
     return { ok: true };
   } catch (error) {
     return aResultado(error);

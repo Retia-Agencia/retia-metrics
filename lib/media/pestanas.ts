@@ -35,11 +35,6 @@ export const PESTANAS_DE_MEDIA = [
     vacia: null,
   },
   {
-    id: "hoy",
-    etiqueta: "Hoy",
-    vacia: "Aquí verás qué publicar hoy y qué te falta por subir. Llega pronto: todavía no hay un pipeline de media que mostrar.",
-  },
-  {
     id: "banco",
     etiqueta: "Banco",
     vacia: "Aquí vivirá el banco de contenido y de ideas. Llega pronto.",
@@ -84,12 +79,20 @@ export function hrefDeMedia(tab: PestanaDeMedia, programa: string | undefined, p
 }
 
 /** Las vistas de la parrilla (`?vista=`); una desconocida o ninguna abre la primera. */
-export const VISTAS_DE_PARRILLA = ["normas"] as const;
-export type VistaDeParrilla = (typeof VISTAS_DE_PARRILLA)[number];
+export const VISTAS_DE_PARRILLA = [
+  { id: "semana", etiqueta: "Semana" },
+  { id: "mes", etiqueta: "Mes" },
+  { id: "normas", etiqueta: "Espacios y normas" },
+] as const;
+export type VistaDeParrilla = (typeof VISTAS_DE_PARRILLA)[number]["id"];
 
-export const vistaDeParrilla = (valor: string | undefined): VistaDeParrilla => VISTAS_DE_PARRILLA.find((vista) => vista === valor) ?? VISTAS_DE_PARRILLA[0];
+export const vistaDeParrilla = (valor: string | undefined): VistaDeParrilla => (VISTAS_DE_PARRILLA.find((vista) => vista.id === valor) ?? VISTAS_DE_PARRILLA[0]).id;
 
-export function hrefDeParrilla(vista: VistaDeParrilla, creadorId?: string): string {
-  const q = new URLSearchParams({ vista, ...(creadorId ? { creador: creadorId } : {}) });
+/** `semana` es un día cualquiera de ella; `mes`, 'AAAA-MM'. */
+export type PedidoDeParrilla = Partial<Record<"creador" | "encargado" | "semana" | "mes", string>>;
+
+export function hrefDeParrilla(vista: VistaDeParrilla, pedido: PedidoDeParrilla = {}): string {
+  const q = new URLSearchParams({ vista });
+  for (const [clave, valor] of Object.entries(pedido)) if (valor) q.set(clave, valor);
   return `${RUTAS_PROPIAS.parrilla}?${q}`;
 }

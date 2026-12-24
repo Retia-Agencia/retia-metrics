@@ -7,7 +7,7 @@ import { quitarCambioDeUnDiaAccion, quitarNormaAccion } from "@/app/(app)/media/
 import { sumarDias } from "@/lib/dias-habiles";
 import { fecha, horaSuelta, num } from "@/lib/format";
 import type { CreadorConParrilla, TipoVista } from "@/lib/media/cargar-normas";
-import { tramosDesde } from "@/lib/media/espacios-del-dia";
+import { espaciosDelDia, tramosDesde } from "@/lib/media/espacios-del-dia";
 import type { NormaGuardada } from "@/lib/media/normas";
 import { cuantosPorTipo, diaDe, type Semana } from "@/lib/media/semana";
 import { DialogoDeMedia, ErrorDeAccion, useAccionDeMedia } from "./dialogo-de-media";
@@ -86,7 +86,7 @@ export function NormasPuestas({ creador, tipos, hoy, alEditar }: { creador: Crea
         {porQuitar ? null : <ErrorDeAccion error={error} />}
       </Bloque>
 
-      {unDia ? <DialogoDeUnDia creador={creador} tipos={tipos} hoy={hoy} onCerrar={() => setUnDia(false)} /> : null}
+      {unDia ? <DialogoDeUnDia creador={creador} espaciosDe={(dia) => espaciosDelDia(dia, creador.parrilla)} tipos={tipos} hoy={hoy} onCerrar={() => setUnDia(false)} /> : null}
       {porQuitar ? (
         <DialogoDeMedia titulo="Quitar esta semana" descripcion={`La que empieza el ${fecha(porQuitar.desde)} deja de estar puesta y sigue rigiendo la anterior.`} onCerrar={() => setPorQuitar(null)}>
           <ErrorDeAccion error={error} />

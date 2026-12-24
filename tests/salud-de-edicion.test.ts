@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CapacidadDeEdicion } from "@/lib/media/capacidad-de-edicion";
+import { queHacer } from "@/lib/media/que-hacer";
 import { saludDeEdicion } from "@/lib/media/salud-de-edicion";
+import type { SaludDePublicacion } from "@/lib/media/salud-de-publicacion";
 
 // 2026-12-07 es lunes.
 const LUNES = "2026-12-07";
@@ -15,11 +17,10 @@ const salud = (porEditar: number, capacidades: CapacidadDeEdicion[], hoy: string
   saludDeEdicion({ porEditar, capacidades, hoy, entregadasHoy: new Map(Object.entries(entregadas)) });
 
 describe("saludDeEdicion", () => {
-  it("6 videos a 3 por día desde el lunes: trabajo hasta el martes y hay que grabar a más tardar el martes", () => {
+  it("6 videos a 3 por día desde el lunes: trabajo hasta el martes y desde el miércoles falta material", () => {
     expect(salud(6, DOS_EDITORES, LUNES)).toEqual({
       trabajoHasta: "2026-12-08",
       primerDiaSinMaterial: "2026-12-09",
-      grabarAMasTardar: "2026-12-08",
     });
   });
 
@@ -37,14 +38,6 @@ describe("saludDeEdicion", () => {
   it("quien edita solo los lunes y ya entregó hoy vuelve a editar el lunes siguiente", () => {
     const soloLunes = [fila({ videosPorDia: 1, diasQueEdita: [1] })];
     expect(salud(0, soloLunes, LUNES, { a: 1 })).toMatchObject({ trabajoHasta: null, primerDiaSinMaterial: "2026-12-14" });
-  });
-
-  it("se graba el último día hábil antes de que falte material, u hoy si ya no queda ninguno", () => {
-    const viernes = "2026-12-11";
-    const sabado = "2026-12-12";
-    expect(salud(10, [fila()], LUNES)?.grabarAMasTardar).toBe(viernes);
-    expect(salud(0, [fila()], sabado)?.grabarAMasTardar).toBe(sabado);
-    expect(salud(1, [fila()], LUNES)?.grabarAMasTardar).toBe(LUNES);
   });
 
   it("los días sin nadie editando no gastan videos, y el sábado gasta solo si alguien edita sábado", () => {
@@ -78,5 +71,27 @@ describe("saludDeEdicion", () => {
     ];
     for (const capacidades of sinSalida) expect(salud(6, capacidades, LUNES)).toBeNull();
     expect(salud(1, [fila({ rigeDesde: "2027-01-04" })], LUNES)).toMatchObject({ trabajoHasta: "2027-01-04", primerDiaSinMaterial: "2027-01-04" });
+  });
+});
+
+describe("queHacer", () => {
+  const hacer = (primerDiaSinMaterial: string, vacio: SaludDePublicacion["vacio"] = null, diasParaElCrudo = 1, hoy = LUNES) =>
+    queHacer({ edicion: { trabajoHasta: null, primerDiaSinMaterial }, publicacion: { hayHasta: null, vacio }, reglas: { diasParaElCrudo, diasParaPublicar: 2 }, hoy });
+  const el = (dia: string, falta: "grabacion" | "edicion" | "aprobacion") => ({ dia, hora: "15:00", falta });
+
+  // Falla si no se descuentan los días que tarda el crudo, si cuentan sábado y domingo, o si manda grabar en el pasado.
+  it("se graba con los días hábiles que tarda el crudo de anticipación, u hoy si ya no alcanza", () => {
+    expect(hacer("2026-12-14")).toEqual({ accion: "grabar", dia: "2026-12-11" });
+    expect(hacer("2026-12-14", null, 3)).toEqual({ accion: "grabar", dia: "2026-12-09" });
+    expect(hacer("2026-12-14", null, 0)).toEqual({ accion: "grabar", dia: "2026-12-14" });
+    expect(hacer("2026-12-14", null, 1, "2026-12-12")).toEqual({ accion: "grabar", dia: "2026-12-12" });
+  });
+
+  // Falla si manda grabar cuando lo que deja vacío el espacio es editar o aprobar: grabar más no lo llena.
+  it("si el espacio se vacía antes, pide lo que lo llena", () => {
+    expect(hacer("2026-12-14", el("2026-12-09", "aprobacion"))).toEqual({ accion: "aprobar", dia: "2026-12-09" });
+    expect(hacer("2026-12-14", el("2026-12-09", "edicion"))).toEqual({ accion: "editar", dia: "2026-12-09" });
+    expect(hacer("2026-12-14", el("2026-12-18", "edicion"))).toEqual({ accion: "grabar", dia: "2026-12-11" });
+    expect(hacer("2026-12-14", el("2026-12-11", "grabacion"))).toEqual({ accion: "grabar", dia: "2026-12-08" });
   });
 });

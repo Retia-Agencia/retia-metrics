@@ -10,10 +10,11 @@ import { activarTipo, borrarTipo, crearTipo, editarTipo, type EntradaTipo } from
 import { asignarEncargado } from "@/lib/media/creadores";
 import { cambiarCadaSemana, cambiarUnDia, guardarNorma, quitarCambioDeUnDia, quitarNorma, type EntradaCambio, type EntradaNorma } from "@/lib/media/normas";
 import type { ActorDeMedia } from "@/lib/media/piezas";
+import { moverAEspacio, pasarAlProximoEspacio, type Destino } from "@/lib/media/publicacion-de-pieza";
 import { guardarReglas, type ReglasDeParrilla } from "@/lib/media/reglas-de-parrilla";
 
 /**
- * Espacios y normas de la parrilla (ticket 334). El rol se exige en cada acción; de qué creador puede tocar cada quien
+ * La parrilla: sus espacios y normas (ticket 334) y en cuál sale cada pieza (ticket 326). El rol se exige en cada acción; de qué creador puede tocar cada quien
  * decide `lib/media/` contra la base.
  */
 export type ResultadoDeParrilla = { ok: true } | { ok: false; error: string };
@@ -24,7 +25,7 @@ async function ejecutar(fn: (actor: ActorDeMedia) => Promise<unknown>): Promise<
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
     await fn({ id: session.user.id, rol });
-    for (const ruta of ["/media", "/media/parrilla"]) revalidatePath(ruta);
+    for (const ruta of ["/media", "/media/inicio", "/media/parrilla", "/media/edicion"]) revalidatePath(ruta);
     return { ok: true };
   } catch (error) {
     if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
@@ -65,4 +66,10 @@ export async function activarTipoAccion(id: string, activo: boolean): Promise<Re
 }
 export async function borrarTipoAccion(id: string): Promise<ResultadoDeParrilla> {
   return ejecutar((actor) => borrarTipo(actor, id, db));
+}
+export async function moverAEspacioAccion(piezaId: string, destino: Destino): Promise<ResultadoDeParrilla> {
+  return ejecutar((actor) => moverAEspacio(actor, piezaId, destino, db));
+}
+export async function pasarAlProximoEspacioAccion(piezaId: string): Promise<ResultadoDeParrilla> {
+  return ejecutar((actor) => pasarAlProximoEspacio(actor, piezaId, db));
 }
