@@ -20,12 +20,13 @@ export interface SaludDeCreador {
   salud: SaludDeEdicion | null;
 }
 
+type CreadorConNombre = { id: string; nombre: string };
+
 const cuenta = (condicion: SQL | undefined) => sql<number>`count(*) filter (where ${condicion})::int`;
 
-/** Media › Inicio: cada creador activo, primero con quien hay que grabar antes; los que no se pueden calcular, al final. */
-export async function cargarInicio(db: Db, { userId, rol, hoy }: { userId: string; rol: Rol; hoy: string }): Promise<SaludDeCreador[]> {
-  const activos = (await creadoresVisibles({ id: userId, rol }, db)).filter((creador) => creador.activo);
-  const ids = activos.map((creador) => creador.id);
+/** Con qué se calcula la salud de edición de cada creador: lo que espera, quién edita y lo que ya entregó hoy. */
+export async function leerCuentasDeEdicion<C extends CreadorConNombre>(db: Db, creadores: readonly C[], hoy: string) {
+  const ids = creadores.map((creador) => creador.id);
 
   const [editores, conteos, filasDeCapacidad] = await Promise.all([
     editoresActivos(db),
@@ -41,25 +42,31 @@ export async function cargarInicio(db: Db, { userId, rol, hoy }: { userId: strin
   // Quien ya no es editor conserva sus filas de capacidad, pero no va a editar nada.
   const deEditoresActivos = filasDeCapacidad.filter((fila) => editores.some((editor) => editor.id === fila.editorId));
   const capacidadesDe = porCreador(deEditoresActivos);
-  const vistasDe = porCreador(capacidadesDeLaVista(deEditoresActivos, editores, activos, hoy));
+  const vistasDe = porCreador(capacidadesDeLaVista(deEditoresActivos, editores, creadores, hoy));
   const conteosDe = porCreador(conteos);
 
-  return activos
-    .map((creador) => {
-      const suyos = conteosDe.get(creador.id) ?? [];
-      const capacidades = capacidadesDe.get(creador.id) ?? [];
-      const editanHoy = capacidadesVigentes(capacidades, hoy).filter((fila) => videosDelDia(fila, hoy) > 0).map((fila) => fila.editorId);
-      const entregadasHoy = new Map(editanHoy.map((id) => [id, suyos.find((fila) => fila.editorId === id)?.entregadasHoy ?? 0]));
-      const porEditar = suyos.reduce((suma, fila) => suma + fila.porEditar, 0);
-      return {
-        creadorId: creador.id,
-        creador: creador.nombre,
-        porEditar,
-        entregadasHoy: [...entregadasHoy.values()].reduce((suma, entregadas) => suma + entregadas, 0),
-        capacidades: vistasDe.get(creador.id) ?? [],
-        salud: saludDeEdicion({ porEditar, capacidades, entregadasHoy, hoy }),
-      };
-    })
+  return creadores.map((creador) => {
+    const suyos = conteosDe.get(creador.id) ?? [];
+    const capacidades = capacidadesDe.get(creador.id) ?? [];
+    const editanHoy = capacidadesVigentes(capacidades, hoy).filter((fila) => videosDelDia(fila, hoy) > 0).map((fila) => fila.editorId);
+    const entregadasHoy = new Map(editanHoy.map((id) => [id, suyos.find((fila) => fila.editorId === id)?.entregadasHoy ?? 0]));
+    const porEditar = suyos.reduce((suma, fila) => suma + fila.porEditar, 0);
+    return { creador, cuenta: { porEditar, capacidades, entregadasHoy, hoy }, vistas: vistasDe.get(creador.id) ?? [] };
+  });
+}
+
+/** Media › Inicio: cada creador activo, primero con quien hay que grabar antes; los que no se pueden calcular, al final. */
+export async function cargarInicio(db: Db, { userId, rol, hoy }: { userId: string; rol: Rol; hoy: string }): Promise<SaludDeCreador[]> {
+  const activos = (await creadoresVisibles({ id: userId, rol }, db)).filter((creador) => creador.activo);
+  return (await leerCuentasDeEdicion(db, activos, hoy))
+    .map(({ creador, cuenta: suya, vistas }) => ({
+      creadorId: creador.id,
+      creador: creador.nombre,
+      porEditar: suya.porEditar,
+      entregadasHoy: [...suya.entregadasHoy.values()].reduce((suma, entregadas) => suma + entregadas, 0),
+      capacidades: vistas,
+      salud: saludDeEdicion(suya),
+    }))
     .sort((a, b) =>
       (a.salud?.grabarAMasTardar ?? "9999").localeCompare(b.salud?.grabarAMasTardar ?? "9999") ||
       (a.salud?.primerDiaSinMaterial ?? "9999").localeCompare(b.salud?.primerDiaSinMaterial ?? "9999") ||

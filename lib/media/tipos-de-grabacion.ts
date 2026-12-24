@@ -47,6 +47,18 @@ export interface GuionLlevado {
   pieza: { crudo: number | null; desdeSeg: number | null; hastaSeg: number | null } | null;
 }
 
+/** Hasta cuándo hay qué editar con lo de una grabación. */
+export interface AlcanceDeGrabacion {
+  /** Los suyos que faltan por editar: los ya grabados y los que siguen por confirmar. */
+  videos: number;
+  sinConfirmar: number;
+  /** Los demás del creador que esperan edición: también gastan la capacidad. */
+  otros: number;
+  /** Nulo: con la capacidad anotada no sale una fecha. */
+  hasta: string | null;
+  hayCapacidad: boolean;
+}
+
 export interface GrabacionVista {
   id: string;
   creadorId: string;
@@ -58,6 +70,8 @@ export interface GrabacionVista {
   /** En el orden con que se nombran: el primero es el 1. */
   guiones: GuionLlevado[];
   libres: GuionLibre[];
+  /** Nulo si no le queda nada por editar. */
+  alcance: AlcanceDeGrabacion | null;
   audiovisuales: Opcion[];
   /** Los tipos que pasan por edición. */
   tipos: Opcion[];

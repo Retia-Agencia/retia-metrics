@@ -59,6 +59,14 @@ describe("saludDeEdicion", () => {
     expect(salud(10, capacidades, LUNES)).toMatchObject({ trabajoHasta: "2026-12-09", primerDiaSinMaterial: "2026-12-10" });
   });
 
+  // Falla si el hueco antes de grabar cierra la cuenta, o si lo que quedaba se gasta después de grabar y no antes.
+  it("lo que llega un día futuro se edita desde ese día, aunque antes ya falte material", () => {
+    const jueves = "2026-12-10";
+    const conLlegada = (porEditar: number) => saludDeEdicion({ porEditar, capacidades: [fila()], hoy: LUNES, entregadasHoy: new Map(), llegan: { dia: jueves, videos: 3 } });
+    expect(conLlegada(1)).toMatchObject({ trabajoHasta: "2026-12-11", primerDiaSinMaterial: "2026-12-11" });
+    expect(conLlegada(8)).toMatchObject({ trabajoHasta: "2026-12-14", primerDiaSinMaterial: "2026-12-14" });
+  });
+
   it("devuelve null si en un año no llega a faltar material, y no confunde con eso a quien empieza semanas después", () => {
     const sinSalida = [
       [],
