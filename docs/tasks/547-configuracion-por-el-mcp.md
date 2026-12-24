@@ -3,7 +3,7 @@ id: 547
 etapa: mcp
 serves: "ADR 0119 punto 1: lo que gerencia configura en la app, también por el MCP"
 depends: [543]
-status: en curso  # 24-dic: tanda A en PR; faltan B a F
+status: en curso  # 24-dic: tandas A y B en PR; faltan C a F
 pedido_por: "Mani, 10-dic: la regla general del 538. Cambia la decisión del 532, que las dejó fuera por ser de una sola vez"
 usuarios: "gerencia y developer; el closer, su propia cuenta de Calendly"
 pantalla: "ninguna: el cambio se ve en Programa, Catálogos y Salud"
@@ -33,10 +33,14 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
 - **Tanda A (24-dic), en PR.** `estado_de_integraciones` responde las integraciones, las fuentes y los eventos de Calendly con las
   funciones de la pantalla; con `probar` las comprueba sin escribir. El closer solo ve su cuenta. La acción de la pantalla que lee los
   eventos dejaba pedir los de otro closer del mismo programa: ahora responde que no existe.
-- **Queda abierto de la A: las entregas para gerencia.** El developer ya las lee con `consultar_datos`; la gerencia sin alcance
-  limitado las ve en Salud pero no por SQL. Igualarlo es una migración de la vista de lectura.
+- **Tanda B (24-dic), en PR sobre la A.** Diez acciones: `crear_programa`, `activar_programa`, `desactivar_programa`,
+  `editar_plantilla_del_lead`, `crear_fuente`, `editar_fuente`, `activar_fuente`, `desactivar_fuente`, `marcar_fuente_principal` y
+  `reprocesar_envio`. Todas llaman la función de la pantalla. Reprocesar registraba su entrega en la server action: ahora lo hace
+  `reprocesarSobre`.
+- **Las entregas para gerencia, cerrado en la B.** `entregas_webhook` y `sobres_crudos` se leen con la nueva lectura `salud`, y el
+  `cuerpo` del envío queda solo para el developer. Falta la migración que regenera las vistas; sin ella, la gerencia no las lee.
 - `tests/mcp-estado-de-integraciones.test.ts` siembra un secreto en cada integración y en la fuente, y revisa la respuesta completa: es la
-  base del test de secretos de las demás tandas.
+  base del test de secretos de las demás tandas. La B ya lo extiende a las acciones de fuente.
 
 ## Done cuando
 - [ ] Las 33 funciones están `expuesta` en `cobertura.ts` y las 4 lecturas tienen su herramienta.

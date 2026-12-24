@@ -11,7 +11,6 @@ import {
   descifrarCursor,
   entregasDePrograma,
   entregasHuerfanas,
-  registrarEntrega,
   type EntregaListada,
 } from "@/lib/queries/entregas-webhook";
 import { programasActivos } from "@/lib/queries/programas";
@@ -49,18 +48,6 @@ export async function reprocesarSobreAccion(sobreId: string): Promise<ResultadoR
     if (!reproceso) {
       return { ok: false, error: "El sobre no existe o ya no tiene error que reprocesar." };
     }
-
-    // El reproceso es una entrega mas: se registra con su motivo, su lead y su sobre. Es
-    // un 200 (no viene de la red del proveedor, pero es el codigo con el que se acepta un
-    // sobre con firma buena). Registrar la entrega nunca tumba el reproceso (ADR 0058).
-    await registrarEntrega(db, {
-      programId: reproceso.programId,
-      sourceId: reproceso.sourceId,
-      sobreId: reproceso.sobreId,
-      leadId: reproceso.resultado.leadId,
-      codigoHttp: 200,
-      motivo: reproceso.resultado.motivo,
-    });
 
     revalidatePath("/ajustes/salud");
     return { ok: true, motivo: reproceso.resultado.motivo };

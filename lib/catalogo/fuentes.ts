@@ -8,6 +8,7 @@ import { normalizando } from "@/lib/errors-zod";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { esAdministrador, type Rol } from "@/lib/auth/roles";
 import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { probarMapeoDeFuente, type ResultadoPrueba } from "@/lib/sheets/probar-fuente";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
 import { exigirAccesoAlPrograma } from "./acceso-programa";
@@ -281,6 +282,7 @@ export async function crearFuente(
   db: Db,
   actor: Actor,
   input: EntradaFuente,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<FuenteVista> {
   return normalizando(async () => {
     exigirAdministrador(actor);
@@ -290,7 +292,7 @@ export async function crearFuente(
     // `activo: false` va explicito para que la fuente nazca inactiva pese al default
     // `true` de la tabla. Queda registrado en `change_log`, que es lo correcto: la
     // fuente existe pero todavia no se probo.
-    const fila = await moldeFuentes(db).crear(actor.id, { ...datos, activo: false });
+    const fila = await moldeFuentes(db).crear(actor.id, { ...datos, activo: false }, opciones.origen);
     return sinSecreto(fila);
   });
 }
@@ -306,6 +308,7 @@ export async function editarFuente(
   actor: Actor,
   id: string,
   input: EntradaFuente,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<FuenteVista> {
   return normalizando(async () => {
     exigirAdministrador(actor);
@@ -377,7 +380,7 @@ export async function editarFuente(
       ...umbrales,
       urlPublica,
       activo: actual.activo,
-    });
+    }, opciones.origen);
     return sinSecreto(fila);
   });
 }
@@ -424,6 +427,7 @@ export async function activarFuente(
   db: Db,
   actor: Actor,
   id: string,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<FuenteVista> {
   return normalizando(async () => {
     exigirAdministrador(actor);
@@ -454,7 +458,7 @@ export async function activarFuente(
         plantilla,
       );
     }
-    const fila = await moldeFuentes(db).reactivar(actor.id, objetivoId);
+    const fila = await moldeFuentes(db).reactivar(actor.id, objetivoId, opciones.origen);
     return sinSecreto(fila);
   });
 }
@@ -464,6 +468,7 @@ export async function desactivarFuente(
   db: Db,
   actor: Actor,
   id: string,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<FuenteVista> {
   return normalizando(async () => {
     exigirAdministrador(actor);
@@ -479,7 +484,7 @@ export async function desactivarFuente(
         422,
       );
     }
-    const fila = await moldeFuentes(db).desactivar(actor.id, objetivoId);
+    const fila = await moldeFuentes(db).desactivar(actor.id, objetivoId, opciones.origen);
     return sinSecreto(fila);
   });
 }
@@ -498,6 +503,7 @@ export async function marcarFuentePrincipal(
   db: Db,
   actor: Actor,
   id: string,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<FuenteVista> {
   return normalizando(async () => {
     exigirAdministrador(actor);
@@ -538,7 +544,7 @@ export async function marcarFuentePrincipal(
           campo: "principal",
           valorAnterior: r.antes,
           valorNuevo: r.despues,
-          origen: "app" as const,
+          origen: opciones.origen ?? "app",
           userId: actor.id,
         })),
       );

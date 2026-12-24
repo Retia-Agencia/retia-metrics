@@ -7,6 +7,7 @@ import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { resolverCitaDeEnvio } from "@/lib/calendly/resolver-cita";
 import { uuidInvitadoDelLink } from "@/lib/calendly/cita";
 import { huellaDeCita } from "@/lib/calendly/colgar-llamada";
+import { registrarEntrega } from "@/lib/queries/entregas-webhook";
 import { vigente } from "@/lib/queries/vigente";
 import type { ResultadoCita } from "@/lib/ingesta/regla-de-deals";
 import type { EntradaEnvio } from "@/lib/ingesta/envio";
@@ -195,8 +196,8 @@ function mensajeDe(error: unknown): string {
 /**
  * Reprocesa un sobre con error (ticket 110): vuelve a correr `procesarSobre` sobre el
  * cuerpo ya guardado, marca `reprocesado_en` y ACTUALIZA `error` (nulo si esta vez
- * salio bien). Devuelve el resultado para que la server action registre una entrega
- * NUEVA. La verificacion de rol la hace la server action; aqui solo se toca la base.
+ * salio bien) y registra el resultado como una entrega NUEVA. La verificacion de rol la
+ * hace el llamador (la server action o la accion del MCP); aqui solo se toca la base.
  *
  * Un sobre sin error (ya procesado) no se reprocesa: devuelve `null`. Y uno que no
  * existe tambien: el llamador lo traduce a "nada que hacer".
@@ -254,6 +255,17 @@ export async function reprocesarSobre(db: Db, sobreId: string): Promise<Reproces
     .update(sobresCrudos)
     .set({ error: resultado.error, reprocesadoEn: new Date() })
     .where(eq(sobresCrudos.id, sobre.id));
+
+  // El reproceso es una entrega mas. Es un 200: no viene de la red del proveedor, pero es el
+  // codigo con el que se acepta un sobre con firma buena.
+  await registrarEntrega(db, {
+    programId: fuente.programId,
+    sourceId: fuente.id,
+    sobreId: sobre.id,
+    leadId: resultado.leadId,
+    codigoHttp: 200,
+    motivo: resultado.motivo,
+  });
 
   return { resultado, sobreId: sobre.id, sourceId: fuente.id, programId: fuente.programId };
 }

@@ -1,10 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { integraciones, miembrosPrograma, programs, sources, users } from "@/lib/db/schema";
+import { changeLog, integraciones, mcpVistasPrevias, miembrosPrograma, programs, sources, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
 import { eventosDeMembresia } from "@/lib/calendly/eventos-de-membresia";
 import { ejecutarHerramienta, type ContextoMcp } from "@/lib/mcp/herramientas";
+import { confirmarCambioMcp, prepararAccionMcp } from "@/lib/mcp/herramientas/acciones";
 import { estadoDeIntegracionesMcp } from "@/lib/mcp/herramientas/integraciones";
+import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { sembrarIntegracion } from "./helpers/integracion-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -116,5 +118,28 @@ describe("estado_de_integraciones", () => {
     await expect(consultar(closerId, "closer", { eventos_de: cuentaAjena })).rejects.toMatchObject({ status: 404 });
     await expect(consultar(closerId, "closer", { probar: true })).rejects.toMatchObject({ status: 403 });
     await expect(eventosDeMembresia(db, { userId: closerId, rol: "closer", operaComoCloser: false }, cuentaAjena)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("acciones sobre una fuente", () => {
+  // Falla si una acción devuelve el secreto del formulario en su vista previa, su respuesta o un rechazo, o lo deja en el rastro.
+  it("ninguna muestra ni guarda el secreto", async () => {
+    const token = await emitirTokenPersonal(db, { userId: gerenteId, actorId: gerenteId, nombre: "Prueba", scope: "escritura" });
+    const contexto = {
+      db, tokenId: token.id, escritura: true, rol: "gerente",
+      session: { expires: "2099-01-01T00:00:00Z", user: { id: gerenteId, rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } },
+    } as unknown as ContextoMcp;
+    const respuestas: unknown[] = [];
+    for (const [accion, cambio] of [
+      ["editar_fuente", { url_publica: "https://ejemplo.com/f" }], ["desactivar_fuente", {}], ["activar_fuente", {}],
+      ["marcar_fuente_principal", {}], ["desactivar_fuente", {}],
+    ] as const) {
+      const previa = await ejecutarHerramienta(prepararAccionMcp, contexto, { programa: "conexiones", accion, argumentos: { fuente: "Formulario", ...cambio } });
+      respuestas.push(previa, await ejecutarHerramienta(confirmarCambioMcp, contexto, { id: (previa.estructurado as { id: string }).id }));
+    }
+    const [fuente] = await db.select().from(sources);
+    expect(fuente).toMatchObject({ principal: true, activo: true, secretoWebhook: SECRETOS.fuente });
+    const todo = JSON.stringify([respuestas, await db.select().from(changeLog), await db.select().from(mcpVistasPrevias)]);
+    expect(PEDAZOS.filter((pedazo) => todo.includes(pedazo))).toEqual([]);
   });
 });

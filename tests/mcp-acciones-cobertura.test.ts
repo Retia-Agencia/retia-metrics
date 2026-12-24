@@ -5,6 +5,7 @@ import {
   cohorts,
   cuentasPublicitarias,
   deals,
+  entregasWebhook,
   leads,
   miembrosPrograma,
   motivos,
@@ -12,6 +13,8 @@ import {
   plataformasPago,
   programs,
   recursos,
+  sobresCrudos,
+  sources,
   users,
   usuariosProgramasAlcance,
 } from "@/lib/db/schema";
@@ -27,8 +30,8 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
  * Meta con tramos, un catálogo con valores y recursos con historial, más un gerente con alcance limitado) que esa suite
  * no arma, y compartirlo la obligaría a reiniciar su estado por cada grupo. Usa la base de PGlite y la ruta real del MCP.
  *
- * Las 13 acciones del ticket 532 (cobertura del MCP): notas de cohorte, plan de inversión diario, valores de catálogo y
- * recursos del programa. Cada grupo prueba lo que ningún otro test ve: que confirmar aplica el cambio con el rastro
+ * Las acciones de configuración: notas de cohorte, plan de inversión diario, valores de catálogo, recursos, programa y sus
+ * fuentes, y el reproceso de un envío. Cada grupo prueba lo que ningún otro test ve: que confirmar aplica el cambio con el rastro
  * `mcp` y que quien no tiene la capacidad de su pantalla no la descubre y recibe 403 si la fuerza.
  */
 
@@ -102,6 +105,7 @@ type Fila = {
   se_puede_aplicar: boolean; razon: string | null; estado?: string;
   antes: Record<string, unknown> | null; despues: Record<string, unknown> | null;
   creados: { tipo: string; id: string }[];
+  aviso?: string | null; detalle?: { resumen: string; aviso?: string };
 };
 
 const preparar = (accion: string, argumentos: Record<string, unknown>, token = tokens.gerente, programa = "cobertura-a") =>
@@ -353,5 +357,159 @@ describe("textos de las vistas previas de configuración y catálogos (559)", ()
   it("capacidades publica como_revertir de una acción de configuración", async () => {
     const respuesta = contenido(await post({ name: "capacidades", arguments: { accion: "guardar_umbral" } }, tokens.gerente))!;
     expect((respuesta.acciones as { como_revertir?: string }[])[0].como_revertir).toContain("vuelve a guardar");
+  });
+});
+
+describe("programa, fuentes y envíos", () => {
+  const DEL_PROGRAMA = [
+    "activar_programa", "desactivar_programa", "editar_plantilla_del_lead", "crear_fuente", "editar_fuente", "activar_fuente",
+    "desactivar_fuente", "marcar_fuente_principal",
+  ];
+  const GLOBALES = ["crear_programa", "reprocesar_envio"];
+  const formulario = (extra: Partial<typeof sources.$inferInsert> = {}) =>
+    ({ programId, nombre: "Formulario", tipo: "webhook" as const, proveedor: "typeform" as const, activo: false, ...extra });
+  const fuentePorNombre = async (nombre: string) => (await db.select().from(sources).where(eq(sources.nombre, nombre)))[0];
+  const programaPorSlug = async (slug: string) => (await db.select().from(programs).where(eq(programs.slug, slug)))[0];
+
+  // Falla si un gerente limitado crea programas, reprocesa envíos o toca un programa ajeno, o si un rol sin permiso ve estas acciones.
+  it("cada una pide el permiso de su pantalla", async () => {
+    for (const token of [tokens.closer, tokens.paid]) {
+      expect((await claves(token)).filter((clave) => [...DEL_PROGRAMA, ...GLOBALES].includes(clave))).toEqual([]);
+      expect(texto(await preparar("desactivar_programa", {}, token))).toContain("No puedes usar esa acción");
+    }
+    const delLimitado = await claves(tokens.limitado);
+    expect(delLimitado).toEqual(expect.arrayContaining(DEL_PROGRAMA));
+    for (const clave of GLOBALES) expect(delLimitado).not.toContain(clave);
+    expect(texto(await preparar("crear_programa", { nombre: "Nuevo", slug: "nuevo" }, tokens.limitado))).toContain("No puedes usar esa acción");
+    expect(texto(await preparar("desactivar_programa", {}, tokens.limitado, "cobertura-b"))).toContain("No existe ese programa");
+  });
+
+  // Falla si el permiso solo se mira al preparar: a quien le quitan el programa antes del sí, el cambio se le aplicaría.
+  it("el alcance se vuelve a mirar al confirmar", async () => {
+    const previa = contenido(await preparar("desactivar_programa", {}))!;
+    await db.insert(usuariosProgramasAlcance).values({ userId: gerenteId, programId: otroProgramId });
+    expect(texto(await confirmar(previa.id as string))).toContain("No existe ese programa");
+    expect((await programaPorSlug("cobertura-a")).activo).toBe(true);
+  });
+
+  // Falla si un programa creado por aquí nace activo, sin rastro mcp, o si repetir el nombre o la dirección pasa la vista previa.
+  it("crear un programa lo deja inactivo y no repite nombre ni dirección", async () => {
+    const hecha = await aplicar("crear_programa", { nombre: "Programa nuevo", slug: "programa-nuevo-547" });
+    const creado = await programaPorSlug("programa-nuevo-547");
+    expect(creado.activo).toBe(false);
+    expect(hecha.creados).toEqual([{ tipo: "programa", id: creado.id }]);
+    const rastro = (await rastroDe("programs")).filter((cambio) => cambio.registroId === creado.id);
+    expect(rastro.length).toBeGreaterThan(0);
+    expect(rastro.every((cambio) => cambio.origen === "mcp" && cambio.userId === gerenteId)).toBe(true);
+
+    for (const repetido of [{ nombre: "programa NUEVO", slug: "otra-direccion" }, { nombre: "Otro nombre", slug: "programa-nuevo-547" }]) {
+      expect(await filaDePrevia("crear_programa", repetido)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Ya existe") });
+    }
+  });
+
+  // Falla si un programa inactivo no se puede abrir para activarlo, o si activarlo se salta los pasos de configuración que exige la app.
+  it("desactivar y activar un programa siguen las reglas de la app", async () => {
+    await aplicar("desactivar_programa", {});
+    expect((await programaPorSlug("cobertura-a")).activo).toBe(false);
+    expect(await filaDePrevia("desactivar_programa", {})).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") });
+    const sinConfigurar = await filaDePrevia("activar_programa", {});
+    expect(sinConfigurar).toMatchObject({ antes: { activo: false }, despues: null, se_puede_aplicar: false });
+    expect(sinConfigurar.razon).toBeTruthy();
+    expect((await programaPorSlug("cobertura-a")).activo).toBe(false);
+  });
+
+  // Falla si la vista previa de la plantilla no nombra los campos que se pierden: reemplaza la plantilla entera.
+  it("la plantilla del lead dice qué campo se quita y cuál cambia", async () => {
+    await db.update(programs).set({ plantillaLead: { correo: "Tu correo", telefono: "Tu teléfono" } }).where(eq(programs.id, programId));
+    const plantilla = { correo: ["Correo", "Email"] };
+    const previa = await filaDePrevia("editar_plantilla_del_lead", { plantilla });
+    expect(previa.detalle?.resumen).toContain("correo: «Tu correo» → «Correo» o «Email»");
+    expect(previa.detalle?.resumen).toContain("telefono: «Tu teléfono» → sin ajuste");
+    await aplicar("editar_plantilla_del_lead", { plantilla });
+    expect((await programaPorSlug("cobertura-a")).plantillaLead).toEqual(plantilla);
+    expect(await filaDePrevia("editar_plantilla_del_lead", { plantilla })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") });
+  });
+
+  // Falla si un formulario creado por aquí nace activo o no dice que su secreto se maneja en la app, o si se activa sin él.
+  it("un formulario nace inactivo y sin secreto no se activa", async () => {
+    const hecha = await aplicar("crear_fuente", { nombre: "Página", tipo: "formulario", proveedor: "typeform", url_publica: "https://ejemplo.com/f" });
+    const fuente = await fuentePorNombre("Página");
+    expect(fuente).toMatchObject({ activo: false, principal: false, tipo: "webhook", programId, urlPublica: "https://ejemplo.com/f" });
+    expect(hecha.creados).toEqual([{ tipo: "fuente", id: fuente.id }]);
+    expect(hecha.aviso).toMatch(/secreto.*en la app.*\/p\/cobertura-a\/programa/);
+    expect(await filaDePrevia("activar_fuente", { fuente: "página" })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("secreto") });
+    await db.update(sources).set({ secretoWebhook: "secreto-de-prueba-0001" }).where(eq(sources.id, fuente.id));
+    await aplicar("activar_fuente", { fuente: "página" });
+    expect((await fuentePorNombre("Página")).activo).toBe(true);
+    expect((await rastroDe("sources")).every((cambio) => cambio.origen === "mcp" && cambio.userId === gerenteId)).toBe(true);
+  });
+
+  // Falla si se puede dejar al programa sin fuente principal o con una inactiva, o si la anterior conserva la marca.
+  it("la principal es una fuente activa y no se desactiva", async () => {
+    await db.insert(sources).values([
+      formulario({ nombre: "Principal", activo: true, principal: true, urlPublica: "https://ejemplo.com/1", secretoWebhook: "secreto-de-prueba-0001" }),
+      formulario({ nombre: "Otra", urlPublica: "https://ejemplo.com/2", secretoWebhook: "secreto-de-prueba-0002" }),
+    ]);
+    expect(await filaDePrevia("desactivar_fuente", { fuente: "Principal" })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("marca otra como principal") });
+    expect(await filaDePrevia("marcar_fuente_principal", { fuente: "Otra" })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Solo una fuente activa") });
+    await aplicar("activar_fuente", { fuente: "Otra" });
+    await aplicar("marcar_fuente_principal", { fuente: "Otra" });
+    await aplicar("desactivar_fuente", { fuente: "Principal" });
+    expect(await fuentePorNombre("Principal")).toMatchObject({ activo: false, principal: false });
+    expect(await fuentePorNombre("Otra")).toMatchObject({ activo: true, principal: true });
+  });
+
+  // Falla si editar un dato borra los que no se mandaron, si acepta en silencio un dato del otro tipo de fuente, si elige una de dos
+  // con el mismo nombre, o si aplica sobre una fuente que alguien cambió después de la vista previa.
+  it("editar una fuente cambia solo lo pedido y nada si la fuente ya es otra", async () => {
+    const mapeo = { correo: "Tu correo" };
+    await db.insert(sources).values([
+      formulario({ nombre: "Editable", mapeoColumnas: mapeo, urlPublica: "https://ejemplo.com/1" }),
+      formulario({ nombre: "Repetida" }), formulario({ nombre: "Repetida" }), formulario({ nombre: "Ajena", programId: otroProgramId }),
+    ]);
+    await aplicar("editar_fuente", { fuente: "Editable", umbral_muerta_horas: 200 });
+    expect(await fuentePorNombre("Editable")).toMatchObject({ umbralMuertaHoras: 200, mapeoColumnas: mapeo, urlPublica: "https://ejemplo.com/1", proveedor: "typeform" });
+
+    const rechazos: [Record<string, unknown>, string][] = [
+      [{ fuente: "Editable", umbral_muerta_horas: 200 }, "no cambia nada"],
+      [{ fuente: "Editable", pestana: "Hoja 1" }, "Un formulario no tiene hoja"],
+      [{ fuente: "Repetida", nombre: "Única" }, "Pídela por su id"],
+      [{ fuente: "Ajena", nombre: "Mía" }, "No existe esa fuente en este programa"],
+    ];
+    for (const [argumentos, razon] of rechazos) {
+      expect(await filaDePrevia("editar_fuente", argumentos)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining(razon) });
+    }
+
+    const previa = contenido(await preparar("editar_fuente", { fuente: "Editable", umbral_muerta_horas: 300 }))!;
+    await db.update(sources).set({ urlPublica: "https://ejemplo.com/nueva" }).where(eq(sources.nombre, "Editable"));
+    expect((contenido(await confirmar(previa.id as string))!.filas as Fila[])[0]).toMatchObject({ estado: "rechazada", razon: expect.stringContaining("cambió desde la vista previa") });
+    expect((await fuentePorNombre("Editable")).umbralMuertaHoras).toBe(200);
+  });
+
+  // Falla si repetir la confirmación reprocesa otra vez, si la vista previa muestra lo que la persona respondió, o si se ofrece
+  // reprocesar un envío que Salud no ofrece.
+  it("un envío se reprocesa una sola vez y la respuesta dice cómo terminó", async () => {
+    const [fuente] = await db.insert(sources).values(formulario({ activo: true, secretoWebhook: "secreto-de-prueba-0001" })).returning();
+    const [conError, sinError, deCalendly, ajeno] = await db.insert(sobresCrudos).values([
+      { programId, sourceId: fuente.id, cuerpo: "respuesta-privada sin formato", error: "fallo anterior" },
+      { programId, sourceId: fuente.id, cuerpo: "{}" },
+      { programId, origen: "calendly" as const, cuerpo: "{}", error: "fallo de Calendly" },
+      { programId: otroProgramId, origen: "calendly" as const, cuerpo: "{}", error: "fallo ajeno" },
+    ]).returning();
+    const previa = contenido(await preparar("reprocesar_envio", { sobre_id: conError.id }))!;
+    expect((previa.filas as Fila[])[0]).toMatchObject({ se_puede_aplicar: true, nombre: "Formulario", efecto_externo: true });
+    expect(JSON.stringify(previa)).toContain("fallo anterior");
+    expect(JSON.stringify(previa)).not.toContain("respuesta-privada");
+
+    const primera = (contenido(await confirmar(previa.id as string))!.filas as Fila[])[0];
+    expect(primera).toMatchObject({ estado: "aplicada", aviso: expect.stringContaining("falló otra vez") });
+    expect((contenido(await confirmar(previa.id as string))!.filas as Fila[])[0]).toEqual(primera);
+    expect(await db.select().from(entregasWebhook)).toHaveLength(1);
+
+    for (const [sobre, razon] of [
+      [conError, "ya se reprocesó"], [sinError, "no tiene error"], [deCalendly, "de un formulario"], [ajeno, "No existe ese envío"],
+    ] as const) {
+      expect(await filaDePrevia("reprocesar_envio", { sobre_id: sobre.id })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining(razon) });
+    }
   });
 });

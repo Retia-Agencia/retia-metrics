@@ -5,6 +5,7 @@ import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 import { num } from "@/lib/format";
 import { membresiasParaSetter } from "@/lib/deals/setter-por-defecto";
+import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
 import { DEFINICION_METRICAS_OBJETIVO, type MetricaObjetivo } from "@/lib/objetivos/metricas";
 import { NOMBRE_DE_METRICA_CON_UMBRAL, type MetricaConUmbral } from "./umbrales";
 
@@ -176,6 +177,25 @@ export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "we
 export async function huellaDeProgramaGeneral(db: Db, id: string, bloquear?: true): Promise<string | null> {
   const fila = await leerProgramaGeneralParaAccion(db, id, bloquear === true);
   return fila ? huellaDeEstado(fila) : null;
+}
+
+/** Lo del programa que se cambia aparte de sus datos generales: si está activo y su plantilla del lead. */
+export async function leerEstadoYPlantillaParaAccion(db: Db, id: string, bloquear = false) {
+  const consulta = db.select({ id: programs.id, nombre: programs.nombre, activo: programs.activo, plantillaLead: programs.plantillaLead })
+    .from(programs).where(eq(programs.id, id));
+  const [fila] = bloquear ? await consulta.for("update") : await consulta;
+  return fila ? { ...fila, plantillaLead: (fila.plantillaLead ?? {}) as MapeoColumnas } : null;
+}
+
+export async function huellaDeEstadoYPlantilla(db: Db, id: string, bloquear?: true): Promise<string | null> {
+  const fila = await leerEstadoYPlantillaParaAccion(db, id, bloquear === true);
+  return fila ? huellaDeEstado(fila) : null;
+}
+
+/** Crear un programa no tiene fila previa: su huella son los nombres y slugs ya usados, para ver un alta concurrente. */
+export async function huellaDeProgramasExistentes(db: Db): Promise<string> {
+  const filas = await db.select({ nombre: programs.nombre, slug: programs.slug }).from(programs).orderBy(programs.slug);
+  return huellaDeEstado(filas);
 }
 
 /**

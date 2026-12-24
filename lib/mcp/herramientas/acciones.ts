@@ -71,7 +71,7 @@ const salidaPreparar = z.object({
   texto_para_la_persona: z.string().describe("Resumen legible que debe mostrarse antes de confirmar."),
 }).strict();
 const filaCreado = z.object({
-  tipo: z.enum(TIPOS_DE_CREADO).describe("Qué es el registro creado: persona (el lead_id de crear_deal), deal, llamada, abono, devolucion, actividad, sku, linea (de un deal) o cohorte."),
+  tipo: z.enum(TIPOS_DE_CREADO).describe("Qué es el registro creado: persona (el lead_id de crear_deal), deal, llamada, abono, devolucion, actividad, sku, linea (de un deal), cohorte, objetivo, valor_de_catalogo, programa o fuente."),
   id: z.string().uuid().describe("Identificador del registro creado, para usarlo tal cual en el siguiente paso."),
 }).strict();
 const filaResultado = z.object({
@@ -546,17 +546,16 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar, typeof sal
         }), { origen: "mcp" });
         let fila: z.output<typeof filaResultado> = aplicado.fila;
         if (aplicado.diferido) {
-          let pendiente = false;
+          let cierre: { pendiente: boolean; aviso?: string };
           try {
-            pendiente = (await aplicado.diferido(contexto.db)).pendiente;
+            cierre = await aplicado.diferido(contexto.db);
           } catch {
-            pendiente = true;
+            cierre = { pendiente: true };
           }
-          if (pendiente) {
-            fila = {
-              ...fila,
-              aviso: "La cita en Calendly no se pudo cancelar; quedó pendiente y el deal tiene una nota para reintentar.",
-            };
+          const aviso = cierre.aviso
+            ?? (cierre.pendiente ? "La cita en Calendly no se pudo cancelar; quedó pendiente y el deal tiene una nota para reintentar." : null);
+          if (aviso) {
+            fila = { ...fila, aviso };
             await anotarFila(contexto.db, guardada.id, fila);
           }
         }

@@ -291,6 +291,14 @@ export async function entregasHuerfanas(
   return aPaginaEntregas(filas.map((f) => aEntregaListada(f, true)));
 }
 
+/**
+ * El sobre sigue con error y aun nadie lo reproceso. Uno sin fuente (Calendly, un pago) no
+ * pasa por el adaptador de formularios y no se reprocesa. La comparten Salud y el MCP.
+ */
+export function sobreReprocesable(sobre: { sourceId: string | null; error: string | null; reprocesadoEn: Date | null }): boolean {
+  return sobre.sourceId !== null && sobre.error !== null && sobre.reprocesadoEn === null;
+}
+
 function aEntregaListada(f: {
   id: string;
   recibidoEn: Date;
@@ -318,12 +326,8 @@ function aEntregaListada(f: {
     leadNombre: f.leadNombre ?? f.leadEmail,
     sobreId: f.sobreId,
     errorSobre: f.errorSobre,
-    // Reprocesable = tiene sobre, el sobre sigue con error y aun nadie lo reproceso.
-    // Un sobre de Calendly (sin fuente) todavia no se reprocesa desde la pantalla.
     reprocesable:
-      f.sourceId !== null &&
       MOTIVOS_CON_SOBRE.includes(f.motivo) &&
-      f.errorSobre !== null &&
-      f.reprocesadoEn === null,
+      sobreReprocesable({ sourceId: f.sourceId, error: f.errorSobre, reprocesadoEn: f.reprocesadoEn }),
   };
 }

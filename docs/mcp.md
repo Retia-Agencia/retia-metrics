@@ -117,7 +117,7 @@ Lo que sorprende al mantenerlas:
   la fuente de verdad de las citas. La fila dice que la cita sí quedó y el deal recibe una nota (`avisandoReservaSinRegistrar` en
   `lib/deals/agendar-llamada.ts`).
 - **Los demás efectos externos corren después del commit de su fila** (`diferido`): cancelar en Calendly y leer la grabación en
-  Grain. Si la fila falla, no salen. Si falla la cancelación, la escritura no se revierte: la fila trae un aviso y el deal, una nota.
+  Grain, o reprocesar un envío. Si la fila falla, no salen. Si falla la cancelación, la escritura no se revierte: la fila trae un aviso y el deal, una nota.
 - **`deshacer_evento` deshace también lo que se hizo en la app.** El `evento_id` sale de la `bitacora` de `ficha_de_deal` o de lo
   que devolvió `confirmar_cambio`. La vista previa ensaya el cambio completo y lo revierte: dice la etapa y el saldo que quedan, y
   si no se puede, la misma razón que daría al confirmar. Deshacer Agendado → Atendido devuelve también la llamada que el
@@ -225,7 +225,7 @@ Lo que sorprende al mantenerlas:
   `cedula_falta` en `students`); no bloquea pagos ni etapas.
   `editar_programa` rechaza el nombre de otro programa (sin distinguir mayúsculas) y `guardar_objetivo` no deja una métrica en porcentaje sobre 100.
   Una acción que no cambiaría nada se rechaza con «no cambia nada» y no es aplicable: `marcar_confirmacion` (ya confirmada o con resultado), `marcar_fallida` con el resultado
-  que la llamada ya tiene, `editar_sku`, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
+  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
   con origen y destino iguales dice que son la misma cohorte. Los argumentos de ejemplo de `capacidades` llevan el prefijo «(ejemplo)» y se rechazan si llegan tal cual; en un lote,
   un aviso repetido se cuenta con «(N filas)» en vez de colapsarse. `crear_sku` de una cohorte nueva declara `objetivos_heredados` y los nombra en el resumen.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
@@ -251,8 +251,18 @@ Lo que sorprende al mantenerlas:
   misma prueba y además escribe su fecha, así que una prueba por el MCP no cambia «Probada el». Hotmart y Meta CAPI salen
   `sin_prueba` con su prueba real (`pruebaRealDe`), porque pasar la consulta no demuestra que sirvan. Todo error de un proveedor pasa
   por `ocultarSecreto` antes de salir de `lib/`: algunos devuelven el token, entero o recortado.
-- **Las entregas de los formularios (`entregas_webhook`) van por `consultar_datos`, hoy solo para el developer.** En la app las ve también
-  la gerencia sin alcance limitado; igualarlo cambia la lectura en `lib/crm/columnas.ts` y pide regenerar la vista.
+- **Las entregas de los formularios (`entregas_webhook`) y el error de un envío (`sobres_crudos`) van por `consultar_datos`**, para
+  quien abre Salud: la gerencia sin alcance limitado y el developer (`lectura: "salud"`). Salen las de sus programas activos y las que
+  no llegaron a ninguno, como en la pantalla. El `cuerpo` del envío solo llega al developer.
+- **Un programa y una fuente nacen inactivos** (`crear_programa`, `crear_fuente`): las mismas reglas de la app dicen qué falta al
+  activarlos. El secreto de un formulario no entra ni sale por el MCP: la respuesta de `crear_fuente` trae el enlace a la app y de
+  la fuente solo se dice si está configurado. Activar una hoja, o editarla activa, la prueba en Google al preparar y al confirmar.
+- **`crear_programa` se pide desde un programa que ya existe**: `preparar_accion` siempre nombra uno; el nombrado no cambia.
+- **`editar_plantilla_del_lead` y el `mapeo_columnas` de una fuente reemplazan la lista entera**, como en la app: la vista previa
+  nombra cada campo que cambia o se quita. En `editar_fuente`, lo demás que no se manda se conserva.
+- **`reprocesar_envio` corre después del commit** (`diferido`), porque puede cancelar una cita en Calendly: la vista previa no lo
+  ensaya, dice qué puede pasar, y el aviso de la fila dice cómo terminó. Cada envío se reprocesa una vez, como en Salud, y
+  `reprocesarSobre` registra la entrega nueva para los dos caminos.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
   `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
   `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.
@@ -452,7 +462,7 @@ Lo que los guardianes exigen y se olvida:
    Una llamada o un abono se lee con `estadoParaAccionLlamada` o `estadoParaAccionAbono`, que no devuelven los de otro deal.
 2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
    archivo de `app/`, se mueve primero. Si ninguna lectura del MCP lista el id del objetivo, se pide por lo que la persona ve: un
-   objetivo por cohorte, métrica y área; un recurso por su título.
+   objetivo por cohorte, métrica y área; un recurso por su título; una fuente por su nombre, o por su id si dos se llaman igual.
 3. El programa: `puerta` solo se declara (`"alcance"` o `"ficha"`) si la función de `lib/` ya exige ese alcance; si no, se queda la
    operativa, que es la de por defecto (ADR 0119 punto 7). Si la función pide el id del programa, el argumento es
    `programa_id: programaDelPedido`: el centro lo llena y el ejemplo no lo trae, porque ninguna herramienta devuelve ese id.

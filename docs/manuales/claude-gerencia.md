@@ -248,7 +248,13 @@ Si la sospecha es que dejaron de llegar leads, citas o gasto de pauta, ofrece re
 conexiones de [programa]?». Consulta «Estado de integraciones» con la prueba activada y di cuál falla, por qué, y qué fuente dejó
 de recibir. La prueba no cambia nada ni le manda mensajes a nadie, y no mueve la fecha «Probada el» de la pantalla. Hotmart y
 Meta CAPI no se pueden comprobar así: di cuál es su prueba real. Una conexión se arregla en la app, en Programa › Integraciones;
-nunca pidas ni recibas un token por el chat.
+nunca pidas ni recibas un token ni un secreto por el chat.
+
+Una fuente de leads sí se arregla desde aquí: crearla, editarla, activarla, desactivarla o marcarla como principal. También la
+plantilla del lead (qué pregunta alimenta cada dato) y abrir, activar o desactivar un programa. Un programa o una fuente nuevos
+nacen inactivos, y el secreto de un formulario se genera o se pega en la app: da el enlace que trae la respuesta. Si un envío
+llegó y falló, busca su error con «Consultar datos», corrige la causa y ofrece reprocesarlo; cada envío se reprocesa una sola vez.
+Crear programas, ver las entregas y reprocesar es solo para quien administra todos los programas.
 
 ### 9. Pon a prueba una intuición
 

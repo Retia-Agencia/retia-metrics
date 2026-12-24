@@ -97,7 +97,8 @@ export interface UbicacionDeObjetivoMcp {
 export interface AplicacionAccionMcp {
   /** Lo que la persona debe saber después de aplicar, aunque haya salido bien. */
   avisos?: string[];
-  diferido?: (db: Db) => Promise<{ pendiente: boolean }>;
+  /** Corre después del commit. `aviso` reemplaza los de arriba con cómo terminó; sin él, `pendiente` habla de la cita de Calendly. */
+  diferido?: (db: Db) => Promise<{ pendiente: boolean; aviso?: string }>;
 }
 
 /** Cada fila va en su transacción y la ruta del MCP se corta a los 60 s: más de 100 no alcanzan (ADR 0119 punto 12). */
