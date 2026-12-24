@@ -1,10 +1,11 @@
 import { Enlace } from "@/components/enlace";
 import { diaCercano, num } from "@/lib/format";
+import { cuantoTardaElCrudo } from "@/lib/media/llegada-del-crudo";
 import type { AlcanceDeGrabacion } from "@/lib/media/tipos-de-grabacion";
 
 /** Hasta qué día hay qué editar con lo de esta grabación, y qué entra en esa cuenta. */
 export function AlcanceDeLaGrabacion({ alcance, creador, creadorId, hoy }: { alcance: AlcanceDeGrabacion; creador: string; creadorId: string; hoy: string }) {
-  const { videos, sinConfirmar, otros, hasta, hayCapacidad } = alcance;
+  const { videos, sinConfirmar, otros, hasta, hayCapacidad, diasParaElCrudo } = alcance;
   if (!hasta) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -29,7 +30,7 @@ export function AlcanceDeLaGrabacion({ alcance, creador, creadorId, hoy }: { alc
       <p className="text-sm text-muted-foreground">
         {otros > 0 ? `Cuenta también ${otros === 1 ? "otro video" : `otros ${num(otros)} videos`} de ${creador} que ya ${otros === 1 ? "espera" : "esperan"} edición. ` : ""}
         No suma otras grabaciones sin confirmar.
-        {sinConfirmar > 0 ? " Supone que el crudo llega el mismo día en que se graba, u hoy si ese día ya pasó." : ""}
+        {sinConfirmar > 0 ? ` Se cuenta con que el crudo llega ${cuantoTardaElCrudo(diasParaElCrudo)}, u hoy si ese día ya pasó.` : ""}
       </p>
     </div>
   );

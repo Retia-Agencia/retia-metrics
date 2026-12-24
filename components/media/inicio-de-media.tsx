@@ -2,6 +2,7 @@ import { Enlace } from "@/components/enlace";
 import { Card, CardContent } from "@/components/ui/card";
 import { diaCercano, horaSuelta, num } from "@/lib/format";
 import type { SaludDeCreador } from "@/lib/media/cargar-inicio";
+import { cuantoTardaElCrudo } from "@/lib/media/llegada-del-crudo";
 import { hrefDeParrilla } from "@/lib/media/pestanas";
 import type { SaludDeEdicion } from "@/lib/media/salud-de-edicion";
 import { FALTA } from "./estado-de-espacio";
@@ -120,7 +121,7 @@ function Edicion({ fila, diasParaElCrudo, hoy }: { fila: SaludDeCreador; diasPar
             ) : null}
           </dd>
         </dl>
-        <p className="pt-3 text-xs text-muted-foreground">Se cuenta con que el crudo llega {diasParaElCrudo === 0 ? "el mismo día en que se graba" : diasParaElCrudo === 1 ? "un día hábil después de grabar" : `${num(diasParaElCrudo)} días hábiles después de grabar`}.</p>
+        <p className="pt-3 text-xs text-muted-foreground">Se cuenta con que el crudo llega {cuantoTardaElCrudo(diasParaElCrudo)}.</p>
       </details>
     </>
   );

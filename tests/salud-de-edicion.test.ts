@@ -75,8 +75,8 @@ describe("saludDeEdicion", () => {
 });
 
 describe("queHacer", () => {
-  const hacer = (primerDiaSinMaterial: string, vacio: SaludDePublicacion["vacio"] = null, diasParaElCrudo = 1, hoy = LUNES) =>
-    queHacer({ edicion: { trabajoHasta: null, primerDiaSinMaterial }, publicacion: { hayHasta: null, vacio }, reglas: { diasParaElCrudo, diasParaPublicar: 2 }, hoy });
+  const hacer = (primerDiaSinMaterial: string, vacio: SaludDePublicacion["vacio"] = null, diasParaElCrudo = 1, hoy = LUNES, diasParaPublicar = 2) =>
+    queHacer({ edicion: { trabajoHasta: null, primerDiaSinMaterial }, publicacion: { hayHasta: null, vacio }, reglas: { diasParaElCrudo, diasParaPublicar }, hoy });
   const el = (dia: string, falta: "grabacion" | "edicion" | "aprobacion") => ({ dia, hora: "15:00", falta });
 
   // Falla si no se descuentan los días que tarda el crudo, si cuentan sábado y domingo, o si manda grabar en el pasado.
@@ -85,6 +85,11 @@ describe("queHacer", () => {
     expect(hacer("2026-12-14", null, 3)).toEqual({ accion: "grabar", dia: "2026-12-09" });
     expect(hacer("2026-12-14", null, 0)).toEqual({ accion: "grabar", dia: "2026-12-14" });
     expect(hacer("2026-12-14", null, 1, "2026-12-12")).toEqual({ accion: "grabar", dia: "2026-12-12" });
+  });
+
+  // Falla si el fin de semana cuenta como el día que se resta: mandaría grabar el viernes y el crudo llegaría el lunes, tarde.
+  it("lo que se necesita un fin de semana tiene que llegar el viernes", () => {
+    expect(hacer("2026-12-30", el("2026-12-21", "grabacion"), 1, LUNES, 1)).toEqual({ accion: "grabar", dia: "2026-12-17" });
   });
 
   // Falla si manda grabar cuando lo que deja vacío el espacio es editar o aprobar: grabar más no lo llena.

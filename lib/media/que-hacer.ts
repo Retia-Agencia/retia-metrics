@@ -1,4 +1,5 @@
-import { diaHabilAnterior, esDiaHabil, sumarDias } from "@/lib/dias-habiles";
+import { sumarDias } from "@/lib/dias-habiles";
+import { ultimoDiaParaGrabar } from "./llegada-del-crudo";
 import type { SaludDeEdicion } from "./salud-de-edicion";
 import type { SaludDePublicacion } from "./salud-de-publicacion";
 
@@ -22,17 +23,10 @@ export function queHacer({ edicion, publicacion, reglas, hoy }: {
   const vacio = publicacion?.vacio;
   const paraEditar = [edicion.primerDiaSinMaterial];
   if (vacio?.falta === "grabacion") paraEditar.push(sumarDias(vacio.dia, -reglas.diasParaPublicar));
-  const limite = diasHabilesAntes(paraEditar.sort()[0], reglas.diasParaElCrudo);
+  const limite = ultimoDiaParaGrabar(paraEditar.sort()[0], reglas.diasParaElCrudo);
   const grabar = limite > hoy ? limite : hoy;
   if (vacio && vacio.falta !== "grabacion" && vacio.dia <= grabar) {
     return { accion: vacio.falta === "aprobacion" ? "aprobar" : "editar", dia: vacio.dia };
   }
   return { accion: "grabar", dia: grabar };
-}
-
-/** El último día hábil en que se graba para tener el crudo ese día. */
-function diasHabilesAntes(dia: string, cuantos: number): string {
-  let limite = cuantos === 0 && !esDiaHabil(dia) ? diaHabilAnterior(dia) : dia;
-  for (let i = 0; i < cuantos; i++) limite = diaHabilAnterior(limite);
-  return limite;
 }
