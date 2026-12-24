@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import { activarTipo, borrarTipo, crearTipo, editarTipo, type EntradaTipo } from "@/lib/media/catalogo-de-tipos";
 import { asignarEncargado } from "@/lib/media/creadores";
-import { cambiarCadaSemana, cambiarUnDia, guardarNorma, quitarCambioDeUnDia, quitarNorma, type EntradaCambio, type EntradaNorma } from "@/lib/media/normas";
+import { cambiarCadaSemana, cambiarUnDia, guardarNorma, quitarCambioDeUnDia, quitarNorma, type EntradaCadaSemana, type EntradaCambio, type EntradaNorma } from "@/lib/media/normas";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 import { moverAEspacio, pasarAlProximoEspacio, type Destino } from "@/lib/media/publicacion-de-pieza";
 import { guardarReglas, type ReglasDeParrilla } from "@/lib/media/reglas-de-parrilla";
@@ -43,7 +43,7 @@ export async function quitarNormaAccion(id: string): Promise<ResultadoDeParrilla
 export async function cambiarUnDiaAccion(entrada: EntradaCambio): Promise<ResultadoDeParrilla> {
   return ejecutar((actor) => cambiarUnDia(actor, entrada, db));
 }
-export async function cambiarCadaSemanaAccion(entrada: EntradaCambio): Promise<ResultadoDeParrilla> {
+export async function cambiarCadaSemanaAccion(entrada: EntradaCadaSemana): Promise<ResultadoDeParrilla> {
   return ejecutar((actor) => cambiarCadaSemana(actor, entrada, db));
 }
 export async function quitarCambioDeUnDiaAccion(id: string): Promise<ResultadoDeParrilla> {

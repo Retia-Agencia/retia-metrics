@@ -93,10 +93,13 @@ export function agregarEspacio(semana: Semana, id: string): Semana {
 
 /**
  * Un espacio queda así ese día de TODAS las semanas. La hora es del espacio entero: si ese día va a otra hora, pasa al que ya
- * tenga esa hora libre o a uno nuevo (`idNuevo`), para no correr los demás días.
+ * tenga esa hora libre o a uno nuevo (`idNuevo`), para no correr los demás días. Repetirlo no cambia nada más: quien perdió la
+ * conexión lo vuelve a mandar igual.
  */
 export function ponerCadaSemana(semana: Semana, dia: number, espacio: Espacio, tipoId: string | null, idNuevo: string): Semana {
-  const libre = ponerTipo(semana, espacio.id, dia, null);
+  const yaSePaso = !semana.find((e) => e.id === espacio.id)?.tipoPorDia[dia] && semana.some((e) => e.hora === espacio.hora && e.tipoPorDia[dia] === tipoId);
+  if (tipoId !== null && yaSePaso) return semana;
+  const libre = ponerTipo(semana, espacio.id, dia, null).filter((e) => e.id !== idNuevo);
   if (tipoId === null) return libre;
   const aEsaHora = libre.filter((e) => e.hora === espacio.hora && !e.tipoPorDia[dia]);
   const destino = aEsaHora.find((e) => e.id === espacio.id) ?? aEsaHora[0];

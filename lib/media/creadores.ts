@@ -46,10 +46,13 @@ export async function slugDisponible(db: Db, nombre: string): Promise<string> {
   const base = sanearUtm(nombre).replaceAll("_", "-").slice(0, 36);
   if (base === "") throw new ErrorDeApp("El nombre necesita al menos una letra o un número.", 400);
   const filas = await db.select({ slug: creadores.slug }).from(creadores);
-  const usados = new Set(filas.map((f) => f.slug.toLowerCase()));
-  let slug = base;
-  for (let n = 2; usados.has(slug); n++) slug = `${base}-${n}`;
-  return slug;
+  return conNumeroSiHaceFalta(base, "-", new Set(filas.map((f) => f.slug.toLowerCase())));
+}
+
+export function conNumeroSiHaceFalta(base: string, separador: string, usados: ReadonlySet<string>): string {
+  let libre = base;
+  for (let n = 2; usados.has(libre); n++) libre = `${base}${separador}${n}`;
+  return libre;
 }
 
 export type EntradaNuevoCreador = Omit<EntradaCreador, "slug"> & { slug?: string };

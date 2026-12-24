@@ -31,6 +31,8 @@ export function DialogoDeUnDia({
   const { pendiente, error, correr } = useAccionDeMedia();
   const activos = tipos.filter((tipo) => tipo.activo);
   const [nuevo] = useState(() => ({ id: crypto.randomUUID() as string, nombre: "Extra", hora: "15:00", tipoId: activos[0]?.id ?? CERRADO }));
+  // Uno por día escogido: repetir el guardado cae en el mismo espacio, y otro día no pisa el que ya se creó.
+  const [idNuevo, setIdNuevo] = useState<string>(() => crypto.randomUUID());
   const [dia, setDia] = useState(inicial?.dia ?? hoy);
   const [espacio, setEspacio] = useState<EspacioDelDia>(inicial?.espacio ?? nuevo);
   const [cadaSemana, setCadaSemana] = useState(false);
@@ -48,7 +50,7 @@ export function DialogoDeUnDia({
           e.preventDefault();
           const { tipoId, ...suyo } = espacio;
           const entrada = { creadorId: creador.id, fecha: dia, espacio: { id: suyo.id, nombre: suyo.nombre, hora: suyo.hora }, tipoId: tipoId || null };
-          correr(() => (cadaSemana ? cambiarCadaSemanaAccion(entrada) : cambiarUnDiaAccion(entrada)), "Cambio guardado", onCerrar);
+          correr(() => (cadaSemana ? cambiarCadaSemanaAccion({ ...entrada, idNuevo }) : cambiarUnDiaAccion(entrada)), "Cambio guardado", onCerrar);
         }}
       >
         {inicial ? null : (
@@ -61,6 +63,7 @@ export function DialogoDeUnDia({
                 value={dia}
                 onChange={(e) => {
                   setDia(e.target.value);
+                  setIdNuevo(crypto.randomUUID());
                   // Los espacios de otro día son otros.
                   if (!esNuevo) setEspacio(nuevo);
                 }}
