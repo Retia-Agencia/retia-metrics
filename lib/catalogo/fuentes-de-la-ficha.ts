@@ -36,6 +36,15 @@ export interface SaludDeLaFicha {
   sinCalidad: number;
 }
 
+/** Qué dice la marca de cada estado, y con qué tono (docs/structure.md §9). */
+export const MARCA_DE_SALUD: Record<EstadoDeFuente, { texto: (hace: string) => string; tono: "exito" | "info" | "alerta" | "peligro" }> = {
+  al_dia: { texto: (h) => `recibiendo · último ${h}`, tono: "exito" },
+  volvio: { texto: (h) => `volvió · último ${h}`, tono: "info" },
+  sin_respuestas: { texto: (h) => `sin respuestas · último ${h}`, tono: "alerta" },
+  muerta: { texto: (h) => `muerta · último ${h}`, tono: "peligro" },
+  sin_envios: { texto: () => "todavía sin envíos", tono: "alerta" },
+};
+
 export interface ProgramaConFuentes {
   id: string;
   slug: string;
