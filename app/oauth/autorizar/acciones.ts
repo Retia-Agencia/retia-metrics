@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireSesionReal } from "@/lib/auth/guards";
-import { AuthorizationError } from "@/lib/auth/roles";
+import { AuthorizationError, puedeConectarIa } from "@/lib/auth/roles";
 import { rolRealDeSesion, sesionEfectiva } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeAutorizar, validarPeticionDeAutorizar } from "@/lib/oauth/autorizar";
@@ -43,7 +43,7 @@ async function contexto(formData: FormData) {
     throw new AuthorizationError("Termina de ver como otra persona antes de conectar una IA.");
   }
   const rolReal = rolRealDeSesion(real);
-  if (!rolReal) throw new AuthorizationError();
+  if (!rolReal || !puedeConectarIa(rolReal)) throw new AuthorizationError();
   let peticion: Awaited<ReturnType<typeof validarPeticionDeAutorizar>>;
   try {
     peticion = await validarPeticionDeAutorizar(db, parametros(formData));

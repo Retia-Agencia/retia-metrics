@@ -133,7 +133,7 @@ beforeAll(async () => {
     { leadId: lB.id, programId: id.B, tipo: "telefono", valor: "+570000000002" },
   ]).returning();
   Object.assign(id, { ctX: ctX.id, ctB: ctB.id });
-  const [tp] = await db.insert(tiposPieza).values({ nombre: "Tipo de prueba" }).returning();
+  const [tp] = await db.insert(tiposPieza).values({ nombre: "Tipo de prueba", parteUtm: "tipo_de_prueba", clase: "se_edita" }).returning();
   id.tp = tp.id;
   const [logX, logY, logUsuario, logNota, logResultado, logNotaPropia, logLegado] = await db.insert(changeLog).values([
     { tabla: "deals", registroId: dX.id, campo: "prueba" },

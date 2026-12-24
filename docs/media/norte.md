@@ -27,7 +27,7 @@ absorbe el cockpit completo.
 | 2. Grabar de corrido y subir la carpeta | (la grabación queda subida) | Audiovisual pega el link de su Drive | Link del crudo |
 | 3. Decir qué se grabó y qué crudo le toca | **Grabado** | Media confirma | La pieza nace con su guion y su crudo |
 | 4. Repartir a edición | **Enviado** | Media | Editor y fecha de envío |
-| 5. Entregar | **Editado** | El editor sube a Frame: pega el link, o la app se entera sola (580) | Link del editado |
+| 5. Entregar | **Editado** | El editor sube a Frame: pega el link (580), o la app se entera sola (586) | Link del editado |
 | 6. Aprobar, o pedir corrección (vuelve a Enviado) | **Aprobado** | Media | Quién aprobó y cuándo |
 | 7. Publicar en su espacio | **Publicado** | Media, desde el celular | Link del video publicado |
 | 8. Medir y devolver | (vuelve a Guiones) | El CRM | Leads, citas y ventas por el UTM de la pieza |
@@ -85,7 +85,7 @@ grabación, la pantalla dice hasta qué fecha alcanzan esos videos (F6).
 | Audiovisual | Solo sus grabaciones: fecha, creador y dónde pegar la carpeta |
 | Creador | No entra (F5): recibe su link fijo |
 
-Ni el editor ni audiovisual ven leads, ventas ni costos **(propuesta;** F7 dijo «ciertos permisos»**)**.
+Ni el editor ni audiovisual ven leads, ventas ni costos: son roles nuevos y cada persona entra con su usuario (Mani, 24-dic, ticket 580).
 
 ## 7. Octubre contra diciembre
 

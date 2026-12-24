@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { creadores as tablaCreadores, piezas, tiposPieza as tablaTiposPieza } from "@/lib/db/schema";
+import { claseDeContenidoEnum, creadores as tablaCreadores, piezas, tiposPieza as tablaTiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esRedDeContenido } from "@/lib/media/redes";
 import { moldeDeCatalogo } from "./molde";
@@ -47,6 +47,8 @@ export function creadores(db?: Db) {
 
 const esquemaTipoPieza = z.object({
   nombre: z.string().trim().min(1, "El nombre es obligatorio.").max(60, "Máximo 60 caracteres."),
+  parteUtm: z.string().regex(/^[a-z0-9]+(_[a-z0-9]+)*$/, "El nombre necesita al menos una letra o un número."),
+  clase: z.enum(claseDeContenidoEnum.enumValues),
 });
 export type EntradaTipoPieza = z.input<typeof esquemaTipoPieza>;
 

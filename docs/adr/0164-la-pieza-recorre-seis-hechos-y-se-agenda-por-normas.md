@@ -30,8 +30,8 @@ saber cuándo se queda sin trabajo un editor y cuándo queda vacío un espacio. 
 6. **Dos saludes, dos funciones.** Edición (días hábiles con trabajo) y publicación (días con espacios llenos), por creador. La
    capacidad es un dato de cada pareja editor y creador, en videos por día, con los días que trabaja y «rige desde»: un cambio futuro no
    reescribe la cuenta de hoy. Los tiempos entre pasos también son datos.
-7. **Entran el editor y audiovisual, cada uno solo a lo suyo.** No ven leads, dinero ni el trabajo de otros. Si son roles nuevos o
-   una marca sobre `media` se decide en el ticket 580 **(propuesta: roles, porque los roles no heredan, ADR 0003)**.
+7. **Entran el editor y audiovisual, cada uno solo a lo suyo.** No ven leads, dinero ni el trabajo de otros. Son dos
+   roles nuevos, `editor` y `audiovisual`, porque los roles no heredan (ADR 0003); no conectan su IA al CRM (Mani, 24-dic, ticket 580).
 
 ## Por qué
 

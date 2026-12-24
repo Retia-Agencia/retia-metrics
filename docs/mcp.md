@@ -36,13 +36,13 @@ por cada tools/call:
 
 | Archivo | Dicta |
 |---|---|
-| `app/api/mcp/route.ts` | La puerta: autenticación del bearer, 401 vacío con challenge, armado del servidor por petición. Sin lógica de negocio. |
+| `app/api/mcp/route.ts` | La puerta: autenticación del bearer, 401 vacío con challenge, 403 vacío si la persona ya no puede conectar su IA, armado del servidor por petición. Sin lógica de negocio. |
 | `app/.well-known/**`, `lib/mcp/recurso-protegido.ts` | Metadata pública (RFC 9728 y 8414) para que el cliente descubra cómo autenticarse. |
 | `proxy.ts` | `/api/mcp` y las rutas de metadata son públicas para la cookie de Auth.js (el MCP valida su propio bearer). |
 | `lib/oauth/**`, `app/api/oauth/**`, `app/oauth/autorizar/**` | El servidor de autorización: consentimiento, códigos con PKCE, emisión, refresco y revocación. |
-| `app/(app)/mi-espacio/acciones.ts`, `components/mi-espacio/conexiones-de-ia.tsx` | Las conexiones propias, su revocación y la dirección del MCP con los pasos para conectarse. Conecta quien pasa `puedeConectarIa`; claves manuales, solo `puedeCrearTokenPersonal`. |
+| `app/(app)/mi-espacio/acciones.ts`, `components/mi-espacio/conexiones-de-ia.tsx` | Las conexiones propias, su revocación y la dirección del MCP con los pasos para conectarse. Conecta quien pasa `puedeConectarIa`: todos los roles menos el editor (ADR 0164); claves manuales, solo `puedeCrearTokenPersonal`. |
 | `lib/mcp/token.ts` | Emitir, verificar y revocar tokens (formato `retia_mcp_…`, solo se guarda el hash, scope lectura o escritura). **SQL permitido.** |
-| `lib/mcp/sesion.ts` | Convierte un token en una `Session` del CRM con rol y alcance revalidados en cada llamada: quitar a alguien lo saca ya. **SQL permitido.** |
+| `lib/mcp/sesion.ts` | Convierte un token en una `Session` del CRM con rol y alcance revalidados en cada llamada: quitar a alguien lo saca ya, y pasarlo a un rol que no conecta su IA (`puedeConectarIa`, hoy el editor) también, con un 403. **SQL permitido.** |
 | `lib/mcp/bitacora.ts` | Tope por minuto y registro de cada llamada; `scripts/informe-mcp.ts` la resume por herramienta. **SQL permitido.** |
 | `lib/mcp/vistas-previas.ts` | Guarda la vista previa de una escritura, la consume una sola vez y conserva su resultado. **SQL permitido.** |
 | `lib/mcp/servidor.ts` | Registra las herramientas, aplica el flujo de §1 y traduce errores a `isError` sin filtrar detalles internos. |
@@ -104,7 +104,7 @@ listas vacías.
 | `origen_del_programa` | Origen del programa | Para entender de dónde llegaron los registros; todo canal trae `porcentaje_del_total` `porcentaje_de_agendadas` es agendadas ÷ envíos del mismo origen; solo cuenta envíos completos. | gerente, paid trafficker |
 | `mis_cifras` | Mis cifras | Para que quien trabaja leads vea sus propias cifras del periodo (las de Mi espacio › Métricas), con `criterio_de_closer`; `pendientes_de_resultado` cuenta personas; con `comparar: anterior`, el mismo tramo del periodo anterior. La base de cada tasa cuenta deals, no citas | quien trabaja leads (closer, y gerente/developer) |
 | `comision_por_linea` | Comisión por línea | Para saber de dónde sale una comisión, línea por línea (SKU, ciclo, valor vendido en USD, %, comisión y abonos propios) y ver qué líneas pagan sin un abono propio; la misma lectura que Hub › Dinero › Comisión por closer. Quien trabaja leads recibe solo sus ventas, por su id, como en Mi espacio › Métricas › Comisión. Pagina las ventas (`pagina`, 50 por página o `tamano_de_pagina`, con `total_de_ventas` y `hay_otra_pagina`); la comisión de cada closer siempre suma todas sus ventas | gerente, developer (`auditaComision`): todos los closers; quien trabaja leads (`trabajaLeads`): solo la suya |
-| `contenido_de_media` | Contenido de media | Para ver las piezas de contenido de un programa con su estado y link, y los creadores con sus links fijos: la pantalla Media, solo lectura | media, gerente, developer (`trabajaContenido`) |
+| `contenido_de_media` | Contenido de media | Para ver las piezas de contenido de un programa (estado, si están atrasadas, links de crudo, editado y publicado, link de seguimiento) filtradas por estado, atrasadas o mes, y los creadores con sus links fijos: la pantalla Media, solo lectura | media, gerente, developer (`trabajaContenido`) |
 | `preparar_accion` | Preparar una acción | Para revisar antes y después, permisos y requisitos sin cambiar el negocio; un objetivo en `argumentos`, varios en `lote` o `seleccion` | quien tenga scope de escritura; la acción decide el rol |
 | `confirmar_cambio` | Confirmar un cambio | Para aplicar una vista previa vigente una sola vez, solo tras el sí explícito; si se pierde la respuesta, se repite igual | quien tenga scope de escritura y no esté suplantando |
 
@@ -526,7 +526,7 @@ gráfica hecha (MCP Apps, SEP-1865) se descartó con el ticket 387.
 
 ## 9. Datos con SQL de solo lectura
 
-`consultar_datos` deja a cada rol explorar la base con un SELECT, sin una herramienta por pregunta, en las filas de sus pantallas. La barrera es
+`consultar_datos` deja a cada rol que conecta su IA explorar la base con un SELECT, sin una herramienta por pregunta, en las filas de sus pantallas. La barrera es
 la base, no la herramienta, y el diseño está en el [ADR 0135](./adr/0135-el-mcp-lee-datos-con-sql-por-un-usuario-de-base-propio.md):
 
 ```

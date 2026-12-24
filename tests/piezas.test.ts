@@ -1,15 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, creadores as tablaCreadores, leads, piezas, programs, sources, submissions, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
+import { changeLog, creadores as tablaCreadores, guiones, leads, piezas, programs, sources, submissions, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { creadores, tiposDePieza } from "@/lib/catalogo/creadores";
 import { crearCreador, crearTipoDePieza, editarCreador, MOTIVO_CAMBIO_DE_PROGRAMA } from "@/lib/media/creadores";
+import { guardarGuionDePieza } from "@/lib/media/guion-de-pieza";
 import { origenDelPrograma } from "@/lib/queries/origen";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import {
   crearPieza,
   crearLinkFijoDeCreador,
-  descartarPieza,
+  anularPieza,
   editarPieza,
   generarCodigoDePieza,
   linkDeLaPieza,
@@ -78,7 +79,7 @@ beforeEach(async () => {
   closer = { id: c.id, rol: "closer" };
   await db.insert(usuariosProgramasAlcance).values({ userId: ma.id, programId: programB });
 
-  const tipo = await tiposDePieza(db).crear(m.id, { nombre: "Reel" });
+  const tipo = await tiposDePieza(db).crear(m.id, { nombre: "Reel", parteUtm: "reel", clase: "se_edita" });
   tipoId = tipo.id as string;
   const conPrograma = await creadores(db).crear(m.id, { nombre: "Ana", slug: "ana", programId: programA });
   creadorConPrograma = conPrograma.id as string;
@@ -92,6 +93,19 @@ const entrada = (o: Partial<Parameters<typeof crearPieza>[1]> = {}) => ({
   tipoId,
   red: "instagram" as const,
   fechaPublicacion: "2026-10-30",
+  ...o,
+});
+
+const edicion = (o: Partial<Parameters<typeof editarPieza>[2]> = {}) => ({
+  nombre: "Reel de prueba",
+  tipoId,
+  red: "instagram" as const,
+  cta: null,
+  copy: null,
+  fechaPublicacion: "2026-10-30",
+  crudoUrl: null,
+  crudoDesdeSeg: null,
+  crudoHastaSeg: null,
   ...o,
 });
 
@@ -112,13 +126,13 @@ describe("316: crear y editar piezas", () => {
     const id = await crearPieza(media, entrada({ nombre: "  Reel objeción del precio " }));
     const [p] = await db.select().from(piezas).where(eq(piezas.id, id));
     expect(p.nombre).toBe("Reel objeción del precio");
-    expect(await editarPieza(media, id, { nombre: "Otro nombre", tipoId, red: "instagram", fechaPublicacion: "2026-10-30" })).toBe(true);
+    expect(await editarPieza(media, id, edicion({ nombre: "Otro nombre" }))).toBe(true);
     const [q] = await db.select().from(piezas).where(eq(piezas.id, id));
     expect(q.nombre).toBe("Otro nombre");
   });
 
-  it("una pieza normal sin fecha o con permanente=true se rechaza", async () => {
-    await expect(crearPieza(media, entrada({ fechaPublicacion: undefined }))).rejects.toMatchObject({ status: 400 });
+  it("una pieza normal puede nacer sin fecha; con permanente=true se rechaza", async () => {
+    await expect(crearPieza(media, entrada({ fechaPublicacion: null }))).resolves.toBeTruthy();
     await expect(crearPieza(media, entrada({ permanente: true }))).rejects.toMatchObject({ status: 400 });
     await expect(
       db.insert(piezas).values({ nombre: "Reel", creadorId: creadorConPrograma, tipoId, red: "instagram", codigo: "zzzzzzzz", permanente: true, fechaPublicacion: "2026-10-30" }),
@@ -135,31 +149,62 @@ describe("316: crear y editar piezas", () => {
     const fijos = await db.select().from(piezas).where(eq(piezas.creadorId, creadorConPrograma));
     expect(fijos.find((p) => p.id === conRedId)?.nombre).toBe("Link fijo de Ana · instagram");
     expect(fijos.find((p) => p.id === sinRedId)?.nombre).toBe("Link fijo de Ana · sin red");
-    await expect(editarPieza(media, conRedId, entrada())).rejects.toMatchObject({ status: 422 });
+    await expect(editarPieza(media, conRedId, edicion())).rejects.toMatchObject({ status: 422 });
   });
 
   it("marcar publicada es idempotente y editar no cambia creador ni programa", async () => {
     const id = await crearPieza(media, entrada());
-    expect(await marcarPublicada(media, id)).toBe(true);
-    expect(await marcarPublicada(media, id)).toBe(false);
-    expect(await editarPieza(media, id, { nombre: "Reel de prueba", tipoId, red: "tiktok", fechaPublicacion: "2026-10-31" })).toBe(true);
-    expect(await editarPieza(media, id, { nombre: "Reel de prueba", tipoId, red: "tiktok", fechaPublicacion: "2026-10-31" })).toBe(false);
+    expect(await marcarPublicada(media, id, null)).toBe(true);
+    expect(await marcarPublicada(media, id, null)).toBe(false);
+    expect(await marcarPublicada(media, id, "https://example.com/video")).toBe(true);
+    expect(await marcarPublicada(media, id, "https://example.com/video")).toBe(false);
+    await expect(marcarPublicada(media, id, "javascript:alert(1)")).rejects.toMatchObject({ status: 400 });
+    expect(await editarPieza(media, id, edicion({ red: "tiktok", fechaPublicacion: "2026-10-31" }))).toBe(true);
+    expect(await editarPieza(media, id, edicion({ red: "tiktok", fechaPublicacion: "2026-10-31" }))).toBe(false);
     const [p] = await db.select().from(piezas).where(eq(piezas.id, id));
     expect(p.programId).toBe(programA);
     expect(p.creadorId).toBe(creadorConPrograma);
     expect(p.red).toBe("tiktok");
   });
 
-  it("descartar anula con quien y por que, no borra, y la pieza deja de listarse y de editarse", async () => {
+  it("anular deja quien y por que, no borra, y la pieza deja de listarse y de editarse", async () => {
     const id = await crearPieza(media, entrada());
-    await expect(descartarPieza(media, id, "  ")).rejects.toMatchObject({ status: 400 });
-    expect(await descartarPieza(media, id, "mala toma")).toBe(true);
-    expect(await descartarPieza(media, id, "mala toma")).toBe(false);
+    await expect(anularPieza(media, id, "  ")).rejects.toMatchObject({ status: 400 });
+    expect(await anularPieza(media, id, "mala toma")).toBe(true);
+    expect(await anularPieza(media, id, "mala toma")).toBe(false);
     const [p] = await db.select().from(piezas).where(eq(piezas.id, id));
     expect(p.anuladoPor).toBe(media.id);
     expect(p.motivoAnulacion).toBe("mala toma");
     expect(await piezasDelCreador(media, creadorConPrograma)).toEqual([]);
-    await expect(editarPieza(media, id, { nombre: "Reel de prueba", tipoId, red: "instagram", fechaPublicacion: "2026-10-30" })).rejects.toMatchObject({ status: 422 });
+    await expect(editarPieza(media, id, edicion())).rejects.toMatchObject({ status: 422 });
+  });
+
+  // Falla si un tramo sin carpeta llega a la base: el CHECK sale como error interno en vez de decir qué falta.
+  it("el crudo: sin carpeta no hay minutos, el final va después del inicio y quitar la carpeta se lleva los minutos", async () => {
+    const id = await crearPieza(media, entrada());
+    const crudoUrl = "https://example.com/crudo";
+    await expect(editarPieza(media, id, edicion({ crudoDesdeSeg: 5 }))).rejects.toMatchObject({ status: 400 });
+    await expect(editarPieza(media, id, edicion({ crudoUrl, crudoHastaSeg: 5 }))).rejects.toMatchObject({ status: 400 });
+    await expect(editarPieza(media, id, edicion({ crudoUrl, crudoDesdeSeg: 9, crudoHastaSeg: 9 }))).rejects.toMatchObject({ status: 400 });
+    await editarPieza(media, id, edicion({ crudoUrl, crudoDesdeSeg: 5, crudoHastaSeg: 9 }));
+    await editarPieza(media, id, edicion({ crudoDesdeSeg: 5, crudoHastaSeg: 9 }));
+    const [p] = await db.select().from(piezas).where(eq(piezas.id, id));
+    expect([p.crudoUrl, p.crudoDesdeSeg, p.crudoHastaSeg]).toEqual([null, null, null]);
+  });
+
+  // Falla si guardar el guion crea uno nuevo cada vez, o separa al que dos piezas comparten.
+  it("el guion: se crea y enlaza la primera vez y después se edita el mismo, también para quien lo comparte", async () => {
+    const id = await crearPieza(media, entrada());
+    const otra = await crearPieza(media, entrada());
+    await expect(guardarGuionDePieza(mediaAcotado, id, { texto: "t", origen: "cockpit" })).rejects.toMatchObject({ status: 403 });
+    await guardarGuionDePieza(media, id, { texto: "uno", origen: "cockpit" });
+    const [{ guionId }] = await db.select().from(piezas).where(eq(piezas.id, id));
+    await db.update(piezas).set({ guionId }).where(eq(piezas.id, otra));
+    await guardarGuionDePieza(media, otra, { texto: "dos", origen: "instagram" });
+    const todos = await db.select().from(guiones);
+    expect(todos).toMatchObject([{ id: guionId, titulo: "Reel de prueba", texto: "dos", origen: "instagram" }]);
+    const log = await db.select().from(changeLog).where(and(eq(changeLog.tabla, "guiones"), eq(changeLog.campo, "texto")));
+    expect(log).toHaveLength(2);
   });
 
   it("frontera: quien no trabaja contenido, o tiene el programa fuera de alcance, recibe 403", async () => {
@@ -193,8 +238,8 @@ describe("316: crear y editar piezas", () => {
 
 describe("317: el link de la pieza", () => {
   it("la campana es <tipo>_<creador>_<aaaammdd>, o sin fecha si es permanente", () => {
-    expect(campanaDePieza({ tipo: "Reel", creadorSlug: "ana", fechaPublicacion: "2026-10-30", permanente: false })).toBe("Reel_ana_20261030");
-    expect(campanaDePieza({ tipo: "Reel", creadorSlug: "ana", fechaPublicacion: null, permanente: true })).toBe("Reel_ana");
+    expect(campanaDePieza({ parteUtm: "reel", creadorSlug: "ana", fechaPublicacion: "2026-10-30", permanente: false })).toBe("reel_ana_20261030");
+    expect(campanaDePieza({ parteUtm: "reel", creadorSlug: "ana", fechaPublicacion: null, permanente: true })).toBe("reel_ana");
   });
 
   it("🩸 el link cae en Orgánico y el emparejador reconoce la pieza del link que el generador acaba de producir", async () => {
@@ -225,6 +270,14 @@ describe("317: el link de la pieza", () => {
     expect(traza.avisos).toEqual([]);
   });
 
+  // Falla si el link vuelve a armarse con el nombre del tipo: renombrarlo cambiaría links ya publicados.
+  it("renombrar el tipo no cambia el link", async () => {
+    const id = await crearPieza(media, entrada());
+    const antes = await linkDeLaPieza(media, id);
+    await db.update(tiposPieza).set({ nombre: "Video corto" }).where(eq(tiposPieza.id, tipoId));
+    expect(await linkDeLaPieza(media, id)).toBe(antes);
+  });
+
   it("el link fijo sin red usa source=creador y su codigo resuelve a la pieza", async () => {
     const id = await crearLinkFijoDeCreador(media, { creadorId: creadorConPrograma, tipoId, red: null });
     const link = await linkDePieza(db, id);
@@ -251,12 +304,12 @@ describe("317: el link de la pieza", () => {
     await expect(linkDeLaPieza(media, id)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("no tiene programa") });
   });
 
-  it("programa sin fuente principal y pieza descartada: 422", async () => {
+  it("programa sin fuente principal y pieza anulada: 422", async () => {
     const id = await crearPieza(media, entrada());
     await db.update(sources).set({ principal: false }).where(eq(sources.programId, programA));
     await expect(linkDePieza(db, id)).rejects.toMatchObject({ status: 422 });
     await db.update(sources).set({ principal: true }).where(eq(sources.programId, programA));
-    await descartarPieza(media, id, "x");
+    await anularPieza(media, id, "x");
     await expect(linkDePieza(db, id)).rejects.toMatchObject({ status: 422 });
   });
 });
@@ -323,12 +376,12 @@ describe("316: crear y editar creadores con la reja de media", () => {
     await editarCreador(media, creadorSinPrograma, { nombre: "Cliente Sin Programa", slug: "sinprog", programId: programA });
 
     const filas = await db.select().from(piezas).where(eq(piezas.creadorId, creadorSinPrograma));
-    const descartada = filas.find((p) => p.id === vieja)!;
+    const anulada = filas.find((p) => p.id === vieja)!;
     const nueva = filas.find((p) => p.id !== vieja && p.permanente)!;
-    expect(descartada.anuladoEn).not.toBeNull();
-    expect(descartada.motivoAnulacion).toBe(MOTIVO_CAMBIO_DE_PROGRAMA);
+    expect(anulada.anuladoEn).not.toBeNull();
+    expect(anulada.motivoAnulacion).toBe(MOTIVO_CAMBIO_DE_PROGRAMA);
     expect(nueva.programId).toBe(programA);
-    expect(nueva.codigo).not.toBe(descartada.codigo);
+    expect(nueva.codigo).not.toBe(anulada.codigo);
     expect(nueva.anuladoEn).toBeNull();
     // El link fijo existe desde ese dia y lleva el codigo nuevo.
     const link = await linkDePieza(db, nueva.id);
@@ -337,7 +390,7 @@ describe("316: crear y editar creadores con la reja de media", () => {
     expect(log.some((l) => l.campo === "motivoAnulacion" && l.valorNuevo === MOTIVO_CAMBIO_DE_PROGRAMA)).toBe(true);
   });
 
-  it("al cambiar de programa la permanente se muda; al quedar sin programa se descarta y no se recrea", async () => {
+  it("al cambiar de programa la permanente se muda; al quedar sin programa se anula y no se recrea", async () => {
     await crearLinkFijoDeCreador(media, { creadorId: creadorConPrograma, tipoId, red: "instagram" });
     await editarCreador(media, creadorConPrograma, { nombre: "Ana", slug: "ana", programId: programB });
     let vivas = (await db.select().from(piezas).where(eq(piezas.creadorId, creadorConPrograma))).filter((p) => p.permanente && !p.anuladoEn);
@@ -367,18 +420,18 @@ describe("318: Hub › Origen cuenta aparte el contenido con codigo desconocido"
     });
   }
 
-  it("🩸 la cifra, su lista y el cargador cuadran: desconocido, descartado, de otro programa y sin codigo", async () => {
+  it("🩸 la cifra, su lista y el cargador cuadran: desconocido, anulado, de otro programa y sin codigo", async () => {
     [{ id: fuenteA }] = await db.select({ id: sources.id }).from(sources).where(eq(sources.programId, programA));
     const viva = await crearPieza(media, entrada());
-    const descartada = await crearPieza(media, entrada({ fechaPublicacion: "2026-10-29" }));
-    await descartarPieza(media, descartada, "mala toma");
+    const anulada = await crearPieza(media, entrada({ fechaPublicacion: "2026-10-29" }));
+    await anularPieza(media, anulada, "mala toma");
     const deB = await crearCreadorB();
     const [pViva] = await db.select().from(piezas).where(eq(piezas.id, viva));
-    const [pDescartada] = await db.select().from(piezas).where(eq(piezas.id, descartada));
+    const [pAnulada] = await db.select().from(piezas).where(eq(piezas.id, anulada));
     const [pDeB] = await db.select().from(piezas).where(eq(piezas.id, deB));
 
     await envioDeContenido(pViva.codigo.toUpperCase()); // reconocido (mayusculas no importan)
-    await envioDeContenido(pDescartada.codigo); // descartada
+    await envioDeContenido(pAnulada.codigo); // anulada
     await envioDeContenido(pDeB.codigo); // pieza de OTRO programa
     await envioDeContenido("zzzzzzzz"); // no existe
     await envioDeContenido(null); // sin codigo
@@ -387,7 +440,7 @@ describe("318: Hub › Origen cuenta aparte el contenido con codigo desconocido"
     const vista = await origenDelPrograma(db, { programId: programA, rango: { desde: "2026-10-01", hasta: "2026-10-31" }, hoy: "2026-10-31" });
     expect(vista.piezasDesconocidas.envios).toBe(4);
     expect(vista.piezasDesconocidas.lista.map((f) => f.codigo).sort()).toEqual(
-      [pDescartada.codigo, pDeB.codigo, "zzzzzzzz", null].sort(),
+      [pAnulada.codigo, pDeB.codigo, "zzzzzzzz", null].sort(),
     );
     const [lista] = await listaDeMetrica(
       "registros",

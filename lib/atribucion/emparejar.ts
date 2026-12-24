@@ -151,7 +151,7 @@ export function emparejar(utms: UtmsDelEnvio, arbol: ArbolDePauta, piezas?: Piez
   }
 
   // La pieza se deriva al leer (ADR 0108): codigo -> pieza viva del MISMO programa. Un codigo
-  // que no existe, una pieza descartada o de otro programa es un aviso, nunca una asignacion.
+  // que no existe, una pieza anulada o de otro programa es un aviso, nunca una asignacion.
   let pieza: Traza["pieza"] = null;
   if (medium === UTM_MEDIUM_CONTENIDO && piezas !== undefined) {
     const codigo = content?.toLowerCase() ?? null;

@@ -26,6 +26,13 @@ describe("GET /manual", () => {
     expect(response.status).toBe(401);
   });
 
+  // Falla si el manual, que abre cualquier sesión, vuelve a abrirse para quien solo abre su cola (ADR 0164).
+  it("el editor recibe 403", async () => {
+    auth.mockResolvedValue({ user: { id: "u-7", email: "editor@retia.co", rol: "editor", closerId: null } });
+    const { GET } = await import("@/app/manual/route");
+    expect((await GET()).status).toBe(403);
+  });
+
   it("sirve el manual HTML a un closer autenticado", async () => {
     auth.mockResolvedValue(sesionCloser);
     const { GET } = await import("@/app/manual/route");

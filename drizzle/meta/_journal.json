@@ -1408,6 +1408,48 @@
       "when": 1798012712959,
       "tag": "0200_mcp_tablas_exige_cedula",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1798132344893,
+      "tag": "0201_piso_comun_media_333",
+      "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1798132358822,
+      "tag": "0202_mcp_tablas_piso_comun_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1798136551888,
+      "tag": "0203_edicion_y_accesos_580",
+      "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1798136562731,
+      "tag": "0204_mcp_tablas_edicion_580",
+      "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1798138304985,
+      "tag": "0205_normas_de_parrilla_334",
+      "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1798138309868,
+      "tag": "0206_mcp_tablas_normas_de_parrilla",
+      "breakpoints": true
     }
   ]
 }

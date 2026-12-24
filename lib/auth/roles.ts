@@ -12,6 +12,7 @@ export const ROLES = [
   "paid_trafficker",
   "customer_success",
   "media",
+  "editor",
 ] as const;
 export type Rol = (typeof ROLES)[number];
 
@@ -40,6 +41,7 @@ export const ETIQUETA_ROL: Record<Rol, string> = {
   paid_trafficker: "Paid Trafficker",
   customer_success: "Customer Success",
   media: "Media",
+  editor: "Editor",
 };
 
 /** La etiqueta de un rol para la interfaz y los mensajes de permiso. */
@@ -72,9 +74,22 @@ export function esAccesoTotal(rol: Rol | undefined | null): boolean {
   return rol === "developer";
 }
 
-/** Quien puede ver y desconectar sus propias conexiones de IA. */
+/** Quien edita los videos (ADR 0164): recibe piezas, tiene su cola y entrega. Nunca `rol === "editor"` fuera de aquí. */
+export function editaPiezas(rol: Rol | undefined | null): boolean {
+  return rol === "editor";
+}
+
+/**
+ * El rol que solo abre su propia pantalla: ni leads, ni programas, ni manual, ni IA (ADR 0164). La pregunta todo lo que se
+ * abriría por descarte («cualquier rol menos…»), aunque la persona conserve una marca o una membresía de su rol anterior.
+ */
+export function soloAbreSuPantalla(rol: Rol | undefined | null): boolean {
+  return editaPiezas(rol);
+}
+
+/** Quien puede conectar su IA y ver y desconectar sus conexiones. */
 export function puedeConectarIa(rol: Rol | undefined | null): boolean {
-  return rol != null && (ROLES as readonly string[]).includes(rol);
+  return esRolValido(rol) && !soloAbreSuPantalla(rol);
 }
 
 /** Quien puede emitir manualmente una clave personal, fuera del flujo de consentimiento. */
@@ -174,11 +189,15 @@ export interface SujetoDeCapacidad {
   operaComoCloser: boolean;
 }
 
+/** Media nunca (ADR 0107 punto 4), ni quien solo abre su pantalla: aunque `operaComoCloser` llegue en true, no trabajan leads. */
+function admiteOperarComoCloser(rol: Rol | null | undefined): boolean {
+  return rol != null && rol !== "media" && !soloAbreSuPantalla(rol);
+}
+
 /** Ticket 236 / ADR 0084: la capacidad puede ampliarse por usuario sin cambiar su rol. */
 export function trabajaLeads(sujeto: SujetoDeCapacidad): boolean {
   const { rol, operaComoCloser } = sujeto;
-  // Media nunca (ADR 0107 punto 4): aunque el dato `operaComoCloser` llegue en true, no trabaja leads.
-  return rol === "closer" || esAccesoTotal(rol) || (rol != null && rol !== "media" && operaComoCloser);
+  return rol === "closer" || esAccesoTotal(rol) || (operaComoCloser && admiteOperarComoCloser(rol));
 }
 
 /**
@@ -206,11 +225,10 @@ export function trabajaLeadsEnPrograma(
 }
 
 /**
- * La capacidad solo se configura donde agrega algo: fuera de closer y developer (ADR 0084).
- * Media tampoco: no cumple `trabajaLeads` en ningun caso (ADR 0107 punto 4).
+ * La capacidad solo se configura donde agrega algo: fuera de closer y developer (ADR 0084), y en un rol que la admita.
  */
 export function puedeConfigurarOperaComoCloser(rol: Rol | null | undefined): boolean {
-  return rol != null && rol !== "media" && !trabajaLeads({ rol, operaComoCloser: false });
+  return admiteOperarComoCloser(rol) && !trabajaLeads({ rol, operaComoCloser: false });
 }
 
 /**
@@ -308,11 +326,11 @@ export function veLeadsDePauta(rol: Rol | undefined | null): boolean {
 }
 
 /**
- * Quien puede leer los datos con SQL de solo lectura por el MCP (`consultar_datos`, ADR 0135): todo rol. Qué filas y
+ * Quien puede leer los datos con SQL de solo lectura por el MCP (`consultar_datos`, ADR 0135): quien conecta su IA. Qué filas y
  * columnas ve cada uno lo impone la base con `capacidadesDeLectura` (`lib/auth/lectura.ts`).
  */
 export function puedeConsultarDatos(rol: Rol | undefined | null): boolean {
-  return esRolValido(rol);
+  return puedeConectarIa(rol);
 }
 
 /**

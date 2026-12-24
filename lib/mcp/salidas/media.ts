@@ -11,7 +11,7 @@ export const salidaDeMedia = z.object({
     nombre: z.string().describe("Nombre legible del programa."),
     slug: z.string().describe("Identificador opaco del programa usado en sus enlaces."),
   }).strict().describe("Programa al que pertenecen las piezas y los creadores."),
-  total: z.number().int().describe("Piezas vigentes que cumplen los filtros; las descartadas no cuentan."),
+  total: z.number().int().describe("Piezas vigentes que cumplen los filtros; las anuladas no cuentan."),
   pagina: z.number().int().describe("Página devuelta; si se pidió una que no existe, es la última."),
   hay_otra_pagina: z.boolean().describe("Indica si quedan piezas en otra página."),
   piezas: z.array(z.object({
@@ -20,8 +20,12 @@ export const salidaDeMedia = z.object({
     tipo: z.string().describe("Tipo de pieza del catálogo."),
     red: z.string().nullable().describe("Red donde se publica, o null si no tiene."),
     cta: z.string().nullable().describe("Llamado a la acción, o null si no tiene."),
-    fecha_de_publicacion: z.string().nullable().describe("Día de Bogotá planeado, AAAA-MM-DD; null en una pieza siempre visible."),
-    estado: z.enum(ESTADOS_DE_PIEZA).describe("programada, atrasada, publicada o fija (siempre visible, sin fecha)."),
+    fecha_de_publicacion: z.string().nullable().describe("Día de Bogotá planeado, AAAA-MM-DD; null si aún no se agenda."),
+    estado: z.enum(ESTADOS_DE_PIEZA).nullable().describe("Hasta dónde va: grabado, enviado, editado, aprobado o publicado; null si no ha empezado."),
+    atrasada: z.boolean().describe("Su fecha ya pasó y no está publicada."),
+    crudo_url: z.string().nullable().describe("Carpeta del material grabado, o null si no la tiene."),
+    editado_url: z.string().nullable().describe("Video editado, o null si no lo tiene."),
+    publicado_url: z.string().nullable().describe("Video ya publicado, o null si no se ha guardado."),
     link,
   }).strict()).describe("Piezas de la página, en el orden pedido."),
   creadores: z.array(z.object({

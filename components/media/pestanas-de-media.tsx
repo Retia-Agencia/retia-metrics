@@ -13,13 +13,13 @@ const pildora = "inline-flex h-9 shrink-0 items-center rounded-full border px-3 
 export function PestanasDeMedia({
   tab,
   programa,
-  programas,
-  conSinPrograma,
+  programas = [],
+  conSinPrograma = false,
 }: {
   tab: PestanaDeMedia;
-  programa: string | undefined;
-  programas: { id: string; nombre: string }[];
-  conSinPrograma: boolean;
+  programa?: string;
+  programas?: { id: string; nombre: string }[];
+  conSinPrograma?: boolean;
 }) {
   const opciones = [
     { valor: undefined, etiqueta: "Todos" },
@@ -43,7 +43,8 @@ export function PestanasDeMedia({
           </Enlace>
         ))}
       </nav>
-      <nav aria-label="Programa" className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+      {/* Edición se filtra por creador, no por programa. */}
+      {tab === "edicion" ? null : <nav aria-label="Programa" className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
         {opciones.map((o) => (
           <Enlace precarga="navegacion"
             key={o.valor ?? "todos"}
@@ -57,7 +58,7 @@ export function PestanasDeMedia({
             {o.etiqueta}
           </Enlace>
         ))}
-      </nav>
+      </nav>}
     </div>
   );
 }

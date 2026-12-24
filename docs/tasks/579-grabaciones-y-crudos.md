@@ -32,6 +32,13 @@ editor recibe un archivo de horas y otro con 40 o 50 guiones, y nadie le avisa a
 - **Las tomas:** un guion se puede repetir en el mismo crudo; la pieza guarda la toma que sirve.
 - La marca se guarda ya. Que el motor de n8n la lea depende del 323.
 
+## Avance
+
+- **24-dic:** la tabla `grabaciones` (creador y fecha) y el motivo de no grabado del guion entran con el piso común del
+  [333](./333-estados-y-tipos-de-pieza.md). Aquí se les suma el crudo y la confirmación.
+- **Lector del documento de guiones: sin empezar.** Nadie ha visto el formato real; espera la pregunta 18 del
+  [336](./336-scoping-manejo-de-media-tipo-metricool.md).
+
 ## Done cuando
 
 - [ ] Una grabación de 14 guiones con 11 grabados deja 11 piezas, cada una con su guion y su crudo, y 3 guiones con motivo.

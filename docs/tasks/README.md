@@ -88,6 +88,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 579 | [Grabaciones: qué se grabó y qué crudo le toca a cada video](./579-grabaciones-y-crudos.md) |
 | 580 | [Edición: repartir, entregar y aprobar, con accesos limitados](./580-edicion-y-accesos-limitados.md) |
 | 581 | [Las dos saludes: cuándo hay que grabar sí o sí](./581-las-dos-saludes.md) |
+| 586 | [La app se entera sola de lo que pasa en Frame](./586-conexion-con-frame.md) |
 | 582 | [El crudo se cruza solo con sus guiones](./582-cruce-del-crudo-por-transcripcion.md) |
 | 583 | [La app de Retia, con dos módulos: Comercial y Media](./583-la-app-de-retia-con-dos-modulos.md) |
 | 337 | [Subir formatos al banco](./337-formatos-al-banco.md) |

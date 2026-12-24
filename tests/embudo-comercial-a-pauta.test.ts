@@ -5,7 +5,7 @@ import { agruparEmbudoComercialPorPauta, SIN_CAMPANA_IDENTIFICADA } from "@/lib/
 import type { AtribucionDePauta } from "@/lib/queries/atribucion-de-pauta";
 import type { Rol } from "@/lib/auth/roles";
 
-const TODOS_LOS_ROLES = ["gerente", "closer", "developer", "paid_trafficker", "customer_success", "media"] as const;
+const TODOS_LOS_ROLES = ["gerente", "closer", "developer", "paid_trafficker", "customer_success", "media", "editor"] as const;
 
 describe("458: el embudo comercial abre a pauta", () => {
   it("abre las cuatro listas del embudo a quien ve el tablero y deja ventas sin llamada cerrada", () => {

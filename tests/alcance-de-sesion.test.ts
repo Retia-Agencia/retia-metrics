@@ -107,6 +107,11 @@ describe("la función de alcance (ADR 0048, ticket 094)", () => {
     expect(vistos[0]!.slug).toBe(slugA);
   });
 
+  // Falla si una membresía que quedó de un rol anterior le abre un programa al editor (ADR 0164).
+  it("quien pasó a editor no ve ningún programa, aunque conserve su membresía", async () => {
+    expect(await programasVisibles(anaUserId, "editor", db)).toEqual([]);
+  });
+
   it("un gerente ve TODOS los programas activos, sin membresías", async () => {
     const vistos = await programasVisibles(gerenteId, "gerente", db);
     expect(vistos.map((p) => p.id).sort()).toEqual([programaA, programaB].sort());
