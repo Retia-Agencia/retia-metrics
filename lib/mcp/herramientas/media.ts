@@ -7,7 +7,7 @@ import { enlaceDeMedia } from "@/lib/mcp/enlaces";
 import { salidaDeMedia } from "@/lib/mcp/salidas/media";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
 import { ESTADOS_DE_PIEZA } from "@/lib/media/estado-de-pieza";
-import { ORDENES_DE_PIEZAS, PIEZAS_POR_PAGINA, type OrdenDePiezas } from "@/lib/media/lista-de-piezas";
+import { MES, ORDENES_DE_PIEZAS, PIEZAS_POR_PAGINA, type OrdenDePiezas } from "@/lib/media/lista-de-piezas";
 import { creadoresVisibles, tiposDePieza } from "@/lib/media/piezas";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
 import type { PiezaVista } from "@/lib/media/tipos-de-vista";
@@ -19,7 +19,9 @@ const ORDENES = ORDENES_DE_PIEZAS.map((orden) => orden.value) as [OrdenDePiezas,
 
 const entradaMedia = z.object({
   programa: campoPrograma,
-  estado: z.enum(ESTADOS_DE_PIEZA).optional().describe("programada, atrasada, publicada o fija (siempre visible). Sin valor trae todas."),
+  estado: z.enum(ESTADOS_DE_PIEZA).optional().describe("Hasta dónde va la pieza: grabado, enviado, editado, aprobado o publicado. Sin valor trae todas, incluidas las que no han empezado."),
+  atrasadas: z.boolean().optional().describe("true trae solo las atrasadas: su fecha ya pasó y no están publicadas."),
+  mes: z.string().regex(MES, "El mes va como AAAA-MM.").optional().describe("Mes de la fecha de publicación, AAAA-MM."),
   red: z.enum(REDES_DE_CONTENIDO).optional().describe("Red donde se publica la pieza."),
   creador: z.string().min(1).max(200).optional().describe("Creador de la pieza, por nombre o id. Uno que no existe falla con sus opciones."),
   tipo: z.string().min(1).max(200).optional().describe("Tipo de pieza, por nombre o id. Uno que no existe falla con sus opciones."),
@@ -48,7 +50,7 @@ export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia, typeof salida
   nombre: "contenido_de_media",
   titulo: "Contenido de media",
   descripcion:
-    "Úsala cuando necesites las piezas de contenido de un programa (programadas, atrasadas, publicadas o siempre visibles), su link de seguimiento, o los creadores y sus links fijos. " +
+    "Úsala cuando necesites las piezas de contenido de un programa (en qué estado van, cuáles están atrasadas, sus links de crudo, editado y publicado), su link de seguimiento, o los creadores y sus links fijos. " +
     `Es la pantalla Media con sus mismos filtros, ${PIEZAS_POR_PAGINA} piezas por página (tamano_de_pagina cambia cuántas). No trae leads, ventas ni resultados de cada pieza, ni los creadores sin programa. No modifica nada.`,
   entrada: entradaMedia,
   salida: salidaDeMedia,
@@ -64,7 +66,7 @@ export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia, typeof salida
     const datos = await cargarDatosDeMedia(contexto.db, {
       userId: contexto.session.user.id,
       rol,
-      pedido: { programa: visible.id, estado: entrada.estado, red: entrada.red, creador, tipo, q: entrada.q, orden: entrada.orden, pagina: String(entrada.pagina) },
+      pedido: { programa: visible.id, estado: entrada.estado, alerta: entrada.atrasadas ? "atrasada" : undefined, mes: entrada.mes, red: entrada.red, creador, tipo, q: entrada.q, orden: entrada.orden, pagina: String(entrada.pagina) },
       hoy: hoyEnBogota(),
       porPagina: entrada.tamano_de_pagina,
     });
@@ -78,6 +80,10 @@ export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia, typeof salida
       cta: pieza.cta,
       fecha_de_publicacion: pieza.fecha,
       estado: pieza.estado,
+      atrasada: pieza.atrasada,
+      crudo_url: pieza.crudo?.url ?? null,
+      editado_url: pieza.editadoUrl,
+      publicado_url: pieza.publicadaUrl,
       link: linkDeSalida(pieza.link),
     }));
     const creadores = datos.creadoresConLinks.map((creador) => ({
@@ -90,7 +96,7 @@ export const contenidoDeMediaMcp: Herramienta<typeof entradaMedia, typeof salida
         pasadaDelFinal
           ? `${num(datos.total)} piezas y ${num(creadores.length)} creadores en ${visible.nombre}. No hay página ${num(entrada.pagina)}: la última es la ${num(datos.paginas)}.`
           : `${num(datos.total)} piezas y ${num(creadores.length)} creadores en ${visible.nombre}. Página ${num(datos.pagina)} de ${num(datos.paginas)}.`,
-        ...piezas.map((pieza) => `- ${pieza.nombre} · ${pieza.creador} · ${pieza.tipo} · ${pieza.red ?? "sin red"} · ${pieza.estado}${pieza.fecha_de_publicacion ? ` (${pieza.fecha_de_publicacion})` : ""} · ${pieza.link.url ?? pieza.link.motivo}`),
+        ...piezas.map((pieza) => `- ${pieza.nombre} · ${pieza.creador} · ${pieza.tipo} · ${pieza.red ?? "sin red"} · ${pieza.estado ?? "sin empezar"}${pieza.atrasada ? ", atrasada" : ""}${pieza.fecha_de_publicacion ? ` (${pieza.fecha_de_publicacion})` : ""} · ${pieza.link.url ?? pieza.link.motivo}`),
         ...creadores.map((creador) => `- Creador: ${creador.nombre}${creador.activo ? "" : " (inactivo)"} · ${num(creador.links_fijos.length)} links fijos`),
       ].join("\n"),
       estructurado: {

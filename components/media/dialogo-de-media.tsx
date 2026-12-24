@@ -11,6 +11,8 @@ import type { ResultadoAccion } from "@/app/(app)/media/acciones";
 
 export const campoSelect = "h-9 w-full rounded-lg border border-border bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
+export const campoTexto = "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+
 /** Vive abierto mientras esta montado: el padre lo monta al abrir, asi el formulario arranca limpio. */
 export function DialogoDeMedia({
   titulo,
