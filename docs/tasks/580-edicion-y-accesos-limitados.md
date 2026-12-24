@@ -67,7 +67,7 @@ pareja editor y creador (videos al día, días que edita, desde qué fecha rige)
 ## Done cuando
 
 - [x] Con un usuario de cada tipo, cualquier otra ruta lo devuelve a su pantalla o responde 403 o 404 (`tests/paginas.test.ts`,
-  `tests/roles.test.ts`). Audiovisual, en el PR del 579.
+  `tests/roles.test.ts`). Audiovisual llegó con el 579 (#395).
 - [ ] Un editor real entrega una semana completa sin que media registre nada por él.
 - [x] Subir la capacidad de un editor desde una fecha futura no cambia la cuenta de los días anteriores (`tests/capacidad-de-edicion.test.ts`).
-- [x] El editor y audiovisual no pueden conectar su IA al CRM, y `docs/mcp.md` lo dice. Audiovisual, en el PR del 579.
+- [x] El editor y audiovisual no pueden conectar su IA al CRM, y `docs/mcp.md` lo dice. Audiovisual llegó con el 579 (#395).

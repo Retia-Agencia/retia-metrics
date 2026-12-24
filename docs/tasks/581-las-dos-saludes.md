@@ -3,7 +3,7 @@ id: 581
 etapa: media
 serves: "ADR 0164 punto 6 · docs/media/norte.md §5"
 depends: [334, 580]
-status: en curso  # 24-dic: la salud de edición está en PR con su pantalla (Media › Inicio); la de publicación espera los espacios del 334; cuánto tarda cada paso es configurable y las preguntas 4 a 6 del 336 solo dan el valor inicial
+status: en curso  # 24-dic: la salud de edición está en main con su pantalla (Media › Inicio, #386); la de publicación espera los espacios del 334; cuánto tarda cada paso es configurable y las preguntas 4 a 6 del 336 solo dan el valor inicial
 pedido_por: "Daniel Tovar, 24-dic: «ese es el endpoint de todo esto, el tema de costoeficiencia»"
 usuarios: "gerencia y 2 de coordinación de media"
 pantalla: "Media › Inicio, lo primero que se ve"
