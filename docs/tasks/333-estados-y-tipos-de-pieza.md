@@ -51,8 +51,7 @@ La migración entra sola, primero: es el piso común de los dos carriles ([plan]
 ## Avance
 
 - **24-dic, piso común** ([#387](https://github.com/Retia-Agencia/retia-metrics/pull/387)): `guiones`, `grabaciones` mínima, clase y parte del UTM en los tipos, y en `piezas` el guion, el
-  crudo, el editor y los hechos. Las migraciones 0201 y 0202 se aplican con el sí de Mani y **antes** de unir el PR: la app lee todas las
-  columnas de `piezas`.
+  crudo, el editor y los hechos. Las migraciones 0201 y 0202 quedaron aplicadas y verificadas en producción el 24-dic, con el sí de Mani.
 - **24-dic, el estado por hechos** ([#385](https://github.com/Retia-Agencia/retia-metrics/pull/385)): `estadoPorHechos` y `estaAtrasada` en `lib/media/estado-de-pieza.ts`. Falta su
   versión en SQL, que llega con la pantalla y su filtro. Se une con la pantalla: antes nadie la llama y sería código muerto.
 - **24-dic, anular** ([#384](https://github.com/Retia-Agencia/retia-metrics/pull/384)): `descartarPieza` pasa a `anularPieza` y «descartada» sale de los textos de piezas.
