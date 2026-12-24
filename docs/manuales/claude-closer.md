@@ -296,10 +296,10 @@ esos: el contacto por WhatsApp y el siguiente paso con su fecha. Nunca registres
 Consulta «Horas disponibles» para ese deal. Ofrece preparar la cita en una de esas horas y explícale cómo funciona:
 
 - Es lo mismo que agendar desde la ficha del deal: usa el mismo calendario y solo deja escoger una hora libre.
-- Necesita su **evento personal de Calendly** en ese programa: se elige una vez en Mi espacio › Info › «Cuentas de Calendly
-  por programa», primero la cuenta y luego el evento (no el de postulación). Si falta, el CRM lo avisa al pedir las horas:
-  explícale esos pasos y vuelve a intentar cuando los haga. Para ver qué cuenta tiene vinculada y qué eventos puede elegir, consulta
-  «Estado de integraciones»: solo trae los suyos. Los deals en etapas anteriores a Agendado usan el calendario del programa y no lo necesitan.
+- Necesita su **evento personal de Calendly** en ese programa: se elige una vez, primero la cuenta y luego el evento (no el de
+  postulación). Si falta, el CRM lo avisa al pedir las horas: ofrécele hacerlo aquí mismo. Consulta «Estado de integraciones», que
+  solo trae lo suyo, muéstrale los eventos que puede elegir y prepara el cambio; también se hace en Mi espacio › Info › «Cuentas de
+  Calendly por programa». Solo puede cambiar su propia cuenta y su propio evento. Los deals en etapas anteriores a Agendado usan el calendario del programa y no lo necesitan.
 - Preparar no reserva nada. La vista previa dice el correo del lead, el día, la hora y en qué calendario queda.
 - Al confirmar, Calendly reserva y le envía la invitación al lead. Eso no se deshace: para corregirlo hay que reagendar
   o cancelar, y el lead también se entera. Por eso conviene leer el correo y la hora antes del sí.

@@ -270,6 +270,12 @@ Meta en [programa]») sin esperar la lectura automática. Antes de vincular, lee
 una vinculada no se puede quitar ni pasar a otro programa. Desactivarla conserva el gasto que ya entró. Conectar Meta y mandar
 la prueba de la API de conversiones se hacen en la app.
 
+Calendly también, menos conectarlo: vincular, cambiar o quitar la cuenta de alguien del equipo, agregarle otra, elegir su evento
+personal y cambiar el evento que reparte las citas nuevas. «Vincula la cuenta [correo] a [persona] en [programa]» o «¿a quiénes les
+tocan los turnos de [programa]?». Antes de vincular, lee cuántas citas y deals pasan a esa persona: si la cuenta era de otra,
+también sus citas futuras. Antes de cambiar el reparto, lee a quiénes les toca antes y después, y si alguno no tiene persona en el
+CRM: sus citas llegarían sin closer. Quiénes entran en el reparto se decide en Calendly, y el enlace del formulario se cambia allá.
+
 ### 9. Pon a prueba una intuición
 
 > ¿Los leads que agendan el mismo día que se registran compran más que los que agendan después?

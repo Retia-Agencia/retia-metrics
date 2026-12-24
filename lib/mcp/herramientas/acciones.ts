@@ -519,7 +519,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar, typeof sal
         continue;
       }
       try {
-        const reservas = await accion.leerReservas?.(contexto.db, objetivo);
+        const leido = await accion.leerAfuera?.(contexto.db, actor, objetivo);
         // Si la transacción falla después de reservar en Calendly, el error dice que la cita sí quedó (ticket 530).
         const aplicado = await avisandoReservaSinRegistrar(contexto.db, (anotarReserva) => contexto.db.transaction(async (tx) => {
           if (!accion.ubicar && !await ubicacionVisibleDeDeal(tx, alcance, objetivo.id, { bloquear: true })) {
@@ -533,7 +533,7 @@ export const confirmarCambioMcp: Herramienta<typeof entradaConfirmar, typeof sal
           // La que trae su propio evento (una persona) lo devuelve al aplicar.
           const delDeal = accion.seDeshace && !accion.eventoDelResultado;
           const anteriores = new Set(delDeal ? (await eventosDeshacibles(tx, actor, objetivo.id)).map((evento) => evento.id) : []);
-          const aplicacion = await accion.aplicar(tx, actor, objetivo, { origen: "mcp", anotarReserva, reservas });
+          const aplicacion = await accion.aplicar(tx, actor, objetivo, { origen: "mcp", anotarReserva, leido });
           const nuevos = delDeal
             ? (await eventosDeshacibles(tx, actor, objetivo.id)).filter((evento) => !anteriores.has(evento.id) && evento.puedeDeshacer)
             : [];

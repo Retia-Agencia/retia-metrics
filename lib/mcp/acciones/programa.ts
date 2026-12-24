@@ -45,7 +45,6 @@ const argumentosEditar = z.object({
   programa_id: programaDelPedido,
   nombre: esquemaPrograma.shape.nombre.optional(),
   web_url: esquemaPrograma.shape.webUrl.optional(),
-  calendly_url: esquemaPrograma.shape.calendlyUrl.optional(),
   dias_sin_actividad: esquemaPrograma.shape.diasSinActividad.optional(),
   muestra_minima_conversion: esquemaPrograma.shape.muestraMinimaConversion.optional(),
   corte_pago_rapido_dias: esquemaPrograma.shape.cortePagoRapidoDias.optional(),
@@ -66,7 +65,7 @@ function entradaCompleta(actual: ProgramaGeneral, datos: ObjetivoEditar["datos"]
     nombre: datos.nombre ?? actual.nombre,
     slug: actual.slug,
     webUrl: datos.web_url !== undefined ? datos.web_url : actual.webUrl,
-    calendlyUrl: datos.calendly_url !== undefined ? datos.calendly_url : actual.calendlyUrl,
+    calendlyUrl: actual.calendlyUrl,
     diasSinActividad: datos.dias_sin_actividad ?? actual.diasSinActividad,
     muestraMinimaConversion: datos.muestra_minima_conversion ?? actual.muestraMinimaConversion,
     cortePagoRapidoDias: datos.corte_pago_rapido_dias !== undefined ? datos.corte_pago_rapido_dias : actual.cortePagoRapidoDias,
@@ -85,7 +84,7 @@ async function ejecutarEditar(db: Db, actor: ActorDeMovimiento, { datos }: Objet
 export const editarProgramaMcp: AccionMcp<typeof argumentosEditar, Awaited<ReturnType<typeof ejecutarEditar>>> = {
   clave: "editar_programa",
   titulo: "Editar los datos generales de un programa",
-  cuandoUsarla: "Cuando administración cambia el nombre de un programa o sus parámetros: página web, enlace de Calendly, días sin actividad, muestra mínima de conversión, corte de pago rápido, meta de leads por día o si exige la cédula. Solo se pasa lo que cambia; lo demás se conserva. El slug (la dirección del programa) nunca se cambia desde el MCP.",
+  cuandoUsarla: "Cuando administración cambia el nombre de un programa o sus parámetros: página web, días sin actividad, muestra mínima de conversión, corte de pago rápido, meta de leads por día o si exige la cédula. Solo se pasa lo que cambia; lo demás se conserva. El slug (la dirección del programa) nunca se cambia desde el MCP, y el enlace de Calendly se cambia con configurar_reparto_de_turnos.",
   argumentos: argumentosEditar,
   ejemplo: {
     dias_sin_actividad: 5,

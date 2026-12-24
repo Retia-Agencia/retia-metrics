@@ -6,7 +6,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { ETAPAS_DE_SETTEO } from "@/lib/deals/etapas";
 import { vigente } from "@/lib/queries/vigente";
 import { codigoDeDeal } from "./link-de-agenda";
-import { BASE, coleccionCompleta, organizacionDelToken, type FetchLike } from "./cita";
+import { BASE, coleccionCompleta, ErrorDeCalendly, organizacionDelToken, type FetchLike } from "./cita";
 
 export interface CitaReservada {
   uuidInvitado: string;
@@ -30,6 +30,16 @@ export interface HorarioDeEvento {
 }
 
 export interface TipoDeEventoCalendly { uri: string; nombre: string; schedulingUrl: string | null }
+
+/** Una falla al LEER Calendly le llega a la persona con su motivo, no como error interno. */
+export async function traduciendoErrorDeCalendly<T>(leer: () => Promise<T>): Promise<T> {
+  try {
+    return await leer();
+  } catch (error) {
+    if (error instanceof ErrorDeCalendly) throw new ErrorDeApp(error.message, 502);
+    throw error;
+  }
+}
 
 export async function eventosDelUsuario(
   token: string,
@@ -77,7 +87,7 @@ function errorDeVencimiento(error: unknown): ErrorDeApp | null {
 }
 
 /** Cada llamada lleva tope: la reserva corre dentro de una transacción y un Calendly colgado la dejaría abierta. */
-function fetchDisponible(fetchImpl?: FetchLike, tiempoMaximoMs = TIEMPO_MAXIMO_CALENDLY_MS): FetchLike {
+export function fetchDisponible(fetchImpl?: FetchLike, tiempoMaximoMs = TIEMPO_MAXIMO_CALENDLY_MS): FetchLike {
   const elegido = fetchImpl ?? (globalThis.fetch as unknown as FetchLike);
   if (!elegido) throw new ErrorDeApp("No hay implementación de fetch disponible.", 502);
   return async (url, init) => {
@@ -124,6 +134,12 @@ export async function tokenDeCalendlyDelPrograma(db: Db, programId: string): Pro
   const token = await tokenCalendly(db, programId);
   if (!token) throw new ErrorDeApp("El programa no tiene conectado Calendly.", 422);
   return token;
+}
+
+/** Los eventos individuales de una cuenta en el Calendly del programa, con su token. */
+export async function eventosDeCuenta(db: Db, programId: string, correo: string, fetchImpl?: FetchLike): Promise<TipoDeEventoCalendly[]> {
+  const token = await tokenDeCalendlyDelPrograma(db, programId);
+  return traduciendoErrorDeCalendly(() => eventosDelUsuario(token, correo, fetchImpl));
 }
 
 export async function horasDisponibles(
@@ -368,6 +384,29 @@ export async function resolverRoundRobin(
   const uri = (encontrados[0] as { uri?: unknown }).uri;
   if (typeof uri !== "string") throw new ErrorDeApp("El evento round robin de Calendly no tiene una URI válida.", 422);
   return uri;
+}
+
+export interface AnfitrionDeEvento { correo: string; nombre: string | null }
+export interface RepartoDeEvento { nombre: string | null; anfitriones: AnfitrionDeEvento[] }
+
+const textoDe = (valor: unknown) => typeof valor === "string" && valor.trim() ? valor.trim() : null;
+
+/** Cómo se llama un evento de equipo y entre quiénes lo reparte Calendly. Solo lee. */
+export async function repartoDelEvento(token: string, eventTypeUri: string, fetchImpl?: FetchLike): Promise<RepartoDeEvento> {
+  const filas = await coleccionCompleta(
+    fetchDisponible(fetchImpl),
+    `${BASE}/event_type_memberships?event_type=${encodeURIComponent(eventTypeUri)}&count=100`,
+    token,
+    "anfitriones del evento",
+  );
+  const leidas = filas as ({ event_type?: { name?: unknown }; member?: { email?: unknown; name?: unknown } } | null)[];
+  return {
+    nombre: textoDe(leidas[0]?.event_type?.name),
+    anfitriones: leidas.flatMap((fila) => {
+      const correo = textoDe(fila?.member?.email);
+      return correo ? [{ correo: correo.toLowerCase(), nombre: textoDe(fila?.member?.name) }] : [];
+    }),
+  };
 }
 
 /**
