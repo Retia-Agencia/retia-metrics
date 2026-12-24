@@ -3,7 +3,7 @@ id: 326
 etapa: media
 serves: "docs/media/norte.md §4 · F6 y F7"
 depends: [333, 334]
-status: todo  # 24-dic: el diseño quedó en la maqueta; espera la pieza (333) y las normas (334)
+status: en curso  # 24-dic: lo toma Mani; reemplaza al PR 375
 pedido_por: "Daniel Tovar, 24-dic: «una vista por creador y una vista por persona de media que maneja varios creadores»"
 usuarios: "2 de coordinación de media, a diario, y gerencia"
 pantalla: "Media › Parrilla, y lo de hoy en Media › Inicio"
@@ -24,7 +24,22 @@ medida_de_uso: "porcentaje de piezas del mes marcadas Publicado el día que toca
 
 - **Lo de hoy también dice** si el llamado es link o ManyChat, y deja bajar al celular lo que toca publicar (PR 376).
 
+## Cómo se construye (24-dic)
+
+- **Quién llena un espacio, en orden:** la publicada en él; la movida a mano; la siguiente de la fila de su tipo; si no hay y la regla lo
+  permite, otra de la misma clase. La fila va por lo que está listo antes: aprobadas, editadas (más los días de revisión) y lo que sale
+  de edición al ritmo de sus editores. Lo que nadie ha grabado no cuenta.
+- Una pieza con fecha y sin espacio toma uno de ese día; si no hay, se ve ese día como «sin espacio».
+- Si el espacio al que se movió una pieza ya no existe, la pieza vuelve a la fila.
+- Mover una pieza a un espacio donde otra se puso a mano devuelve esa otra a la fila. Solo entra una pieza de la clase del espacio.
+- **Lo que no salió ayer:** la agendada sola corre al siguiente espacio sin que nadie haga nada; la movida a mano queda arriba, con
+  «Pasar al próximo espacio», que le quita la fecha.
+- **«Ya publiqué»** guarda el día y el espacio. El link que se copia lleva la fecha de ese día, así coincide con el que queda.
+- **Rutas:** `/media/parrilla` (semana y mes) y «Para publicar hoy» dentro de Inicio. La pestaña vacía «Hoy» se quita.
+
 ## Avance
+
+- **24-dic:** el PR 375 se cierra sin unir. De ahí sale la idea de armar el link con la fila ya leída, sin volver a la base por cada pieza.
 
 - **21-dic:** Alejandro construyó «Hoy» en el PR 375, antes de los estados y las normas del 24-dic. Sirven `lib/media/parrilla.ts` (dos
   consultas) y el cambio en `link-de-pieza.ts`; va a una ruta propia y lee los estados del 333.

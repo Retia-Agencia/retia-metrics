@@ -3,6 +3,9 @@
 > Mani y Alejandro, a la vez, desde el 24-dic-2026. **Qué** se construye lo dice [`norte.md`](./norte.md); aquí está quién, en qué orden
 > y cómo no se pisan. De dónde sale cada dato: [`fuentes.md`](./fuentes.md). El estado de cada trabajo vive en su ticket, no aquí.
 
+> **24-dic, tarde:** Alejandro queda por fuera y Mani toma los dos carriles («tomemos todo lo suyo»). El A ya está en main hasta el 581; sigue el
+> B en el mismo orden. Las reglas de «Para no chocar» valen entre sesiones.
+
 ## La idea
 
 Daniel pidió saber **cuándo hay que grabar sí o sí** (F7). Todo lo que acerca a eso va primero; lo demás puede esperar sin que nadie

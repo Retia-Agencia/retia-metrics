@@ -8,7 +8,7 @@
 ```
 Seguimos con el CRM de Retia. Lee AGENTS.md y docs/agents/handoff.md. El foco es media; pushes y MCP
 están en pausa. Sigue lo que diga "Frentes abiertos". Cada PR se une con el sí de Mani y el CI verde en su último commit; una
-pantalla de media, además, la ve Daniel Tovar antes. Una sola migración en vuelo a la vez, contando las de Alejandro.
+pantalla de media, además, la ve Daniel Tovar antes. Una sola migración en vuelo a la vez.
 Código por PR; solo docs, directo a main. Ningún test corre en local. Commits con archivos nombrados. Al cerrar, reescribe este handoff.
 ```
 
@@ -40,7 +40,8 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 |---|---|---|
 | [#323](https://github.com/Retia-Agencia/retia-metrics/pull/323) y [#373](https://github.com/Retia-Agencia/retia-metrics/pull/373) | Dependencias: Vercel Functions 4 y herramientas de desarrollo | El sí de Mani |
 
-Los PR 375 y 376 son de Alejandro y no se tocan.
+Alejandro queda por fuera desde el 24-dic y Mani toma lo suyo. El PR 376 se cerró (ya estaba absorbido; su rama guarda el PDF de muestra del 585) y
+el 375 se cierra cuando abra la parrilla nueva (326).
 
 ## Contexto que no está en el código
 

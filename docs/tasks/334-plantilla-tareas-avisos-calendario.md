@@ -3,7 +3,7 @@ id: 334
 etapa: media
 serves: "ADR 0164 punto 5 · docs/media/norte.md §4"
 depends: [333]
-status: en curso  # 24-dic: turno 0 (la función de espacios) hecho; siguen tablas y pantalla, que esperan la migración del 333
+status: en curso  # 24-dic: función de espacios y tablas de normas en main (0205); lo toma Mani, sigue la pantalla con su migración
 pedido_por: "Daniel Tovar, 24-dic: «generar normas que se puedan cambiar con mucha facilidad [...] de tal fecha en adelante»; Mani, 24-dic: espacios, reparto y tipos, todo configurable"
 usuarios: "2 de coordinación de media y gerencia"
 pantalla: "Media › Parrilla, pestaña Espacios y normas, y «+ Espacio» en el calendario"
@@ -40,7 +40,20 @@ se construyen mientras nadie las vuelva a pedir. Se ve funcionando en la maqueta
 - Un espacio lleva una sola pieza. Un sábado de diciembre juntó dos videos en uno: eso se resuelve al editar, no en la parrilla.
 - La fecha de fin sale de cómo trabaja media hoy; nadie la pidió con esas palabras.
 - Un cambio de un solo día manda sobre la norma: si después se quita ese espacio de la semana, ese día queda como se puso a mano.
+- Un creador lo lleva una sola persona de media. Si lo llevan dos, `encargado_id` pasa a ser una tabla.
+- Las reglas son las mismas para todos los creadores y su cambio aplica desde hoy: la agenda nunca recalcula días pasados.
 - Si dos normas empiezan el mismo día, gana la que termina primero (la temporada va encima de la abierta).
+
+## Cómo se construye (24-dic)
+
+- **La agenda se deriva, no se guarda** (ADR 0024 y 0164). Qué pieza cae en cada espacio lo responde una función pura con las normas, las
+  piezas y lo que falta por editar. En la base solo queda lo que decidió una persona: `fecha_publicacion` y `espacio_id` en la pieza,
+  al moverla a mano o al publicarla. Dos piezas vivas no pueden tener el mismo espacio el mismo día (índice único).
+- **Migración:** `piezas.espacio_id`, `creadores.encargado_id` (quién de media lo lleva) y una fila de reglas: días para que llegue el
+  crudo, días entre editado y publicable, y qué hacer si falta un tipo. Valores iniciales, los de la maqueta: 1, 1 y «usar otro tipo».
+- **Guardar una norma** con la fecha de una que ya existe la reemplaza solo si todavía no ha empezado; una que ya rige se releva desde
+  hoy o después. Quitar una norma solo aplica a las futuras.
+- **Pantalla:** `/media/parrilla?vista=normas`, ruta y cargador propios.
 
 ## Avance
 
