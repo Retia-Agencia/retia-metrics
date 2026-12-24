@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { cambiarCadaSemanaAccion, cambiarUnDiaAccion } from "@/app/(app)/media/parrilla/acciones";
 import { fecha as fechaLegible, horaSuelta } from "@/lib/format";
 import type { CreadorConParrilla, TipoVista } from "@/lib/media/cargar-normas";
-import type { EspacioDelDia } from "@/lib/media/espacios-del-dia";
+import { espaciosDelDia, type EspacioDelDia } from "@/lib/media/espacios-del-dia";
 import { diaDe } from "@/lib/media/semana";
 import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 
@@ -16,28 +16,26 @@ const CERRADO = "";
 /** Abre, cambia o cierra un espacio en una fecha, solo ese día o todas las semanas desde ahí. Con `inicial`, el día y el espacio ya vienen escogidos. */
 export function DialogoDeUnDia({
   creador,
-  espaciosDe,
   tipos,
   hoy,
   inicial,
   onCerrar,
 }: {
-  creador: Pick<CreadorConParrilla, "id" | "nombre">;
-  espaciosDe: (dia: string) => EspacioDelDia[];
+  creador: Pick<CreadorConParrilla, "id" | "nombre"> & Partial<Pick<CreadorConParrilla, "parrilla">>;
   tipos: Pick<TipoVista, "id" | "nombre" | "activo">[];
   hoy: string;
-  /** Sin `espacioId` abre uno nuevo. */
-  inicial?: { dia: string; espacioId: string | null };
+  /** Sin `espacio` abre uno nuevo. */
+  inicial?: { dia: string; espacio: EspacioDelDia | null };
   onCerrar: () => void;
 }) {
   const { pendiente, error, correr } = useAccionDeMedia();
   const activos = tipos.filter((tipo) => tipo.activo);
   const [nuevo] = useState(() => ({ id: crypto.randomUUID() as string, nombre: "Extra", hora: "15:00", tipoId: activos[0]?.id ?? CERRADO }));
   const [dia, setDia] = useState(inicial?.dia ?? hoy);
-  const [espacio, setEspacio] = useState<EspacioDelDia>(() => (inicial && espaciosDe(inicial.dia).find(({ id }) => id === inicial.espacioId)) ?? nuevo);
+  const [espacio, setEspacio] = useState<EspacioDelDia>(inicial?.espacio ?? nuevo);
   const [cadaSemana, setCadaSemana] = useState(false);
 
-  const delDia = dia ? espaciosDe(dia) : [];
+  const delDia = inicial?.espacio ? [inicial.espacio] : dia && creador.parrilla ? espaciosDelDia(dia, creador.parrilla) : [];
   const esNuevo = espacio.id === nuevo.id;
   const seOfrecen = tipos.filter((tipo) => tipo.activo || tipo.id === delDia.find((e) => e.id === espacio.id)?.tipoId);
   const nombreDe = (tipoId: string) => tipos.find((tipo) => tipo.id === tipoId)?.nombre ?? "Tipo borrado";

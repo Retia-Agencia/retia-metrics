@@ -30,7 +30,7 @@ const comoVa = ({ estado, falta, listaEl }: EspacioVista, hoy: string) =>
 export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas" | "tipos"> & { hoy: string }) {
   const { pendiente, error, correr } = useAccionDeMedia();
   const [abierta, setAbierta] = useState<Casilla | null>(null);
-  const [cambiando, setCambiando] = useState<{ fila: FilaDeSemana; dia: string; espacioId: string | null } | null>(null);
+  const [cambiando, setCambiando] = useState<{ fila: FilaDeSemana; dia: string; espacio: EspacioVista | null } | null>(null);
   const [arrastrada, setArrastrada] = useState<(PiezaMovible & { creadorId: string }) | null>(null);
   const dias = filas[0]?.dias.map(({ dia }) => dia) ?? [];
 
@@ -122,7 +122,7 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
                       size="sm"
                       className="h-11 w-full text-muted-foreground lg:h-7"
                       aria-label={`Abrir un espacio de ${fila.creador} el ${diaDe(dia).largo} ${fechaCorta(dia)}`}
-                      onClick={() => setCambiando({ fila, dia, espacioId: null })}
+                      onClick={() => setCambiando({ fila, dia, espacio: null })}
                     >
                       <Plus aria-hidden /> Espacio
                     </Button>
@@ -138,8 +138,8 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
           casilla={abierta}
           hoy={hoy}
           onCerrar={() => setAbierta(null)}
-          alCambiarEspacio={(espacioId) => {
-            setCambiando({ fila: abierta.fila, dia: abierta.dia, espacioId });
+          alCambiarEspacio={(espacio) => {
+            setCambiando({ fila: abierta.fila, dia: abierta.dia, espacio });
             setAbierta(null);
           }}
         />
@@ -147,7 +147,6 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
       {cambiando ? (
         <DialogoDeUnDia
           creador={{ id: cambiando.fila.creadorId, nombre: cambiando.fila.creador }}
-          espaciosDe={(dia) => cambiando.fila.dias.find((suyo) => suyo.dia === dia)?.espacios.map(({ id, nombre, hora, tipoId }) => ({ id, nombre, hora, tipoId })) ?? []}
           tipos={tipos}
           hoy={hoy}
           inicial={cambiando}
@@ -172,7 +171,7 @@ function NombreDeCreador({ fila }: { fila: FilaDeSemana }) {
   );
 }
 
-function DialogoDeCasilla({ casilla, hoy, onCerrar, alCambiarEspacio }: { casilla: Casilla; hoy: string; onCerrar: () => void; alCambiarEspacio: (espacioId: string) => void }) {
+function DialogoDeCasilla({ casilla, hoy, onCerrar, alCambiarEspacio }: { casilla: Casilla; hoy: string; onCerrar: () => void; alCambiarEspacio: (espacio: EspacioVista) => void }) {
   const { fila, dia, espacio, pieza } = casilla;
   const { pendiente, error, correr } = useAccionDeMedia();
   const [destino, setDestino] = useState("");
@@ -218,7 +217,7 @@ function DialogoDeCasilla({ casilla, hoy, onCerrar, alCambiarEspacio }: { casill
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCerrar}>Volver</Button>
         {espacio && dia >= hoy && espacio.estado !== "publicada" ? (
-          <Button type="button" variant="outline" onClick={() => alCambiarEspacio(espacio.id)}>Cambiar el espacio</Button>
+          <Button type="button" variant="outline" onClick={() => alCambiarEspacio(espacio)}>Cambiar el espacio</Button>
         ) : null}
       </DialogFooter>
     </DialogoDeMedia>
