@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { capacidadesVigentes, loQueTocaHoy } from "@/lib/media/capacidad-de-edicion";
+
+const LUNES = "2026-12-21";
+const DOMINGO = "2026-12-20";
+const DE_LUNES_A_VIERNES = [1, 2, 3, 4, 5];
+
+const regla = (videosPorDia: number, rigeDesde: string, o: { editorId?: string; creadorId?: string } = {}) => ({
+  editorId: "e1", creadorId: "ana", videosPorDia, diasQueEdita: DE_LUNES_A_VIERNES, rigeDesde, ...o,
+});
+const cola = (...creadores: string[]) => creadores.map((creadorId, i) => ({ id: i + 1, creadorId }));
+const ids = (piezas: readonly { id: number }[]) => piezas.map((pieza) => pieza.id);
+
+describe("la capacidad que rige un día", () => {
+  // Falla si un cambio programado se aplica antes de su fecha, o si gana la fila más vieja: la meta de hoy saldría mal.
+  it("un cambio futuro no altera hoy y el día que llega releva al anterior, para cada editor", () => {
+    const filas = [regla(5, "2026-12-22"), regla(2, "2026-12-01"), regla(3, "2026-12-10"), regla(1, "2026-12-01", { editorId: "e2" })];
+    const videos = (dia: string) => Object.fromEntries(capacidadesVigentes(filas, dia).map((fila) => [fila.editorId, fila.videosPorDia]));
+    expect(videos(LUNES)).toEqual({ e1: 3, e2: 1 });
+    expect(videos("2026-12-22")).toEqual({ e1: 5, e2: 1 });
+    expect(videos("2026-11-30")).toEqual({});
+  });
+});
+
+describe("lo que toca hoy", () => {
+  // Falla si lo ya entregado deja de descontar: al entregar un video le aparecería otro, sin fin.
+  it("toma las primeras de cada creador hasta su cupo y descuenta lo entregado hoy", () => {
+    const entrada = { cola: cola("ana", "ana", "beto", "ana", "beto"), capacidades: [regla(2, "2026-12-01"), regla(1, "2026-12-01", { creadorId: "beto" })], hoy: LUNES };
+    const alEmpezar = loQueTocaHoy({ ...entrada, entregadasHoy: [] });
+    expect([ids(alEmpezar.tocanHoy), ids(alEmpezar.siguen)]).toEqual([[1, 2, 3], [4, 5]]);
+    const conUna = loQueTocaHoy({ ...entrada, entregadasHoy: [{ creadorId: "ana" }] });
+    expect([ids(conUna.tocanHoy), ids(conUna.siguen)]).toEqual([[1, 3], [2, 4, 5]]);
+  });
+
+  it("no toca nada un día que no edita, ni de un creador sin capacidad", () => {
+    expect(loQueTocaHoy({ cola: cola("ana"), capacidades: [regla(2, "2026-12-01")], entregadasHoy: [], hoy: DOMINGO }).tocanHoy).toEqual([]);
+    expect(loQueTocaHoy({ cola: cola("beto"), capacidades: [regla(2, "2026-12-01")], entregadasHoy: [], hoy: LUNES }).tocanHoy).toEqual([]);
+  });
+});

@@ -36,6 +36,7 @@ import { cargarDatosDeSalud } from "@/lib/ajustes/salud/cargar-datos";
 import { cargarDatosDeUsuarios } from "@/lib/ajustes/usuarios/cargar-datos";
 import { cargarDatosDeListaDelHub } from "@/lib/hub-todos/lista/cargar-datos";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
+import { cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
 import { cargarDatosDeBitacora } from "@/lib/nerd-stats/bitacora/cargar-datos";
 import { cargarDatosDeNerdStats } from "@/lib/nerd-stats/cargar-datos";
 import { cargarDatosDeCalls } from "@/lib/calls/cargar-datos";
@@ -191,6 +192,8 @@ const PAGINAS = {
   "/ajustes/usuarios": { pagina: "app/(app)/ajustes/usuarios/page.tsx", tope: 7, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeUsuarios(db, { userId: s.closerId, rol: "developer" }) },
   "/hub/lista": { pagina: "app/(app)/hub/lista/page.tsx", tope: 6, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeListaDelHub(db, { programas: s.programas, metrica: "leads", periodo: resolverPeriodo({ preset: "este_mes" }, { hoy: HOY }), hoy: HOY, pagina: 1 }) },
   "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY, carpetas: true }) },
+  "/media/edicion": { pagina: "app/(app)/media/edicion/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db, s) => cargarEdicion(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, editores, piezas y capacidades: una lectura de cada uno.
+  "/edicion": { pagina: "app/(app)/edicion/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarMiCola(db, { userId: s.closerId, hoy: HOY }) }, // Sus piezas y sus capacidades.
   "/nerd-stats/bitacora": { pagina: "app/(app)/nerd-stats/bitacora/page.tsx", tope: 6, escalaConProgramas: false, cargar: (db) => cargarDatosDeBitacora(db, { busqueda: {} }) },
   "/nerd-stats": { pagina: "app/(app)/nerd-stats/page.tsx", tope: 16, escalaConProgramas: false, cargar: (db) => cargarDatosDeNerdStats(db) },
   "/recursos": { pagina: "app/(app)/recursos/page.tsx", tope: 1, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeRedireccionARecursos(db, { userId: s.closerId, rol: "closer", operaComoCloser: false }) },

@@ -11,16 +11,16 @@ describe("capacidades de operación", () => {
 
   // Falla si la guarda de operación vuelve a ser una lista de roles (el customer success con «Opera como
   // closer» rebotaba en Inbox y Deals, ADR 0149), si se abre a cualquier customer success sin la capacidad,
-  // o si la capacidad le abre la operación a media, que nunca trabaja leads (ADR 0107).
-  it("abre la operación por rol o por «Opera como closer», nunca a media", () => {
+  // o si la capacidad le abre la operación a media (ADR 0107) o al editor (ADR 0164), que nunca trabajan leads.
+  it("abre la operación por rol o por «Opera como closer», nunca a media ni al editor", () => {
     for (const rol of ROLES) {
       expect(abreOperacion({ rol, operaComoCloser: false }), rol).toBe(puedeVerOperacion(rol));
-      expect(abreOperacion({ rol, operaComoCloser: true }), `${rol} con la capacidad`).toBe(rol !== "media");
+      expect(abreOperacion({ rol, operaComoCloser: true }), `${rol} con la capacidad`).toBe(rol !== "media" && rol !== "editor");
     }
   });
 
-  it.each(ROLES)("permite a %s gestionar sus conexiones", (rol) => {
-    expect(puedeConectarIa(rol)).toBe(true);
+  it.each(ROLES)("%s gestiona sus conexiones de IA, menos el editor", (rol) => {
+    expect(puedeConectarIa(rol)).toBe(rol !== "editor");
     expect(puedeCrearTokenPersonal(rol)).toBe(rol === "developer");
   });
 });

@@ -4,7 +4,7 @@ import { Marca } from "@/components/marca";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireSesionReal } from "@/lib/auth/guards";
-import { etiquetaDeRol } from "@/lib/auth/roles";
+import { etiquetaDeRol, puedeConectarIa } from "@/lib/auth/roles";
 import { rolRealDeSesion, sesionEfectiva } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeAutorizar } from "@/lib/oauth/autorizar";
@@ -30,16 +30,14 @@ function redireccionDeError(error: ErrorDeAutorizar): string {
   return url.toString();
 }
 
-function TarjetaDeError({ suplantando = false }: { suplantando?: boolean }) {
+const CONEXION_INVALIDA = "Esta conexión no es válida. Vuelve a Claude e inténtalo de nuevo.";
+
+function TarjetaDeError({ motivo = CONEXION_INVALIDA }: { motivo?: string }) {
   return (
     <Card className="w-full max-w-sm shadow-flotante">
       <CardHeader>
         <CardTitle className="text-base">No se puede completar la conexión</CardTitle>
-        <CardDescription role="alert">
-          {suplantando
-            ? "Termina de ver como otra persona para conectar una IA."
-            : "Esta conexión no es válida. Vuelve a Claude e inténtalo de nuevo."}
-        </CardDescription>
+        <CardDescription role="alert">{motivo}</CardDescription>
       </CardHeader>
     </Card>
   );
@@ -56,9 +54,10 @@ export default async function AutorizarPage({ searchParams }: { searchParams: Bu
     if (error instanceof ErrorDeAutorizar && error.redirigir) redirect(redireccionDeError(error));
     return <Marco><TarjetaDeError /></Marco>;
   }
-  if (efectiva.user.suplantadoPor) return <Marco><TarjetaDeError suplantando /></Marco>;
+  if (efectiva.user.suplantadoPor) return <Marco><TarjetaDeError motivo="Termina de ver como otra persona para conectar una IA." /></Marco>;
   const rolReal = rolRealDeSesion(real);
   if (!rolReal) return <Marco><TarjetaDeError /></Marco>;
+  if (!puedeConectarIa(rolReal)) return <Marco><TarjetaDeError motivo="Tu rol no conecta una IA al CRM." /></Marco>;
 
   const scope = scopeConcedido({ rol: rolReal, operaComoCloser: real.user.operaComoCloser, alcanceLimitado: real.user.alcanceLimitado }, peticion.scopePedido);
   const nombre = real.user.name ?? real.user.email ?? "Usuario";
