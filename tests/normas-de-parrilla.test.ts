@@ -79,8 +79,8 @@ beforeEach(async () => {
   await db.insert(usuariosProgramasAlcance).values({ userId: acotado.id, programId: b.id });
   creadorId = (await db.insert(creadores).values({ nombre: "Ana", slug: "ana", programId: a.id }).returning())[0].id;
   const tipos = await db.insert(tiposPieza).values([
-    { nombre: "Reel orgánico", parteUtm: "organico", clase: "se_edita" },
-    { nombre: "Reel de venta", parteUtm: "venta", clase: "se_edita" },
+    { nombre: "Orgánico de prueba", parteUtm: "organico_prueba", clase: "se_edita" },
+    { nombre: "Venta de prueba", parteUtm: "venta_prueba", clase: "se_edita" },
   ]).returning();
   [organico, venta] = tipos.map((tipo) => tipo.id);
   entrarComo("media");
@@ -128,8 +128,8 @@ describe("guardar normas", () => {
   it("un tipo puesto en una semana, aunque no tenga piezas, no cambia quién lo hace", async () => {
     await yaPuesta(enDias(-1), null, organico);
     const { editarTipoAccion } = await acciones();
-    expect((await editarTipoAccion(organico, { nombre: "Reel", clase: "se_disena" })).ok).toBe(false);
-    expect(await editarTipoAccion(venta, { nombre: "Historia", clase: "se_disena" })).toEqual({ ok: true });
+    expect((await editarTipoAccion(organico, { nombre: "Orgánico de prueba", clase: "se_disena" })).ok).toBe(false);
+    expect(await editarTipoAccion(venta, { nombre: "Venta de prueba", clase: "se_disena" })).toEqual({ ok: true });
   });
 });
 
