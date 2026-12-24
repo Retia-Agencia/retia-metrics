@@ -684,16 +684,16 @@ describe("media y trabajaContenido (ADR 0107, ticket 315)", () => {
     expect(trabajaLeads({ rol: "media", operaComoCloser: true })).toBe(false); // aunque el dato llegue en true
   });
 
-  it("media aterriza en /media y tambien abre Mi espacio para sus conexiones", () => {
-    expect(rutaInicial(sujeto("media"), "programa-a")).toBe("/media");
-    expect(rutaInicial(sujeto("media"), null)).toBe("/media");
-    expect(navParaRol(sujeto("media"), { slug: "programa-a", activo: true }).map((i) => i.href)).toEqual(["/mi-espacio", "/media"]);
+  it("media aterriza en Media › Inicio y tambien abre Mi espacio para sus conexiones", () => {
+    expect(rutaInicial(sujeto("media"), "programa-a")).toBe("/media/inicio");
+    expect(rutaInicial(sujeto("media"), null)).toBe("/media/inicio");
+    expect(navParaRol(sujeto("media"), { slug: "programa-a", activo: true }).map((i) => i.href)).toEqual(["/mi-espacio", "/media/inicio"]);
     expect(rutaInicial(sujeto("gerente"), "programa-a")).toBe("/p/programa-a/hub");
     // Quien trabaja contenido sin ser solo media (gerente, developer) tambien la tiene en su menu.
-    expect(navParaRol(sujeto("gerente"), { slug: "programa-a", activo: true }).map((i) => i.href)).toContain("/media");
-    expect(navParaRol(sujeto("developer"), { slug: "programa-a", activo: true }).map((i) => i.href)).toContain("/media");
-    expect(navParaRol(sujeto("closer"), { slug: "programa-a", activo: true }).map((i) => i.href)).not.toContain("/media");
-    expect(navParaRol(sujeto("paid_trafficker"), { slug: "programa-a", activo: true }).map((i) => i.href)).not.toContain("/media");
+    expect(navParaRol(sujeto("gerente"), { slug: "programa-a", activo: true }).map((i) => i.href)).toContain("/media/inicio");
+    expect(navParaRol(sujeto("developer"), { slug: "programa-a", activo: true }).map((i) => i.href)).toContain("/media/inicio");
+    expect(navParaRol(sujeto("closer"), { slug: "programa-a", activo: true }).map((i) => i.href)).not.toContain("/media/inicio");
+    expect(navParaRol(sujeto("paid_trafficker"), { slug: "programa-a", activo: true }).map((i) => i.href)).not.toContain("/media/inicio");
   });
 });
 
