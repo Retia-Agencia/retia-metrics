@@ -344,7 +344,7 @@ const COLUMNAS = {
     lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), slug: fija(RAZON.identidad), nombre: DIRECTA, cortePagoRapidoDias: DIRECTA, webUrl: DIRECTA,
-      calendlyUrl: DIRECTA, calendlyEventType: porHacer(547), calendlyOrgCompartida: porHacer(547), muestraMinimaConversion: DIRECTA, exigeCedula: DIRECTA,
+      calendlyUrl: accion("configurar_reparto_de_turnos"), calendlyEventType: accion("configurar_reparto_de_turnos"), calendlyOrgCompartida: accion("configurar_reparto_de_turnos"), muestraMinimaConversion: DIRECTA, exigeCedula: DIRECTA,
       diasParaMadurar: DIRECTA, plantillaLead: accion("editar_plantilla_del_lead"), diasSinActividad: DIRECTA,
       activo: accion("activar_programa", "desactivar_programa"), metaLeadsDia: DIRECTA,
     },
@@ -364,7 +364,8 @@ const COLUMNAS = {
     filas: "programa",
     lectura: "gerencia",
     columnas: {
-      id: fija(RAZON.identidad), programId: fija(RAZON.une), tipo: fija(RAZON.identidad), secretos: SECRETA, config: porHacer(547),
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), tipo: fija(RAZON.identidad), secretos: SECRETA,
+      config: fija("La escriben conectar una integración y configurar la API de conversiones: llevan secretos y se quedan en la app"),
       probadaEn: fija(RAZON.automatica), actualizadaPorUserId: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
       updatedAt: fija(RAZON.automatica),
     },
@@ -568,7 +569,8 @@ const COLUMNAS = {
     lectura: "gerencia",
     columnas: {
       id: fija(RAZON.identidad), userId: fija(RAZON.une), programId: fija(RAZON.une), activo: fija(RAZON.acceso),
-      calendlyEmail: porHacer(547), calendlyEventType: porHacer(547), setterPorDefecto: accion("marcar_setter_por_defecto"),
+      calendlyEmail: accion("asignar_cuenta_de_calendly"),
+      calendlyEventType: accion("asignar_evento_de_calendly", "asignar_cuenta_de_calendly"), setterPorDefecto: accion("marcar_setter_por_defecto"),
       createdAt: fija(RAZON.automatica),
     },
   },
@@ -584,7 +586,7 @@ const COLUMNAS = {
     filas: "programa",
     lectura: "gerencia",
     columnas: {
-      id: fija(RAZON.identidad), membresiaId: fija(RAZON.une), programId: fija(RAZON.une), email: porHacer(547),
+      id: fija(RAZON.identidad), membresiaId: fija(RAZON.une), programId: fija(RAZON.une), email: accion("cambiar_cuenta_adicional_de_calendly"),
       createdAt: fija(RAZON.automatica),
     },
   },

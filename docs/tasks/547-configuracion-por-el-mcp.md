@@ -3,7 +3,7 @@ id: 547
 etapa: mcp
 serves: "ADR 0119 punto 1: lo que gerencia configura en la app, también por el MCP"
 depends: [543]
-status: en curso  # 24-dic: tandas A a E en PR; falta F y decidir la prueba de CAPI
+status: en curso  # 24-dic: tandas A a F en PR; falta la G, que espera el 570
 pedido_por: "Mani, 10-dic: la regla general del 538. Cambia la decisión del 532, que las dejó fuera por ser de una sola vez"
 usuarios: "gerencia y developer; el closer, su propia cuenta de Calendly"
 pantalla: "ninguna: el cambio se ve en Programa, Catálogos y Salud"
@@ -20,14 +20,14 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
 | B · Programa y fuentes | crear, activar y desactivar programa; crear, editar, activar, desactivar y marcar principal una fuente; plantilla del lead; reprocesar un envío | una por función |
 | C · Reportes de WhatsApp | reporte del programa y cierre de ventas | `guardar_reporte`, `guardar_cierre_de_ventas` |
 | D · Pagos | 11 funciones repartidas en tres pantallas | 7: crear, vincular y desvincular plataforma; crear, reemplazar, asignar SKU y desactivar un enlace |
-| E · Meta | vincular, activar y desactivar cuenta; sincronizar; mandar prueba | una por función |
+| E · Meta | vincular, activar y desactivar cuenta; sincronizar; mandar prueba | 4: la prueba se queda en la app |
 | F · Calendly | asignar cuenta (a otro y a uno mismo), evento, cuentas extra, reparto de turnos | 4 |
+| G · Pushes | crear, editar, prender, apagar y borrar un push; espera el 570 en main | por construir |
 
 ## Reglas
 - Ninguna acción recibe ni devuelve un secreto: `guardarIntegracion`, `configurarMetaCapi`, `conectarCalendly` y los secretos de una
   fuente se quedan en la app. Al crear una fuente, la respuesta manda a la app a ver su secreto.
 - El grupo de WhatsApp y el enlace de pago van de a uno, con el destino completo en la vista previa.
-- `cobertura.ts` tiene cruzadas las razones de reprocesar un envío y del reparto de turnos: se corrigen al pasarlas a expuestas.
 
 ## Avance
 - **Tanda A (24-dic), en PR.** `estado_de_integraciones` responde las integraciones, las fuentes y los eventos de Calendly con las
@@ -51,12 +51,18 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
   Meta podía citar el token en su mensaje: ahora se tapa. `mandarPruebaMetaCapi` queda «fuera»: Meta no descarta los eventos de
   prueba, los usa para medir y segmentar, así que mandarla no es inocua. Pasa lo mismo con el botón de la app: queda por decidir
   si cambia. `configurarMetaCapi` se queda en la app.
+- **Tanda F (24-dic), en PR sobre la E.** `asignar_cuenta_de_calendly` (a otro y a uno mismo), `asignar_evento_de_calendly`,
+  `cambiar_cuenta_adicional_de_calendly` y `configurar_reparto_de_turnos`. El permiso de la cuenta, que vivía en tres server
+  actions, pasó a `lib/`. Con eso, un gerente limitado que opera como closer ya no puede cambiar desde Mi espacio la cuenta de
+  alguien de un programa que no es suyo. `editar_programa` dejó de aceptar el enlace de Calendly: lo guardaba sin su evento.
 - **Las entregas para gerencia, cerrado en la B.** `entregas_webhook` y `sobres_crudos` se leen con la nueva lectura `salud`, y el
   `cuerpo` del envío queda solo para el developer. Las vistas las regenera la migración 0211.
 - `tests/mcp-estado-de-integraciones.test.ts` siembra un secreto en cada integración y en la fuente, y revisa la respuesta completa: es la
   base del test de secretos de las demás tandas. La B ya lo extiende a las acciones de fuente.
 
 ## Done cuando
-- [ ] Las 33 funciones están `expuesta` en `cobertura.ts` y las 4 lecturas tienen su herramienta.
+- [ ] Cada función de las tandas B a F está `expuesta` en `cobertura.ts`, y las 4 lecturas tienen su herramienta. Se quedan en la app
+      las que llevan un secreto y `mandarPruebaMetaCapi`: Meta cuenta la prueba como conversión.
+- [ ] La tanda G está construida, o tiene su propio ticket.
 - [ ] Un gerente crea un programa inactivo con su fuente, sus SKU y su plataforma de pago sin abrir la app, salvo los secretos.
 - [ ] Un test recorre las respuestas de estas acciones y no encuentra ningún secreto sembrado.

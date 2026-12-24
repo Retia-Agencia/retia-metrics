@@ -147,7 +147,6 @@ type FilaProgramaGeneral = NonNullable<Awaited<ReturnType<typeof leerProgramaGen
 const ETIQUETA_DE_CAMPO_DE_PROGRAMA = {
   nombre: "Nombre",
   web_url: "Página web",
-  calendly_url: "Calendly",
   dias_sin_actividad: "Estancado tras",
   muestra_minima_conversion: "Muestra mínima de conversión",
   corte_pago_rapido_dias: "Pago rápido",
@@ -160,11 +159,10 @@ export type CampoDeProgramaVisible = keyof typeof ETIQUETA_DE_CAMPO_DE_PROGRAMA;
 export const etiquetaDeCampoDePrograma = (campo: CampoDeProgramaVisible) => ETIQUETA_DE_CAMPO_DE_PROGRAMA[campo];
 
 /** Como lo lee la pestaña Programa: valores con su unidad y lo no definido dicho como «sin definir», no callado. */
-export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "calendlyUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias" | "metaLeadsDia" | "exigeCedula">): Record<CampoDeProgramaVisible, string> {
+export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias" | "metaLeadsDia" | "exigeCedula">): Record<CampoDeProgramaVisible, string> {
   return {
     nombre: fila.nombre,
     web_url: fila.webUrl ?? "sin definir",
-    calendly_url: fila.calendlyUrl ?? "sin definir",
     dias_sin_actividad: `${fila.diasSinActividad} días hábiles sin actividad`,
     muestra_minima_conversion: `${fila.muestraMinimaConversion} personas con cita`,
     corte_pago_rapido_dias: fila.cortePagoRapidoDias == null ? "sin definir" : `hasta ${fila.cortePagoRapidoDias} días hábiles tras la cita`,

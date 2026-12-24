@@ -185,4 +185,145 @@ describe("acciones sobre las cuentas de Meta", () => {
     expect(todo).toContain("(oculto)");
     expect(PEDAZOS.filter((pedazo) => todo.includes(pedazo))).toEqual([]);
   });
+
+  // Falla si vincular vuelve a llamar a Meta con una transacción abierta (una Meta lenta dejaría filas tomadas), o si un número que
+  // no sirve le pregunta dos veces.
+  it("vincular le pregunta a Meta una vez al preparar y otra al confirmar, sin transacción abierta", async () => {
+    let abiertas = 0;
+    const base = db as unknown as { transaction: (...argumentos: unknown[]) => Promise<unknown> };
+    const original = base.transaction.bind(db);
+    const espia = vi.spyOn(base, "transaction").mockImplementation(async (...argumentos) => {
+      abiertas += 1;
+      try {
+        return await original(...argumentos);
+      } finally {
+        abiertas -= 1;
+      }
+    });
+    const abiertasAlLlamar: number[] = [];
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      abiertasAlLlamar.push(abiertas);
+      return Response.json({ data: [{ account_id: "303", name: "Nueva", currency: "COP", timezone_name: "America/Bogota" }] });
+    }));
+    try {
+      const token = await emitirTokenPersonal(db, { userId: gerenteId, actorId: gerenteId, nombre: "Vincular", scope: "escritura" });
+      const contexto = {
+        db, tokenId: token.id, escritura: true, rol: "gerente",
+        session: { expires: "2099-01-01T00:00:00Z", user: { id: gerenteId, rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } },
+      } as unknown as ContextoMcp;
+      const preparar = (cuenta_meta: string) =>
+        ejecutarHerramienta(prepararAccionMcp, contexto, { programa: "conexiones", accion: "vincular_cuenta_meta", argumentos: { cuenta_meta } });
+
+      expect((await preparar("404")).texto).toContain("Nueva (303, COP)");
+      expect(abiertasAlLlamar).toEqual([0]);
+      const previa = await preparar("303");
+      const respuesta = await ejecutarHerramienta(confirmarCambioMcp, contexto, { id: (previa.estructurado as { id: string }).id });
+      expect((respuesta.estructurado as { filas: { estado: string }[] }).filas[0].estado).toBe("aplicada");
+      expect(abiertasAlLlamar).toEqual([0, 0, 0]);
+    } finally {
+      espia.mockRestore();
+    }
+  });
+});
+
+describe("acciones de Calendly", () => {
+  const API = "https://api.calendly.com";
+  const NUEVA = "nueva@calendly.test";
+  const REPARTO = "https://calendly.com/equipo/llamada";
+
+  async function como(userId: string, rol: Rol) {
+    const token = await emitirTokenPersonal(db, { userId, actorId: userId, nombre: "Calendly", scope: "escritura" });
+    const contexto = {
+      db, tokenId: token.id, escritura: true, rol,
+      session: { expires: "2099-01-01T00:00:00Z", user: { id: userId, rol, operaComoCloser: false, closerId: null, alcanceLimitado: false } },
+    } as unknown as ContextoMcp;
+    return {
+      preparar: (accion: string, argumentos: Record<string, unknown>) =>
+        ejecutarHerramienta(prepararAccionMcp, contexto, { programa: "conexiones", accion, argumentos }),
+      confirmar: (previa: { estructurado: unknown }) =>
+        ejecutarHerramienta(confirmarCambioMcp, contexto, { id: (previa.estructurado as { id: string }).id }),
+    };
+  }
+
+  /** Calendly de mentira: dos cuentas, el evento de reparto y sus anfitriones. La ruta que empieza por `falla` falla citando el token. */
+  function calendlyDeMentira() {
+    const calendly = { falla: null as string | null };
+    const proveedor = vi.fn(async (url: string | URL, init?: RequestInit) => {
+      const token = new Headers(init?.headers).get("Authorization")?.replace("Bearer ", "") ?? "";
+      const { pathname, searchParams } = new URL(url);
+      if (calendly.falla !== null && pathname.startsWith(calendly.falla)) throw new TypeError(`"Bearer ${token}" is an invalid header value`);
+      const cuentas = ["closer@calendly.test", NUEVA].map((email) => ({ user: { uri: `${API}/users/${email}`, email, name: email.split("@")[0] } }));
+      if (pathname === "/users/me") return Response.json({ resource: { current_organization: `${API}/organizations/O` } });
+      if (pathname === "/organization_memberships") {
+        const correo = searchParams.get("email");
+        return Response.json({ collection: cuentas.filter(({ user }) => !correo || user.email === correo) });
+      }
+      if (pathname === "/event_types") {
+        return Response.json({ collection: [{ uri: `${API}/event_types/EQUIPO`, name: "Llamada de equipo", active: true, pooling_type: "round_robin", scheduling_url: REPARTO }] });
+      }
+      return Response.json({ collection: cuentas.map(({ user }) => ({ event_type: { name: "Llamada de equipo" }, member: user })) });
+    });
+    vi.stubGlobal("fetch", proveedor);
+    return { proveedor, calendly };
+  }
+  const guardado = () => Promise.all([db.select().from(miembrosPrograma).orderBy(miembrosPrograma.id), db.select().from(programs), db.select().from(changeLog)]);
+  const estadoDeLaFila = (respuesta: { estructurado: unknown }) => (respuesta.estructurado as { filas: { estado: string }[] }).filas[0].estado;
+
+  // Falla si preparar escribe, si repetir la confirmación vuelve a llamar a Calendly, si lo que cambió en la app después de la vista
+  // previa se pisa, o si el token llega a una respuesta o a la base por un error de Calendly, también el de después del commit.
+  it("preparar no escribe, repetir no repite, un cambio intermedio se rechaza y ninguna muestra el token", async () => {
+    const { proveedor, calendly } = calendlyDeMentira();
+    const { preparar, confirmar } = await como(gerenteId, "gerente");
+    const vincular = { persona: "otro-closer@retia.test", cuenta: NUEVA };
+
+    calendly.falla = "/";
+    const sinCalendly = await preparar("asignar_cuenta_de_calendly", vincular);
+    expect(sinCalendly.texto).toContain("(oculto)");
+
+    calendly.falla = null;
+    const antes = await guardado();
+    const previaDeReparto = await preparar("configurar_reparto_de_turnos", { enlace: REPARTO });
+    expect(previaDeReparto.texto).toContain("les toca a: nadie → closer@retia.test, nueva");
+    const previa = await preparar("asignar_cuenta_de_calendly", vincular);
+    expect(await guardado()).toEqual(antes);
+
+    // Después del commit solo se buscan los eventos: la cuenta queda aunque eso falle.
+    calendly.falla = "/event_types";
+    const primera = await confirmar(previa);
+    expect(estadoDeLaFila(primera)).toBe("aplicada");
+    expect(primera.texto).toContain("(oculto)");
+    const llamadas = proveedor.mock.calls.length;
+    const repetida = await confirmar(previa);
+    expect(proveedor).toHaveBeenCalledTimes(llamadas);
+    expect((await db.select().from(miembrosPrograma)).find((m) => m.id === cuentaAjena)?.calendlyEmail).toBe(NUEVA);
+
+    calendly.falla = null;
+    const tarde = await confirmar(previaDeReparto);
+    expect(estadoDeLaFila(tarde)).toBe("rechazada");
+    expect((await db.select().from(programs))[0].calendlyUrl).toBeNull();
+
+    const todo = JSON.stringify([sinCalendly, previaDeReparto, previa, primera, repetida, tarde, await guardado(), await db.select().from(mcpVistasPrevias)]);
+    expect(PEDAZOS.filter((pedazo) => todo.includes(pedazo))).toEqual([]);
+  });
+
+  // Falla si un closer cambia la cuenta o el evento de otro por el asistente, o si la respuesta le dice que esa persona existe.
+  it("el closer cambia lo suyo y no alcanza lo de otro", async () => {
+    calendlyDeMentira();
+    const { preparar, confirmar } = await como(closerId, "closer");
+    const antes = await guardado();
+    for (const [accion, cambio] of [["asignar_cuenta_de_calendly", { cuenta: null }], ["asignar_evento_de_calendly", { evento: null }]] as const) {
+      const razones = await Promise.all([cuentaAjena, "nadie@retia.test"].map(async (persona) => {
+        const previa = await preparar(accion, { persona, ...cambio });
+        const [fila] = (previa.estructurado as { filas: { se_puede_aplicar: boolean; razon: string }[] }).filas;
+        expect(fila.se_puede_aplicar).toBe(false);
+        return fila.razon;
+      }));
+      expect(razones[0]).toBe(razones[1]);
+    }
+    await expect(preparar("cambiar_cuenta_adicional_de_calendly", { cambio: "agregar", cuenta: NUEVA })).rejects.toMatchObject({ status: 403 });
+    expect(await guardado()).toEqual(antes);
+
+    expect(estadoDeLaFila(await confirmar(await preparar("asignar_evento_de_calendly", { evento: null })))).toBe("aplicada");
+    expect((await db.select().from(miembrosPrograma)).find((m) => m.id === cuentaPropia)?.calendlyEventType).toBeNull();
+  });
 });

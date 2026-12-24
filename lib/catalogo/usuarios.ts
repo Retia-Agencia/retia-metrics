@@ -1,14 +1,15 @@
-import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db as dbDeLaApp } from "@/lib/db";
 import { changeLog, miembrosPrograma, miembrosProgramaCalendlyExtra, programs, users, usuariosProgramasAlcance, usuariosWhatsapp } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ejecutarJuntas } from "@/lib/db/ejecutar-juntas";
 import { esViolacionUnica } from "@/lib/db/errores";
-import { cuentasDeCalendly } from "@/lib/calendly/cuentas";
-import { ErrorDeCalendly, type FetchLike } from "@/lib/calendly/cita";
-import { asignarLlamadasDelHost } from "@/lib/calendly/rellenar-closer";
-import { eventosDelUsuario, tokenDeCalendlyDelPrograma } from "@/lib/calendly/escritura";
+import { cuentasDeCalendly, type CuentaDeCalendly } from "@/lib/calendly/cuentas";
+import type { FetchLike } from "@/lib/calendly/cita";
+import { asignarLlamadasDelHost, type LoQuePasaAlHost } from "@/lib/calendly/rellenar-closer";
+import { eventosDeCuenta, traduciendoErrorDeCalendly, type TipoDeEventoCalendly } from "@/lib/calendly/escritura";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { administraGlobal, administraUsuarios, AuthorizationError, esAccesoTotal, esAdministrador, puedeSerMiembro, puedeTocarMembresia, ROLES, tieneAlcanceConfigurable, trabajaLeads, type Rol } from "@/lib/auth/roles";
@@ -822,6 +823,24 @@ const esquemaCalendlyDeMembresia = z.object({
 
 export type EntradaCalendlyDeMembresia = z.input<typeof esquemaCalendlyDeMembresia>;
 
+interface OpcionesDeCuenta {
+  fetch?: FetchLike;
+  origen?: OrigenOperativo;
+  /** Las cuentas ya leídas de Calendly. Quien escribe dentro de una transacción las trae, y entonces aquí no hay red. */
+  cuentas?: readonly CuentaDeCalendly[];
+}
+
+const NADA_PASA: LoQuePasaAlHost = { citas: 0, deals: 0 };
+
+/** Las cuentas de la organización de Calendly del programa, con su token. */
+export async function cuentasParaVincular(db: Db, programId: string, fetchImpl?: FetchLike): Promise<CuentaDeCalendly[]> {
+  const token = await tokenCalendly(db, programId);
+  if (!token) {
+    throw new ErrorDeApp("El programa no tiene token de Calendly: cárgalo antes de vincular cuentas.", 409);
+  }
+  return traduciendoErrorDeCalendly(() => cuentasDeCalendly({ token, fetch: fetchImpl }));
+}
+
 /**
  * Comprueba que una cuenta de Calendly se pueda vincular a una membresia: ninguna OTRA membresia del
  * programa la tiene (ni como principal ni como adicional) y es una cuenta de la organizacion de
@@ -832,7 +851,7 @@ async function validarCuentaDeCalendly(
   programId: string,
   membresiaId: string,
   correo: string,
-  opciones: { fetch?: FetchLike },
+  opciones: OpcionesDeCuenta,
 ): Promise<void> {
   const [principal] = await db
     .select({ id: miembrosPrograma.id })
@@ -848,17 +867,7 @@ async function validarCuentaDeCalendly(
   if ((principal && principal.id !== membresiaId) || (adicional && adicional.id !== membresiaId)) {
     throw new ErrorDeApp("Esa cuenta de Calendly ya la tiene otra persona del programa.", 409);
   }
-  const token = await tokenCalendly(db, programId);
-  if (!token) {
-    throw new ErrorDeApp("El programa no tiene token de Calendly: cárgalo antes de vincular cuentas.", 409);
-  }
-  let cuentas;
-  try {
-    cuentas = await cuentasDeCalendly({ token, fetch: opciones.fetch });
-  } catch (e) {
-    if (e instanceof ErrorDeCalendly) throw new ErrorDeApp(e.message, 502);
-    throw e;
-  }
+  const cuentas = opciones.cuentas ?? await cuentasParaVincular(db, programId, opciones.fetch);
   if (!cuentas.some((c) => c.correo === correo)) {
     throw new ErrorDeApp("Esa cuenta no está en la organización de Calendly del programa.", 422);
   }
@@ -874,8 +883,8 @@ export async function gestionarCalendlyExtra(
   db: Db,
   actorId: string,
   input: { membresiaId: string; calendlyEmail: string; accion: "agregar" | "quitar" },
-  opciones: { fetch?: FetchLike } = {},
-): Promise<void> {
+  opciones: OpcionesDeCuenta = {},
+): Promise<LoQuePasaAlHost> {
   return normalizando(async () => {
     const { membresiaId } = esquemaCalendlyDeMembresia.pick({ membresiaId: true }).parse(input);
     const correo = esquemaCalendlyDeMembresia.shape.calendlyEmail.unwrap().parse(input.calendlyEmail);
@@ -908,7 +917,7 @@ export async function gestionarCalendlyExtra(
       await validarCuentaDeCalendly(db, m.programId, membresiaId, correo, opciones);
     }
     try {
-      await db.transaction(async (tx) => {
+      return await db.transaction(async (tx) => {
         const existentes = await tx
           .select({ id: miembrosProgramaCalendlyExtra.id })
           .from(miembrosProgramaCalendlyExtra)
@@ -916,7 +925,7 @@ export async function gestionarCalendlyExtra(
             eq(miembrosProgramaCalendlyExtra.membresiaId, membresiaId),
             eq(sql`lower(${miembrosProgramaCalendlyExtra.email})`, correo),
           ));
-        if (agregando === (existentes.length > 0)) return;
+        if (agregando === (existentes.length > 0)) return NADA_PASA;
         if (agregando) {
           await tx.insert(miembrosProgramaCalendlyExtra).values({ membresiaId, programId: m.programId, email: correo });
         } else {
@@ -929,12 +938,12 @@ export async function gestionarCalendlyExtra(
           campo: "calendlyEmailAdicional",
           valorAnterior: agregando ? null : correo,
           valorNuevo: agregando ? correo : null,
-          origen: "app" as const,
+          origen: opciones.origen ?? "app",
           userId: actorId,
         });
-        if (agregando) {
-          await asignarLlamadasDelHost(tx, { programId: m.programId, correo, userId: m.userId, actorId });
-        }
+        return agregando
+          ? await asignarLlamadasDelHost(tx, { programId: m.programId, correo, userId: m.userId, actorId, origen: opciones.origen })
+          : NADA_PASA;
       });
     } catch (e) {
       if (esViolacionUnica(e)) {
@@ -958,13 +967,16 @@ export async function gestionarCalendlyExtra(
  *  - Dos closers no reclaman la misma cuenta en un programa: lo garantiza el indice
  *    `miembros_programa_calendly_idx` (ADR 0005), y el choque sale como 409.
  *  - El cambio va a `change_log` con quien lo hizo.
+ *
+ * Con `opciones.cuentas` tampoco busca el evento personal, que necesita la red: quien llama lo pide después de su commit
+ * con `autoAsignarEventoPersonal`.
  */
 export async function asignarCalendlyDeMembresia(
   db: Db,
   actorId: string,
   input: EntradaCalendlyDeMembresia,
-  opciones: { fetch?: FetchLike } = {},
-): Promise<void> {
+  opciones: OpcionesDeCuenta = {},
+): Promise<LoQuePasaAlHost> {
   return normalizando(async () => {
     const { membresiaId, calendlyEmail } = esquemaCalendlyDeMembresia.parse(input);
 
@@ -992,14 +1004,15 @@ export async function asignarCalendlyDeMembresia(
     if (!actor || !actor.activo || !puedeTocarMembresia(actor.rol, actorId, m.userId)) {
       throw new AuthorizationError("Solo puedes cambiar tu propia cuenta de Calendly.");
     }
-    if (m.actual === calendlyEmail) return;
+    if (m.actual === calendlyEmail) return NADA_PASA;
 
     if (calendlyEmail !== null) {
       await validarCuentaDeCalendly(db, m.programId, membresiaId, calendlyEmail, opciones);
     }
 
+    let pasa: LoQuePasaAlHost;
     try {
-      await db.transaction(
+      pasa = await db.transaction(
         async (tx) => {
           // El evento personal es de la cuenta que se va: si se quedara, nadie más podría escogerlo.
           await tx.update(miembrosPrograma).set({ calendlyEmail, calendlyEventType: null }).where(eq(miembrosPrograma.id, membresiaId));
@@ -1011,7 +1024,7 @@ export async function asignarCalendlyDeMembresia(
               campo: "calendlyEventType",
               valorAnterior: m.evento,
               valorNuevo: null,
-              origen: "app" as const,
+              origen: opciones.origen ?? "app",
               userId: actorId,
             });
           }
@@ -1022,20 +1035,19 @@ export async function asignarCalendlyDeMembresia(
             campo: "calendlyEmail",
             valorAnterior: m.actual,
             valorNuevo: calendlyEmail,
-            origen: "app" as const,
+            origen: opciones.origen ?? "app",
             userId: actorId,
           });
           // Al vincular una cuenta, las citas que esa host ya hospedaba se le atribuyen y los
           // deals abiertos con cita a futuro pasan a ella, en la MISMA transaccion (ADR 0049),
           // tambien los que tenia el titular anterior de la cuenta.
-          if (calendlyEmail !== null) {
-            await asignarLlamadasDelHost(tx, {
-              programId: m.programId,
-              correo: calendlyEmail,
-              userId: m.userId,
-              actorId,
-            });
-          }
+          return calendlyEmail === null ? NADA_PASA : await asignarLlamadasDelHost(tx, {
+            programId: m.programId,
+            correo: calendlyEmail,
+            userId: m.userId,
+            actorId,
+            origen: opciones.origen,
+          });
         },
       );
     } catch (e) {
@@ -1044,25 +1056,43 @@ export async function asignarCalendlyDeMembresia(
       }
       throw e;
     }
-    if (calendlyEmail !== null) {
+    if (calendlyEmail !== null && !opciones.cuentas) {
       // Lo vinculado ya quedó guardado; si Calendly falla al buscar el evento, se escoge a mano.
       await autoAsignarEventoPersonal(db, actorId, membresiaId, opciones).catch(() => "sin_cambio" as const);
     }
+    return pasa;
   });
 }
 
 /**
- * Le pone a la membresía su evento personal sin que nadie lo escoja (ADR 0096), solo si no
- * tiene uno y hay UN candidato sin duda: los eventos individuales activos de su cuenta en
- * el Calendly del programa, sin contar el evento del formulario del programa
- * (`programs.calendly_url`), que es la entrada de los leads y no la agenda del closer. Con
- * cero o varios candidatos no adivina: queda el selector de Mi espacio. Escribe con rastro.
+ * El evento personal que le corresponde a una cuenta sin que nadie lo escoja (ADR 0096), solo si hay UN candidato sin duda:
+ * los eventos individuales activos de la cuenta en el Calendly del programa, sin contar el evento del formulario del programa
+ * (`programs.calendly_url`), que es la entrada de los leads y no la agenda del closer. Con cero o varios no adivina, y tampoco
+ * sirve uno que ya es de otra membresía o de un programa (ADR 0098 punto 4).
  */
+export async function candidatoDeEventoPersonal(
+  db: Db,
+  programId: string,
+  correo: string,
+  fetchImpl?: FetchLike,
+): Promise<TipoDeEventoCalendly | null> {
+  const [programa] = await db.select({ url: programs.calendlyUrl }).from(programs).where(eq(programs.id, programId));
+  const candidatos = (await eventosDeCuenta(db, programId, correo, fetchImpl))
+    .filter((evento) => evento.schedulingUrl === null || evento.schedulingUrl !== programa?.url);
+  if (candidatos.length !== 1) return null;
+  const [deOtraMembresia] = await db.select({ id: miembrosPrograma.id }).from(miembrosPrograma)
+    .where(eq(miembrosPrograma.calendlyEventType, candidatos[0].uri)).limit(1);
+  const [deUnPrograma] = await db.select({ id: programs.id }).from(programs)
+    .where(eq(programs.calendlyEventType, candidatos[0].uri)).limit(1);
+  return deOtraMembresia || deUnPrograma ? null : candidatos[0];
+}
+
+/** Le pone a la membresía su `candidatoDeEventoPersonal`, si no tiene evento. Sin candidato queda el selector de Mi espacio. */
 export async function autoAsignarEventoPersonal(
   db: Db,
   actorId: string,
   membresiaId: string,
-  opciones: { fetch?: FetchLike } = {},
+  opciones: { fetch?: FetchLike; origen?: OrigenOperativo } = {},
 ): Promise<"asignado" | "sin_cambio"> {
   const [m] = await db
     .select({
@@ -1072,20 +1102,20 @@ export async function autoAsignarEventoPersonal(
       calendlyEmail: miembrosPrograma.calendlyEmail,
       actual: miembrosPrograma.calendlyEventType,
       email: users.email,
-      urlDelPrograma: programs.calendlyUrl,
     })
     .from(miembrosPrograma)
     .innerJoin(users, eq(users.id, miembrosPrograma.userId))
-    .innerJoin(programs, eq(programs.id, miembrosPrograma.programId))
     .where(eq(miembrosPrograma.id, membresiaId));
   if (!m?.activo || !m.calendlyEmail || m.actual) return "sin_cambio";
-  const token = await tokenDeCalendlyDelPrograma(db, m.programId);
-  const candidatos = (await eventosDelUsuario(token, m.calendlyEmail, opciones.fetch))
-    .filter((evento) => evento.schedulingUrl === null || evento.schedulingUrl !== m.urlDelPrograma);
-  if (candidatos.length !== 1) return "sin_cambio";
-  const elegido = candidatos[0].uri;
-  await db.transaction(async (tx) => {
-    await tx.update(miembrosPrograma).set({ calendlyEventType: elegido }).where(eq(miembrosPrograma.id, m.id));
+  const { calendlyEmail } = m;
+  const elegido = (await candidatoDeEventoPersonal(db, m.programId, calendlyEmail, opciones.fetch))?.uri;
+  if (!elegido) return "sin_cambio";
+  return db.transaction(async (tx) => {
+    // Mientras Calendly respondía, alguien pudo escoger un evento o cambiar la cuenta: eso manda.
+    const puestos = await tx.update(miembrosPrograma).set({ calendlyEventType: elegido })
+      .where(and(eq(miembrosPrograma.id, m.id), isNull(miembrosPrograma.calendlyEventType), eq(miembrosPrograma.calendlyEmail, calendlyEmail)))
+      .returning();
+    if (puestos.length === 0) return "sin_cambio";
     await tx.insert(changeLog).values({
       tabla: "miembros_programa",
       registroId: m.id,
@@ -1093,11 +1123,11 @@ export async function autoAsignarEventoPersonal(
       campo: "calendlyEventType",
       valorAnterior: null,
       valorNuevo: elegido,
-      origen: "app" as const,
+      origen: opciones.origen ?? "app",
       userId: actorId,
     });
+    return "asignado";
   });
-  return "asignado";
 }
 
 const esquemaEventoDeMembresia = z.object({
@@ -1111,7 +1141,8 @@ export async function asignarEventoDeMembresia(
   db: Db,
   actorId: string,
   input: EntradaEventoDeMembresia,
-  opciones: { fetch?: FetchLike } = {},
+  /** `eventos`: los de la cuenta, ya leídos de Calendly por quien escribe dentro de una transacción; entonces aquí no hay red. */
+  opciones: { fetch?: FetchLike; origen?: OrigenOperativo; eventos?: readonly TipoDeEventoCalendly[] } = {},
 ): Promise<void> {
   return normalizando(async () => {
     const datos = esquemaEventoDeMembresia.parse(input);
@@ -1136,8 +1167,7 @@ export async function asignarEventoDeMembresia(
     if (m.actual === datos.calendlyEventType) return;
     if (datos.calendlyEventType !== null) {
       if (!m.calendlyEmail) throw new ErrorDeApp("Vincula primero la cuenta de Calendly.", 422);
-      const token = await tokenDeCalendlyDelPrograma(db, m.programId);
-      const eventos = await eventosDelUsuario(token, m.calendlyEmail, opciones.fetch);
+      const eventos = opciones.eventos ?? await eventosDeCuenta(db, m.programId, m.calendlyEmail, opciones.fetch);
       if (!eventos.some((evento) => evento.uri === datos.calendlyEventType)) {
         throw new ErrorDeApp("Ese evento no pertenece a la cuenta de Calendly vinculada.", 422);
       }
@@ -1160,7 +1190,7 @@ export async function asignarEventoDeMembresia(
           campo: "calendlyEventType",
           valorAnterior: m.actual,
           valorNuevo: datos.calendlyEventType,
-          origen: "app" as const,
+          origen: opciones.origen ?? "app",
           userId: actorId,
         });
       });

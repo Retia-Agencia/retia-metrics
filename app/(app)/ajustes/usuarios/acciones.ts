@@ -1,10 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { programaDeObjeto } from "@/lib/auth/alcance";
 import { requireAdministracionDeUsuarios } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
-import { exigirAccesoAlPrograma } from "@/lib/catalogo/acceso-programa";
+import { exigirMembresiaParaCuenta } from "@/lib/calendly/eventos-de-membresia";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
@@ -173,11 +172,7 @@ export async function asignarCalendlyDeMembresiaAccion(
     const session = await requireAdministracionDeUsuarios();
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    const programId = await programaDeObjeto(db, "membresia", input.membresiaId);
-    if (!programId) throw new ErrorDeApp("No existe esa membresía activa.", 404);
-    // Por alcance de administración y no `programaEnAlcance`: el equipo también se arma
-    // mientras el programa está inactivo (ADR 0094 punto 4, ADR 0132).
-    await exigirAccesoAlPrograma(db, { id: session.user.id, rol }, programId, "No existe esa membresía activa.");
+    await exigirMembresiaParaCuenta(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, input.membresiaId);
     await asignarCalendlyDeMembresia(db, session.user.id, input);
     revalidar();
     return { ok: true };
@@ -194,11 +189,9 @@ export async function gestionarCalendlyExtraAccion(
     const session = await requireAdministracionDeUsuarios();
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    const programId = await programaDeObjeto(db, "membresia", input.membresiaId);
-    if (!programId) throw new ErrorDeApp("No existe esa membresía activa.", 404);
-    // Por alcance de administración y no `programaEnAlcance`: el equipo también se arma
-    // mientras el programa está inactivo (ADR 0094 punto 4, ADR 0132).
-    await exigirAccesoAlPrograma(db, { id: session.user.id, rol }, programId, "No existe esa membresía activa.");
+    await exigirMembresiaParaCuenta(
+      db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, input.membresiaId, { soloAdministracion: true },
+    );
     await gestionarCalendlyExtra(db, session.user.id, input);
     revalidar();
     return { ok: true };

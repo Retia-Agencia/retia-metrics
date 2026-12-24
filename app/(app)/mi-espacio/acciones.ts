@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z, ZodError } from "zod";
 import { requireSession } from "@/lib/auth/guards";
-import { AuthorizationError, puedeConectarIa, puedeCrearTokenPersonal, trabajaLeads } from "@/lib/auth/roles";
+import { AuthorizationError, esRolValido, puedeConectarIa, puedeCrearTokenPersonal, trabajaLeads } from "@/lib/auth/roles";
 import { rolDeVista, rolRealDeSesion } from "@/lib/auth/vista";
+import { exigirMembresiaParaCuenta } from "@/lib/calendly/eventos-de-membresia";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import {
@@ -126,6 +127,8 @@ export async function asignarMiCalendlyAccion(
     if (!trabajaLeads({ rol, operaComoCloser: session.user.operaComoCloser })) {
       throw new AuthorizationError("Solo quien trabaja leads tiene cuenta de Calendly.");
     }
+    if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
+    await exigirMembresiaParaCuenta(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, input.membresiaId);
     await asignarCalendlyDeMembresia(db, session.user.id, input);
     revalidatePath("/mi-espacio");
     revalidatePath("/ajustes/usuarios");

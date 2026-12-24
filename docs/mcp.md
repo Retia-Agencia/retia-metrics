@@ -179,7 +179,7 @@ Lo que sorprende al mantenerlas:
 - **`crear_persona` y `crear_deal` con persona nueva siguen la regla de teléfono de la ingesta**, la misma del alta a mano de la
   app (`crearPersonaManual`): se guarda en dígitos y menos de 7 dígitos se rechaza (`DIGITOS_MINIMOS_TELEFONO`).
 - **`agregar_valor_de_catalogo` en un catálogo global (Motivos) no nombra un programa**: el resumen dice que lo comparten todos.
-- **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
+- **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerAfuera`), porque adentro no hay red. Si la
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
 - **Toda acción con lote lo recibe en `preparar_accion`, sin reescribirse** (ADR 0119 puntos 10, 12 y 13). Exactamente uno de:
   `argumentos` (un objetivo), `lote` (una lista de argumentos) o `seleccion` (un SELECT y los argumentos comunes). Ejemplos:
@@ -225,7 +225,7 @@ Lo que sorprende al mantenerlas:
   `cedula_falta` en `students`); no bloquea pagos ni etapas.
   `editar_programa` rechaza el nombre de otro programa (sin distinguir mayúsculas) y `guardar_objetivo` no deja una métrica en porcentaje sobre 100.
   Una acción que no cambiaría nada se rechaza con «no cambia nada» y no es aplicable: `marcar_confirmacion` (ya confirmada o con resultado), `marcar_fallida` con el resultado
-  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `guardar_reporte`, `guardar_cierre_de_ventas`, las siete de plataformas y enlaces de pago, las de cuentas de Meta, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
+  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `guardar_reporte`, `guardar_cierre_de_ventas`, las siete de plataformas y enlaces de pago, las de cuentas de Meta, las cuatro de Calendly, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
   con origen y destino iguales dice que son la misma cohorte. Los argumentos de ejemplo de `capacidades` llevan el prefijo «(ejemplo)» y se rechazan si llegan tal cual; en un lote,
   un aviso repetido se cuenta con «(N filas)» en vez de colapsarse. `crear_sku` de una cohorte nueva declara `objetivos_heredados` y los nombra en el resumen.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
@@ -269,7 +269,7 @@ Lo que sorprende al mantenerlas:
   de Retia), qué se manda, a qué horas y si queda encendido. El CRM solo valida la forma del id del grupo.
 - **Las cuentas de Meta van de a una** (`lib/mcp/acciones/cuentas-meta.ts`): `vincular_cuenta_meta`, `activar_cuenta_meta`,
   `desactivar_cuenta_meta` y `sincronizar_meta`, con las funciones y los roles de la pantalla. El token no entra ni sale.
-  - Vincular le pregunta a Meta qué cuentas ve el token, al preparar y al confirmar (es una lectura, sin filas bloqueadas). Si
+  - Vincular le pregunta a Meta qué cuentas ve el token, una vez al preparar y otra al confirmar (`leerAfuera`), sin transacción. Si
     el número no sirve, la vista previa lista las que están sin vincular y marca las de una moneda que el CRM no admite. Una cuenta es de un solo programa: la de otro se
     rechaza diciendo cuál, y no se desvincula ni se mueve.
   - Desactivar conserva el gasto sincronizado; deja de leerse y de vigilarse. Al reactivar, la sincronización solo trae los
@@ -279,6 +279,20 @@ Lo que sorprende al mantenerlas:
     repetición responde que arrancó sin saberse cómo terminó, y la corrida cortada libera el candado a los 15 minutos.
   - La prueba de la API de conversiones no se expone: Meta no descarta los eventos con `test_event_code`, los usa para medir y
     segmentar (documentación de Conversions API, «Test Events Tool»).
+- **Calendly se configura de a una persona o un programa** (`lib/mcp/acciones/calendly.ts`): `asignar_cuenta_de_calendly`,
+  `asignar_evento_de_calendly`, `cambiar_cuenta_adicional_de_calendly` y `configurar_reparto_de_turnos`, con las funciones de la
+  pantalla. Nada cambia en Calendly y el token no entra ni sale: conectarlo se queda en la app.
+  - Las dos primeras son también de quien trabaja leads, solo para lo suyo: lo de otra persona responde como si no existiera. Las
+    otras dos son de quien administra. El permiso de la cuenta es `exigirMembresiaParaCuenta` y el del evento,
+    `exigirMembresiaConfigurable`, los mismos de la app.
+  - Calendly se consulta sin transacción: al preparar, antes de ensayar; al confirmar, en `leerAfuera`. La escritura recibe lo
+    leído y no usa la red. Buscar el evento personal de una cuenta recién vinculada corre después del commit (`diferido`): si
+    falla, la cuenta queda y el aviso manda a elegirlo.
+  - Vincular una cuenta también mueve citas y deals: las que no tenían closer y, si era de otra persona, las futuras. La vista
+    previa dice cuántas, y la huella las cubre, así que una cita nueva de esa cuenta rechaza la confirmación. Devolver la cuenta no
+    devuelve las que no tenían closer.
+  - La vista previa del reparto dice a quiénes les toca antes y después, y qué anfitrión no tiene persona en el CRM. Quiénes entran
+    se decide en Calendly. `editar_programa` ya no cambia ese enlace: lo guardaba sin su evento y el CRM seguía repartiendo con el anterior.
 - **Las plataformas y los enlaces de pago van de a uno y siempre dentro de un programa** (`lib/mcp/acciones/pagos.ts`). La vista
   previa trae la URL completa, su dominio aparte, el monto con su moneda, el SKU, la plataforma y si lo ven los closers; al
   reemplazar o desactivar, qué enlace deja de mostrarse y qué queda. La URL no pasa por `ocultarSecreto` aunque lleve un código: es

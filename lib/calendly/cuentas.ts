@@ -1,8 +1,9 @@
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { changeLog, miembrosPrograma, miembrosProgramaCalendlyExtra } from "@/lib/db/schema";
+import { changeLog, miembrosPrograma, miembrosProgramaCalendlyExtra, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { BASE, coleccionCompleta, ErrorDeCalendly, organizacionDelToken, type FetchLike } from "./cita";
 import { tokensCalendly } from "@/lib/integraciones";
+import { fetchDisponible } from "./escritura";
 
 /**
  * Las cuentas de Calendly de la organizacion de un programa (ticket 096), leidas con el
@@ -33,9 +34,7 @@ export async function cuentasDeCalendly({
   token: string;
   fetch?: FetchLike;
 }): Promise<CuentaDeCalendly[]> {
-  const fetchImpl = fetchInyectado ?? (globalThis.fetch as unknown as FetchLike);
-  if (!fetchImpl) throw new ErrorDeCalendly("No hay implementación de fetch disponible.");
-
+  const fetchImpl = fetchDisponible(fetchInyectado);
   const organizacion = await organizacionDelToken(fetchImpl, token);
   const miembros = await coleccionCompleta(
     fetchImpl,
@@ -130,6 +129,43 @@ export async function membresiaActivaConCuenta(db: Db, membresiaId: string): Pro
     .from(miembrosPrograma)
     .where(and(eq(miembrosPrograma.id, membresiaId), eq(miembrosPrograma.activo, true)));
   return m ?? null;
+}
+
+/**
+ * Todo lo que el CRM guarda de Calendly en un programa: su reparto de turnos y las cuentas y eventos de sus membresías, activas o
+ * no. Es lo que una acción del MCP vigila entre la vista previa y el sí. `bloquear` toma las filas que esas acciones escriben; la
+ * del programa deja entrar leads, citas y abonos, que solo apuntan a ella.
+ */
+export async function calendlyGuardadoDelPrograma(db: Db, programId: string, bloquear = false) {
+  const programa = db
+    .select({ url: programs.calendlyUrl, evento: programs.calendlyEventType, orgCompartida: programs.calendlyOrgCompartida, activo: programs.activo })
+    .from(programs)
+    .where(eq(programs.id, programId));
+  const membresias = db
+    .select({
+      id: miembrosPrograma.id,
+      activa: miembrosPrograma.activo,
+      cuenta: miembrosPrograma.calendlyEmail,
+      evento: miembrosPrograma.calendlyEventType,
+      nombre: users.nombre,
+      correo: users.email,
+      rol: users.rol,
+      operaComoCloser: users.operaComoCloser,
+      usuarioActivo: users.activo,
+    })
+    .from(miembrosPrograma)
+    .innerJoin(users, eq(users.id, miembrosPrograma.userId))
+    .where(eq(miembrosPrograma.programId, programId))
+    .orderBy(miembrosPrograma.id);
+  return {
+    programa: await (bloquear ? programa.for("no key update") : programa),
+    membresias: await (bloquear ? membresias.for("update", { of: miembrosPrograma }) : membresias),
+    adicionales: await db
+      .select({ membresiaId: miembrosProgramaCalendlyExtra.membresiaId, cuenta: miembrosProgramaCalendlyExtra.email })
+      .from(miembrosProgramaCalendlyExtra)
+      .where(eq(miembrosProgramaCalendlyExtra.programId, programId))
+      .orderBy(miembrosProgramaCalendlyExtra.id),
+  };
 }
 
 /** Quién fue el último en soltar esta cuenta en el programa, según el rastro, o `null` si nadie la tuvo. */

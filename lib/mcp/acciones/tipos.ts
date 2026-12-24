@@ -2,7 +2,6 @@ import type { z } from "zod";
 import type { Db } from "@/lib/db/tipos";
 import type { AnotarReserva } from "@/lib/deals/agendar-llamada";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
-import type { ReservasDeCitas } from "@/lib/deshacer/anulacion";
 import type { EventoDeshacible } from "@/lib/deshacer/deshacer";
 import type { SujetoDeAccionMcp } from "@/lib/mcp/herramientas/tipos";
 import type { PuertaDelPrograma } from "@/lib/deals/alcance";
@@ -127,8 +126,8 @@ export const SIN_LOTE_POR_VALOR: LoteDeAccionMcp = {
   no: "Cada valor o recurso se cambia de a uno por llamada, para que cada cambio se confirme por separado.",
 };
 
-/** `R` es lo que devuelve `aplicar`: `creados` lo lee tipado, sin casts. */
-export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
+/** `R` es lo que devuelve `aplicar`: `creados` lo lee tipado, sin casts. `L`, lo que `leerAfuera` trae para `aplicar`. */
+export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown, L = unknown> {
   clave: string;
   titulo: string;
   cuandoUsarla: string;
@@ -167,13 +166,13 @@ export interface AccionMcp<E extends z.ZodObject = z.ZodObject, R = unknown> {
   desplegar?(db: Db, argumentos: z.output<E>, quien: { userId: string; programId: string }): Promise<Record<string, unknown>[] | null>;
   revisar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp): Promise<RevisionAccionMcp>;
   huella(db: Db, objetivo: ObjetivoAccionMcp, opciones?: { bloquear?: true }): Promise<string | null>;
-  /** Lo que hay que preguntarle a Calendly para aplicar, leído ANTES de la transacción: adentro no hay red. Llega en `opciones.reservas`. */
-  leerReservas?(db: Db, objetivo: ObjetivoAccionMcp): Promise<ReservasDeCitas>;
+  /** Lo que hay que preguntarle a Calendly para aplicar, leído ANTES de la transacción: adentro no hay red. Llega en `opciones.leido`. */
+  leerAfuera?(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp): Promise<L>;
   /**
    * `db` es la transacción de `confirmar_cambio`. Una acción que reserva en Calendly anota la reserva con
    * `anotarReserva`, para que un fallo posterior diga que la cita sí quedó (ticket 530).
    */
-  aplicar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp, opciones: { origen: "mcp"; anotarReserva: AnotarReserva; reservas?: ReservasDeCitas }): Promise<R>;
+  aplicar(db: Db, actor: ActorDeMovimiento, objetivo: ObjetivoAccionMcp, opciones: { origen: "mcp"; anotarReserva: AnotarReserva; leido?: L }): Promise<R>;
   /**
    * Las filas que esta aplicación CREÓ (ticket 386), a partir de lo que `aplicar` devolvió. Obligatorio en toda
    * acción: las que solo editan declaran `sinCreados`, así ninguna olvida contestar la pregunta.

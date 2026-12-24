@@ -60,7 +60,11 @@ export async function cuentasDisponibles(
   programId: string,
   f: FetchMeta = globalThis.fetch,
 ): Promise<CuentaDisponibleMeta[]> {
-  const visibles = await cuentasVisibles(await tokenMeta(db, programId), f);
+  return cuentasSinVincular(db, await cuentasVisibles(await tokenMeta(db, programId), f));
+}
+
+/** De las cuentas ya leídas de Meta, las que no son de ningún programa. No llama a Meta. */
+export async function cuentasSinVincular(db: Db, visibles: readonly CuentaVisibleMeta[]): Promise<CuentaDisponibleMeta[]> {
   const vinculadas = await db.select({ idMeta: cuentasPublicitarias.idMeta }).from(cuentasPublicitarias);
   const ids = new Set(vinculadas.map((cuenta) => cuenta.idMeta));
   return visibles
@@ -87,19 +91,29 @@ export async function exigirAdministraElPrograma(db: Db, actor: ActorDeCuentaMet
   await exigirAccesoAlPrograma(db, actor, programaId, "No autorizado para este programa.");
 }
 
-/** Vincula sólo una cuenta que el token ve; Meta decide sus datos descriptivos. */
+/** Las cuentas que ve el token del programa, para quien puede vincularlas. */
+export async function cuentasDeMetaParaVincular(
+  db: Db, actor: ActorDeCuentaMeta, programaId: string, f: FetchMeta = globalThis.fetch,
+): Promise<CuentaVisibleMeta[]> {
+  await exigirAdministraElPrograma(db, actor, programaId);
+  return cuentasVisibles(await tokenMeta(db, programaId), f);
+}
+
+/**
+ * Vincula sólo una cuenta que el token ve; Meta decide sus datos descriptivos. Quien escribe dentro de una transacción trae
+ * `visibles` ya leídas con `cuentasDeMetaParaVincular`, y entonces aquí no hay red.
+ */
 export async function vincularCuenta(
   db: Db,
   actor: ActorDeCuentaMeta,
   programaId: string,
   idMeta: string,
-  { origen, f = globalThis.fetch }: { origen?: OrigenOperativo; f?: FetchMeta } = {},
+  { origen, f, visibles }: { origen?: OrigenOperativo; f?: FetchMeta; visibles?: readonly CuentaVisibleMeta[] } = {},
 ): Promise<FilaCatalogo> {
   return normalizando(async () => {
     await exigirAdministraElPrograma(db, actor, programaId);
     const cuentaId = esquemaIdMeta.parse(idMeta);
-    const token = await tokenMeta(db, programaId);
-    const cuenta = (await cuentasVisibles(token, f)).find((visible) => visible.idMeta === cuentaId);
+    const cuenta = (visibles ?? await cuentasVisibles(await tokenMeta(db, programaId), f)).find((visible) => visible.idMeta === cuentaId);
     if (!cuenta) throw new ErrorDeApp("Esa cuenta no la ve el token de Meta.", 422);
 
     const programaExistente = await programaDeCuenta(db, cuentaId);
