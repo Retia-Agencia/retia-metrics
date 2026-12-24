@@ -3,7 +3,7 @@ id: 334
 etapa: media
 serves: "ADR 0164 punto 5 · docs/media/norte.md §4"
 depends: [333]
-status: todo  # 24-dic: Mani lo destrabó, todo es configurable; las respuestas 1 a 3 del 336 son datos iniciales y no frenan
+status: en curso  # 24-dic: turno 0 (la función de espacios) hecho; siguen tablas y pantalla, que esperan la migración del 333
 pedido_por: "Daniel Tovar, 24-dic: «generar normas que se puedan cambiar con mucha facilidad [...] de tal fecha en adelante»; Mani, 24-dic: espacios, reparto y tipos, todo configurable"
 usuarios: "2 de coordinación de media y gerencia"
 pantalla: "Media › Parrilla, pestaña Espacios y normas, y «+ Espacio» en el calendario"
@@ -39,11 +39,18 @@ se construyen mientras nadie las vuelva a pedir. Se ve funcionando en la maqueta
 
 - Un espacio lleva una sola pieza. Un sábado de diciembre juntó dos videos en uno: eso se resuelve al editar, no en la parrilla.
 - La fecha de fin sale de cómo trabaja media hoy; nadie la pidió con esas palabras.
+- Un cambio de un solo día manda sobre la norma: si después se quita ese espacio de la semana, ese día queda como se puso a mano.
+- Si dos normas empiezan el mismo día, gana la que termina primero (la temporada va encima de la abierta).
+
+## Avance
+
+- **24-dic, turno 0:** `espaciosDelDia` en `lib/media/espacios-del-dia.ts`, pura y con su test. Sin migración ni pantalla. De la norma
+  futura queda probado que no mueve los días anteriores; que lo publicado no se mueva se prueba al agendar piezas.
 
 ## Done cuando
 
-- [ ] Una norma con fecha de fin le devuelve el turno a la anterior al día siguiente (misma función, mismo test).
+- [x] Una norma con fecha de fin le devuelve el turno a la anterior al día siguiente (misma función, mismo test).
 - [ ] Una norma con fecha futura no mueve nada antes de esa fecha, y lo publicado queda igual (test sobre la función de espacios).
-- [ ] Un espacio de un solo día no aparece la semana siguiente; uno de «todos los martes» sí (la misma función, mismo test).
+- [x] Un espacio de un solo día no aparece la semana siguiente; uno de «todos los martes» sí (la misma función, mismo test).
 - [ ] Si se quita un espacio que tenía una pieza movida a mano, la pieza vuelve a la fila y no se pierde.
 - [ ] Majo o Dani crean un espacio y cambian una norma sin ayuda, y la parrilla se reacomoda.

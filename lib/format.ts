@@ -1,6 +1,6 @@
 /** Formato colombiano: punto de miles, coma decimal. La moneda SIEMPRE visible. */
 
-import { diaDeCalendario } from "@/lib/dias-habiles";
+import { diaDeCalendario, diasEntre } from "@/lib/dias-habiles";
 
 const numeroCO = new Intl.NumberFormat("es-CO");
 const formatosPorDecimales = new Map<number, Intl.NumberFormat>();
@@ -353,6 +353,15 @@ export function fecha(iso: string): string {
   const nombre = MESES[Number(mes) - 1];
   if (!nombre) return iso;
   return `${Number(dia)} ${nombre} ${anio}`;
+}
+
+/** Un día de hoy en adelante para una frase: "hoy", "mañana martes", "el jueves" o, a una semana o más, "el jueves 5 ene". */
+export function diaCercano(dia: string, hoy: string): string {
+  const faltan = diasEntre(hoy, dia);
+  if (faltan === 0) return "hoy";
+  const { semana, dia: numero, mes } = partesDelDiaEnBogota(mediodiaDeBogota(dia));
+  if (faltan === 1) return `mañana ${semana}`;
+  return faltan < 7 ? `el ${semana}` : `el ${semana} ${numero} ${mes}`;
 }
 
 /** "27 al 31 oct", "30 oct al 4 nov" o "4 nov": un rango de días, sin año. */

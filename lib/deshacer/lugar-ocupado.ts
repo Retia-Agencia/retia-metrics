@@ -102,7 +102,7 @@ export async function exigirEnvioDeOrigenLibre(tx: Db, deal: EventosDelDeal["dea
   if (!deal.submissionOrigenId) return;
   const [otro] = await tx.select({ etapa: deals.etapa, nombre: leads.nombre, correo: leads.emailNormalizado })
     .from(deals).innerJoin(leads, eq(leads.id, deals.leadId))
-    // Los deals del mismo lead pueden compartir envío (migración, `rellenar-origen`); entre ellos decide `exigirSinOtroDealAbierto`.
+    // Los deals del mismo lead pueden compartir envío (datos migrados); entre ellos decide `exigirSinOtroDealAbierto`.
     .where(and(
       eq(deals.submissionOrigenId, deal.submissionOrigenId), ne(deals.id, deal.id), ne(deals.leadId, deal.leadId), vigente(deals),
     ))

@@ -192,7 +192,8 @@ export function AppSidebar({
           <div className="grid gap-0.5">
             {items.map((item) => {
               const Icono = ICONOS[item.icono];
-              const activo = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const raiz = item.raiz ?? item.href;
+              const activo = pathname === raiz || pathname.startsWith(`${raiz}/`);
               return (
                 <Enlace precarga="navegacion"
                   key={item.href}
