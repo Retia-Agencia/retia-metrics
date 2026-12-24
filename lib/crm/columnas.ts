@@ -822,7 +822,17 @@ const COLUMNAS = {
   grabaciones: {
     filas: "programa",
     lectura: "contenido",
-    columnas: { id: fija(RAZON.identidad), creadorId: porHacer(548), fecha: porHacer(548), creadaPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica) },
+    columnas: {
+      id: fija(RAZON.identidad), creadorId: porHacer(548), fecha: porHacer(548), audiovisualId: porHacer(548), creadaPor: fija(RAZON.autoria),
+      anuladoEn: porHacer(548), anuladoPor: fija(RAZON.autoria), motivoAnulacion: porHacer(548), createdAt: fija(RAZON.automatica),
+    },
+  },
+  crudos: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: {
+      id: fija(RAZON.identidad), grabacionId: porHacer(548), url: porHacer(548), subidoPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
+    },
   },
   guiones: {
     filas: "programa",
