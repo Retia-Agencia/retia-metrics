@@ -1478,6 +1478,13 @@
       "when": 1798142589839,
       "tag": "0210_mcp_tablas_pushes_570",
       "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1798143245651,
+      "tag": "0211_mcp_tablas_salud_547",
+      "breakpoints": true
     }
   ]
 }
