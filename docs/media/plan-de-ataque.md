@@ -24,7 +24,7 @@ pierda nada, porque el cockpit sigue funcionando como está. Si el tiempo se aca
 - **La línea de corte es el turno 4 del carril A.** Si uno de los dos se queda solo, sigue A hasta el 581 y termina 334 y 326, que el 581
   necesita. El cockpit se entrega con su mapa hecho.
 - La parrilla va antes que el cockpit en B porque el cockpit hoy funciona y la parrilla no existe.
-- El 580 entra pegando links. La conexión con Frame es un paso posterior y no frena.
+- El 580 entra pegando links. La conexión con Frame es el [586](../tasks/586-conexion-con-frame.md) y no frena.
 
 ## El piso común (aprobado por Mani, 24-dic)
 
@@ -93,11 +93,13 @@ con su test, sin migración ni pantalla. Rama nueva desde main y PR corto. No bu
 - **D1, el piso común:** aprobado como está (Mani, 24-dic).
 - **D2, el buscador por tema (Virlo):** no se agregan pantallas nuevas en el cockpit, porque se harían dos veces. Lo hecho queda, y lo que
   falte se construye en el CRM con el 324 (Mani, 24-dic; Alejandro aún no ha respondido).
+- **D4, editor y audiovisual:** roles nuevos (Mani, 24-dic; el resto del grill está en el [580](../tasks/580-edicion-y-accesos-limitados.md)).
+- **Pausa 1, la maqueta:** Daniel Tovar dio el sí (lo confirmó Mani el 24-dic). La pausa 2 sigue: ve cada pantalla funcionando antes de
+  que entre a main.
 
 ## Lo que falta decidir
 
 | # | Decisión | De quién | Recomendación | Frena |
 |---|---|---|---|---|
 | D3 | Quién ve un guion o una colección sin creador | Mani | Media y gerencia, hasta que se le asigne uno | 325 |
-| D4 | Editor y audiovisual: roles nuevos o una marca | Mani | Roles nuevos (ADR 0164, punto 7) | 580 |
 | D5 | Mismo cuerpo con dos finales: ¿un guion o dos? | Majo y Dani | Dos piezas con el mismo guion de base, hasta que digan | 333, 582 |

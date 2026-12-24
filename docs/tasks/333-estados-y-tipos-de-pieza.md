@@ -3,7 +3,7 @@ id: 333
 etapa: media
 serves: "ADR 0164 puntos 1 y 2 · docs/media/norte.md §2 y §3"
 depends: [316, 317]
-status: en curso  # 24-dic: el esquema está en main; la pantalla espera el sí de Daniel a la maqueta
+status: en curso  # 24-dic: el esquema está en main; sigue la pantalla, con el sí de Daniel a la maqueta
 pedido_por: "Daniel Tovar, 24-dic: «debería tener su script, su carpeta de crudos de solamente ese reel, el video editado y la UTM»"
 usuarios: "2 de coordinación de media y gerencia; después el editor y audiovisual (580)"
 pantalla: "Media › Piezas y la ficha de la pieza"
@@ -55,6 +55,8 @@ La migración entra sola, primero: es el piso común de los dos carriles ([plan]
 - **24-dic, el estado por hechos, en PR** ([#385](https://github.com/Retia-Agencia/retia-metrics/pull/385)): `estadoPorHechos` y `estaAtrasada` en `lib/media/estado-de-pieza.ts`. Falta su
   versión en SQL, que llega con la pantalla y su filtro. Se une con la pantalla: antes nadie la llama y sería código muerto.
 - **24-dic, anular, en main** ([#384](https://github.com/Retia-Agencia/retia-metrics/pull/384)): `descartarPieza` pasa a `anularPieza` y «descartada» sale de los textos de piezas.
+- **24-dic, la maqueta:** Daniel Tovar dio el sí (lo confirmó Mani). La pantalla se puede construir; la ve funcionando antes de entrar a
+  main.
 - **Queda para la pantalla:** que el link tome la parte del UTM del tipo y no su nombre. Hoy `lib/atribucion/link-de-pieza.ts` usa el
   nombre, y el PR 375 toca ese archivo. También, que una pieza se pueda crear sin fecha: la base ya lo permite, el alta a mano no.
 

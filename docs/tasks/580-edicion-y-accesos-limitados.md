@@ -3,7 +3,7 @@ id: 580
 etapa: media
 serves: "ADR 0164 puntos 4 y 7 · docs/media/norte.md §2 (pasos 4 a 6) y §6"
 depends: [333]
-status: por grill  # 24-dic: falta decidir rol nuevo o marca, y las respuestas 9 y 14 del 336
+status: todo  # 24-dic: grill cerrado con Mani; va después de la pantalla del 333
 pedido_por: "Daniel Tovar, 24-dic: «que él tenga un acceso con ciertos permisos»; Dani Rodríguez: «que ellos pudieran poner el link»"
 usuarios: "los editores (sin contar, pregunta 4 del 336), 1 de audiovisual y 2 de media"
 pantalla: "Media › Edición; el editor y audiovisual ven solo su propia pantalla"
@@ -25,45 +25,33 @@ medida_de_uso: "piezas entregadas por el propio editor contra las que media regi
 - **Primero lo orgánico;** los anuncios pueden esperar (F8). En la grabación real vienen en su propia carpeta.
 - **Permisos en el servidor, en cada ruta:** ninguno de los dos ve leads, ventas, costos ni piezas ajenas.
 
-## Se decide en el grill
+## Decidido en el grill (Mani, 24-dic)
 
-Preparado el 24-dic. Cada fila trae una propuesta para que Mani la acepte o la cambie; las que dependen de media dicen con qué se arranca.
-
-| # | Decisión | De quién | Propuesta | Si se decide lo contrario |
-|---|---|---|---|---|
-| 1 | Rol nuevo o marca (D4 del [plan](../media/plan-de-ataque.md)) | Mani | Roles `editor` y `audiovisual`: los roles no heredan (ADR 0003) y una marca sobre `media` empezaría por quitar permisos | `piezas.editor_id` apunta a un usuario y sirve igual; cambia quién abre qué ruta |
-| 2 | ¿Todo editor entra a la app? | Mani | Sí, cada uno con su usuario. Sin usuario no se le puede enviar una pieza | Haría falta una tabla de editores aparte de `users` |
-| 3 | ¿Quién da la última aprobación? (pregunta 9 del 336) | Majo y Dani | Una sola aprobación, de media, con fecha y nombre. Lo que diga el creador se conversa por fuera | Un segundo hecho con fecha en `piezas` |
-| 4 | Corrección: ¿se cuenta cuántas veces volvió? (pregunta 5) | Mani | Pedir corrección vacía la fecha de editado (y la de aprobado, si la tenía) y deja rastro en `change_log`; no hay contador | El contador se saca del rastro, sin columna nueva |
-| 5 | ¿Media puede entregar por el editor? | Mani | Sí, y queda el nombre de quien registró. Es lo que mide si los editores lo usan | Se quita el permiso; no cambia la base |
-| 6 | Reglas para asignar videos (pregunta 19) | Daniel | Media reparte a mano y pone el orden. La app no sugiere editor | Una sugerencia encima, sin cambiar lo guardado |
-| 7 | Costo por video (pregunta 14) | Daniel | No entra: nadie dijo si es por pieza o nómina | Ticket propio |
-| 8 | Conexión con Frame (pregunta 17) | Mani | Ticket propio, cuando se sepa el plan y la versión. Este sale pegando el link | Crece este ticket y espera a Adobe |
-
-Lo que este ticket agrega a la base, sobre el piso común del [333](./333-estados-y-tipos-de-pieza.md): la capacidad por pareja editor y
-creador (videos al día, días que edita, desde qué fecha rige) y el orden de la cola. La función del [581](./581-las-dos-saludes.md) ya
-espera la capacidad con esa forma. Dos filas de la misma pareja con la misma fecha las impide la base.
-
-## Frame: sí hay conexión (documentación leída el 24-dic)
-
-| Pasa en Frame | Qué hace la app | Aviso |
+| # | Decisión | Qué implica |
 |---|---|---|
-| (media reparte) | Crea la carpeta de la pieza ([API](https://developer.frame.io/platform/api-reference/folders/create)) | |
-| El editor sube el video | La pieza pasa a Editado, con su link | `file.upload.completed` |
-| Sube una versión nueva | La corrección queda entregada | `file.versioned` |
-| Alguien comenta | El comentario aparece en la pieza, con su cuadro | `comment.created` |
+| 1 | Roles nuevos, `editor` y `audiovisual` | Los roles no heredan (ADR 0003): empiezan sin ver nada y se les abre solo su pantalla |
+| 2 | Todo editor tiene su usuario, aunque sea externo | Sin usuario no se le puede enviar una pieza. No hay tabla de editores aparte |
+| 3 | Pedir corrección devuelve a Enviado y solo queda en `change_log` | Se vacían fecha y autor de editada y de aprobada. No hay contador ni motivo escrito: los comentarios son de Frame |
+| 4 | Media puede entregar por el editor | `editada_por` guarda quién pegó el link: mide si los editores usan la app |
+| 5 | La conexión con Frame es otro ticket | [586](./586-conexion-con-frame.md). Este sale pegando el link |
+| 6 | El editor y audiovisual no conectan su IA al CRM | Hoy `puedeConectarIa` (`lib/auth/roles.ts`) deja pasar a cualquier rol: este ticket los deja por fuera |
 
-- Los avisos salen de [webhooks](https://developer.frame.io/platform/docs/guides/webhooks): traen solo el id, y el detalle se pide por
-  API. Van firmados y se pierden si uno responde error: hace falta un repaso que concilie.
-- **Aprobar vive en la app, no en Frame.** Así no se depende de su campo de estado, que la documentación solo describe como metadato
-  (`metadata.value.updated`) y no se probó.
-- **Condiciones:** cuenta en la versión 4 y alguien que autorice con su ingreso de Adobe. El acceso sin persona de por medio es solo
-  para cuentas administradas desde Adobe
-  ([autenticación](https://developer.adobe.com/frameio/guides/Authentication/)). **Falta saber qué plan y versión tiene Retia.**
+## Supuestos
+
+Mani decidió arrancar sin esperar a media (24-dic). Si responden otra cosa, se suma encima de lo guardado.
+
+- **Una sola aprobación, la da media.** Lo que diga el creador se conversa por fuera (pregunta 9 del 336).
+- **Media reparte a mano y pone el orden.** La app no sugiere editor (pregunta 19).
+- **El costo por video no entra** (pregunta 14).
+- Los usuarios nuevos los crea quien ya administra usuarios; media no gana ese permiso.
+
+Lo que este ticket agrega a la base, sobre el piso común del [333](./333-estados-y-tipos-de-pieza.md): los dos roles, la capacidad por
+pareja editor y creador (videos al día, días que edita, desde qué fecha rige) y el orden de la cola. La función del
+[581](./581-las-dos-saludes.md) ya espera la capacidad con esa forma. Dos filas de la misma pareja con la misma fecha las impide la base.
 
 ## Done cuando
 
 - [ ] Con un usuario de cada tipo, cualquier otra ruta responde 403 o 404 (`tests/paginas.test.ts`, `tests/roles.test.ts`).
 - [ ] Un editor real entrega una semana completa sin que media registre nada por él.
 - [ ] Subir la capacidad de un editor desde una fecha futura no cambia la cuenta de los días anteriores.
-- [ ] El MCP y las guías dicen qué puede cada acceso nuevo.
+- [ ] El editor y audiovisual no pueden conectar su IA al CRM, y `docs/mcp.md` lo dice.
