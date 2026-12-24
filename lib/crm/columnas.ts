@@ -789,6 +789,36 @@ const COLUMNAS = {
       semillas: SIN_USO, estado: SIN_USO, createdAt: SIN_USO,
     },
   },
+  parrillaEspacios: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: { id: SIN_USO, creadorId: SIN_USO, createdAt: SIN_USO },
+  },
+  parrillaNormas: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: { id: SIN_USO, creadorId: SIN_USO, desde: SIN_USO, hasta: SIN_USO, creadaPor: SIN_USO, createdAt: SIN_USO },
+  },
+  parrillaNormaEspacios: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: { id: SIN_USO, creadorId: SIN_USO, normaId: SIN_USO, espacioId: SIN_USO, nombre: SIN_USO, hora: SIN_USO },
+  },
+  parrillaNormaTipos: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: {
+      id: SIN_USO, creadorId: SIN_USO, normaId: SIN_USO, espacioId: SIN_USO, diaSemana: SIN_USO, tipoId: SIN_USO,
+    },
+  },
+  parrillaCambiosDeUnDia: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: {
+      id: SIN_USO, creadorId: SIN_USO, espacioId: SIN_USO, fecha: SIN_USO, nombre: SIN_USO, hora: SIN_USO,
+      tipoId: SIN_USO, creadoPor: SIN_USO, createdAt: SIN_USO,
+    },
+  },
   grabaciones: {
     filas: "programa",
     lectura: "contenido",
