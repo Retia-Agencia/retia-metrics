@@ -4,8 +4,6 @@ import { diaDeLaSemana } from "@/lib/dias-habiles";
  * UNA respuesta a "¿qué espacios de publicación hay este día para este creador?" (ticket 334, ADR 0164 punto 5).
  * La parrilla (326) y las saludes (581) llaman a esta función; ninguna vuelve a decidir qué norma rige.
  * Pura: recibe las normas y los cambios de un solo día de UN creador, ya leídos.
- *
- * Todavía nadie la llama en la app: es el turno 0 del carril B (`docs/media/plan-de-ataque.md`) y las tablas llegan en el turno 1.
  */
 export interface Espacio {
   id: string;

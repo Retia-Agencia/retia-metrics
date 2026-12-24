@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { agendaDeCreador, type ClaseDeContenido, type PiezaDeAgenda } from "@/lib/media/agenda-de-creador";
+import { agendaDeCreador, type PiezaDeAgenda } from "@/lib/media/agenda-de-creador";
 import type { Norma } from "@/lib/media/espacios-del-dia";
-import { primerEspacioVacio } from "@/lib/media/salud-de-publicacion";
+import type { ClaseDeContenido } from "@/lib/media/salida-de-edicion";
+import { saludDePublicacion } from "@/lib/media/salud-de-publicacion";
 
 // 2026-12-07 es lunes.
 const LUNES = "2026-12-07";
@@ -116,23 +117,31 @@ describe("agendaDeCreador", () => {
   });
 });
 
-describe("primerEspacioVacio", () => {
-  // Falla si toda parrilla vacía pide grabar: con crudos de sobra, grabar más no llena nada.
-  it("con crudos de sobra falta edición; sin nada que le sirva a ese espacio, falta grabar", () => {
-    const dosAlDia = [norma("2026-11-01", { diseno: "carrusel", manana: "organico", noche: "organico" })];
+describe("saludDePublicacion", () => {
+  const salud = (...args: Parameters<typeof agenda>) => saludDePublicacion(agenda(...args));
+
+  // Falla si toda parrilla vacía pide grabar: con crudos de sobra o videos sin aprobar, grabar más no llena nada.
+  it("dice qué falta de verdad: que la edición alcance, aprobar o grabar", () => {
+    const normas = [norma("2026-11-01", { diseno: "carrusel", manana: "organico", noche: "organico" })];
     const aprobadas = ["a", "b"].map((id) => aprobada(id));
     const crudos = (tipoId: string) => ["m", "n", "o", "p", "q"].map((id) => grabada(id, { tipoId }));
-    const salud = (piezas: PiezaDeAgenda[], siFaltaTipo: "usar_otro" | "dejar_vacio" = "usar_otro") =>
-      primerEspacioVacio(agenda(piezas, { normas: dosAlDia, reglas: { diasParaPublicar: 1, siFaltaTipo } }));
+    const editadaHoy = grabada("r", { editadaEn: new Date("2026-12-07T15:00:00Z") });
+    const con = (piezas: PiezaDeAgenda[], siFaltaTipo: "usar_otro" | "dejar_vacio" = "usar_otro") =>
+      salud(piezas, { normas, reglas: { diasParaPublicar: 1, siFaltaTipo } });
 
-    expect(salud([...aprobadas, ...crudos("organico")])).toMatchObject({ dia: MARTES, espacio: { id: "noche" }, causa: "edicion" });
-    expect(salud(aprobadas)).toMatchObject({ dia: MARTES, espacio: { id: "manana" }, causa: "grabacion" });
-    expect(salud([...aprobadas, ...crudos("venta")], "dejar_vacio")).toMatchObject({ dia: MARTES, causa: "grabacion" });
+    expect(con([...aprobadas, ...crudos("organico")])).toEqual({ hayHasta: LUNES, vacio: { dia: MARTES, hora: "12:00", falta: "edicion" } });
+    expect(con([aprobada("a"), editadaHoy, ...crudos("organico")])).toMatchObject({ hayHasta: null, vacio: { dia: LUNES, falta: "aprobacion" } });
+    expect(con(aprobadas)).toMatchObject({ vacio: { dia: MARTES, hora: "11:00", falta: "grabacion" } });
+    // Lo que no puede ir en ese espacio no cuenta como material.
+    expect(con([...aprobadas, ...crudos("venta")], "dejar_vacio")).toMatchObject({ vacio: { dia: MARTES, falta: "grabacion" } });
   });
 
-  // Falla si una pieza sin grabar puesta a mano pasa por espacio lleno: la salud diría que no hay que grabar.
-  it("un espacio apartado para un video que nadie ha grabado sigue vacío", () => {
-    const apartada = guionada("z", { fechaPublicacion: LUNES, espacioId: "manana" });
-    expect(primerEspacioVacio(agenda([apartada, aprobada("a")]))).toMatchObject({ dia: LUNES, espacio: { pieza: { id: "z" } }, causa: "grabacion" });
+  // Falla si una pieza puesta a mano que no llega a tiempo pasa por espacio lleno: la salud diría que ese día está cubierto.
+  it("una pieza puesta a mano conserva su espacio, pero si no llega a tiempo el espacio sigue faltando", () => {
+    const enSuDia = { fechaPublicacion: LUNES, espacioId: "manana" };
+    const enEdicion = [grabada("z", enSuDia), aprobada("a")];
+    expect(agenda(enEdicion).dias[0].espacios[0]).toMatchObject({ estado: "en_camino", pieza: { id: "z" }, listaEl: MARTES, falta: "edicion" });
+    expect(salud(enEdicion).vacio).toMatchObject({ dia: LUNES, falta: "edicion" });
+    expect(salud([guionada("z", enSuDia), aprobada("a")]).vacio).toMatchObject({ dia: LUNES, falta: "grabacion" });
   });
 });

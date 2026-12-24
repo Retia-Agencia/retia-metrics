@@ -1,16 +1,8 @@
-import type { claseDeContenidoEnum } from "@/lib/db/schema";
 import { diaDeCalendario, diasDelRango, sumarDias } from "@/lib/dias-habiles";
 import type { RitmoDeEdicion } from "./capacidad-de-edicion";
 import { espacioQueHubo, espaciosDelDia, type CambioDeUnDia, type EspacioDelDia, type Norma } from "./espacios-del-dia";
 import { estadoDePieza, estaAtrasada, type HechosDePieza } from "./estado-de-pieza";
-import { salidaDeEdicion, type PiezaPorEditar } from "./salida-de-edicion";
-
-/**
- * UNA respuesta a "¿qué pieza va en cada espacio de este creador?" (ADR 0164). Se deriva cada vez y no se guarda: en la base
- * solo queda lo que decidió una persona, `fechaPublicacion` y `espacioId`. Llena un espacio, en orden: la publicada en él, la
- * movida a mano, la siguiente de la fila de su tipo y, si la regla lo permite, otra de su clase.
- */
-export type ClaseDeContenido = (typeof claseDeContenidoEnum.enumValues)[number];
+import { esperaEdicion, salidaDeEdicion, type ClaseDeContenido, type PiezaPorEditar } from "./salida-de-edicion";
 
 /** Una pieza vigente y no permanente del creador. */
 export interface PiezaDeAgenda extends PiezaPorEditar, HechosDePieza {
@@ -37,11 +29,16 @@ export type EstadoDeEspacio =
   /** Un día pasado en el que no se publicó. */
   | "no_salio";
 
+/** Qué falta para que un espacio de video salga: grabar, que la edición alcance o aprobar lo que ya está editado. */
+export type LoQueFalta = "grabacion" | "edicion" | "aprobacion";
+
 export interface EspacioAgendado<P> extends EspacioDelDia {
   estado: EstadoDeEspacio;
   pieza: P | null;
-  /** Nadie lo llena, pero hay crudos que le sirven y no alcanzan a salir de edición para ese día. */
-  esperaEdicion: boolean;
+  /** Primer día en que se puede publicar una pieza en camino. Nulo si no viene en camino o si en un año no sale de edición. */
+  listaEl: string | null;
+  /** Nulo si tiene una pieza lista para ese día, si ya pasó o si no es de video. */
+  falta: LoQueFalta | null;
 }
 
 export interface Agenda<P> {
@@ -56,10 +53,15 @@ export interface Agenda<P> {
   atrasadas: P[];
 }
 
-type Lugar<P> = EspacioDelDia & { pieza: P | null; esperaEdicion: boolean };
+type Lugar<P> = EspacioDelDia & { pieza: P | null; falta: LoQueFalta | null };
 
 const NUNCA = "9999-12-31";
 
+/**
+ * UNA respuesta a "¿qué pieza va en cada espacio de este creador?" (ADR 0164). Se deriva cada vez y no se guarda: en la base
+ * solo queda lo que decidió una persona, `fechaPublicacion` y `espacioId`. Llena un espacio, en orden: la publicada en él, la
+ * movida a mano, la siguiente de la fila de su tipo y, si la regla lo permite, otra de su clase.
+ */
 export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas, cambios, piezas, tipos, reglas, ...ritmo }: RitmoDeEdicion & {
   desde: string;
   hasta: string;
@@ -82,7 +84,7 @@ export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas,
   const lugaresDe = (dia: string): Lugar<P>[] => {
     let suyos = lugares.get(dia);
     if (!suyos) {
-      suyos = espaciosDelDia(dia, { normas, cambios }).map((espacio) => ({ ...espacio, pieza: null, esperaEdicion: false }));
+      suyos = espaciosDelDia(dia, { normas, cambios }).map((espacio) => ({ ...espacio, pieza: null, falta: null }));
       lugares.set(dia, suyos);
     }
     return suyos;
@@ -104,7 +106,7 @@ export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas,
       if (suyo && !suyo.pieza) return suyo;
       const cerrado = suyo ? undefined : espacioQueHubo(pieza.espacioId, dia, { normas, cambios });
       if (cerrado) {
-        const reabierto = { id: cerrado.id, nombre: cerrado.nombre, hora: cerrado.hora, tipoId: pieza.tipoId, pieza: null, esperaEdicion: false };
+        const reabierto = { id: cerrado.id, nombre: cerrado.nombre, hora: cerrado.hora, tipoId: pieza.tipoId, pieza: null, falta: null };
         delDia.push(reabierto);
         return reabierto;
       }
@@ -115,7 +117,7 @@ export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas,
 
   const prioridad = (pieza: P) => (pieza.publicadaEn ? 0 : 2) + (pieza.espacioId ? 0 : 1);
   for (const pieza of [...enOrden].sort((a, b) => prioridad(a) - prioridad(b))) {
-    const dia = pieza.fechaPublicacion ?? (pieza.publicadaEn && diaDeCalendario(pieza.publicadaEn));
+    const dia = pieza.fechaPublicacion;
     if (!dia) {
       sinLugar.add(pieza);
     } else if (estaAtrasada({ ...pieza, permanente: false }, hoy)) {
@@ -128,28 +130,39 @@ export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas,
     }
   }
 
-  const fila = filaDePublicacion(enOrden, claseDe, reglas.diasParaPublicar, ritmo).filter(({ pieza }) => sinLugar.has(pieza));
+  const enProceso = piezasEnProceso(enOrden, claseDe, reglas.diasParaPublicar, ritmo);
+  const puestoDe = new Map(enProceso.map((puesto) => [puesto.pieza, puesto]));
+  const fila = enProceso.filter(({ pieza }) => sinLugar.has(pieza));
   for (const dia of diasDelRango(hoy, hasta)) {
     for (const lugar of lugaresDe(dia)) {
-      if (lugar.pieza) continue;
-      const delTipo = ({ pieza }: EnFila<P>) => pieza.tipoId === lugar.tipoId;
-      const sirve = (puesto: EnFila<P>) => delTipo(puesto) || (reglas.siFaltaTipo === "usar_otro" && mismaClase(puesto.pieza, lugar));
-      const listas = fila.filter((puesto) => puesto.lista <= dia && sirve(puesto));
+      const esVideo = claseDe(lugar.tipoId) === "se_edita";
+      if (lugar.pieza) {
+        if (esVideo && !lugar.pieza.publicadaEn) lugar.falta = loQueLeFalta(puestoDe.get(lugar.pieza), dia);
+        continue;
+      }
+      const delTipo = ({ pieza }: EnProceso<P>) => pieza.tipoId === lugar.tipoId;
+      const sirven = fila.filter((puesto) => delTipo(puesto) || (reglas.siFaltaTipo === "usar_otro" && mismaClase(puesto.pieza, lugar)));
+      const listas = sirven.filter((puesto) => puesto.lista <= dia);
       const elegida = listas.find(delTipo) ?? listas[0];
       if (elegida) {
         lugar.pieza = elegida.pieza;
         fila.splice(fila.indexOf(elegida), 1);
-      } else {
-        lugar.esperaEdicion = fila.some((puesto) => puesto.enEdicion && sirve(puesto));
+      } else if (esVideo) {
+        // Aprobar lo ya editado llena el espacio antes que editar otro.
+        lugar.falta = loQueLeFalta(sirven.find((puesto) => !puesto.enEdicion) ?? sirven[0], dia);
       }
     }
   }
 
+  const listaEl = (pieza: P | null) => {
+    const puesto = pieza && puestoDe.get(pieza);
+    return puesto && !pieza.aprobadaEn && puesto.lista !== NUNCA ? puesto.lista : null;
+  };
   return {
     dias: diasDelRango(desde, hasta).map((dia) => ({
       dia,
       espacios: lugaresDe(dia)
-        .map((lugar) => ({ ...lugar, estado: estadoDeEspacio(lugar.pieza, claseDe(lugar.tipoId), dia < hoy) }))
+        .map((lugar) => ({ ...lugar, estado: estadoDeEspacio(lugar.pieza, claseDe(lugar.tipoId), dia < hoy), listaEl: listaEl(lugar.pieza) }))
         .sort((a, b) => a.hora.localeCompare(b.hora) || a.id.localeCompare(b.id)),
       sinEspacio: sinEspacio.get(dia) ?? [],
     })),
@@ -157,7 +170,7 @@ export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas,
   };
 }
 
-interface EnFila<P> {
+interface EnProceso<P> {
   pieza: P;
   /** El primer día en que se puede publicar. */
   lista: string;
@@ -165,12 +178,12 @@ interface EnFila<P> {
 }
 
 /** Todo lo grabado y sin publicar, por lo que está listo antes. Lo que nadie ha grabado no está. */
-function filaDePublicacion<P extends PiezaDeAgenda>(
+function piezasEnProceso<P extends PiezaDeAgenda>(
   piezas: readonly P[],
   claseDe: (tipoId: string) => ClaseDeContenido,
   diasParaPublicar: number,
   ritmo: RitmoDeEdicion,
-): EnFila<P>[] {
+): EnProceso<P>[] {
   const aprobadas: P[] = [];
   const editadas: { pieza: P; editadaEn: Date }[] = [];
   const porEditar: P[] = [];
@@ -178,8 +191,7 @@ function filaDePublicacion<P extends PiezaDeAgenda>(
     const estado = estadoDePieza(pieza);
     if (estado === "aprobado") aprobadas.push(pieza);
     else if (estado === "editado" && pieza.editadaEn) editadas.push({ pieza, editadaEn: pieza.editadaEn });
-    // La misma condición que `POR_EDITAR` en SQL.
-    else if (estado === "enviado" || (estado === "grabado" && claseDe(pieza.tipoId) === "se_edita")) porEditar.push(pieza);
+    else if (esperaEdicion(estado, claseDe(pieza.tipoId))) porEditar.push(pieza);
   }
   const listaDesde = (editada: string) => {
     const dia = sumarDias(editada, diasParaPublicar);
@@ -194,6 +206,12 @@ function filaDePublicacion<P extends PiezaDeAgenda>(
       .map(({ pieza, editadaEn }) => ({ pieza, lista: listaDesde(diaDeCalendario(editadaEn)), enEdicion: false })),
     ...salidaDeEdicion(porEditar, ritmo).map(({ pieza, sale }) => ({ pieza, lista: sale ? listaDesde(sale) : NUNCA, enEdicion: true })),
   ].sort((a, b) => a.lista.localeCompare(b.lista));
+}
+
+function loQueLeFalta(puesto: EnProceso<unknown> | undefined, dia: string): LoQueFalta | null {
+  if (!puesto) return "grabacion";
+  if (puesto.lista <= dia) return null;
+  return puesto.enEdicion ? "edicion" : "aprobacion";
 }
 
 function estadoDeEspacio(pieza: PiezaDeAgenda | null, clase: ClaseDeContenido, yaPaso: boolean): EstadoDeEspacio {

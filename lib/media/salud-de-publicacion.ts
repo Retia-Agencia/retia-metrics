@@ -1,20 +1,20 @@
-import type { Agenda, EspacioAgendado } from "./agenda-de-creador";
+import type { Agenda, LoQueFalta } from "./agenda-de-creador";
 
-export interface PrimerEspacioVacio<P> {
-  dia: string;
-  espacio: EspacioAgendado<P>;
-  /** `edicion`: hay crudos que le sirven y no alcanzan a salir, así que grabar más no lo arregla. */
-  causa: "edicion" | "grabacion";
+export interface SaludDePublicacion {
+  /** El último día antes del primer hueco con todos sus videos; nulo si no hay ninguno. */
+  hayHasta: string | null;
+  /** El primer espacio de video que nadie llena a tiempo; nulo si están todos llenos hasta donde llega la agenda. */
+  vacio: { dia: string; hora: string; falta: LoQueFalta } | null;
 }
 
-/**
- * Salud de publicación de un creador (ADR 0164 punto 6): el primer espacio de video que nadie llena. `null`: están todos llenos
- * hasta donde llega la agenda, que debe empezar hoy o antes para que «primero» sea cierto.
- */
-export function primerEspacioVacio<P>({ dias }: Agenda<P>): PrimerEspacioVacio<P> | null {
+/** Salud de publicación de un creador (ADR 0164 punto 6). La agenda empieza hoy o antes: si no, el hueco no sería el primero. */
+export function saludDePublicacion({ dias }: Agenda<unknown>): SaludDePublicacion {
+  let hayHasta: string | null = null;
   for (const { dia, espacios } of dias) {
-    const espacio = espacios.find(({ estado }) => estado === "vacio");
-    if (espacio) return { dia, espacio, causa: espacio.esperaEdicion ? "edicion" : "grabacion" };
+    for (const { hora, falta } of espacios) {
+      if (falta) return { hayHasta, vacio: { dia, hora, falta } };
+    }
+    if (espacios.some(({ estado }) => estado === "publicada" || estado === "aprobada" || estado === "en_camino")) hayHasta = dia;
   }
-  return null;
+  return { hayHasta, vacio: null };
 }
