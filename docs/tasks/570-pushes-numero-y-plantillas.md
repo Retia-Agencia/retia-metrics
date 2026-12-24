@@ -40,8 +40,9 @@ Plan: [`docs/pushes/plan.md`](../pushes/plan.md), sección «Qué es un push».
   guarda en la carpeta `pushes`: esa ruta dice para qué es el archivo, así que un comprobante no se puede adjuntar a un push ni al revés.
 - `lib/pushes/aprobacion.ts`: `pedirAprobacion` manda una versión a Meta y `consultarAprobaciones` trae estado, razón y categoría, y deja
   vigente la aprobada más nueva. `impedimentoDeEnvio` (`lib/pushes/reglas.ts`) es la única respuesta a «¿se puede enviar?»: la usa el 571.
-- **24-dic, parte 3: la pestaña «Pushes» de Programa.** `guardarPush` guarda el push y su mensaje, los dos o ninguno, y no repite una
-  versión igual; después la acción pide la aprobación. Si eso falla, la versión queda «por enviar» y «Volver a enviar» repite solo eso.
+- **24-dic, parte 3: la pestaña «Pushes» de Programa.** `guardarPush` guarda el push y su mensaje, los dos o ninguno, y repetirlo no
+  crea otro push ni otra versión; después la acción pide la aprobación. Si eso falla, la versión queda «por enviar» y «Volver a
+  enviar» repite solo eso.
 - `prenderPush` exige un mensaje que se pueda enviar (`impedimentoDeEnvio`); apagar siempre se puede. La pestaña le pregunta a Meta por lo
   que lleva más de 5 minutos sin consultar, sin frenar la lista. Por el MCP se lee por SQL; escribir queda para el 547.
 - **Paso manual, lo autoriza Mani:** en Supabase, Storage, bucket `comprobantes`: subir «File size limit» de 5 MB a 16 MB (16777216 bytes) y

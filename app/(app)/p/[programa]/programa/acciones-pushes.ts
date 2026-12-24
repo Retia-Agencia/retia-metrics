@@ -41,9 +41,9 @@ export async function confirmarArchivoDePushAccion(archivoId: string) {
 }
 
 /** Si el push se guarda pero su mensaje no llega a Meta, es un éxito con `aviso`: el mensaje queda por enviar. */
-export async function guardarPushAccion(entrada: { id: string | null; push: EntradaPush; mensaje: EntradaMensajeDePush | null }) {
+export async function guardarPushAccion(entrada: { id: string; nuevo: boolean; push: EntradaPush; mensaje: EntradaMensajeDePush | null }) {
   return comoQuienConfigura(async (actor) => {
-    const { versionId } = await guardarPush(db, actor, entrada.id, entrada.push, entrada.mensaje);
+    const { versionId } = await guardarPush(db, actor, entrada, entrada.push, entrada.mensaje);
     if (!versionId) return { enviado: false };
     try {
       await pedirAprobacion(db, almacenDeArchivos(), actor, versionId, globalThis.fetch);

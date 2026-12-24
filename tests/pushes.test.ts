@@ -95,14 +95,20 @@ describe("configurar pushes", () => {
     expect(await versiones()).toEqual(antes);
   });
 
-  // Falla si un doble clic manda a Meta dos mensajes iguales, o si un mensaje inválido deja guardado el push a medias.
-  it("guardar dos veces lo mismo no crea otra versión, y un mensaje inválido no guarda nada", async () => {
+  // Falla si repetir un guardado cuya respuesta se perdió crea otro push u otra versión, si el id que manda el navegador
+  // alcanza un push de otro programa, o si un mensaje inválido deja guardado el push a medias.
+  it("repetir un guardado cae en el mismo push, y un id ajeno o un mensaje inválido no guardan nada", async () => {
     const entrada = { ...vispera, programId };
-    const primera = await guardarPush(db, actor, null, entrada, mensaje);
-    expect(primera.versionId).not.toBeNull();
-    expect(await guardarPush(db, actor, primera.id, entrada, mensaje)).toEqual({ id: primera.id, versionId: null });
-    await expect(guardarPush(db, actor, null, entrada, { ...mensaje, cuerpo: "{{nombre}}" })).rejects.toMatchObject({ campo: "cuerpo" });
-    expect(await db.select().from(pushes)).toHaveLength(1);
+    const nuevo = { id: crypto.randomUUID(), nuevo: true };
+    expect((await guardarPush(db, actor, nuevo, entrada, mensaje)).versionId).not.toBeNull();
+    expect(await guardarPush(db, actor, nuevo, entrada, mensaje)).toEqual({ versionId: null });
+
+    const noExiste = { status: 404, message: "No existe ese push." };
+    await expect(guardarPush(db, actor, nuevo, { ...entrada, programId: otroPrograma }, null)).rejects.toMatchObject(noExiste);
+    const otro = { id: crypto.randomUUID(), nuevo: true };
+    await expect(guardarPush(db, actor, { ...otro, nuevo: false }, entrada, mensaje)).rejects.toMatchObject(noExiste);
+    await expect(guardarPush(db, actor, otro, entrada, { ...mensaje, cuerpo: "{{nombre}}" })).rejects.toMatchObject({ campo: "cuerpo" });
+    expect(await db.select().from(pushes)).toMatchObject([{ id: nuevo.id, programId }]);
     expect(await versiones()).toHaveLength(1);
   });
 

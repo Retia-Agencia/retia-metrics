@@ -33,6 +33,8 @@ export function FormularioDePush({ abierto, programId, slug, onCerrar }: {
 }) {
   const { modo, push } = abierto;
   const [borrador, setBorrador] = useState(() => inicial(abierto));
+  // Uno nuevo estrena id al abrir: repetir el guardado cae en el mismo push.
+  const [id] = useState(() => modo === "editar" ? push!.id : crypto.randomUUID());
   const [paso, setPaso] = useState(0);
   const [subiendo, setSubiendo] = useState(false);
   const { pendiente, error, setError, correr } = useAccion();
@@ -54,7 +56,7 @@ export function FormularioDePush({ abierto, programId, slug, onCerrar }: {
     const { archivo, ...resto } = mensaje;
     correr(
       () => guardarPushAccion({
-        id: modo === "editar" ? push!.id : null,
+        id, nuevo: modo !== "editar",
         push: { programId, nombre: borrador.nombre, ...envioDe(borrador) },
         mensaje: sinMensaje ? null : { ...resto, archivoId: archivo?.id ?? null },
       }),
@@ -74,6 +76,10 @@ export function FormularioDePush({ abierto, programId, slug, onCerrar }: {
     if (ocupado) return;
     if (paso === 1 && modo === "duplicar" && original && mensaje.cuerpo === original.cuerpo) {
       setError("Cambia el texto: Meta no acepta dos mensajes iguales.");
+      return;
+    }
+    if (paso === 1 && borrador.tipoDeBotones === "respuestas" && mensaje.botones.length === 0) {
+      setError("Marca Confirmar, Reagendar o los dos. Si no quieres botones, elige «Sin botones».");
       return;
     }
     if (paso === 2) guardar();

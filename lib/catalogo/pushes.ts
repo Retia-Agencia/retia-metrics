@@ -1,4 +1,5 @@
 import { desc, eq, max } from "drizzle-orm";
+import { z } from "zod";
 import { exigirAccesoAlPrograma, type ActorConAcceso } from "./acceso-programa";
 import { moldeDeCatalogo } from "./molde";
 import { archivoParaPush, pedirSubida } from "@/lib/archivos";
@@ -36,21 +37,24 @@ export async function exigirKapso(db: Db, programId: string) {
   return kapso;
 }
 
+const NO_EXISTE = "No existe ese push.";
+const esquemaId = z.uuid("Push inválido.");
+
 /** El programa sale de la fila guardada, nunca de lo que mande el llamador. */
 async function pushConfigurable(db: Db, actor: ActorConAcceso, id: string) {
   const [push] = await db.select({ id: pushes.id, programId: pushes.programId, nombre: pushes.nombre })
     .from(pushes).where(eq(pushes.id, id));
-  if (!push) throw new ErrorDeApp("No existe ese push.", 404);
+  if (!push) throw new ErrorDeApp(NO_EXISTE, 404);
   await exigirQuienConfigura(db, actor, push.programId);
   return push;
 }
 
 /** Nace apagado. */
-export async function crearPush(db: Db, actor: ActorConAcceso, input: EntradaPush): Promise<string> {
+export async function crearPush(db: Db, actor: ActorConAcceso, input: EntradaPush, id?: string): Promise<string> {
   return normalizando(async () => {
     const datos = esquemaPush.parse(input);
     await exigirQuienConfigura(db, actor, datos.programId);
-    return (await catalogo(db).crear(actor.id, datos)).id;
+    return (await catalogo(db).crear(actor.id, datos, "app", id)).id;
   });
 }
 
@@ -127,23 +131,39 @@ export async function crearVersionDePush(
 }
 
 /**
- * Guarda el push y su mensaje, los dos o ninguno. `versionId` es la versión por mandar a aprobar: nula si el mensaje quedó
- * igual al último, porque otra versión idéntica no cambia nada y Meta rechaza un texto repetido.
+ * Guarda el push y su mensaje, los dos o ninguno. El id de uno nuevo lo trae el formulario: si la respuesta se pierde y se
+ * repite, el segundo intento actualiza el push que dejó el primero. `versionId` es la versión por mandar a aprobar: nula si
+ * el mensaje quedó igual al último, porque otra versión idéntica no cambia nada y Meta rechaza un texto repetido.
  */
 export async function guardarPush(
-  db: Db, actor: ActorConAcceso, id: string | null, input: EntradaPush, mensaje: EntradaMensajeDePush | null,
-): Promise<{ id: string; versionId: string | null }> {
-  return enTransaccion(db, async (tx) => {
-    const pushId = id ?? await crearPush(tx, actor, input);
-    if (id) await editarPush(tx, actor, id, input);
-    if (!mensaje) return { id: pushId, versionId: null };
-
-    const { programId } = await pushConfigurable(tx, actor, pushId);
-    const [ultima] = await versionesDe(tx, pushId).limit(1);
-    const { wabaId } = await exigirKapso(tx, programId);
-    const nuevo = await normalizando(async () => esquemaMensajeDePush.parse(mensaje));
-    const igual = ultima?.wabaId === wabaId && ultima.cuerpo === nuevo.cuerpo && ultima.archivoId === nuevo.archivoId
-      && textoDeBitacora(ultima.botones) === textoDeBitacora(nuevo.botones);
-    return { id: pushId, versionId: igual ? null : await crearVersionDePush(tx, actor, pushId, mensaje) };
+  db: Db, actor: ActorConAcceso, { id, nuevo }: { id: string; nuevo: boolean }, input: EntradaPush, mensaje: EntradaMensajeDePush | null,
+): Promise<{ versionId: string | null }> {
+  const { programId } = await normalizando(async () => {
+    esquemaId.parse(id);
+    return esquemaPush.parse(input);
   });
+  await exigirQuienConfigura(db, actor, programId);
+
+  const guardar = () => enTransaccion(db, async (tx) => {
+    const [guardado] = await tx.select({ programId: pushes.programId }).from(pushes).where(eq(pushes.id, id));
+    // Uno de otro programa responde igual que uno que no existe.
+    if (guardado ? guardado.programId !== programId : !nuevo) throw new ErrorDeApp(NO_EXISTE, 404);
+    if (guardado) await editarPush(tx, actor, id, input);
+    else await crearPush(tx, actor, input, id);
+    if (!mensaje) return { versionId: null };
+
+    const [ultima] = await versionesDe(tx, id).limit(1);
+    const { wabaId } = await exigirKapso(tx, programId);
+    const escrito = await normalizando(async () => esquemaMensajeDePush.parse(mensaje));
+    const igual = ultima?.wabaId === wabaId && ultima.cuerpo === escrito.cuerpo && ultima.archivoId === escrito.archivoId
+      && textoDeBitacora(ultima.botones) === textoDeBitacora(escrito.botones);
+    return { versionId: igual ? null : await crearVersionDePush(tx, actor, id, mensaje) };
+  });
+  try {
+    return await guardar();
+  } catch (error) {
+    // El id de un push nuevo solo lo conoce su formulario: un choque es ese mismo guardado, que llegó dos veces a la vez.
+    if (nuevo && error instanceof ErrorDeApp && error.status === 409) return guardar();
+    throw error;
+  }
 }

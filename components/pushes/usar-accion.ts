@@ -31,7 +31,7 @@ export function useAccion() {
         }
         router.refresh();
       } catch {
-        setError("Se perdió la conexión y no sabemos si quedó guardado. Si lo repites, revisa después que no quede dos veces.");
+        setError("Se perdió la conexión y no sabemos si quedó guardado. Repítelo desde aquí: no se guarda dos veces.");
       } finally {
         enCurso.current = false;
       }

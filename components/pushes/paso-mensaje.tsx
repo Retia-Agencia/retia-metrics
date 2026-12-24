@@ -87,16 +87,22 @@ function Archivo({ borrador: { archivo }, cambiar, programId, slug, subiendo, al
 }
 
 function Botones({ borrador, cambiar }: Props) {
-  const { tipoDeBotones, links } = borrador;
+  const { tipoDeBotones, links, confirmar, reagendar } = borrador;
   const cambiarLink = (indice: number, cambios: Partial<(typeof links)[number]>) =>
     cambiar({ links: links.map((link, i) => i === indice ? { ...link, ...cambios } : link) });
+  function elegir(tipo: Borrador["tipoDeBotones"]) {
+    cambiar({
+      tipoDeBotones: tipo,
+      ...(tipo === "respuestas" && { confirmar: { ...confirmar, puesto: true }, reagendar: { ...reagendar, puesto: true } }),
+    });
+  }
   return (
     <div className="space-y-3">
       <Etiqueta
         texto="Botones"
         ayuda="Confirmar y Reagendar no se mezclan con un botón de link: juntos no se ven en WhatsApp de escritorio. Si necesitas los dos, pon el link en el texto."
       >
-        <select className={campoSelect} value={tipoDeBotones} onChange={(e) => cambiar({ tipoDeBotones: e.target.value as Borrador["tipoDeBotones"] })}>
+        <select className={campoSelect} value={tipoDeBotones} onChange={(e) => elegir(e.target.value as Borrador["tipoDeBotones"])}>
           <option value="ninguno">Sin botones</option>
           <option value="respuestas">Confirmar y Reagendar</option>
           <option value="link">Abrir un link</option>
