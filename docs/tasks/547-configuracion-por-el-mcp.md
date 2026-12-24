@@ -3,7 +3,7 @@ id: 547
 etapa: mcp
 serves: "ADR 0119 punto 1: lo que gerencia configura en la app, también por el MCP"
 depends: [543]
-status: en curso  # 24-dic: tandas A a F en PR; falta la G, que espera el 570
+status: en curso  # 24-dic: tandas A a F en main; falta la G (pushes), en pausa por decisión de Mani, y probar con Meta y Calendly reales
 pedido_por: "Mani, 10-dic: la regla general del 538. Cambia la decisión del 532, que las dejó fuera por ser de una sola vez"
 usuarios: "gerencia y developer; el closer, su propia cuenta de Calendly"
 pantalla: "ninguna: el cambio se ve en Programa, Catálogos y Salud"
@@ -22,7 +22,7 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
 | D · Pagos | 11 funciones repartidas en tres pantallas | 7: crear, vincular y desvincular plataforma; crear, reemplazar, asignar SKU y desactivar un enlace |
 | E · Meta | vincular, activar y desactivar cuenta; sincronizar; mandar prueba | 4: la prueba se queda en la app |
 | F · Calendly | asignar cuenta (a otro y a uno mismo), evento, cuentas extra, reparto de turnos | 4 |
-| G · Pushes | crear, editar, prender, apagar y borrar un push; espera el 570 en main | por construir |
+| G · Pushes | crear, editar, prender, apagar y borrar un push | por construir |
 
 ## Reglas
 - Ninguna acción recibe ni devuelve un secreto: `guardarIntegracion`, `configurarMetaCapi`, `conectarCalendly` y los secretos de una
@@ -30,28 +30,28 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
 - El grupo de WhatsApp y el enlace de pago van de a uno, con el destino completo en la vista previa.
 
 ## Avance
-- **Tanda A (24-dic), en PR.** `estado_de_integraciones` responde las integraciones, las fuentes y los eventos de Calendly con las
+- **Tanda A (24-dic), #396.** `estado_de_integraciones` responde las integraciones, las fuentes y los eventos de Calendly con las
   funciones de la pantalla; con `probar` las comprueba sin escribir. El closer solo ve su cuenta. La acción de la pantalla que lee los
   eventos dejaba pedir los de otro closer del mismo programa: ahora responde que no existe.
-- **Tanda B (24-dic), en PR sobre la A.** Diez acciones: `crear_programa`, `activar_programa`, `desactivar_programa`,
+- **Tanda B (24-dic), #398.** Diez acciones: `crear_programa`, `activar_programa`, `desactivar_programa`,
   `editar_plantilla_del_lead`, `crear_fuente`, `editar_fuente`, `activar_fuente`, `desactivar_fuente`, `marcar_fuente_principal` y
   `reprocesar_envio`. Todas llaman la función de la pantalla. Reprocesar registraba su entrega en la server action: ahora lo hace
   `reprocesarSobre`, que además reclama el envío para que dos pedidos a la vez no lo procesen dos veces. El mapeo rechaza un campo
   que la ingesta no lee.
-- **Tanda C (24-dic), en PR sobre la B.** `guardar_reporte` y `guardar_cierre_de_ventas`. Llaman la función de la pantalla; el
+- **Tanda C (24-dic), #400.** `guardar_reporte` y `guardar_cierre_de_ventas`. Llaman la función de la pantalla; el
   alcance del programa, que vivía en la server action, pasó a esa función. Como en el resto de la pestaña, quien administra ahora
   puede guardarlos en un programa inactivo, que no envía nada hasta activarse.
-- **Tanda D (24-dic), en PR sobre la C.** `crear_plataforma`, `vincular_plataforma`, `desvincular_plataforma`,
+- **Tanda D (24-dic), #402.** `crear_plataforma`, `vincular_plataforma`, `desvincular_plataforma`,
   `crear_enlace_de_pago`, `reemplazar_enlace_de_pago`, `asignar_sku_de_enlace_de_pago` y `desactivar_enlace_de_pago` cubren las once
   funciones. Llaman la función de la pantalla, que ya tenía el permiso y el alcance. Cambiar un enlace ya
   reemplazado o retirado se rechaza, también en la app: antes quedaban dos vigentes, o decía «listo» con el nuevo aún cobrando. Dos
   enlaces vivos de Hotmart con la misma oferta y distinto SKU también se rechazan: la compra iba a cualquiera de los dos.
-- **Tanda E (24-dic), en PR sobre la D.** `vincular_cuenta_meta`, `activar_cuenta_meta`, `desactivar_cuenta_meta` y
+- **Tanda E (24-dic), #403.** `vincular_cuenta_meta`, `activar_cuenta_meta`, `desactivar_cuenta_meta` y
   `sincronizar_meta`. El permiso, que vivía en las server actions, pasó a las funciones de `lib/`. Un fallo de red al hablar con
   Meta podía citar el token en su mensaje: ahora se tapa. `mandarPruebaMetaCapi` queda «fuera»: Meta no descarta los eventos de
   prueba, los usa para medir y segmentar, así que mandarla no es inocua. Pasa lo mismo con el botón de la app: queda por decidir
   si cambia. `configurarMetaCapi` se queda en la app.
-- **Tanda F (24-dic), en PR sobre la E.** `asignar_cuenta_de_calendly` (a otro y a uno mismo), `asignar_evento_de_calendly`,
+- **Tanda F (24-dic), #404.** `asignar_cuenta_de_calendly` (a otro y a uno mismo), `asignar_evento_de_calendly`,
   `cambiar_cuenta_adicional_de_calendly` y `configurar_reparto_de_turnos`. El permiso de la cuenta, que vivía en tres server
   actions, pasó a `lib/`. Con eso, un gerente limitado que opera como closer ya no puede cambiar desde Mi espacio la cuenta de
   alguien de un programa que no es suyo. `editar_programa` dejó de aceptar el enlace de Calendly: lo guardaba sin su evento.

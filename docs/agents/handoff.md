@@ -6,8 +6,8 @@
 ## Prompt para la próxima sesión
 
 ```
-Seguimos con el CRM de Retia. Lee AGENTS.md y docs/agents/handoff.md (sección "PR abiertos, en orden"). Primero se cierran esos PR, en
-ese orden; después sigue lo que diga "Frentes abiertos". Cada PR se une con el sí de Mani y el CI verde en su último commit; una
+Seguimos con el CRM de Retia. Lee AGENTS.md y docs/agents/handoff.md. El foco es media; pushes y MCP
+están en pausa. Sigue lo que diga "Frentes abiertos". Cada PR se une con el sí de Mani y el CI verde en su último commit; una
 pantalla de media, además, la ve Daniel Tovar antes. Una sola migración en vuelo a la vez, contando las de Alejandro.
 Código por PR; solo docs, directo a main. Ningún test corre en local. Commits con archivos nombrados. Al cerrar, reescribe este handoff.
 ```
@@ -15,35 +15,30 @@ Código por PR; solo docs, directo a main. Ningún test corre en local. Commits 
 Para media: `Lee AGENTS.md y docs/media/plan-de-ataque.md: ahí está tu carril, tu turno y su prompt. Espacios, tipos, reparto y ritmo
 son datos, nunca constantes (norte §4). Nada se vuelve a investigar: docs/media/fuentes.md.`
 
-Para encender los pushes (571 a 573, cuando el 570 esté en main y gerencia haya respondido): `Lee AGENTS.md, la fila "Pushes al lead" y
+Para encender los pushes (571 a 573, cuando gerencia haya respondido): `Lee AGENTS.md, la fila "Pushes al lead" y
 docs/pushes/plan.md entero. Orden: 571 → 572; el 573 (repo de Juanito) va a la vez que el 572 y se enciende de último. Solo
 Comunicarte. No se envía nada a un lead real: las pruebas van a números autorizados.`
 
-## PR abiertos, en orden (24-dic)
+## Pushes y MCP: en main y en pausa (24-dic)
 
-**Pushes y MCP están en pausa** (Mani, 24-dic: «enfoquémonos en media, el resto deja anotado»). El código está completo, probado en local con servicios
-falsos y revisado; nada está en `main` ni en producción. Para retomar:
+Entraron a `main` el 570 (partes 1 a 3, #397, #399 y #401) y el 547 (tandas B a F, #398, #400, #402, #403 y #404). Producción va hasta la 0213.
+Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media», «únelos, pero no hagas más»). Para retomar:
 
-- **Unirlos** en el orden de la tabla, con el sí de Mani PR por PR. Cada migración se explica y se aplica justo antes de unir su PR.
 - **Falta probar** con Kapso, Meta y Calendly reales: hasta hoy todo fue con respuestas falsas.
-- **Para encender los pushes, de Mani:** un número de prueba en Kapso, autorizar el texto de consentimiento de WhatsApp en Typeform y subir el bucket
-  `comprobantes` a 16 MB con `video/mp4`. **De gerencia:** el nombre visible del número y quién le paga a Meta.
 - **Los pushes no envían nada todavía:** el envío a su hora (571), la respuesta del lead (572) y el retiro de Juanito (573) están sin empezar.
-- **Decisiones abiertas del 547:** si un closer puede crear enlaces de pago (hoy la acción del servidor lo deja; se recomienda solo gerencia) y si la
-  prueba de Meta CAPI entra al MCP (se dejó afuera porque Meta la cuenta).
-- **Límites conocidos:** `scripts/cargar-enlaces-pago.ts` crea sin SKU y falla si esa oferta ya tiene uno vivo; configurar el reparto de Calendly recorre los
-  eventos de toda la organización y no se midió contra el tope de 60 s.
+- **Para encenderlos, de Mani:** un número de prueba en Kapso, autorizar el texto de consentimiento de WhatsApp en Typeform y subir el bucket
+  `comprobantes` a 16 MB con `video/mp4`. **De gerencia:** el nombre visible del número y quién le paga a Meta.
+- **Del 547 falta la tanda G:** armar los pushes desde Claude.
+- **Decisiones abiertas:** si un closer puede crear enlaces de pago (hoy la acción del servidor lo deja; se recomienda solo gerencia) y si el botón
+  de prueba de Meta CAPI se queda, porque Meta cuenta esa prueba como un evento real.
+- **Límites conocidos:** `scripts/cargar-enlaces-pago.ts` crea sin SKU y falla si esa oferta ya tiene uno vivo; configurar el reparto de Calendly
+  recorre los eventos de toda la organización y no se midió contra el tope de 60 s.
 
-Cada uno sale del anterior y lleva sus commits adentro: ninguno se une antes que el de arriba. Al unir uno, el siguiente pasa solo a apuntar a `main`: se actualiza con `main`, se espera el CI y
-se une. Las migraciones se aplican justo antes de unir su PR. En producción van hasta la 0208.
+## PR abiertos
 
-| Fila | PR | Qué es | Migración | Qué espera |
-|---|---|---|---|---|
-| Pushes y MCP | [#397](https://github.com/Retia-Agencia/retia-metrics/pull/397) | 570 parte 1, conectar el número | 0209 y 0210 | En pausa: el sí de Mani |
-| Pushes y MCP | [#398](https://github.com/Retia-Agencia/retia-metrics/pull/398) | 547 B, programa y fuentes | 0211 | Lo anterior |
-| Pushes | [#399](https://github.com/Retia-Agencia/retia-metrics/pull/399) y [#401](https://github.com/Retia-Agencia/retia-metrics/pull/401) | 570 partes 2 y 3, archivos, aprobación y la pestaña | 0212 y 0213 | Lo anterior |
-| MCP | [#400](https://github.com/Retia-Agencia/retia-metrics/pull/400), [#402](https://github.com/Retia-Agencia/retia-metrics/pull/402), [#403](https://github.com/Retia-Agencia/retia-metrics/pull/403) y [#404](https://github.com/Retia-Agencia/retia-metrics/pull/404) | 547 C a F, reportes, pagos, Meta y Calendly | — | Lo anterior. Chocan con #401 solo en `lib/mcp/cobertura.ts` (medido con `git merge-tree` el 24-dic) |
-| Dependencias | [#323](https://github.com/Retia-Agencia/retia-metrics/pull/323) y [#373](https://github.com/Retia-Agencia/retia-metrics/pull/373) | Vercel Functions 4 y herramientas de desarrollo | — | De últimos |
+| PR | Qué es | Qué espera |
+|---|---|---|
+| [#323](https://github.com/Retia-Agencia/retia-metrics/pull/323) y [#373](https://github.com/Retia-Agencia/retia-metrics/pull/373) | Dependencias: Vercel Functions 4 y herramientas de desarrollo | El sí de Mani |
 
 Los PR 375 y 376 son de Alejandro y no se tocan.
 
@@ -81,8 +76,8 @@ Los PR 375 y 376 son de Alejandro y no se tocan.
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
 | Gráficas del Hub | [plan](../graficas/plan.md), tickets [576](../_archivo/tasks/576-graficas-entrada-citas-y-deals.md) y [577](../_archivo/tasks/577-graficas-plata-y-closers.md) | Las cuatro olas en main, aprobadas por Mani el 17-dic (#363, #364) y cuadradas con producción en solo lectura. Queda: el uso a los 30 días (criterio 4 del plan); lo mide Mani en la segunda semana de enero, antes de salir, y decide retirar o justificar. Las preguntas del grupo de cierre quedaron cerradas el 17-dic (#366, ADR 0162) |
-| Pushes al lead | [plan](../pushes/plan.md), tickets [570](../tasks/570-pushes-numero-y-plantillas.md) a [573](../tasks/573-juanito-avisa-y-suelta-los-pushes.md) | El 570 está construido en tres PR; nada se envía todavía. La conexión con Kapso se hizo con su documentación y un Kapso falso: falta probarla con un número real. Antes de usarla: el bucket `comprobantes` de Supabase admite 16 MB y `video/mp4` (a mano), y el formulario de entrada pide permiso para escribir por WhatsApp. Para encender faltan: nombre visible del número, pushes confirmados por gerencia, correo de cada closer para Kapso, quién paga los mensajes y quién recibe este frente cuando salga Mani |
-| MCP tan libre como la base | [547](../tasks/547-configuracion-por-el-mcp.md), [538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Del 547, la tanda A (estado de las integraciones) está en main (#396) y B a F en PR. Lo que se queda en la app: escribir secretos y la prueba de Meta CAPI. El barrido final del [554](../_archivo/tasks/554-barrido-del-mcp-antes-del-onboarding.md) no se repite |
+| Pushes al lead | [plan](../pushes/plan.md), tickets [570](../tasks/570-pushes-numero-y-plantillas.md) a [573](../tasks/573-juanito-avisa-y-suelta-los-pushes.md) | El 570 está en main; nada se envía todavía. La conexión con Kapso se hizo con su documentación y un Kapso falso: falta probarla con un número real. Antes de usarla: el bucket `comprobantes` de Supabase admite 16 MB y `video/mp4` (a mano), y el formulario de entrada pide permiso para escribir por WhatsApp. Para encender faltan: nombre visible del número, pushes confirmados por gerencia, correo de cada closer para Kapso, quién paga los mensajes y quién recibe este frente cuando salga Mani |
+| MCP tan libre como la base | [547](../tasks/547-configuracion-por-el-mcp.md), [538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Del 547, las tandas A a F están en main; falta la G (pushes). Lo que se queda en la app: escribir secretos y la prueba de Meta CAPI. El barrido final del [554](../_archivo/tasks/554-barrido-del-mcp-antes-del-onboarding.md) no se repite |
 
 ## Con fecha
 
