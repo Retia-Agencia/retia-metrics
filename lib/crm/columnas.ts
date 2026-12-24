@@ -49,7 +49,7 @@ export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "
 export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
-type TicketDeAccion = 548;
+type TicketDeAccion = 547 | 548;
 
 type Directa = { clase: "directa" };
 type PorAccion = { clase: "accion"; acciones: readonly [string, ...string[]] };
