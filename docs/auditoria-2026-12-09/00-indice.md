@@ -156,7 +156,8 @@ Movimientos de código sin cambio de comportamiento, salvo lo que se dice abajo.
 
 ### Qué depende de qué
 
-- **Se puede ya:** los scripts de una sola vez (S-12, aprobados) y el 14, salvo media y `lib/sheets`, que el 12 puede borrar.
+- **Hecho el 24-dic (#394):** los scripts de una sola vez (S-12); los que escribieron en producción tienen su fila en `docs/operations.md` §13.
+- **Se puede ya:** el 14, salvo media y `lib/sheets`, que el 12 puede borrar.
   El índice y el handoff los escribe una sola sesión.
 - **El 12, por partes:** el retiro de Sheets espera 082 y 418; el cockpit, el 19-dic.
 - **Al final:** 13 (comentarios), para no reescribir lo que otro paso va a mover o borrar.
