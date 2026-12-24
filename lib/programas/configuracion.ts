@@ -10,7 +10,7 @@ const CLAVES_DE_PASO = [
 
 export type ClaveDePaso = (typeof CLAVES_DE_PASO)[number];
 
-export const SECCIONES_DE_LA_FICHA = ["programa", "ventas", "integraciones"] as const;
+export const SECCIONES_DE_LA_FICHA = ["programa", "ventas", "integraciones", "pushes"] as const;
 
 type SeccionDeLaFicha = (typeof SECCIONES_DE_LA_FICHA)[number];
 

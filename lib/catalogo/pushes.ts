@@ -1,17 +1,19 @@
-import { eq, max } from "drizzle-orm";
+import { desc, eq, max } from "drizzle-orm";
 import { exigirAccesoAlPrograma, type ActorConAcceso } from "./acceso-programa";
 import { moldeDeCatalogo } from "./molde";
 import { archivoParaPush, pedirSubida } from "@/lib/archivos";
 import type { Almacen } from "@/lib/archivos/almacen";
 import { configuraPrograma } from "@/lib/auth/roles";
 import { crearConRastro } from "@/lib/crm/rastro";
+import { enTransaccion } from "@/lib/db/en-transaccion";
 import { esViolacionUnica } from "@/lib/db/errores";
 import { pushes, pushPlantillas } from "@/lib/db/schema";
+import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { credencialesKapso } from "@/lib/integraciones";
-import { esquemaMensajeDePush, esquemaPush, type EntradaMensajeDePush, type EntradaPush } from "@/lib/pushes/reglas";
+import { esquemaMensajeDePush, esquemaPush, impedimentoDeEnvio, type EntradaMensajeDePush, type EntradaPush } from "@/lib/pushes/reglas";
 
 const catalogo = (db: Db) => moldeDeCatalogo({
   tabla: pushes,
@@ -62,9 +64,22 @@ export async function editarPush(
   });
 }
 
+const versionesDe = (db: Db, pushId: string) =>
+  db.select().from(pushPlantillas).where(eq(pushPlantillas.pushId, pushId)).orderBy(desc(pushPlantillas.version));
+
+/** Apagar siempre se puede; prender exige un mensaje que se pueda enviar. */
 export async function prenderPush(db: Db, actor: ActorConAcceso, id: string, prendido: boolean): Promise<void> {
-  await pushConfigurable(db, actor, id);
-  await (prendido ? catalogo(db).reactivar(actor.id, id) : catalogo(db).desactivar(actor.id, id));
+  const push = await pushConfigurable(db, actor, id);
+  if (!prendido) {
+    await catalogo(db).desactivar(actor.id, id);
+    return;
+  }
+  const { wabaId } = await exigirKapso(db, push.programId);
+  const versiones = await versionesDe(db, id);
+  const mensaje = versiones.find(({ vigente }) => vigente) ?? versiones[0];
+  const impedimento = mensaje ? impedimentoDeEnvio(mensaje, wabaId) : "Le falta el mensaje.";
+  if (impedimento) throw new ErrorDeApp(`Todavía no se puede prender. ${impedimento}`, 422);
+  await catalogo(db).reactivar(actor.id, id);
 }
 
 /** Un push con mensajes no se borra: se apaga. */
@@ -108,5 +123,27 @@ export async function crearVersionDePush(
       if (esViolacionUnica(error)) throw new ErrorDeApp("Alguien guardó otra versión al mismo tiempo. Inténtalo de nuevo.", 409);
       throw error;
     }
+  });
+}
+
+/**
+ * Guarda el push y su mensaje, los dos o ninguno. `versionId` es la versión por mandar a aprobar: nula si el mensaje quedó
+ * igual al último, porque otra versión idéntica no cambia nada y Meta rechaza un texto repetido.
+ */
+export async function guardarPush(
+  db: Db, actor: ActorConAcceso, id: string | null, input: EntradaPush, mensaje: EntradaMensajeDePush | null,
+): Promise<{ id: string; versionId: string | null }> {
+  return enTransaccion(db, async (tx) => {
+    const pushId = id ?? await crearPush(tx, actor, input);
+    if (id) await editarPush(tx, actor, id, input);
+    if (!mensaje) return { id: pushId, versionId: null };
+
+    const { programId } = await pushConfigurable(tx, actor, pushId);
+    const [ultima] = await versionesDe(tx, pushId).limit(1);
+    const { wabaId } = await exigirKapso(tx, programId);
+    const nuevo = await normalizando(async () => esquemaMensajeDePush.parse(mensaje));
+    const igual = ultima?.wabaId === wabaId && ultima.cuerpo === nuevo.cuerpo && ultima.archivoId === nuevo.archivoId
+      && textoDeBitacora(ultima.botones) === textoDeBitacora(nuevo.botones);
+    return { id: pushId, versionId: igual ? null : await crearVersionDePush(tx, actor, pushId, mensaje) };
   });
 }

@@ -1,19 +1,11 @@
 import { z } from "zod";
 import { confirmacionDePushEnum, momentoDePushEnum, resultadoLlamadaEnum, type pushPlantillas } from "@/lib/db/schema";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
-
-/** Los datos que el texto puede llevar, escritos `{{nombre}}`: el formato con nombre de las plantillas de Meta. */
-export const VARIABLES_DE_PUSH = ["nombre", "closer", "fecha", "hora", "link", "programa"] as const;
-export type VariableDePush = (typeof VARIABLES_DE_PUSH)[number];
+import { DIAS_MAXIMOS, LARGO_MAXIMO_BOTON, LARGO_MAXIMO_CUERPO, LINKS_MAXIMOS, saleAlInstante, VARIABLES_DE_PUSH } from "./vocabulario";
 
 /** Los datos que lleva un texto, sin repetir. */
 export const variablesDe = (cuerpo: string): string[] =>
   [...new Set([...cuerpo.matchAll(/\{\{([^{}]*)\}\}/g)].map(([, nombre]) => nombre))];
-
-const DIAS_MAXIMOS = 30;
-const LARGO_MAXIMO_CUERPO = 1024;
-const LARGO_MAXIMO_BOTON = 40;
-const LINKS_MAXIMOS = 2;
 
 const enteroOpcional = (nombre: string, minimo: number, maximo: number) => {
   const mensaje = `${nombre} va de ${minimo} a ${maximo}.`;
@@ -39,11 +31,10 @@ export const esquemaPush = z
   })
   .superRefine((push, ctx) => {
     const error = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
-    const alInstante = push.momento === "al_agendar" || push.momento === "al_reagendar";
     const conMinutos = push.minutos !== null;
     const conDiaYHora = push.dias !== null && push.hora !== null;
 
-    if (alInstante) {
+    if (saleAlInstante(push.momento)) {
       if (conMinutos || push.dias !== null || push.hora !== null) {
         error("momento", "Un push al agendar o al reagendar sale de inmediato: no lleva tiempo.");
       }

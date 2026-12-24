@@ -25,7 +25,7 @@ existía a mano en `docs/operations.md` §2.1. La ficha tenía cinco pestañas y
 4. **Un programa activo tiene tres pestañas:** Programa (datos, destinos, equipo, pendientes recomendados), Ventas
    (cohortes, cobro, objetivos, alertas) e Integraciones (formularios y sus secretos, Calendly, Meta, Meta CAPI,
    Typeform, Dapta y el reporte por WhatsApp). `?seccion=ventas` conserva su nombre; `general`, `equipo` y `captacion`
-   se traducen a la nueva.
+   se traducen a la nueva. **Enmienda del 24-dic-2026 (ticket 570):** gerencia y developer ven una cuarta, Pushes.
 5. **El alta no pide slug:** se deriva del nombre con una función única (`lib/programas/slug.ts`), se muestra y se puede
    corregir antes de crear. La reja del esquema y el índice único no cambian.
 

@@ -1114,7 +1114,7 @@ describe("el menú del closer: 4 rutas cerradas en el servidor (ticket 224, ADR 
     });
     expect(presentacionDeLaFicha("gerente")).toEqual({
       configura: true,
-      secciones: ["programa", "ventas", "integraciones"],
+      secciones: ["programa", "ventas", "integraciones", "pushes"],
       muestraComision: true,
     });
   });

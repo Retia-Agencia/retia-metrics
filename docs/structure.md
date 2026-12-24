@@ -450,7 +450,7 @@ la §4.1.
 | **Deals** | `/p/<programa>/deals` y `/deals/<id>` | 2 | Kanban por etapas y la ficha del deal | ✅ · vista tabla pendiente |
 | **Calls** | `/p/<programa>/calls` | 4 | llamadas de hoy y próximas, sin resultado, sueltas | ✅ |
 | **Students** | `/p/<programa>/students` | 6 | estudiantes por cohorte: saldo, fecha límite, cartera vencida, onboarding | ✅ |
-| **Programa** | `/p/<programa>/programa` | 10 | todo lo del programa (ADR 0077): crear y editar el programa, cohortes, destinos, Calendly, fuentes, plataformas, comisión, equipo | ✅ |
+| **Programa** | `/p/<programa>/programa` | 10 | todo lo del programa (ADR 0077): crear y editar el programa, cohortes, destinos, Calendly, fuentes, plataformas, comisión, equipo y los pushes de WhatsApp (570) | ✅ |
 | **Campañas** | (sin ruta) | 8 | el árbol de Meta con su embudo y el builder de orgánico y closers (125) | ❌ |
 | **Recursos** | `/p/<programa>/recursos` (`/recursos` y `/documentos` redirigen) | 10 | brochures y links de pago del programa elegido, más los globales | ✅ |
 | **Ajustes** | `/ajustes/*` | 1, 7, 12 | solo lo que no es de ningún objeto (ADR 0077): usuarios y roles —`/ajustes/usuarios` abre a todo gerente dentro de su alcance—, Conexión de formularios (`/salud`), Motivos (`/catalogos`), Áreas, migración. Canales pasó a Hub › Origen (248) | ✅ |

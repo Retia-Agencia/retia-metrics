@@ -86,6 +86,14 @@ const COBERTURA_DECLARADA = {
   "app/(app)/acciones-calendly.ts#asignarEventoDeMembresiaAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-umbrales.ts#guardarUmbralAccion": { clase: "expuesta", accion: "guardar_umbral" },
 
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#guardarPushAccion": { clase: "fuera", razon: "Los pushes se arman en la app, con su vista previa; escribirlos por el MCP queda para el ticket 547." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#enviarMensajeARevisionAccion": { clase: "fuera", razon: "Los pushes se arman en la app, con su vista previa; escribirlos por el MCP queda para el ticket 547." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#prenderPushAccion": { clase: "fuera", razon: "Los pushes se arman en la app, con su vista previa; escribirlos por el MCP queda para el ticket 547." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#borrarPushAccion": { clase: "fuera", razon: "Los pushes se arman en la app, con su vista previa; escribirlos por el MCP queda para el ticket 547." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#pedirSubidaDePushAccion": { clase: "fuera", razon: "Sube un archivo desde el navegador: se hace en la app." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#confirmarArchivoDePushAccion": { clase: "fuera", razon: "Sube un archivo desde el navegador: se hace en la app." },
+  "app/(app)/p/[programa]/programa/acciones-pushes.ts#actualizarAprobacionesAccion": { clase: "lectura", herramienta: "consultar_datos", razon: "Por el MCP se lee lo último que contestó Meta; volver a preguntarle se hace en la app." },
+
   "app/(app)/p/[programa]/programa/acciones-meta.ts#vincularCuentaMetaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-meta.ts#activarCuentaMetaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-meta.ts#desactivarCuentaMetaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },

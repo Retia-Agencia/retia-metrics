@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { TipoDePush } from "@/lib/archivos/reglas";
 import type { pushPlantillas } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
-import { variablesDe, type BotonDePush, type VariableDePush } from "@/lib/pushes/reglas";
+import { variablesDe, type BotonDePush } from "@/lib/pushes/reglas";
+import { EJEMPLO_DE_VARIABLE, type VariableDePush } from "@/lib/pushes/vocabulario";
 import { llamarAKapso } from "./cliente";
 
 type Fetch = typeof globalThis.fetch;
@@ -76,12 +77,6 @@ const FORMATO: Record<TipoDePush, string> = {
   "image/jpeg": "IMAGE", "image/png": "IMAGE", "application/pdf": "DOCUMENT", "video/mp4": "VIDEO",
 };
 
-/** Meta exige un ejemplo de cada dato para revisar el mensaje. */
-const EJEMPLOS: Record<VariableDePush, string> = {
-  nombre: "Laura", closer: "Andrés", fecha: "lunes 12 de enero", hora: "3:00 p. m.",
-  link: "https://zoom.us/j/1234567890", programa: "Programa de ejemplo",
-};
-
 /** Sube la muestra que Meta mira al revisar; el archivo real va en cada envío. */
 async function subirMuestra(kapso: Credenciales, archivo: { url: string; tipoMime: TipoDePush }, f: Fetch): Promise<string> {
   const { data } = await llamarAKapso(
@@ -112,7 +107,7 @@ export async function crearPlantilla(
     {
       type: "BODY", text: mensaje.cuerpo,
       ...(variables.length > 0 && {
-        example: { body_text_named_params: variables.map((nombre) => ({ param_name: nombre, example: EJEMPLOS[nombre] })) },
+        example: { body_text_named_params: variables.map((nombre) => ({ param_name: nombre, example: EJEMPLO_DE_VARIABLE[nombre] })) },
       }),
     },
     ...(botones.length > 0 ? [{

@@ -48,7 +48,7 @@ export async function cargarDatosDePrograma(db: Db, entrada: {
       ])
     : [null, [], [], {}];
   const pedida = seccionDeLaFicha(uno(entrada.busqueda.seccion));
-  const seccion = pedida === "ventas" || (configura && pedida === "integraciones") ? pedida : "programa";
+  const seccion = pedida === "ventas" || (configura && (pedida === "integraciones" || pedida === "pushes")) ? pedida : "programa";
   const umbrales = seccion === "ventas" ? await umbralesDelPrograma(db, programa.id) : [];
   const objetivos = seccion === "ventas" ? await objetivosDeCohortes(db, cohortes.map((cohorte) => cohorte.id)) : [];
   const costoReciente = seccion === "ventas" ? await costoPorAgendaDeLosUltimosHabiles(db, { programId: programa.id, hoy: entrada.hoy, dias: 7 }) : null;

@@ -75,17 +75,23 @@ export async function pedirAprobacion(
 
 /**
  * Le pregunta a Meta por los mensajes del programa que todavía pueden cambiar: la vigente de cada push, las más nuevas y
- * lo que siga en revisión. Uno que falla no frena a los demás; el permiso es del llamador.
+ * lo que siga en revisión. Uno que falla no frena a los demás; el permiso es del llamador. Con `consultadasAntesDe` se
+ * salta lo que ya se preguntó después de ese momento. Devuelve por cuántos preguntó.
  */
-export async function consultarAprobaciones(db: Db, programId: string, f: Fetch): Promise<void> {
+export async function consultarAprobaciones(
+  db: Db, programId: string, f: Fetch, opciones: { consultadasAntesDe?: Date } = {},
+): Promise<number> {
   const kapso = await exigirKapso(db, programId);
   const versiones = await db.select({
     id: pushPlantillas.id, pushId: pushPlantillas.pushId, version: pushPlantillas.version, vigente: pushPlantillas.vigente,
     estado: pushPlantillas.estado, wabaId: pushPlantillas.wabaId, plantillaMetaId: pushPlantillas.plantillaMetaId,
+    consultadaEn: pushPlantillas.consultadaEn,
   }).from(pushPlantillas).where(eq(pushPlantillas.programId, programId));
   const vigentePorPush = new Map(versiones.filter(({ vigente }) => vigente).map(({ pushId, version }) => [pushId, version]));
+  const { consultadasAntesDe } = opciones;
   const porConsultar = versiones.flatMap((version) => {
-    const { plantillaMetaId } = version;
+    const { plantillaMetaId, consultadaEn } = version;
+    if (consultadasAntesDe && consultadaEn && consultadaEn >= consultadasAntesDe) return [];
     const puedeCambiar = version.estado === "en_revision" || version.version >= (vigentePorPush.get(version.pushId) ?? 0);
     return plantillaMetaId && version.wabaId === kapso.wabaId && puedeCambiar ? [{ ...version, plantillaMetaId }] : [];
   });
@@ -99,4 +105,5 @@ export async function consultarAprobaciones(db: Db, programId: string, f: Fetch)
   }
   const fallida = respuestas.find((respuesta) => respuesta.status === "rejected");
   if (fallida) throw fallida.reason;
+  return porConsultar.length;
 }
