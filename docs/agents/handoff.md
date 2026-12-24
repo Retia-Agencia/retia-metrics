@@ -108,6 +108,8 @@ el del repo, que tiene secretos reales). Tokens del MCP por usuario sembrado: cr
 - `A-195`, `A-196` y `A-197` en [`docs/anotaciones.md`](../anotaciones.md).
 - «Tuvieron show» de Pauta no marca "parcial" (`lib/pauta/cifras-del-embudo-comercial.ts`).
 - «Registrar contacto» sin nota no hace nada ni avisa.
+- Si la sesión vence con un formulario abierto, guardar lleva a la pantalla de error y se pierde lo escrito (24-dic, visto en Media): el
+  proxy manda la petición a `/login`.
 - Un programa ajeno muestra la pantalla de 404 pero responde HTTP 200.
 - `docs/pruebas-operacion-comercial.md` está desactualizado.
 
