@@ -31,7 +31,7 @@ se une. Las migraciones se aplican justo antes de unir su PR. En producción van
 | Pushes y MCP | [#397](https://github.com/Retia-Agencia/retia-metrics/pull/397) | 570 parte 1, conectar el número | 0209 y 0210 | El #395: su rama sale de esa y trae sus pantallas |
 | Pushes y MCP | [#398](https://github.com/Retia-Agencia/retia-metrics/pull/398) | 547 B, programa y fuentes | 0211 | Lo anterior |
 | Pushes | [#399](https://github.com/Retia-Agencia/retia-metrics/pull/399) y [#401](https://github.com/Retia-Agencia/retia-metrics/pull/401) | 570 partes 2 y 3, archivos, aprobación y la pestaña | 0212 y 0213 | Lo anterior |
-| MCP | [#400](https://github.com/Retia-Agencia/retia-metrics/pull/400), [#402](https://github.com/Retia-Agencia/retia-metrics/pull/402), [#403](https://github.com/Retia-Agencia/retia-metrics/pull/403) y la tanda de Calendly | 547 C a F, reportes, pagos, Meta y Calendly | — | Lo anterior. Chocan con #401 en `cobertura.ts` y `columnas.ts` |
+| MCP | [#400](https://github.com/Retia-Agencia/retia-metrics/pull/400), [#402](https://github.com/Retia-Agencia/retia-metrics/pull/402), [#403](https://github.com/Retia-Agencia/retia-metrics/pull/403) y [#404](https://github.com/Retia-Agencia/retia-metrics/pull/404) | 547 C a F, reportes, pagos, Meta y Calendly | — | Lo anterior. Chocan con #401 solo en `lib/mcp/cobertura.ts` (medido con `git merge-tree` el 24-dic) |
 | Dependencias | [#323](https://github.com/Retia-Agencia/retia-metrics/pull/323) y [#373](https://github.com/Retia-Agencia/retia-metrics/pull/373) | Vercel Functions 4 y herramientas de desarrollo | — | De últimos |
 
 Los PR 375 y 376 son de Alejandro y no se tocan.
