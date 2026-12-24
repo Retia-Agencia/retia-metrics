@@ -39,8 +39,6 @@ const RESTOS_DE_TICKET: Record<string, string> = {
 function codigo(): Array<{ rel: string; texto: string }> {
   return ["lib", "app", "components", "scripts"].flatMap((c) => archivos(path.join(RAIZ, c)))
     .map((f) => ({ rel: path.relative(RAIZ, f).split(path.sep).join("/"), f }))
-    // El respaldo previo a la 0161 lee esas columnas con SQL crudo a propósito (única excepción, ADR 0131).
-    .filter(({ rel }) => rel !== "scripts/respaldo-463.ts")
     .map(({ rel, f }) => ({ rel, texto: sinComentarios(fs.readFileSync(f, "utf8")) }));
 }
 
