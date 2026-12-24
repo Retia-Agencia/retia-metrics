@@ -31,7 +31,7 @@ export async function linkDePieza(db: Db, piezaId: string): Promise<string> {
       fecha: piezas.fechaPublicacion,
       permanente: piezas.permanente,
       anuladoEn: piezas.anuladoEn,
-      tipo: tiposPieza.nombre,
+      parteUtm: tiposPieza.parteUtm,
       slug: creadores.slug,
     })
     .from(piezas)
@@ -46,7 +46,7 @@ export async function linkDePieza(db: Db, piezaId: string): Promise<string> {
   return generarLink(destino.url, {
     source: fila.red ?? UTM_SOURCE_CREADOR,
     medium: UTM_MEDIUM_CONTENIDO,
-    campaign: campanaDePieza({ tipo: fila.tipo, creadorSlug: fila.slug, fechaPublicacion: fila.fecha, permanente: fila.permanente }),
+    campaign: campanaDePieza({ parteUtm: fila.parteUtm, creadorSlug: fila.slug, fechaPublicacion: fila.fecha, permanente: fila.permanente }),
     content: fila.codigo,
   });
 }

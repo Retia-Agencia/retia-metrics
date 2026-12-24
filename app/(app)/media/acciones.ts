@@ -8,6 +8,7 @@ import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import { crearCreador, crearTipoDePieza, editarCreador, type EntradaNuevoCreador } from "@/lib/media/creadores";
+import { guardarGuionDePieza, type EntradaGuion } from "@/lib/media/guion-de-pieza";
 import {
   crearPieza,
   crearLinkFijoDeCreador,
@@ -94,8 +95,11 @@ export async function crearLinkFijoAccion(entrada: EntradaLinkFijo): Promise<Res
 export async function editarPiezaAccion(id: string, entrada: EdicionPieza): Promise<ResultadoAccion> {
   return ejecutar((a) => editarPieza(a, id, entrada, db));
 }
-export async function marcarPublicadaAccion(id: string): Promise<ResultadoAccion> {
-  return ejecutar((a) => marcarPublicada(a, id, db));
+export async function marcarPublicadaAccion(id: string, url: string | null): Promise<ResultadoAccion> {
+  return ejecutar((a) => marcarPublicada(a, id, url, db));
+}
+export async function guardarGuionAccion(id: string, entrada: EntradaGuion): Promise<ResultadoAccion> {
+  return ejecutar((a) => guardarGuionDePieza(a, id, entrada, db));
 }
 export async function anularPiezaAccion(id: string, motivo: string): Promise<ResultadoAccion> {
   return ejecutar((a) => anularPieza(a, id, motivo, db));

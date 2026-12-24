@@ -1,6 +1,6 @@
 {
-  "id": "89692c91-2001-46bb-a124-2c58f3dc541b",
-  "prevId": "ee8821f6-cb4f-43ba-9052-06aa41b0ee2e",
+  "id": "403780e8-82f4-4a78-b88c-8dc643f1d777",
+  "prevId": "fbd91c93-565c-4404-af95-ecd984d31acc",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1624,6 +1624,128 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.capacidades_de_edicion": {
+      "name": "capacidades_de_edicion",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "editor_id": {
+          "name": "editor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creador_id": {
+          "name": "creador_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "videos_por_dia": {
+          "name": "videos_por_dia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dias_que_edita": {
+          "name": "dias_que_edita",
+          "type": "integer[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rige_desde": {
+          "name": "rige_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creada_por": {
+          "name": "creada_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "capacidades_de_edicion_editor_id_users_id_fk": {
+          "name": "capacidades_de_edicion_editor_id_users_id_fk",
+          "tableFrom": "capacidades_de_edicion",
+          "columnsFrom": [
+            "editor_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "capacidades_de_edicion_creador_id_creadores_id_fk": {
+          "name": "capacidades_de_edicion_creador_id_creadores_id_fk",
+          "tableFrom": "capacidades_de_edicion",
+          "columnsFrom": [
+            "creador_id"
+          ],
+          "tableTo": "creadores",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "capacidades_de_edicion_creada_por_users_id_fk": {
+          "name": "capacidades_de_edicion_creada_por_users_id_fk",
+          "tableFrom": "capacidades_de_edicion",
+          "columnsFrom": [
+            "creada_por"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "capacidades_de_edicion_pareja_fecha_uq": {
+          "name": "capacidades_de_edicion_pareja_fecha_uq",
+          "columns": [
+            "editor_id",
+            "creador_id",
+            "rige_desde"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "capacidades_de_edicion_videos": {
+          "name": "capacidades_de_edicion_videos",
+          "value": "\"capacidades_de_edicion\".\"videos_por_dia\" >= 0"
+        },
+        "capacidades_de_edicion_dias": {
+          "name": "capacidades_de_edicion_dias",
+          "value": "\"capacidades_de_edicion\".\"dias_que_edita\" <@ ARRAY[0,1,2,3,4,5,6] AND (\"capacidades_de_edicion\".\"videos_por_dia\" = 0 OR cardinality(\"capacidades_de_edicion\".\"dias_que_edita\") > 0)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.change_log": {
@@ -7676,549 +7798,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.parrilla_cambios_de_un_dia": {
-      "name": "parrilla_cambios_de_un_dia",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "creador_id": {
-          "name": "creador_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "espacio_id": {
-          "name": "espacio_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fecha": {
-          "name": "fecha",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nombre": {
-          "name": "nombre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "hora": {
-          "name": "hora",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tipo_id": {
-          "name": "tipo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "parrilla_cambios_de_un_dia_creador_fecha_idx": {
-          "name": "parrilla_cambios_de_un_dia_creador_fecha_idx",
-          "columns": [
-            {
-              "expression": "creador_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fecha",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "parrilla_cambios_de_un_dia_creador_id_creadores_id_fk": {
-          "name": "parrilla_cambios_de_un_dia_creador_id_creadores_id_fk",
-          "tableFrom": "parrilla_cambios_de_un_dia",
-          "columnsFrom": [
-            "creador_id"
-          ],
-          "tableTo": "creadores",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        },
-        "parrilla_cambios_de_un_dia_tipo_id_tipos_pieza_id_fk": {
-          "name": "parrilla_cambios_de_un_dia_tipo_id_tipos_pieza_id_fk",
-          "tableFrom": "parrilla_cambios_de_un_dia",
-          "columnsFrom": [
-            "tipo_id"
-          ],
-          "tableTo": "tipos_pieza",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        },
-        "parrilla_cambios_de_un_dia_creado_por_users_id_fk": {
-          "name": "parrilla_cambios_de_un_dia_creado_por_users_id_fk",
-          "tableFrom": "parrilla_cambios_de_un_dia",
-          "columnsFrom": [
-            "creado_por"
-          ],
-          "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        },
-        "parrilla_cambios_de_un_dia_espacio_fk": {
-          "name": "parrilla_cambios_de_un_dia_espacio_fk",
-          "tableFrom": "parrilla_cambios_de_un_dia",
-          "columnsFrom": [
-            "espacio_id",
-            "creador_id"
-          ],
-          "tableTo": "parrilla_espacios",
-          "columnsTo": [
-            "id",
-            "creador_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "parrilla_cambios_de_un_dia_uq": {
-          "name": "parrilla_cambios_de_un_dia_uq",
-          "columns": [
-            "espacio_id",
-            "fecha"
-          ],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "parrilla_cambios_de_un_dia_nombre": {
-          "name": "parrilla_cambios_de_un_dia_nombre",
-          "value": "length(trim(\"parrilla_cambios_de_un_dia\".\"nombre\")) > 0"
-        },
-        "parrilla_cambios_de_un_dia_hora": {
-          "name": "parrilla_cambios_de_un_dia_hora",
-          "value": "\"parrilla_cambios_de_un_dia\".\"hora\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.parrilla_espacios": {
-      "name": "parrilla_espacios",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "creador_id": {
-          "name": "creador_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "parrilla_espacios_creador_id_creadores_id_fk": {
-          "name": "parrilla_espacios_creador_id_creadores_id_fk",
-          "tableFrom": "parrilla_espacios",
-          "columnsFrom": [
-            "creador_id"
-          ],
-          "tableTo": "creadores",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "parrilla_espacios_id_creador_uq": {
-          "name": "parrilla_espacios_id_creador_uq",
-          "columns": [
-            "id",
-            "creador_id"
-          ],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.parrilla_norma_espacios": {
-      "name": "parrilla_norma_espacios",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "creador_id": {
-          "name": "creador_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "norma_id": {
-          "name": "norma_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "espacio_id": {
-          "name": "espacio_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nombre": {
-          "name": "nombre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "hora": {
-          "name": "hora",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "parrilla_norma_espacios_creador_id_creadores_id_fk": {
-          "name": "parrilla_norma_espacios_creador_id_creadores_id_fk",
-          "tableFrom": "parrilla_norma_espacios",
-          "columnsFrom": [
-            "creador_id"
-          ],
-          "tableTo": "creadores",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        },
-        "parrilla_norma_espacios_norma_fk": {
-          "name": "parrilla_norma_espacios_norma_fk",
-          "tableFrom": "parrilla_norma_espacios",
-          "columnsFrom": [
-            "norma_id",
-            "creador_id"
-          ],
-          "tableTo": "parrilla_normas",
-          "columnsTo": [
-            "id",
-            "creador_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "parrilla_norma_espacios_espacio_fk": {
-          "name": "parrilla_norma_espacios_espacio_fk",
-          "tableFrom": "parrilla_norma_espacios",
-          "columnsFrom": [
-            "espacio_id",
-            "creador_id"
-          ],
-          "tableTo": "parrilla_espacios",
-          "columnsTo": [
-            "id",
-            "creador_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "parrilla_norma_espacios_uq": {
-          "name": "parrilla_norma_espacios_uq",
-          "columns": [
-            "norma_id",
-            "espacio_id",
-            "creador_id"
-          ],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "parrilla_norma_espacios_nombre": {
-          "name": "parrilla_norma_espacios_nombre",
-          "value": "length(trim(\"parrilla_norma_espacios\".\"nombre\")) > 0"
-        },
-        "parrilla_norma_espacios_hora": {
-          "name": "parrilla_norma_espacios_hora",
-          "value": "\"parrilla_norma_espacios\".\"hora\" ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.parrilla_norma_tipos": {
-      "name": "parrilla_norma_tipos",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "creador_id": {
-          "name": "creador_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "norma_id": {
-          "name": "norma_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "espacio_id": {
-          "name": "espacio_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "dia_semana": {
-          "name": "dia_semana",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tipo_id": {
-          "name": "tipo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "parrilla_norma_tipos_creador_id_creadores_id_fk": {
-          "name": "parrilla_norma_tipos_creador_id_creadores_id_fk",
-          "tableFrom": "parrilla_norma_tipos",
-          "columnsFrom": [
-            "creador_id"
-          ],
-          "tableTo": "creadores",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        },
-        "parrilla_norma_tipos_tipo_id_tipos_pieza_id_fk": {
-          "name": "parrilla_norma_tipos_tipo_id_tipos_pieza_id_fk",
-          "tableFrom": "parrilla_norma_tipos",
-          "columnsFrom": [
-            "tipo_id"
-          ],
-          "tableTo": "tipos_pieza",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        },
-        "parrilla_norma_tipos_espacio_fk": {
-          "name": "parrilla_norma_tipos_espacio_fk",
-          "tableFrom": "parrilla_norma_tipos",
-          "columnsFrom": [
-            "norma_id",
-            "espacio_id",
-            "creador_id"
-          ],
-          "tableTo": "parrilla_norma_espacios",
-          "columnsTo": [
-            "norma_id",
-            "espacio_id",
-            "creador_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "parrilla_norma_tipos_dia_uq": {
-          "name": "parrilla_norma_tipos_dia_uq",
-          "columns": [
-            "norma_id",
-            "espacio_id",
-            "dia_semana"
-          ],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "parrilla_norma_tipos_dia_semana": {
-          "name": "parrilla_norma_tipos_dia_semana",
-          "value": "\"parrilla_norma_tipos\".\"dia_semana\" BETWEEN 0 AND 6"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.parrilla_normas": {
-      "name": "parrilla_normas",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "creador_id": {
-          "name": "creador_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "desde": {
-          "name": "desde",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "hasta": {
-          "name": "hasta",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creada_por": {
-          "name": "creada_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "parrilla_normas_creador_id_creadores_id_fk": {
-          "name": "parrilla_normas_creador_id_creadores_id_fk",
-          "tableFrom": "parrilla_normas",
-          "columnsFrom": [
-            "creador_id"
-          ],
-          "tableTo": "creadores",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        },
-        "parrilla_normas_creada_por_users_id_fk": {
-          "name": "parrilla_normas_creada_por_users_id_fk",
-          "tableFrom": "parrilla_normas",
-          "columnsFrom": [
-            "creada_por"
-          ],
-          "tableTo": "users",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "parrilla_normas_id_creador_uq": {
-          "name": "parrilla_normas_id_creador_uq",
-          "columns": [
-            "id",
-            "creador_id"
-          ],
-          "nullsNotDistinct": false
-        },
-        "parrilla_normas_periodo_uq": {
-          "name": "parrilla_normas_periodo_uq",
-          "columns": [
-            "creador_id",
-            "desde",
-            "hasta"
-          ],
-          "nullsNotDistinct": true
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "parrilla_normas_fechas": {
-          "name": "parrilla_normas_fechas",
-          "value": "\"parrilla_normas\".\"hasta\" IS NULL OR \"parrilla_normas\".\"hasta\" >= \"parrilla_normas\".\"desde\""
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.pauta_objetos": {
       "name": "pauta_objetos",
       "schema": "",
@@ -8603,6 +8182,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "orden_en_cola": {
+          "name": "orden_en_cola",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "editado_url": {
           "name": "editado_url",
           "type": "text",
@@ -8909,6 +8494,10 @@
         "piezas_editada_completa": {
           "name": "piezas_editada_completa",
           "value": "(\"piezas\".\"editada_en\" IS NULL OR \"piezas\".\"editado_url\" IS NOT NULL) AND (\"piezas\".\"editada_por\" IS NULL OR \"piezas\".\"editada_en\" IS NOT NULL)"
+        },
+        "piezas_orden_con_envio": {
+          "name": "piezas_orden_con_envio",
+          "value": "\"piezas\".\"orden_en_cola\" IS NULL OR \"piezas\".\"enviada_en\" IS NOT NULL"
         },
         "piezas_aprobada_completa": {
           "name": "piezas_aprobada_completa",
@@ -12640,7 +12229,9 @@
         "developer",
         "paid_trafficker",
         "customer_success",
-        "media"
+        "media",
+        "editor",
+        "audiovisual"
       ]
     },
     "public.tipo_actividad": {

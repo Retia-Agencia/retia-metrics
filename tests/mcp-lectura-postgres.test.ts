@@ -73,6 +73,7 @@ async function sembrarProgramaB(db: NodePgDatabase<typeof schema>, programaB: st
   await fila(db.insert(schema.parrillaNormaTipos).values({ ...enNorma, diaSemana: 1, tipoId: tipo.id }).returning());
   await fila(db.insert(schema.parrillaCambiosDeUnDia).values({ creadorId: creador.id, espacioId: espacio.id, fecha: "2026-12-25", nombre: "Mañana", hora: "08:00" }).returning());
   const grabacion = await fila(db.insert(schema.grabaciones).values({ creadorId: creador.id, fecha: "2026-11-10" }).returning());
+  await fila(db.insert(schema.capacidadesDeEdicion).values({ editorId: closer, creadorId: creador.id, videosPorDia: 1, diasQueEdita: [1], rigeDesde: "2026-11-10", creadaPor: closer }).returning());
   await fila(db.insert(schema.guiones).values({ creadorId: creador.id, titulo: "Guion B", texto: "x", origen: "cockpit", grabacionId: grabacion.id }).returning());
   const tematica = await fila(db.insert(schema.tematicas).values({ creadorId: creador.id, nombre: "Temática B", criteriosRelevancia: "x" }).returning());
   await fila(db.insert(schema.candidatos).values({ titulo: "Candidato B", estado: "nuevo", origen: "prueba", creadorId: creador.id }).returning());

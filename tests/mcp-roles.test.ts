@@ -141,7 +141,7 @@ describe("MCP por rol y alcance", () => {
     const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel de prueba", parteUtm: "reel_de_prueba", clase: "se_edita" }).returning();
     await db.insert(piezas).values([deA, deB].map((creador, i) => ({
       codigo: `pieza-mcp-${i}`, nombre: `Pieza ${creador.nombre}`, creadorId: creador.id, programId: creador.programId,
-      tipoId: tipo.id, red: "instagram", permanente: true,
+      tipoId: tipo.id, red: "instagram",
     })));
     const gerente = actores.find((item) => item.rol === "gerente" && !item.limitado)!;
     const { estructurado } = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", pagina: 1, tamano_de_pagina: 15 });

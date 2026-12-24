@@ -1,4 +1,4 @@
--- ADR 0135: regenera mcp_tablas con `npm run mcp:tablas` por las tablas de la 0203 (ticket 334). No se edita a mano: se regenera.
+-- ADR 0135: regenera mcp_tablas con `npm run mcp:tablas` por las tablas de la 0205 (ticket 334). No se edita a mano: se regenera.
 SET lock_timeout = '5s';--> statement-breakpoint
 DROP SCHEMA IF EXISTS mcp_tablas CASCADE;--> statement-breakpoint
 CREATE SCHEMA mcp_tablas;--> statement-breakpoint
@@ -322,7 +322,7 @@ WHERE (al.usuarios_global OR (al.usuarios_limitado AND u.rol::text <> ALL (ARRAY
   UNION SELECT x.program_id FROM public.usuarios_programas_alcance x WHERE x.user_id = u.id) p WHERE NOT EXISTS (
     SELECT 1 FROM mcp_lectura.alcance a2 WHERE a2.txid = txid_current() AND a2.programa_id = p.program_id))));--> statement-breakpoint
 CREATE VIEW mcp_tablas.piezas WITH (security_barrier = true) AS
-SELECT t."id", t."program_id", t."creador_id", t."tipo_id", t."nombre", t."red", t."cta", t."fecha_publicacion", t."permanente", t."codigo", t."publicada_en", t."creada_por", t."anulado_en", t."anulado_por", t."motivo_anulacion", t."created_at", t."guion_id", t."crudo_url", t."crudo_desde_seg", t."crudo_hasta_seg", t."editor_id", t."enviada_en", t."enviada_por", t."editado_url", t."editada_en", t."editada_por", t."aprobada_en", t."aprobada_por", t."copy", t."publicada_url"
+SELECT t."id", t."program_id", t."creador_id", t."tipo_id", t."nombre", t."red", t."cta", t."fecha_publicacion", t."permanente", t."codigo", t."publicada_en", t."creada_por", t."anulado_en", t."anulado_por", t."motivo_anulacion", t."created_at", t."guion_id", t."crudo_url", t."crudo_desde_seg", t."crudo_hasta_seg", t."editor_id", t."enviada_en", t."enviada_por", t."editado_url", t."editada_en", t."editada_por", t."aprobada_en", t."aprobada_por", t."copy", t."publicada_url", t."orden_en_cola"
 FROM public.piezas t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(t.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
 WHERE (al.contenido AND (t.program_id IS NOT NULL OR al.sin_limite));--> statement-breakpoint
@@ -528,6 +528,12 @@ WHERE (al.contenido AND (cr.program_id IS NOT NULL OR al.sin_limite));--> statem
 CREATE VIEW mcp_tablas.guiones WITH (security_barrier = true) AS
 SELECT t."id", t."creador_id", t."titulo", t."texto", t."origen", t."video_red", t."video_external_id", t."video_url", t."grabacion_id", t."motivo_no_grabado", t."creado_por", t."created_at"
 FROM public.guiones t
+LEFT JOIN public.creadores cr ON cr.id = t.creador_id
+JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(cr.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
+WHERE (al.contenido AND (cr.program_id IS NOT NULL OR al.sin_limite));--> statement-breakpoint
+CREATE VIEW mcp_tablas.capacidades_de_edicion WITH (security_barrier = true) AS
+SELECT t."id", t."editor_id", t."creador_id", t."videos_por_dia", t."dias_que_edita", t."rige_desde", t."creada_por", t."created_at"
+FROM public.capacidades_de_edicion t
 LEFT JOIN public.creadores cr ON cr.id = t.creador_id
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = coalesce(cr.program_id, '00000000-0000-0000-0000-000000000000'::uuid)
 WHERE (al.contenido AND (cr.program_id IS NOT NULL OR al.sin_limite));--> statement-breakpoint

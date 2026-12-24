@@ -1426,15 +1426,29 @@
     {
       "idx": 203,
       "version": "7",
-      "when": 1798134087109,
-      "tag": "0203_normas_de_parrilla_334",
+      "when": 1798136551888,
+      "tag": "0203_edicion_y_accesos_580",
       "breakpoints": true
     },
     {
       "idx": 204,
       "version": "7",
-      "when": 1798134097349,
-      "tag": "0204_mcp_tablas_normas_de_parrilla",
+      "when": 1798136562731,
+      "tag": "0204_mcp_tablas_edicion_580",
+      "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1798138304985,
+      "tag": "0205_normas_de_parrilla_334",
+      "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1798138309868,
+      "tag": "0206_mcp_tablas_normas_de_parrilla",
       "breakpoints": true
     }
   ]

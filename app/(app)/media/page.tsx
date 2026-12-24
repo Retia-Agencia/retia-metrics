@@ -9,8 +9,10 @@ import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
 import { ORDENES_DE_PIEZAS, hayFiltroActivo } from "@/lib/media/lista-de-piezas";
 import { ESTADOS_DE_PIEZA } from "@/lib/media/estado-de-pieza";
 import { BarraDeLista, ControlDeOrden } from "@/components/filtros/barra-de-lista";
+import { siguienteQuery } from "@/components/filtros/query";
 import { BuscadorUrl } from "@/components/filtros/buscador-url";
-import type { FiltroDeclarado } from "@/components/filtros/declaracion";
+import { cambiosParaQuitar, type FiltroDeclarado } from "@/components/filtros/declaracion";
+import { CarpetasDePiezas, MigasDePiezas, nombreDeGrabacion } from "@/components/media/carpetas-de-piezas";
 import { ESTADOS } from "@/components/media/estado-de-pieza";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
@@ -21,6 +23,7 @@ import { PanelDeMedia } from "@/components/media/panel-de-media";
 import { PanelDeCreadores } from "@/components/media/panel-de-creadores";
 import { InfoUtmDeMedia } from "@/components/media/info-utm";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
+import { nombreDelMes } from "@/lib/queries/metas";
 
 /**
  * La pagina de media (ADR 0107, tickets 316, 317 y 321): donde aterriza quien
@@ -39,23 +42,40 @@ export default async function MediaPage({
 
   const pedido = (await searchParams) ?? {};
   const hoy = hoyEnBogota();
-  const { tab, visibles, conSinPrograma, programa, lista, tipos, filtro, total, paginas, pagina, vistas, creadoresConLinks, opciones } = await cargarDatosDeMedia(db, {
-    userId: session.user.id, rol, pedido, hoy,
+  const { tab, visibles, conSinPrograma, programa, lista, tipos, filtro, total, paginas, pagina, vistas, carpetas, meses, grabacionElegida, creadoresConLinks, opciones } = await cargarDatosDeMedia(db, {
+    userId: session.user.id, rol, pedido, hoy, carpetas: true,
   });
 
+  const elCreador = lista.find((c) => c.id === filtro.creadorId);
   const filtros: FiltroDeclarado[] = [
     { tipo: "select", nombre: "estado", etiqueta: "Estado", opciones: ESTADOS_DE_PIEZA.map((e) => ({ value: e, label: ESTADOS[e].texto })) },
-    { tipo: "select", nombre: "creador", etiqueta: "Creador", todos: "Todos los creadores", opciones: lista.map((c) => ({ value: c.id, label: c.nombre })) },
+    { tipo: "select", nombre: "alerta", etiqueta: "Alerta", todos: "Todas", opciones: [{ value: "atrasada", label: "Atrasada" }] },
+    { tipo: "select", nombre: "mes", etiqueta: "Mes de publicación", opciones: meses.map((m) => ({ value: m, label: nombreDelMes(m) })) },
+    {
+      tipo: "select", nombre: "creador", etiqueta: "Creador", todos: "Todos los creadores", clavesExtra: ["grabacion"],
+      // Una grabación es de un solo creador: adentro de ella se cambia de creador por las migas.
+      opciones: (elCreador && filtro.grabacion ? [elCreador] : lista).map((c) => ({ value: c.id, label: c.nombre })),
+    },
     { tipo: "select", nombre: "tipo", etiqueta: "Tipo", todos: "Todos los tipos", opciones: tipos.map((t) => ({ value: t.id, label: t.nombre })) },
     { tipo: "select", nombre: "red", etiqueta: "Red", todos: "Todas las redes", opciones: REDES_DE_CONTENIDO.map((r) => ({ value: r, label: r })) },
   ];
-  // La paginacion conserva los filtros: solo cambia `pagina`.
-  const hrefDePagina = (n: number) => {
-    const q = new URLSearchParams(Object.entries(pedido).filter((e): e is [string, string] => typeof e[1] === "string" && e[0] !== "pagina"));
-    if (n > 1) q.set("pagina", String(n));
-    const t = q.toString();
-    return t ? `/media?${t}` : "/media";
+  const actual = new URLSearchParams(Object.entries(pedido).filter((e): e is [string, string] => typeof e[1] === "string"));
+  // Todo cambio vuelve a la primera pagina (lo hace `siguienteQuery`).
+  const hrefCon = (cambios: Record<string, string | null>) => {
+    const q = siguienteQuery(actual, cambios);
+    return q ? `/media?${q}` : "/media";
   };
+  const hrefDePagina = (n: number) => {
+    const base = hrefCon({});
+    return n > 1 ? `${base}${base.includes("?") ? "&" : "?"}pagina=${n}` : base;
+  };
+  const sinFiltros = { ...cambiosParaQuitar(filtros), q: null };
+  const laGrabacion = filtro.grabacion === "sin" ? nombreDeGrabacion(null) : grabacionElegida ? nombreDeGrabacion(grabacionElegida.fecha) : null;
+  const migas = [
+    { texto: "Piezas", href: hrefCon(sinFiltros) },
+    ...(elCreador ? [{ texto: elCreador.nombre, href: hrefCon({ ...sinFiltros, creador: elCreador.id }) }] : []),
+    ...(laGrabacion ? [{ texto: laGrabacion, href: hrefCon({}) }] : []),
+  ];
 
   return (
     <PageShell titulo="Media" descripcion="Los creadores y su contenido: cada pieza tiene su link.">
@@ -79,8 +99,14 @@ export default async function MediaPage({
                   buscador={<BuscadorUrl placeholder="Buscar por nombre de pieza, creador o tipo" />}
                   clavesCompuestas={["q"]}
                   compuestoActivo={filtro.q !== ""}
-                  orden={<ControlDeOrden nombre="orden" valor={filtro.orden} opciones={ORDENES_DE_PIEZAS.map((o) => ({ value: o.value, label: o.label }))} />}
+                  orden={carpetas ? null : <ControlDeOrden nombre="orden" valor={filtro.orden} opciones={ORDENES_DE_PIEZAS.map((o) => ({ value: o.value, label: o.label }))} />}
                 />
+              }
+              migas={migas.length > 1 ? <MigasDePiezas migas={migas} /> : null}
+              carpetas={
+                carpetas ? (
+                  <CarpetasDePiezas carpetas={carpetas} hrefDe={(c) => hrefCon(c.creador === null ? { grabacion: c.id } : { creador: c.id })} />
+                ) : null
               }
               opciones={opciones}
             />
