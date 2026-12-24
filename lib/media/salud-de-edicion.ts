@@ -1,4 +1,3 @@
-import { diaHabilAnterior } from "@/lib/dias-habiles";
 import { cuposPorDia, type RitmoDeEdicion } from "./capacidad-de-edicion";
 
 /** Los días van como 'AAAA-MM-DD'. */
@@ -7,8 +6,6 @@ export interface SaludDeEdicion {
   trabajoHasta: string | null;
   /** El primer día en que lo que queda no llena la capacidad. */
   primerDiaSinMaterial: string;
-  /** El último día hábil antes de `primerDiaSinMaterial`, o hoy si ya no queda ninguno. */
-  grabarAMasTardar: string;
 }
 
 /** Salud de edición de un creador (ADR 0164 punto 6). `null`: con la capacidad anotada, en un año no llega a faltar material. */
@@ -27,10 +24,7 @@ export function saludDeEdicion({ porEditar, llegan, ...ritmo }: RitmoDeEdicion &
       porRepartir = 0;
       continue;
     }
-    if (porRepartir < cupo) {
-      const limite = diaHabilAnterior(dia);
-      return { trabajoHasta, primerDiaSinMaterial: dia, grabarAMasTardar: limite > ritmo.hoy ? limite : ritmo.hoy };
-    }
+    if (porRepartir < cupo) return { trabajoHasta, primerDiaSinMaterial: dia };
     porRepartir -= cupo;
   }
   return null;

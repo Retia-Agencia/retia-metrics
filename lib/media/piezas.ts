@@ -18,8 +18,8 @@ import { hoyEnBogota } from "@/lib/format";
 import { REDES_DE_CONTENIDO } from "./redes";
 
 /**
- * La pieza de contenido (tickets 316 y 333, ADR 0110 y 0164): sus datos, el "ya publiqué" y anular. El estado no se
- * escribe: sale de los hechos (`estado-de-pieza.ts`); el guion vive en `guion-de-pieza.ts`.
+ * La pieza de contenido (tickets 316 y 333, ADR 0110 y 0164): sus datos y anular. El estado no se escribe:
+ * sale de los hechos (`estado-de-pieza.ts`); el guion vive en `guion-de-pieza.ts` y «Ya publiqué» en `publicacion-de-pieza.ts`.
  *
  * Toda escritura pasa por `crearConRastro` / `editarConRastro` (ADR 0042). El programa NUNCA
  * llega del input: sale del creador, y una pieza no cambia de programa (ADR 0043).
@@ -46,7 +46,7 @@ const fechaIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser AAAA
 export const nombreDeLaPieza = z.string().trim().min(1, "La pieza necesita un nombre.").max(80, "Máximo 80 caracteres.");
 const ctaDeLaPieza = z.string().trim().max(200, "Máximo 200 caracteres.");
 /** Un enlace que puede faltar: vacío es nulo. */
-const enlaceOpcional = z.string().trim().nullable().transform((v) => v || null).pipe(esquemaUrlHttps().nullable());
+export const enlaceOpcional = z.string().trim().nullable().transform((v) => v || null).pipe(esquemaUrlHttps().nullable());
 /** Un momento del crudo, en segundos; el tope (99:59:59) evita desbordar la columna. */
 export const segundoDelCrudo = z.number().int("Los minutos del crudo se guardan en segundos enteros.").min(0, "Los minutos del crudo no pueden ser negativos.").max(359_999, "Los minutos del crudo son demasiado grandes.").nullable();
 
@@ -294,28 +294,12 @@ export async function editarPieza(actor: ActorDeMedia, id: string, entrada: Edic
       cta: datos.cta || null,
       copy: datos.copy || null,
       fechaPublicacion: datos.fechaPublicacion,
+      // El espacio es de un día: con otra fecha, o sin ella, deja de ser el suyo.
+      espacioId: datos.fechaPublicacion === pieza.fechaPublicacion ? pieza.espacioId : null,
       crudoUrl: datos.crudoUrl,
       crudoDesdeSeg: desde,
       crudoHastaSeg: hasta,
       permanente: false,
-    },
-  );
-}
-
-/**
- * "Ya publiqué": marca el instante, guarda el link del video si vino y, si la pieza no tenía fecha, le pone la de hoy. En
- * una pieza ya publicada solo agrega o cambia el link; sin nada nuevo no escribe.
- */
-export async function marcarPublicada(actor: ActorDeMedia, id: string, url: string | null, db: Db = dbDeLaApp): Promise<boolean> {
-  const link = validar(enlaceOpcional, url);
-  const pieza = await piezaEditable(db, actor, id);
-  if (pieza.publicadaEn && !link) return false;
-  return editarConRastro(
-    { db, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta: `pieza ${pieza.codigo}` },
-    id,
-    {
-      ...(pieza.publicadaEn ? {} : { publicadaEn: new Date(), fechaPublicacion: pieza.fechaPublicacion ?? hoyEnBogota() }),
-      ...(link ? { publicadaUrl: link } : {}),
     },
   );
 }

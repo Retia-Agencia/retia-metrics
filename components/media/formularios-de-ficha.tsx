@@ -67,7 +67,7 @@ export function PublicarPieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver
       pendiente={pendiente}
       error={error}
       onVolver={onVolver}
-      onEnviar={() => correr(() => marcarPublicadaAccion(pieza.id, url.trim() || null), publicada ? "Link guardado" : "Marcada como publicada", onVolver)}
+      onEnviar={() => correr(() => marcarPublicadaAccion(pieza.id, { url: url.trim() || null }), publicada ? "Link guardado" : "Marcada como publicada", onVolver)}
     >
       <Etiqueta
         texto={publicada ? "Link del video publicado" : "Link del video publicado (opcional)"}

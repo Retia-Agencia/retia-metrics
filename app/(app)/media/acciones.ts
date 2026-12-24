@@ -15,12 +15,12 @@ import {
   anularPieza,
   editarPieza,
   linkDeLaPieza,
-  marcarPublicada,
   type ActorDeMedia,
   type EdicionPieza,
   type EntradaLinkFijo,
   type EntradaPieza,
 } from "@/lib/media/piezas";
+import { marcarPublicada, type EntradaPublicacion } from "@/lib/media/publicacion-de-pieza";
 import { desglosarLink } from "@/lib/atribucion/parametros-de-contenido";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
 import type { EntradaCreador } from "@/lib/catalogo/creadores";
@@ -95,8 +95,8 @@ export async function crearLinkFijoAccion(entrada: EntradaLinkFijo): Promise<Res
 export async function editarPiezaAccion(id: string, entrada: EdicionPieza): Promise<ResultadoAccion> {
   return ejecutar((a) => editarPieza(a, id, entrada, db));
 }
-export async function marcarPublicadaAccion(id: string, url: string | null): Promise<ResultadoAccion> {
-  return ejecutar((a) => marcarPublicada(a, id, url, db));
+export async function marcarPublicadaAccion(id: string, entrada: EntradaPublicacion): Promise<ResultadoAccion> {
+  return ejecutar((a) => marcarPublicada(a, id, entrada, db));
 }
 export async function guardarGuionAccion(id: string, entrada: EntradaGuion): Promise<ResultadoAccion> {
   return ejecutar((a) => guardarGuionDePieza(a, id, entrada, db));

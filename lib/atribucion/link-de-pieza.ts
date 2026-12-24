@@ -48,6 +48,16 @@ export async function linkDePieza(db: Db, pieza: string | PiezaConLink): Promise
   });
 }
 
+/** El link, o por qué no hay: lo que una pantalla muestra. */
+export async function linkOMotivo(db: Db, pieza: PiezaConLink): Promise<{ ok: true; url: string } | { ok: false; motivo: string }> {
+  try {
+    return { ok: true, url: await linkDePieza(db, pieza) };
+  } catch (error) {
+    if (!(error instanceof ErrorDeApp)) throw error;
+    return { ok: false, motivo: error.message };
+  }
+}
+
 async function leerPieza(db: Db, piezaId: string): Promise<PiezaConLink> {
   const [fila] = await db
     .select({
