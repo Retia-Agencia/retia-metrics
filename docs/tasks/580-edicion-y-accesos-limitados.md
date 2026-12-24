@@ -3,7 +3,7 @@ id: 580
 etapa: media
 serves: "ADR 0164 puntos 4 y 7 · docs/media/norte.md §2 (pasos 4 a 6) y §6"
 depends: [333]
-status: en curso  # 24-dic: base en producción (0203 y 0204); accesos y pantallas en PR, Daniel los ve antes de unir
+status: en curso  # 24-dic: base en producción (0203 y 0204); accesos y pantallas en main con el sí de Daniel; falta la semana de un editor real
 pedido_por: "Daniel Tovar, 24-dic: «que él tenga un acceso con ciertos permisos»; Dani Rodríguez: «que ellos pudieran poner el link»"
 usuarios: "los editores (sin contar, pregunta 4 del 336), 1 de audiovisual y 2 de media"
 pantalla: "Media › Edición; el editor y audiovisual ven solo su propia pantalla"
@@ -59,8 +59,9 @@ pareja editor y creador (videos al día, días que edita, desde qué fecha rige)
 - **24-dic, accesos y pantallas:** `/media/edicion` (media) y `/edicion` (el editor, lo único que abre). Las puertas que se abrían por
   descarte («cualquier rol menos media») preguntan ahora `soloAbreSuPantalla`; la conexión de IA se revisa también al autorizarla y en
   cada llamada, así que una clave anterior al cambio de rol deja de servir.
-- **Antes de crear al primer editor:** que el despliegue esté vivo. El código anterior no conoce el rol y lo trata como closer
-  (`lib/auth/campos-de-sesion.ts`). Lo mismo vale para `audiovisual` hasta el 579.
+- **24-dic, en main** ([#393](https://github.com/Retia-Agencia/retia-metrics/pull/393)): Daniel Tovar vio las pantallas en capturas y las aprobó. El despliegue
+  está vivo, así que ya se puede crear al primer editor. `audiovisual` todavía no: hasta el 579 el código lo trata como closer
+  (`lib/auth/campos-de-sesion.ts`).
 - **Cómo cuenta «hoy»:** por creador, lo que rige ese día menos lo que el editor ya entregó en el día. El editor puede adelantar.
 
 ## Done cuando
