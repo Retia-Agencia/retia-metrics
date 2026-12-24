@@ -1,5 +1,5 @@
 import type { Rol, SujetoDeCapacidad } from "@/lib/auth/roles";
-import { administraGlobal, administraUsuarios, editaPiezas, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, marcaOnboardingDelPrograma, puedeVerOperacion, trabajaContenido, trabajaLeads, veStudents, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
+import { administraGlobal, administraUsuarios, editaPiezas, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, marcaOnboardingDelPrograma, puedeVerOperacion, subeCrudos, trabajaContenido, trabajaLeads, veStudents, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
 
 export type ItemNav = {
   href: string;
@@ -169,6 +169,7 @@ export function navParaRol(
   if (!rol) return [];
 
   if (editaPiezas(rol)) return [{ href: "/edicion", etiqueta: "Mi cola", icono: "recursos", roles: ["editor"] }];
+  if (subeCrudos(rol)) return [{ href: "/grabaciones", etiqueta: "Mis grabaciones", icono: "recursos", roles: ["audiovisual"] }];
 
   // El paid trafficker (ADR 0052) entra a Ajustes —adentro solo ve Canales (lo proyecta
   // el índice)— y, desde el ticket 179, a Mi espacio, su propia sección Canales (pares sin
@@ -349,6 +350,7 @@ export function rutaInicial(sujeto: SujetoDeCapacidad, primerPrograma: string | 
   if (!sujeto.rol) return "/login";
   const { rol } = sujeto;
   if (editaPiezas(rol)) return "/edicion";
+  if (subeCrudos(rol)) return "/grabaciones";
   // La entrada es la del ROL: «Opera como closer» suma pestañas, no cambia a dónde llega (ADR 0154).
   const porRol = { rol, operaComoCloser: false };
   if (trabajaLeads(porRol) && !esAdministrador(rol)) return "/mi-espacio";

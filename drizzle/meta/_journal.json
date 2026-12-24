@@ -1450,6 +1450,34 @@
       "when": 1798138309868,
       "tag": "0206_mcp_tablas_normas_de_parrilla",
       "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1798141314935,
+      "tag": "0207_grabaciones_y_crudos_579",
+      "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1798141323334,
+      "tag": "0208_mcp_tablas_grabaciones_579",
+      "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1798142582909,
+      "tag": "0209_pushes_570",
+      "breakpoints": true
+    },
+    {
+      "idx": 210,
+      "version": "7",
+      "when": 1798142589839,
+      "tag": "0210_mcp_tablas_pushes_570",
+      "breakpoints": true
     }
   ]
 }

@@ -367,6 +367,22 @@ const COLUMNAS = {
       updatedAt: fija(RAZON.automatica),
     },
   },
+  pushes: {
+    filas: "programa",
+    lectura: "gerencia",
+    columnas: {
+      id: SIN_USO, programId: SIN_USO, nombre: SIN_USO, activo: SIN_USO, momento: SIN_USO, minutos: SIN_USO, dias: SIN_USO,
+      hora: SIN_USO, diasSemanaCita: SIN_USO, confirmacion: SIN_USO, resultados: SIN_USO, frenoHoras: SIN_USO, createdAt: SIN_USO,
+    },
+  },
+  pushPlantillas: {
+    filas: "programa",
+    lectura: "gerencia",
+    columnas: {
+      id: SIN_USO, programId: SIN_USO, pushId: SIN_USO, version: SIN_USO, cuerpo: SIN_USO, archivoId: SIN_USO, botones: SIN_USO,
+      wabaId: SIN_USO, nombreMeta: SIN_USO, vigente: SIN_USO, aprobadaEn: SIN_USO, createdAt: SIN_USO,
+    },
+  },
   objetivos: {
     filas: "programa",
     lectura: "pauta",
@@ -825,7 +841,17 @@ const COLUMNAS = {
   grabaciones: {
     filas: "programa",
     lectura: "contenido",
-    columnas: { id: fija(RAZON.identidad), creadorId: porHacer(548), fecha: porHacer(548), creadaPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica) },
+    columnas: {
+      id: fija(RAZON.identidad), creadorId: porHacer(548), fecha: porHacer(548), audiovisualId: porHacer(548), creadaPor: fija(RAZON.autoria),
+      anuladoEn: porHacer(548), anuladoPor: fija(RAZON.autoria), motivoAnulacion: porHacer(548), createdAt: fija(RAZON.automatica),
+    },
+  },
+  crudos: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: {
+      id: fija(RAZON.identidad), grabacionId: porHacer(548), url: porHacer(548), subidoPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
+    },
   },
   guiones: {
     filas: "programa",

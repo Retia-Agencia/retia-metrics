@@ -175,7 +175,7 @@ export async function carpetasDeMedia(
       .select({ id: grabaciones.id, fecha: grabaciones.fecha, ...cuentasDeCarpeta(hoy) })
       .from(piezas)
       .leftJoin(guiones, eq(guiones.id, piezas.guionId))
-      .leftJoin(grabaciones, eq(grabaciones.id, guiones.grabacionId))
+      .leftJoin(grabaciones, and(eq(grabaciones.id, guiones.grabacionId), vigente(grabaciones)))
       .where(and(vigente(piezas), eq(piezas.permanente, false), eq(piezas.creadorId, filtro.creadorId)))
       .groupBy(grabaciones.id, grabaciones.fecha)
       // La más reciente primero y `sin` (fecha nula) al final.
@@ -215,6 +215,6 @@ export async function grabacionDeMedia(db: Db, creadorIds: string[], id: string)
   const [fila] = await db
     .select({ fecha: grabaciones.fecha })
     .from(grabaciones)
-    .where(and(eq(grabaciones.id, id), inArray(grabaciones.creadorId, creadorIds)));
+    .where(and(eq(grabaciones.id, id), inArray(grabaciones.creadorId, creadorIds), vigente(grabaciones)));
   return fila ?? null;
 }

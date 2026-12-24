@@ -68,7 +68,7 @@ export function programasDelAlcance(
  *
  * - Administrador (gerente o developer) y paid trafficker (`manejaPauta`): todos los activos.
  * - Closer y customer success: solo aquellos donde tiene una membresía activa.
- * - Quien solo abre su pantalla (el editor): ninguno, aunque conserve membresías de un rol anterior.
+ * - Quien solo abre su pantalla (el editor, audiovisual): ninguno, aunque conserve membresías de un rol anterior.
  *
  * Es la fuente única del selector de programa (ticket 097), de la guarda de toda
  * ruta con programa y de las consultas de lectura que se limitan al alcance.

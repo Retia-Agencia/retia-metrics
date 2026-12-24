@@ -42,7 +42,7 @@ export const COOKIE_VISTA = "vista";
  * dos cosas distintas: la primera solo estrecha el rol, la segunda cambia TAMBIÉN la
  * identidad (id, closerId, membresías, alcance) con la que se leen los datos.
  */
-export const VISTAS = ["todo", "gerente", "closer", "paid_trafficker", "customer_success", "media", "editor"] as const;
+export const VISTAS = ["todo", "gerente", "closer", "paid_trafficker", "customer_success", "media", "editor", "audiovisual"] as const;
 export type Vista = (typeof VISTAS)[number];
 
 /**
@@ -82,6 +82,7 @@ export function esVistaValida(valor: unknown): valor is Vista {
  *   - `customer_success` → `customer_success`: los Students y los Leads de sus programas (145).
  *   - `media` → `media`: la vista de contenido (ADR 0107).
  *   - `editor` → `editor`: su cola de edición (ADR 0164).
+ *   - `audiovisual` → `audiovisual`: sus grabaciones (ADR 0164).
  *
  * El literal `"developer"` NO se escribe en ningun `requireRole` ni `paginaConRol`
  * (ADR 0025): la excepcion sigue viviendo en `esAccesoTotal`. Aca se decide con

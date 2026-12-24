@@ -13,6 +13,7 @@ export const ROLES = [
   "customer_success",
   "media",
   "editor",
+  "audiovisual",
 ] as const;
 export type Rol = (typeof ROLES)[number];
 
@@ -42,6 +43,7 @@ export const ETIQUETA_ROL: Record<Rol, string> = {
   customer_success: "Customer Success",
   media: "Media",
   editor: "Editor",
+  audiovisual: "Audiovisual",
 };
 
 /** La etiqueta de un rol para la interfaz y los mensajes de permiso. */
@@ -79,12 +81,17 @@ export function editaPiezas(rol: Rol | undefined | null): boolean {
   return rol === "editor";
 }
 
+/** Quien graba y pega la carpeta de sus grabaciones (ADR 0164). Nunca `rol === "audiovisual"` fuera de aquí. */
+export function subeCrudos(rol: Rol | undefined | null): boolean {
+  return rol === "audiovisual";
+}
+
 /**
  * El rol que solo abre su propia pantalla: ni leads, ni programas, ni manual, ni IA (ADR 0164). La pregunta todo lo que se
  * abriría por descarte («cualquier rol menos…»), aunque la persona conserve una marca o una membresía de su rol anterior.
  */
 export function soloAbreSuPantalla(rol: Rol | undefined | null): boolean {
-  return editaPiezas(rol);
+  return editaPiezas(rol) || subeCrudos(rol);
 }
 
 /** Quien puede conectar su IA y ver y desconectar sus conexiones. */

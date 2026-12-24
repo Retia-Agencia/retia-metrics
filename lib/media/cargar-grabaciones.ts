@@ -1,0 +1,165 @@
+import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { z } from "zod";
+import { subeCrudos, type Rol } from "@/lib/auth/roles";
+import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/tipos";
+import { vigente } from "@/lib/queries/vigente";
+import { personasActivas } from "./equipo";
+import { ESTADOS_DE_GRABACION, estadoDeGrabacion, quedoLibre } from "./estado-de-grabacion";
+import { guionesConPieza } from "./grabaciones";
+import { creadoresVisibles } from "./piezas";
+import type { CrudoVista, GrabacionesVista, GrabacionVista, MiGrabacion, MisGrabacionesVista } from "./tipos-de-grabacion";
+
+/** Lo que leen Media › Grabaciones, el detalle de una y la pantalla de audiovisual. */
+
+const GRABACIONES_POR_LISTA = 100;
+
+async function crudosPorGrabacion(db: Db, ids: readonly string[]): Promise<Map<string, CrudoVista[]>> {
+  const porGrabacion = new Map<string, CrudoVista[]>();
+  if (ids.length === 0) return porGrabacion;
+  const filas = await db
+    .select({ id: crudos.id, url: crudos.url, grabacionId: crudos.grabacionId })
+    .from(crudos)
+    .where(inArray(crudos.grabacionId, [...ids]))
+    .orderBy(asc(crudos.createdAt), asc(crudos.id));
+  for (const { grabacionId, ...crudo } of filas) porGrabacion.set(grabacionId, [...(porGrabacion.get(grabacionId) ?? []), crudo]);
+  return porGrabacion;
+}
+
+export async function cargarGrabaciones(
+  db: Db,
+  { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string },
+): Promise<GrabacionesVista> {
+  const visibles = await creadoresVisibles({ id: userId, rol }, db);
+  const creadorId = visibles.find((creador) => creador.id === pedido.creador)?.id ?? null;
+  const ids = creadorId ? [creadorId] : visibles.map((creador) => creador.id);
+
+  const [filas, audiovisuales] = await Promise.all([
+    db
+      .select({ id: grabaciones.id, creador: creadores.nombre, fecha: grabaciones.fecha, audiovisual: users.nombre, correo: users.email })
+      .from(grabaciones)
+      .innerJoin(creadores, eq(creadores.id, grabaciones.creadorId))
+      .leftJoin(users, eq(users.id, grabaciones.audiovisualId))
+      .where(and(inArray(grabaciones.creadorId, ids), vigente(grabaciones)))
+      .orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt))
+      .limit(GRABACIONES_POR_LISTA + 1),
+    personasActivas(db, subeCrudos),
+  ]);
+  const mostradas = filas.slice(0, GRABACIONES_POR_LISTA);
+  const mostradasIds = mostradas.map((fila) => fila.id);
+  const [susCrudos, susGuiones] = await Promise.all([
+    crudosPorGrabacion(db, mostradasIds),
+    mostradasIds.length === 0
+      ? []
+      : db.select({ id: guiones.id, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado }).from(guiones).where(inArray(guiones.grabacionId, mostradasIds)),
+  ]);
+  const conPieza = await guionesConPieza(db, susGuiones.map((guion) => guion.id));
+
+  const lista = mostradas.map(({ correo, ...fila }) => {
+    const llevados = susGuiones.filter((guion) => guion.grabacionId === fila.id).map((guion) => ({ motivo: guion.motivo, tienePieza: conPieza.has(guion.id) }));
+    return {
+      ...fila,
+      audiovisual: fila.audiovisual ?? correo,
+      estado: estadoDeGrabacion({ fecha: fila.fecha, crudos: susCrudos.get(fila.id)?.length ?? 0, guiones: llevados }, hoy),
+      guiones: llevados.length,
+      grabados: llevados.filter((guion) => guion.tienePieza).length,
+    };
+  });
+  return {
+    grabaciones: lista.sort((a, b) => {
+      const porEstado = ESTADOS_DE_GRABACION.indexOf(a.estado) - ESTADOS_DE_GRABACION.indexOf(b.estado);
+      // Las agendadas, de la más cercana a la más lejana; las demás, la más reciente primero.
+      return porEstado || (a.estado === "agendada" ? a.fecha.localeCompare(b.fecha) : b.fecha.localeCompare(a.fecha));
+    }),
+    hayMas: filas.length > mostradas.length,
+    creadores: visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre })),
+    audiovisuales,
+    creadorId,
+  };
+}
+
+/** Nulo si no existe, está anulada o es de un creador que no ve. */
+export async function cargarGrabacion(
+  db: Db,
+  { userId, rol, grabacionId, hoy }: { userId: string; rol: Rol; grabacionId: string; hoy: string },
+): Promise<GrabacionVista | null> {
+  if (!z.string().uuid().safeParse(grabacionId).success) return null;
+  const visibles = await creadoresVisibles({ id: userId, rol }, db);
+  const [fila] = await db
+    .select({ id: grabaciones.id, creadorId: grabaciones.creadorId, fecha: grabaciones.fecha, audiovisualId: users.id, audiovisual: users.nombre, correo: users.email })
+    .from(grabaciones)
+    .leftJoin(users, eq(users.id, grabaciones.audiovisualId))
+    .where(and(eq(grabaciones.id, grabacionId), vigente(grabaciones)));
+  const creador = visibles.find((c) => c.id === fila?.creadorId);
+  if (!fila || !creador) return null;
+
+  const [llevados, candidatos, porGrabacion, audiovisuales, tipos] = await Promise.all([
+    db.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(asc(guiones.createdAt), asc(guiones.id)),
+    db
+      .select({ id: guiones.id, titulo: guiones.titulo, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado })
+      .from(guiones)
+      .where(and(
+        eq(guiones.creadorId, fila.creadorId),
+        or(isNull(guiones.grabacionId), and(eq(guiones.motivoNoGrabado, "falto_tiempo"), ne(guiones.grabacionId, grabacionId))),
+      ))
+      .orderBy(asc(guiones.createdAt), asc(guiones.id)),
+    crudosPorGrabacion(db, [grabacionId]),
+    personasActivas(db, subeCrudos),
+    db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita"))).orderBy(asc(tiposPieza.nombre)),
+  ]);
+  const idsDeGuion = [...llevados, ...candidatos].map((guion) => guion.id);
+  const susPiezas = idsDeGuion.length === 0 ? [] : await db
+    .select({ guionId: piezas.guionId, url: piezas.crudoUrl, desdeSeg: piezas.crudoDesdeSeg, hastaSeg: piezas.crudoHastaSeg })
+    .from(piezas)
+    .where(and(inArray(piezas.guionId, idsDeGuion), vigente(piezas)));
+  const piezaDe = new Map(susPiezas.map((pieza) => [pieza.guionId, pieza]));
+  const susCrudos = porGrabacion.get(grabacionId) ?? [];
+
+  const guionesVista = llevados.map((guion) => {
+    const pieza = piezaDe.get(guion.id);
+    const numero = susCrudos.findIndex((crudo) => crudo.url === pieza?.url) + 1;
+    return {
+      id: guion.id,
+      titulo: guion.titulo,
+      texto: guion.texto,
+      origen: guion.origen,
+      motivo: guion.motivoNoGrabado,
+      pieza: pieza ? { crudo: numero || null, desdeSeg: pieza.desdeSeg, hastaSeg: pieza.hastaSeg } : null,
+    };
+  });
+  const libres = candidatos
+    .filter((guion) => quedoLibre({ ...guion, tienePieza: piezaDe.has(guion.id) }))
+    .map((guion) => ({ id: guion.id, titulo: guion.titulo, faltoTiempo: guion.motivo === "falto_tiempo" }));
+
+  return {
+    id: fila.id,
+    creadorId: creador.id,
+    creador: creador.nombre,
+    fecha: fila.fecha,
+    audiovisual: fila.audiovisualId ? { id: fila.audiovisualId, nombre: fila.audiovisual ?? fila.correo ?? "Sin nombre" } : null,
+    estado: estadoDeGrabacion({ fecha: fila.fecha, crudos: susCrudos.length, guiones: guionesVista.map((g) => ({ motivo: g.motivo, tienePieza: g.pieza !== null })) }, hoy),
+    crudos: susCrudos,
+    guiones: guionesVista,
+    // Los que se quedaron por tiempo van de primeros.
+    libres: [...libres.filter((guion) => guion.faltoTiempo), ...libres.filter((guion) => !guion.faltoTiempo)],
+    audiovisuales,
+    tipos,
+  };
+}
+
+export async function cargarMisGrabaciones(db: Db, { userId, hoy }: { userId: string; hoy: string }): Promise<MisGrabacionesVista> {
+  const filas = await db
+    .select({ id: grabaciones.id, creador: creadores.nombre, fecha: grabaciones.fecha })
+    .from(grabaciones)
+    .innerJoin(creadores, eq(creadores.id, grabaciones.creadorId))
+    .where(and(eq(grabaciones.audiovisualId, userId), vigente(grabaciones)))
+    .orderBy(asc(grabaciones.fecha), asc(grabaciones.createdAt));
+  const susCrudos = await crudosPorGrabacion(db, filas.map((fila) => fila.id));
+  const todas: MiGrabacion[] = filas.map((fila) => ({ ...fila, crudos: susCrudos.get(fila.id) ?? [] }));
+  const sinCarpeta = todas.filter((grabacion) => grabacion.crudos.length === 0);
+  return {
+    faltaCarpeta: sinCarpeta.filter((grabacion) => grabacion.fecha < hoy),
+    proximas: sinCarpeta.filter((grabacion) => grabacion.fecha >= hoy),
+    entregadas: todas.filter((grabacion) => grabacion.crudos.length > 0).reverse(),
+  };
+}

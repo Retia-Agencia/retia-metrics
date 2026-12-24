@@ -1,7 +1,7 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, cohorts, cuentasPublicitarias, deals, eventosMeta, leadContactos, leads, planInversion, programs } from "@/lib/db/schema";
+import { calls, cohorts, cuentasPublicitarias, deals, eventosMeta, leadContactos, leads, planInversion, programs, pushes, pushPlantillas, archivos, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esViolacionForanea, nombreDeConstraint } from "@/lib/db/errores";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -102,6 +102,17 @@ describe("FK compuestas (id, program_id): el hijo es del programa de su padre", 
     const tramo = { cuentaId: cuentaA.id, desde: "2026-11-01", hasta: "2026-11-30", montoDiario: "100000.00", moneda: "COP" };
     await choca(db.insert(planInversion).values({ ...tramo, programId: programaB }), "plan_inversion_cuenta_programa_fk");
     await db.insert(planInversion).values({ ...tramo, programId: programaA });
+  });
+
+  it("un mensaje sobre el push o con el archivo de otro programa choca", async () => {
+    const [pushA] = await db.insert(pushes).values({ programId: programaA, nombre: "Al agendar", momento: "al_agendar" }).returning();
+    const [autor] = await db.insert(users).values({ email: "archivo@retia.test", rol: "gerente" }).returning();
+    const [archivoB] = await db.insert(archivos)
+      .values({ programId: programaB, ruta: "b/imagen", tipoMime: "image/png", bytes: 1, subidoPorUserId: autor.id }).returning();
+    const mensaje = { pushId: pushA.id, version: 1, cuerpo: "Hola.", botones: [], wabaId: "1", nombreMeta: "push_a_v1" };
+    await choca(db.insert(pushPlantillas).values({ ...mensaje, programId: programaB }), "push_plantillas_push_programa_fk");
+    await choca(db.insert(pushPlantillas).values({ ...mensaje, programId: programaA, archivoId: archivoB.id }), "push_plantillas_archivo_programa_fk");
+    await db.insert(pushPlantillas).values({ ...mensaje, programId: programaA });
   });
 });
 

@@ -59,6 +59,8 @@ async function sembrarProgramaB(db: NodePgDatabase<typeof schema>, programaB: st
   await fila(db.insert(schema.cuadresPauta).values({ cuentaId: cuenta.id, fecha: "2026-11-01", gastoMeta: "1", gastoCrm: "1" }).returning());
   await fila(db.insert(schema.umbralesAlerta).values({ programId: programaB, metrica: "meta_mes", aceptable: "50" }).returning());
   await fila(db.insert(schema.integraciones).values({ programId: programaB, tipo: "dapta", secretos: {} }).returning());
+  const push = await fila(db.insert(schema.pushes).values({ programId: programaB, nombre: "Push B", momento: "al_agendar" }).returning());
+  await fila(db.insert(schema.pushPlantillas).values({ programId: programaB, pushId: push.id, version: 1, cuerpo: "Hola.", botones: [], wabaId: "1", nombreMeta: "push_b_v1" }).returning());
   await fila(db.insert(schema.recursos).values({ programId: programaB, titulo: "Recurso B", url: "https://pg.test/r" }).returning());
   const [plataforma] = await db.insert(schema.plataformasPago).values({ nombre: "Pasarela de B" }).returning();
   await fila(db.insert(schema.plataformasPrograma).values({ plataformaId: plataforma.id, programId: programaB }).returning());
@@ -75,6 +77,7 @@ async function sembrarProgramaB(db: NodePgDatabase<typeof schema>, programaB: st
   await fila(db.insert(schema.parrillaNormaTipos).values({ ...enNorma, diaSemana: 1, tipoId: tipo.id }).returning());
   await fila(db.insert(schema.parrillaCambiosDeUnDia).values({ creadorId: creador.id, espacioId: espacio.id, fecha: "2026-12-25", nombre: "Mañana", hora: "08:00" }).returning());
   const grabacion = await fila(db.insert(schema.grabaciones).values({ creadorId: creador.id, fecha: "2026-11-10" }).returning());
+  await fila(db.insert(schema.crudos).values({ grabacionId: grabacion.id, url: "https://pg.test/crudo", subidoPor: closer }).returning());
   await fila(db.insert(schema.capacidadesDeEdicion).values({ editorId: closer, creadorId: creador.id, videosPorDia: 1, diasQueEdita: [1], rigeDesde: "2026-11-10", creadaPor: closer }).returning());
   await fila(db.insert(schema.guiones).values({ creadorId: creador.id, titulo: "Guion B", texto: "x", origen: "cockpit", grabacionId: grabacion.id }).returning());
   const tematica = await fila(db.insert(schema.tematicas).values({ creadorId: creador.id, nombre: "Temática B", criteriosRelevancia: "x" }).returning());
