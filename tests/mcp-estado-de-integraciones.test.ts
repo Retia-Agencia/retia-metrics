@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { changeLog, integraciones, mcpVistasPrevias, miembrosPrograma, programs, sources, users } from "@/lib/db/schema";
+import { changeLog, cuentasPublicitarias, integraciones, mcpVistasPrevias, miembrosPrograma, pautaSincronizaciones, programs, sources, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
 import { eventosDeMembresia } from "@/lib/calendly/eventos-de-membresia";
@@ -141,6 +141,48 @@ describe("acciones sobre una fuente", () => {
     const [fuente] = await db.select().from(sources);
     expect(fuente).toMatchObject({ principal: true, activo: true, secretoWebhook: SECRETOS.fuente });
     const todo = JSON.stringify([respuestas, await db.select().from(changeLog), await db.select().from(mcpVistasPrevias)]);
+    expect(PEDAZOS.filter((pedazo) => todo.includes(pedazo))).toEqual([]);
+  });
+});
+
+describe("acciones sobre las cuentas de Meta", () => {
+  // Falla si preparar sincroniza, si repetir la confirmación vuelve a llamar a Meta, o si el token llega a una respuesta o a la
+  // base por el error de Meta o de `fetch`.
+  it("preparar no sincroniza, repetir no repite y ninguna muestra el token", async () => {
+    const [programa] = await db.select().from(programs);
+    await db.insert(cuentasPublicitarias).values({ programId: programa.id, idMeta: "101", nombre: "Cuenta", moneda: "COP", zonaHoraria: "America/Bogota" });
+    const meta = vi.fn(async (url: string | URL, init?: RequestInit) => {
+      const token = new Headers(init?.headers).get("Authorization")?.replace("Bearer ", "") ?? "";
+      if (String(url).includes("/me/adaccounts")) throw new TypeError(`"Bearer ${token}" is an invalid header value`);
+      return Response.json({ error: { message: `Malformed access token ${token}, starts with ${token.slice(0, 10)}` } }, { status: 400 });
+    });
+    vi.stubGlobal("fetch", meta);
+    const token = await emitirTokenPersonal(db, { userId: gerenteId, actorId: gerenteId, nombre: "Meta", scope: "escritura" });
+    const contexto = {
+      db, tokenId: token.id, escritura: true, rol: "gerente",
+      session: { expires: "2099-01-01T00:00:00Z", user: { id: gerenteId, rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } },
+    } as unknown as ContextoMcp;
+    const preparar = (accion: string, argumentos: Record<string, unknown>) =>
+      ejecutarHerramienta(prepararAccionMcp, contexto, { programa: "conexiones", accion, argumentos });
+    const confirmar = (previa: { estructurado: unknown }) =>
+      ejecutarHerramienta(confirmarCambioMcp, contexto, { id: (previa.estructurado as { id: string }).id });
+
+    const sinVer = await preparar("vincular_cuenta_meta", { cuenta_meta: "202" });
+    expect(sinVer.texto).toContain("(oculto)");
+    meta.mockClear();
+    const previa = await preparar("sincronizar_meta", {});
+    expect(meta).not.toHaveBeenCalled();
+    const primera = await confirmar(previa);
+    const llamadas = meta.mock.calls.length;
+    expect(llamadas).toBeGreaterThan(0);
+    const repetida = await confirmar(previa);
+    expect(meta).toHaveBeenCalledTimes(llamadas);
+    const apagada = await confirmar(await preparar("desactivar_cuenta_meta", { cuenta: "Cuenta" }));
+
+    const todo = JSON.stringify([sinVer, previa, primera, repetida, apagada, ...await Promise.all(
+      [changeLog, mcpVistasPrevias, pautaSincronizaciones, cuentasPublicitarias].map((tabla) => db.select().from(tabla)),
+    )]);
+    expect(todo).toContain("(oculto)");
     expect(PEDAZOS.filter((pedazo) => todo.includes(pedazo))).toEqual([]);
   });
 });

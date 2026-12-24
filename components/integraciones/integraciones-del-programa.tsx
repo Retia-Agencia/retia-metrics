@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { TipoIntegracion } from "@/lib/db/schema";
 import type { CuentaDelPrograma } from "@/lib/catalogo/meta";
-import type { CuentaVisibleMeta } from "@/lib/pauta/meta-api";
+import type { CuentaDisponibleMeta } from "@/lib/catalogo/meta";
 import type { ResumenDeEvento, ResumenMetaCapi } from "@/lib/meta-capi/resumen";
 import { Badge } from "@/components/ui/badge";
 import { fechaHoraEnBogota } from "@/lib/format";
@@ -56,7 +56,7 @@ export function IntegracionesDelPrograma({
   programId: string;
   integraciones: IntegracionVisible[];
   cuentasMeta: CuentaDelPrograma[];
-  disponiblesMeta: CuentaVisibleMeta[];
+  disponiblesMeta: CuentaDisponibleMeta[];
   errorMeta: string | null;
   /** El round robin de Calendly del programa (ADR 0098): su URL, la marca de org compartida
    * y si el evento ya quedó resuelto. Llega por props: el cliente no lee la base. */

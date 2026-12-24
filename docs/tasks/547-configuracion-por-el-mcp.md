@@ -3,7 +3,7 @@ id: 547
 etapa: mcp
 serves: "ADR 0119 punto 1: lo que gerencia configura en la app, también por el MCP"
 depends: [543]
-status: en curso  # 24-dic: tandas A a D en PR; faltan E y F
+status: en curso  # 24-dic: tandas A a E en PR; falta F y decidir la prueba de CAPI
 pedido_por: "Mani, 10-dic: la regla general del 538. Cambia la decisión del 532, que las dejó fuera por ser de una sola vez"
 usuarios: "gerencia y developer; el closer, su propia cuenta de Calendly"
 pantalla: "ninguna: el cambio se ve en Programa, Catálogos y Salud"
@@ -46,6 +46,11 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
   funciones. Llaman la función de la pantalla, que ya tenía el permiso y el alcance. Cambiar un enlace ya
   reemplazado o retirado se rechaza, también en la app: antes quedaban dos vigentes, o decía «listo» con el nuevo aún cobrando. Dos
   enlaces vivos de Hotmart con la misma oferta y distinto SKU también se rechazan: la compra iba a cualquiera de los dos.
+- **Tanda E (24-dic), en PR sobre la D.** `vincular_cuenta_meta`, `activar_cuenta_meta`, `desactivar_cuenta_meta` y
+  `sincronizar_meta`. El permiso, que vivía en las server actions, pasó a las funciones de `lib/`. Un fallo de red al hablar con
+  Meta podía citar el token en su mensaje: ahora se tapa. `mandarPruebaMetaCapi` queda «fuera»: Meta no descarta los eventos de
+  prueba, los usa para medir y segmentar, así que mandarla no es inocua. Pasa lo mismo con el botón de la app: queda por decidir
+  si cambia. `configurarMetaCapi` se queda en la app.
 - **Las entregas para gerencia, cerrado en la B.** `entregas_webhook` y `sobres_crudos` se leen con la nueva lectura `salud`, y el
   `cuerpo` del envío queda solo para el developer. Las vistas las regenera la migración 0211.
 - `tests/mcp-estado-de-integraciones.test.ts` siembra un secreto en cada integración y en la fuente, y revisa la respuesta completa: es la

@@ -50,6 +50,7 @@ import {
 } from "./pagos";
 import { reprocesarEnvioMcp } from "./reprocesar-envio";
 import { guardarCierreDeVentasMcp, guardarReporteMcp } from "./reportes";
+import { activarCuentaMetaMcp, desactivarCuentaMetaMcp, sincronizarMetaMcp, vincularCuentaMetaMcp } from "./cuentas-meta";
 import { editarNotasDeCohorteMcp } from "./notas-de-cohorte";
 import { desactivarTramoDePlanMcp, guardarTramoDePlanMcp } from "./plan-de-inversion";
 import {
@@ -152,6 +153,10 @@ export const ACCIONES = [
   corregirComisionMcp,
   guardarReporteMcp,
   guardarCierreDeVentasMcp,
+  vincularCuentaMetaMcp,
+  activarCuentaMetaMcp,
+  desactivarCuentaMetaMcp,
+  sincronizarMetaMcp,
 ] as const satisfies readonly AccionMcp[];
 export const CLAVES_DE_ACCION = ACCIONES.map((accion) => accion.clave) as [string, ...string[]];
 

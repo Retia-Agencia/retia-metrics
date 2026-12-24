@@ -16,7 +16,10 @@ import {
   type ObjetoDePautaMeta,
 } from "./meta-api";
 import { registrarGasto } from "./gasto";
-import type { TokensMeta } from "@/lib/integraciones";
+import { tokensMeta, type TokensMeta } from "@/lib/integraciones";
+import { ocultarSecreto } from "@/lib/integraciones/ocultar-secreto";
+import { exigirAdministraElPrograma, type ActorDeCuentaMeta } from "@/lib/catalogo/meta";
+import { hoyEnBogota } from "@/lib/format";
 import { invalidarObjetosDePauta } from "./objetos-del-programa";
 
 export type FetchMeta = typeof globalThis.fetch;
@@ -61,7 +64,7 @@ async function marcarResultadoPorCuenta(
 
 export function mensajeSeguroDePauta(error: unknown, tokens: TokensMeta): string {
   let mensaje = error instanceof Error ? error.message : "Error interno.";
-  for (const token of tokens.values()) mensaje = mensaje.replaceAll(token, "(oculto)");
+  for (const token of tokens.values()) mensaje = ocultarSecreto(mensaje, token);
   return mensaje;
 }
 
@@ -325,4 +328,15 @@ export async function sincronizarPauta(
     hasta: args.hoy,
     refrescarArbol: true,
   });
+}
+
+/** El botón «Sincronizar» de la pestaña Programa y su acción del MCP: solo las cuentas activas de ese programa. */
+export async function sincronizarPautaDelPrograma(
+  db: Db,
+  actor: ActorDeCuentaMeta,
+  programId: string,
+  f?: FetchMeta,
+): Promise<ResumenSincronizacionPauta> {
+  await exigirAdministraElPrograma(db, actor, programId);
+  return sincronizarPauta(db, { tokens: await tokensMeta(db), hoy: hoyEnBogota(), disparadaPor: "manual", programId, f });
 }
