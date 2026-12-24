@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { crearCreadorAccion, crearTipoDePiezaAccion } from "@/app/(app)/media/acciones";
 import { fecha } from "@/lib/format";
 import { BadgeDeEstado } from "./estado-de-pieza";
-import { DialogoDeMedia, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
+import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { FichaDePieza } from "./ficha-de-pieza";
 import { FormularioDePieza } from "./formulario-de-pieza";
 import type { OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
@@ -100,7 +100,7 @@ export function PanelDeMedia({
 }
 
 function FormularioDeCreador({ opciones, onCerrar }: { opciones: OpcionesDeMedia; onCerrar: () => void }) {
-  const { pendiente, correr } = useAccionDeMedia();
+  const { pendiente, error, correr } = useAccionDeMedia();
   const [c, setC] = useState({ nombre: "", programId: opciones.programaInicial });
   return (
     <DialogoDeMedia titulo="Nuevo creador" descripcion="La persona que publica contenido. Su programa decide a qué formulario llegan sus links." onCerrar={onCerrar}>
@@ -120,6 +120,7 @@ function FormularioDeCreador({ opciones, onCerrar }: { opciones: OpcionesDeMedia
             {opciones.programas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </select>
         </Etiqueta>
+        <ErrorDeAccion error={error} />
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onCerrar}>Cancelar</Button>
           <Button type="submit" disabled={pendiente}>Crear creador</Button>
@@ -130,7 +131,7 @@ function FormularioDeCreador({ opciones, onCerrar }: { opciones: OpcionesDeMedia
 }
 
 function DialogoDeTipos({ opciones, onCerrar }: { opciones: OpcionesDeMedia; onCerrar: () => void }) {
-  const { pendiente, correr } = useAccionDeMedia();
+  const { pendiente, error, correr } = useAccionDeMedia();
   const [tipo, setTipo] = useState("");
   return (
     <DialogoDeMedia titulo="Tipos de pieza" descripcion="Reel, Historia, Carrusel… El tipo va dentro del UTM de campaña." onCerrar={onCerrar}>
@@ -145,6 +146,7 @@ function DialogoDeTipos({ opciones, onCerrar }: { opciones: OpcionesDeMedia; onC
         <Input placeholder="Nuevo tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} required />
         <Button type="submit" disabled={pendiente}>Agregar</Button>
       </form>
+      <ErrorDeAccion error={error} />
     </DialogoDeMedia>
   );
 }
