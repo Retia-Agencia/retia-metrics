@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { CuentasDelPrograma } from "@/components/pauta/cuentas-del-programa";
 import { conectarCalendlyAccion } from "@/app/(app)/p/[programa]/programa/acciones-programa";
+import { datosDeCuenta, insigniaDeIntegracion } from "@/lib/integraciones/estado-visible";
 import { LARGO_MAXIMO_SECRETO } from "@/lib/integraciones/limites";
 import { rutaDelWebhookDePagos } from "@/lib/pagos/ruta";
 import { configurarMetaCapiAccion, guardarIntegracionAccion, guardarRoundRobinAccion, mandarPruebaMetaCapiAccion, probarIntegracionAccion, sincronizarMetaDelProgramaAccion } from "@/app/(app)/p/[programa]/programa/acciones-integraciones";
@@ -35,16 +36,17 @@ export type IntegracionVisible = {
 };
 
 function Config({ config }: { config: ConfigVisible }) {
-  const etiquetas: Record<string, string> = {
-    cuentaId: "ID de cuenta", cuenta: "Cuenta", alias: "Alias",
-    organizacion: "Organización", nombre: "Usuario",
-  };
-  const valores = Object.entries(config).filter(([clave, valor]) => Boolean(valor) && !["encendido", "ultimaPruebaEn"].includes(clave));
+  const valores = datosDeCuenta(config);
   return valores.length > 0 ? (
     <p className="text-sm text-muted-foreground">
-      {valores.map(([clave, valor]) => `${etiquetas[clave] ?? clave}: ${String(valor)}`).join(" · ")}
+      {valores.map(({ dato, valor }) => `${dato}: ${valor}`).join(" · ")}
     </p>
   ) : null;
+}
+
+function Insignia({ integracion }: { integracion: IntegracionVisible }) {
+  const { texto, variante } = insigniaDeIntegracion({ ...integracion, probada: Boolean(integracion.probadaEn) });
+  return <Badge variant={variante}>{texto}</Badge>;
 }
 
 export function IntegracionesDelPrograma({
@@ -131,9 +133,7 @@ export function IntegracionesDelPrograma({
               <CardTitle className="text-base">{integracion.nombre}</CardTitle>
               <Config config={integracion.config} />
             </div>
-            <Badge variant={integracion.probadaEn ? "exito" : integracion.configurada ? "alerta" : "neutro"}>
-              {integracion.probadaEn ? "Conectada" : integracion.configurada ? "Sin probar" : "Sin conectar"}
-            </Badge>
+            <Insignia integracion={integracion} />
           </CardHeader>
           <CardContent className="space-y-3">
             {integracion.probadaEn ? <p className="text-xs text-muted-foreground">Probada el {integracion.probadaEn}</p> : null}
@@ -240,13 +240,6 @@ function MetaCapi({
   const [repitiendoPrueba, setRepitiendoPrueba] = useState(false);
   const [pendiente, startTransition] = useTransition();
   const ultimaPrueba = typeof config.ultimaPruebaEn === "string" ? config.ultimaPruebaEn : null;
-  const estado = !configurada
-    ? { variante: "neutro" as const, texto: "Sin conectar" }
-    : !ultimaPrueba
-      ? { variante: "alerta" as const, texto: "Falta la prueba" }
-      : encendido
-        ? { variante: "exito" as const, texto: "Enviando ventas y asistencias" }
-        : { variante: "alerta" as const, texto: "Apagada" };
 
   function abrirDialogo() {
     setDatasetId(datasetActual);
@@ -303,7 +296,7 @@ function MetaCapi({
             Devuelve a Meta cada venta del CRM (Purchase) y cada llamada a la que el lead asistió (Atendido) para que la pauta optimice por ventas y asistencias.
           </p>
         </div>
-        <Badge variant={estado.variante}>{estado.texto}</Badge>
+        <Insignia integracion={{ ...integracion, config: { ...config, encendido } }} />
       </CardHeader>
       <CardContent className="space-y-5">
         <section className="space-y-3 border-t border-border pt-4">

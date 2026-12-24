@@ -1,3 +1,5 @@
+import { ocultarSecreto } from "@/lib/integraciones/ocultar-secreto";
+
 /**
  * Lectura de la cita real de Calendly (ADR 0057 punto 4, ticket 109; ampliado por el
  * ticket 052 para traer tambien su estado).
@@ -125,7 +127,8 @@ async function getJson(
     });
   } catch (error) {
     throw new ErrorDeCalendly(
-      `No se pudo consultar Calendly: ${error instanceof Error ? error.message : "error de red"}.`,
+      // El motor de `fetch` cita el header completo, con el token, cuando no lo acepta.
+      `No se pudo consultar Calendly: ${error instanceof Error ? ocultarSecreto(error.message, token) : "error de red"}.`,
     );
   }
   if (!res.ok) {

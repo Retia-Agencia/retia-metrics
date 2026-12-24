@@ -244,6 +244,12 @@ que sí puede hacer gerencia (por ejemplo, reasignar los deals sin dueño).
 
 *Decisión que habilita:* qué corregir primero para que las cifras de la próxima semana sean confiables.
 
+Si la sospecha es que dejaron de llegar leads, citas o gasto de pauta, ofrece revisar las conexiones: «¿Están bien las
+conexiones de [programa]?». Consulta «Estado de integraciones» con la prueba activada y di cuál falla, por qué, y qué fuente dejó
+de recibir. La prueba no cambia nada ni le manda mensajes a nadie, y no mueve la fecha «Probada el» de la pantalla. Hotmart y
+Meta CAPI no se pueden comprobar así: di cuál es su prueba real. Una conexión se arregla en la app, en Programa › Integraciones;
+nunca pidas ni recibas un token por el chat.
+
 ### 9. Pon a prueba una intuición
 
 > ¿Los leads que agendan el mismo día que se registran compran más que los que agendan después?

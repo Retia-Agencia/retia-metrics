@@ -12,6 +12,7 @@ import { comisionPorLineaMcp } from "./comision";
 import { studentsMcp } from "./students";
 import { horasDisponiblesMcp } from "./agenda";
 import { contenidoDeMediaMcp } from "./media";
+import { estadoDeIntegracionesMcp } from "./integraciones";
 import { fechasDelPeriodo, revisarPeriodoMcp } from "./periodo";
 import type { z } from "zod";
 import { conMemoriaDeLlamada } from "@/lib/db/por-solicitud";
@@ -36,6 +37,7 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
   carteraVencidaMcp,
   studentsMcp,
   horasDisponiblesMcp,
+  estadoDeIntegracionesMcp,
   pautaRoasMcp,
   origenDelProgramaMcp,
   misCifrasMcp,
