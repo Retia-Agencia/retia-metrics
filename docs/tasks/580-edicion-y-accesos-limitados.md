@@ -17,10 +17,12 @@ medida_de_uso: "piezas entregadas por el propio editor contra las que media regi
 - **Quién edita a quién y cuántos al día:** un dato por pareja editor y creador (F7: Vieira tiene dos, uno saca 2 y otro 1), con los
   días que edita y **desde qué fecha rige**. Media lo cambia en la pantalla; nada queda fijo en el código (Mani, 24-dic).
 - **Repartir:** media envía las piezas grabadas a un editor. Quedan en Enviado, con fecha.
+- **El orden lo pone media:** sube o baja un video en la cola para no editar ocho seguidos con la misma camisa y el mismo fondo (F8).
 - **La cola del editor:** lo que le toca hoy y lo que sigue. De cada video, solo su guion, su crudo con el minuto y dónde pegar el
   link de Frame. Entregar deja Editado.
 - **Aprobar o pedir corrección:** la corrección devuelve a Enviado. Los comentarios por minuto se siguen haciendo en Frame (F6).
 - **Audiovisual:** sus grabaciones y dónde pegar la carpeta de Drive. Nada más.
+- **Primero lo orgánico;** los anuncios pueden esperar (F8). En la grabación real vienen en su propia carpeta.
 - **Permisos en el servidor, en cada ruta:** ninguno de los dos ve leads, ventas, costos ni piezas ajenas.
 
 ## Se decide en el grill

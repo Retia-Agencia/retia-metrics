@@ -1,7 +1,8 @@
 # 24-dic-2026: la grilla de media, con Majo y Dani Rodríguez (F6) y con Daniel Tovar (F7)
 
 > **Extracto, no transcript.** Son las citas de trabajo de dos reuniones grabadas en Wispr Flow el 24-dic-2026. El repo es
-> público: la charla personal y lo que no es de media se dejó afuera. El transcript completo lo tiene Mani en Wispr Flow.
+> público: la charla personal y lo que no es de media se dejó afuera. El transcript completo y su enlace están en el
+> vault de Mani ([`../fuentes.md`](../fuentes.md) §2).
 > Las citas quitan muletillas; no cambian palabras. Lo que se decidió con esto vive en [`../norte.md`](../norte.md).
 
 ## F6 · Majo Duarte y Dani Rodríguez, sobre la primera maqueta

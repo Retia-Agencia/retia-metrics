@@ -22,7 +22,12 @@ medida_de_uso: "porcentaje de piezas del mes marcadas Publicado el día que toca
   va arriba, con «Pasar al próximo espacio».
 - La pieza propia del creador se ve como espacio ocupado.
 
+- **Lo de hoy también dice** si el llamado es link o ManyChat, y deja bajar al celular lo que toca publicar (PR 376).
+
 ## Avance
+
+- **21-dic:** Alejandro construyó «Hoy» en el PR 375, antes de los estados y las normas del 24-dic. Sirven `lib/media/parrilla.ts` (dos
+  consultas) y el cambio en `link-de-pieza.ts`; va a una ruta propia y lee los estados del 333.
 
 - **8-dic (grill de Mani):** va antes que las pantallas del cockpit. Media no ha creado ninguna pieza real.
 - **24-dic:** «El creador no dejó» sale de este ticket: el creador no revisa siempre (F6). Si hay que anotar cuándo pide quitar algo lo

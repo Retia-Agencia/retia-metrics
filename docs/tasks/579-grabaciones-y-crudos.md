@@ -25,6 +25,10 @@ editor recibe un archivo de horas y otro con 40 o 50 guiones, y nadie le avisa a
   1: del reel 1 al 8». Confirmar **crea las piezas** en Grabado, cada una con su guion.
 - **De los que no, por qué:** faltó tiempo (va de primero en la próxima) o no gustó (se le avisa a la búsqueda de referentes para no
   volver a traerlo). Los dos motivos son propuesta: los cierra la pregunta 7 del 336.
+- **Los guiones entran de dos formas:** de una colección del cockpit (325) o subiendo el documento de la grabación. Media junta en un PDF
+  lo de tres fuentes: cockpit, el grupo de Instagram y las ideas del creador (F8). La app dice cuántos encontró y cuáles vienen
+  marcados «no se grabó»; media confirma antes de crear nada. Ejemplo de F8: 50 guiones menos 5 son 45 piezas.
+- **Un crudo para muchas:** la misma carpeta se asigna a varias piezas en una sola acción. Un crudo trae de 5 a 9 reels (F8).
 - **Las tomas:** un guion se puede repetir en el mismo crudo; la pieza guarda la toma que sirve.
 - La marca se guarda ya. Que el motor de n8n la lea depende del 323.
 

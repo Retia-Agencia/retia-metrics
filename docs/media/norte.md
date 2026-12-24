@@ -8,7 +8,8 @@
 > **Se ve en:** [la maqueta navegable](https://claude.ai/artifact/L3reegXoKHWBNJPJN1z7Sr) (datos inventados). Su fuente está en
 > [`docs/bocetos/media-ciclo-completo.html`](../bocetos/media-ciclo-completo.html). **Citas:** F6 y F7 en
 > [`crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md`](./crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md); F1 a F5 en
-> [`crudo/`](./crudo/). Lo marcado **(propuesta)** es de tech y nadie de media lo ha confirmado.
+> [`crudo/`](./crudo/); F8 es la weekly del 4-nov. Todo, con enlaces y documentación oficial, en [`fuentes.md`](./fuentes.md). Lo marcado
+> **(propuesta)** es de tech y nadie de media lo ha confirmado. La maqueta es la dirección visual (Mani, 24-dic); falta el sí de Daniel.
 
 ## 1. Para qué
 
@@ -55,10 +56,13 @@ orgánico, reel de venta, carrusel, y reel y carrusel propios del creador); medi
 | Cuántos videos salen por día y qué días | Editor y creador, desde una fecha | Edición |
 | Días para que llegue el crudo y para publicar lo editado; qué hacer si falta un tipo | Todos los creadores | Parrilla |
 
-- Una **norma** es la semana tipo de un creador. Rige **de tal fecha en adelante** hasta que otra la cambie; lo ya publicado no se
-  mueve.
+- Una **norma** es la semana tipo de un creador. Rige **de tal fecha en adelante** hasta que otra la cambie, o hasta su fecha de fin si la
+  tiene; lo ya publicado no se mueve.
 - Las piezas se agendan solas en el siguiente espacio libre de su tipo. Moverlas a mano siempre se puede.
 - Dos vistas: por creador, y por persona de media con todos sus creadores. Se filtra por mes para el cierre.
+
+**De dónde salen los guiones (F8):** del cockpit, del grupo de Instagram donde se pasan referentes y de las ideas del creador. Media los
+junta en un documento por grabación, el del teleprompter, y ahí marca lo que no se grabó. La app acepta los tres orígenes.
 
 ## 5. Las dos saludes
 
@@ -104,8 +108,9 @@ creador (ticket 338), guiones desde las llamadas (F5, tickets 329 a 332), vista 
 puede ser dos piezas: el cruce por transcripción no puede suponer uno a uno.
 
 **¿Se puede cruzar un crudo gigante con sus guiones? Sí**, porque no hace falta bajarlo: se lee solo el audio, se transcribe y se
-compara con los guiones, que ya están escritos. Con material sintético acertó 12 de 12; falta un crudo real
-([582](../tasks/582-cruce-del-crudo-por-transcripcion.md), con las mediciones).
+compara con los guiones, que ya están escritos. Con material sintético acertó 12 de 12, y en un crudo real de Drive la lectura del
+audio funcionó con el 2,7 % del archivo. Falta contar aciertos con los guiones de esa grabación
+([582](../tasks/582-cruce-del-crudo-por-transcripcion.md)).
 
 ## 8. Lo que falta que digan
 
@@ -114,16 +119,10 @@ las preguntas en orden de lo que frenan. Las que eran de cantidades ya no frenan
 
 ## 9. Orden para construir
 
-| # | Ticket | Qué queda sirviendo |
-|---|---|---|
-| 1 | [336](../tasks/336-scoping-manejo-de-media-tipo-metricool.md) | Las respuestas que faltan |
-| 2 | [333](../tasks/333-estados-y-tipos-de-pieza.md) | La pieza completa con sus estados |
-| 3 | [580](../tasks/580-edicion-y-accesos-limitados.md) | Repartir, entregar y aprobar; editor y audiovisual entran |
-| 4 | [579](../tasks/579-grabaciones-y-crudos.md) | Qué se grabó y qué crudo le toca, marcado a mano |
-| 5 | [334](../tasks/334-plantilla-tareas-avisos-calendario.md) y [326](../tasks/326-parrilla-del-dia.md) | Normas y parrilla |
-| 6 | [581](../tasks/581-las-dos-saludes.md) | Las dos saludes: el fin de todo esto |
-| 7 | [324](../tasks/324-referentes-y-calificacion.md), [325](../tasks/325-colecciones-y-guiones.md), 323 y 327 | El cockpit entra y se apaga |
-| 8 | [582](../tasks/582-cruce-del-crudo-por-transcripcion.md) | El cruce automático, y después el corte del crudo |
+Dos carriles a la vez, con el reparto, el piso común y las reglas para no chocar en [`plan-de-ataque.md`](./plan-de-ataque.md):
+
+- **La pieza y la edición:** 333, 580, 579 y 581 (las dos saludes, el fin de todo esto); después 582.
+- **La parrilla y el cockpit:** 334, 326, 322, 584 y 325; al final 324 con 323, y 327.
 
 La pieza va antes que la parrilla porque hoy no hay nada que agendar: media no ha creado ninguna pieza real
 ([`plan-parrilla-y-cockpit.md`](./plan-parrilla-y-cockpit.md), «Lo medido»). El módulo en el menú es el

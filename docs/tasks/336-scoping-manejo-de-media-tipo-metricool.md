@@ -36,7 +36,9 @@ cargar el primer valor, no para poder construir.
 | 15 | ¿Con qué fecha se cierra el mes: publicado o editado? | Majo y Dani | 326 |
 | 16 | ¿Quién más de media se entrena con esto, y cuándo? | Daniel | la adopción |
 | 17 | ¿Qué plan de Frame tienen, está en la versión 4 y quién la administra? | Majo y Dani | la conexión del 580 |
-| 18 | ¿En qué formato graban, y el audio se sube aparte siempre? ¿Nos comparten una carpeta ya grabada? | Audiovisual | 582 |
+| 18 | ¿Nos pasan el documento de guiones de la grabación del 12-dic, con lo que no se grabó? (la carpeta ya la compartió Majo) | Majo | 582 |
+| 19 | ¿Cuáles son las reglas para asignar videos a editores? Daniel las explicó en unos videos sin transcribir (F8) | Daniel | 580 |
+| 20 | Mandarle la maqueta y pedirle el sí ([pausa 1](../media/plan-de-ataque.md#pausas-con-daniel)) | Daniel | las pantallas |
 
 ## Avance
 

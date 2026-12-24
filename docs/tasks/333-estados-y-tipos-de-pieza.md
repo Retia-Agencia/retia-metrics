@@ -36,6 +36,16 @@ quién aprobó. Sin eso la parrilla no tiene qué agendar ni las saludes qué co
 
 Repartir y aprobar (580), confirmar la grabación (579), agendar sola (334).
 
+## Supuestos (se confirman antes de la migración)
+
+- **El guion es su propia tabla** (`guiones`) y la pieza apunta a él. Si fuera un texto dentro de la pieza, lo que no se grabó no
+  tendría dónde vivir.
+- **Una pieza puede no tener fecha** hasta que se agenda: cambia la regla `piezas_fecha_o_permanente`.
+- Mismo cuerpo con dos finales: dos piezas con el mismo guion de base (pregunta 8 del 336).
+- Las cuatro piezas que hay en producción están anuladas (8-dic): no se convierte nada.
+
+La migración entra sola, primero: es el piso común de los dos carriles ([plan](../media/plan-de-ataque.md)).
+
 ## Done cuando
 
 - [ ] Una pieza recorre los cinco estados sin que nadie escoja uno de una lista.

@@ -24,6 +24,15 @@ status: en main  # 8-dic (decisión de Mani): se mantiene la línea del cockpit
 - **8-dic (grill de Mani, más tarde):** el traslado **no se corre todavía**. Medido de solo lectura: el cockpit sigue vivo (238 transcripciones y 32 tandas en 30 días) y las pantallas del CRM que lo reemplazan no existen, así que la copia se pondría vieja el mismo día. Nuevo orden: parrilla (326) → reunión con media y Daniel Tovar → cada pantalla viva portada con el traslado de su bloque. Capacidad del CRM sin problema (9 MB de contenido contra 134 MB de base). Plan, cifras y preguntas abiertas: [`docs/media/plan-parrilla-y-cockpit.md`](../media/plan-parrilla-y-cockpit.md). Pendiente técnico: el importador traslada todo junto; partirlo por bloque o un solo corte al final.
 - **24-dic (Mani):** el cockpit completo entra a la app, en Media › Guiones. El traslado espera a esas pantallas (324 y 325), después de la pieza, la edición y la parrilla: [`docs/media/norte.md`](../media/norte.md) §9.
 
+- **24-dic (mapa del cockpit):** el traslado se parte por bloques y corre con cada pantalla. Qué corregir está abajo.
+
+## Lo que hay que corregir antes de trasladar ([mapa](../media/cockpit-mapa-y-migracion.md), §5.2 y §5.3)
+
+- [ ] Los criterios, el perfil de limpieza y «se busca para él» de cada voz no tienen columna en `creadores` y se pierden.
+- [ ] `calificaciones.external_id` recibe el id del candidato y no el del video: leer `outputs.video_key`.
+- [ ] Falta `red` en `candidatos`, `calificaciones` y `descartes`.
+- [ ] El importador va por bloques, actualiza lo que cambió y tolera un video ya transcrito en el CRM.
+
 ## Done cuando
 
 - El traslado contra la base local cuadra en conteos con el cockpit, tabla por tabla, y se deshace limpio.
@@ -31,7 +40,7 @@ status: en main  # 8-dic (decisión de Mani): se mantiene la línea del cockpit
 
 ## Inventario y mapa (solo lectura del cockpit, 29-oct-2026)
 
-Cockpit: base Supabase propia (ref `zdeqabvcdqhbcnwivwwk`), un solo tenant con datos de Retia (`client_id = retia`, instancia
+Cockpit: base Supabase propia un solo tenant con datos de Retia (`client_id = retia`, instancia
 `reels`). Los tenants `estadox` y `30x` y la instancia `linkedin` no tienen filas de contenido que migrar.
 
 **Dos hallazgos que cambian la lectura del ADR 0111:** (1) el "cliente" del cockpit es la empresa (`retia`), no la persona; el

@@ -1,7 +1,8 @@
 # Media en el CRM: la parrilla primero, el cockpit después (plan del 8-dic-2026)
 
 > **24-dic-2026:** la reunión con media y Daniel Tovar ocurrió. El diseño y el orden de construcción viven en [`norte.md`](./norte.md).
-> Aquí sigue vigente lo medido del cockpit y cómo se muda (cada pantalla con su traslado).
+> Aquí sigue vigente lo medido del cockpit. Cómo se muda: [`cockpit-mapa-y-migracion.md`](./cockpit-mapa-y-migracion.md); quién y
+> cuándo: [`plan-de-ataque.md`](./plan-de-ataque.md).
 
 Grill de Mani del 8-dic sobre los tickets 322 y 323. Reemplaza el orden del ADR 0111 punto 2 (traslado → fachada →
 pantallas) por: **parrilla → reunión con media → pantallas del cockpit portadas, cada una con su traslado**.
@@ -61,7 +62,8 @@ https://claude.ai/artifact/LvUPhSzPx3iBubGJiMj2UP
 
 ## Cómo se muda el cockpit
 
-El orden frente a lo demás está en [`norte.md`](./norte.md) §9.
+Reemplazado el 24-dic por el plan de ataque: la parrilla y el cockpit van en un carril propio, a la vez que la pieza. Lo de abajo es el
+razonamiento del 8-dic.
 
 1. **Primero la pieza, la edición y la parrilla** (333, 580, 579, 334, 326).
 2. **Pantallas vivas del cockpit**, una por una, adaptadas al sistema visual del CRM: transcribir y tandas; después

@@ -67,6 +67,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | # | Ticket |
 |---|---|
 | 284 | [La librería de anuncios](./284-la-libreria-de-anuncios.md) |
+| 585 | [Descargar las transcripciones de las llamadas por tipo de cierre](./585-descargar-transcripciones.md) |
 | 286 | [El top 10 de UTMs orgánicos cada 15 días](./286-top-10-de-utms-organicos.md) |
 | 294 | [El mapa de eventos del CRM hacia Meta](./294-el-mapa-de-eventos-del-crm-hacia-meta.md) |
 
@@ -79,6 +80,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 322 | [El esquema del cockpit en el CRM y el traslado único](./322-esquema-y-traslado-del-cockpit.md) |
 | 323 | [La fachada del CRM para n8n y el repunte de los workflows](./323-fachada-para-n8n.md) |
 | 324 | [Banco I: referentes, candidatos y calificación](./324-referentes-y-calificacion.md) |
+| 584 | [Transcribir links en el CRM](./584-transcribir-en-el-crm.md) |
 | 325 | [Banco II: colecciones y guiones limpios](./325-colecciones-y-guiones.md) |
 | 327 | [Apagar el cockpit](./327-apagar-el-cockpit.md) |
 | 333 | [La pieza completa y sus estados](./333-estados-y-tipos-de-pieza.md) |
@@ -95,5 +97,4 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 331 | [El aviso semanal de insights por WhatsApp](./331-aviso-semanal-por-whatsapp.md) |
 | 332 | [El agente del cruce: propuestas en el banco](./332-agente-del-cruce.md) |
 
-Orden de media (24-dic): 336, 333, 580, 579, 334 con 326, 581, el cockpit y 582. Por qué:
-[`docs/media/norte.md`](../media/norte.md) §9.
+Orden de media, en dos carriles: [`plan-de-ataque.md`](../media/plan-de-ataque.md).

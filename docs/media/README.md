@@ -17,6 +17,9 @@ conecta: lo que vende en las llamadas alimenta las historias, y cada historia se
 | Capa | Archivo | Para qué |
 |---|---|---|
 | **El norte (vigente)** | [`norte.md`](./norte.md) | (24-dic) El ciclo de media de punta a punta: estados, pieza, parrilla con normas, las dos saludes, quién entra, qué cambió desde octubre y en qué orden se construye. [Maqueta navegable](https://claude.ai/artifact/L3reegXoKHWBNJPJN1z7Sr) |
+| **Plan de ataque (vigente)** | [`plan-de-ataque.md`](./plan-de-ataque.md) | (24-dic) Quién hace qué, en dos carriles, qué se comparte, las pausas con Daniel y el prompt para arrancar |
+| **Fuentes** | [`fuentes.md`](./fuentes.md) | (24-dic) Reuniones con su enlace, documentación oficial, mediciones y decisiones. Mirar aquí antes de volver a investigar |
+| El cockpit por dentro | [`cockpit-mapa-y-migracion.md`](./cockpit-mapa-y-migracion.md) | (24-dic) Pantallas, base, workflows y modelos del cockpit, y cómo entra al CRM |
 | **Visión de octubre** | [`propuesta.md`](./propuesta.md) | Vigente para el componente 1 (qué contenido vende); el componente 2 lo reemplaza `norte.md`. Los dos componentes, la escalera de conversión, el pipeline de media, cómo cabe en el CRM, la crítica y lo que falta saber. No es el plan de implementación (sale en otra sesión con grill). **Manda sobre la extracción donde chocan**. Publicada: [Media en el CRM: la visión](https://claude.ai/artifact/25FBDYzAhL345FbBQVsUL3) |
 | Mapa MECE de octubre | [`mapa-mece.md`](./mapa-mece.md) | (29-oct) Sirve por sus tiempos y cantidades; su orden y sus consideraciones de 326, 333, 334 y 336 los reemplaza `norte.md`. El árbol hoja por hoja con lo que falta (cantidad y duración), lo cerrado en el daily del 28-oct, los insumos que se piden a gerencia y a media y dónde entran en el plan, las consideraciones por ticket y el orden de prioridades |
 | Resumen para gerencia | [`gerencia/deck/`](./gerencia/deck/) | El deck de 13 slides (fuente de la página publicada), con la narración y las referencias en las notas del presentador de cada slide |
@@ -36,9 +39,10 @@ conecta: lo que vende en las llamadas alimenta las historias, y cada historia se
 | F1 | [`crudo/2026-10-20-media-ops-machine-wispr.md`](./crudo/2026-10-20-media-ops-machine-wispr.md) | ✅ Completo: notas, resumen y el export de Wispr con marcas de tiempo |
 | F2 | [`crudo/2026-10-20-story-production-wispr.md`](./crudo/2026-10-20-story-production-wispr.md) | ✅ Completo: notas, resumen y transcript (sin marcas de tiempo; se corta en el break) |
 | F3 | [`crudo/2026-10-20-calendario-reels-grain.md`](./crudo/2026-10-20-calendario-reels-grain.md) | ✅ Completo, copia exacta del export (el export mismo termina a mitad de frase) |
+| F8 | [`weekly-2026-11-04-transcripcion.md`](../reportes/weekly-2026-11-04-transcripcion.md) | ✅ Completo. Media va de la línea 13 a la 123 |
 | F4 | [`crudo/2026-10-26-daily-tech-wispr.md`](./crudo/2026-10-26-daily-tech-wispr.md) | 🟡 Resumen de Wispr; el transcript completo está en el link del original |
 | F5 | [`crudo/2026-10-28-daily-tech-2-transcript.md`](./crudo/2026-10-28-daily-tech-2-transcript.md) | ✅ Transcript completo de la revisión de la propuesta con Michael (28-oct), pegado por Mani |
-| F6, F7 | [`crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md`](./crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md) | 🟡 Extracto de las citas de trabajo (repo público); el transcript completo está en Wispr Flow de Mani |
+| F6, F7 | [`crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md`](./crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md) | 🟡 Extracto de las citas de trabajo (repo público); el transcript completo está en el vault de Mani ([`fuentes.md`](./fuentes.md) §2) |
 
 ## Cómo se trabaja este subproyecto
 

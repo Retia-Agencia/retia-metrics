@@ -23,6 +23,8 @@ se construyen mientras nadie las vuelva a pedir. Se ve funcionando en la maqueta
   usado no se borra ni cambia de clase. Si las historias de venta entran, son una fila más.
 - **Norma:** creador, desde qué fecha, sus espacios y qué tipo va en cada uno por día de la semana. Rige hasta que otra la releve;
   nunca se edita hacia atrás.
+- **Hasta cuándo, si se sabe:** una norma puede traer fecha de fin, y al terminar vuelve la anterior. Media ya trabaja así: la de
+  diciembre rige del 14 al 4 de enero, con días de un video y días de dos, y un festivo sin publicar.
 - **Un solo día:** abrir, cambiar o cerrar un espacio en una fecha sin tocar la norma, o convertirlo en «todos los martes desde ese
   día», que también cambia las normas ya puestas para después.
 - **Reparto:** subir o bajar cuántos orgánicos y cuántos de venta por semana; el sistema los reparte entre los días. El porcentaje
@@ -33,8 +35,14 @@ se construyen mientras nadie las vuelva a pedir. Se ve funcionando en la maqueta
 - **Agenda sola:** cada pieza toma el siguiente espacio libre de su tipo. Lo movido a mano no se vuelve a mover; lo publicado, nunca.
 - Una sola función responde «qué espacios hay este día para este creador». La usan la parrilla (326) y las saludes (581).
 
+## Supuestos
+
+- Un espacio lleva una sola pieza. Un sábado de diciembre juntó dos videos en uno: eso se resuelve al editar, no en la parrilla.
+- La fecha de fin sale de cómo trabaja media hoy; nadie la pidió con esas palabras.
+
 ## Done cuando
 
+- [ ] Una norma con fecha de fin le devuelve el turno a la anterior al día siguiente (misma función, mismo test).
 - [ ] Una norma con fecha futura no mueve nada antes de esa fecha, y lo publicado queda igual (test sobre la función de espacios).
 - [ ] Un espacio de un solo día no aparece la semana siguiente; uno de «todos los martes» sí (la misma función, mismo test).
 - [ ] Si se quita un espacio que tenía una pieza movida a mano, la pieza vuelve a la fila y no se pierde.
