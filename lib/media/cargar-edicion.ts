@@ -29,6 +29,12 @@ const COLUMNAS_PARA_EDITAR = {
   publicadaEn: piezas.publicadaEn,
 };
 
+/** Lo que todavía espera a un editor. Quien la use deja por fuera las permanentes y las anuladas, y une `tiposPieza`. */
+export const POR_EDITAR = or(and(condicionDeEstado("grabado"), eq(tiposPieza.clase, "se_edita")), condicionDeEstado("enviado"));
+
+/** Lo entregado hoy cuenta para el cupo del día aunque ya esté aprobado o publicado. */
+export const entregadaDesde = (dia: string) => gte(piezas.editadaEn, medianocheDeBogota(dia));
+
 const ORDEN_DE_LA_COLA = [asc(piezas.ordenEnCola), asc(piezas.enviadaEn), asc(piezas.id)];
 
 type FilaParaEditar = Omit<PiezaParaEditar, "crudo"> & { crudoUrl: string | null; crudoDesdeSeg: number | null; crudoHastaSeg: number | null };
@@ -52,7 +58,7 @@ const columnasDeCapacidad = {
   rigeDesde: capacidadesDeEdicion.rigeDesde,
 };
 
-function leerCapacidades(db: Db, donde: SQL | undefined) {
+export function leerCapacidades(db: Db, donde: SQL | undefined) {
   return db.select(columnasDeCapacidad).from(capacidadesDeEdicion).where(donde).orderBy(asc(capacidadesDeEdicion.rigeDesde));
 }
 
@@ -67,8 +73,7 @@ export async function cargarMiCola(db: Db, { userId, hoy }: { userId: string; ho
         eq(piezas.editorId, userId),
         eq(piezas.permanente, false),
         vigente(piezas),
-        // Lo entregado hoy cuenta para el cupo del día aunque ya esté aprobado o publicado.
-        or(condicionDeEstado("enviado"), condicionDeEstado("editado"), gte(piezas.editadaEn, medianocheDeBogota(hoy))),
+        or(condicionDeEstado("enviado"), condicionDeEstado("editado"), entregadaDesde(hoy)),
       ))
       .orderBy(...ORDEN_DE_LA_COLA),
     leerCapacidades(db, eq(capacidadesDeEdicion.editorId, userId)),
@@ -86,7 +91,7 @@ export async function cargarMiCola(db: Db, { userId, hoy }: { userId: string; ho
   };
 }
 
-function capacidadesDeLaVista(
+export function capacidadesDeLaVista(
   filas: Awaited<ReturnType<typeof leerCapacidades>>,
   editores: EdicionVista["editores"],
   creadoresDeLaVista: readonly { id: string; nombre: string }[],
@@ -139,7 +144,7 @@ export async function cargarEdicion(
         inArray(piezas.creadorId, ids),
         eq(piezas.permanente, false),
         vigente(piezas),
-        or(and(condicionDeEstado("grabado"), eq(tiposPieza.clase, "se_edita")), condicionDeEstado("enviado"), condicionDeEstado("editado")),
+        or(POR_EDITAR, condicionDeEstado("editado")),
       ))
       .orderBy(...ORDEN_DE_LA_COLA),
     leerCapacidades(db, inArray(capacidadesDeEdicion.creadorId, ids)),

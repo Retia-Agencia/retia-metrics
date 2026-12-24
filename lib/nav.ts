@@ -3,6 +3,8 @@ import { administraGlobal, administraUsuarios, editaPiezas, esAccesoTotal, esAdm
 
 export type ItemNav = {
   href: string;
+  /** Con qué rutas se marca en el menú, si no es solo con `href` y lo que cuelga de ella. */
+  raiz?: string;
   etiqueta: string;
   icono: "hub" | "deals" | "inbox" | "calls" | "recursos" | "ajustes" | "miespacio" | "nerdstats" | "students" | "leads" | "programa";
   roles: readonly Rol[];
@@ -211,7 +213,7 @@ export function navParaRol(
   if (trabajaContenido(rol) && !esAdministrador(rol) && !trabajaLeads(sujeto) && !manejaPauta(rol)) {
     return [
       { href: "/mi-espacio", etiqueta: "Mi espacio", icono: "miespacio", roles: ["media"] },
-      { href: "/media", etiqueta: "Media", icono: "recursos", roles: ["media"] },
+      { href: "/media/inicio", raiz: "/media", etiqueta: "Media", icono: "recursos", roles: ["media"] },
     ];
   }
 
@@ -311,7 +313,7 @@ export function navParaRol(
   }
 
   // Media (ADR 0107): gerente y developer tambien trabajan el contenido. Por capacidad.
-  if (trabajaContenido(rol)) items.push({ href: "/media", etiqueta: "Media", icono: "recursos", roles: ["gerente"] });
+  if (trabajaContenido(rol)) items.push({ href: "/media/inicio", raiz: "/media", etiqueta: "Media", icono: "recursos", roles: ["gerente"] });
 
   // Ajustes: solo quien ADMINISTRA la app (gerente y developer, `esAdministrador`). El closer
   // dejo de verlo (ticket 224, ADR 0082): ya no administra plataformas de pago desde aqui y la
@@ -367,6 +369,6 @@ export function rutaInicial(sujeto: SujetoDeCapacidad, primerPrograma: string | 
     return primerPrograma ? rutaDePrograma(primerPrograma, "students") : "/mi-espacio";
   }
   // Media aterriza en su pagina (ADR 0107): ni el Hub ni Ajustes le abren.
-  if (trabajaContenido(rol) && !esAdministrador(rol) && !manejaPauta(rol)) return "/media";
+  if (trabajaContenido(rol) && !esAdministrador(rol) && !manejaPauta(rol)) return "/media/inicio";
   return primerPrograma ? rutaDePrograma(primerPrograma, "hub") : "/ajustes";
 }

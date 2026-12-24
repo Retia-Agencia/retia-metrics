@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asc, eq } from "drizzle-orm";
-import { changeLog, creadores, crudos, grabaciones, guiones, piezas, programs, tiposPieza, users } from "@/lib/db/schema";
+import { capacidadesDeEdicion, changeLog, creadores, crudos, grabaciones, guiones, piezas, programs, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones } from "@/lib/media/cargar-grabaciones";
 import type { DecisionDeGuion } from "@/lib/media/grabaciones";
@@ -104,6 +104,25 @@ describe("confirmar una grabación", () => {
     expect((await a.llevarGuionesAccion(siguiente.id, [g.guiones[1].id])).ok).toBe(false);
     expect(await a.llevarGuionesAccion(siguiente.id, [g.guiones[0].id])).toEqual({ ok: true });
     expect((await detalle(siguiente.id)).guiones).toMatchObject([{ id: g.guiones[0].id, motivo: null }]);
+  });
+});
+
+describe("hasta cuándo alcanza una grabación", () => {
+  // Falla si suma el que no se grabó o lo de otra grabación sin confirmar, si olvida lo que ya esperaba, o si inventa fecha sin capacidad.
+  it("cuenta lo grabado y lo que falta por confirmar, más lo que ya esperaba edición", async () => {
+    const a = await acciones();
+    const g = await grabacionCon(3);
+    const otra = await grabacionCon(2);
+    entrarComo("media");
+    await a.confirmarGrabacionAccion(g.id, [seGrabo(g.guiones[0].id, g.crudoId), { seGrabo: false, guionId: g.guiones[1].id, motivo: "no_gusto" }]);
+    await a.confirmarGrabacionAccion(otra.id, [seGrabo(otra.guiones[0].id, otra.crudoId)]);
+    const esperado = { videos: 2, sinConfirmar: 1, otros: 1 };
+    expect((await detalle(g.id)).alcance).toEqual({ ...esperado, hasta: null, hayCapacidad: false });
+
+    const [editor] = await db.insert(users).values({ email: "editor@retia.test", rol: "editor", nombre: "Editor" }).returning();
+    await db.insert(capacidadesDeEdicion).values({ editorId: editor.id, creadorId, videosPorDia: 2, diasQueEdita: [1, 2, 3, 4, 5], rigeDesde: "2026-12-01", creadaPor: ids.media });
+    // Hoy es domingo: dos el lunes y el tercero el martes.
+    expect((await detalle(g.id)).alcance).toEqual({ ...esperado, hasta: "2026-12-22", hayCapacidad: true });
   });
 });
 

@@ -5,6 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
 import { cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
+import { cargarInicio } from "@/lib/media/cargar-inicio";
 import { editarPieza } from "@/lib/media/piezas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -187,5 +188,30 @@ describe("la capacidad y la cola", () => {
     expect(cola.tocanHoy.map((p) => p.id)).toEqual([segunda.id]);
     expect(cola.siguen.map((p) => p.id)).toEqual([tercera.id]);
     expect(cola.enRevision).toEqual([]);
+  });
+});
+
+describe("Inicio", () => {
+  // Falla si Inicio cuenta como material lo que Edición no reparte, si gasta otra vez el cupo de hoy o si cuenta con quien ya no edita: la fecha de grabar saldría corrida.
+  it("cuenta lo que espera a un editor, descuenta lo entregado hoy y solo cuenta con editores activos", async () => {
+    const hoy = hoyEnBogota();
+    const manana = sumarDias(hoy, 1);
+    const capacidad = { creadorId, videosPorDia: 2, diasQueEdita: TODOS_LOS_DIAS, rigeDesde: hoy, creadaPor: ids.media };
+    await db.insert(capacidadesDeEdicion).values([{ ...capacidad, editorId: ids.editor }, { ...capacidad, editorId: ids.otro }]);
+    await db.update(users).set({ activo: false }).where(eq(users.id, ids.otro));
+    const [disenada] = await db.select().from(tiposPieza).where(eq(tiposPieza.clase, "se_disena"));
+    const [sinCapacidad] = await db.insert(users).values({ email: "sin-capacidad@retia.test", rol: "editor", nombre: "Sin capacidad" }).returning();
+
+    await pieza();
+    await enCola(ids.editor, 1);
+    await enCola(ids.editor, 2, { ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
+    await enCola(sinCapacidad.id, 1, entregada());
+    await pieza({ tipoId: disenada.id });
+    await pieza({ permanente: true });
+    await pieza({ anuladoEn: new Date() });
+
+    expect(await cargarInicio(db, { userId: ids.media, rol: "media", hoy })).toMatchObject([
+      { creador: "Ana", porEditar: 2, entregadasHoy: 1, capacidades: [{ editorId: ids.editor }], salud: { trabajoHasta: manana, primerDiaSinMaterial: manana } },
+    ]);
   });
 });

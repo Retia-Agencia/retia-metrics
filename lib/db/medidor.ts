@@ -71,6 +71,7 @@ export const SEGMENTOS_DE_RUTA = new Set([
   "health",
   "hub",
   "inbox",
+  "inicio",
   "leads",
   "lista",
   "lista.csv",
