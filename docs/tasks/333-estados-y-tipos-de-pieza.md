@@ -3,7 +3,7 @@ id: 333
 etapa: media
 serves: "ADR 0164 puntos 1 y 2 · docs/media/norte.md §2 y §3"
 depends: [316, 317]
-status: todo  # 24-dic: desbloqueado por F6 y F7; va primero entre los que se construyen
+status: en curso  # 24-dic: el esquema y las funciones están en PR; la pantalla espera el sí de Daniel a la maqueta
 pedido_por: "Daniel Tovar, 24-dic: «debería tener su script, su carpeta de crudos de solamente ese reel, el video editado y la UTM»"
 usuarios: "2 de coordinación de media y gerencia; después el editor y audiovisual (580)"
 pantalla: "Media › Piezas y la ficha de la pieza"
@@ -47,6 +47,17 @@ Mani aprobó los dos primeros el 24-dic con el piso común; el tercero lo confir
 - Las cuatro piezas que hay en producción están anuladas (8-dic): no se convierte nada.
 
 La migración entra sola, primero: es el piso común de los dos carriles ([plan](../media/plan-de-ataque.md)).
+
+## Avance
+
+- **24-dic, piso común** ([#387](https://github.com/Retia-Agencia/retia-metrics/pull/387)): `guiones`, `grabaciones` mínima, clase y parte del UTM en los tipos, y en `piezas` el guion, el
+  crudo, el editor y los hechos. Las migraciones 0201 y 0202 se aplican con el sí de Mani y **antes** de unir el PR: la app lee todas las
+  columnas de `piezas`.
+- **24-dic, el estado por hechos** ([#385](https://github.com/Retia-Agencia/retia-metrics/pull/385)): `estadoPorHechos` y `estaAtrasada` en `lib/media/estado-de-pieza.ts`. Falta su
+  versión en SQL, que llega con la pantalla y su filtro. Se une con la pantalla: antes nadie la llama y sería código muerto.
+- **24-dic, anular** ([#384](https://github.com/Retia-Agencia/retia-metrics/pull/384)): `descartarPieza` pasa a `anularPieza` y «descartada» sale de los textos de piezas.
+- **Queda para la pantalla:** que el link tome la parte del UTM del tipo y no su nombre. Hoy `lib/atribucion/link-de-pieza.ts` usa el
+  nombre, y el PR 375 toca ese archivo. También, que una pieza se pueda crear sin fecha: la base ya lo permite, el alta a mano no.
 
 ## Done cuando
 
