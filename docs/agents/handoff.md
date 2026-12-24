@@ -21,14 +21,25 @@ Comunicarte. No se envía nada a un lead real: las pruebas van a números autori
 
 ## PR abiertos, en orden (24-dic)
 
+**Pushes y MCP están en pausa** (Mani, 24-dic: «enfoquémonos en media, el resto deja anotado»). El código está completo, probado en local con servicios
+falsos y revisado; nada está en `main` ni en producción. Para retomar:
+
+- **Unirlos** en el orden de la tabla, con el sí de Mani PR por PR. Cada migración se explica y se aplica justo antes de unir su PR.
+- **Falta probar** con Kapso, Meta y Calendly reales: hasta hoy todo fue con respuestas falsas.
+- **Para encender los pushes, de Mani:** un número de prueba en Kapso, autorizar el texto de consentimiento de WhatsApp en Typeform y subir el bucket
+  `comprobantes` a 16 MB con `video/mp4`. **De gerencia:** el nombre visible del número y quién le paga a Meta.
+- **Los pushes no envían nada todavía:** el envío a su hora (571), la respuesta del lead (572) y el retiro de Juanito (573) están sin empezar.
+- **Decisiones abiertas del 547:** si un closer puede crear enlaces de pago (hoy la acción del servidor lo deja; se recomienda solo gerencia) y si la
+  prueba de Meta CAPI entra al MCP (se dejó afuera porque Meta la cuenta).
+- **Límites conocidos:** `scripts/cargar-enlaces-pago.ts` crea sin SKU y falla si esa oferta ya tiene uno vivo; configurar el reparto de Calendly recorre los
+  eventos de toda la organización y no se midió contra el tope de 60 s.
+
 Cada uno sale del anterior y lleva sus commits adentro: ninguno se une antes que el de arriba. Al unir uno, el siguiente pasa solo a apuntar a `main`: se actualiza con `main`, se espera el CI y
 se une. Las migraciones se aplican justo antes de unir su PR. En producción van hasta la 0208.
 
 | Fila | PR | Qué es | Migración | Qué espera |
 |---|---|---|---|---|
-| Media | [#386](https://github.com/Retia-Agencia/retia-metrics/pull/386) | 581, las dos saludes en Media › Inicio | — | Que Daniel la vea |
-| Media | [#395](https://github.com/Retia-Agencia/retia-metrics/pull/395), después del 386 | 579, grabaciones, crudos y rol audiovisual | 0207 y 0208, ya aplicadas | Que Daniel la vea. El primer usuario audiovisual se crea solo con esto desplegado |
-| Pushes y MCP | [#397](https://github.com/Retia-Agencia/retia-metrics/pull/397) | 570 parte 1, conectar el número | 0209 y 0210 | El #395: su rama sale de esa y trae sus pantallas |
+| Pushes y MCP | [#397](https://github.com/Retia-Agencia/retia-metrics/pull/397) | 570 parte 1, conectar el número | 0209 y 0210 | En pausa: el sí de Mani |
 | Pushes y MCP | [#398](https://github.com/Retia-Agencia/retia-metrics/pull/398) | 547 B, programa y fuentes | 0211 | Lo anterior |
 | Pushes | [#399](https://github.com/Retia-Agencia/retia-metrics/pull/399) y [#401](https://github.com/Retia-Agencia/retia-metrics/pull/401) | 570 partes 2 y 3, archivos, aprobación y la pestaña | 0212 y 0213 | Lo anterior |
 | MCP | [#400](https://github.com/Retia-Agencia/retia-metrics/pull/400), [#402](https://github.com/Retia-Agencia/retia-metrics/pull/402), [#403](https://github.com/Retia-Agencia/retia-metrics/pull/403) y [#404](https://github.com/Retia-Agencia/retia-metrics/pull/404) | 547 C a F, reportes, pagos, Meta y Calendly | — | Lo anterior. Chocan con #401 solo en `lib/mcp/cobertura.ts` (medido con `git merge-tree` el 24-dic) |
@@ -65,7 +76,7 @@ Los PR 375 y 376 son de Alejandro y no se tocan.
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
-| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), y del 334 las tablas de normas y la cuenta de espacios por día (#383). En PR: 581 y 579. Sigue el carril de Alejandro: la pantalla del 334, el 326 y el cockpit. El 581 no cuenta espacios vacíos hasta que el 334 tenga pantalla |
+| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Sigue el carril de Alejandro: la pantalla del 334, el 326 y el cockpit. El 581 no cuenta espacios vacíos hasta que el 334 tenga pantalla |
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Los scripts de una sola vez (S-12) salieron el 24-dic (#394). Sigue el paso 14, sin tocar media ni `lib/sheets`. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive); el 13 va de último |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
