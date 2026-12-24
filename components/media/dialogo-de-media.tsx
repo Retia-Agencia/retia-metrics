@@ -82,13 +82,13 @@ export function useAccionDeMedia() {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  function correr(accion: () => Promise<ResultadoAccion>, ok: string, despues?: (r: ResultadoAccion & { ok: true }) => void) {
+  function correr<R extends ResultadoAccion>(accion: () => Promise<R>, ok: string, despues?: (r: Extract<R, { ok: true }>) => void) {
     setError(null);
     empezar(async () => {
       const r = await accion();
       if (r.ok) {
         toast.success(ok);
-        despues?.(r);
+        despues?.(r as Extract<R, { ok: true }>);
         router.refresh();
       } else {
         setError(r.error);

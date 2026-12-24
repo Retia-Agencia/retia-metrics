@@ -164,7 +164,7 @@ function enMinutos(segundos: number | null | undefined): string {
   return segundos === null || segundos === undefined ? "" : aMinutos(segundos);
 }
 
-function CampoDeMinutos({ texto, valor, onCambiar }: { texto: string; valor: string; onCambiar: (valor: string) => void }) {
+export function CampoDeMinutos({ texto, valor, onCambiar }: { texto: string; valor: string; onCambiar: (valor: string) => void }) {
   return (
     <Etiqueta texto={texto}>
       <Input

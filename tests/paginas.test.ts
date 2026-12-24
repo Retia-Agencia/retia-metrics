@@ -487,6 +487,7 @@ const sesionGerenteLimitado = { user: { ...sesionGerente.user, alcanceLimitado: 
 const sesionMedia = { user: { id: "u-6", email: "media@retia.co", rol: "media", closerId: null } };
 // Con «Opera como closer» de un rol anterior: la marca no le abre nada (ADR 0164).
 const sesionEditor = { user: { id: "u-7", email: "editor@retia.co", rol: "editor", closerId: null, operaComoCloser: true } };
+const sesionAudiovisual = { user: { id: "u-8", email: "audiovisual@retia.co", rol: "audiovisual", closerId: null, operaComoCloser: true } };
 const sesionCustomerSuccess = { user: { id: "u-5", email: "cs@retia.co", rol: "customer_success", closerId: null } };
 
 beforeEach(() => {
@@ -1038,7 +1039,8 @@ describe("el menú del closer: 4 rutas cerradas en el servidor (ticket 224, ADR 
 
   it.each([
     ["media (ADR 0107)", sesionMedia, []],
-    ["el editor (ADR 0164)", sesionEditor, ["@/app/(app)/p/[programa]/recursos/page", "@/app/(app)/mi-espacio/page", "@/app/(app)/media/page", "@/app/(app)/media/edicion/page"]],
+    ["el editor (ADR 0164)", sesionEditor, ["@/app/(app)/p/[programa]/recursos/page", "@/app/(app)/mi-espacio/page", "@/app/(app)/media/page", "@/app/(app)/media/edicion/page", "@/app/(app)/media/grabaciones/page", "@/app/(app)/grabaciones/page"]],
+    ["audiovisual (ADR 0164)", sesionAudiovisual, ["@/app/(app)/p/[programa]/recursos/page", "@/app/(app)/mi-espacio/page", "@/app/(app)/media/page", "@/app/(app)/media/edicion/page", "@/app/(app)/media/grabaciones/page", "@/app/(app)/media/grabaciones/[id]/page", "@/app/(app)/edicion/page"]],
   ])("%s no abre Leads, Deals, Calls, Inbox, Students, Hub, Programa ni Ajustes, aunque fuerce la URL", async (_nombre, sesion, ademas) => {
     auth.mockResolvedValue(sesion);
     const rutas = [
@@ -1059,12 +1061,15 @@ describe("el menú del closer: 4 rutas cerradas en el servidor (ticket 224, ADR 
     }
   });
 
-  it("la cola del editor la abre él; media y un closer van a su propia pantalla", async () => {
-    auth.mockResolvedValue(sesionEditor);
-    expect(await correr("@/app/(app)/edicion/page")).toBe("paso-la-guarda");
+  it.each([
+    ["la cola del editor", "@/app/(app)/edicion/page", sesionEditor],
+    ["las grabaciones de audiovisual", "@/app/(app)/grabaciones/page", sesionAudiovisual],
+  ])("%s: las abre su dueño; media y un closer van a su propia pantalla", async (_nombre, ruta, dueno) => {
+    auth.mockResolvedValue(dueno);
+    expect(await correr(ruta)).toBe("paso-la-guarda");
     for (const sesion of [sesionMedia, sesionCloser]) {
       auth.mockResolvedValue(sesion);
-      expect(await correr("@/app/(app)/edicion/page")).toBe("notFound");
+      expect(await correr(ruta)).toBe("notFound");
     }
   });
 

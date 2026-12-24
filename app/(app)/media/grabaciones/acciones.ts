@@ -27,7 +27,8 @@ import type { ActorDeMedia } from "@/lib/media/piezas";
  * Agendar, llevar guiones, pegar crudos y confirmar. El rol se exige en cada acción y solo las de los crudos admiten a
  * audiovisual; qué grabación puede tocar cada quien lo decide `lib/media/grabaciones.ts` contra la base.
  */
-export type ResultadoDeGrabacion = { ok: true } | { ok: false; error: string };
+/** `id` solo lo llena agendar: la pantalla abre la grabación recién creada. */
+export type ResultadoDeGrabacion = { ok: true; id?: string } | { ok: false; error: string };
 
 const DE_MEDIA = ["media", "gerente"] as const satisfies readonly Rol[];
 const DE_CRUDOS = [...DE_MEDIA, "audiovisual"] as const satisfies readonly Rol[];
@@ -50,7 +51,11 @@ async function ejecutar(roles: readonly Rol[], fn: (actor: ActorDeMedia) => Prom
 }
 
 export async function agendarGrabacionAccion(entrada: EntradaGrabacion): Promise<ResultadoDeGrabacion> {
-  return ejecutar(DE_MEDIA, (actor) => agendarGrabacion(actor, entrada, db));
+  let id: string | undefined;
+  const resultado = await ejecutar(DE_MEDIA, async (actor) => {
+    id = await agendarGrabacion(actor, entrada, db);
+  });
+  return resultado.ok ? { ok: true, id } : resultado;
 }
 export async function cambiarGrabacionAccion(id: string, entrada: CambiosDeGrabacion): Promise<ResultadoDeGrabacion> {
   return ejecutar(DE_MEDIA, (actor) => cambiarGrabacion(actor, id, entrada, db));

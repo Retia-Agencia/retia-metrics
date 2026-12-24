@@ -1,5 +1,5 @@
 import { Enlace } from "@/components/enlace";
-import { PESTANAS_DE_MEDIA, SIN_PROGRAMA, hrefDeMedia, type PestanaDeMedia } from "@/lib/media/pestanas";
+import { PESTANAS_DE_MEDIA, SIN_PROGRAMA, hrefDeMedia, tieneRutaPropia, type PestanaDeMedia } from "@/lib/media/pestanas";
 import { cn } from "@/lib/utils";
 
 /**
@@ -43,8 +43,7 @@ export function PestanasDeMedia({
           </Enlace>
         ))}
       </nav>
-      {/* Edición se filtra por creador, no por programa. */}
-      {tab === "edicion" ? null : <nav aria-label="Programa" className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+      {tieneRutaPropia(tab) ? null : <nav aria-label="Programa" className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
         {opciones.map((o) => (
           <Enlace precarga="navegacion"
             key={o.valor ?? "todos"}

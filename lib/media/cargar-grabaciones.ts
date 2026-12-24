@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { z } from "zod";
 import { subeCrudos, type Rol } from "@/lib/auth/roles";
 import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -82,6 +83,7 @@ export async function cargarGrabacion(
   db: Db,
   { userId, rol, grabacionId, hoy }: { userId: string; rol: Rol; grabacionId: string; hoy: string },
 ): Promise<GrabacionVista | null> {
+  if (!z.string().uuid().safeParse(grabacionId).success) return null;
   const visibles = await creadoresVisibles({ id: userId, rol }, db);
   const [fila] = await db
     .select({ id: grabaciones.id, creadorId: grabaciones.creadorId, fecha: grabaciones.fecha, audiovisualId: users.id, audiovisual: users.nombre, correo: users.email })

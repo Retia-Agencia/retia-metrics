@@ -39,7 +39,8 @@ const detalle = async (id: string) => (await cargarGrabacion(db, { userId: ids.m
 async function grabacionCon(cuantos: number, audiovisualId = ids.audiovisual) {
   const [grabacion] = await db.insert(grabaciones).values({ creadorId, fecha: FECHA, audiovisualId, creadaPor: ids.media }).returning();
   const [crudo] = await db.insert(crudos).values({ grabacionId: grabacion.id, url: CARPETA, subidoPor: audiovisualId }).returning();
-  const llevados = await db
+  // Postgres no acepta un insert sin filas.
+  const llevados = cuantos === 0 ? [] : await db
     .insert(guiones)
     .values(Array.from({ length: cuantos }, (_, i) => ({
       creadorId, titulo: `Guion ${i + 1}`, texto: `Texto ${i + 1}`, origen: "cockpit" as const, grabacionId: grabacion.id, creadoPor: ids.media, createdAt: new Date(Date.UTC(2026, 11, 1, 12, i)),
