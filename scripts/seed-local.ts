@@ -694,6 +694,13 @@ export async function sembrarLocal(): Promise<void> {
     rol: "editor",
   });
 
+  // Audiovisual (ADR 0164): solo abre sus grabaciones.
+  await crearUsuario(db, actor, {
+    email: "audiovisual@retia.local",
+    nombre: "Audiovisual Local",
+    rol: "audiovisual",
+  });
+
   // 10. Leads vía ingerirEntradas
   console.log("[seed:local] Ingiriendo leads por la puerta oficial (ingerirEntradas)...");
   const entradasProg1: EntradaEnvio[] = [

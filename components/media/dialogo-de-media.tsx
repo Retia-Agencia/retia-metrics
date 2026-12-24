@@ -77,22 +77,36 @@ export function ErrorDeAccion({ error }: { error: string | null }) {
   return error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null;
 }
 
+const SIN_CONEXION = "Se perdió la conexión y no sabemos si quedó guardado. Si lo repites, revisa después que no quede dos veces.";
+
 /** Corre una server action con aviso de exito o error y refresca la pagina. */
 export function useAccionDeMedia() {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  function correr(accion: () => Promise<ResultadoAccion>, ok: string, despues?: (r: ResultadoAccion & { ok: true }) => void) {
+  function correr<R extends ResultadoAccion>(accion: () => Promise<R>, ok: string, despues?: (r: Extract<R, { ok: true }>) => void) {
+    const avisarError = (texto: string) => {
+      setError(texto);
+      toast.error(texto);
+    };
     setError(null);
     empezar(async () => {
-      const r = await accion();
+      let r: R;
+      try {
+        r = await accion();
+      } catch (causa) {
+        // `fetch` rechaza con TypeError cuando se cae la red; un `redirect` del servidor llega por aquí y tiene que seguir.
+        if (!(causa instanceof TypeError)) throw causa;
+        // Sin `router.refresh()`: sin red recarga la página entera y se pierde lo escrito.
+        avisarError(SIN_CONEXION);
+        return;
+      }
       if (r.ok) {
         toast.success(ok);
-        despues?.(r);
+        despues?.(r as Extract<R, { ok: true }>);
         router.refresh();
       } else {
-        setError(r.error);
-        toast.error(r.error);
+        avisarError(r.error);
       }
     });
   }

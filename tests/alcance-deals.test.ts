@@ -119,6 +119,7 @@ describe("abreFichaDeDeal: rol, marca y dueño (ADR 0154)", () => {
     ["media", false, [false, false, false]],
     ["media", true, [false, false, false]],
     ["editor", true, [false, false, false]],
+    ["audiovisual", true, [false, false, false]],
   ] as const)("%s con marca %s", async (rol, operaComoCloser, esperado) => {
     const { abreFichaDeDeal } = await import("@/lib/auth/alcance-deals");
     const actor = { userId: "yo", rol, operaComoCloser };

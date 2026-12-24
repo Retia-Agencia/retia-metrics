@@ -397,7 +397,7 @@ describe("consultar_datos (herramienta)", () => {
   });
 
   it("todo rol que conecta su IA la ve, y solo con conexión de lectura", () => {
-    for (const rol of ROLES) expect(consultarDatosMcp.puede(contexto(closerId, rol)), rol).toBe(rol !== "editor");
+    for (const rol of ROLES) expect(consultarDatosMcp.puede(contexto(closerId, rol)), rol).toBe(!["editor", "audiovisual"].includes(rol));
     expect(consultarDatosMcp.puede(contexto(gerenteId, "gerente", false))).toBe(false);
     expect(definicionesDeMetricasMcp.puede(contexto(gerenteId, "gerente", false))).toBe(true);
     expect(consultarDatosMcp.puede(contexto(closerId, null))).toBe(false);

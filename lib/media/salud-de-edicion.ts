@@ -15,23 +15,30 @@ export interface SaludDeEdicion {
 const DIAS_QUE_MIRA = 365;
 
 /** Salud de edición de un creador (ADR 0164 punto 6). `null`: con la capacidad anotada, en un año no llega a faltar material. */
-export function saludDeEdicion({ porEditar, capacidades, entregadasHoy, hoy }: {
+export function saludDeEdicion({ porEditar, capacidades, entregadasHoy, hoy, llegan }: {
   porEditar: number;
   /** Las de UN creador. */
   capacidades: readonly CapacidadDeEdicion[];
   /** Por editor. */
   entregadasHoy: ReadonlyMap<string, number>;
   hoy: string;
+  /** Material que se suma ese día, de hoy en adelante. Un día sin material antes de que llegue no cierra la cuenta. */
+  llegan?: { dia: string; videos: number };
 }): SaludDeEdicion | null {
   let porRepartir = porEditar;
   let trabajoHasta: string | null = null;
   for (const dia of diasDelRango(hoy, sumarDias(hoy, DIAS_QUE_MIRA))) {
+    if (dia === llegan?.dia) porRepartir += llegan.videos;
     const cupo = capacidadesVigentes(capacidades, dia).reduce(
       (suma, fila) => suma + cupoRestante(fila, dia, dia === hoy ? (entregadasHoy.get(fila.editorId) ?? 0) : 0),
       0,
     );
     if (cupo === 0) continue;
     if (porRepartir > 0) trabajoHasta = dia;
+    if (porRepartir < cupo && llegan && dia < llegan.dia) {
+      porRepartir = 0;
+      continue;
+    }
     if (porRepartir < cupo) {
       const limite = diaHabilAnterior(dia);
       return { trabajoHasta, primerDiaSinMaterial: dia, grabarAMasTardar: limite > hoy ? limite : hoy };

@@ -206,7 +206,7 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull().unique(),
     nombre: text("nombre"),
-    /** La app solo asigna los de `ROLES`: `audiovisual` ya está en la base y entra allá con su pantalla (579). */
+    /** La app solo asigna los de `ROLES`. */
     rol: rolEnum("rol").$type<Rol>().notNull().default("closer"),
     /** Identificador con el que este closer aparece en la BBDD de Google Sheets. */
     closerId: text("closer_id"),
@@ -2072,8 +2072,8 @@ export const parrillaCambiosDeUnDia = pgTable(
 );
 
 /**
- * La sesión en que un creador graba varios guiones de corrido (ADR 0164 punto 3). Aquí solo lo que el guion necesita para
- * decir a cuál va; el crudo y la confirmación llegan con el ticket 579.
+ * La sesión en que un creador graba varios guiones de corrido (ADR 0164 punto 3). Si ya se confirmó no se guarda: lo está
+ * cuando cada guion suyo tiene su pieza o su motivo. Se anula, no se borra (ADR 0026).
  */
 export const grabaciones = pgTable(
   "grabaciones",
@@ -2081,10 +2081,31 @@ export const grabaciones = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     creadorId: uuid("creador_id").notNull().references(() => creadores.id, { onDelete: "restrict" }),
     fecha: date("fecha").notNull(),
+    /** Quién graba y sube la carpeta: audiovisual solo ve las suyas. */
+    audiovisualId: uuid("audiovisual_id").references(() => users.id, { onDelete: "restrict" }),
     creadaPor: uuid("creada_por").references(() => users.id, { onDelete: "restrict" }),
+    anuladoEn: timestamp("anulado_en", { withTimezone: true }),
+    anuladoPor: uuid("anulado_por").references(() => users.id, { onDelete: "restrict" }),
+    motivoAnulacion: text("motivo_anulacion"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique("grabaciones_id_creador_uq").on(t.id, t.creadorId)],
+);
+
+/**
+ * Un crudo de la grabación: el link a la carpeta de Drive con sus cámaras y su audio (ADR 0164 puntos 3 y 4). La pieza copia el link
+ * con sus minutos.
+ */
+export const crudos = pgTable(
+  "crudos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    grabacionId: uuid("grabacion_id").notNull().references(() => grabaciones.id, { onDelete: "restrict" }),
+    url: text("url").notNull(),
+    subidoPor: uuid("subido_por").notNull().references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("crudos_grabacion_url_uq").on(t.grabacionId, t.url)],
 );
 
 export const origenDeGuionEnum = pgEnum("origen_de_guion", ["cockpit", "instagram", "idea_del_creador"]);

@@ -15,6 +15,11 @@ export const PESTANAS_DE_MEDIA = [
     vacia: null,
   },
   {
+    id: "grabaciones",
+    etiqueta: "Grabaciones",
+    vacia: null,
+  },
+  {
     id: "edicion",
     etiqueta: "Edición",
     vacia: null,
@@ -50,6 +55,7 @@ export type PestanaDeMedia = (typeof PESTANAS_DE_MEDIA)[number]["id"];
 /** Las pestañas con pantalla y cargador propios. No se filtran por programa. */
 export const RUTAS_PROPIAS: Partial<Record<PestanaDeMedia, string>> = {
   inicio: "/media/inicio",
+  grabaciones: "/media/grabaciones",
   edicion: "/media/edicion",
 };
 

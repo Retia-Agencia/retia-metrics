@@ -1,0 +1,280 @@
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+import { subeCrudos, trabajaContenido } from "@/lib/auth/roles";
+import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
+import { db as dbDeLaApp } from "@/lib/db";
+import { enTransaccion } from "@/lib/db/en-transaccion";
+import { changeLog, creadores, crudos, grabaciones, guiones, piezas, tiposPieza } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/tipos";
+import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
+import { ErrorDeApp } from "@/lib/errors";
+import { fecha as fechaLegible } from "@/lib/format";
+import { vigente } from "@/lib/queries/vigente";
+import { tomarPersonaActiva } from "./equipo";
+import { MOTIVOS_DE_NO_GRABADO, quedoLibre } from "./estado-de-grabacion";
+import { esquemaGuion } from "./guion-de-pieza";
+import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, nombreDeLaPieza, segundoDelCrudo, validar, type ActorDeMedia } from "./piezas";
+import { REDES_DE_CONTENIDO } from "./redes";
+
+/**
+ * La grabación: sus guiones, sus crudos y qué se grabó. Toda escritura toma primero la fila de la grabación y después la de
+ * los guiones que toca, en ese orden: dos personas a la vez se esperan, y la segunda decide sobre lo que dejó la primera.
+ */
+
+type Grabacion = typeof grabaciones.$inferSelect;
+type Guion = typeof guiones.$inferSelect;
+
+const idDeGrabacion = z.string().uuid("No encontramos esa grabación.");
+const idDeCrudo = z.string().uuid("Elige el crudo.");
+const idDeGuion = z.string().uuid("No encontramos ese guion.");
+const enlaceDelCrudo = esquemaUrlHttps("Pega el link de la carpeta, completo.");
+const guionesElegidos = z.array(idDeGuion).min(1, "Elige al menos un guion.").max(200, "Máximo 200 guiones a la vez.").transform((ids) => [...new Set(ids)]);
+
+const esquemaCambios = z.object({
+  fecha: z.iso.date("Elige el día de la grabación."),
+  audiovisualId: z.string().uuid("Elige quién graba.").nullable(),
+});
+export type CambiosDeGrabacion = z.input<typeof esquemaCambios>;
+
+const esquemaGrabacion = esquemaCambios.extend({ creadorId: z.string().uuid("Elige el creador.") });
+export type EntradaGrabacion = z.input<typeof esquemaGrabacion>;
+
+const esquemaGuionNuevo = esquemaGuion.extend({ titulo: nombreDeLaPieza });
+export type EntradaGuionNuevo = z.input<typeof esquemaGuionNuevo>;
+
+const esquemaDecision = z.discriminatedUnion("seGrabo", [
+  z.object({
+    seGrabo: z.literal(true),
+    guionId: idDeGuion,
+    crudoId: idDeCrudo,
+    desdeSeg: segundoDelCrudo,
+    hastaSeg: segundoDelCrudo,
+    tipoId: z.string().uuid("Elige el tipo de pieza."),
+    red: z.enum(REDES_DE_CONTENIDO, { error: "Elige la red." }),
+  }),
+  z.object({ seGrabo: z.literal(false), guionId: idDeGuion, motivo: z.enum(MOTIVOS_DE_NO_GRABADO, { error: "Elige por qué no se grabó." }) }),
+]);
+const esquemaDecisiones = z
+  .array(esquemaDecision)
+  .min(1, "Marca al menos un guion.")
+  .max(200, "Máximo 200 guiones a la vez.")
+  .refine((lista) => new Set(lista.map((d) => d.guionId)).size === lista.length, "Un guion llegó dos veces. Recarga la página.");
+export type DecisionDeGuion = z.input<typeof esquemaDecision>;
+
+const nombreEnBitacora = (creador: string, dia: string) => `grabación de ${creador} del ${fechaLegible(dia)}`;
+
+/**
+ * La grabación, bloqueada. Media llega a las de los creadores que ve; audiovisual, solo a las suyas. Una anulada, ajena o
+ * inexistente responde lo mismo.
+ */
+async function tomarGrabacion(tx: Db, actor: ActorDeMedia, id: string): Promise<Grabacion & { etiqueta: string }> {
+  const visibles = trabajaContenido(actor.rol) ? new Set((await creadoresVisibles(actor, tx)).map((creador) => creador.id)) : null;
+  const [fila] = await tx
+    .select({ grabacion: grabaciones, creador: creadores.nombre })
+    .from(grabaciones)
+    .innerJoin(creadores, eq(creadores.id, grabaciones.creadorId))
+    .where(and(eq(grabaciones.id, id), vigente(grabaciones)))
+    .for("no key update", { of: grabaciones });
+  const alcanza = fila && (visibles ? visibles.has(fila.grabacion.creadorId) : subeCrudos(actor.rol) && fila.grabacion.audiovisualId === actor.id);
+  if (!alcanza) throw new ErrorDeApp("No encontramos esa grabación. Puede que la hayan anulado: recarga la página.", 404);
+  return { ...fila.grabacion, etiqueta: nombreEnBitacora(fila.creador, fila.grabacion.fecha) };
+}
+
+const rastro = (tx: Db, actor: ActorDeMedia, etiqueta: string) => ({ db: tx, actorId: actor.id, etiqueta });
+const deGrabacion = (tx: Db, actor: ActorDeMedia, etiqueta: string) => ({ ...rastro(tx, actor, etiqueta), tabla: grabaciones, nombreTabla: "grabaciones" as const });
+const deCrudo = (tx: Db, actor: ActorDeMedia, etiqueta: string) => ({ ...rastro(tx, actor, etiqueta), tabla: crudos, nombreTabla: "crudos" as const });
+const deGuion = (tx: Db, actor: ActorDeMedia, etiqueta: string) => ({ ...rastro(tx, actor, etiqueta), tabla: guiones, nombreTabla: "guiones" as const });
+
+/** Se lee DESPUÉS de bloquear los guiones: así ve la pieza que otra persona acaba de crear. */
+export async function guionesConPieza(db: Db, ids: readonly string[]): Promise<Set<string | null>> {
+  if (ids.length === 0) return new Set();
+  const filas = await db.select({ guionId: piezas.guionId }).from(piezas).where(and(inArray(piezas.guionId, [...ids]), vigente(piezas)));
+  return new Set(filas.map((fila) => fila.guionId));
+}
+
+const tomarGuionesDe = (tx: Db, grabacionId: string): Promise<Guion[]> =>
+  tx.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(asc(guiones.id)).for("no key update");
+
+const crudosDe = (tx: Db, grabacionId: string) => tx.select().from(crudos).where(eq(crudos.grabacionId, grabacionId));
+
+const tomarAudiovisual = (tx: Db, id: string) => tomarPersonaActiva(tx, id, subeCrudos, "Esa persona ya no es audiovisual activo. Elige otra.");
+
+export async function agendarGrabacion(actor: ActorDeMedia, entrada: EntradaGrabacion, db: Db = dbDeLaApp): Promise<string> {
+  const datos = validar(esquemaGrabacion, entrada);
+  return enTransaccion(db, async (tx) => {
+    const creador = await creadorActivo(tx, actor, datos.creadorId);
+    if (datos.audiovisualId) await tomarAudiovisual(tx, datos.audiovisualId);
+    return crearConRastro(deGrabacion(tx, actor, nombreEnBitacora(creador.nombre, datos.fecha)), { ...datos, creadaPor: actor.id });
+  });
+}
+
+export async function cambiarGrabacion(actor: ActorDeMedia, grabacionId: string, entrada: CambiosDeGrabacion, db: Db = dbDeLaApp): Promise<void> {
+  const id = validar(idDeGrabacion, grabacionId);
+  const datos = validar(esquemaCambios, entrada);
+  exigirMedia(actor);
+  await enTransaccion(db, async (tx) => {
+    const grabacion = await tomarGrabacion(tx, actor, id);
+    // Quien ya la tenía la conserva aunque se haya desactivado: si no, tampoco se podría corregir la fecha.
+    if (datos.audiovisualId && datos.audiovisualId !== grabacion.audiovisualId) await tomarAudiovisual(tx, datos.audiovisualId);
+    await editarConRastro(deGrabacion(tx, actor, grabacion.etiqueta), id, datos);
+  });
+}
+
+/** `tomarGrabacion` también admite a audiovisual: lo que es solo de media lo dice aquí, además de en la acción. */
+function exigirMedia(actor: ActorDeMedia): void {
+  if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
+}
+
+/** Solo una de la que no salió ninguna pieza. Sus guiones quedan libres, menos los que ya tienen motivo: ese motivo sigue contando. */
+export async function anularGrabacion(actor: ActorDeMedia, grabacionId: string, motivo: string, db: Db = dbDeLaApp): Promise<void> {
+  const id = validar(idDeGrabacion, grabacionId);
+  const motivoAnulacion = validar(z.string().trim().min(1, "Cuéntanos por qué se anula.").max(300, "Máximo 300 caracteres."), motivo);
+  exigirMedia(actor);
+  await enTransaccion(db, async (tx) => {
+    const grabacion = await tomarGrabacion(tx, actor, id);
+    const llevados = await tomarGuionesDe(tx, id);
+    if ((await guionesConPieza(tx, llevados.map((guion) => guion.id))).size > 0) {
+      throw new ErrorDeApp("De esta grabación ya salieron piezas: no se anula.", 422);
+    }
+    for (const guion of llevados.filter((g) => g.motivoNoGrabado === null)) {
+      await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { grabacionId: null });
+    }
+    await editarConRastro(deGrabacion(tx, actor, grabacion.etiqueta), id, { anuladoEn: new Date(), anuladoPor: actor.id, motivoAnulacion });
+  });
+}
+
+export async function agregarGuion(actor: ActorDeMedia, grabacionId: string, entrada: EntradaGuionNuevo, db: Db = dbDeLaApp): Promise<void> {
+  const id = validar(idDeGrabacion, grabacionId);
+  const datos = validar(esquemaGuionNuevo, entrada);
+  exigirMedia(actor);
+  await enTransaccion(db, async (tx) => {
+    const { creadorId } = await tomarGrabacion(tx, actor, id);
+    await crearConRastro(deGuion(tx, actor, datos.titulo), { ...datos, creadorId, grabacionId: id, creadoPor: actor.id });
+  });
+}
+
+/** Pasa guiones libres del mismo creador a la grabación. Todos o ninguno. */
+export async function llevarGuiones(actor: ActorDeMedia, grabacionId: string, guionIds: string[], db: Db = dbDeLaApp): Promise<void> {
+  const id = validar(idDeGrabacion, grabacionId);
+  const ids = validar(guionesElegidos, guionIds);
+  exigirMedia(actor);
+  await enTransaccion(db, async (tx) => {
+    const { creadorId } = await tomarGrabacion(tx, actor, id);
+    const elegidos = await tx
+      .select()
+      .from(guiones)
+      .where(and(inArray(guiones.id, ids), eq(guiones.creadorId, creadorId)))
+      .orderBy(asc(guiones.id))
+      .for("no key update");
+    if (elegidos.length !== ids.length) throw new ErrorDeApp("No encontramos uno de esos guiones. Recarga la página.", 404);
+    const conPieza = await guionesConPieza(tx, ids);
+    for (const guion of elegidos) {
+      if (guion.grabacionId === id) continue;
+      if (!quedoLibre({ grabacionId: guion.grabacionId, motivo: guion.motivoNoGrabado, tienePieza: conPieza.has(guion.id) })) {
+        throw new ErrorDeApp(`«${guion.titulo}» ya no está libre. Recarga la página.`, 422);
+      }
+      await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { grabacionId: id, motivoNoGrabado: null });
+    }
+  });
+}
+
+function exigirLinkNuevo(existentes: readonly { url: string }[], url: string): void {
+  if (existentes.some((crudo) => crudo.url === url)) throw new ErrorDeApp("Ese link ya está en esta grabación.", 422);
+}
+
+export async function pegarCrudo(actor: ActorDeMedia, grabacionId: string, enlace: string, db: Db = dbDeLaApp): Promise<void> {
+  const id = validar(idDeGrabacion, grabacionId);
+  const url = validar(enlaceDelCrudo, enlace);
+  await enTransaccion(db, async (tx) => {
+    const grabacion = await tomarGrabacion(tx, actor, id);
+    exigirLinkNuevo(await crudosDe(tx, id), url);
+    await crearConRastro(deCrudo(tx, actor, grabacion.etiqueta), { grabacionId: id, url, subidoPor: actor.id });
+  });
+}
+
+/** El crudo pedido, con su grabación bloqueada. */
+async function tomarCrudo(tx: Db, actor: ActorDeMedia, grabacionId: string, crudoId: string) {
+  const grabacion = await tomarGrabacion(tx, actor, grabacionId);
+  const todos = await crudosDe(tx, grabacionId);
+  const crudo = todos.find((c) => c.id === crudoId);
+  if (!crudo) throw new ErrorDeApp("No encontramos ese crudo. Recarga la página.", 404);
+  const llevados = await tx.select({ id: guiones.id }).from(guiones).where(eq(guiones.grabacionId, grabacionId));
+  const usan = llevados.length === 0 ? [] : await tx
+    .select({ id: piezas.id, codigo: piezas.codigo })
+    .from(piezas)
+    .where(and(inArray(piezas.guionId, llevados.map((guion) => guion.id)), eq(piezas.crudoUrl, crudo.url), vigente(piezas)))
+    .orderBy(asc(piezas.id))
+    .for("no key update");
+  return { grabacion, crudo, otros: todos.filter((c) => c.id !== crudoId), usan };
+}
+
+/** El link corregido llega también a las piezas que lo copiaron: el editor abre la carpeta buena. */
+export async function corregirCrudo(actor: ActorDeMedia, grabacionId: string, crudoId: string, enlace: string, db: Db = dbDeLaApp): Promise<void> {
+  const ids = validar(z.tuple([idDeGrabacion, idDeCrudo]), [grabacionId, crudoId]);
+  const url = validar(enlaceDelCrudo, enlace);
+  await enTransaccion(db, async (tx) => {
+    const { grabacion, otros, usan } = await tomarCrudo(tx, actor, ...ids);
+    exigirLinkNuevo(otros, url);
+    await editarConRastro(deCrudo(tx, actor, grabacion.etiqueta), crudoId, { url });
+    for (const pieza of usan) {
+      await editarConRastro({ ...rastro(tx, actor, `pieza ${pieza.codigo}`), tabla: piezas, nombreTabla: "piezas" }, pieza.id, { crudoUrl: url });
+    }
+  });
+}
+
+export async function quitarCrudo(actor: ActorDeMedia, grabacionId: string, crudoId: string, db: Db = dbDeLaApp): Promise<void> {
+  const ids = validar(z.tuple([idDeGrabacion, idDeCrudo]), [grabacionId, crudoId]);
+  await enTransaccion(db, async (tx) => {
+    const { grabacion, crudo, usan } = await tomarCrudo(tx, actor, ...ids);
+    if (usan.length > 0) throw new ErrorDeApp("Ese crudo ya se está usando: corrige su link en vez de quitarlo.", 422);
+    await tx.insert(changeLog).values({
+      tabla: "crudos", registroId: crudo.id, etiqueta: grabacion.etiqueta, campo: "borrado", valorAnterior: crudo.url, valorNuevo: null, origen: "app", userId: actor.id,
+    });
+    await tx.delete(crudos).where(eq(crudos.id, crudo.id));
+  });
+}
+
+/**
+ * Lo que pasó con cada guion. «Se grabó» crea su pieza; «no se grabó» guarda el motivo. Un guion que ya tiene pieza no crea
+ * otra: repetir la confirmación no cambia nada. Todo o nada.
+ */
+export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: string, entrada: DecisionDeGuion[], db: Db = dbDeLaApp): Promise<void> {
+  const id = validar(idDeGrabacion, grabacionId);
+  const decisiones = validar(esquemaDecisiones, entrada);
+  exigirMedia(actor);
+  await enTransaccion(db, async (tx) => {
+    const grabacion = await tomarGrabacion(tx, actor, id);
+    const llevados = new Map((await tomarGuionesDe(tx, id)).map((guion) => [guion.id, guion]));
+    const conPieza = await guionesConPieza(tx, [...llevados.keys()]);
+    const urlDe = new Map((await crudosDe(tx, id)).map((crudo) => [crudo.id, crudo.url]));
+    const tipos = await tx.select({ id: tiposPieza.id }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita")));
+    const creador = decisiones.some((d) => d.seGrabo) ? await creadorActivo(tx, actor, grabacion.creadorId) : null;
+
+    for (const decision of decisiones) {
+      const guion = llevados.get(decision.guionId);
+      if (!guion) throw new ErrorDeApp("Uno de los guiones ya no está en esta grabación. Recarga la página.", 422);
+      const yaTiene = conPieza.has(guion.id);
+      if (!decision.seGrabo) {
+        if (yaTiene) throw new ErrorDeApp(`«${guion.titulo}» ya tiene su pieza. Si no se grabó, anula primero la pieza.`, 422);
+        await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { motivoNoGrabado: decision.motivo });
+        continue;
+      }
+      if (yaTiene) continue;
+      const crudoUrl = urlDe.get(decision.crudoId);
+      if (!crudoUrl) throw new ErrorDeApp("Ese crudo ya no está en esta grabación. Recarga la página.", 422);
+      if (!tipos.some((tipo) => tipo.id === decision.tipoId)) throw new ErrorDeApp("Elige un tipo de pieza activo que pase por edición.", 422);
+      exigirTramoValido(decision.desdeSeg, decision.hastaSeg);
+      // Alguien pudo marcarlo antes como no grabado: ya se sabe que sí.
+      await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { motivoNoGrabado: null });
+      await crearPiezaConRastro(tx, actor, creador!, {
+        nombre: guion.titulo,
+        tipoId: decision.tipoId,
+        red: decision.red,
+        cta: null,
+        fechaPublicacion: null,
+        permanente: false,
+        deLaGrabacion: { guionId: guion.id, crudoUrl, crudoDesdeSeg: decision.desdeSeg, crudoHastaSeg: decision.hastaSeg },
+      });
+    }
+  });
+}
