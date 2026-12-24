@@ -27,27 +27,28 @@ cargar el primer valor, no para poder construir.
 | 6 | ¿Cuántos guiones se llevan y cuántos se graban por sesión? | Majo | dato inicial |
 | 7 | Lo que no se grabó, ¿vuelve a la próxima o se cierra? ¿Quién lo decide? | Majo y Dani | 579 |
 | 8 | Si un mismo cuerpo sale con final orgánico y final de venta, ¿son dos piezas? | Majo y Dani | 333, 582 |
-| 9 | ¿Quién da la última aprobación? ¿El creador revisa algo, y qué se hace si pide quitarlo? | Majo y Dani | 580 |
+| 9 | ¿Quién da la última aprobación? ¿El creador revisa algo, y qué se hace si pide quitarlo? | Majo y Dani | confirmar el 580 |
 | 10 | ¿Quién escribe el copy y la portada, y cuándo? | Majo y Dani | 333 |
 | 11 | ¿Quién registra lo que el creador publica por su cuenta? | Majo y Dani | 326 |
 | 12 | ¿Las historias de venta y el banco de selfies y videos siguen? No salieron el 24-dic | Majo y Dani | 338 |
 | 13 | ¿Qué pantallas del cockpit usan de verdad? | Majo y Dani | 324, 325 |
-| 14 | ¿El costo por video se ve? ¿Es por pieza o es nómina? | Daniel | 580 |
+| 14 | ¿El costo por video se ve? ¿Es por pieza o es nómina? | Daniel | nada: quedó fuera del 580 |
 | 15 | ¿Con qué fecha se cierra el mes: publicado o editado? | Majo y Dani | 326 |
 | 16 | ¿Quién más de media se entrena con esto, y cuándo? | Daniel | la adopción |
-| 17 | ¿Qué plan de Frame tienen, está en la versión 4 y quién la administra? | Majo y Dani | la conexión del 580 |
+| 17 | ¿Qué plan de Frame tienen, está en la versión 4 y quién la administra? | Majo y Dani | 586 |
 | 18 | ¿Nos pasan el documento de guiones de la grabación del 12-dic, con lo que no se grabó? (la carpeta ya la compartió Majo) | Majo | 582 |
-| 19 | ¿Cuáles son las reglas para asignar videos a editores? Daniel las explicó en unos videos sin transcribir (F8) | Daniel | 580 |
-| 20 | Mandarle la maqueta y pedirle el sí ([pausa 1](../media/plan-de-ataque.md#pausas-con-daniel)) | Daniel | las pantallas |
+| 19 | ¿Cuáles son las reglas para asignar videos a editores? Daniel las explicó en unos videos sin transcribir (F8) | Daniel | confirmar el 580 |
 
 ## Avance
 
 - **9-dic (Mani):** fecha límite 19-dic; si no ocurría, se volvía a decidir el cockpit.
 - **24-dic:** ocurrió, cinco días tarde. El cockpit sigue y entra completo a la app (Mani). Majo propuso volverse a ver la semana
   siguiente con los cambios hechos.
+- **24-dic (Mani):** Daniel Tovar dio el sí a la maqueta, así que salió la pregunta 20. El 580 arranca sin las respuestas 9, 14 y 19, con
+  los supuestos escritos en ese ticket.
 
 ## Done cuando
 
 - [ ] Cada pregunta tiene respuesta con nombre y fecha en `docs/media/norte.md`, o dice que se decidió sin ella.
 - [ ] Majo y Dani recorrieron la maqueta y lo que corrigieron está en el norte.
-- [ ] 580 pasa de `por grill` a `todo`.
+- [x] 580 pasa de `por grill` a `todo` (grill con Mani, 24-dic).
