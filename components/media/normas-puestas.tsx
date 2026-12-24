@@ -44,7 +44,7 @@ export function NormasPuestas({ creador, tipos, hoy, alEditar }: { creador: Crea
                     </h3>
                     <p className="text-sm text-muted-foreground">{!primeraVez && norma ? "Vuelve una de las anteriores. " : ""}{resumen(norma?.espacios)}</p>
                   </div>
-                  {norma && norma.desde > hoy && primeraVez ? (
+                  {norma && norma.desde >= hoy && primeraVez ? (
                     <span className="flex gap-2">
                       <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" aria-label={`Cambiar la semana que empieza el ${fecha(norma.desde)}`} onClick={() => alEditar(norma)}>Cambiar</Button>
                       <Button type="button" variant="ghost" className="min-h-11 sm:min-h-8" aria-label={`Quitar la semana que empieza el ${fecha(norma.desde)}`} onClick={() => setPorQuitar(norma)}>Quitar</Button>
@@ -88,7 +88,7 @@ export function NormasPuestas({ creador, tipos, hoy, alEditar }: { creador: Crea
 
       {unDia ? <DialogoDeUnDia creador={creador} tipos={tipos} hoy={hoy} onCerrar={() => setUnDia(false)} /> : null}
       {porQuitar ? (
-        <DialogoDeMedia titulo="Quitar esta semana" descripcion={`La que empieza el ${fecha(porQuitar.desde)} deja de estar puesta y sigue rigiendo la anterior.`} onCerrar={() => setPorQuitar(null)}>
+        <DialogoDeMedia titulo="Quitar esta semana" descripcion={`La que empieza el ${fecha(porQuitar.desde)} deja de estar puesta. Si había una antes, vuelve a regir.`} onCerrar={() => setPorQuitar(null)}>
           <ErrorDeAccion error={error} />
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setPorQuitar(null)}>Volver</Button>

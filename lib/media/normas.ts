@@ -11,6 +11,7 @@ import {
   parrillaNormaEspacios,
   parrillaNormas,
   parrillaNormaTipos,
+  tiposPieza,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { diaDeLaSemana } from "@/lib/dias-habiles";
@@ -22,7 +23,7 @@ import { DIAS, ponerCadaSemana, porHora, type Semana } from "./semana";
 
 /**
  * Leer y guardar las normas de la parrilla y los cambios de un solo día. Qué espacios hay cada día lo responde
- * `espaciosDelDia` con lo que sale de aquí. Lo que ya empezó no se edita: se releva desde hoy o después.
+ * `espaciosDelDia` con lo que sale de aquí. Los días que ya pasaron no cambian: lo que empezó antes de hoy se releva.
  */
 
 export type NormaGuardada = Norma & { id: string };
@@ -134,17 +135,36 @@ async function registrarEspacios(tx: Db, creadorId: string, ids: string[]): Prom
   if (ajenos.length > 0) throw new ErrorDeApp("Uno de los espacios es de otro creador.", 404);
 }
 
-const tiposDe = (semana: Semana) => semana.flatMap((espacio) => Object.values(espacio.tipoPorDia));
+const tiposDe = (semana: Semana) => semana.flatMap((espacio) => Object.values(espacio.tipoPorDia).filter((tipoId) => tipoId !== undefined));
 
-const nombresDe = (tipos: Awaited<ReturnType<typeof tiposDePieza>>) => new Map(tipos.map((tipo) => [tipo.id, tipo.nombre]));
+const tiposPorVenir = (normas: readonly Norma[], hoy: string) => tramosDesde(normas, hoy).flatMap(({ norma }) => tiposDe(norma?.espacios ?? []));
 
-/** Los nombres de los tipos, si todos se pueden poner: activos, o desactivados que esta parrilla ya usaba. */
-async function exigirTipos(tx: Db, pedidos: (string | undefined)[], normas: NormaGuardada[]): Promise<Map<string, string>> {
-  const tipos = await tiposDePieza(tx);
-  const yaPuestos = normas.flatMap((norma) => tiposDe(norma.espacios));
-  const sePuede = new Set([...tipos.filter((tipo) => tipo.activo).map((tipo) => tipo.id), ...yaPuestos]);
-  if (pedidos.some((tipoId) => tipoId && !sePuede.has(tipoId))) throw new ErrorDeApp("Uno de los tipos está desactivado o ya no existe. Escoge otro.", 422);
-  return nombresDe(tipos);
+/** Los nombres de los tipos, si los pedidos están activos. Quedan tomados: nadie los desactiva antes de que esto se guarde. */
+async function exigirTipos(
+  tx: Db,
+  pedidos: readonly string[],
+  siNo = "Uno de los tipos está desactivado o ya no existe. Escoge otro.",
+): Promise<Map<string, string>> {
+  const distintos = [...new Set(pedidos)];
+  const activos = await tx
+    .select({ id: tiposPieza.id })
+    .from(tiposPieza)
+    .where(and(inArray(tiposPieza.id, distintos), eq(tiposPieza.activo, true)))
+    .orderBy(asc(tiposPieza.id))
+    .for("key share");
+  if (activos.length < distintos.length) throw new ErrorDeApp(siNo, 422);
+  return new Map((await tiposDePieza(tx)).map((tipo) => [tipo.id, tipo.nombre]));
+}
+
+/** Los creadores activos cuya parrilla pide ese tipo de hoy en adelante, en una semana o en un día suelto. */
+export async function creadoresQuePiden(db: Db, tipoId: string): Promise<{ id: string; nombre: string }[]> {
+  const hoy = hoyEnBogota();
+  const activos = await db.select({ id: creadores.id, nombre: creadores.nombre }).from(creadores).where(eq(creadores.activo, true)).orderBy(asc(creadores.nombre));
+  const parrillas = await leerParrilla(db, activos.map((creador) => creador.id), hoy);
+  return activos.filter((creador) => {
+    const { normas, cambios } = parrillas.get(creador.id)!;
+    return cambios.some((cambio) => cambio.tipoId === tipoId) || tiposPorVenir(normas, hoy).includes(tipoId);
+  });
 }
 
 /** La semana como se lee en la bitácora: "Mañana 08:00 (lun Reel, mar Carrusel); Tarde 18:00 (vacío)". */
@@ -190,9 +210,7 @@ async function escribirNorma(
   });
 }
 
-const YA_EMPEZO = "La semana de ese día empezó hoy y ya no se cambia. Pon el cambio desde mañana o después.";
-
-/** La semana tipo de un creador desde un día. La misma pareja de fechas reemplaza a la que estaba, si no ha empezado. */
+/** La semana tipo de un creador desde hoy o después. La misma pareja de fechas reemplaza a la que estaba. */
 export async function guardarNorma(actor: ActorDeMedia, entrada: EntradaNorma, db: Db = dbDeLaApp): Promise<void> {
   const { creadorId, ...norma } = validar(esquemaNorma, entrada);
   exigirQueNoHayaPasado(norma.desde);
@@ -200,28 +218,35 @@ export async function guardarNorma(actor: ActorDeMedia, entrada: EntradaNorma, d
     const creador = await tomarCreador(tx, actor, creadorId);
     const normas = (await leerNormas(tx, [creadorId])).get(creadorId) ?? [];
     const misma = normas.find((n) => n.desde === norma.desde && n.hasta === norma.hasta);
-    if (misma && misma.desde <= hoyEnBogota()) throw new ErrorDeApp(YA_EMPEZO, 422);
-    const nombreDeTipo = await exigirTipos(tx, tiposDe(norma.espacios), normas);
+    const nombreDeTipo = await exigirTipos(tx, tiposDe(norma.espacios));
     await escribirNorma(tx, { actor, creador, nombreDeTipo }, norma, misma);
   });
 }
 
-/** Solo una que no ha empezado: al irse, sigue rigiendo la anterior. */
+/** Solo una que empieza hoy o después: al irse, vuelve la anterior. */
 export async function quitarNorma(actor: ActorDeMedia, normaId: string, db: Db = dbDeLaApp): Promise<void> {
   const buscada = validar(id, normaId);
   await enTransaccion(db, async (tx) => {
     const [fila] = await tx.select({ creadorId: parrillaNormas.creadorId }).from(parrillaNormas).where(eq(parrillaNormas.id, buscada));
     if (!fila) throw new ErrorDeApp("Esa semana ya no está. Recarga la página.", 404);
     const creador = await tomarCreador(tx, actor, fila.creadorId);
-    const norma = (await leerNormas(tx, [fila.creadorId])).get(fila.creadorId)?.find((n) => n.id === buscada);
+    const normas = (await leerNormas(tx, [fila.creadorId])).get(fila.creadorId) ?? [];
+    const norma = normas.find((n) => n.id === buscada);
     if (!norma) throw new ErrorDeApp("Esa semana ya no está. Recarga la página.", 404);
-    if (norma.desde <= hoyEnBogota()) throw new ErrorDeApp("Esa semana ya empezó y no se quita. Pon otra que la releve.", 422);
+    const hoy = hoyEnBogota();
+    if (norma.desde < hoy) throw new ErrorDeApp("Esa semana empezó antes de hoy y no se quita. Pon otra que la releve.", 422);
+    // La que vuelve pudo quedarse con un tipo que se desactivó mientras esta la tapaba.
+    const nombreDeTipo = await exigirTipos(
+      tx,
+      tiposPorVenir(normas.filter((n) => n !== norma), hoy),
+      "Si la quitas vuelve una semana que pide un tipo desactivado. Activa ese tipo, o cambia esta semana en vez de quitarla.",
+    );
     await tx.insert(changeLog).values({
       tabla: "parrilla_normas",
       registroId: norma.id,
       etiqueta: `Semana de ${creador.nombre} desde el ${norma.desde}`,
       campo: "borrado",
-      valorAnterior: semanaLegible(norma.espacios, nombresDe(await tiposDePieza(tx))),
+      valorAnterior: semanaLegible(norma.espacios, nombreDeTipo),
       valorNuevo: null,
       origen: "app",
       userId: actor.id,
@@ -239,7 +264,7 @@ export async function cambiarUnDia(actor: ActorDeMedia, entrada: EntradaCambio, 
   await enTransaccion(db, async (tx) => {
     const creador = await tomarCreador(tx, actor, creadorId);
     const normas = (await leerNormas(tx, [creadorId])).get(creadorId) ?? [];
-    await exigirTipos(tx, [tipoId ?? undefined], normas);
+    await exigirTipos(tx, tipoId ? [tipoId] : []);
     const [existente] = await tx
       .select()
       .from(parrillaCambiosDeUnDia)
@@ -300,16 +325,15 @@ export async function quitarCambioDeUnDia(actor: ActorDeMedia, cambioId: string,
 export async function cambiarCadaSemana(actor: ActorDeMedia, entrada: EntradaCambio, db: Db = dbDeLaApp): Promise<void> {
   const { creadorId, fecha, espacio, tipoId } = validar(esquemaCambio, entrada);
   exigirQueNoHayaPasado(fecha);
-  const hoy = hoyEnBogota();
   const idNuevo = crypto.randomUUID();
   const conElCambio = (semana: Semana) => ponerCadaSemana(semana, diaDeLaSemana(fecha), espacio, tipoId, idNuevo);
 
   await enTransaccion(db, async (tx) => {
     const creador = await tomarCreador(tx, actor, creadorId);
     const normas = (await leerNormas(tx, [creadorId])).get(creadorId) ?? [];
-    const contexto = { actor, creador, nombreDeTipo: await exigirTipos(tx, [tipoId ?? undefined], normas) };
+    const contexto = { actor, creador, nombreDeTipo: await exigirTipos(tx, tipoId ? [tipoId] : []) };
 
-    const porEmpezar = normas.filter((norma) => norma.desde >= fecha && norma.desde > hoy);
+    const porEmpezar = normas.filter((norma) => norma.desde >= fecha);
     const relevos = new Map<NormaGuardada | undefined, string>();
     for (const { desde, norma } of tramosDesde(normas, fecha)) {
       if (!relevos.has(norma) && !(norma && porEmpezar.includes(norma))) relevos.set(norma, desde);
@@ -323,7 +347,6 @@ export async function cambiarCadaSemana(actor: ActorDeMedia, entrada: EntradaCam
       const antes = norma?.espacios ?? [];
       const espacios = conElCambio(antes);
       if (JSON.stringify(espacios) === JSON.stringify(antes)) continue;
-      if (norma?.desde === desde) throw new ErrorDeApp(YA_EMPEZO, 422);
       await escribirNorma(tx, contexto, { desde, hasta: norma?.hasta ?? null, espacios });
     }
 

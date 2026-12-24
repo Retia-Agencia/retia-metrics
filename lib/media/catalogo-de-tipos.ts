@@ -8,9 +8,12 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { exigirQueTrabajaContenido } from "./creadores";
-import type { ActorDeMedia } from "./piezas";
+import { creadoresQuePiden } from "./normas";
+import { creadoresVisibles, type ActorDeMedia } from "./piezas";
 
 /** Los tipos de contenido, con la reja de media sobre el molde de catálogo. Son los mismos para todos los creadores. */
+
+const enLista = new Intl.ListFormat("es", { type: "conjunction" });
 
 export type EntradaTipo = Pick<EntradaTipoPieza, "nombre" | "clase">;
 
@@ -33,9 +36,26 @@ export async function editarTipo(actor: ActorDeMedia, id: string, { nombre, clas
   }));
 }
 
+/** Desactivar un tipo que alguna parrilla todavía pide dejaría espacios que nadie puede llenar. */
 export async function activarTipo(actor: ActorDeMedia, id: string, activo: boolean, db: Db = dbDeLaApp): Promise<void> {
   exigirQueTrabajaContenido(actor);
-  await (activo ? catalogo(db).reactivar(actor.id, id) : catalogo(db).desactivar(actor.id, id));
+  await enTransaccion(db, async (tx) => {
+    // Con la fila tomada nadie lo pone en una semana entre la pregunta y el cambio.
+    await catalogo(tx).leer(id, { bloquear: true });
+    if (activo) {
+      await catalogo(tx).reactivar(actor.id, id);
+      return;
+    }
+    const loPiden = await creadoresQuePiden(tx, id);
+    if (loPiden.length > 0) {
+      const visibles = new Set((await creadoresVisibles(actor, tx)).map((creador) => creador.id));
+      const nombres = loPiden.filter((creador) => visibles.has(creador.id)).map((creador) => creador.nombre);
+      // El tipo es de todos, pero el nombre de un creador fuera del alcance no se muestra.
+      if (nombres.length < loPiden.length) nombres.push("alguien de un programa que no ves");
+      throw new ErrorDeApp(`Todavía está en la parrilla de ${enLista.format(nombres)}. Cámbialo ahí y después desactívalo.`, 422);
+    }
+    await catalogo(tx).desactivar(actor.id, id);
+  });
 }
 
 export async function borrarTipo(actor: ActorDeMedia, id: string, db: Db = dbDeLaApp): Promise<void> {

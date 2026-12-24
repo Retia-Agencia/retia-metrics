@@ -1,10 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { seguirSinAplicar, useCambiosSinAplicar } from "@/components/cambios-sin-aplicar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { guardarNormaAccion } from "@/app/(app)/media/parrilla/acciones";
-import { sumarDias } from "@/lib/dias-habiles";
 import { fecha } from "@/lib/format";
 import type { CreadorConParrilla, TipoVista } from "@/lib/media/cargar-normas";
 import { normaVigente } from "@/lib/media/espacios-del-dia";
@@ -25,11 +25,14 @@ const deDedo = "min-h-11 sm:min-h-9";
 /** La semana de un creador: se arma, dice qué pide y se aplica desde una fecha. Debajo, lo que ya está puesto. */
 export function NormasDelCreador({ creador, tipos, hoy }: { creador: CreadorConParrilla; tipos: TipoVista[]; hoy: string }) {
   const { normas } = creador.parrilla;
-  const empezoHoy = (hasta: string | null) => normas.some((norma) => norma.desde === hoy && norma.hasta === hasta);
   const { pendiente, error, correr } = useAccionDeMedia();
-  const [desde, setDesde] = useState(empezoHoy(null) ? sumarDias(hoy, 1) : hoy);
-  const [hasta, setHasta] = useState("");
-  // Nulo mientras nadie ha tocado nada: ahí se ve la semana que rige en `desde`.
+  const [desde, setDesde] = useState(hoy);
+  // Si la que rige empezó hoy, se abre con sus dos fechas: aplicar la corrige en vez de poner otra que ella tapa.
+  const [hasta, setHasta] = useState(() => {
+    const deHoy = normaVigente(normas, hoy);
+    return (deHoy?.desde === hoy && deHoy.hasta) || "";
+  });
+  // Nulo mientras nadie ha tocado nada: ahí se ve la semana que se va a cambiar.
   const [borrador, setBorrador] = useState<Semana | null>(null);
   const editor = useRef<HTMLDivElement>(null);
   const activos = tipos.filter((tipo) => tipo.activo);
@@ -37,11 +40,15 @@ export function NormasDelCreador({ creador, tipos, hoy }: { creador: CreadorConP
   const [elegido, setElegido] = useState<string | null>();
   const escogido = elegido === null || activos.some((tipo) => tipo.id === elegido) ? elegido! : (activos[0]?.id ?? null);
 
-  const rige = normaVigente(normas, desde)?.espacios ?? [];
+  const misma = normas.find((norma) => norma.desde === desde && norma.hasta === (hasta || null));
+  const rige = (misma ?? normaVigente(normas, desde))?.espacios ?? [];
   const semana = borrador ?? rige;
   const cambio = comoSeGuarda(semana) !== comoSeGuarda(rige);
-  const yaNoSePuede = desde === hoy && empezoHoy(hasta || null);
-  const siguiente = normas.find((norma) => norma.desde > desde && (!hasta || norma.desde <= hasta));
+  useCambiosSinAplicar(cambio);
+  // Dos que empiezan el mismo día: manda la que termina primero (`normaVigente`).
+  const siguiente = normas.find((norma) => (norma.desde === desde
+    ? norma.hasta !== null && (!hasta || norma.hasta < hasta)
+    : norma.desde > desde && (!hasta || norma.desde <= hasta)));
 
   const esDelCreador = (tipoId: string) => tipos.some((tipo) => tipo.id === tipoId && tipo.clase === "la_sube_el_creador");
   const conLoSuyoElLunes = pasarAlLunes(semana, esDelCreador);
@@ -106,7 +113,7 @@ export function NormasDelCreador({ creador, tipos, hoy }: { creador: CreadorConP
                 value=""
                 onChange={(e) => {
                   const otra = creador.otrasSemanas.find((o) => o.id === e.target.value);
-                  if (otra) setBorrador(otra.semana.map((espacio) => ({ ...espacio, id: crypto.randomUUID() })));
+                  if (otra && seguirSinAplicar()) setBorrador(otra.semana.map((espacio) => ({ ...espacio, id: crypto.randomUUID() })));
                 }}
               >
                 <option value="">Copiar la semana de…</option>
@@ -133,11 +140,10 @@ export function NormasDelCreador({ creador, tipos, hoy }: { creador: CreadorConP
                 <Input type="date" className="h-11 sm:h-9" min={desde} value={hasta} onChange={(e) => setHasta(e.target.value)} />
               </Etiqueta>
             </div>
-            {yaNoSePuede ? <p className="text-sm text-tono-alerta">Ya hay una semana que empezó hoy. Pon esta desde mañana o después.</p> : null}
             {cambio && siguiente ? <p className="text-sm text-muted-foreground">El {fecha(siguiente.desde)} empieza otra semana que ya estaba puesta y toma su lugar.</p> : null}
             <ErrorDeAccion error={error} />
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" className={deDedo} disabled={pendiente || !cambio || yaNoSePuede}>
+              <Button type="submit" className={deDedo} disabled={pendiente || !cambio}>
                 {desde ? `Aplicar desde el ${fecha(desde)}` : "Aplicar"}
               </Button>
               {cambio ? <Button type="button" variant="ghost" className={deDedo} onClick={() => setBorrador(null)}>Descartar cambios</Button> : <span className="text-sm text-muted-foreground">No has cambiado nada.</span>}
@@ -151,6 +157,7 @@ export function NormasDelCreador({ creador, tipos, hoy }: { creador: CreadorConP
         tipos={tipos}
         hoy={hoy}
         alEditar={(norma) => {
+          if (!seguirSinAplicar()) return;
           setDesde(norma.desde);
           setHasta(norma.hasta ?? "");
           setBorrador(norma.espacios);

@@ -4,6 +4,8 @@ const TINTES = [
   "bg-tono-info-suave text-tono-info",
   "bg-tono-exito-suave text-tono-exito",
   "bg-tono-alerta-suave text-tono-alerta",
+  // El rosado de las gráficas no contrasta como letra: va mezclado con el color del texto.
+  "bg-chart-5/15 text-[color:color-mix(in_oklab,var(--chart-5)_70%,var(--foreground))]",
   "bg-tono-neutro-suave text-tono-neutro",
 ];
 
