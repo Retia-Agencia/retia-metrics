@@ -120,6 +120,7 @@ const EXCEPCIONES = new Map<string, string>([
   ["lib/queries/tasas-del-grupo.ts", "innerJoin vigente(deals): el grupo de citas excluye el deal anulado por construcción"],
   ["lib/queries/proyeccion-roas.ts", "innerJoin vigente(deals)"],
   ["lib/calendly/eventos-de-cita.ts", "innerJoin vigente(deals): cuelga la cita de Calendly de un deal vivo"],
+  ["lib/calendly/rellenar-closer.ts", "huella de lo que mueve vincular una cuenta (no es una métrica): la escritura también atribuye la llamada de un deal anulado"],
   ["lib/queries/detalle-llamada.ts", "ficha de UNA llamada: muestra lo anulado a propósito (ADR 0026 punto 4)"],
   ["lib/queries/llamadas.ts", "lista operativa de llamadas (no es una métrica); exige deal con isNotNull(calls.dealId)"],
 ]);
