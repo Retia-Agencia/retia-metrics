@@ -1422,6 +1422,20 @@
       "when": 1798132358822,
       "tag": "0202_mcp_tablas_piso_comun_media",
       "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1798134087109,
+      "tag": "0203_normas_de_parrilla_334",
+      "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1798134097349,
+      "tag": "0204_mcp_tablas_normas_de_parrilla",
+      "breakpoints": true
     }
   ]
 }
