@@ -584,11 +584,10 @@ const COLUMNAS = {
       red: porHacer(548), cta: DIRECTA, fechaPublicacion: DIRECTA, permanente: porHacer(548), codigo: fija(RAZON.identidad),
       publicadaEn: porHacer(548), creadaPor: fija(RAZON.autoria), anuladoEn: porHacer(548), anuladoPor: porHacer(548),
       motivoAnulacion: porHacer(548), createdAt: fija(RAZON.automatica),
-      guionId: porHacer(548), crudoUrl: DIRECTA, crudoDesdeSeg: DIRECTA, crudoHastaSeg: DIRECTA, copy: DIRECTA,
-      publicadaUrl: DIRECTA,
-      // La pantalla ya los muestra; quien los escribe llega con el ticket 580.
-      enviadaEn: porHacer(548), editadoUrl: porHacer(548), editadaEn: porHacer(548), aprobadaEn: porHacer(548),
-      editorId: SIN_USO, enviadaPor: SIN_USO, editadaPor: SIN_USO, aprobadaPor: SIN_USO,
+      guionId: porHacer(548), crudoUrl: DIRECTA, crudoDesdeSeg: DIRECTA, crudoHastaSeg: DIRECTA,
+      // La pantalla ya muestra los hechos; quien los escribe llega con el ticket 580.
+      editorId: SIN_USO, enviadaEn: porHacer(548), enviadaPor: SIN_USO, editadoUrl: porHacer(548), editadaEn: porHacer(548),
+      editadaPor: SIN_USO, aprobadaEn: porHacer(548), aprobadaPor: SIN_USO, copy: DIRECTA, publicadaUrl: DIRECTA,
     },
   },
   creadores: {

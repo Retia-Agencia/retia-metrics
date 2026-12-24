@@ -125,7 +125,7 @@ export async function piezasDeMedia(
   const otraConElMismoGuion = db
     .select({ id: otraPieza.id })
     .from(otraPieza)
-    .where(and(eq(otraPieza.guionId, piezas.guionId), ne(otraPieza.id, piezas.id), vigente(otraPieza)));
+    .where(and(eq(otraPieza.guionId, piezas.guionId), ne(otraPieza.id, piezas.id), vigente(otraPieza), vigente(piezas)));
   const filas = await db
     .select({
       pieza: piezas,

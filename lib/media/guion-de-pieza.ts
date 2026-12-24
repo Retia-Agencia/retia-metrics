@@ -4,7 +4,8 @@ import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
 import { guiones, piezas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { incluyendoAnulados } from "@/lib/queries/vigente";
+import { ErrorDeApp } from "@/lib/errors";
+import { vigente } from "@/lib/queries/vigente";
 import { ORIGENES_DE_GUION } from "./origenes-de-guion";
 import { piezaEditable, validar, type ActorDeMedia } from "./piezas";
 
@@ -24,12 +25,13 @@ export async function guardarGuionDePieza(actor: ActorDeMedia, piezaId: string, 
   const datos = validar(esquemaGuion, entrada);
   const pieza = await piezaEditable(db, actor, piezaId);
   return (db as unknown as Transaccional).transaction(async (tx) => {
-    // Con bloqueo: dos guardados a la vez de una pieza sin guion dejarían uno huérfano.
+    // Con bloqueo: dos guardados a la vez de una pieza sin guion dejarían uno huérfano, y otra persona pudo anularla.
     const [actual] = await tx
       .select({ guionId: piezas.guionId })
       .from(piezas)
-      .where(and(eq(piezas.id, piezaId), incluyendoAnulados(piezas)))
+      .where(and(eq(piezas.id, piezaId), vigente(piezas)))
       .for("no key update");
+    if (!actual) throw new ErrorDeApp("La pieza está anulada y no se edita.", 422);
     const rastro = { db: tx, tabla: guiones, nombreTabla: "guiones" as const, actorId: actor.id, etiqueta: pieza.nombre };
     if (actual.guionId) return editarConRastro(rastro, actual.guionId, datos);
 
