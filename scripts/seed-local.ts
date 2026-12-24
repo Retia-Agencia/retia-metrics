@@ -687,6 +687,13 @@ export async function sembrarLocal(): Promise<void> {
     rol: "media",
   });
 
+  // Editor (ADR 0164): solo abre su cola.
+  await crearUsuario(db, actor, {
+    email: "editor@retia.local",
+    nombre: "Editor Local",
+    rol: "editor",
+  });
+
   // 10. Leads vía ingerirEntradas
   console.log("[seed:local] Ingiriendo leads por la puerta oficial (ingerirEntradas)...");
   const entradasProg1: EntradaEnvio[] = [

@@ -16,3 +16,9 @@ export function aMinutos(segundos: number): string {
   const resto = dos(segundos % 60);
   return horas > 0 ? `${horas}:${dos(minutos)}:${resto}` : `${dos(minutos)}:${resto}`;
 }
+
+/** El tramo del crudo que es de una pieza; nulo si no se anotó dónde empieza. */
+export function textoDelTramo(desdeSeg: number | null, hastaSeg: number | null): string | null {
+  if (desdeSeg === null) return null;
+  return hastaSeg === null ? `Desde el minuto ${aMinutos(desdeSeg)}` : `Del minuto ${aMinutos(desdeSeg)} al ${aMinutos(hastaSeg)}`;
+}

@@ -585,9 +585,8 @@ const COLUMNAS = {
       publicadaEn: porHacer(548), creadaPor: fija(RAZON.autoria), anuladoEn: porHacer(548), anuladoPor: porHacer(548),
       motivoAnulacion: porHacer(548), createdAt: fija(RAZON.automatica),
       guionId: porHacer(548), crudoUrl: DIRECTA, crudoDesdeSeg: DIRECTA, crudoHastaSeg: DIRECTA,
-      // La pantalla ya muestra los hechos; quien los escribe llega con el ticket 580.
-      editorId: SIN_USO, enviadaEn: porHacer(548), enviadaPor: SIN_USO, editadoUrl: porHacer(548), editadaEn: porHacer(548),
-      editadaPor: SIN_USO, aprobadaEn: porHacer(548), aprobadaPor: SIN_USO, copy: DIRECTA, publicadaUrl: DIRECTA,
+      editorId: porHacer(548), enviadaEn: porHacer(548), enviadaPor: fija(RAZON.autoria), editadoUrl: porHacer(548), editadaEn: porHacer(548),
+      editadaPor: fija(RAZON.autoria), aprobadaEn: porHacer(548), aprobadaPor: fija(RAZON.autoria), copy: DIRECTA, publicadaUrl: DIRECTA,
       ordenEnCola: porHacer(548),
     },
   },

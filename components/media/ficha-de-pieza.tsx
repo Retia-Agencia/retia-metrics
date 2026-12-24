@@ -1,16 +1,14 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { hrefSeguro } from "@/lib/enlaces/guardados";
 import { fecha } from "@/lib/format";
 import type { OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
-import { BloqueDeLink } from "./dialogo-de-media";
+import { BloqueDeLink, EnlaceExterno } from "./dialogo-de-media";
 import { BadgeDeEstado, PasosDePieza } from "./estado-de-pieza";
 import { AnularPieza, EditarPieza, GuionDePieza, NOMBRE_DE_ORIGEN, PublicarPieza, type CampoAEnfocar } from "./formularios-de-ficha";
-import { aMinutos } from "./minutos";
+import { textoDelTramo } from "./minutos";
 
 type Modo = { tipo: "ver" } | { tipo: "publicar" } | { tipo: "guion" } | { tipo: "anular" } | { tipo: "editar"; enfocar: CampoAEnfocar };
 
@@ -77,13 +75,7 @@ export function FichaDePieza({ pieza, opciones, onCerrar }: { pieza: PiezaVista;
                   {pieza.crudo ? (
                     <>
                       <EnlaceExterno href={pieza.crudo.url}>Abrir la carpeta del crudo</EnlaceExterno>
-                      {pieza.crudo.desdeSeg !== null ? (
-                        <p className="text-sm">
-                          {pieza.crudo.hastaSeg !== null
-                            ? `Del minuto ${aMinutos(pieza.crudo.desdeSeg)} al ${aMinutos(pieza.crudo.hastaSeg)}`
-                            : `Desde el minuto ${aMinutos(pieza.crudo.desdeSeg)}`}
-                        </p>
-                      ) : null}
+                      {pieza.crudo.desdeSeg !== null ? <p className="text-sm">{textoDelTramo(pieza.crudo.desdeSeg, pieza.crudo.hastaSeg)}</p> : null}
                     </>
                   ) : null}
                 </Seccion>
@@ -127,20 +119,5 @@ function Seccion({ titulo, accion, children }: { titulo: string; accion?: { text
       </div>
       {children}
     </section>
-  );
-}
-
-function EnlaceExterno({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a
-      href={hrefSeguro(href)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 rounded-lg text-sm text-marca-texto underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
-      {children}
-      <ExternalLink aria-hidden className="size-3.5 shrink-0" />
-      <span className="sr-only">(se abre en otra pestaña)</span>
-    </a>
   );
 }

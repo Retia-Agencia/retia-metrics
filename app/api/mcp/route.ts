@@ -2,6 +2,7 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { db } from "@/lib/db";
 import { conexionMcpLectura } from "@/lib/db/mcp-lectura";
+import { ErrorDeApp } from "@/lib/errors";
 import { INSTRUCCIONES_MCP } from "@/lib/mcp/instrucciones";
 import { registrarHerramientas } from "@/lib/mcp/servidor";
 import { sesionDeToken } from "@/lib/mcp/sesion";
@@ -58,7 +59,14 @@ async function manejar(request: Request): Promise<Response> {
     required: true,
     resourceMetadataPath: RUTA_METADATA,
   });
-  const response = await protegido(request);
+  let response: Response;
+  try {
+    response = await protegido(request);
+  } catch (error) {
+    // La sesión rechazó a la persona (inactiva o con un rol que no conecta su IA): es su respuesta, no un fallo del servidor.
+    if (error instanceof ErrorDeApp) return new Response(null, { status: error.status });
+    throw error;
+  }
   if (response.status !== 401) return response;
   // `withMcpAuth` arma el challenge correcto; el CRM no entrega un cuerpo útil.
   return new Response(null, { status: 401, headers: response.headers });
