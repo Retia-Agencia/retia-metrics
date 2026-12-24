@@ -8,7 +8,7 @@ import { sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
 import { hoyEnBogota, num, rangoLegible } from "@/lib/format";
 import { cargarNormas } from "@/lib/media/cargar-normas";
 import { cargarMes, cargarSemana } from "@/lib/media/cargar-parrilla";
-import { hrefDeParrilla, vistaDeParrilla, type PedidoDeParrilla, type VistaDeParrilla } from "@/lib/media/pestanas";
+import { hrefDeInicio, hrefDeParrilla, vistaDeParrilla, type PedidoDeParrilla, type VistaDeParrilla } from "@/lib/media/pestanas";
 import { nombreDelMes } from "@/lib/queries/metas";
 import { Enlace } from "@/components/enlace";
 import { LeyendaDeEspacios } from "@/components/media/estado-de-espacio";
@@ -80,7 +80,7 @@ async function Semana(entrada: Entrada) {
       {atrasadas > 0 ? (
         <p className="rounded-lg bg-tono-peligro-suave p-3 text-sm text-tono-peligro">
           {atrasadas === 1 ? "Una pieza no salió el día que le tocaba." : `${num(atrasadas)} piezas no salieron el día que les tocaba.`}{" "}
-          <Enlace precarga="al-pasar" href="/media/inicio" className="underline underline-offset-4">Resolverlo en Inicio</Enlace>
+          <Enlace precarga="al-pasar" href={hrefDeInicio(filtroDe(pedido))} className="underline underline-offset-4">Resolverlo en Inicio</Enlace>
         </p>
       ) : null}
       {filas.length > 0 ? <SemanaDeParrilla filas={filas} tipos={tipos} hoy={hoy} /> : SIN_CREADORES}

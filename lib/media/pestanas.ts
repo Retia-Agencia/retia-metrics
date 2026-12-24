@@ -88,11 +88,18 @@ export type VistaDeParrilla = (typeof VISTAS_DE_PARRILLA)[number]["id"];
 
 export const vistaDeParrilla = (valor: string | undefined): VistaDeParrilla => (VISTAS_DE_PARRILLA.find((vista) => vista.id === valor) ?? VISTAS_DE_PARRILLA[0]).id;
 
+const conValor = (pares: Record<string, string | undefined>) => new URLSearchParams(Object.entries(pares).filter((par): par is [string, string] => Boolean(par[1])));
+
+/** Con el mismo filtro de la parrilla: sin él, Inicio abre con los de quien entra. */
+export function hrefDeInicio(filtro: Pick<PedidoDeParrilla, "creador" | "encargado">): string {
+  const q = conValor(filtro).toString();
+  return q ? `${RUTAS_PROPIAS.inicio}?${q}` : RUTAS_PROPIAS.inicio!;
+}
+
 /** `semana` es un día cualquiera de ella; `mes`, 'AAAA-MM'. */
 export type PedidoDeParrilla = Partial<Record<"creador" | "encargado" | "semana" | "mes", string>>;
 
 export function hrefDeParrilla(vista: VistaDeParrilla, pedido: PedidoDeParrilla = {}): string {
-  const q = new URLSearchParams({ vista });
-  for (const [clave, valor] of Object.entries(pedido)) if (valor) q.set(clave, valor);
+  const q = conValor({ vista, ...pedido });
   return `${RUTAS_PROPIAS.parrilla}?${q}`;
 }
