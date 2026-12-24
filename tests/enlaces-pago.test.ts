@@ -1,15 +1,17 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, enlacesPago, plataformasPago, programs, users } from "@/lib/db/schema";
+import { changeLog, enlacesPago, plataformasPago, programs, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import {
+  asignarSkuDeEnlacePago,
   crearEnlacePago,
   desactivarEnlacePago,
   esquemaEnlacePago,
   reemplazarEnlacePago,
 } from "@/lib/catalogo/enlaces-pago";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
 /**
@@ -165,6 +167,25 @@ describe("reemplazar enlace de pago", () => {
     expect(todas.find((r) => r.id === v1.id)!.vigente).toBe(false);
   });
 
+  // Falla si un cambio desde una pestaña vieja responde «listo» sin tocar el enlace que cobra: retirar el ya reemplazado (el
+  // nuevo sigue vivo), reemplazarlo otra vez (`enlaces_pago` no tiene indice unico y quedarian dos) o reemplazar uno retirado
+  // (la copia nace inactiva).
+  it("un enlace ya reemplazado o retirado no se cambia: 409 y el vigente queda igual", async () => {
+    const v1 = await crearEnlacePago(db, actorGerente, enlaceValido());
+    const v2 = await reemplazarEnlacePago(db, actorGerente, v1.id, "https://paypal.com/checkout/v2");
+    const cambios = (id: string) => [
+      () => reemplazarEnlacePago(db, actorGerente, id, "https://paypal.com/checkout/v3"),
+      () => desactivarEnlacePago(db, actorGerente, id),
+      () => asignarSkuDeEnlacePago(db, actorGerente, id, null),
+    ];
+    for (const cambiar of cambios(v1.id)) await expect(cambiar()).rejects.toMatchObject({ status: 409 });
+    expect(await db.select().from(enlacesPago).where(eq(enlacesPago.vigente, true))).toMatchObject([{ id: v2.id, activo: true }]);
+
+    await desactivarEnlacePago(db, actorGerente, v2.id);
+    for (const cambiar of cambios(v2.id)) await expect(cambiar()).rejects.toMatchObject({ status: 409 });
+    expect(await db.select().from(enlacesPago)).toHaveLength(2);
+  });
+
   it("una URL http:// al reemplazar es un 400", async () => {
     const v1 = await crearEnlacePago(db, actorGerente, enlaceValido());
     const error = await reemplazarEnlacePago(db, actorGerente, v1.id, "http://x.com/y").catch((e) => e);
@@ -181,6 +202,36 @@ describe("reemplazar enlace de pago", () => {
     ).catch((e) => e);
     expect(error).toBeInstanceOf(ErrorDeApp);
     expect((error as ErrorDeApp).status).toBe(404);
+  });
+});
+
+// ─────────────────────────────────────────────────────────── oferta de Hotmart
+
+describe("una oferta de Hotmart lleva a un solo SKU", () => {
+  // Falla si dos enlaces vivos con el mismo `off=` pueden quedar con distinto SKU (la compra iría a cualquiera), si el que se
+  // reemplaza cuenta contra su propia copia, o si no queda camino para cambiar el SKU de dos que comparten oferta.
+  it("crear, reemplazar y asignar SKU rechazan la oferta ambigua, y retirar el otro enlace la resuelve", async () => {
+    const [hotmart] = await db.select().from(plataformasPago).where(eq(plataformasPago.nombre, "Hotmart"));
+    const [ciclo] = await insertarCiclosDePrueba(db, { programId: programaA, codigo: "C1" });
+    const [virtual, presencial] = await db.insert(skus).values(["virtual", "presencial"].map((slug) => ({
+      programId: programaA, cohortId: ciclo.id, nombre: slug, slug, codigo: `oferta_${slug}`, precioListaUsd: "100",
+    }))).returning();
+    const conOferta = (off: string, skuId: string | null, nombre = "Completo") =>
+      ({ ...enlaceValido({ plataformaId: hotmart.id, nombre, url: `https://pay.hotmart.com/A?off=${off}` }), skuId });
+    const ambigua = { status: 409, message: expect.stringContaining("retira «Completo»") };
+
+    const primero = await crearEnlacePago(db, actorGerente, conOferta("aaa", virtual.id));
+    for (const skuId of [presencial.id, null]) {
+      await expect(crearEnlacePago(db, actorGerente, conOferta("aaa", skuId, "Otro"))).rejects.toMatchObject(ambigua);
+    }
+    const mismoSku = await crearEnlacePago(db, actorGerente, conOferta("aaa", virtual.id, "Con cupón"));
+    await expect(asignarSkuDeEnlacePago(db, actorGerente, mismoSku.id, presencial.id)).rejects.toMatchObject(ambigua);
+    const otraOferta = await crearEnlacePago(db, actorGerente, conOferta("bbb", presencial.id, "Presencial"));
+    await expect(reemplazarEnlacePago(db, actorGerente, otraOferta.id, "https://pay.hotmart.com/B?off=aaa")).rejects.toMatchObject({ status: 409 });
+    await reemplazarEnlacePago(db, actorGerente, otraOferta.id, "https://pay.hotmart.com/B?off=bbb&src=x");
+
+    await desactivarEnlacePago(db, actorGerente, primero.id);
+    expect((await asignarSkuDeEnlacePago(db, actorGerente, mismoSku.id, presencial.id)).skuId).toBe(presencial.id);
   });
 });
 

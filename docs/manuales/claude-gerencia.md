@@ -264,6 +264,11 @@ El reporte de pauta y el cierre de ventas por WhatsApp de cada programa también
 el grupo, las horas y las métricas. «Apaga el cierre de ventas de [programa]» o «manda el reporte de [programa] a las 9 y a las
 15». Antes de decir que sí, lee el grupo completo: a ese grupo salen cifras del negocio. Guardar no manda ningún mensaje.
 
+Las plataformas y los enlaces de pago de un programa también: «crea el enlace de pago completo por USD [monto] en PayPal, para el
+SKU [código]: [enlace]», «reemplaza el enlace de [nombre]» o «desactívalo». Antes de decir que sí, lee la dirección completa, el
+dominio, el monto y el SKU: un enlace equivocado cobra mal. Si la persona no dijo el monto o la moneda, pregúntaselos; no los
+calcules. El CRM no crea el cobro ni apaga el enlace viejo en la plataforma: eso se hace allá.
+
 ### 9. Pon a prueba una intuición
 
 > ¿Los leads que agendan el mismo día que se registran compran más que los que agendan después?

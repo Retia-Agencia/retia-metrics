@@ -9,6 +9,7 @@ import {
   programs,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { ejecutarJuntas } from "@/lib/db/ejecutar-juntas";
 import { ErrorDeApp } from "@/lib/errors";
 import { administraGlobal } from "@/lib/auth/roles";
@@ -88,6 +89,11 @@ function uuidValido(id: string): string {
     throw new ErrorDeApp(parsed.error.issues[0]?.message ?? "Identificador inválido.", 400);
   }
   return parsed.data;
+}
+
+/** Quién pidió la escritura: queda en `change_log` (por defecto, la app; el MCP dice `mcp`). */
+export interface OpcionesDeEscrituraDePagos {
+  origen?: OrigenOperativo;
 }
 
 const NEGADO_PLATAFORMA = "No puedes gestionar las plataformas de un programa donde no vendes.";
@@ -177,6 +183,7 @@ export async function asociarPrograma(
   actor: ActorConAcceso,
   plataformaId: string,
   programId: string,
+  { origen = "app" }: OpcionesDeEscrituraDePagos = {},
 ): Promise<void> {
   const { plataforma, programa } = await parValido(db, plataformaId, programId);
   await exigirAccesoAlPrograma(db, actor, programa.id, NEGADO_PLATAFORMA);
@@ -202,7 +209,7 @@ export async function asociarPrograma(
       campo: "programa",
       valorAnterior: null,
       valorNuevo: programa.nombre,
-      origen: "app" as const,
+      origen,
       userId: actor.id,
     }),
   ]);
@@ -220,6 +227,7 @@ export async function desasociarPrograma(
   actor: ActorConAcceso,
   plataformaId: string,
   programId: string,
+  { origen = "app" }: OpcionesDeEscrituraDePagos = {},
 ): Promise<void> {
   const { plataforma, programa } = await parValido(db, plataformaId, programId);
   await exigirAccesoAlPrograma(db, actor, programa.id, NEGADO_PLATAFORMA);
@@ -245,7 +253,7 @@ export async function desasociarPrograma(
       campo: "programa",
       valorAnterior: programa.nombre,
       valorNuevo: null,
-      origen: "app" as const,
+      origen,
       userId: actor.id,
     }),
   ]);
@@ -271,6 +279,7 @@ export async function crearPlataformaConProgramas(
   actor: ActorConAcceso,
   input: EntradaPlataformaPago,
   programIds: readonly string[],
+  opciones: OpcionesDeEscrituraDePagos = {},
 ): Promise<FilaCatalogo> {
   // Se valida aca y no se deja al molde: el molde lanza `ZodError`, que la server
   // action no reconoce y convertiria en "Error interno." en vez de un 400 legible.
@@ -300,9 +309,9 @@ export async function crearPlataformaConProgramas(
   // red o de la base, y el resultado seria una plataforma sin algun vinculo: visible
   // en /ajustes/catalogos y reparable con un clic. Si eso llegara a pasar de verdad,
   // el arreglo es un `crear` del molde que acepte consultas extra para `ejecutarJuntas`.
-  const creada = await plataformasDePago(db).crear(actor.id, entrada.data);
+  const creada = await plataformasDePago(db).crear(actor.id, entrada.data, opciones.origen);
   for (const programId of programIds) {
-    await asociarPrograma(db, actor, creada.id, programId);
+    await asociarPrograma(db, actor, creada.id, programId, opciones);
   }
   return creada;
 }
@@ -333,6 +342,7 @@ export async function crearOVincularPlataforma(
   actor: ActorConAcceso,
   nombre: string,
   programId: string,
+  opciones: OpcionesDeEscrituraDePagos = {},
 ): Promise<FilaCatalogo> {
   // Se valida aca y no se deja al molde: el molde lanza `ZodError`, que la server
   // action no reconoce y convertiria en "Error interno." en vez de un 400 legible.
@@ -359,9 +369,9 @@ export async function crearOVincularPlataforma(
     if (!existente.activo) {
       throw new ErrorDeApp("Esa plataforma existe pero está desactivada.", 409);
     }
-    await asociarPrograma(db, actor, existente.id, programId);
+    await asociarPrograma(db, actor, existente.id, programId, opciones);
     return existente;
   }
 
-  return crearPlataformaConProgramas(db, actor, entrada.data, [programId]);
+  return crearPlataformaConProgramas(db, actor, entrada.data, [programId], opciones);
 }
