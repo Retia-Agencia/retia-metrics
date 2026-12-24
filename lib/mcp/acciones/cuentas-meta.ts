@@ -56,7 +56,7 @@ const argumentosVincular = z.object({
   programa_id: programaDelPedido,
   cuenta_meta: z.string().trim().min(1, "Di el número de la cuenta en Meta.").max(120, "Máximo 120 caracteres.")
     .transform((id) => id.replace(/^act_/, ""))
-    .describe("Número de la cuenta publicitaria en Meta. Si no lo sabes, prepara con su nombre: la vista previa lista las que se pueden vincular."),
+    .describe("Número de la cuenta publicitaria en Meta. Si no lo sabes, prepara con su nombre: la vista previa lista las que están sin vincular."),
 }).strict();
 
 interface ObjetivoVincular extends ObjetivoAccionMcp {
@@ -83,14 +83,14 @@ export const vincularCuentaMetaMcp: AccionMcp<typeof argumentosVincular, { id: s
       // La pantalla ofrece una lista para escoger; aquí solo así se sabe qué número pedir.
       const disponibles = await ensayar(db, (tx) => cuentasDisponibles(tx, objetivo.id));
       const lista = disponibles.ok
-        ? disponibles.resultado.map((cuenta) => `${cuenta.nombre} (${cuenta.idMeta}, ${cuenta.moneda})`).join(", ")
+        ? disponibles.resultado.map((cuenta) => `${cuenta.nombre} (${cuenta.idMeta}, ${cuenta.moneda}${cuenta.motivoNoVinculable ? `; no se puede: ${cuenta.motivoNoVinculable}` : ""})`).join(", ")
         : "";
       return {
         antes: null,
         despues: null,
         sePuedeAplicar: false,
         razon: prueba.razon,
-        detalle: { resumen: `vincular la cuenta ${objetivo.cuenta}.${lista ? ` Se pueden vincular: ${lista}` : ""}` },
+        detalle: { resumen: `vincular la cuenta ${objetivo.cuenta}.${lista ? ` Cuentas sin vincular que ve el token: ${lista}` : ""}` },
       };
     }
     const despues = vistaDeCuenta(prueba.resultado as unknown as CuentaDelPrograma);

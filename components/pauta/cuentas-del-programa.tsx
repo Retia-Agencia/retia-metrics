@@ -18,8 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { CuentaDelPrograma } from "@/lib/catalogo/meta";
-import type { CuentaVisibleMeta } from "@/lib/pauta/meta-api";
+import type { CuentaDelPrograma, CuentaDisponibleMeta } from "@/lib/catalogo/meta";
 
 export function CuentasDelPrograma({
   programId,
@@ -32,7 +31,7 @@ export function CuentasDelPrograma({
   programId: string;
   conectada: boolean;
   cuentas: CuentaDelPrograma[];
-  disponibles: CuentaVisibleMeta[];
+  disponibles: CuentaDisponibleMeta[];
   errorDeConsulta: string | null;
   puedeEditar: boolean;
 }) {
@@ -140,8 +139,9 @@ export function CuentasDelPrograma({
               </SelectTrigger>
               <SelectContent>
                 {disponibles.map((cuenta) => (
-                  <SelectItem key={cuenta.idMeta} value={cuenta.idMeta}>
+                  <SelectItem key={cuenta.idMeta} value={cuenta.idMeta} disabled={cuenta.motivoNoVinculable !== null}>
                     {cuenta.nombre} · {cuenta.idMeta} · {cuenta.moneda}
+                    {cuenta.motivoNoVinculable ? ` · ${cuenta.motivoNoVinculable}` : null}
                   </SelectItem>
                 ))}
               </SelectContent>

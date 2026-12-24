@@ -270,7 +270,7 @@ Lo que sorprende al mantenerlas:
 - **Las cuentas de Meta van de a una** (`lib/mcp/acciones/cuentas-meta.ts`): `vincular_cuenta_meta`, `activar_cuenta_meta`,
   `desactivar_cuenta_meta` y `sincronizar_meta`, con las funciones y los roles de la pantalla. El token no entra ni sale.
   - Vincular le pregunta a Meta qué cuentas ve el token, al preparar y al confirmar (es una lectura, sin filas bloqueadas). Si
-    el número no sirve, la vista previa lista las que se pueden vincular. Una cuenta es de un solo programa: la de otro se
+    el número no sirve, la vista previa lista las que están sin vincular y marca las de una moneda que el CRM no admite. Una cuenta es de un solo programa: la de otro se
     rechaza diciendo cuál, y no se desvincula ni se mueve.
   - Desactivar conserva el gasto sincronizado; deja de leerse y de vigilarse. Al reactivar, la sincronización solo trae los
     últimos 7 días.

@@ -10,6 +10,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { cuentasVisibles, type CuentaVisibleMeta } from "@/lib/pauta/meta-api";
 import { tokenMeta } from "@/lib/integraciones";
+import { MONEDAS_GUARDADAS } from "@/lib/monedas";
 import { esAdministrador, type Rol } from "@/lib/auth/roles";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { exigirAccesoAlPrograma } from "./acceso-programa";
@@ -41,16 +42,30 @@ function catalogoCuentas(db: Db, mensajeDuplicado = "Esa cuenta de Meta ya está
   );
 }
 
+export interface CuentaDisponibleMeta extends CuentaVisibleMeta {
+  /** Por qué no se puede vincular, o null si se puede. */
+  motivoNoVinculable: string | null;
+}
+
+/** La base rechaza otra moneda (`cuentas_publicitarias_moneda_chk`): se dice antes de llegar a ella. */
+function motivoDeMoneda(moneda: string): string | null {
+  return (MONEDAS_GUARDADAS as readonly string[]).includes(moneda)
+    ? null
+    : `gasta en ${moneda} y el CRM solo admite cuentas en ${MONEDAS_GUARDADAS.join(" o ")}`;
+}
+
 /** Cuentas que Meta muestra y que todavía no pertenecen a ningún programa. */
 export async function cuentasDisponibles(
   db: Db,
   programId: string,
   f: FetchMeta = globalThis.fetch,
-): Promise<CuentaVisibleMeta[]> {
+): Promise<CuentaDisponibleMeta[]> {
   const visibles = await cuentasVisibles(await tokenMeta(db, programId), f);
   const vinculadas = await db.select({ idMeta: cuentasPublicitarias.idMeta }).from(cuentasPublicitarias);
   const ids = new Set(vinculadas.map((cuenta) => cuenta.idMeta));
-  return visibles.filter((cuenta) => !ids.has(cuenta.idMeta));
+  return visibles
+    .filter((cuenta) => !ids.has(cuenta.idMeta))
+    .map((cuenta) => ({ ...cuenta, motivoNoVinculable: motivoDeMoneda(cuenta.moneda) }));
 }
 
 async function programaDeCuenta(db: Db, idMeta: string): Promise<string | null> {
@@ -91,6 +106,8 @@ export async function vincularCuenta(
     if (programaExistente) {
       throw new ErrorDeApp(`Esa cuenta ya está vinculada a ${programaExistente}.`, 409);
     }
+    const motivo = motivoDeMoneda(cuenta.moneda);
+    if (motivo) throw new ErrorDeApp(`Esa cuenta ${motivo}.`, 422);
     try {
       return await catalogoCuentas(db).crear(actor.id, { ...cuenta, programId: programaId }, origen);
     } catch (error) {
