@@ -35,7 +35,7 @@ export async function cargarSemana(db: Db, entrada: Entrada): Promise<SemanaVist
   ]);
   const tipoDe = new Map(tipos.map((tipo) => [tipo.id, tipo]));
   const enParrilla = (pieza: AgendaLeida["agenda"]["atrasadas"][number]): PiezaEnParrilla => ({
-    id: pieza.id, nombre: pieza.nombre, tipo: tipoDe.get(pieza.tipoId)!.nombre, aMano: pieza.fechaPublicacion !== null,
+    id: pieza.id, nombre: pieza.nombre, tipoId: pieza.tipoId, tipo: tipoDe.get(pieza.tipoId)!.nombre, aMano: pieza.fechaPublicacion !== null,
   });
 
   return {

@@ -13,6 +13,7 @@ export interface FiltroDeCreadores {
 export interface PiezaEnParrilla {
   id: string;
   nombre: string;
+  tipoId: string;
   tipo: string;
   /** La puso ahí una persona: se le puede quitar el día. */
   aMano: boolean;
@@ -44,7 +45,7 @@ export interface FilaDeSemana {
 export interface SemanaVista {
   lunes: string;
   filas: FilaDeSemana[];
-  /** Los inactivos también: un espacio viejo puede tener uno. */
+  /** En el orden de Espacios y normas, que da el color de cada uno. Los inactivos también: un espacio viejo puede tener uno. */
   tipos: { id: string; nombre: string; activo: boolean }[];
   /** Puestas a mano en un día que ya pasó y sin publicar. */
   atrasadas: number;

@@ -14,10 +14,11 @@ import { cn } from "@/lib/utils";
 import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { DialogoDeUnDia } from "./dialogo-de-un-dia";
 import { ESTADOS_DE_ESPACIO, FALTA } from "./estado-de-espacio";
+import { tinteDeTipo } from "./tinte-de-tipo";
 
 /**
  * La semana de la parrilla (ticket 326): una fila por creador y una columna por día. En el celular las mismas casillas se
- * leen día por día. En computador una pieza se arrastra a otro espacio; en cualquier pantalla se mueve desde su casilla.
+ * leen día por día. El fondo de la casilla dice cómo va; la etiqueta, de qué tipo es. En computador una pieza se arrastra a otro espacio; en cualquier pantalla se mueve desde su casilla.
  */
 type Clase = EspacioVista["clase"];
 type PiezaMovible = { id: string; nombre: string; aMano: boolean; clase: Clase };
@@ -96,8 +97,9 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
                           className={cn("min-h-11 w-full cursor-[inherit] rounded-lg border border-transparent px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50", ESTADOS_DE_ESPACIO[espacio.estado].celda, espacio.falta && "border-dashed border-tono-peligro")}
                         >
                           <span className="block">{horaSuelta(espacio.hora)}</span>
-                          <span className="line-clamp-2 block font-medium break-words">{espacio.pieza?.nombre ?? espacio.tipo}</span>
-                          <span className="block break-words">{espacio.pieza ? `${espacio.pieza.tipo}. ` : ""}{comoVa(espacio, hoy)}</span>
+                          {espacio.pieza ? <span className="line-clamp-2 block font-medium break-words">{espacio.pieza.nombre}</span> : null}
+                          <Tipo tipos={tipos} {...(espacio.pieza ?? espacio)} />
+                          <span className="block break-words">{comoVa(espacio, hoy)}</span>
                         </button>
                       </div>
                     );
@@ -111,7 +113,8 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
                         className={cn("min-h-11 w-full rounded-lg border px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50", publicada && ESTADOS_DE_ESPACIO.publicada.celda)}
                       >
                         <span className="line-clamp-2 block font-medium break-words">{pieza.nombre}</span>
-                        <span className="block break-words">{pieza.tipo}. {publicada ? "Publicada" : "Sin espacio"}</span>
+                        <Tipo tipos={tipos} {...pieza} />
+                        <span className="block break-words">{publicada ? "Publicada" : "Sin espacio"}</span>
                       </button>
                     </div>
                   ))}
@@ -155,6 +158,10 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
       ) : null}
     </>
   );
+}
+
+function Tipo({ tipos, tipoId, tipo }: { tipos: SemanaVista["tipos"]; tipoId: string; tipo: string }) {
+  return <span className={cn("my-0.5 block w-fit max-w-full rounded px-1 font-medium break-words", tinteDeTipo(tipos, tipoId))}>{tipo}</span>;
 }
 
 function NombreDeCreador({ fila }: { fila: FilaDeSemana }) {
