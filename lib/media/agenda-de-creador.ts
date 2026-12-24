@@ -40,6 +40,8 @@ export interface EspacioAgendado<P> extends EspacioDelDia {
   listaEl: string | null;
   /** Nulo si tiene una pieza lista para ese día, si ya pasó o si no es de video. */
   falta: LoQueFalta | null;
+  /** La pieza de la fila que llena este espacio vacío si se aprueba o se edita a tiempo. Cada una explica un solo espacio. */
+  espera: P | null;
 }
 
 export interface Agenda<P> {
@@ -47,14 +49,18 @@ export interface Agenda<P> {
     dia: string;
     /** Por hora. */
     espacios: EspacioAgendado<P>[];
-    /** Las publicadas o puestas a mano ese día que no caben en ninguno de sus espacios. */
+    /** Las publicadas o puestas a mano ese día que no caben en ninguno de sus espacios ni pueden esperar en la fila. */
     sinEspacio: P[];
   }[];
-  /** Movidas a mano a un día que ya pasó, sin publicarse; todas, sin importar el rango. No vuelven a la fila hasta que alguien les quite la fecha. */
+  /**
+   * Movidas a mano a un día que ya pasó, sin publicarse; todas, sin importar el rango. No vuelven a la fila hasta que alguien
+   * les quite la fecha, salvo la que perdió su espacio: esa ya estaba en la fila y ahí sigue.
+   */
   atrasadas: P[];
 }
 
-type Lugar<P> = EspacioDelDia & { pieza: P | null; falta: LoQueFalta | null };
+type Lugar<P> = EspacioDelDia & Pick<EspacioAgendado<P>, "pieza" | "falta" | "espera">;
+const SIN_NADA = { pieza: null, falta: null, espera: null };
 
 const NUNCA = "9999-12-31";
 
@@ -85,7 +91,7 @@ export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas,
   const lugaresDe = (dia: string): Lugar<P>[] => {
     let suyos = lugares.get(dia);
     if (!suyos) {
-      suyos = espaciosDelDia(dia, { normas, cambios }).map((espacio) => ({ ...espacio, pieza: null, falta: null }));
+      suyos = espaciosDelDia(dia, { normas, cambios }).map((espacio) => ({ ...espacio, ...SIN_NADA }));
       lugares.set(dia, suyos);
     }
     return suyos;
@@ -98,7 +104,10 @@ export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas,
   const atrasadas: P[] = [];
   const sinLugar = new Set<P>();
 
-  /** El espacio que le toca a una pieza con fecha, si lo hay. Mira cualquier día, también fuera del rango: de eso depende la fila. */
+  /**
+   * El espacio que le toca a una pieza con fecha, si lo hay. Mira cualquier día, también fuera del rango: de eso depende la
+   * fila. La que tiene espacio propio va en ese o en ninguno: nunca le quita el suyo a otra.
+   */
   const lugarPropio = (pieza: P, dia: string): Lugar<P> | undefined => {
     const delDia = lugaresDe(dia);
     if (pieza.espacioId) {
@@ -106,34 +115,35 @@ export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas,
       if (pieza.publicadaEn === null) return suyo && !suyo.pieza && mismaClase(pieza, suyo) ? suyo : undefined;
       if (suyo && !suyo.pieza) return suyo;
       const cerrado = suyo ? undefined : espacioQueHubo(pieza.espacioId, dia, { normas, cambios });
-      if (cerrado) {
-        const reabierto = { id: cerrado.id, nombre: cerrado.nombre, hora: cerrado.hora, tipoId: pieza.tipoId, pieza: null, falta: null };
-        delDia.push(reabierto);
-        return reabierto;
-      }
+      if (!cerrado) return undefined;
+      const reabierto = { id: cerrado.id, nombre: cerrado.nombre, hora: cerrado.hora, tipoId: pieza.tipoId, ...SIN_NADA };
+      delDia.push(reabierto);
+      return reabierto;
     }
     const libres = delDia.filter((lugar) => !lugar.pieza);
     return libres.find((lugar) => lugar.tipoId === pieza.tipoId) ?? libres.find((lugar) => mismaClase(pieza, lugar));
   };
+
+  const enProceso = piezasEnProceso(enOrden, claseDe, reglas.diasParaPublicar, ritmo);
+  const puestoDe = new Map(enProceso.map((puesto) => [puesto.pieza, puesto]));
 
   const prioridad = (pieza: P) => (pieza.publicadaEn ? 0 : 2) + (pieza.espacioId ? 0 : 1);
   for (const pieza of [...enOrden].sort((a, b) => prioridad(a) - prioridad(b))) {
     const dia = pieza.fechaPublicacion;
     if (!dia) {
       sinLugar.add(pieza);
-    } else if (estaAtrasada({ ...pieza, permanente: false }, hoy)) {
-      atrasadas.push(pieza);
-    } else {
-      const lugar = lugarPropio(pieza, dia);
-      if (lugar) lugar.pieza = pieza;
-      else if (pieza.espacioId && !pieza.publicadaEn) sinLugar.add(pieza);
-      else sinEspacio.set(dia, [...(sinEspacio.get(dia) ?? []), pieza]);
+      continue;
     }
+    const lugar = lugarPropio(pieza, dia);
+    const perdioSuEspacio = !lugar && pieza.espacioId !== null && pieza.publicadaEn === null;
+    if (perdioSuEspacio && puestoDe.has(pieza)) sinLugar.add(pieza);
+    else if (estaAtrasada({ ...pieza, permanente: false }, hoy)) atrasadas.push(pieza);
+    else if (lugar) lugar.pieza = pieza;
+    else sinEspacio.set(dia, [...(sinEspacio.get(dia) ?? []), pieza]);
   }
 
-  const enProceso = piezasEnProceso(enOrden, claseDe, reglas.diasParaPublicar, ritmo);
-  const puestoDe = new Map(enProceso.map((puesto) => [puesto.pieza, puesto]));
   const fila = enProceso.filter(({ pieza }) => sinLugar.has(pieza));
+  const yaExplican = new Set<P>();
   for (const dia of diasDelRango(hoy, hasta)) {
     for (const lugar of lugaresDe(dia)) {
       const esVideo = claseDe(lugar.tipoId) === "se_edita";
@@ -149,8 +159,12 @@ export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas,
         lugar.pieza = elegida.pieza;
         fila.splice(fila.indexOf(elegida), 1);
       } else if (esVideo) {
+        const quedan = sirven.filter(({ pieza }) => !yaExplican.has(pieza));
         // Aprobar lo ya editado llena el espacio antes que editar otro.
-        lugar.falta = loQueLeFalta(sirven.find((puesto) => !puesto.enEdicion) ?? sirven[0], dia);
+        const causa = quedan.find((puesto) => !puesto.enEdicion) ?? quedan[0];
+        if (causa) yaExplican.add(causa.pieza);
+        lugar.falta = loQueLeFalta(causa, dia);
+        lugar.espera = causa?.pieza ?? null;
       }
     }
   }
@@ -213,6 +227,13 @@ function loQueLeFalta(puesto: EnProceso<unknown> | undefined, dia: string): LoQu
   if (!puesto) return "grabacion";
   if (puesto.lista <= dia) return null;
   return puesto.enEdicion ? "edicion" : "aprobacion";
+}
+
+/** Cómo va una pieza que ese día no tiene espacio. */
+export function comoVaSinEspacio(pieza: PiezaDeAgenda, clase: ClaseDeContenido): Pick<EspacioAgendado<unknown>, "estado" | "falta"> {
+  const paso = estadoDePieza(pieza);
+  const falta = clase !== "se_edita" ? null : paso === null ? "grabacion" : esperaEdicion(paso, clase) ? "edicion" : null;
+  return { estado: estadoDeEspacio(pieza, clase, false), falta };
 }
 
 function estadoDeEspacio(pieza: PiezaDeAgenda | null, clase: ClaseDeContenido, yaPaso: boolean): EstadoDeEspacio {

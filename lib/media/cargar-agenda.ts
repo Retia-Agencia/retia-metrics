@@ -1,4 +1,5 @@
-import { and, eq, gte, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, exists, gte, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { trabajaContenido } from "@/lib/auth/roles";
 import { creadores as tablaCreadores, piezas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -35,25 +36,36 @@ const COLUMNAS_DE_AGENDA = {
   publicadaUrl: piezas.publicadaUrl,
 };
 
+const movida = alias(piezas, "movida");
+
 type Creador = Pick<typeof tablaCreadores.$inferSelect, "id" | "nombre" | "slug" | "encargadoId">;
 
 export async function leerAgendas<C extends Creador>(db: Db, creadores: readonly C[], { desde, hasta, hoy }: { desde: string; hasta: string; hoy: string }) {
   const ids = creadores.map((creador) => creador.id);
   // La fila de hoy en adelante depende de lo que ya se publicó desde hoy, aunque el rango empiece después.
   const primero = desde < hoy ? desde : hoy;
-  const [cuentas, filas, tipos, parrillas, reglas] = await Promise.all([
+  // Una puesta a mano en un día viejo sigue en la fila si perdió su espacio: hay que ver qué se publicó ese día.
+  const elDiaDeUnaMovida = db
+    .select({ id: movida.id })
+    .from(movida)
+    .where(and(eq(movida.creadorId, piezas.creadorId), eq(movida.fechaPublicacion, piezas.fechaPublicacion), isNotNull(movida.espacioId), isNull(movida.publicadaEn), vigente(movida), vigente(piezas)));
+  const leerPiezas = async () => db
+    .select(COLUMNAS_DE_AGENDA)
+    .from(piezas)
+    .where(and(
+      inArray(piezas.creadorId, ids),
+      eq(piezas.permanente, false),
+      vigente(piezas),
+      or(isNull(piezas.publicadaEn), gte(piezas.fechaPublicacion, primero), exists(elDiaDeUnaMovida)),
+    ));
+  const [cuentas, [filas, parrillas], tipos, reglas] = await Promise.all([
     leerCuentasDeEdicion(db, creadores, hoy),
-    db
-      .select(COLUMNAS_DE_AGENDA)
-      .from(piezas)
-      .where(and(
-        inArray(piezas.creadorId, ids),
-        eq(piezas.permanente, false),
-        vigente(piezas),
-        or(isNull(piezas.publicadaEn), gte(piezas.fechaPublicacion, primero)),
-      )),
+    // Y qué espacios tenía: los cambios de un día se leen desde la más vieja.
+    leerPiezas().then(async (filas) => {
+      const conEspacio = filas.flatMap((pieza) => (pieza.espacioId && pieza.fechaPublicacion ? [pieza.fechaPublicacion] : []));
+      return [filas, await leerParrilla(db, ids, [primero, ...conEspacio].sort()[0])] as const;
+    }),
     tiposDePieza(db),
-    leerParrilla(db, ids, primero),
     leerReglas(db),
   ]);
   const claseDe = new Map(tipos.map((tipo) => [tipo.id, tipo.clase]));

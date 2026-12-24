@@ -102,6 +102,37 @@ describe("agendaDeCreador", () => {
     });
   });
 
+  // Falla si una pieza sin su espacio desaparece, si la que ya esperaba en la fila se cae de ella al pasar su fecha, o si una publicada en un espacio que no hubo le quita el suyo a otra.
+  it("la que pierde su espacio sigue en la fila aunque su fecha pase; si no puede esperar ahí, se ve en su día", () => {
+    const resultado = agenda([
+      aprobada("cerrado", { fechaPublicacion: MIERCOLES, espacioId: "noche" }),
+      aprobada("cerrado-ayer", { fechaPublicacion: "2026-12-04", espacioId: "noche" }),
+      aprobada("publicada-antes", { fechaPublicacion: "2026-12-03", publicadaEn: ANTES }),
+      aprobada("se-lo-ganaron", { fechaPublicacion: "2026-12-03", espacioId: "manana" }),
+      guionada("sin-crudo", { fechaPublicacion: MIERCOLES, espacioId: "noche" }),
+      grabada("otra-clase", { tipoId: "carrusel", fechaPublicacion: MIERCOLES, espacioId: "manana" }),
+      aprobada("a-mano", { fechaPublicacion: LUNES, espacioId: "manana" }),
+      aprobada("publicada-hoy", { fechaPublicacion: LUNES, espacioId: "noche", publicadaEn: ANTES }),
+    ]);
+    expect(resumen(resultado)).toMatchObject({
+      [LUNES]: ["manana aprobada a-mano"],
+      [MARTES]: ["manana aprobada cerrado"],
+      [MIERCOLES]: ["manana aprobada cerrado-ayer"],
+      "2026-12-10": ["manana aprobada se-lo-ganaron"],
+    });
+    expect(resultado.dias.slice(0, 3).map((dia) => dia.sinEspacio.map((pieza) => pieza.id))).toEqual([["publicada-hoy"], [], ["otra-clase", "sin-crudo"]]);
+    expect(resultado.atrasadas).toEqual([]);
+  });
+
+  // Falla si un solo video por aprobar aparece como la causa de todos los espacios vacíos.
+  it("cada pieza explica un solo espacio vacío", () => {
+    const normas = [norma("2026-11-01", { manana: "organico", tarde: "organico", noche: "organico" })];
+    const piezas = [grabada("por-editar"), grabada("por-aprobar", { editadaEn: new Date("2026-12-07T15:00:00Z") })];
+    expect(agenda(piezas, { normas }).dias[0].espacios.map(({ falta, espera }) => [falta, espera?.id])).toEqual([
+      ["aprobacion", "por-aprobar"], ["edicion", "por-editar"], ["grabacion", undefined],
+    ]);
+  });
+
   // Falla si se calcula desde el inicio del rango: la semana entrante mostraría las piezas que ya se gastan en esta.
   it("un rango que empieza en el futuro da lo mismo que ese pedazo del que empieza hoy, sin importar el orden de las filas", () => {
     const piezas = [
