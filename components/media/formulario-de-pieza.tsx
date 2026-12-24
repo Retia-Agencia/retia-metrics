@@ -7,7 +7,7 @@ import { crearPiezaAccion } from "@/app/(app)/media/acciones";
 import { campanaDePieza } from "@/lib/atribucion/campana-de-pieza";
 import { sanearUtm } from "@/lib/atribucion/sanear-utm";
 import { CamposDePieza, type DatosDePieza } from "./campos-de-pieza";
-import { BloqueDeLink, DialogoDeMedia, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
+import { BloqueDeLink, DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import type { OpcionesDeMedia } from "@/lib/media/tipos-de-vista";
 
 /**
@@ -16,7 +16,7 @@ import type { OpcionesDeMedia } from "@/lib/media/tipos-de-vista";
  * mismas funciones puras que el servidor, asi que no puede diferir del link real.
  */
 export function FormularioDePieza({ opciones, onCerrar }: { opciones: OpcionesDeMedia; onCerrar: () => void }) {
-  const { pendiente, correr } = useAccionDeMedia();
+  const { pendiente, error, correr } = useAccionDeMedia();
   const vacio: DatosDePieza & { creadorId: string } = {
     nombre: "",
     creadorId: opciones.creadores.length === 1 ? opciones.creadores[0].id : "",
@@ -90,6 +90,7 @@ export function FormularioDePieza({ opciones, onCerrar }: { opciones: OpcionesDe
           <p className="font-mono">utm_content=<b>(código de la pieza, se genera al crearla)</b></p>
         </div>
 
+        <ErrorDeAccion error={error} />
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onCerrar}>Cancelar</Button>
           <Button type="submit" disabled={pendiente}>Crear pieza</Button>

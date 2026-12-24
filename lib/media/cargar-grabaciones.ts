@@ -1,14 +1,17 @@
-import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { subeCrudos, type Rol } from "@/lib/auth/roles";
 import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
+import { POR_EDITAR } from "./cargar-edicion";
+import { leerCuentasDeEdicion } from "./cargar-inicio";
 import { personasActivas } from "./equipo";
-import { ESTADOS_DE_GRABACION, estadoDeGrabacion, quedoLibre } from "./estado-de-grabacion";
+import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, quedoLibre } from "./estado-de-grabacion";
 import { guionesConPieza } from "./grabaciones";
 import { creadoresVisibles } from "./piezas";
-import type { CrudoVista, GrabacionesVista, GrabacionVista, MiGrabacion, MisGrabacionesVista } from "./tipos-de-grabacion";
+import { saludDeEdicion } from "./salud-de-edicion";
+import type { AlcanceDeGrabacion, CrudoVista, GrabacionesVista, GrabacionVista, MiGrabacion, MisGrabacionesVista } from "./tipos-de-grabacion";
 
 /** Lo que leen Media › Grabaciones, el detalle de una y la pantalla de audiovisual. */
 
@@ -78,6 +81,23 @@ export async function cargarGrabaciones(
   };
 }
 
+/** Los que siguen por confirmar llegan el día de la grabación, o hoy si ya pasó. */
+function alcanceDeGrabacion(
+  { fecha, porEditar, sinConfirmar }: { fecha: string; porEditar: number; sinConfirmar: number },
+  cuenta: Awaited<ReturnType<typeof leerCuentasDeEdicion>>[number]["cuenta"],
+): AlcanceDeGrabacion | null {
+  const videos = porEditar + sinConfirmar;
+  if (videos === 0) return null;
+  const llegan = { dia: fecha > cuenta.hoy ? fecha : cuenta.hoy, videos: sinConfirmar };
+  return {
+    videos,
+    sinConfirmar,
+    otros: cuenta.porEditar - porEditar,
+    hasta: saludDeEdicion({ ...cuenta, llegan: sinConfirmar > 0 ? llegan : undefined })?.trabajoHasta ?? null,
+    hayCapacidad: cuenta.capacidades.length > 0,
+  };
+}
+
 /** Nulo si no existe, está anulada o es de un creador que no ve. */
 export async function cargarGrabacion(
   db: Db,
@@ -93,7 +113,7 @@ export async function cargarGrabacion(
   const creador = visibles.find((c) => c.id === fila?.creadorId);
   if (!fila || !creador) return null;
 
-  const [llevados, candidatos, porGrabacion, audiovisuales, tipos] = await Promise.all([
+  const [llevados, candidatos, porGrabacion, audiovisuales, tipos, [{ cuenta }]] = await Promise.all([
     db.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(asc(guiones.createdAt), asc(guiones.id)),
     db
       .select({ id: guiones.id, titulo: guiones.titulo, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado })
@@ -106,11 +126,13 @@ export async function cargarGrabacion(
     crudosPorGrabacion(db, [grabacionId]),
     personasActivas(db, subeCrudos),
     db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita"))).orderBy(asc(tiposPieza.nombre)),
+    leerCuentasDeEdicion(db, [creador], hoy),
   ]);
   const idsDeGuion = [...llevados, ...candidatos].map((guion) => guion.id);
   const susPiezas = idsDeGuion.length === 0 ? [] : await db
-    .select({ guionId: piezas.guionId, url: piezas.crudoUrl, desdeSeg: piezas.crudoDesdeSeg, hastaSeg: piezas.crudoHastaSeg })
+    .select({ guionId: piezas.guionId, url: piezas.crudoUrl, desdeSeg: piezas.crudoDesdeSeg, hastaSeg: piezas.crudoHastaSeg, porEditar: sql<boolean>`(${and(POR_EDITAR, eq(piezas.permanente, false))})` })
     .from(piezas)
+    .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
     .where(and(inArray(piezas.guionId, idsDeGuion), vigente(piezas)));
   const piezaDe = new Map(susPiezas.map((pieza) => [pieza.guionId, pieza]));
   const susCrudos = porGrabacion.get(grabacionId) ?? [];
@@ -127,6 +149,11 @@ export async function cargarGrabacion(
       pieza: pieza ? { crudo: numero || null, desdeSeg: pieza.desdeSeg, hastaSeg: pieza.hastaSeg } : null,
     };
   });
+  const alcance = alcanceDeGrabacion({
+    fecha: fila.fecha,
+    porEditar: llevados.filter((guion) => piezaDe.get(guion.id)?.porEditar).length,
+    sinConfirmar: guionesVista.filter((guion) => estaPendiente({ motivo: guion.motivo, tienePieza: guion.pieza !== null })).length,
+  }, cuenta);
   const libres = candidatos
     .filter((guion) => quedoLibre({ ...guion, tienePieza: piezaDe.has(guion.id) }))
     .map((guion) => ({ id: guion.id, titulo: guion.titulo, faltoTiempo: guion.motivo === "falto_tiempo" }));
@@ -142,6 +169,7 @@ export async function cargarGrabacion(
     guiones: guionesVista,
     // Los que se quedaron por tiempo van de primeros.
     libres: [...libres.filter((guion) => guion.faltoTiempo), ...libres.filter((guion) => !guion.faltoTiempo)],
+    alcance,
     audiovisuales,
     tipos,
   };
