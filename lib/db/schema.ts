@@ -2809,6 +2809,11 @@ export const pushes = pgTable(
   ],
 );
 
+/** `por_enviar` es que Meta aún no la tiene. Un estado de Meta que no conocemos entra como `bloqueada`. */
+export const estadoDePushPlantillaEnum = pgEnum("estado_de_push_plantilla", [
+  "por_enviar", "en_revision", "aprobada", "rechazada", "pausada", "bloqueada",
+]);
+
 /**
  * Lo que dice un push. Cada fila es una versión y una plantilla de Meta con nombre propio: no se edita, se crea
  * otra, y la vigente sigue enviando hasta que aprueben la nueva.
@@ -2827,6 +2832,15 @@ export const pushPlantillas = pgTable(
     /** La cuenta de WhatsApp donde vive la plantilla: si el programa cambia de cuenta, allá no existe. */
     wabaId: text("waba_id").notNull(),
     nombreMeta: text("nombre_meta").notNull(),
+    /** El id que Meta le dio; con él se consulta. */
+    plantillaMetaId: text("plantilla_meta_id"),
+    estado: estadoDePushPlantillaEnum("estado").notNull().default("por_enviar"),
+    /** Por qué Meta la rechazó o la bloqueó, ya en palabras nuestras. */
+    motivo: text("motivo"),
+    /** La que decidió Meta: se pide UTILITY y la puede pasar a MARKETING. */
+    categoria: text("categoria"),
+    /** Cuándo se le preguntó a Meta por última vez. */
+    consultadaEn: timestamp("consultada_en", { withTimezone: true }),
     vigente: boolean("vigente").notNull().default(false),
     aprobadaEn: timestamp("aprobada_en", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

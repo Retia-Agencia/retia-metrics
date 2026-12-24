@@ -3,7 +3,7 @@ id: 570
 etapa: avisos
 serves: "docs/pushes/plan.md · restricciones instancias-y-tipos, secretos, programa-como-frontera"
 depends: []
-status: en curso  # 24-dic: parte 1 (número, tablas y reglas) en revisión; faltan archivos, aprobación, pantalla y MCP
+status: en curso  # 24-dic: partes 1 (número, tablas y reglas) y 2 (archivos y aprobación) en revisión; faltan pantalla y MCP
 pedido_por: "Mani, 15-dic: «que desde el CRM gerencia pueda crear y modificar pushes […] de esta manera no están hardcoded y no dependen del developer». Que los pushes le lleguen directo al lead desde el número oficial y se configuren y vigilen en el CRM. Problema: el closer los reenvía a mano y nadie sabe si salieron"
 usuarios: "gerencia y developer; los closers no configuran"
 pantalla: "Programa, pestaña «Pushes»"
@@ -36,9 +36,14 @@ Plan: [`docs/pushes/plan.md`](../pushes/plan.md), sección «Qué es un push».
 - `lib/pushes/reglas.ts` decide qué push y qué mensaje valen; `lib/catalogo/pushes.ts` los escribe con rastro. Todavía no los llama
   ninguna pantalla: es la pestaña «Pushes».
 - `pushes.activo` es «prendido»: el molde ya le da el sentido de apagar y prender, así que no hay una segunda columna.
-- **Columnas que faltan a propósito:** `estado`, `motivo`, `categoria`, `plantilla_meta_id` y `consultada_en` entran con la aprobación.
-  Agregarlas después no obliga a rellenar nada. Quién creó cada versión ya está en `change_log`.
-- **Para la parte de aprobación:** exigir archivo `listo` y de un tipo que WhatsApp admite antes de mandar la plantilla.
+- **24-dic, parte 2: archivos y aprobación, sin pantalla.** `pedirSubidaParaPush` admite MP4 de hasta 16 MB (los demás siguen en 5 MB) y
+  guarda en la carpeta `pushes`: esa ruta dice para qué es el archivo, así que un comprobante no se puede adjuntar a un push ni al revés.
+- `lib/pushes/aprobacion.ts`: `pedirAprobacion` manda una versión a Meta y `consultarAprobaciones` trae estado, razón y categoría, y deja
+  vigente la aprobada más nueva. `impedimentoDeEnvio` (`lib/pushes/reglas.ts`) es la única respuesta a «¿se puede enviar?»: la usa el 571.
+- **Para la pantalla:** guardar es `crearVersionDePush` y luego `pedirAprobacion`; si la segunda falla, la versión queda «por enviar» y el
+  botón de reintentar llama solo a la segunda. El archivo se confirma con `confirmarArchivo(…, { para: "pushes" })`.
+- **Paso manual, lo autoriza Mani:** en Supabase, Storage, bucket `comprobantes`: subir «File size limit» de 5 MB a 16 MB (16777216 bytes) y
+  agregar `video/mp4` a «Allowed MIME types», sin quitar los cuatro que hay ni volverlo público. Sin esto, el video no sube.
 
 ### Supuestos
 
@@ -47,6 +52,9 @@ Plan: [`docs/pushes/plan.md`](../pushes/plan.md), sección «Qué es un push».
 | Un número es de un solo programa (`integraciones_numero_idx`) | Se quita el índice y el motor decide de qué programa es cada respuesta |
 | Kapso responde como dice su documentación: nada se probó contra su API | La tarjeta dice «una respuesta que no reconocemos»; se ajusta `lib/kapso/numero.ts` |
 | Los motivos de pago y de nombre se reconocen por el código 141006, `name_status` o el texto en inglés | Sale «el motivo está en Kapso», nunca el error crudo |
+| Kapso contesta 404 solo cuando Meta ya no tiene la plantilla | Una versión buena saldría «bloqueada» hasta la siguiente consulta |
+| La muestra subida con `meta_resumable_asset` sirve en el encabezado de la plantilla; Kapso no lo dice con esas palabras | Falla crear un push con archivo: se cambia `subirMuestra` |
+| La plantilla va en español general (`es`); el 571 debe enviar con ese mismo idioma | Se cambia en `crearPlantilla` antes de crear la primera |
 | Bastan 30 días como tope de tiempo y de freno | Se cambia `DIAS_MAXIMOS` en `lib/pushes/reglas.ts` |
 
 ## Tests

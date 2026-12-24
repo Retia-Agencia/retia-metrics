@@ -377,7 +377,8 @@ const COLUMNAS = {
     lectura: "gerencia",
     columnas: {
       id: SIN_USO, programId: SIN_USO, pushId: SIN_USO, version: SIN_USO, cuerpo: SIN_USO, archivoId: SIN_USO, botones: SIN_USO,
-      wabaId: SIN_USO, nombreMeta: SIN_USO, vigente: SIN_USO, aprobadaEn: SIN_USO, createdAt: SIN_USO,
+      wabaId: SIN_USO, nombreMeta: SIN_USO, plantillaMetaId: SIN_USO, estado: SIN_USO, motivo: SIN_USO, categoria: SIN_USO,
+      consultadaEn: SIN_USO, vigente: SIN_USO, aprobadaEn: SIN_USO, createdAt: SIN_USO,
     },
   },
   objetivos: {
