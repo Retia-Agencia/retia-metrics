@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { comprimirComprobante } from "@/lib/archivos/comprimir";
+import { comprimirComprobante, prepararParaPush } from "@/lib/archivos/comprimir";
 import type { TipoPermitido } from "@/lib/archivos/reglas";
 
 type ResultadoDeSubida =
@@ -17,6 +17,7 @@ export function SubirArchivo({
   alFallarSubida,
   varios = false,
   conCamara = true,
+  paraPush = false,
   textoDelBoton = "Elegir archivo",
   textoDeExito = () => "Comprobante guardado.",
   ayuda = "Imagen o PDF, máximo 5 MB.",
@@ -30,6 +31,8 @@ export function SubirArchivo({
   varios?: boolean;
   /** `capture` abre la cámara en el teléfono y no deja elegir un PDF: solo el comprobante lo quiere. */
   conCamara?: boolean;
+  /** Admite además un video MP4: `pedirSubida` recibe su tipo aunque la firma no lo nombre, y el servidor lo revisa. */
+  paraPush?: boolean;
   textoDelBoton?: string;
   /** Recibe cuántos archivos se guardaron. */
   textoDeExito?(guardados: number): string;
@@ -55,7 +58,7 @@ export function SubirArchivo({
 
   async function subirUno(archivo: File) {
     setEstado("preparando");
-    const preparado = await comprimirComprobante(archivo);
+    const preparado = await (paraPush ? prepararParaPush : comprimirComprobante)(archivo);
     const archivoId = await subir(preparado).catch((error: unknown) => {
       alFallarSubida?.();
       throw error;
@@ -104,7 +107,7 @@ export function SubirArchivo({
         ref={input}
         className="sr-only"
         type="file"
-        accept="image/*,application/pdf"
+        accept={paraPush ? "image/*,application/pdf,video/mp4" : "image/*,application/pdf"}
         multiple={varios}
         {...(conCamara ? { capture: "environment" as const } : {})}
         disabled={ocupado}

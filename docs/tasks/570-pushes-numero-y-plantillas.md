@@ -3,7 +3,7 @@ id: 570
 etapa: avisos
 serves: "docs/pushes/plan.md · restricciones instancias-y-tipos, secretos, programa-como-frontera"
 depends: []
-status: en curso  # 24-dic: partes 1 (número, tablas y reglas) y 2 (archivos y aprobación) en revisión; faltan pantalla y MCP
+status: en curso  # 24-dic: partes 1 (número, tablas y reglas), 2 (archivos y aprobación) y 3 (pantalla) en revisión; falta probar con Kapso
 pedido_por: "Mani, 15-dic: «que desde el CRM gerencia pueda crear y modificar pushes […] de esta manera no están hardcoded y no dependen del developer». Que los pushes le lleguen directo al lead desde el número oficial y se configuren y vigilen en el CRM. Problema: el closer los reenvía a mano y nadie sabe si salieron"
 usuarios: "gerencia y developer; los closers no configuran"
 pantalla: "Programa, pestaña «Pushes»"
@@ -40,8 +40,11 @@ Plan: [`docs/pushes/plan.md`](../pushes/plan.md), sección «Qué es un push».
   guarda en la carpeta `pushes`: esa ruta dice para qué es el archivo, así que un comprobante no se puede adjuntar a un push ni al revés.
 - `lib/pushes/aprobacion.ts`: `pedirAprobacion` manda una versión a Meta y `consultarAprobaciones` trae estado, razón y categoría, y deja
   vigente la aprobada más nueva. `impedimentoDeEnvio` (`lib/pushes/reglas.ts`) es la única respuesta a «¿se puede enviar?»: la usa el 571.
-- **Para la pantalla:** guardar es `crearVersionDePush` y luego `pedirAprobacion`; si la segunda falla, la versión queda «por enviar» y el
-  botón de reintentar llama solo a la segunda. El archivo se confirma con `confirmarArchivo(…, { para: "pushes" })`.
+- **24-dic, parte 3: la pestaña «Pushes» de Programa.** `guardarPush` guarda el push y su mensaje, los dos o ninguno, y repetirlo no
+  crea otro push ni otra versión; después la acción pide la aprobación. Si eso falla, la versión queda «por enviar» y «Volver a
+  enviar» repite solo eso.
+- `prenderPush` exige un mensaje que se pueda enviar (`impedimentoDeEnvio`); apagar siempre se puede. La pestaña le pregunta a Meta por lo
+  que lleva más de 5 minutos sin consultar, sin frenar la lista. Por el MCP se lee por SQL; escribir queda para el 547.
 - **Paso manual, lo autoriza Mani:** en Supabase, Storage, bucket `comprobantes`: subir «File size limit» de 5 MB a 16 MB (16777216 bytes) y
   agregar `video/mp4` a «Allowed MIME types», sin quitar los cuatro que hay ni volverlo público. Sin esto, el video no sube.
 
@@ -55,7 +58,7 @@ Plan: [`docs/pushes/plan.md`](../pushes/plan.md), sección «Qué es un push».
 | Kapso contesta 404 solo cuando Meta ya no tiene la plantilla | Una versión buena saldría «bloqueada» hasta la siguiente consulta |
 | La muestra subida con `meta_resumable_asset` sirve en el encabezado de la plantilla; Kapso no lo dice con esas palabras | Falla crear un push con archivo: se cambia `subirMuestra` |
 | La plantilla va en español general (`es`); el 571 debe enviar con ese mismo idioma | Se cambia en `crearPlantilla` antes de crear la primera |
-| Bastan 30 días como tope de tiempo y de freno | Se cambia `DIAS_MAXIMOS` en `lib/pushes/reglas.ts` |
+| Bastan 30 días como tope de tiempo y de freno | Se cambia `DIAS_MAXIMOS` en `lib/pushes/vocabulario.ts` |
 
 ## Tests
 
@@ -63,6 +66,7 @@ Plan: [`docs/pushes/plan.md`](../pushes/plan.md), sección «Qué es un push».
 - Falla si un push usa el número o la plantilla de otro programa.
 - Falla si se guarda un momento sin sentido (filtro por resultado en un push de antes de la cita).
 - Falla si se acepta un archivo que WhatsApp rechaza.
+- Falla si se prende un push sin un mensaje que se pueda enviar, o si guardar dos veces lo mismo crea dos versiones.
 
 **Fuera:** enviar y la cita de ejemplo (571). Momentos o datos del texto fuera de la lista cerrada.
 

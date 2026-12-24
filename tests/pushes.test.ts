@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { borrarPush, crearPush, crearVersionDePush, editarPush, prenderPush } from "@/lib/catalogo/pushes";
+import { borrarPush, crearPush, crearVersionDePush, editarPush, guardarPush, prenderPush } from "@/lib/catalogo/pushes";
 import { archivos, changeLog, integraciones, programs, pushes, pushPlantillas, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esViolacionCheck, esViolacionUnica, nombreDeConstraint } from "@/lib/db/errores";
@@ -95,6 +95,23 @@ describe("configurar pushes", () => {
     expect(await versiones()).toEqual(antes);
   });
 
+  // Falla si repetir un guardado cuya respuesta se perdió crea otro push u otra versión, si el id que manda el navegador
+  // alcanza un push de otro programa, o si un mensaje inválido deja guardado el push a medias.
+  it("repetir un guardado cae en el mismo push, y un id ajeno o un mensaje inválido no guardan nada", async () => {
+    const entrada = { ...vispera, programId };
+    const nuevo = { id: crypto.randomUUID(), nuevo: true };
+    expect((await guardarPush(db, actor, nuevo, entrada, mensaje)).versionId).not.toBeNull();
+    expect(await guardarPush(db, actor, nuevo, entrada, mensaje)).toEqual({ versionId: null });
+
+    const noExiste = { status: 404, message: "No existe ese push." };
+    await expect(guardarPush(db, actor, nuevo, { ...entrada, programId: otroPrograma }, null)).rejects.toMatchObject(noExiste);
+    const otro = { id: crypto.randomUUID(), nuevo: true };
+    await expect(guardarPush(db, actor, { ...otro, nuevo: false }, entrada, mensaje)).rejects.toMatchObject(noExiste);
+    await expect(guardarPush(db, actor, otro, entrada, { ...mensaje, cuerpo: "{{nombre}}" })).rejects.toMatchObject({ campo: "cuerpo" });
+    expect(await db.select().from(pushes)).toMatchObject([{ id: nuevo.id, programId }]);
+    expect(await versiones()).toHaveLength(1);
+  });
+
   it("un mensaje nuevo es otra versión, con nombre propio en Meta y su rastro", async () => {
     const id = await crearPush(db, actor, { ...vispera, programId });
     await crearVersionDePush(db, actor, id, mensaje);
@@ -108,11 +125,10 @@ describe("configurar pushes", () => {
   });
 
   // Falla si se borra un push cuyos mensajes ya existen: su historia de envíos quedaría sin nombre.
-  it("con mensajes se apaga y no se borra; sin mensajes sí se borra", async () => {
+  it("con mensajes no se borra; sin mensajes sí", async () => {
     const usado = await crearPush(db, actor, { ...vispera, programId });
     await crearVersionDePush(db, actor, usado, mensaje);
     const vacio = await crearPush(db, actor, { ...vispera, programId });
-    await prenderPush(db, actor, usado, true);
     expect(await borrarPush(db, actor, usado)).toEqual({ borrado: false, referencias: 1 });
     expect(await borrarPush(db, actor, vacio)).toEqual({ borrado: true });
     await prenderPush(db, actor, usado, false);
@@ -211,6 +227,28 @@ describe("aprobación en Meta", () => {
     expect(await enviables()).toEqual([]);
     // Preguntar no es un hecho: si dejara rastro, cada visita a la pantalla llenaría la bitácora.
     expect(await db.select().from(changeLog).where(eq(changeLog.campo, "consultadaEn"))).toEqual([]);
+  });
+
+  // Falla si un push queda prendido sin nada que mandar, o si no se puede apagar cuando Meta pausa su mensaje.
+  it("solo se prende con un mensaje que se puede enviar, y siempre se puede apagar", async () => {
+    const { f, decidir } = kapsoDePrueba();
+    const prendido = async () => (await db.select().from(pushes))[0].activo;
+    await expect(prenderPush(db, actor, push, true)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("falta el mensaje") });
+    await mandar(f);
+    await expect(prenderPush(db, actor, push, true)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("revisando") });
+    expect(await prendido()).toBe(false);
+
+    decidir(1, { status: "APPROVED" });
+    await consultarAprobaciones(db, programId, f);
+    await mandar(f);
+    await prenderPush(db, actor, push, true);
+    expect(await prendido()).toBe(true);
+
+    decidir(1, { status: "PAUSED" });
+    await consultarAprobaciones(db, programId, f);
+    await prenderPush(db, actor, push, false);
+    expect(await prendido()).toBe(false);
+    await expect(prenderPush(db, actor, push, true)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("pausó") });
   });
 
   // Falla si una caída de Kapso deja el mensaje atascado, o si reintentar crea dos plantillas.

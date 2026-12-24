@@ -1,17 +1,20 @@
-import { eq, max } from "drizzle-orm";
+import { desc, eq, max } from "drizzle-orm";
+import { z } from "zod";
 import { exigirAccesoAlPrograma, type ActorConAcceso } from "./acceso-programa";
 import { moldeDeCatalogo } from "./molde";
 import { archivoParaPush, pedirSubida } from "@/lib/archivos";
 import type { Almacen } from "@/lib/archivos/almacen";
 import { configuraPrograma } from "@/lib/auth/roles";
 import { crearConRastro } from "@/lib/crm/rastro";
+import { enTransaccion } from "@/lib/db/en-transaccion";
 import { esViolacionUnica } from "@/lib/db/errores";
 import { pushes, pushPlantillas } from "@/lib/db/schema";
+import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { credencialesKapso } from "@/lib/integraciones";
-import { esquemaMensajeDePush, esquemaPush, type EntradaMensajeDePush, type EntradaPush } from "@/lib/pushes/reglas";
+import { esquemaMensajeDePush, esquemaPush, impedimentoDeEnvio, type EntradaMensajeDePush, type EntradaPush } from "@/lib/pushes/reglas";
 
 const catalogo = (db: Db) => moldeDeCatalogo({
   tabla: pushes,
@@ -34,21 +37,24 @@ export async function exigirKapso(db: Db, programId: string) {
   return kapso;
 }
 
+const NO_EXISTE = "No existe ese push.";
+const esquemaId = z.uuid("Push inválido.");
+
 /** El programa sale de la fila guardada, nunca de lo que mande el llamador. */
 async function pushConfigurable(db: Db, actor: ActorConAcceso, id: string) {
   const [push] = await db.select({ id: pushes.id, programId: pushes.programId, nombre: pushes.nombre })
     .from(pushes).where(eq(pushes.id, id));
-  if (!push) throw new ErrorDeApp("No existe ese push.", 404);
+  if (!push) throw new ErrorDeApp(NO_EXISTE, 404);
   await exigirQuienConfigura(db, actor, push.programId);
   return push;
 }
 
 /** Nace apagado. */
-export async function crearPush(db: Db, actor: ActorConAcceso, input: EntradaPush): Promise<string> {
+export async function crearPush(db: Db, actor: ActorConAcceso, input: EntradaPush, id?: string): Promise<string> {
   return normalizando(async () => {
     const datos = esquemaPush.parse(input);
     await exigirQuienConfigura(db, actor, datos.programId);
-    return (await catalogo(db).crear(actor.id, datos)).id;
+    return (await catalogo(db).crear(actor.id, datos, "app", id)).id;
   });
 }
 
@@ -62,9 +68,22 @@ export async function editarPush(
   });
 }
 
+const versionesDe = (db: Db, pushId: string) =>
+  db.select().from(pushPlantillas).where(eq(pushPlantillas.pushId, pushId)).orderBy(desc(pushPlantillas.version));
+
+/** Apagar siempre se puede; prender exige un mensaje que se pueda enviar. */
 export async function prenderPush(db: Db, actor: ActorConAcceso, id: string, prendido: boolean): Promise<void> {
-  await pushConfigurable(db, actor, id);
-  await (prendido ? catalogo(db).reactivar(actor.id, id) : catalogo(db).desactivar(actor.id, id));
+  const push = await pushConfigurable(db, actor, id);
+  if (!prendido) {
+    await catalogo(db).desactivar(actor.id, id);
+    return;
+  }
+  const { wabaId } = await exigirKapso(db, push.programId);
+  const versiones = await versionesDe(db, id);
+  const mensaje = versiones.find(({ vigente }) => vigente) ?? versiones[0];
+  const impedimento = mensaje ? impedimentoDeEnvio(mensaje, wabaId) : "Le falta el mensaje.";
+  if (impedimento) throw new ErrorDeApp(`Todavía no se puede prender. ${impedimento}`, 422);
+  await catalogo(db).reactivar(actor.id, id);
 }
 
 /** Un push con mensajes no se borra: se apaga. */
@@ -109,4 +128,42 @@ export async function crearVersionDePush(
       throw error;
     }
   });
+}
+
+/**
+ * Guarda el push y su mensaje, los dos o ninguno. El id de uno nuevo lo trae el formulario: si la respuesta se pierde y se
+ * repite, el segundo intento actualiza el push que dejó el primero. `versionId` es la versión por mandar a aprobar: nula si
+ * el mensaje quedó igual al último, porque otra versión idéntica no cambia nada y Meta rechaza un texto repetido.
+ */
+export async function guardarPush(
+  db: Db, actor: ActorConAcceso, { id, nuevo }: { id: string; nuevo: boolean }, input: EntradaPush, mensaje: EntradaMensajeDePush | null,
+): Promise<{ versionId: string | null }> {
+  const { programId } = await normalizando(async () => {
+    esquemaId.parse(id);
+    return esquemaPush.parse(input);
+  });
+  await exigirQuienConfigura(db, actor, programId);
+
+  const guardar = () => enTransaccion(db, async (tx) => {
+    const [guardado] = await tx.select({ programId: pushes.programId }).from(pushes).where(eq(pushes.id, id));
+    // Uno de otro programa responde igual que uno que no existe.
+    if (guardado ? guardado.programId !== programId : !nuevo) throw new ErrorDeApp(NO_EXISTE, 404);
+    if (guardado) await editarPush(tx, actor, id, input);
+    else await crearPush(tx, actor, input, id);
+    if (!mensaje) return { versionId: null };
+
+    const [ultima] = await versionesDe(tx, id).limit(1);
+    const { wabaId } = await exigirKapso(tx, programId);
+    const escrito = await normalizando(async () => esquemaMensajeDePush.parse(mensaje));
+    const igual = ultima?.wabaId === wabaId && ultima.cuerpo === escrito.cuerpo && ultima.archivoId === escrito.archivoId
+      && textoDeBitacora(ultima.botones) === textoDeBitacora(escrito.botones);
+    return { versionId: igual ? null : await crearVersionDePush(tx, actor, id, mensaje) };
+  });
+  try {
+    return await guardar();
+  } catch (error) {
+    // El id de un push nuevo solo lo conoce su formulario: un choque es ese mismo guardado, que llegó dos veces a la vez.
+    if (nuevo && error instanceof ErrorDeApp && error.status === 409) return guardar();
+    throw error;
+  }
 }
