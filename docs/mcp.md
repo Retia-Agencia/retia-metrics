@@ -100,6 +100,7 @@ listas vacías.
 | `cartera_vencida` | Cartera vencida | Para saber quién tiene saldos vencidos, paginado, con `saldo_vencido_total` de todas las páginas por moneda. Muestra toda la cartera del programa, como Students; el `enlace` al deal es null si quien consulta no lo abre (el de otro closer, o Customer Success) | gerente, closer, customer success |
 | `students` | Students | Para listar los estudiantes de un programa (una fila por línea vendida, con el id del deal) con los filtros de la pantalla Students: ciclo, SKU, onboarding hecho o pendiente, búsqueda y orden (también por primer o último pago); montos en USD, paginado. Cada fila trae `primer_pago`, `ultimo_pago` y, si está vencida, si la fecha límite es la del deal o la heredada (`fecha_definida_en_el_deal`) | gerente, closer, customer success (`veStudents`) |
 | `horas_disponibles` | Horas disponibles | Para ver las horas libres de Calendly para agendar la llamada de un deal (la agenda del closer dueño o el round robin), hasta siete días en hora de Bogotá, antes de `agendar_llamada` o `reagendar_llamada`; no reserva nada Trae `aviso` cuando el rango empieza antes de hoy (las horas pasadas no se ofrecen) o ya pasó entero. | quien trabaja leads (`trabajaLeads`: closer, y gerente/developer que operan como closer) |
+| `estado_de_integraciones` | Estado de integraciones | Para saber si las conexiones de un programa (Dapta, Typeform, Calendly, Meta, Meta CAPI, Hotmart) y sus fuentes de leads están bien, con el mismo estado de la pantalla Programa, y qué cuenta y eventos de Calendly tiene una persona (`eventos_de`). Con `probar`, consulta ahora a cada proveedor y lee los encabezados de cada hoja. Quien no administra solo recibe su propia cuenta de Calendly | gerente, developer (todo el programa); quien trabaja leads (su cuenta) |
 | `pauta_roas` | ROAS de pauta | Para evaluar pauta en total o listar propósitos de campaña, campañas, conjuntos, anuncios, canales o cuentas con su ROAS (sin `id` lista el nivel, por gasto o por ROAS; cada fila de conjunto o anuncio dice su `campana` y, el anuncio, su `conjunto`). Ventas y vendido son de la cohorte de registro; `conciliacion` las compara con las ventas del periodo por fecha (`de_la_cohorte_vendidas_despues_del_periodo` cierra la cuenta con las ventas de la cohorte). Las agendas pendientes son citas de días posteriores a hoy. Las citas de hoy maduran con el mismo reloj que la tabla semanal de Pauta (`cierreDelDiaDeBogota`); la tarjeta y el árbol de ROAS del Hub, `roas_proy` y el CSV aún usan la hora real Con nivel canal el gasto y el ROAS vienen sin dato: Meta da el gasto por anuncio, no por canal. Con nivel `proposito` las filas Agenda, Lanzamiento, Otro, Sin clasificar y Sin campaña (`GRUPOS_DE_PROPOSITO`) suman el total; un lanzamiento con gasto y cero registros en el CRM trae el ROAS en null con su `motivo`, que también llega en cada fila del desglose. | gerente, paid trafficker |
 | `origen_del_programa` | Origen del programa | Para entender de dónde llegaron los registros; todo canal trae `porcentaje_del_total` `porcentaje_de_agendadas` es agendadas ÷ envíos del mismo origen; solo cuenta envíos completos. | gerente, paid trafficker |
 | `mis_cifras` | Mis cifras | Para que quien trabaja leads vea sus propias cifras del periodo (las de Mi espacio › Métricas), con `criterio_de_closer`; `pendientes_de_resultado` cuenta personas; con `comparar: anterior`, el mismo tramo del periodo anterior. La base de cada tasa cuenta deals, no citas | quien trabaja leads (closer, y gerente/developer) |
@@ -116,7 +117,7 @@ Lo que sorprende al mantenerlas:
   la fuente de verdad de las citas. La fila dice que la cita sí quedó y el deal recibe una nota (`avisandoReservaSinRegistrar` en
   `lib/deals/agendar-llamada.ts`).
 - **Los demás efectos externos corren después del commit de su fila** (`diferido`): cancelar en Calendly y leer la grabación en
-  Grain. Si la fila falla, no salen. Si falla la cancelación, la escritura no se revierte: la fila trae un aviso y el deal, una nota.
+  Grain, o reprocesar un envío. Si la fila falla, no salen. Si falla la cancelación, la escritura no se revierte: la fila trae un aviso y el deal, una nota.
 - **`deshacer_evento` deshace también lo que se hizo en la app.** El `evento_id` sale de la `bitacora` de `ficha_de_deal` o de lo
   que devolvió `confirmar_cambio`. La vista previa ensaya el cambio completo y lo revierte: dice la etapa y el saldo que quedan, y
   si no se puede, la misma razón que daría al confirmar. Deshacer Agendado → Atendido devuelve también la llamada que el
@@ -224,7 +225,7 @@ Lo que sorprende al mantenerlas:
   `cedula_falta` en `students`); no bloquea pagos ni etapas.
   `editar_programa` rechaza el nombre de otro programa (sin distinguir mayúsculas) y `guardar_objetivo` no deja una métrica en porcentaje sobre 100.
   Una acción que no cambiaría nada se rechaza con «no cambia nada» y no es aplicable: `marcar_confirmacion` (ya confirmada o con resultado), `marcar_fallida` con el resultado
-  que la llamada ya tiene, `editar_sku`, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
+  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
   con origen y destino iguales dice que son la misma cohorte. Los argumentos de ejemplo de `capacidades` llevan el prefijo «(ejemplo)» y se rechazan si llegan tal cual; en un lote,
   un aviso repetido se cuenta con «(N filas)» en vez de colapsarse. `crear_sku` de una cohorte nueva declara `objetivos_heredados` y los nombra en el resumen.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
@@ -246,6 +247,23 @@ Lo que sorprende al mantenerlas:
   recibe el error sin lista de opciones.
 - **Un deal que la persona no abre responde igual que uno que no existe**, también en `horas_disponibles`, antes de leer Calendly
   (`exigirDealQueAbre`). Una página pasada del final en `contenido_de_media` vuelve vacía con la última página, no la 1.
+- **`estado_de_integraciones` prueba sin guardar el resultado** (`comprobarIntegracionGuardada`): el botón «Probar» de la app corre la
+  misma prueba y además escribe su fecha, así que una prueba por el MCP no cambia «Probada el». Hotmart y Meta CAPI salen
+  `sin_prueba` con su prueba real (`pruebaRealDe`), porque pasar la consulta no demuestra que sirvan. Todo error de un proveedor pasa
+  por `ocultarSecreto` antes de salir de `lib/`: algunos devuelven el token, entero o recortado.
+- **Las entregas de los formularios (`entregas_webhook`) y el error de un envío (`sobres_crudos`) van por `consultar_datos`**, para
+  quien abre Salud: la gerencia sin alcance limitado y el developer (`lectura: "salud"`). Salen las de sus programas activos y las que
+  no llegaron a ninguno, como en la pantalla. El `cuerpo` del envío solo llega al developer.
+- **Un programa y una fuente nacen inactivos** (`crear_programa`, `crear_fuente`): las mismas reglas de la app dicen qué falta al
+  activarlos. El secreto de un formulario no entra ni sale por el MCP: la respuesta de `crear_fuente` trae el enlace a la app y de
+  la fuente solo se dice si está configurado. Activar una hoja, o editarla activa, la prueba en Google al preparar y al confirmar.
+- **`crear_programa` se pide desde un programa que ya existe**: `preparar_accion` siempre nombra uno; el nombrado no cambia.
+- **`editar_plantilla_del_lead` y el `mapeo_columnas` de una fuente reemplazan la lista entera**, como en la app: la vista previa
+  nombra cada campo que cambia o se quita. En `editar_fuente`, lo demás que no se manda se conserva. A diferencia de la app, un
+  campo que la ingesta no lee se rechaza con la lista de los válidos (`CAMPOS_DEL_MAPEO`, derivada de lo que leen la hoja y el webhook).
+- **`reprocesar_envio` corre después del commit** (`diferido`), porque puede cancelar una cita en Calendly: la vista previa no lo
+  ensaya, dice qué puede pasar, y el aviso de la fila dice cómo terminó. Cada envío se reprocesa una vez, también
+  si la app y el MCP lo piden a la vez: `reprocesarSobre`, la función de los dos caminos, lo reclama antes de procesar.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
   `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
   `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.
@@ -445,7 +463,7 @@ Lo que los guardianes exigen y se olvida:
    Una llamada o un abono se lee con `estadoParaAccionLlamada` o `estadoParaAccionAbono`, que no devuelven los de otro deal.
 2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
    archivo de `app/`, se mueve primero. Si ninguna lectura del MCP lista el id del objetivo, se pide por lo que la persona ve: un
-   objetivo por cohorte, métrica y área; un recurso por su título.
+   objetivo por cohorte, métrica y área; un recurso por su título; una fuente por su nombre, o por su id si dos se llaman igual.
 3. El programa: `puerta` solo se declara (`"alcance"` o `"ficha"`) si la función de `lib/` ya exige ese alcance; si no, se queda la
    operativa, que es la de por defecto (ADR 0119 punto 7). Si la función pide el id del programa, el argumento es
    `programa_id: programaDelPedido`: el centro lo llena y el ejemplo no lo trae, porque ninguna herramienta devuelve ese id.

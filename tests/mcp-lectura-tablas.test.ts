@@ -7,8 +7,8 @@ import type { Rol } from "@/lib/auth/roles";
 import { listarUsuarios } from "@/lib/catalogo/usuarios";
 import { TABLAS_CLASIFICADAS } from "@/lib/crm/columnas";
 import {
-  abonos, archivos, calls, changeLog, creadores, dealActividades, deals, leadContactos, leads, miembrosPrograma, plataformasPago,
-  plataformasPrograma, programs, recursos, sources, submissions, tiposPieza, transcripcionesLlamada, users, usuariosProgramasAlcance,
+  abonos, archivos, calls, changeLog, creadores, dealActividades, deals, entregasWebhook, leadContactos, leads, miembrosPrograma, plataformasPago,
+  plataformasPrograma, programs, recursos, sobresCrudos, sources, submissions, tiposPieza, transcripcionesLlamada, users, usuariosProgramasAlcance,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { creadoresVisibles } from "@/lib/media/piezas";
@@ -128,6 +128,16 @@ beforeAll(async () => {
     { sourceId: fuenteB.id, leadId: lB.id, token: "envio-b" },
   ]).returning();
   Object.assign(id, { sX: sX.id, sB: sB.id });
+  const [soA, soB] = await db.insert(sobresCrudos).values([
+    { programId: id.A, sourceId: fuenteA.id, cuerpo: "Cuerpo de prueba", error: "Error de prueba" },
+    { programId: id.B, sourceId: fuenteB.id, cuerpo: "Cuerpo de prueba" },
+  ]).returning();
+  const [enA, enB, enSin] = await db.insert(entregasWebhook).values([
+    { programId: id.A, sourceId: fuenteA.id, sobreId: soA.id, codigoHttp: 200, motivo: "fallo_ingesta" },
+    { programId: id.B, sourceId: fuenteB.id, sobreId: soB.id, codigoHttp: 200, motivo: "procesado" },
+    { codigoHttp: 404, motivo: "fuente_no_encontrada" },
+  ]).returning();
+  Object.assign(id, { soA: soA.id, soB: soB.id, enA: enA.id, enB: enB.id, enSin: enSin.id });
   const [ctX, ctB] = await db.insert(leadContactos).values([
     { leadId: lX.id, programId: id.A, tipo: "telefono", valor: "+570000000001" },
     { leadId: lB.id, programId: id.B, tipo: "telefono", valor: "+570000000002" },
@@ -201,6 +211,8 @@ const ENVIOS = ["sX", "sB"];
 const CONTACTOS = ["ctX", "ctB"];
 const TIPOS = ["tp"];
 const PLATAFORMAS = ["pA", "pB"];
+const SOBRES = ["soA", "soB"];
+const ENTREGAS = ["enA", "enB", "enSin"];
 const ordenadas = (claves: string[]) => [...claves].sort();
 
 describe("las vistas de mcp_tablas", () => {
@@ -262,9 +274,14 @@ describe("cada rol lee las filas de su pantalla", () => {
       "mcp_tablas.creadores": ["crA", "crSin"], "mcp_tablas.plataformas_pago": ["pA", "pB"], "mcp_tablas.archivos": ["arV", "arX"],
       "mcp_tablas.transcripciones_llamada": ["tSuelta", "tX", "tY"], "mcp_tablas.deal_actividades": ["acX", "acY"],
       "mcp_tablas.submissions": ["sX"], "mcp_tablas.lead_contactos": ["ctX"], "mcp_tablas.tipos_pieza": ["tp"],
+      "mcp_tablas.entregas_webhook": ["enA", "enSin"], "mcp_tablas.sobres_crudos": ["soA"],
+    }],
+    ["gerente con alcance limitado", () => perfil("gerenteLim", "gerente", { alcanceLimitado: true }), {
+      "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
     }],
     ["developer", () => perfil("dev", "developer"), {
       "mcp_tablas.change_log": ["logUsuario", "logX", "logY"], "mcp_tablas.users": ordenadas(EQUIPO),
+      "mcp_tablas.entregas_webhook": ["enA", "enSin"], "mcp_tablas.sobres_crudos": ["soA"],
     }],
     ["customer success", () => perfil("cs", "customer_success"), {
       "mcp_tablas.deals": ["dV", "dX"], "mcp_tablas.calls": [], "mcp_tablas.abonos": ["aV", "aX"], "mcp_tablas.change_log": [],
@@ -277,6 +294,7 @@ describe("cada rol lee las filas de su pantalla", () => {
       "mcp_tablas.change_log": [], "mcp_tablas.users": [], "mcp_tablas.creadores": [], "mcp_tablas.plataformas_pago": ["pA"],
       "mcp_tablas.archivos": [], "mcp_tablas.transcripciones_llamada": [], "mcp_tablas.deal_actividades": [],
       "mcp_tablas.submissions": ["sX"], "mcp_tablas.lead_contactos": ["ctX"], "mcp_tablas.tipos_pieza": [],
+      "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
     }],
     ["media", () => perfil("media", "media"), {
       "mcp_tablas.deals": [], "mcp_tablas.calls": [], "mcp_tablas.leads": [], "mcp_tablas.creadores": ["crA", "crSin"],
@@ -291,7 +309,7 @@ describe("cada rol lee las filas de su pantalla", () => {
       "mcp_tablas.leads": PERSONAS, "mcp_tablas.users": EQUIPO, "mcp_tablas.creadores": CREADORES, "mcp_tablas.recursos": RECURSOS,
       "mcp_tablas.plataformas_pago": PLATAFORMAS, "mcp_tablas.archivos": COMPROBANTES, "mcp_tablas.transcripciones_llamada": TRANSCRIPCIONES,
       "mcp_tablas.deal_actividades": ACTIVIDADES, "mcp_tablas.submissions": ENVIOS, "mcp_tablas.lead_contactos": CONTACTOS,
-      "mcp_tablas.tipos_pieza": TIPOS,
+      "mcp_tablas.tipos_pieza": TIPOS, "mcp_tablas.sobres_crudos": SOBRES, "mcp_tablas.entregas_webhook": ENTREGAS,
     };
     for (const [vista, ids] of Object.entries(esperado)) {
       expect(await visibles(quien(), vista, claves[vista]), vista).toEqual(ids);
@@ -386,6 +404,13 @@ describe("cada rol lee las filas de su pantalla", () => {
       perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.A] })]) {
       expect(await leer(quien, cedula)).toEqual([{ cedula: "DOC-PRUEBA-X" }]);
     }
+  });
+
+  // Falla si la gerencia lee lo que la persona respondió en un envío crudo, que Salud no muestra, o pierde el error que sí muestra.
+  it("de un envío crudo la gerencia lee el error y nunca el cuerpo", async () => {
+    const sobre = `select error, cuerpo from mcp_tablas.sobres_crudos where id = '${id.soA}'`;
+    expect(await leer(perfil("gerente", "gerente"), sobre)).toEqual([{ error: "Error de prueba", cuerpo: null }]);
+    expect(await leer(perfil("dev", "developer"), sobre)).toEqual([{ error: "Error de prueba", cuerpo: "Cuerpo de prueba" }]);
   });
 
   // Falla si quien opera como closer sin ver al equipo no distingue sus deals y citas de los sin dueño, o si ve el dueño ajeno.

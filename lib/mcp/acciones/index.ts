@@ -40,7 +40,11 @@ import { confirmarContactoMcp, separarContactoMcp } from "./contactos";
 import { marcarNovedadVistaMcp } from "./marcar-novedad-vista";
 import { copiarObjetivosMcp, guardarObjetivoMcp, quitarObjetivoMcp } from "./objetivos";
 import { guardarUmbralMcp } from "./umbrales";
-import { editarProgramaMcp, marcarSetterPorDefectoMcp } from "./programa";
+import {
+  activarProgramaMcp, crearProgramaMcp, desactivarProgramaMcp, editarPlantillaDelLeadMcp, editarProgramaMcp, marcarSetterPorDefectoMcp,
+} from "./programa";
+import { activarFuenteMcp, crearFuenteMcp, desactivarFuenteMcp, editarFuenteMcp, marcarFuentePrincipalMcp } from "./fuentes";
+import { reprocesarEnvioMcp } from "./reprocesar-envio";
 import { editarNotasDeCohorteMcp } from "./notas-de-cohorte";
 import { desactivarTramoDePlanMcp, guardarTramoDePlanMcp } from "./plan-de-inversion";
 import {
@@ -108,6 +112,16 @@ export const ACCIONES = [
   guardarUmbralMcp,
   editarProgramaMcp,
   marcarSetterPorDefectoMcp,
+  crearProgramaMcp,
+  activarProgramaMcp,
+  desactivarProgramaMcp,
+  editarPlantillaDelLeadMcp,
+  crearFuenteMcp,
+  editarFuenteMcp,
+  activarFuenteMcp,
+  desactivarFuenteMcp,
+  marcarFuentePrincipalMcp,
+  reprocesarEnvioMcp,
   editarNotasDeCohorteMcp,
   guardarTramoDePlanMcp,
   desactivarTramoDePlanMcp,

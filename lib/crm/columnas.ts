@@ -21,17 +21,18 @@ type FilasDeTabla = (typeof FILAS_DE_TABLA)[number];
  */
 export const LECTURAS_DE_TABLA = [
   "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "plataforma",
-  "change_log", "gerencia", "equipo", "pauta", "contenido", "developer", "nadie",
+  "change_log", "salud", "gerencia", "equipo", "pauta", "contenido", "developer", "nadie",
 ] as const;
 export type LecturaDeTabla = (typeof LECTURAS_DE_TABLA)[number];
 
 /**
  * Las reglas que lee alguien sin ver al equipo comercial (pauta, customer success) o sin leer la ficha del programa
- * (closer, customer success, media). Sus tablas declaran en `AUDIENCIA` quién lee cada columna.
+ * (closer, customer success, media), y `salud`, que la gerencia lee sin el cuerpo de los envíos. Sus tablas declaran en
+ * `AUDIENCIA` quién lee cada columna.
  */
 export const LECTURAS_COMPARTIDAS = [
   "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "plataforma",
-  "change_log",
+  "change_log", "salud",
 ] as const satisfies readonly LecturaDeTabla[];
 type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
 
@@ -42,9 +43,9 @@ type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
  * muestra solo a quien ve al equipo comercial (`muestraComision`); nula si no tiene las dos. `ficha`: solo la muestra la
  * ficha del lead o del deal (el documento de identidad); nula si no `abreFichaDeLead` en ese programa. `cartera`: como
  * `equipo`, pero Students también la muestra a customer success en sus students (el dueño del deal y el comprobante).
- * `todos`: la ve todo el que lee la fila.
+ * `developer`: solo quien tiene acceso total; ninguna pantalla la muestra. `todos`: la ve todo el que lee la fila.
  */
-export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "cartera"] as const;
+export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "cartera", "developer"] as const;
 export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
@@ -319,11 +320,12 @@ const COLUMNAS = {
     filas: "programa",
     lectura: "gerencia",
     columnas: {
-      id: fija(RAZON.identidad), programId: fija(RAZON.une), nombre: DIRECTA, tipo: fija(RAZON.identidad), sheetId: fija(RAZON.identidad),
-      tab: fija(RAZON.identidad), rango: fija(RAZON.identidad), mapeoColumnas: porHacer(547), tzFechas: porHacer(547),
-      estado: porHacer(547), proveedor: porHacer(547), secretoWebhook: SECRETA, umbralSinRespuestaHoras: DIRECTA,
-      umbralMuertaHoras: DIRECTA, urlPublica: DIRECTA, principal: porHacer(547), ultimaSync: fija(RAZON.automatica),
-      activo: porHacer(547), orden: DIRECTA,
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), nombre: DIRECTA, tipo: fija(RAZON.identidad), sheetId: accion("editar_fuente"),
+      tab: accion("editar_fuente"), rango: accion("editar_fuente"), mapeoColumnas: accion("editar_fuente"),
+      tzFechas: fija("Queda fija al crear la fuente: ninguna pantalla la cambia"),
+      estado: fija("La marcaba el sync de hojas, ya retirado: nada la cambia"), proveedor: accion("editar_fuente"), secretoWebhook: SECRETA, umbralSinRespuestaHoras: DIRECTA,
+      umbralMuertaHoras: DIRECTA, urlPublica: DIRECTA, principal: accion("marcar_fuente_principal"), ultimaSync: fija(RAZON.automatica),
+      activo: accion("activar_fuente", "desactivar_fuente"), orden: DIRECTA,
     },
   },
   skus: {
@@ -343,7 +345,8 @@ const COLUMNAS = {
     columnas: {
       id: fija(RAZON.identidad), slug: fija(RAZON.identidad), nombre: DIRECTA, cortePagoRapidoDias: DIRECTA, webUrl: DIRECTA,
       calendlyUrl: DIRECTA, calendlyEventType: porHacer(547), calendlyOrgCompartida: porHacer(547), muestraMinimaConversion: DIRECTA, exigeCedula: DIRECTA,
-      diasParaMadurar: DIRECTA, plantillaLead: DIRECTA, diasSinActividad: DIRECTA, activo: porHacer(547), metaLeadsDia: DIRECTA,
+      diasParaMadurar: DIRECTA, plantillaLead: accion("editar_plantilla_del_lead"), diasSinActividad: DIRECTA,
+      activo: accion("activar_programa", "desactivar_programa"), metaLeadsDia: DIRECTA,
     },
   },
   enlacesPago: {
@@ -662,19 +665,19 @@ const COLUMNAS = {
     },
   },
   entregasWebhook: {
-    filas: "developer",
-    lectura: "developer",
+    filas: "programa",
+    lectura: "salud",
     columnas: {
       id: fija(RAZON.registro), programId: fija(RAZON.registro), sourceId: fija(RAZON.registro), sobreId: fija(RAZON.registro),
       leadId: fija(RAZON.registro), codigoHttp: fija(RAZON.registro), motivo: fija(RAZON.registro), recibidoEn: fija(RAZON.registro),
     },
   },
   sobresCrudos: {
-    filas: "developer",
-    lectura: "developer",
+    filas: "programa",
+    lectura: "salud",
     columnas: {
       id: fija(RAZON.identidad), sourceId: fija(RAZON.deAfuera), programId: fija(RAZON.deAfuera), origen: fija(RAZON.identidad),
-      cuerpo: fija(RAZON.deAfuera), error: fija(RAZON.deAfuera), recibidoEn: fija(RAZON.deAfuera), reprocesadoEn: fija(RAZON.deAfuera),
+      cuerpo: fija(RAZON.deAfuera), error: fija(RAZON.deAfuera), recibidoEn: fija(RAZON.deAfuera), reprocesadoEn: accion("reprocesar_envio"),
     },
   },
   avisosPendientesCloserEnvios: {
@@ -938,6 +941,7 @@ const PROGRAMA = "programa" satisfies Audiencia;
 const COMISION = "comision" satisfies Audiencia;
 const FICHA = "ficha" satisfies Audiencia;
 const CARTERA = "cartera" satisfies Audiencia;
+const DEVELOPER = "developer" satisfies Audiencia;
 
 /**
  * Quién lee cada columna de las tablas compartidas, por tipo: una columna o una tabla compartida nueva no compila sin su
@@ -1063,6 +1067,12 @@ const AUDIENCIA: {
   },
   reversiones: {
     id: TODOS, dealId: TODOS, eventoTipo: TODOS, eventoId: TODOS, motivo: EQUIPO, userId: EQUIPO, fecha: TODOS,
+  },
+  entregasWebhook: {
+    id: TODOS, programId: TODOS, sourceId: TODOS, sobreId: TODOS, leadId: TODOS, codigoHttp: TODOS, motivo: TODOS, recibidoEn: TODOS,
+  },
+  sobresCrudos: {
+    id: TODOS, sourceId: TODOS, programId: TODOS, origen: TODOS, cuerpo: DEVELOPER, error: TODOS, recibidoEn: TODOS, reprocesadoEn: TODOS,
   },
 };
 

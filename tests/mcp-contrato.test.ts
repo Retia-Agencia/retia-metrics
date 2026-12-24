@@ -69,6 +69,7 @@ describe("contrato de herramientas del MCP", () => {
       "cartera_vencida",
       "students",
       "horas_disponibles",
+      "estado_de_integraciones",
       "pauta_roas",
       "origen_del_programa",
       "mis_cifras",

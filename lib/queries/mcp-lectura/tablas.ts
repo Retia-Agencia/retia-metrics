@@ -277,6 +277,9 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
       };
     case "change_log":
       throw new Error("change_log se arma por ramas (vistaDeLaBitacora).");
+    case "salud":
+      // La pantalla Salud es de `administraGlobal`, y `usuarios_global` es esa misma pregunta ya guardada en la base.
+      return { ...caminoAlPrograma(tabla), ...soloCon("usuarios_global"), propia: null };
     case "gerencia":
       return { ...caminoAlPrograma(tabla), ...soloCon("administra"), propia: null };
     case "pauta":
@@ -334,6 +337,8 @@ export function condicionDeAudiencia(audiencia: Exclude<Audiencia, "todos">, pro
       return `(${al("ve_equipo")} AND ${al("lee_programa")})`;
     case "ficha":
       return al("ficha_de_lead");
+    case "developer":
+      return al("acceso_total");
   }
 }
 
@@ -413,15 +418,18 @@ function cuerpoDeLaBitacora(tabla: Tabla): string[] {
   return [[...ramas, sinDeal].join("\nUNION ALL\n")];
 }
 
-/** Las lecturas cuyas filas sin programa son de todos los programas: un recurso global, un creador sin programa. */
-const SIN_PROGRAMA_A_LA_VISTA: ReadonlySet<LecturaDeTabla> = new Set(["catalogo", "contenido"]);
+/**
+ * Las lecturas que muestran sus filas sin programa: un recurso global, un creador sin programa, y la entrega que llegó a una
+ * fuente que no existe, que Salud muestra aparte.
+ */
+const SIN_PROGRAMA_A_LA_VISTA: ReadonlySet<LecturaDeTabla> = new Set(["catalogo", "contenido", "salud"]);
 
 function vistaDe(tabla: Tabla & { lectura: Lectura }, esquemaDestino: string): string {
   const cuerpo = tabla.lectura === "change_log"
     ? cuerpoDeLaBitacora(tabla)
     : (() => {
       const { joins, programa, nulable, filtro, propia, estudiante } = armar(tabla);
-      // Una fila sin programa la lee todo el alcance (cae en la fila ancla): solo un catálogo o contenido sin programa lo es.
+      // Una fila sin programa la lee todo el alcance (cae en la fila ancla): solo las lecturas de esa lista lo admiten.
       if (nulable && !SIN_PROGRAMA_A_LA_VISTA.has(tabla.lectura)) {
         throw new Error(`${tabla.nombre}: su camino al programa puede ser nulo y la lectura ${tabla.lectura} no admite filas sin programa.`);
       }
@@ -471,6 +479,7 @@ const LECTURA_EN_PALABRAS: Record<Lectura, string> = {
   catalogo: "Las de tus programas; las que no tienen programa, todos.",
   plataforma: "Todas si administras; si no, las de tus programas.",
   change_log: "Los cambios de los deals que abres; los que no son de un deal, solo desarrollo.",
+  salud: "Como Salud: solo gerencia sin alcance limitado y desarrollo, en sus programas; también lo que llegó sin programa.",
   gerencia: "Solo gerencia y desarrollo, en sus programas.",
   equipo: "Como Usuarios: todo si administras sin límite; con alcance limitado, quien tiene todos sus programas dentro del tuyo.",
   pauta: "Gerencia, pauta y desarrollo, en sus programas.",
@@ -484,6 +493,7 @@ const AUDIENCIA_EN_PALABRAS: Record<Exclude<Audiencia, "todos">, string> = {
   programa: "Nula si no lees la ficha del programa.",
   comision: "Nula si no ves al equipo comercial en la ficha del programa.",
   ficha: "Nula si no abres la ficha del lead en ese programa.",
+  developer: "Nula salvo para desarrollo.",
 };
 
 function tipoDe(columna: PgColumn): TipoDeColumna {

@@ -124,9 +124,9 @@ export async function cuentasPorPrograma(
  * que leen los tipos de evento de la cuenta de un closer: el programa decide el alcance y el token, el correo decide
  * de quién se leen.
  */
-export async function membresiaActivaConCuenta(db: Db, membresiaId: string): Promise<{ programId: string; email: string | null } | null> {
+export async function membresiaActivaConCuenta(db: Db, membresiaId: string): Promise<{ programId: string; userId: string; email: string | null } | null> {
   const [m] = await db
-    .select({ programId: miembrosPrograma.programId, email: miembrosPrograma.calendlyEmail })
+    .select({ programId: miembrosPrograma.programId, userId: miembrosPrograma.userId, email: miembrosPrograma.calendlyEmail })
     .from(miembrosPrograma)
     .where(and(eq(miembrosPrograma.id, membresiaId), eq(miembrosPrograma.activo, true)));
   return m ?? null;

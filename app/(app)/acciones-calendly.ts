@@ -1,39 +1,35 @@
 "use server";
 
 import { requireOperacion } from "@/lib/auth/guards";
-import { programaOperativo } from "@/lib/auth/operacion";
+import type { ActorDeOperacion } from "@/lib/auth/operacion";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import { asignarEventoDeMembresia } from "@/lib/catalogo/usuarios";
-import { membresiaActivaConCuenta } from "@/lib/calendly/cuentas";
-import { eventosDelUsuario, tokenDeCalendlyDelPrograma, type TipoDeEventoCalendly } from "@/lib/calendly/escritura";
+import type { TipoDeEventoCalendly } from "@/lib/calendly/escritura";
+import { eventosDeMembresia, exigirMembresiaConfigurable } from "@/lib/calendly/eventos-de-membresia";
 
-async function contexto(membresiaId: string) {
+async function actorDeLaSesion(): Promise<ActorDeOperacion> {
   const session = await requireOperacion();
   const rol = await rolDeVista(session);
   if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-  const m = await membresiaActivaConCuenta(db, membresiaId);
-  if (!m || !(await programaOperativo(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, m.programId))) throw new ErrorDeApp("No existe esa membresía activa.", 404);
-  return { session, m };
+  return { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser };
 }
 
 export async function eventosDeMembresiaAccion(membresiaId: string): Promise<{ ok: true; eventos: TipoDeEventoCalendly[] } | { ok: false; error: string }> {
   try {
-    const { m } = await contexto(membresiaId);
-    if (!m.email) throw new ErrorDeApp("Vincula primero la cuenta de Calendly.", 422);
-    const token = await tokenDeCalendlyDelPrograma(db, m.programId);
-    return { ok: true, eventos: await eventosDelUsuario(token, m.email) };
+    return { ok: true, eventos: await eventosDeMembresia(db, await actorDeLaSesion(), membresiaId) };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "No se pudieron leer los eventos." };
+    return { ok: false, error: error instanceof ErrorDeApp ? error.message : "No se pudieron leer los eventos." };
   }
 }
 
 export async function asignarEventoDeMembresiaAccion(input: { membresiaId: string; calendlyEventType: string | null }): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const { session } = await contexto(input.membresiaId);
-    await asignarEventoDeMembresia(db, session.user.id, input);
+    const actor = await actorDeLaSesion();
+    await exigirMembresiaConfigurable(db, actor, input.membresiaId);
+    await asignarEventoDeMembresia(db, actor.userId, input);
     return { ok: true };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "No se pudo guardar el evento." };
