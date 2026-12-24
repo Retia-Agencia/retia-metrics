@@ -39,19 +39,14 @@ export function CuadriculaDeSemana({
             return (
               <tr key={espacio.id}>
                 <th scope="row" className="sticky left-0 z-10 bg-card py-1 pr-1 align-top font-normal">
-                  <Input aria-label={`Nombre de ${cual}`} className="h-9 px-2" maxLength={40} value={espacio.nombre} onChange={(e) => editar(espacio.id, { nombre: e.target.value })} />
-                  <span className="mt-1 flex gap-1">
-                    <Input
-                      type="time"
-                      aria-label={`Hora de ${cual}`}
-                      className="h-9 min-w-0 px-2"
-                      value={espacio.hora}
-                      onChange={(e) => editar(espacio.id, { hora: e.target.value })}
-                    />
+                  {/* La hora ocupa toda su fila: junto al botón se corta en celular. */}
+                  <span className="mb-1 flex gap-1">
+                    <Input aria-label={`Nombre de ${cual}`} className="h-9 min-w-0 px-2" maxLength={40} value={espacio.nombre} onChange={(e) => editar(espacio.id, { nombre: e.target.value })} />
                     <Button type="button" variant="ghost" size="icon-lg" aria-label={`Quitar ${cual}`} title="Quitar este espacio" onClick={() => alCambiar(semana.filter((e) => e.id !== espacio.id))}>
                       <X aria-hidden />
                     </Button>
                   </span>
+                  <Input type="time" aria-label={`Hora de ${cual}`} className="h-9 px-2" value={espacio.hora} onChange={(e) => editar(espacio.id, { hora: e.target.value })} />
                 </th>
                 {DIAS.map((dia) => {
                   const actual = espacio.tipoPorDia[dia.valor];

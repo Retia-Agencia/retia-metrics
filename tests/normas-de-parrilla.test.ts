@@ -110,6 +110,33 @@ describe("guardar normas", () => {
     for (const [n, tipoId] of Object.entries(esperado)) expect(await tiposDel(enDias(Number(n))), `en ${n} días`).toEqual([tipoId]);
   });
 
+  // Falla si lo que empieza hoy se trata como pasado: corregir un error del mismo día tendría que esperar a mañana.
+  it("una semana que empieza hoy se reemplaza y se quita hoy; una de ayer no se quita", async () => {
+    await yaPuesta(enDias(-1), null, organico);
+    await yaPuesta(hoy, null, organico);
+    const { guardarNormaAccion, quitarNormaAccion } = await acciones();
+    expect(await guardarNormaAccion({ creadorId, desde: hoy, hasta: null, espacios: semanaDe(venta) })).toEqual({ ok: true });
+    expect(await tiposDel(hoy)).toEqual([venta]);
+
+    const [deAyer, deHoy] = (await parrilla()).normas;
+    expect(await quitarNormaAccion(deHoy.id)).toEqual({ ok: true });
+    expect(await tiposDel(hoy)).toEqual([organico]);
+    expect((await quitarNormaAccion(deAyer.id)).ok).toBe(false);
+  });
+
+  // Falla si desactivar solo mira la semana de hoy, o si quitar una semana destapa otra que pide un tipo ya desactivado.
+  it("ningún espacio por venir queda pidiendo un tipo desactivado", async () => {
+    await yaPuesta(enDias(-1), null, organico);
+    await yaPuesta(enDias(7), null, venta);
+    const { activarTipoAccion, guardarNormaAccion, quitarNormaAccion } = await acciones();
+    expect(await activarTipoAccion(venta, false)).toMatchObject({ ok: false, error: expect.stringContaining("Ana") });
+
+    expect(await guardarNormaAccion({ creadorId, desde: hoy, hasta: null, espacios: semanaDe(venta) })).toEqual({ ok: true });
+    expect(await activarTipoAccion(organico, false)).toEqual({ ok: true });
+    const deHoy = (await parrilla()).normas.find((norma) => norma.desde === hoy)!;
+    expect((await quitarNormaAccion(deHoy.id)).ok).toBe(false);
+  });
+
   // Falla si una de las escrituras olvida preguntar por el programa del creador: las pantallas ya lo esconden, la acción no.
   it("quien solo ve otro programa no escribe en la parrilla de este creador", async () => {
     entrarComo("acotado");

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
+import { seguirSinAplicar } from "./cambios-sin-aplicar";
 
 type Precarga = "navegacion" | "al-pasar" | "nunca";
 
@@ -14,6 +15,10 @@ export function Enlace({ precarga, ...props }: ComponentProps<typeof Link> & { p
     <Link
       {...props}
       prefetch={prefetch}
+      onNavigate={(evento) => {
+        if (seguirSinAplicar()) props.onNavigate?.(evento);
+        else evento.preventDefault();
+      }}
       onMouseEnter={(evento) => {
         setActivo(true);
         props.onMouseEnter?.(evento);
