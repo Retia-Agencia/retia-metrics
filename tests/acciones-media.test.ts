@@ -57,6 +57,7 @@ beforeEach(async () => {
 async function acciones() {
   return import("@/app/(app)/media/acciones");
 }
+const crearReel = async () => (await import("@/app/(app)/media/parrilla/acciones")).crearTipoAccion({ nombre: "Reel", clase: "se_edita" });
 
 describe("las acciones de media", () => {
   it("un closer y un paid trafficker reciben ok:false y la base no se mueve", async () => {
@@ -64,7 +65,7 @@ describe("las acciones de media", () => {
     for (const [rol, id] of [["closer", ids.closer], ["paid_trafficker", ids.paid]] as const) {
       auth.mockResolvedValue(sesion(rol, id));
       const r1 = await a.crearCreadorAccion({ nombre: "X", slug: "x", programId: programA });
-      const r2 = await a.crearTipoDePiezaAccion("Reel");
+      const r2 = await crearReel();
       expect(r1.ok).toBe(false);
       expect(r2.ok).toBe(false);
     }
@@ -87,7 +88,7 @@ describe("las acciones de media", () => {
     const a = await acciones();
     auth.mockResolvedValue(sesion("media", ids.media));
     expect(await a.crearCreadorAccion({ nombre: "Ana", slug: "ana", programId: programA })).toEqual({ ok: true });
-    expect(await a.crearTipoDePiezaAccion("Reel")).toEqual({ ok: true });
+    expect(await crearReel()).toEqual({ ok: true });
     const [creador] = await db.select().from(creadores);
     const [tipo] = await db.select({ id: (await import("@/lib/db/schema")).tiposPieza.id }).from((await import("@/lib/db/schema")).tiposPieza);
     const forjado = { nombre: "Forjada", creadorId: creador.id, tipoId: tipo.id, red: "instagram", fechaPublicacion: "2026-10-30", programId: programB, creadaPor: ids.closer } as never;
@@ -104,7 +105,7 @@ describe("las acciones de media", () => {
     const a = await acciones();
     auth.mockResolvedValue(sesion("media", ids.media));
     await a.crearCreadorAccion({ nombre: "Ana", slug: "ana", programId: programA });
-    await a.crearTipoDePiezaAccion("Reel");
+    await crearReel();
     const [creador] = await db.select().from(creadores);
     const [{ id: tipoId }] = await db.select({ id: (await import("@/lib/db/schema")).tiposPieza.id }).from((await import("@/lib/db/schema")).tiposPieza);
 
@@ -127,7 +128,7 @@ describe("las acciones de media", () => {
     } as never);
     await a.crearCreadorAccion({ nombre: "Ana", slug: "ana", programId: programA });
     await a.crearCreadorAccion({ nombre: "Sol", slug: "sol" });
-    await a.crearTipoDePiezaAccion("Reel");
+    await crearReel();
     const [{ id: tipoId }] = await db.select({ id: tiposPieza.id }).from(tiposPieza);
     const todos = await db.select().from(creadores);
     const ana = todos.find((c) => c.slug === "ana")!;

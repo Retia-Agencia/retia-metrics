@@ -2,7 +2,8 @@ import { diaDeCalendario, diasDelRango, sumarDias } from "@/lib/dias-habiles";
 import type { RitmoDeEdicion } from "./capacidad-de-edicion";
 import { espacioQueHubo, espaciosDelDia, type CambioDeUnDia, type EspacioDelDia, type Norma } from "./espacios-del-dia";
 import { estadoDePieza, estaAtrasada, type HechosDePieza } from "./estado-de-pieza";
-import { esperaEdicion, salidaDeEdicion, type ClaseDeContenido, type PiezaPorEditar } from "./salida-de-edicion";
+import { esperaEdicion, salidaDeEdicion, type PiezaPorEditar } from "./salida-de-edicion";
+import type { ClaseDeContenido } from "./semana";
 
 /** Una pieza vigente y no permanente del creador. */
 export interface PiezaDeAgenda extends PiezaPorEditar, HechosDePieza {

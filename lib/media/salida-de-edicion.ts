@@ -1,8 +1,6 @@
-import type { claseDeContenidoEnum } from "@/lib/db/schema";
 import { cuposPorDia, type RitmoDeEdicion } from "./capacidad-de-edicion";
 import type { EstadoDePieza } from "./estado-de-pieza";
-
-export type ClaseDeContenido = (typeof claseDeContenidoEnum.enumValues)[number];
+import type { ClaseDeContenido } from "./semana";
 
 /** Lo que todavía espera a un editor: `POR_EDITAR`, en memoria. */
 export function esperaEdicion(estado: EstadoDePieza | null, clase: ClaseDeContenido): boolean {

@@ -1,6 +1,6 @@
 /** Lo que el servidor le entrega a la parrilla y a «Para publicar hoy» (ticket 326): solo lo que se pinta. */
 import type { EstadoDeEspacio, LoQueFalta } from "./agenda-de-creador";
-import type { ClaseDeContenido } from "./salida-de-edicion";
+import type { ClaseDeContenido } from "./semana";
 
 export interface FiltroDeCreadores {
   creadores: { id: string; nombre: string }[];

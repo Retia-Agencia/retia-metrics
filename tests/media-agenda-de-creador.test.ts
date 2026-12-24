@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { agendaDeCreador, type PiezaDeAgenda } from "@/lib/media/agenda-de-creador";
 import type { Norma } from "@/lib/media/espacios-del-dia";
-import type { ClaseDeContenido } from "@/lib/media/salida-de-edicion";
+import type { ClaseDeContenido } from "@/lib/media/semana";
 import { saludDePublicacion } from "@/lib/media/salud-de-publicacion";
 
 // 2026-12-07 es lunes.
