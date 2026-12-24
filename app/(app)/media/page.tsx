@@ -26,8 +26,7 @@ import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
 import { nombreDelMes } from "@/lib/queries/metas";
 
 /**
- * La pagina de media (ADR 0107, tickets 316, 317 y 321): donde aterriza quien
- * `trabajaContenido` hasta que exista su vista completa (321). La guarda deja pasar a media y
+ * Media › Piezas y las pestañas sin ruta propia (ADR 0107). La guarda deja pasar a media y
  * gerente; el developer pasa por `esAccesoTotal`, y la pregunta de fondo se repite sobre el rol
  * de VISTA. Los creadores salen filtrados por el alcance; los links se arman aqui, nunca se guardan.
  */

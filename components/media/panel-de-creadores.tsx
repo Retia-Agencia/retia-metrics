@@ -4,7 +4,7 @@ import { useState } from "react";
 import { crearLinkFijoAccion } from "@/app/(app)/media/acciones";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
-import { DialogoDeMedia, Etiqueta, campoSelect, copiar, useAccionDeMedia } from "./dialogo-de-media";
+import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, copiar, useAccionDeMedia } from "./dialogo-de-media";
 import type { CreadorConLinksVista, OpcionesDeMedia } from "@/lib/media/tipos-de-vista";
 
 const SIN_RED = "__sin_red__";
@@ -64,7 +64,7 @@ export function PanelDeCreadores({ creadores, opciones }: { creadores: CreadorCo
 }
 
 function FormularioDeLinkFijo({ creador, opciones, onCerrar }: { creador: CreadorConLinksVista; opciones: OpcionesDeMedia; onCerrar: () => void }) {
-  const { pendiente, correr } = useAccionDeMedia();
+  const { pendiente, error, correr } = useAccionDeMedia();
   const [red, setRed] = useState(SIN_RED);
   const [tipoId, setTipoId] = useState("");
   return (
@@ -92,6 +92,7 @@ function FormularioDeLinkFijo({ creador, opciones, onCerrar }: { creador: Creado
             {opciones.tipos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
           </select>
         </Etiqueta>
+        <ErrorDeAccion error={error} />
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onCerrar}>Cancelar</Button>
           <Button type="submit" disabled={pendiente}>Agregar link fijo</Button>

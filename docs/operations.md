@@ -429,3 +429,7 @@ código está en git, en el commit anterior al que lo borró.
 | Fecha | Ticket | Commit que lo borró | Qué cambió |
 |---|---|---|---|
 | 10-dic-2026 | ADR 0157 | `65e1f295` | Pasó al SKU que vende los deals abiertos y sin abonos de Comunicarte y Tactical Investor cuyo lead volvió después de que cerrara la C3. Cada uno quedó con su nota y su rastro en `change_log`; no cambió etapa ni precio |
+| 29-sep-2026 | 115 | `a4abdb93` | Guardó el envío de origen en los deals vivos que no lo tenían, con su rastro en `change_log` |
+| 30-oct-2026 | 351 | `a4abdb93` | Cargó el gasto de Meta de los primeros días de octubre que el cron nunca leyó, y la TRM de esas fechas |
+| 8-nov-2026 | 389 | `a4abdb93` | Creó los contactos (correo y teléfono) de las altas manuales que habían nacido sin ninguno |
+| 3-dic-2026 | 502 | `a4abdb93` | Reconstruyó como filas propias las citas que una reagenda de Calendly había movido de fecha |
