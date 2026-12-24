@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  changeLog,
   creadores,
   parrillaCambiosDeUnDia,
   parrillaEspacios,
@@ -36,6 +38,7 @@ let cerrar: () => Promise<void>;
 let vaciar: () => Promise<void>;
 let ids: Record<"media" | "acotado", string>;
 let creadorId: string;
+let programaAjeno: string;
 let organico: string;
 let venta: string;
 
@@ -43,6 +46,7 @@ const hoy = hoyEnBogota();
 const enDias = (n: number) => sumarDias(hoy, n);
 const TODOS_LOS_DIAS = [0, 1, 2, 3, 4, 5, 6];
 const ESPACIO = { id: "11111111-1111-4111-8111-111111111111", nombre: "Mañana", hora: "08:00" };
+const ID_NUEVO = "22222222-2222-4222-8222-222222222222";
 const semanaDe = (tipoId: string) => [{ ...ESPACIO, tipoPorDia: Object.fromEntries(TODOS_LOS_DIAS.map((dia) => [dia, tipoId])) }];
 
 const entrarComo = (quien: keyof typeof ids) => auth.mockResolvedValue({ user: { id: ids[quien], email: `${quien}@retia.test`, rol: "media", closerId: null } });
@@ -77,6 +81,7 @@ beforeEach(async () => {
   ]).returning();
   ids = { media: media.id, acotado: acotado.id };
   await db.insert(usuariosProgramasAlcance).values({ userId: acotado.id, programId: b.id });
+  programaAjeno = b.id;
   creadorId = (await db.insert(creadores).values({ nombre: "Ana", slug: "ana", programId: a.id }).returning())[0].id;
   const tipos = await db.insert(tiposPieza).values([
     { nombre: "Orgánico de prueba", parteUtm: "organico_prueba", clase: "se_edita" },
@@ -104,7 +109,7 @@ describe("guardar normas", () => {
     await yaPuesta(enDias(-1), enDias(8), organico);
     await yaPuesta(enDias(21), null, organico);
     const { cambiarCadaSemanaAccion } = await acciones();
-    expect(await cambiarCadaSemanaAccion({ creadorId, fecha: enDias(7), espacio: ESPACIO, tipoId: venta })).toEqual({ ok: true });
+    expect(await cambiarCadaSemanaAccion({ creadorId, fecha: enDias(7), espacio: ESPACIO, tipoId: venta, idNuevo: ID_NUEVO })).toEqual({ ok: true });
 
     const esperado = { 0: organico, 7: venta, 8: organico, 14: venta, 15: organico, 21: venta, 22: organico, 28: venta };
     for (const [n, tipoId] of Object.entries(esperado)) expect(await tiposDel(enDias(Number(n))), `en ${n} días`).toEqual([tipoId]);
@@ -122,6 +127,29 @@ describe("guardar normas", () => {
     expect(await quitarNormaAccion(deHoy.id)).toEqual({ ok: true });
     expect(await tiposDel(hoy)).toEqual([organico]);
     expect((await quitarNormaAccion(deAyer.id)).ok).toBe(false);
+  });
+
+  // Falla si mover las fechas de una semana pone otra y deja viva la vieja, o si por ahí se cambia una que ya venía rigiendo.
+  it("cambiar las fechas de una semana mueve esa misma y deja rastro; ni una de antes de hoy ni dos con las mismas fechas", async () => {
+    await yaPuesta(enDias(-1), null, organico);
+    await yaPuesta(enDias(7), null, organico);
+    await yaPuesta(enDias(20), null, organico);
+    const [deAyer, movida] = (await parrilla()).normas;
+    const { guardarNormaAccion } = await acciones();
+    const mover = (normaId: string, desde: string, hasta: string | null) => guardarNormaAccion({ creadorId, normaId, desde, hasta, espacios: semanaDe(venta) });
+
+    expect(await mover(movida.id, enDias(5), enDias(9))).toEqual({ ok: true });
+    const { normas } = await parrilla();
+    expect(normas.map(({ id, desde, hasta }) => [id === movida.id, desde, hasta])).toEqual([
+      [false, enDias(-1), null],
+      [true, enDias(5), enDias(9)],
+      [false, enDias(20), null],
+    ]);
+    const rastro = await db.select({ campo: changeLog.campo }).from(changeLog).where(eq(changeLog.registroId, movida.id));
+    expect(rastro.map(({ campo }) => campo).sort()).toEqual(["desde", "espacios", "hasta"]);
+
+    expect((await mover(deAyer.id, hoy, null)).ok).toBe(false);
+    expect((await mover(movida.id, enDias(20), null)).ok).toBe(false);
   });
 
   // Falla si desactivar solo mira la semana de hoy, o si quitar una semana destapa otra que pide un tipo ya desactivado.
@@ -145,10 +173,19 @@ describe("guardar normas", () => {
     for (const intento of [
       a.guardarNormaAccion({ creadorId, desde: hoy, hasta: null, espacios: semanaDe(venta) }),
       a.cambiarUnDiaAccion(cambio),
-      a.cambiarCadaSemanaAccion(cambio),
+      a.cambiarCadaSemanaAccion({ ...cambio, idNuevo: ID_NUEVO }),
       a.asignarEncargadoAccion(creadorId, ids.acotado),
     ]) expect((await intento).ok).toBe(false);
     for (const tabla of [parrillaNormas, parrillaCambiosDeUnDia, parrillaEspacios]) expect(await db.select().from(tabla)).toEqual([]);
+
+    // Con un creador que sí ve, tampoco alcanza el espacio de este.
+    await db.insert(parrillaEspacios).values({ id: ESPACIO.id, creadorId });
+    await db.insert(parrillaCambiosDeUnDia).values({ creadorId, espacioId: ESPACIO.id, fecha: hoy, nombre: ESPACIO.nombre, hora: ESPACIO.hora, tipoId: venta });
+    const [suyo] = await db.insert(creadores).values({ nombre: "Beto", slug: "beto", programId: programaAjeno }).returning();
+    const cerrar = { creadorId: suyo.id, fecha: hoy, espacio: ESPACIO, tipoId: null };
+    await a.cambiarUnDiaAccion(cerrar);
+    await a.cambiarCadaSemanaAccion({ ...cerrar, idNuevo: ID_NUEVO });
+    expect(await db.select().from(parrillaCambiosDeUnDia)).toHaveLength(1);
   });
 
   // Falla si solo cuentan las piezas como uso: la base no impide cambiar la clase, y la semana pediría otra cantidad de videos.

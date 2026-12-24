@@ -7,9 +7,9 @@ import { tiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import { exigirQueTrabajaContenido } from "./creadores";
+import { conNumeroSiHaceFalta, exigirQueTrabajaContenido } from "./creadores";
 import { creadoresQuePiden } from "./normas";
-import { creadoresVisibles, type ActorDeMedia } from "./piezas";
+import { creadoresVisibles, tiposDePieza, type ActorDeMedia } from "./piezas";
 
 /** Los tipos de contenido, con la reja de media sobre el molde de catálogo. Son los mismos para todos los creadores. */
 
@@ -19,7 +19,12 @@ export type EntradaTipo = Pick<EntradaTipoPieza, "nombre" | "clase">;
 
 export async function crearTipo(actor: ActorDeMedia, { nombre, clase }: EntradaTipo, db: Db = dbDeLaApp): Promise<void> {
   exigirQueTrabajaContenido(actor);
-  await normalizando(() => catalogo(db).crear(actor.id, { nombre, parteUtm: sanearUtm(nombre), clase }));
+  const parte = sanearUtm(nombre);
+  const tipos = await tiposDePieza(db);
+  // Uno renombrado conserva la parte de su nombre viejo; ese nombre se puede volver a usar, con un número en el link.
+  const mismoNombre = tipos.some((tipo) => sanearUtm(tipo.nombre) === parte);
+  const parteUtm = mismoNombre ? parte : conNumeroSiHaceFalta(parte, "_", new Set(tipos.map((tipo) => tipo.parteUtm)));
+  await normalizando(() => catalogo(db).crear(actor.id, { nombre, parteUtm, clase }));
 }
 
 /** Renombrar no cambia `parteUtm`: los links que ya se publicaron la llevan escrita. */
@@ -49,7 +54,7 @@ export async function activarTipo(actor: ActorDeMedia, id: string, activo: boole
     const loPiden = await creadoresQuePiden(tx, id);
     if (loPiden.length > 0) {
       const visibles = new Set((await creadoresVisibles(actor, tx)).map((creador) => creador.id));
-      const nombres = loPiden.filter((creador) => visibles.has(creador.id)).map((creador) => creador.nombre);
+      const nombres = loPiden.filter((creador) => visibles.has(creador.id)).map((creador) => (creador.activo ? creador.nombre : `${creador.nombre} (desactivado)`));
       // El tipo es de todos, pero el nombre de un creador fuera del alcance no se muestra.
       if (nombres.length < loPiden.length) nombres.push("alguien de un programa que no ves");
       throw new ErrorDeApp(`Todavía está en la parrilla de ${enLista.format(nombres)}. Cámbialo ahí y después desactívalo.`, 422);
