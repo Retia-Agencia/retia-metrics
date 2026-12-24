@@ -64,7 +64,7 @@ async function sembrarProgramaB(db: NodePgDatabase<typeof schema>, programaB: st
   const membresia = await fila(db.insert(schema.miembrosPrograma).values({ userId: closer, programId: programaB }).returning());
   await fila(db.insert(schema.miembrosProgramaCalendlyExtra).values({ membresiaId: membresia.id, programId: programaB, email: "extra@pg.test" }).returning());
   const creador = await fila(db.insert(schema.creadores).values({ nombre: "Creador B", slug: "creador-b", programId: programaB }).returning());
-  const [tipo] = await db.insert(schema.tiposPieza).values({ nombre: "Tipo B" }).returning();
+  const [tipo] = await db.insert(schema.tiposPieza).values({ nombre: "Tipo B", parteUtm: "tipo_b", clase: "se_edita" }).returning();
   await fila(db.insert(schema.piezas).values({ creadorId: creador.id, programId: programaB, tipoId: tipo.id, nombre: "Pieza B", codigo: "pieza-b", red: "instagram", permanente: true }).returning());
   const tematica = await fila(db.insert(schema.tematicas).values({ creadorId: creador.id, nombre: "Temática B", criteriosRelevancia: "x" }).returning());
   await fila(db.insert(schema.candidatos).values({ titulo: "Candidato B", estado: "nuevo", origen: "prueba", creadorId: creador.id }).returning());

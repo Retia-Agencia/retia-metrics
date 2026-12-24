@@ -42,7 +42,10 @@ beforeEach(async () => {
   await vaciar();
   const [pa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "a", nombre: "A" }).returning();
   const [pb] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "b", nombre: "B" }).returning();
-  const [r, h] = await db.insert(tiposPieza).values([{ nombre: "Reel" }, { nombre: "Historia" }]).returning();
+  const [r, h] = await db.insert(tiposPieza).values([
+    { nombre: "Reel", parteUtm: "reel", clase: "se_edita" },
+    { nombre: "Historia", parteUtm: "historia", clase: "se_edita" },
+  ]).returning();
   tipoReel = r.id;
   tipoHistoria = h.id;
   const [a, b, x] = await db
@@ -71,12 +74,13 @@ describe("la lista de piezas", () => {
   it("el estado del filtro coincide con el de la insignia para cada pieza", async () => {
     await pieza({ creadorId: creadorA, nombre: "futura", fechaPublicacion: "2026-11-05" });
     await pieza({ creadorId: creadorA, nombre: "hoy", fechaPublicacion: HOY });
+    await pieza({ creadorId: creadorA, nombre: "sin agendar", fechaPublicacion: null });
     await pieza({ creadorId: creadorA, nombre: "vieja", fechaPublicacion: "2026-10-01" });
     await pieza({ creadorId: creadorA, nombre: "fija", fechaPublicacion: null, permanente: true });
     await pieza({ creadorId: creadorA, nombre: "publicada", fechaPublicacion: "2026-10-01", publicadaEn: new Date() });
     await pieza({ creadorId: creadorA, nombre: "fija publicada", fechaPublicacion: null, permanente: true, publicadaEn: new Date(), red: "tiktok" });
     const todas = await piezasDeMedia(db, [creadorA], filtroDePiezasDesdeUrl({}), HOY, 1);
-    expect(todas.total).toBe(6);
+    expect(todas.total).toBe(7);
     let suma = 0;
     for (const estado of ESTADOS_DE_PIEZA) {
       const r = await piezasDeMedia(db, [creadorA], filtroDePiezasDesdeUrl({ estado }), HOY, 1);
@@ -84,7 +88,7 @@ describe("la lista de piezas", () => {
       expect(r.total).toBe(todas.filas.filter((p) => estadoDePieza(p, HOY) === estado).length);
       suma += r.total;
     }
-    expect(suma).toBe(6); // los cuatro estados reparten todas las piezas, sin solaparse
+    expect(suma).toBe(7); // los cuatro estados reparten todas las piezas, sin solaparse
   });
 
   it("el programa es frontera: ignora piezas de creadores fuera de la lista y un creador ajeno en la URL", async () => {

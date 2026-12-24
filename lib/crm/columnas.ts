@@ -447,7 +447,8 @@ const COLUMNAS = {
     filas: "global",
     lectura: "contenido",
     columnas: {
-      id: fija(RAZON.identidad), nombre: DIRECTA, activo: DIRECTA, createdAt: fija(RAZON.automatica),
+      id: fija(RAZON.identidad), nombre: DIRECTA, parteUtm: porHacer(548), clase: porHacer(548), activo: DIRECTA,
+      createdAt: fija(RAZON.automatica),
     },
   },
   eventosMeta: {
@@ -583,6 +584,9 @@ const COLUMNAS = {
       red: porHacer(548), cta: DIRECTA, fechaPublicacion: DIRECTA, permanente: porHacer(548), codigo: fija(RAZON.identidad),
       publicadaEn: porHacer(548), creadaPor: fija(RAZON.autoria), anuladoEn: porHacer(548), anuladoPor: porHacer(548),
       motivoAnulacion: porHacer(548), createdAt: fija(RAZON.automatica),
+      guionId: SIN_USO, crudoUrl: SIN_USO, crudoDesdeSeg: SIN_USO, crudoHastaSeg: SIN_USO, editorId: SIN_USO,
+      enviadaEn: SIN_USO, enviadaPor: SIN_USO, editadoUrl: SIN_USO, editadaEn: SIN_USO, editadaPor: SIN_USO,
+      aprobadaEn: SIN_USO, aprobadaPor: SIN_USO, copy: SIN_USO, publicadaUrl: SIN_USO,
     },
   },
   creadores: {
@@ -782,6 +786,20 @@ const COLUMNAS = {
     columnas: {
       id: SIN_USO, handle: SIN_USO, red: SIN_USO, afinidad: SIN_USO, razon: SIN_USO, seguidores: SIN_USO, bio: SIN_USO, url: SIN_USO,
       semillas: SIN_USO, estado: SIN_USO, createdAt: SIN_USO,
+    },
+  },
+  grabaciones: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: { id: SIN_USO, creadorId: SIN_USO, fecha: SIN_USO, creadaPor: SIN_USO, createdAt: SIN_USO },
+  },
+  guiones: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: {
+      id: SIN_USO, creadorId: SIN_USO, titulo: SIN_USO, texto: SIN_USO, origen: SIN_USO, videoRed: SIN_USO,
+      videoExternalId: SIN_USO, videoUrl: SIN_USO, grabacionId: SIN_USO, motivoNoGrabado: SIN_USO, creadoPor: SIN_USO,
+      createdAt: SIN_USO,
     },
   },
   guionesLimpios: {
