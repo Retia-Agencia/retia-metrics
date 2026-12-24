@@ -1,5 +1,6 @@
 /** Lo que el servidor le entrega a la parrilla y a «Para publicar hoy» (ticket 326): solo lo que se pinta. */
 import type { EstadoDeEspacio, LoQueFalta } from "./agenda-de-creador";
+import type { EstadoDePieza } from "./estado-de-pieza";
 import type { ClaseDeContenido } from "./semana";
 
 export interface FiltroDeCreadores {
@@ -31,6 +32,8 @@ export interface EspacioVista {
   /** Primer día en que se puede publicar una pieza en camino, si se sabe. */
   listaEl: string | null;
   falta: LoQueFalta | null;
+  /** La pieza de la fila que llena este espacio vacío si se aprueba o se edita a tiempo. */
+  espera: { id: string; nombre: string } | null;
 }
 
 export interface FilaDeSemana {
@@ -58,7 +61,7 @@ export interface MesVista {
   creadores: { id: string; nombre: string }[];
   dias: {
     dia: string;
-    /** Por creador, en el orden de `creadores`: cómo va cada espacio. */
+    /** Por creador, en el orden de `creadores`: cómo va cada espacio y, al final, lo que se publicó sin espacio. */
     estados: EstadoDeEspacio[][];
   }[];
   cierre: CierreDeCreador[];
@@ -97,7 +100,7 @@ export interface RenglonDeHoy {
   tipo: string;
   estado: EstadoDeEspacio;
   falta: LoQueFalta | null;
-  pieza: (PiezaParaPublicar & { link: { ok: true; url: string } | { ok: false; motivo: string }; publicadaUrl: string | null }) | null;
+  pieza: (PiezaParaPublicar & { paso: EstadoDePieza | null; link: { ok: true; url: string } | { ok: false; motivo: string }; publicadaUrl: string | null }) | null;
 }
 
 export interface ParaPublicar {

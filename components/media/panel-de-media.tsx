@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -29,6 +30,7 @@ export function PanelDeMedia({
   migas,
   carpetas,
   filtrado,
+  fichaInicial,
 }: {
   piezas: PiezaVista[];
   opciones: OpcionesDeMedia;
@@ -37,9 +39,15 @@ export function PanelDeMedia({
   /** Las carpetas ya pintadas, o nulo cuando va la lista. */
   carpetas: ReactNode;
   filtrado: boolean;
+  /** Otra pantalla llegó buscando la ficha de una pieza: `alCerrar` es la lista sin ella. */
+  fichaInicial: { id: string; alCerrar: string } | null;
 }) {
-  const [abierto, setAbierto] = useState<Abierto>(null);
-  const cerrar = () => setAbierto(null);
+  const router = useRouter();
+  const [abierto, setAbierto] = useState<Abierto>(fichaInicial && { tipo: "ficha", id: fichaInicial.id });
+  const cerrar = () => {
+    setAbierto(null);
+    if (fichaInicial) router.replace(fichaInicial.alCerrar);
+  };
   const pieza = abierto?.tipo === "ficha" ? piezas.find((p) => p.id === abierto.id) : undefined;
   // Un cambio puede sacarla de la lista filtrada: su ficha se cierra y no reaparece sola al cambiar el filtro.
   if (abierto?.tipo === "ficha" && !pieza) setAbierto(null);

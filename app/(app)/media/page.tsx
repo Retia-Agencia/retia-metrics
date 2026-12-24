@@ -70,6 +70,8 @@ export default async function MediaPage({
     const base = hrefCon({});
     return n > 1 ? `${base}${base.includes("?") ? "&" : "?"}pagina=${n}` : base;
   };
+  // La ficha que se buscaba ya no está (la anularon): queda la lista.
+  if (filtro.piezaId && total === 0) redirect(hrefCon({ pieza: null }));
   const sinFiltros = { ...cambiosParaQuitar(filtros), q: null };
   const laGrabacion = filtro.grabacion === "sin" ? nombreDeGrabacion(null) : grabacionElegida ? nombreDeGrabacion(grabacionElegida.fecha) : null;
   const migas = [
@@ -92,6 +94,7 @@ export default async function MediaPage({
             <PanelDeMedia
               piezas={vistas}
               filtrado={hayFiltroActivo(filtro)}
+              fichaInicial={filtro.piezaId ? { id: filtro.piezaId, alCerrar: hrefCon({ pieza: null }) } : null}
               barra={
                 <BarraDeLista
                   total={total}

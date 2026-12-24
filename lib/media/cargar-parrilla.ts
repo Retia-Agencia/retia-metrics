@@ -45,8 +45,9 @@ export async function cargarSemana(db: Db, entrada: Entrada): Promise<SemanaVist
       creador: creador.nombre,
       dias: agenda.dias.slice(0, 7).map(({ dia, espacios, sinEspacio }) => ({
         dia,
-        espacios: espacios.map(({ id, nombre, hora, tipoId, estado, listaEl, falta, pieza }) => ({
-          id, nombre, hora, tipoId, tipo: tipoDe.get(tipoId)!.nombre, clase: tipoDe.get(tipoId)!.clase, estado, listaEl, falta, pieza: pieza && enParrilla(pieza),
+        espacios: espacios.map(({ id, nombre, hora, tipoId, estado, listaEl, falta, espera, pieza }) => ({
+          id, nombre, hora, tipoId, tipo: tipoDe.get(tipoId)!.nombre, clase: tipoDe.get(tipoId)!.clase, estado, listaEl, falta, espera: espera && { id: espera.id, nombre: espera.nombre },
+          pieza: pieza && enParrilla(pieza),
         })),
         sinEspacio: sinEspacio.map((pieza) => ({ ...enParrilla(pieza), clase: tipoDe.get(pieza.tipoId)!.clase, publicada: pieza.publicadaEn !== null })),
       })),
@@ -73,7 +74,13 @@ export async function cargarMes(db: Db, entrada: Entrada): Promise<MesVista> {
   return {
     mes,
     creadores: elegidos.map(({ id, nombre }) => ({ id, nombre })),
-    dias: dias.map((dia, i) => ({ dia, estados: agendas.map(({ agenda }) => agenda.dias[i].espacios.map(({ estado }) => estado)) })),
+    dias: dias.map((dia, i) => ({
+      dia,
+      estados: agendas.map(({ agenda }) => {
+        const { espacios, sinEspacio } = agenda.dias[i];
+        return [...espacios.map(({ estado }) => estado), ...sinEspacio.filter((pieza) => pieza.publicadaEn).map(() => "publicada" as const)];
+      }),
+    })),
     cierre: agendas.map(({ creador, agenda, parrilla }) => {
       const espacios = agenda.dias.flatMap((dia) => dia.espacios);
       const publicadas = [...espacios.map(({ pieza }) => pieza), ...agenda.dias.flatMap((dia) => dia.sinEspacio)].filter((pieza) => pieza?.publicadaEn);

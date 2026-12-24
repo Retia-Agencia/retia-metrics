@@ -78,6 +78,13 @@ export function hrefDeMedia(tab: PestanaDeMedia, programa: string | undefined, p
   return s ? `/media?${s}` : "/media";
 }
 
+/** Abre Piezas con la ficha de esa pieza puesta; al cerrarla quedan las de su creador. */
+export const hrefDeFicha = (creadorId: string, piezaId: string) => `/media?${new URLSearchParams({ creador: creadorId, pieza: piezaId })}`;
+
+/** El video en «Por aprobar» de Edición. */
+export const anclaPorAprobar = (piezaId: string) => `por-aprobar-${piezaId}`;
+export const hrefPorAprobar = (creadorId: string, piezaId: string) => `${RUTAS_PROPIAS.edicion}?${new URLSearchParams({ creador: creadorId })}#${anclaPorAprobar(piezaId)}`;
+
 /** Las vistas de la parrilla (`?vista=`); una desconocida o ninguna abre la primera. */
 export const VISTAS_DE_PARRILLA = [
   { id: "semana", etiqueta: "Semana" },

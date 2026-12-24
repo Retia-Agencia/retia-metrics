@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { moverAEspacioAccion, pasarAlProximoEspacioAccion } from "@/app/(app)/media/parrilla/acciones";
-import { diaCercano, fechaCorta, horaSuelta } from "@/lib/format";
-import { hrefDeParrilla } from "@/lib/media/pestanas";
+import { fechaCorta, horaSuelta } from "@/lib/format";
+import { hrefDeFicha, hrefDeParrilla, hrefPorAprobar } from "@/lib/media/pestanas";
 import { diaDe } from "@/lib/media/semana";
 import type { EspacioVista, FilaDeSemana, SemanaVista } from "@/lib/media/tipos-de-parrilla";
 import { cn } from "@/lib/utils";
@@ -23,10 +23,17 @@ import { tinteDeTipo } from "./tinte-de-tipo";
 type Clase = EspacioVista["clase"];
 type PiezaMovible = { id: string; nombre: string; aMano: boolean; clase: Clase };
 /** Lo que se tocó: un espacio, o una pieza que ese día no tiene espacio. */
-type Casilla = { fila: FilaDeSemana; dia: string; espacio: EspacioVista | null; pieza: PiezaMovible | null };
+type Casilla = { fila: FilaDeSemana; dia: string; espacio: EspacioVista | null; pieza: { id: string; nombre: string } | null; movible: PiezaMovible | null };
 
-const comoVa = ({ estado, falta, listaEl }: EspacioVista, hoy: string) =>
-  falta ? FALTA[falta] : estado === "en_camino" && listaEl ? `Lista ${diaCercano(listaEl, hoy)}` : ESTADOS_DE_ESPACIO[estado].texto;
+/** Tiene pieza, pero no va a estar lista ese día. */
+const noAlcanza = ({ pieza, falta }: EspacioVista) => pieza !== null && falta !== null;
+
+function comoVa(espacio: EspacioVista): string {
+  const { estado, falta, listaEl } = espacio;
+  const lista = listaEl && `Lista el ${diaDe(listaEl).corto} ${fechaCorta(listaEl)}`;
+  if (falta) return noAlcanza(espacio) ? ["No alcanza", FALTA[falta], lista].filter(Boolean).join(". ") : FALTA[falta];
+  return (estado === "en_camino" && lista) || ESTADOS_DE_ESPACIO[estado].texto;
+}
 
 export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas" | "tipos"> & { hoy: string }) {
   const { pendiente, error, correr } = useAccionDeMedia();
@@ -34,6 +41,9 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
   const [cambiando, setCambiando] = useState<{ fila: FilaDeSemana; dia: string; espacio: EspacioVista | null } | null>(null);
   const [arrastrada, setArrastrada] = useState<(PiezaMovible & { creadorId: string }) | null>(null);
   const dias = filas[0]?.dias.map(({ dia }) => dia) ?? [];
+  const sinNada = (i: number) => filas.every((fila) => fila.dias[i].espacios.length + fila.dias[i].sinEspacio.length === 0);
+  // En el celular los días van uno debajo del otro: en la semana actual, los que ya pasaron vacíos solo alejan el de hoy.
+  const sobraEnCelular = (dia: string, i: number) => dias.includes(hoy) && dia < hoy && sinNada(i);
 
   const recibe = (fila: FilaDeSemana, dia: string, espacio: EspacioVista) =>
     arrastrada !== null && arrastrada.creadorId === fila.creadorId && arrastrada.clase === espacio.clase && dia >= hoy
@@ -56,6 +66,11 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
   return (
     <>
       <ErrorDeAccion error={error} />
+      {filas.some(sinEspacios) ? (
+        <div className="space-y-2 lg:hidden">
+          {filas.filter(sinEspacios).map((fila) => <NombreDeCreador key={fila.creadorId} fila={fila} />)}
+        </div>
+      ) : null}
       <div
         aria-busy={pendiente}
         className={cn("space-y-6 lg:grid lg:grid-flow-col lg:grid-cols-[7rem_repeat(7,minmax(0,1fr))] lg:gap-1.5 lg:space-y-0", pendiente && "opacity-60")}
@@ -66,7 +81,7 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
           {filas.map((fila) => <NombreDeCreador key={fila.creadorId} fila={fila} />)}
         </div>
         {dias.map((dia, i) => (
-          <section key={dia} aria-label={`${diaDe(dia).largo} ${fechaCorta(dia)}`} className="space-y-3 lg:contents">
+          <section key={dia} aria-label={`${diaDe(dia).largo} ${fechaCorta(dia)}`} className={cn("space-y-3 lg:contents", sobraEnCelular(dia, i) && "max-lg:hidden")}>
             <h3 aria-current={dia === hoy ? "date" : undefined} className={cn("rounded-lg px-2 py-1 text-sm font-medium first-letter:uppercase lg:text-center lg:text-xs", dia === hoy ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
               {diaDe(dia).largo} {fechaCorta(dia)}
             </h3>
@@ -93,13 +108,16 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
                       >
                         <button
                           type="button"
-                          onClick={() => setAbierta({ fila, dia, espacio, pieza: movible })}
-                          className={cn("min-h-11 w-full cursor-[inherit] rounded-lg border border-transparent px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50", ESTADOS_DE_ESPACIO[espacio.estado].celda, espacio.falta && "border-dashed border-tono-peligro")}
+                          onClick={() => setAbierta({ fila, dia, espacio, pieza: espacio.pieza, movible })}
+                          className={cn("min-h-11 w-full cursor-[inherit] rounded-lg border border-transparent px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50", ESTADOS_DE_ESPACIO[espacio.falta ? "vacio" : espacio.estado].celda)}
                         >
                           <span className="block">{horaSuelta(espacio.hora)}</span>
                           {espacio.pieza ? <span className="line-clamp-2 block font-medium break-words">{espacio.pieza.nombre}</span> : null}
                           <Tipo tipos={tipos} {...(espacio.pieza ?? espacio)} />
-                          <span className="block break-words">{comoVa(espacio, hoy)}</span>
+                          <span className="block break-words">
+                            {noAlcanza(espacio) ? <TriangleAlert aria-hidden className="mr-1 inline size-3 align-[-0.1em]" /> : null}
+                            {comoVa(espacio)}
+                          </span>
                         </button>
                       </div>
                     );
@@ -108,8 +126,7 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
                     <div key={pieza.id} {...arrastrar(fila, publicada ? null : pieza)}>
                       <button
                         type="button"
-                        onClick={() => setAbierta({ fila, dia, espacio: null, pieza: publicada ? null : pieza })}
-                        disabled={publicada}
+                        onClick={() => setAbierta({ fila, dia, espacio: null, pieza, movible: publicada ? null : pieza })}
                         className={cn("min-h-11 w-full rounded-lg border px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50", publicada && ESTADOS_DE_ESPACIO.publicada.celda)}
                       >
                         <span className="line-clamp-2 block font-medium break-words">{pieza.nombre}</span>
@@ -161,15 +178,21 @@ export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas
 }
 
 function Tipo({ tipos, tipoId, tipo }: { tipos: SemanaVista["tipos"]; tipoId: string; tipo: string }) {
-  return <span className={cn("my-0.5 block w-fit max-w-full rounded px-1 font-medium break-words", tinteDeTipo(tipos, tipoId))}>{tipo}</span>;
+  // Sobre el fondo de la página: varios tintes son translúcidos y encima del color de la casilla no se leen.
+  return (
+    <span className="my-0.5 block w-fit max-w-full overflow-hidden rounded bg-background">
+      <span className={cn("block px-1 font-medium break-words", tinteDeTipo(tipos, tipoId))}>{tipo}</span>
+    </span>
+  );
 }
 
+const sinEspacios = (fila: FilaDeSemana) => fila.dias.every(({ espacios }) => espacios.length === 0);
+
 function NombreDeCreador({ fila }: { fila: FilaDeSemana }) {
-  const sinEspacios = fila.dias.every(({ espacios }) => espacios.length === 0);
   return (
     <div className="space-y-1 py-1 text-sm font-medium break-words">
       <p>{fila.creador}</p>
-      {sinEspacios ? (
+      {sinEspacios(fila) ? (
         <Enlace precarga="al-pasar" href={hrefDeParrilla("normas", { creador: fila.creadorId })} className="text-xs font-normal text-marca-texto underline underline-offset-4">
           Ponle sus espacios
         </Enlace>
@@ -178,25 +201,34 @@ function NombreDeCreador({ fila }: { fila: FilaDeSemana }) {
   );
 }
 
+const ENLACE = "rounded-lg py-1 text-marca-texto underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+
 function DialogoDeCasilla({ casilla, hoy, onCerrar, alCambiarEspacio }: { casilla: Casilla; hoy: string; onCerrar: () => void; alCambiarEspacio: (espacio: EspacioVista) => void }) {
-  const { fila, dia, espacio, pieza } = casilla;
+  const { fila, dia, espacio, pieza, movible } = casilla;
   const { pendiente, error, correr } = useAccionDeMedia();
   const [destino, setDestino] = useState("");
-  const destinos = pieza ? fila.destinos.filter((d) => d.clase === pieza.clase && d.pieza?.id !== pieza.id) : [];
+  const destinos = movible ? fila.destinos.filter((d) => d.clase === movible.clase && d.pieza?.id !== movible.id) : [];
   const elegido = destinos.find((d) => `${d.dia} ${d.espacioId}` === destino);
   const cuando = `${diaDe(dia).largo} ${fechaCorta(dia)}`;
+  const porAprobar = espacio?.falta === "aprobacion" ? pieza ?? espacio.espera : null;
   return (
     <DialogoDeMedia
-      titulo={pieza?.nombre ?? espacio?.pieza?.nombre ?? "Espacio sin pieza"}
-      descripcion={espacio ? `${fila.creador}, ${cuando} a las ${horaSuelta(espacio.hora)}, ${espacio.tipo}. ${comoVa(espacio, hoy)}.` : `${fila.creador}, ${cuando}, sin espacio.`}
+      titulo={pieza?.nombre ?? "Espacio sin pieza"}
+      descripcion={espacio ? `${fila.creador}, ${cuando} a las ${horaSuelta(espacio.hora)}, ${espacio.tipo}. ${comoVa(espacio)}.` : `${fila.creador}, ${cuando}, sin espacio.`}
       onCerrar={onCerrar}
     >
-      {pieza ? (
+      {pieza || porAprobar ? (
+        <p className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          {porAprobar ? <Enlace precarga="al-pasar" href={hrefPorAprobar(fila.creadorId, porAprobar.id)} className={ENLACE}>Aprobar «{porAprobar.nombre}»</Enlace> : null}
+          {pieza ? <Enlace precarga="al-pasar" href={hrefDeFicha(fila.creadorId, pieza.id)} className={ENLACE}>Ver su ficha</Enlace> : null}
+        </p>
+      ) : null}
+      {movible ? (
         <form
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (elegido) correr(() => moverAEspacioAccion(pieza.id, { espacioId: elegido.espacioId, dia: elegido.dia }), "Pieza movida", onCerrar);
+            if (elegido) correr(() => moverAEspacioAccion(movible.id, { espacioId: elegido.espacioId, dia: elegido.dia }), "Pieza movida", onCerrar);
           }}
         >
           <Etiqueta texto="Mover a" ayuda={destinos.length === 0 ? "No hay otro espacio para esta clase de contenido en esta semana ni en la que sigue." : undefined}>
@@ -212,8 +244,8 @@ function DialogoDeCasilla({ casilla, hoy, onCerrar, alCambiarEspacio }: { casill
           {elegido?.pieza ? <p className="text-sm text-muted-foreground">«{elegido.pieza.nombre}» pasa a otro espacio.</p> : null}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" className="min-h-11 sm:min-h-9" disabled={pendiente || !elegido}>Mover</Button>
-            {pieza.aMano ? (
-              <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={pendiente} onClick={() => correr(() => pasarAlProximoEspacioAccion(pieza.id), "Pasa a su próximo espacio", onCerrar)}>
+            {movible.aMano ? (
+              <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={pendiente} onClick={() => correr(() => pasarAlProximoEspacioAccion(movible.id), "Pasa a su próximo espacio", onCerrar)}>
                 Pasar al próximo espacio
               </Button>
             ) : null}

@@ -2,7 +2,9 @@ import type { Rol } from "@/lib/auth/roles";
 import { linkOMotivo } from "@/lib/atribucion/link-de-pieza";
 import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
+import { comoVaSinEspacio } from "./agenda-de-creador";
 import { elegirCreadores, leerAgendas, opcionesDelFiltro, type AgendaLeida } from "./cargar-agenda";
+import { estadoDePieza } from "./estado-de-pieza";
 import { creadoresVisibles } from "./piezas";
 import { queHacer, type QueHacer } from "./que-hacer";
 import { saludDeEdicion, type SaludDeEdicion } from "./salud-de-edicion";
@@ -79,6 +81,7 @@ async function loDeHoy(db: Db, agendas: AgendaLeida[], tipos: Awaited<ReturnType
   // Con la fecha de hoy: el link que se copia es el que queda al marcarla publicada.
   const conLink = async (pieza: Pieza, creador: AgendaLeida["creador"], espacioId: string | null) => ({
     ...aPublicar(pieza, creador.nombre, hoy, espacioId),
+    paso: estadoDePieza(pieza),
     publicadaUrl: pieza.publicadaUrl,
     link: await linkOMotivo(db, { ...pieza, fechaPublicacion: hoy, parteUtm: tipoDe.get(pieza.tipoId)!.parteUtm, creadorSlug: creador.slug }),
   });
@@ -91,8 +94,7 @@ async function loDeHoy(db: Db, agendas: AgendaLeida[], tipos: Awaited<ReturnType
       })),
       ...sinEspacio.map(async (pieza) => ({
         clave: pieza.id, creador: creador.nombre, hora: null, tipo: tipoDe.get(pieza.tipoId)!.nombre,
-        estado: pieza.publicadaEn ? "publicada" as const : pieza.aprobadaEn ? "aprobada" as const : "en_camino" as const,
-        falta: null, pieza: await conLink(pieza, creador, null),
+        ...comoVaSinEspacio(pieza, tipoDe.get(pieza.tipoId)!.clase), pieza: await conLink(pieza, creador, null),
       })),
     ];
   }));
