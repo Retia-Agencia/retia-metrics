@@ -39,7 +39,7 @@ export function CarpetasDePiezas({ carpetas, hrefDe }: { carpetas: CarpetaVista[
 /** La última miga es donde estás y no lleva enlace. */
 export function MigasDePiezas({ migas }: { migas: { texto: string; href: string }[] }) {
   return (
-    <nav aria-label="Carpetas">
+    <nav aria-label="Ruta de carpetas">
       <ol className="flex flex-wrap items-center gap-1 text-sm">
         {migas.map((m, i) => (
           <li key={m.href} className="flex min-w-0 items-center gap-1">
