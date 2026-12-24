@@ -23,7 +23,7 @@ import { nombresDeUsuariosYCohortes, resolverDueno } from "@/lib/queries/resolve
 import { ensayar } from "./ensayo";
 import { sinCreados, type CreadoMcp } from "./creados";
 import { administraCatalogosEnMcp } from "./capacidad";
-import { argumentoDeMapeo, cambiosDeMapeo } from "./mapeo";
+import { argumentoDeMapeo, CAMPOS_VALIDOS, cambiosDeMapeo } from "./mapeo";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { MARCA_DE_EJEMPLO, SIN_LOTE_POR_PROGRAMA, llaveDelObjetivo } from "./tipos";
@@ -336,7 +336,7 @@ export const desactivarProgramaMcp = cambioDeActivo({
 
 const argumentosPlantilla = z.object({
   programa_id: programaDelPedido,
-  plantilla: argumentoDeMapeo.describe("La plantilla COMPLETA que queda: campo del CRM → texto de la pregunta o encabezado (uno o varios). Reemplaza la actual: lo que no venga se quita, y vacía la borra."),
+  plantilla: argumentoDeMapeo.describe(`La plantilla COMPLETA que queda: campo del CRM → texto de la pregunta o encabezado (uno o varios). Reemplaza la actual: lo que no venga se quita, y vacía la borra. ${CAMPOS_VALIDOS}`),
 }).strict();
 
 interface ObjetivoPlantilla extends ObjetivoAccionMcp {

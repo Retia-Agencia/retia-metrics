@@ -14,7 +14,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { enlaceDeTab } from "@/lib/mcp/enlaces";
 import { ensayar } from "./ensayo";
 import { sinCreados, type CreadoMcp } from "./creados";
-import { argumentoDeMapeo, cambiosDeMapeo } from "./mapeo";
+import { argumentoDeMapeo, CAMPOS_VALIDOS, cambiosDeMapeo } from "./mapeo";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { MARCA_DE_EJEMPLO, SIN_LOTE_POR_VALOR, llaveDelObjetivo } from "./tipos";
@@ -44,7 +44,7 @@ const camposEditables = {
   rango: z.string().trim().min(1, "Escribe el rango.").max(50, "Máximo 50 caracteres.").optional()
     .describe("Columnas que se leen, como A1:BZ. Solo para una hoja."),
   mapeo_columnas: argumentoDeMapeo.optional()
-    .describe("Los ajustes propios de esta fuente: campo del CRM → texto de la pregunta o encabezado (uno o varios). Es la lista COMPLETA que queda: lo que no venga vuelve a la plantilla del lead del programa."),
+    .describe(`Los ajustes propios de esta fuente: campo del CRM → texto de la pregunta o encabezado (uno o varios). Es la lista COMPLETA que queda: lo que no venga vuelve a la plantilla del lead del programa. ${CAMPOS_VALIDOS}`),
   umbral_sin_respuesta_horas: horas.optional().describe("Horas sin recibir nada para marcarla «sin respuestas»."),
   umbral_muerta_horas: horas.optional().describe("Horas sin recibir nada para darla por muerta; mayor que el anterior."),
 };

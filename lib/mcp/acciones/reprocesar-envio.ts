@@ -29,7 +29,7 @@ const TOPE_DEL_ERROR = 300;
 async function ejecutar(db: Db, id: string): Promise<{ pendiente: boolean; aviso: string }> {
   try {
     const reproceso = await reprocesarSobre(db, id);
-    if (!reproceso) return { pendiente: true, aviso: "El envío ya no tenía un error que reprocesar." };
+    if (!reproceso) return { pendiente: true, aviso: "El envío ya se había reprocesado o ya no tenía error: no se volvió a procesar." };
     const { error } = reproceso.resultado;
     return error === null
       ? { pendiente: false, aviso: "El envío se procesó bien." }
@@ -60,7 +60,7 @@ export const reprocesarEnvioMcp: AccionMcp<typeof argumentos, { avisos: string[]
     const razon = sePuedeAplicar ? null
       : sobre.sourceId === null ? "Solo se reprocesan los envíos de un formulario."
         : sobre.error === null ? "Ese envío no tiene error: no hay nada que reprocesar."
-          : "Ese envío ya se reprocesó una vez y volvió a fallar.";
+          : "Ese envío ya se reprocesó una vez: no se puede otra.";
     const error = sobre.error?.slice(0, TOPE_DEL_ERROR) ?? null;
     return {
       antes: { recibido: fechaHoraEnBogota(sobre.recibidoEn), error },

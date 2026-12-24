@@ -430,6 +430,18 @@ describe("programa, fuentes y envíos", () => {
     expect(await filaDePrevia("editar_plantilla_del_lead", { plantilla })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") });
   });
 
+  // Falla si un campo que la ingesta no conoce pasa la vista previa: se guardaría y nadie lo leería.
+  it("el mapeo solo acepta los campos que la ingesta lee y dice cuáles son", async () => {
+    for (const [accion, argumentos] of [
+      ["editar_plantilla_del_lead", { plantilla: { inventado: "x" } }],
+      ["editar_fuente", { fuente: "Formulario", mapeo_columnas: { inventado: "x" } }],
+    ] as const) {
+      const respuesta = texto(await preparar(accion, argumentos));
+      expect(respuesta).toContain("«inventado»");
+      expect(respuesta).toMatch(/Campos válidos: .*emailNormalizado.*leadValue/);
+    }
+  });
+
   // Falla si un formulario creado por aquí nace activo o no dice que su secreto se maneja en la app, o si se activa sin él.
   it("un formulario nace inactivo y sin secreto no se activa", async () => {
     const hecha = await aplicar("crear_fuente", { nombre: "Página", tipo: "formulario", proveedor: "typeform", url_publica: "https://ejemplo.com/f" });

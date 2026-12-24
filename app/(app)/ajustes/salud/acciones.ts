@@ -46,7 +46,7 @@ export async function reprocesarSobreAccion(sobreId: string): Promise<ResultadoR
 
     const reproceso = await reprocesarSobre(db, id);
     if (!reproceso) {
-      return { ok: false, error: "El sobre no existe o ya no tiene error que reprocesar." };
+      return { ok: false, error: "El envío no existe, ya se reprocesó o ya no tiene error." };
     }
 
     revalidatePath("/ajustes/salud");

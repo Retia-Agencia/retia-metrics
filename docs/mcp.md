@@ -259,10 +259,11 @@ Lo que sorprende al mantenerlas:
   la fuente solo se dice si está configurado. Activar una hoja, o editarla activa, la prueba en Google al preparar y al confirmar.
 - **`crear_programa` se pide desde un programa que ya existe**: `preparar_accion` siempre nombra uno; el nombrado no cambia.
 - **`editar_plantilla_del_lead` y el `mapeo_columnas` de una fuente reemplazan la lista entera**, como en la app: la vista previa
-  nombra cada campo que cambia o se quita. En `editar_fuente`, lo demás que no se manda se conserva.
+  nombra cada campo que cambia o se quita. En `editar_fuente`, lo demás que no se manda se conserva. A diferencia de la app, un
+  campo que la ingesta no lee se rechaza con la lista de los válidos (`CAMPOS_DEL_MAPEO`, derivada de lo que leen la hoja y el webhook).
 - **`reprocesar_envio` corre después del commit** (`diferido`), porque puede cancelar una cita en Calendly: la vista previa no lo
-  ensaya, dice qué puede pasar, y el aviso de la fila dice cómo terminó. Cada envío se reprocesa una vez, como en Salud, y
-  `reprocesarSobre` registra la entrega nueva para los dos caminos.
+  ensaya, dice qué puede pasar, y el aviso de la fila dice cómo terminó. Cada envío se reprocesa una vez, también
+  si la app y el MCP lo piden a la vez: `reprocesarSobre`, la función de los dos caminos, lo reclama antes de procesar.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
   `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
   `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.

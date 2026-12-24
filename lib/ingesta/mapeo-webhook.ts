@@ -86,6 +86,11 @@ const LLAVE_PUNTAJE = "puntaje";
 const LLAVE_LEAD_QUALITY = "leadQuality";
 const LLAVE_LEAD_VALUE = "leadValue";
 
+/** Todas las llaves del mapeo que un webhook sabe leer; cualquier otra se ignora. */
+export const LLAVES_DEL_WEBHOOK: readonly string[] = [
+  ...Object.keys(HOJA_A_CAMPO_ENVIO), LLAVE_AGENDA, LLAVE_ESTADO, LLAVE_PUNTAJE, LLAVE_LEAD_QUALITY, LLAVE_LEAD_VALUE,
+];
+
 /**
  * Lo que devuelve `mapeoWebhookDesdeFuente`: el `MapeoWebhook` que consume el adaptador,
  * pero con `campos` SIEMPRE presente (nunca undefined). Se estrecha el tipo a proposito

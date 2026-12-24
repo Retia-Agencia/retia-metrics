@@ -8,7 +8,9 @@ import { normalizando } from "@/lib/errors-zod";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
 import { esAdministrador, type Rol } from "@/lib/auth/roles";
 import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
+import { LLAVES_DEL_WEBHOOK } from "@/lib/ingesta/mapeo-webhook";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
+import { MAPEO_FORMULARIO } from "@/lib/sheets/mapeo";
 import { probarMapeoDeFuente, type ResultadoPrueba } from "@/lib/sheets/probar-fuente";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
 import { exigirAccesoAlPrograma } from "./acceso-programa";
@@ -70,6 +72,9 @@ const esquemaUrlPublica = z.preprocess(
   (v) => (typeof v === "string" && v.trim() === "" ? null : v),
   esquemaUrlHttps("La URL del formulario no es válida.").nullable(),
 );
+
+/** Los campos que el mapeo de una fuente o la plantilla del lead saben alimentar: los de la hoja y los del webhook. */
+export const CAMPOS_DEL_MAPEO: readonly string[] = [...new Set([...Object.keys(MAPEO_FORMULARIO), ...LLAVES_DEL_WEBHOOK])];
 
 const esquemaMapeo: z.ZodType<MapeoColumnas> = z.record(
   z.string(),

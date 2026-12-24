@@ -36,9 +36,10 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
 - **Tanda B (24-dic), en PR sobre la A.** Diez acciones: `crear_programa`, `activar_programa`, `desactivar_programa`,
   `editar_plantilla_del_lead`, `crear_fuente`, `editar_fuente`, `activar_fuente`, `desactivar_fuente`, `marcar_fuente_principal` y
   `reprocesar_envio`. Todas llaman la función de la pantalla. Reprocesar registraba su entrega en la server action: ahora lo hace
-  `reprocesarSobre`.
+  `reprocesarSobre`, que además reclama el envío para que dos pedidos a la vez no lo procesen dos veces. El mapeo rechaza un campo
+  que la ingesta no lee.
 - **Las entregas para gerencia, cerrado en la B.** `entregas_webhook` y `sobres_crudos` se leen con la nueva lectura `salud`, y el
-  `cuerpo` del envío queda solo para el developer. Falta la migración que regenera las vistas; sin ella, la gerencia no las lee.
+  `cuerpo` del envío queda solo para el developer. Las vistas las regenera la migración 0211.
 - `tests/mcp-estado-de-integraciones.test.ts` siembra un secreto en cada integración y en la fuente, y revisa la respuesta completa: es la
   base del test de secretos de las demás tandas. La B ya lo extiende a las acciones de fuente.
 
