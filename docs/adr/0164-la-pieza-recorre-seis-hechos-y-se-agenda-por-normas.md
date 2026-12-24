@@ -24,9 +24,12 @@ saber cuándo se queda sin trabajo un editor y cuándo queda vacío un espacio. 
    le llega a la búsqueda de referentes.
 4. **Los archivos no entran al CRM.** Crudo en el Drive de audiovisual, editado en Frame: la base guarda links.
 5. **Las normas de la parrilla son filas con «rige desde».** Una norma nueva no edita la anterior: la releva desde su fecha. Lo
-   publicado no se mueve; lo movido a mano se respeta **(propuesta)**.
+   publicado no se mueve; lo movido a mano se respeta **(propuesta)**. **Los espacios de cada creador (cuántos, nombre y hora), el tipo de
+   cada uno y los tipos mismos son filas que media edita** (Mani, 24-dic); un cambio de un solo día es una excepción con su fecha y no
+   toca la norma. El código solo conoce la clase del tipo: se edita, se diseña o la sube el creador.
 6. **Dos saludes, dos funciones.** Edición (días hábiles con trabajo) y publicación (días con espacios llenos), por creador. La
-   capacidad es un dato de cada pareja editor y creador, en videos por día.
+   capacidad es un dato de cada pareja editor y creador, en videos por día, con los días que trabaja y «rige desde»: un cambio futuro no
+   reescribe la cuenta de hoy. Los tiempos entre pasos también son datos.
 7. **Entran el editor y audiovisual, cada uno solo a lo suyo.** No ven leads, dinero ni el trabajo de otros. Si son roles nuevos o
    una marca sobre `media` se decide en el ticket 580 **(propuesta: roles, porque los roles no heredan, ADR 0003)**.
 
@@ -37,6 +40,8 @@ la norma vigente cambiaría la parrilla de semanas ya publicadas.
 
 ## Descartado
 
+- **Tres espacios fijos (mañana, mediodía y tarde) y cinco tipos en el código**: cada cambio de estrategia pediría un despliegue.
+- **Guardar el porcentaje de orgánico y venta**: se deriva de los espacios; guardado aparte se contradice con ellos.
 - **Catálogo de estados editable, anclado a cuatro significados** (ADR 0110 punto 5): Gerencia ya fijó cómo se nombran, y cada estado
   dispara un cálculo distinto en las saludes.
 - **Una sola cifra de «días cubiertos»**: la primera maqueta la tenía y junta dos problemas con soluciones distintas (F7).

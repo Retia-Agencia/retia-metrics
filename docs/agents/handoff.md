@@ -26,7 +26,7 @@ Para media (el ciclo completo y el cockpit adentro; pedido por Daniel Tovar el 2
 
 ```
 /implement el ticket 333 de media. Lee AGENTS.md, docs/agents/handoff.md, docs/media/norte.md entero y el ADR 0164; abre la maqueta
-docs/bocetos/media-ciclo-completo.html. Orden en norte.md §9. Lo marcado (propuesta) se confirma con Mani antes de migrar.
+docs/bocetos/media-ciclo-completo.html. Orden en norte.md §9. Espacios, tipos, reparto y ritmo son datos, nunca constantes (norte §4). Lo marcado (propuesta) se confirma con Mani antes de migrar.
 ```
 
 Para los pushes al lead por WhatsApp oficial (aprobado el 15-dic, sin construir):

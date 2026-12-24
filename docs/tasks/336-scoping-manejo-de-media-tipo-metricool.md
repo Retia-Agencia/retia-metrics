@@ -14,24 +14,29 @@ Nació como un levantamiento con Metricool de referente. Las reuniones del 24-di
 
 ## Preguntas
 
+Las 1 a 6 y la 12 ya no frenan nada: espacios, reparto, tipos, ritmo y tiempos son configurables (Mani, 24-dic). Se preguntan para
+cargar el primer valor, no para poder construir.
+
 | # | Pregunta | A quién | Frena |
 |---|---|---|---|
-| 1 | ¿Cómo se reparten orgánico y venta: por espacio, por día, por porcentaje? (Daniel quedó en explicarlo) | Daniel | 334 |
-| 2 | ¿Qué espacios tiene cada creador, a qué hora, y qué pasa sábado y domingo? | Majo y Dani | 334 |
-| 3 | ¿Qué normas han cambiado en los últimos dos meses? (sale la lista de tipos de norma) | Majo y Dani | 334 |
-| 4 | ¿Quiénes editan, a qué creadores y cuántos videos al día? ¿Trabajan sábado? | Majo y Dani | 580, 581 |
-| 5 | ¿Cuántos días pasan de enviado a editado y de editado a aprobado? ¿Cuántas correcciones? | Majo y Dani | 581 |
-| 6 | ¿Cuántos guiones se llevan y cuántos se graban por sesión? | Majo | 579, 581 |
+| 1 | ¿Cómo se reparten orgánico y venta: por espacio, por día, por porcentaje? (Daniel quedó en explicarlo) | Daniel | dato inicial |
+| 2 | ¿Qué espacios tiene cada creador, a qué hora, y qué pasa sábado y domingo? | Majo y Dani | dato inicial |
+| 3 | ¿Qué normas han cambiado en los últimos dos meses? (sale la lista de tipos de norma) | Majo y Dani | dato inicial |
+| 4 | ¿Quiénes editan, a qué creadores y cuántos videos al día? ¿Trabajan sábado? | Majo y Dani | dato inicial |
+| 5 | ¿Cuántos días pasan de enviado a editado y de editado a aprobado? ¿Cuántas correcciones? | Majo y Dani | dato inicial |
+| 6 | ¿Cuántos guiones se llevan y cuántos se graban por sesión? | Majo | dato inicial |
 | 7 | Lo que no se grabó, ¿vuelve a la próxima o se cierra? ¿Quién lo decide? | Majo y Dani | 579 |
 | 8 | Si un mismo cuerpo sale con final orgánico y final de venta, ¿son dos piezas? | Majo y Dani | 333, 582 |
 | 9 | ¿Quién da la última aprobación? ¿El creador revisa algo, y qué se hace si pide quitarlo? | Majo y Dani | 580 |
 | 10 | ¿Quién escribe el copy y la portada, y cuándo? | Majo y Dani | 333 |
 | 11 | ¿Quién registra lo que el creador publica por su cuenta? | Majo y Dani | 326 |
-| 12 | ¿Las historias de venta y el banco de selfies y videos siguen? No salieron el 24-dic | Majo y Dani | 334, 338 |
+| 12 | ¿Las historias de venta y el banco de selfies y videos siguen? No salieron el 24-dic | Majo y Dani | 338 |
 | 13 | ¿Qué pantallas del cockpit usan de verdad? | Majo y Dani | 324, 325 |
 | 14 | ¿El costo por video se ve? ¿Es por pieza o es nómina? | Daniel | 580 |
 | 15 | ¿Con qué fecha se cierra el mes: publicado o editado? | Majo y Dani | 326 |
 | 16 | ¿Quién más de media se entrena con esto, y cuándo? | Daniel | la adopción |
+| 17 | ¿Qué plan de Frame tienen, está en la versión 4 y quién la administra? | Majo y Dani | la conexión del 580 |
+| 18 | ¿En qué formato graban, y el audio se sube aparte siempre? ¿Nos comparten una carpeta ya grabada? | Audiovisual | 582 |
 
 ## Avance
 
@@ -43,4 +48,4 @@ Nació como un levantamiento con Metricool de referente. Las reuniones del 24-di
 
 - [ ] Cada pregunta tiene respuesta con nombre y fecha en `docs/media/norte.md`, o dice que se decidió sin ella.
 - [ ] Majo y Dani recorrieron la maqueta y lo que corrigieron está en el norte.
-- [ ] 334, 580 y 581 pasan de `por grill` a `todo`.
+- [ ] 580 pasa de `por grill` a `todo`.

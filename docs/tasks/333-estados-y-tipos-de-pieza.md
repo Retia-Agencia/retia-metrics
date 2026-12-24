@@ -23,7 +23,8 @@ quién aprobó. Sin eso la parrilla no tiene qué agendar ni las saludes qué co
   y copy. Todo opcional: cada dato llega en su paso.
 - **Estado derivado** en `lib/media/estado-de-pieza.ts`: Grabado, Enviado, Editado, Aprobado, Publicado. Es la única función que lo
   responde, en memoria y en SQL. «Atrasada» deja de ser un estado y pasa a alerta: su fecha pasó y no está publicada.
-- **Los cinco tipos** de F7. El código solo necesita saber si se graba, si se edita y si la publica el creador; el nombre es de media.
+- **Los tipos son un catálogo** que arranca con los cinco de F7 y media cambia (334). El código solo conoce la clase: se edita, se
+  diseña o la sube el creador.
 - **Sin «descartada»:** `descartarPieza` (`lib/media/piezas.ts:266`) pasa a llamarse anular, sale de los filtros y se usa solo para
   un registro creado por error.
 - **Todas llevan link con UTM** (ADR 0108), también las orgánicas.

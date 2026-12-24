@@ -3,7 +3,7 @@ id: 581
 etapa: media
 serves: "ADR 0164 punto 6 · docs/media/norte.md §5"
 depends: [334, 580]
-status: por grill  # 24-dic: el cálculo está claro; faltan los días de cada paso (preguntas 4 a 6 del 336)
+status: todo  # 24-dic: el cálculo está claro; cuánto tarda cada paso es configurable y las preguntas 4 a 6 del 336 solo dan el valor inicial
 pedido_por: "Daniel Tovar, 24-dic: «ese es el endpoint de todo esto, el tema de costoeficiencia»"
 usuarios: "gerencia y 2 de coordinación de media"
 pantalla: "Media › Inicio, lo primero que se ve"
@@ -21,6 +21,8 @@ medida_de_uso: "días al mes en que un editor quedó sin material y espacios que
   primero, con la cuenta a un toque.
 - **No confundir causas:** si hay crudos de sobra y la parrilla se vacía, falta edición, no otra grabación.
 - **Al agendar una grabación** (579): «estos 12 alcanzan hasta tal fecha».
+- **Todo lo que entra a la cuenta es configurable y con fecha:** videos por día y días que trabaja cada editor (580), espacios (334),
+  días hábiles para que llegue el crudo y días entre editado y publicable. Un sábado cuenta si alguien edita sábado.
 - Dos funciones puras sobre piezas, espacios y capacidad. Ninguna cifra se guarda.
 - El aviso fuera de la pantalla va por la puerta de avisos del ADR 0114, si gerencia lo pide.
 

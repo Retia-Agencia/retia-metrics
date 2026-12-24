@@ -26,7 +26,7 @@ absorbe el cockpit completo.
 | 2. Grabar de corrido y subir la carpeta | (la grabación queda subida) | Audiovisual pega el link de su Drive | Link del crudo |
 | 3. Decir qué se grabó y qué crudo le toca | **Grabado** | Media confirma | La pieza nace con su guion y su crudo |
 | 4. Repartir a edición | **Enviado** | Media | Editor y fecha de envío |
-| 5. Entregar | **Editado** | El editor pega el link de Frame | Link del editado |
+| 5. Entregar | **Editado** | El editor sube a Frame: pega el link, o la app se entera sola (580) | Link del editado |
 | 6. Aprobar, o pedir corrección (vuelve a Enviado) | **Aprobado** | Media | Quién aprobó y cuándo |
 | 7. Publicar en su espacio | **Publicado** | Media, desde el celular | Link del video publicado |
 | 8. Medir y devolver | (vuelve a Guiones) | El CRM | Leads, citas y ventas por el UTM de la pieza |
@@ -40,13 +40,23 @@ absorbe el cockpit completo.
 ## 3. La pieza
 
 Tipo, creador, **su propio guion**, **su crudo** (carpeta y minutos), **su editado** (Frame), **su link con UTM** (todas, no solo las
-de venta) y **el link de lo publicado**, que se abre desde Resultados (F6, F7). Cinco tipos: reel orgánico, reel de venta, carrusel,
-reel propio del creador y carrusel propio del creador.
+de venta) y **el link de lo publicado**, que se abre desde Resultados (F6, F7). Arranca con cinco tipos (reel
+orgánico, reel de venta, carrusel, y reel y carrusel propios del creador); media agrega los que necesite.
 
 ## 4. La parrilla: espacios y normas
 
-- El día tiene **espacios** (hoy unos tres: mañana, mediodía y tarde). Una **norma** dice, por creador y día de la semana, qué va en
-  cada uno. Rige **de tal fecha en adelante** hasta que otra la cambie; lo ya publicado no se mueve.
+**Todo se configura y nada queda fijo en el código** (Mani, 24-dic). Los números de la maqueta y de F7 son valores iniciales.
+
+| Se configura | Por | Dónde |
+|---|---|---|
+| Cuántos espacios hay, su nombre y su hora | Creador, desde una fecha o solo un día | Parrilla, y «+ Espacio» en el calendario |
+| Qué tipo va en cada espacio, y cuántos de cada tipo | Creador y día de la semana | Parrilla |
+| Los tipos de contenido | Todos los creadores | Parrilla |
+| Cuántos videos salen por día y qué días | Editor y creador, desde una fecha | Edición |
+| Días para que llegue el crudo y para publicar lo editado; qué hacer si falta un tipo | Todos los creadores | Parrilla |
+
+- Una **norma** es la semana tipo de un creador. Rige **de tal fecha en adelante** hasta que otra la cambie; lo ya publicado no se
+  mueve.
 - Las piezas se agendan solas en el siguiente espacio libre de su tipo. Moverlas a mano siempre se puede.
 - Dos vistas: por creador, y por persona de media con todos sus creadores. Se filtra por mes para el cierre.
 
@@ -93,10 +103,14 @@ creador (ticket 338), guiones desde las llamadas (F5, tickets 329 a 332), vista 
 **Un cruce que nadie ha notado:** el reel orgánico y el de venta comparten el cuerpo y solo cambia el final (F1). Un pedazo de crudo
 puede ser dos piezas: el cruce por transcripción no puede suponer uno a uno.
 
+**¿Se puede cruzar un crudo gigante con sus guiones? Sí**, porque no hace falta bajarlo: se lee solo el audio, se transcribe y se
+compara con los guiones, que ya están escritos. Con material sintético acertó 12 de 12; falta un crudo real
+([582](../tasks/582-cruce-del-crudo-por-transcripcion.md), con las mediciones).
+
 ## 8. Lo que falta que digan
 
 Se cierra en la llamada con Majo y Dani que pidió Daniel ([ticket 336](../tasks/336-scoping-manejo-de-media-tipo-metricool.md)), con
-las preguntas en orden de lo que frenan.
+las preguntas en orden de lo que frenan. Las que eran de cantidades ya no frenan: son el primer valor de algo configurable.
 
 ## 9. Orden para construir
 

@@ -3,34 +3,39 @@ id: 334
 etapa: media
 serves: "ADR 0164 punto 5 · docs/media/norte.md §4"
 depends: [333]
-status: por grill  # 24-dic: el objeto está claro; faltan las respuestas 1 a 3 del 336
-pedido_por: "Daniel Tovar, 24-dic: «generar normas que se puedan cambiar con mucha facilidad [...] de tal fecha en adelante»"
+status: todo  # 24-dic: Mani lo destrabó, todo es configurable; las respuestas 1 a 3 del 336 son datos iniciales y no frenan
+pedido_por: "Daniel Tovar, 24-dic: «generar normas que se puedan cambiar con mucha facilidad [...] de tal fecha en adelante»; Mani, 24-dic: espacios, reparto y tipos, todo configurable"
 usuarios: "2 de coordinación de media y gerencia"
-pantalla: "Media › Parrilla, pestaña Normas"
+pantalla: "Media › Parrilla, pestaña Espacios y normas, y «+ Espacio» en el calendario"
 medida_de_uso: "normas creadas por mes, y piezas movidas a mano contra agendadas solas"
 ---
 
 # 334 · Espacios y normas: la parrilla se llena sola
 
 Antes era «plantilla de recurrencias, tareas y avisos». F7 pidió otra cosa: **espacios de publicación**. Las tareas del equipo (F3) no
-se construyen mientras nadie las vuelva a pedir.
+se construyen mientras nadie las vuelva a pedir. Se ve funcionando en la maqueta, Parrilla › Espacios y normas.
 
 ## Alcance
 
-- **Norma:** creador, desde qué fecha, y para cada día de la semana qué va en cada espacio (orgánico, venta, carrusel, propio del
-  creador, o nada). Rige hasta que otra la releve; nunca se edita hacia atrás.
-- **Cambios rápidos** que piden F7: mover el reel propio de día, bajar a dos al día. Se aplican sobre la semana y se guardan como una
-  norma nueva con su fecha.
+- **Espacio:** nombre y hora. Cada creador tiene los que quiera al día; se agregan, se renombran y se quitan. Ningún número de
+  espacios, hora ni día de la semana vive en el código.
+- **Tipo de contenido:** catálogo que media edita (nombre, parte del UTM y si se edita, se diseña o la sube el creador). Un tipo ya
+  usado no se borra ni cambia de clase. Si las historias de venta entran, son una fila más.
+- **Norma:** creador, desde qué fecha, sus espacios y qué tipo va en cada uno por día de la semana. Rige hasta que otra la releve;
+  nunca se edita hacia atrás.
+- **Un solo día:** abrir, cambiar o cerrar un espacio en una fecha sin tocar la norma, o convertirlo en «todos los martes desde ese
+  día», que también cambia las normas ya puestas para después.
+- **Reparto:** subir o bajar cuántos orgánicos y cuántos de venta por semana; el sistema los reparte entre los días. El porcentaje
+  se calcula de los espacios y no se guarda aparte.
+- **Atajos:** copiar la semana de otro creador, repetir el lunes, pasar lo del creador al lunes (F7).
+- **Reglas:** si falta un video del tipo pedido, se usa uno de otro tipo o se deja vacío y se avisa.
 - **Antes de aplicar, dice qué cambia:** cuántos videos pide a la semana contra cuántos se editan, y hasta cuándo alcanza.
 - **Agenda sola:** cada pieza toma el siguiente espacio libre de su tipo. Lo movido a mano no se vuelve a mover; lo publicado, nunca.
 - Una sola función responde «qué espacios hay este día para este creador». La usan la parrilla (326) y las saludes (581).
 
-## Se decide en el grill
-
-El reparto entre orgánico y venta, las horas, el fin de semana y si las historias de venta son un espacio más (336, preguntas 1, 2, 3
-y 12).
-
 ## Done cuando
 
 - [ ] Una norma con fecha futura no mueve nada antes de esa fecha, y lo publicado queda igual (test sobre la función de espacios).
-- [ ] Majo o Dani cambian una norma sin ayuda y la parrilla se reacomoda.
+- [ ] Un espacio de un solo día no aparece la semana siguiente; uno de «todos los martes» sí (la misma función, mismo test).
+- [ ] Si se quita un espacio que tenía una pieza movida a mano, la pieza vuelve a la fila y no se pierde.
+- [ ] Majo o Dani crean un espacio y cambian una norma sin ayuda, y la parrilla se reacomoda.

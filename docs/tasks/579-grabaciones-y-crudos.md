@@ -25,6 +25,7 @@ editor recibe un archivo de horas y otro con 40 o 50 guiones, y nadie le avisa a
   1: del reel 1 al 8». Confirmar **crea las piezas** en Grabado, cada una con su guion.
 - **De los que no, por qué:** faltó tiempo (va de primero en la próxima) o no gustó (se le avisa a la búsqueda de referentes para no
   volver a traerlo). Los dos motivos son propuesta: los cierra la pregunta 7 del 336.
+- **Las tomas:** un guion se puede repetir en el mismo crudo; la pieza guarda la toma que sirve.
 - La marca se guarda ya. Que el motor de n8n la lea depende del 323.
 
 ## Done cuando
