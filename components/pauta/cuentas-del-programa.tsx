@@ -140,8 +140,10 @@ export function CuentasDelPrograma({
               <SelectContent>
                 {disponibles.map((cuenta) => (
                   <SelectItem key={cuenta.idMeta} value={cuenta.idMeta} disabled={cuenta.motivoNoVinculable !== null}>
-                    {cuenta.nombre} · {cuenta.idMeta} · {cuenta.moneda}
-                    {cuenta.motivoNoVinculable ? ` · ${cuenta.motivoNoVinculable}` : null}
+                    <span className="min-w-0 whitespace-normal">
+                      {cuenta.nombre} · {cuenta.idMeta} · {cuenta.moneda}
+                      {cuenta.motivoNoVinculable ? ` · ${cuenta.motivoNoVinculable}` : null}
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>
