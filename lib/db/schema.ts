@@ -1911,8 +1911,9 @@ export const motivos = pgTable(
 export const claseDeContenidoEnum = pgEnum("clase_de_contenido", ["se_edita", "se_disena", "la_sube_el_creador"]);
 
 /**
- * Tipos de pieza de contenido (ADR 0110, ADR 0164): catálogo editable por media. `parte_utm` es lo que va en
- * `utm_campaign`, aparte del nombre para que renombrar un tipo no cambie links ya publicados.
+ * Tipos de pieza de contenido (ADR 0110, ADR 0164): catálogo editable por media. `parte_utm` va aparte del nombre para
+ * que renombrar un tipo no cambie links ya publicados. `link-de-pieza.ts` todavía arma el link con el nombre: lo pasa a
+ * `parte_utm` la pantalla del ticket 333, antes de que un tipo se pueda renombrar.
  */
 export const tiposPieza = pgTable(
   "tipos_pieza",
@@ -2014,7 +2015,8 @@ export const guiones = pgTable(
  * servidor: viaja en `utm_content` (ADR 0108). Se anula, no se borra (ADR 0026).
  *
  * El estado no se guarda: sale de los hechos (ADR 0164 punto 1), y cada hecho exige aquí su prueba. Pedir una
- * corrección vacía `editada_en`; el link del editado puede quedarse.
+ * corrección vacía juntos fecha y autor de editada y de aprobada (quién la había entregado queda en `change_log`); el
+ * link del editado puede quedarse.
  */
 export const piezas = pgTable(
   "piezas",
