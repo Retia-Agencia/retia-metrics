@@ -1949,6 +1949,8 @@ export const creadores = pgTable(
     slug: text("slug").notNull(),
     cuentas: jsonb("cuentas").notNull().default({}),
     programId: uuid("program_id").references(() => programs.id, { onDelete: "restrict" }),
+    /** Quién de media lo lleva. */
+    encargadoId: uuid("encargado_id").references(() => users.id, { onDelete: "restrict" }),
     activo: boolean("activo").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2071,6 +2073,27 @@ export const parrillaCambiosDeUnDia = pgTable(
   ],
 );
 
+/** Qué hace la agenda cuando a un espacio le falta una pieza de su tipo: usar otra de la misma clase o dejarlo vacío. */
+export const siFaltaTipoEnum = pgEnum("si_falta_tipo", ["usar_otro", "dejar_vacio"]);
+
+/** Las reglas con que se agenda la parrilla de todos los creadores. Una sola fila, que nace con la migración: se edita, no se crea. */
+export const parrillaReglas = pgTable(
+  "parrilla_reglas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Días hábiles entre la grabación y que el crudo le llegue al editor. */
+    diasParaElCrudo: integer("dias_para_el_crudo").notNull(),
+    /** Días entre que se entrega el editado y se puede publicar. */
+    diasParaPublicar: integer("dias_para_publicar").notNull(),
+    siFaltaTipo: siFaltaTipoEnum("si_falta_tipo").notNull(),
+  },
+  (t) => [
+    uniqueIndex("parrilla_reglas_una_fila_idx").on(sql`(true)`),
+    check("parrilla_reglas_dias_para_el_crudo", sql`${t.diasParaElCrudo} BETWEEN 0 AND 30`),
+    check("parrilla_reglas_dias_para_publicar", sql`${t.diasParaPublicar} BETWEEN 0 AND 30`),
+  ],
+);
+
 /**
  * La sesión en que un creador graba varios guiones de corrido (ADR 0164 punto 3). Si ya se confirmó no se guarda: lo está
  * cuando cada guion suyo tiene su pieza o su motivo. Se anula, no se borra (ADR 0026).
@@ -2171,6 +2194,8 @@ export const piezas = pgTable(
     red: text("red"),
     cta: text("cta"),
     fechaPublicacion: date("fecha_publicacion"),
+    /** El espacio de ese día, si una persona la puso ahí o si ya se publicó en él. Nulo: la agenda la acomoda sola. */
+    espacioId: uuid("espacio_id"),
     permanente: boolean("permanente").notNull().default(false),
     codigo: text("codigo").notNull(),
     guionId: uuid("guion_id"),
@@ -2213,6 +2238,15 @@ export const piezas = pgTable(
       columns: [t.guionId, t.creadorId],
       foreignColumns: [guiones.id, guiones.creadorId],
     }).onDelete("restrict"),
+    foreignKey({
+      name: "piezas_espacio_creador_fk",
+      columns: [t.espacioId, t.creadorId],
+      foreignColumns: [parrillaEspacios.id, parrillaEspacios.creadorId],
+    }).onDelete("restrict"),
+    uniqueIndex("piezas_espacio_fecha_idx")
+      .on(t.espacioId, t.fechaPublicacion)
+      .where(sql`${t.espacioId} IS NOT NULL AND ${t.anuladoEn} IS NULL`),
+    check("piezas_espacio_con_fecha", sql`${t.espacioId} IS NULL OR ${t.fechaPublicacion} IS NOT NULL`),
     check("piezas_permanente_sin_fecha", sql`NOT ${t.permanente} OR ${t.fechaPublicacion} IS NULL`),
     check("piezas_red_o_permanente", sql`${t.red} IS NOT NULL OR ${t.permanente}`),
     check(
