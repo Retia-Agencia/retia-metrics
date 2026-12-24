@@ -418,7 +418,7 @@ const COLUMNAS = {
     lectura: "gerencia",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), activo: DIRECTA, horas: DIRECTA, horaCierre: DIRECTA, metricas: DIRECTA,
-      destino: porHacer(547), createdAt: fija(RAZON.automatica),
+      destino: accion("guardar_reporte"), createdAt: fija(RAZON.automatica),
     },
   },
   umbralesAlerta: {
@@ -449,7 +449,7 @@ const COLUMNAS = {
     filas: "programa",
     lectura: "gerencia",
     columnas: {
-      id: fija(RAZON.identidad), programId: fija(RAZON.une), activo: DIRECTA, destino: porHacer(547), createdAt: fija(RAZON.automatica),
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), activo: DIRECTA, destino: accion("guardar_cierre_de_ventas"), createdAt: fija(RAZON.automatica),
     },
   },
   plataformasPago: {

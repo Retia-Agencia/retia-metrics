@@ -45,6 +45,7 @@ import {
 } from "./programa";
 import { activarFuenteMcp, crearFuenteMcp, desactivarFuenteMcp, editarFuenteMcp, marcarFuentePrincipalMcp } from "./fuentes";
 import { reprocesarEnvioMcp } from "./reprocesar-envio";
+import { guardarCierreDeVentasMcp, guardarReporteMcp } from "./reportes";
 import { editarNotasDeCohorteMcp } from "./notas-de-cohorte";
 import { desactivarTramoDePlanMcp, guardarTramoDePlanMcp } from "./plan-de-inversion";
 import {
@@ -138,6 +139,8 @@ export const ACCIONES = [
   corregirPersonaMcp,
   deshacerCorreccionDePersonaMcp,
   corregirComisionMcp,
+  guardarReporteMcp,
+  guardarCierreDeVentasMcp,
 ] as const satisfies readonly AccionMcp[];
 export const CLAVES_DE_ACCION = ACCIONES.map((accion) => accion.clave) as [string, ...string[]];
 
