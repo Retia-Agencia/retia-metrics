@@ -1,14 +1,11 @@
 import { z } from "zod";
-import { confirmacionDePushEnum, momentoDePushEnum, resultadoLlamadaEnum } from "@/lib/db/schema";
+import { confirmacionDePushEnum, momentoDePushEnum, resultadoLlamadaEnum, type pushPlantillas } from "@/lib/db/schema";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
+import { DIAS_MAXIMOS, LARGO_MAXIMO_BOTON, LARGO_MAXIMO_CUERPO, LINKS_MAXIMOS, saleAlInstante, VARIABLES_DE_PUSH } from "./vocabulario";
 
-/** Los datos que el texto puede llevar, escritos `{{nombre}}`: el formato con nombre de las plantillas de Meta. */
-export const VARIABLES_DE_PUSH = ["nombre", "closer", "fecha", "hora", "link", "programa"] as const;
-
-const DIAS_MAXIMOS = 30;
-const LARGO_MAXIMO_CUERPO = 1024;
-const LARGO_MAXIMO_BOTON = 40;
-const LINKS_MAXIMOS = 2;
+/** Los datos que lleva un texto, sin repetir. */
+export const variablesDe = (cuerpo: string): string[] =>
+  [...new Set([...cuerpo.matchAll(/\{\{([^{}]*)\}\}/g)].map(([, nombre]) => nombre))];
 
 const enteroOpcional = (nombre: string, minimo: number, maximo: number) => {
   const mensaje = `${nombre} va de ${minimo} a ${maximo}.`;
@@ -34,11 +31,10 @@ export const esquemaPush = z
   })
   .superRefine((push, ctx) => {
     const error = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
-    const alInstante = push.momento === "al_agendar" || push.momento === "al_reagendar";
     const conMinutos = push.minutos !== null;
     const conDiaYHora = push.dias !== null && push.hora !== null;
 
-    if (alInstante) {
+    if (saleAlInstante(push.momento)) {
       if (conMinutos || push.dias !== null || push.hora !== null) {
         error("momento", "Un push al agendar o al reagendar sale de inmediato: no lleva tiempo.");
       }
@@ -85,8 +81,7 @@ const esquemaCuerpo = z.string().trim()
   .max(LARGO_MAXIMO_CUERPO, `El mensaje tiene máximo ${LARGO_MAXIMO_CUERPO} caracteres.`)
   .superRefine((cuerpo, ctx) => {
     const error = (message: string) => ctx.addIssue({ code: "custom", message });
-    const variables = [...cuerpo.matchAll(/\{\{([^{}]*)\}\}/g)].map(([, nombre]) => nombre);
-    const desconocida = variables.find((nombre) => !(VARIABLES_DE_PUSH as readonly string[]).includes(nombre));
+    const desconocida = variablesDe(cuerpo).find((nombre) => !(VARIABLES_DE_PUSH as readonly string[]).includes(nombre));
     if (desconocida !== undefined) {
       error(`«${desconocida}» no es un dato disponible. Usa: ${VARIABLES_DE_PUSH.join(", ")}.`);
     }
@@ -105,3 +100,25 @@ export const esquemaMensajeDePush = z.object({
   botones: esquemaBotones,
 });
 export type EntradaMensajeDePush = z.input<typeof esquemaMensajeDePush>;
+
+type Plantilla = typeof pushPlantillas.$inferSelect;
+
+const IMPEDIMENTO: Record<Plantilla["estado"], string | null> = {
+  por_enviar: "Todavía no se ha mandado a aprobar.",
+  en_revision: "Meta lo está revisando.",
+  aprobada: null,
+  rechazada: "Meta lo rechazó.",
+  pausada: "Meta lo pausó.",
+  bloqueada: "Meta lo bloqueó.",
+};
+
+export const DE_OTRA_CUENTA =
+  "Este mensaje es de otra cuenta de WhatsApp y no sirve en la que usa hoy el programa. Guárdalo de nuevo para aprobarlo en esta.";
+
+/** ¿Se puede enviar esta versión? `null` es sí; si no, por qué. `wabaId` es la cuenta que usa hoy el programa. */
+export function impedimentoDeEnvio(
+  plantilla: Pick<Plantilla, "vigente" | "estado" | "wabaId">, wabaId: string,
+): string | null {
+  if (plantilla.wabaId !== wabaId) return DE_OTRA_CUENTA;
+  return IMPEDIMENTO[plantilla.estado] ?? (plantilla.vigente ? null : "Hay otro mensaje en uso.");
+}

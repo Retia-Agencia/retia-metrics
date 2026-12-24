@@ -250,6 +250,10 @@ de recibir. La prueba no cambia nada ni le manda mensajes a nadie, y no mueve la
 Meta CAPI no se pueden comprobar así: di cuál es su prueba real. Una conexión se arregla en la app, en Programa › Integraciones;
 nunca pidas ni recibas un token ni un secreto por el chat.
 
+Los pushes (los mensajes de WhatsApp para quien agenda) se arman en la app, en Programa › Pushes: ahí se crean, se editan, se prenden
+y se mandan a revisión de Meta. Desde aquí solo se leen, con «Consultar datos»: cuáles hay, cuándo saldrían, cuáles están prendidos y
+qué contestó Meta la última vez que se le preguntó. Un push prendido todavía no envía nada: no digas que un mensaje salió.
+
 Una fuente de leads sí se arregla desde aquí: crearla, editarla, activarla, desactivarla o marcarla como principal. También la
 plantilla del lead (qué pregunta alimenta cada dato) y abrir, activar o desactivar un programa. Un programa o una fuente nuevos
 nacen inactivos, y el secreto de un formulario se genera o se pega en la app: da el enlace que trae la respuesta. Si un envío

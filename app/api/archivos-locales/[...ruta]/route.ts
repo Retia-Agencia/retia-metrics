@@ -36,7 +36,7 @@ export async function GET(request: Request, contexto: Contexto) {
   const contenido = await leerArchivoLocal(ruta);
   if (!contenido) return new Response(null, { status: 404 });
   const tipo = ruta.endsWith(".pdf") ? "application/pdf" : ruta.endsWith(".png")
-    ? "image/png" : ruta.endsWith(".webp") ? "image/webp" : "image/jpeg";
+    ? "image/png" : ruta.endsWith(".webp") ? "image/webp" : ruta.endsWith(".mp4") ? "video/mp4" : "image/jpeg";
   return new Response(contenido.buffer as ArrayBuffer, { headers: { "content-type": tipo, "cache-control": "private, no-store" } });
 }
 export const maxDuration = 60;

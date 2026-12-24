@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ErrorDeApp } from "@/lib/errors";
 import { num } from "@/lib/format";
-import { leerDeKapso } from "./cliente";
+import { llamarAKapso } from "./cliente";
 
 type Fetch = typeof globalThis.fetch;
 
@@ -42,14 +42,19 @@ const esquemaSalud = z.object({
 
 function rutaDelNumero(phoneNumberId: string): string {
   if (!/^\d+$/.test(phoneNumberId)) throw new ErrorDeApp("El ID del número lleva solo dígitos.", 422);
-  return `/whatsapp/phone_numbers/${phoneNumberId}`;
+  return `/platform/v1/whatsapp/phone_numbers/${phoneNumberId}`;
 }
+
+const MENSAJES = {
+  403: "Esa llave de Kapso no tiene permiso para ver el número.",
+  404: "Ese número no existe en este Kapso.",
+};
 
 /** Comprueba que el número existe en ese Kapso y dice en qué cuenta de WhatsApp vive. */
 export async function numeroEnKapso(
   llaveApi: string, phoneNumberId: string, f: Fetch,
 ): Promise<{ phoneNumberId: string; wabaId: string }> {
-  const { data } = await leerDeKapso(llaveApi, rutaDelNumero(phoneNumberId), esquemaDetalle, f);
+  const { data } = await llamarAKapso(llaveApi, rutaDelNumero(phoneNumberId), esquemaDetalle, f, { mensajes: MENSAJES });
   if (data.phone_number_id !== phoneNumberId) throw new ErrorDeApp("Kapso respondió por otro número.", 422);
   if (!data.business_account_id) {
     throw new ErrorDeApp("Ese número todavía no tiene una cuenta de WhatsApp Business en Kapso.", 422);
@@ -85,8 +90,8 @@ export async function estadoDelNumero(
 ): Promise<EstadoDelNumero> {
   const ruta = rutaDelNumero(credenciales.phoneNumberId);
   const [{ data: detalle }, salud] = await Promise.all([
-    leerDeKapso(credenciales.llaveApi, ruta, esquemaDetalle, f),
-    leerDeKapso(credenciales.llaveApi, `${ruta}/health`, esquemaSalud, f),
+    llamarAKapso(credenciales.llaveApi, ruta, esquemaDetalle, f, { mensajes: MENSAJES }),
+    llamarAKapso(credenciales.llaveApi, `${ruta}/health`, esquemaSalud, f, { mensajes: MENSAJES }),
   ]);
   // Kapso contesta 200 también cuando la revisión misma falló.
   if (salud.status === "error" || !salud.checks) {

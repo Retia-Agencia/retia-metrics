@@ -1485,6 +1485,20 @@
       "when": 1798143245651,
       "tag": "0211_mcp_tablas_salud_547",
       "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1798143720897,
+      "tag": "0212_aprobacion_de_pushes_570",
+      "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1798143721631,
+      "tag": "0213_mcp_tablas_aprobacion_570",
+      "breakpoints": true
     }
   ]
 }

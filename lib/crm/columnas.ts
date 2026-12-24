@@ -373,16 +373,20 @@ const COLUMNAS = {
     filas: "programa",
     lectura: "gerencia",
     columnas: {
-      id: SIN_USO, programId: SIN_USO, nombre: SIN_USO, activo: SIN_USO, momento: SIN_USO, minutos: SIN_USO, dias: SIN_USO,
-      hora: SIN_USO, diasSemanaCita: SIN_USO, confirmacion: SIN_USO, resultados: SIN_USO, frenoHoras: SIN_USO, createdAt: SIN_USO,
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), nombre: porHacer(547), activo: porHacer(547), momento: porHacer(547),
+      minutos: porHacer(547), dias: porHacer(547), hora: porHacer(547), diasSemanaCita: porHacer(547), confirmacion: porHacer(547),
+      resultados: porHacer(547), frenoHoras: porHacer(547), createdAt: fija(RAZON.automatica),
     },
   },
   pushPlantillas: {
     filas: "programa",
     lectura: "gerencia",
     columnas: {
-      id: SIN_USO, programId: SIN_USO, pushId: SIN_USO, version: SIN_USO, cuerpo: SIN_USO, archivoId: SIN_USO, botones: SIN_USO,
-      wabaId: SIN_USO, nombreMeta: SIN_USO, vigente: SIN_USO, aprobadaEn: SIN_USO, createdAt: SIN_USO,
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), pushId: fija(RAZON.une), version: fija(RAZON.identidad),
+      cuerpo: porHacer(547), archivoId: porHacer(547), botones: porHacer(547), wabaId: fija(RAZON.deAfuera),
+      nombreMeta: fija(RAZON.identidad), plantillaMetaId: fija(RAZON.deAfuera), estado: fija(RAZON.deAfuera),
+      motivo: fija(RAZON.deAfuera), categoria: fija(RAZON.deAfuera), consultadaEn: fija(RAZON.automatica),
+      vigente: fija(RAZON.calculada), aprobadaEn: fija(RAZON.automatica), createdAt: fija(RAZON.automatica),
     },
   },
   objetivos: {
