@@ -10,13 +10,12 @@ import { exigirAccesoAlPrograma } from "@/lib/catalogo/acceso-programa";
 import { db } from "@/lib/db";
 import { tipoIntegracionEnum, type TipoIntegracion } from "@/lib/db/schema";
 import { ErrorDeApp } from "@/lib/errors";
-import { hoyEnBogota } from "@/lib/format";
-import { configurarMetaCapi, guardarIntegracion, probarIntegracionGuardada, tokensMeta } from "@/lib/integraciones";
+import { configurarMetaCapi, guardarIntegracion, probarIntegracionGuardada } from "@/lib/integraciones";
 import type { ConfigIntegracion } from "@/lib/integraciones/registro";
 import { conectarCalendly } from "@/lib/calendly/suscripcion";
 import { mandarPruebaMetaCapi } from "@/lib/meta-capi/prueba";
 import { guardarRoundRobin } from "@/lib/calendly/round-robin";
-import { sincronizarPauta, type ResumenSincronizacionPauta } from "@/lib/pauta/sincronizar";
+import { sincronizarPautaDelPrograma, type ResumenSincronizacionPauta } from "@/lib/pauta/sincronizar";
 import type { ResultadoAccion } from "./acciones-programa";
 
 const esquemaTipo = z.enum(tipoIntegracionEnum.enumValues);
@@ -31,7 +30,7 @@ async function actorGerente(programId: string) {
   if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
   if (!(await programaDeObjeto(db, "programa", programId))) throw new ErrorDeApp("No existe el programa.", 404);
   await exigirAccesoAlPrograma(db, { id: session.user.id, rol }, programId, "No puedes administrar este programa.");
-  return session.user.id;
+  return { id: session.user.id, rol };
 }
 
 function fallo(error: unknown): { ok: false; error: string } {
@@ -44,7 +43,7 @@ export async function guardarIntegracionAccion(
   programId: string, tipoCrudo: TipoIntegracion, valor: string, identificador?: string,
 ): Promise<ResultadoGuardarIntegracion> {
   try {
-    const actorId = await actorGerente(programId);
+    const { id: actorId } = await actorGerente(programId);
     const tipoLeido = esquemaTipo.safeParse(tipoCrudo);
     if (!tipoLeido.success) throw new ErrorDeApp("Integración inválida.", 400);
     const tipo = tipoLeido.data;
@@ -73,7 +72,7 @@ export async function configurarMetaCapiAccion(
   programId: string, input: { encendido: boolean },
 ): Promise<ResultadoAccion> {
   try {
-    const actorId = await actorGerente(programId);
+    const { id: actorId } = await actorGerente(programId);
     await configurarMetaCapi(db, actorId, programId, input);
     revalidatePath("/p/[programa]/programa", "page");
     return { ok: true };
@@ -86,7 +85,7 @@ export async function mandarPruebaMetaCapiAccion(
   programId: string, testEventCode: string,
 ): Promise<ResultadoAccion> {
   try {
-    const actorId = await actorGerente(programId);
+    const { id: actorId } = await actorGerente(programId);
     await mandarPruebaMetaCapi(db, actorId, programId, testEventCode);
     revalidatePath("/p/[programa]/programa", "page");
     return { ok: true };
@@ -106,7 +105,7 @@ export async function guardarRoundRobinAccion(
   input: { calendlyUrl: string; orgCompartida: boolean },
 ): Promise<ResultadoAccion> {
   try {
-    const actorId = await actorGerente(programId);
+    const { id: actorId } = await actorGerente(programId);
     await guardarRoundRobin(db, actorId, programId, input);
     revalidatePath("/p/[programa]/programa", "page");
     return { ok: true };
@@ -119,7 +118,7 @@ export async function probarIntegracionAccion(
   programId: string, tipoCrudo: TipoIntegracion,
 ): Promise<ResultadoAccion> {
   try {
-    const actorId = await actorGerente(programId);
+    const { id: actorId } = await actorGerente(programId);
     const tipoLeido = esquemaTipo.safeParse(tipoCrudo);
     if (!tipoLeido.success) throw new ErrorDeApp("Integración inválida.", 400);
     const tipo = tipoLeido.data;
@@ -137,10 +136,7 @@ export type ResultadoSincronizarPrograma =
 
 export async function sincronizarMetaDelProgramaAccion(programId: string): Promise<ResultadoSincronizarPrograma> {
   try {
-    await actorGerente(programId);
-    const resumen = await sincronizarPauta(db, {
-      tokens: await tokensMeta(db), hoy: hoyEnBogota(), disparadaPor: "manual", programId,
-    });
+    const resumen = await sincronizarPautaDelPrograma(db, await actorGerente(programId), programId);
     revalidatePath("/p/[programa]/programa", "page");
     return { ok: true, ...resumen };
   } catch (error) {

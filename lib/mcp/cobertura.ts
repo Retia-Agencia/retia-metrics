@@ -76,19 +76,19 @@ const COBERTURA_DECLARADA = {
   "app/(app)/acciones-vista.ts#verComoUsuario": { clase: "fuera", razon: "La suplantación de identidad siempre queda fuera del MCP." },
 
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarIntegracionAccion": { clase: "fuera", razon: "Los tokens y secretos de integraciones siempre quedan fuera del MCP." },
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#configurarMetaCapiAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#mandarPruebaMetaCapiAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#configurarMetaCapiAccion": { clase: "fuera", razon: "Enciende el envío a Meta de datos de personas y exige antes la prueba de la app: va con sus credenciales, en la app." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#mandarPruebaMetaCapiAccion": { clase: "fuera", razon: "Meta no descarta los eventos de prueba: los usa para medir y segmentar. El código se saca de Meta y allá se revisa: se manda desde la app." },
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#guardarRoundRobinAccion": { clase: "fuera", razon: "Cambia cómo se reparten los turnos de Calendly de todo el programa: por ahora se configura en la app, mirando la pantalla." },
   "app/(app)/p/[programa]/programa/acciones-integraciones.ts#probarIntegracionAccion": { clase: "lectura", herramienta: "estado_de_integraciones" },
-  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#sincronizarMetaDelProgramaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-integraciones.ts#sincronizarMetaDelProgramaAccion": { clase: "expuesta", accion: "sincronizar_meta" },
 
   "app/(app)/acciones-calendly.ts#eventosDeMembresiaAccion": { clase: "lectura", herramienta: "estado_de_integraciones" },
   "app/(app)/acciones-calendly.ts#asignarEventoDeMembresiaAccion": { clase: "fuera", razon: "Configuración de una vez por persona, con conexión a un tercero (Calendly): se hace en la app (ticket 532)." },
   "app/(app)/p/[programa]/programa/acciones-umbrales.ts#guardarUmbralAccion": { clase: "expuesta", accion: "guardar_umbral" },
 
-  "app/(app)/p/[programa]/programa/acciones-meta.ts#vincularCuentaMetaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
-  "app/(app)/p/[programa]/programa/acciones-meta.ts#activarCuentaMetaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
-  "app/(app)/p/[programa]/programa/acciones-meta.ts#desactivarCuentaMetaAccion": { clase: "fuera", razon: "Credenciales, efecto externo y verificación visual: se configura en la app; son raras y de alto impacto (ticket 532)." },
+  "app/(app)/p/[programa]/programa/acciones-meta.ts#vincularCuentaMetaAccion": { clase: "expuesta", accion: "vincular_cuenta_meta" },
+  "app/(app)/p/[programa]/programa/acciones-meta.ts#activarCuentaMetaAccion": { clase: "expuesta", accion: "activar_cuenta_meta" },
+  "app/(app)/p/[programa]/programa/acciones-meta.ts#desactivarCuentaMetaAccion": { clase: "expuesta", accion: "desactivar_cuenta_meta" },
   "app/(app)/p/[programa]/programa/acciones-plan-inversion.ts#guardarTramoDePlanAccion": { clase: "expuesta", accion: "guardar_tramo_de_plan" },
   "app/(app)/p/[programa]/programa/acciones-plan-inversion.ts#desactivarTramoDePlanAccion": { clase: "expuesta", accion: "desactivar_tramo_de_plan" },
 

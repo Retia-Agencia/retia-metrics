@@ -519,8 +519,8 @@ const COLUMNAS = {
     filas: "programa",
     lectura: "pauta",
     columnas: {
-      id: fija(RAZON.identidad), idMeta: fija(RAZON.identidad), programId: porHacer(547), nombre: fija(RAZON.deAfuera),
-      moneda: fija(RAZON.deAfuera), zonaHoraria: fija(RAZON.deAfuera), activo: porHacer(547), sincronizadaOkEn: fija(RAZON.deAfuera),
+      id: fija(RAZON.identidad), idMeta: fija(RAZON.identidad), programId: accion("vincular_cuenta_meta"), nombre: fija(RAZON.deAfuera),
+      moneda: fija(RAZON.deAfuera), zonaHoraria: fija(RAZON.deAfuera), activo: accion("activar_cuenta_meta", "desactivar_cuenta_meta"), sincronizadaOkEn: fija(RAZON.deAfuera),
       errorDeSincronizacionEn: fija(RAZON.deAfuera), errorDeSincronizacion: fija(RAZON.deAfuera), createdAt: fija(RAZON.deAfuera),
     },
   },

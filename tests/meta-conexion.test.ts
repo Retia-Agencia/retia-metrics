@@ -34,7 +34,7 @@ const f = vi.fn(async (_entrada: unknown, init?: RequestInit) => {
 describe("cuentas de Meta por programa", () => {
   it("consulta y vincula con el token de la integración del programa", async () => {
     expect(await cuentasDisponibles(db, programId, f)).toHaveLength(1);
-    await vincularCuenta(db, actorId, programId, "101", f);
+    await vincularCuenta(db, { id: actorId, rol: "gerente" }, programId, "101", { f });
     expect(await cuentasDelPrograma(db, programId)).toMatchObject([{ idMeta: "101", nombre: "Cuenta" }]);
     expect(await db.select().from(cuentasPublicitarias)).toHaveLength(1);
   });

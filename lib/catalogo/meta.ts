@@ -10,7 +10,10 @@ import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
 import { cuentasVisibles, type CuentaVisibleMeta } from "@/lib/pauta/meta-api";
 import { tokenMeta } from "@/lib/integraciones";
-import { moldeDeCatalogo } from "./molde";
+import { esAdministrador, type Rol } from "@/lib/auth/roles";
+import type { OrigenOperativo } from "@/lib/crm/rastro";
+import { exigirAccesoAlPrograma } from "./acceso-programa";
+import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
 
 type FetchMeta = typeof globalThis.fetch;
 
@@ -59,15 +62,26 @@ async function programaDeCuenta(db: Db, idMeta: string): Promise<string | null> 
   return fila?.programa ?? null;
 }
 
+export type ActorDeCuentaMeta = { id: string; rol: Rol };
+
+/** Quién toca las cuentas de Meta de un programa: la pestaña Programa y el MCP preguntan aquí. */
+export async function exigirAdministraElPrograma(db: Db, actor: ActorDeCuentaMeta, programaId: string): Promise<void> {
+  if (!esAdministrador(actor.rol)) throw new ErrorDeApp("No autorizado.", 403);
+  // `exigirAccesoAlPrograma` y no `programaEnAlcance`: la cuenta de Meta se vincula también
+  // mientras el programa está inactivo, en su recorrido de configuración (ADR 0094 punto 4, ADR 0132).
+  await exigirAccesoAlPrograma(db, actor, programaId, "No autorizado para este programa.");
+}
+
 /** Vincula sólo una cuenta que el token ve; Meta decide sus datos descriptivos. */
 export async function vincularCuenta(
   db: Db,
-  actorId: string,
+  actor: ActorDeCuentaMeta,
   programaId: string,
   idMeta: string,
-  f: FetchMeta = globalThis.fetch,
-): Promise<void> {
+  { origen, f = globalThis.fetch }: { origen?: OrigenOperativo; f?: FetchMeta } = {},
+): Promise<FilaCatalogo> {
   return normalizando(async () => {
+    await exigirAdministraElPrograma(db, actor, programaId);
     const cuentaId = esquemaIdMeta.parse(idMeta);
     const token = await tokenMeta(db, programaId);
     const cuenta = (await cuentasVisibles(token, f)).find((visible) => visible.idMeta === cuentaId);
@@ -78,7 +92,7 @@ export async function vincularCuenta(
       throw new ErrorDeApp(`Esa cuenta ya está vinculada a ${programaExistente}.`, 409);
     }
     try {
-      await catalogoCuentas(db).crear(actorId, { ...cuenta, programId: programaId });
+      return await catalogoCuentas(db).crear(actor.id, { ...cuenta, programId: programaId }, origen);
     } catch (error) {
       // El prechequeo da el mensaje normal; esta segunda lectura cubre la carrera que
       // cierre el índice único entre el SELECT y el INSERT del molde.
@@ -106,22 +120,26 @@ async function exigirCuentaDelPrograma(db: Db, id: string, programaId: string): 
 
 export async function activarCuenta(
   db: Db,
-  actorId: string,
+  actor: ActorDeCuentaMeta,
   programaId: string,
   id: string,
-): Promise<void> {
+  origen?: OrigenOperativo,
+): Promise<FilaCatalogo> {
+  await exigirAdministraElPrograma(db, actor, programaId);
   await exigirCuentaDelPrograma(db, id, programaId);
-  await catalogoCuentas(db).reactivar(actorId, id);
+  return catalogoCuentas(db).reactivar(actor.id, id, origen);
 }
 
 export async function desactivarCuenta(
   db: Db,
-  actorId: string,
+  actor: ActorDeCuentaMeta,
   programaId: string,
   id: string,
-): Promise<void> {
+  origen?: OrigenOperativo,
+): Promise<FilaCatalogo> {
+  await exigirAdministraElPrograma(db, actor, programaId);
   await exigirCuentaDelPrograma(db, id, programaId);
-  await catalogoCuentas(db).desactivar(actorId, id);
+  return catalogoCuentas(db).desactivar(actor.id, id, origen);
 }
 
 export interface CuentaDelPrograma {
@@ -135,22 +153,25 @@ export interface CuentaDelPrograma {
 }
 
 export async function cuentasDelPrograma(db: Db, programaId: string): Promise<CuentaDelPrograma[]> {
-  return unaVezPorSolicitud(db, claveDe("cuentasDelPrograma", programaId), async () => {
-    const filas = await db
-      .select({
-        id: cuentasPublicitarias.id,
-        idMeta: cuentasPublicitarias.idMeta,
-        nombre: cuentasPublicitarias.nombre,
-        moneda: cuentasPublicitarias.moneda,
-        zonaHoraria: cuentasPublicitarias.zonaHoraria,
-        activo: cuentasPublicitarias.activo,
-      })
-      .from(cuentasPublicitarias)
-      .where(and(eq(cuentasPublicitarias.programId, programaId)))
-      .orderBy(asc(cuentasPublicitarias.nombre));
-    return filas.map((fila) => ({
-      ...fila,
-      zonaDistintaDeBogota: fila.zonaHoraria !== "America/Bogota",
-    }));
-  });
+  return unaVezPorSolicitud(db, claveDe("cuentasDelPrograma", programaId), () => leerCuentasDelPrograma(db, programaId));
+}
+
+/** Sin memo: para quien escribe y relee en el mismo pedido. */
+export async function leerCuentasDelPrograma(db: Db, programaId: string): Promise<CuentaDelPrograma[]> {
+  const filas = await db
+    .select({
+      id: cuentasPublicitarias.id,
+      idMeta: cuentasPublicitarias.idMeta,
+      nombre: cuentasPublicitarias.nombre,
+      moneda: cuentasPublicitarias.moneda,
+      zonaHoraria: cuentasPublicitarias.zonaHoraria,
+      activo: cuentasPublicitarias.activo,
+    })
+    .from(cuentasPublicitarias)
+    .where(and(eq(cuentasPublicitarias.programId, programaId)))
+    .orderBy(asc(cuentasPublicitarias.nombre));
+  return filas.map((fila) => ({
+    ...fila,
+    zonaDistintaDeBogota: fila.zonaHoraria !== "America/Bogota",
+  }));
 }

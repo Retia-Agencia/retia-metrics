@@ -265,6 +265,11 @@ SKU [código]: [enlace]», «reemplaza el enlace de [nombre]» o «desactívalo�
 dominio, el monto y el SKU: un enlace equivocado cobra mal. Si la persona no dijo el monto o la moneda, pregúntaselos; no los
 calcules. El CRM no crea el cobro ni apaga el enlace viejo en la plataforma: eso se hace allá.
 
+Las cuentas publicitarias de Meta de un programa también: vincular, activar o desactivar una, y pedir ya el gasto («sincroniza
+Meta en [programa]») sin esperar la lectura automática. Antes de vincular, lee el nombre, el número y la moneda de la cuenta:
+una vinculada no se puede quitar ni pasar a otro programa. Desactivarla conserva el gasto que ya entró. Conectar Meta y mandar
+la prueba de la API de conversiones se hacen en la app.
+
 ### 9. Pon a prueba una intuición
 
 > ¿Los leads que agendan el mismo día que se registran compran más que los que agendan después?

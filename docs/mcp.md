@@ -225,7 +225,7 @@ Lo que sorprende al mantenerlas:
   `cedula_falta` en `students`); no bloquea pagos ni etapas.
   `editar_programa` rechaza el nombre de otro programa (sin distinguir mayúsculas) y `guardar_objetivo` no deja una métrica en porcentaje sobre 100.
   Una acción que no cambiaría nada se rechaza con «no cambia nada» y no es aplicable: `marcar_confirmacion` (ya confirmada o con resultado), `marcar_fallida` con el resultado
-  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `guardar_reporte`, `guardar_cierre_de_ventas`, las siete de plataformas y enlaces de pago, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
+  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `guardar_reporte`, `guardar_cierre_de_ventas`, las siete de plataformas y enlaces de pago, las de cuentas de Meta, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
   con origen y destino iguales dice que son la misma cohorte. Los argumentos de ejemplo de `capacidades` llevan el prefijo «(ejemplo)» y se rechazan si llegan tal cual; en un lote,
   un aviso repetido se cuenta con «(N filas)» en vez de colapsarse. `crear_sku` de una cohorte nueva declara `objetivos_heredados` y los nombra en el resumen.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
@@ -267,6 +267,18 @@ Lo que sorprende al mantenerlas:
 - **`guardar_reporte` y `guardar_cierre_de_ventas` solo guardan la configuración**: no mandan nada; Juanito la lee cuando consulta al
   CRM. Van de a un programa, cambian solo lo que se manda, y la vista previa trae el grupo completo (o dice que cae al de alertas
   de Retia), qué se manda, a qué horas y si queda encendido. El CRM solo valida la forma del id del grupo.
+- **Las cuentas de Meta van de a una** (`lib/mcp/acciones/cuentas-meta.ts`): `vincular_cuenta_meta`, `activar_cuenta_meta`,
+  `desactivar_cuenta_meta` y `sincronizar_meta`, con las funciones y los roles de la pantalla. El token no entra ni sale.
+  - Vincular le pregunta a Meta qué cuentas ve el token, al preparar y al confirmar (es una lectura, sin filas bloqueadas). Si
+    el número no sirve, la vista previa lista las que se pueden vincular. Una cuenta es de un solo programa: la de otro se
+    rechaza diciendo cuál, y no se desvincula ni se mueve.
+  - Desactivar conserva el gasto sincronizado; deja de leerse y de vigilarse. Al reactivar, la sincronización solo trae los
+    últimos 7 días.
+  - `sincronizar_meta` no se ensaya: la vista previa no llama a Meta. Corre después del commit (`diferido`) y el aviso de la
+    fila dice cómo terminó. Repetir la confirmación no sincroniza otra vez. La ruta se corta a los 60 s: si no alcanza, la
+    repetición responde que arrancó sin saberse cómo terminó, y la corrida cortada libera el candado a los 15 minutos.
+  - La prueba de la API de conversiones no se expone: Meta no descarta los eventos con `test_event_code`, los usa para medir y
+    segmentar (documentación de Conversions API, «Test Events Tool»).
 - **Las plataformas y los enlaces de pago van de a uno y siempre dentro de un programa** (`lib/mcp/acciones/pagos.ts`). La vista
   previa trae la URL completa, su dominio aparte, el monto con su moneda, el SKU, la plataforma y si lo ven los closers; al
   reemplazar o desactivar, qué enlace deja de mostrarse y qué queda. La URL no pasa por `ocultarSecreto` aunque lleve un código: es
