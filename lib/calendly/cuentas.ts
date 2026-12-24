@@ -133,7 +133,8 @@ export async function membresiaActivaConCuenta(db: Db, membresiaId: string): Pro
 
 /**
  * Todo lo que el CRM guarda de Calendly en un programa: su reparto de turnos y las cuentas y eventos de sus membresías, activas o
- * no. Es lo que una acción del MCP vigila entre la vista previa y el sí. `bloquear` toma las filas que esas acciones escriben.
+ * no. Es lo que una acción del MCP vigila entre la vista previa y el sí. `bloquear` toma las filas que esas acciones escriben; la
+ * del programa deja entrar leads, citas y abonos, que solo apuntan a ella.
  */
 export async function calendlyGuardadoDelPrograma(db: Db, programId: string, bloquear = false) {
   const programa = db
@@ -157,7 +158,7 @@ export async function calendlyGuardadoDelPrograma(db: Db, programId: string, blo
     .where(eq(miembrosPrograma.programId, programId))
     .orderBy(miembrosPrograma.id);
   return {
-    programa: await (bloquear ? programa.for("update") : programa),
+    programa: await (bloquear ? programa.for("no key update") : programa),
     membresias: await (bloquear ? membresias.for("update", { of: miembrosPrograma }) : membresias),
     adicionales: await db
       .select({ membresiaId: miembrosProgramaCalendlyExtra.membresiaId, cuenta: miembrosProgramaCalendlyExtra.email })

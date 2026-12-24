@@ -185,6 +185,45 @@ describe("acciones sobre las cuentas de Meta", () => {
     expect(todo).toContain("(oculto)");
     expect(PEDAZOS.filter((pedazo) => todo.includes(pedazo))).toEqual([]);
   });
+
+  // Falla si vincular vuelve a llamar a Meta con una transacción abierta (una Meta lenta dejaría filas tomadas), o si un número que
+  // no sirve le pregunta dos veces.
+  it("vincular le pregunta a Meta una vez al preparar y otra al confirmar, sin transacción abierta", async () => {
+    let abiertas = 0;
+    const base = db as unknown as { transaction: (...argumentos: unknown[]) => Promise<unknown> };
+    const original = base.transaction.bind(db);
+    const espia = vi.spyOn(base, "transaction").mockImplementation(async (...argumentos) => {
+      abiertas += 1;
+      try {
+        return await original(...argumentos);
+      } finally {
+        abiertas -= 1;
+      }
+    });
+    const abiertasAlLlamar: number[] = [];
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      abiertasAlLlamar.push(abiertas);
+      return Response.json({ data: [{ account_id: "303", name: "Nueva", currency: "COP", timezone_name: "America/Bogota" }] });
+    }));
+    try {
+      const token = await emitirTokenPersonal(db, { userId: gerenteId, actorId: gerenteId, nombre: "Vincular", scope: "escritura" });
+      const contexto = {
+        db, tokenId: token.id, escritura: true, rol: "gerente",
+        session: { expires: "2099-01-01T00:00:00Z", user: { id: gerenteId, rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } },
+      } as unknown as ContextoMcp;
+      const preparar = (cuenta_meta: string) =>
+        ejecutarHerramienta(prepararAccionMcp, contexto, { programa: "conexiones", accion: "vincular_cuenta_meta", argumentos: { cuenta_meta } });
+
+      expect((await preparar("404")).texto).toContain("Nueva (303, COP)");
+      expect(abiertasAlLlamar).toEqual([0]);
+      const previa = await preparar("303");
+      const respuesta = await ejecutarHerramienta(confirmarCambioMcp, contexto, { id: (previa.estructurado as { id: string }).id });
+      expect((respuesta.estructurado as { filas: { estado: string }[] }).filas[0].estado).toBe("aplicada");
+      expect(abiertasAlLlamar).toEqual([0, 0, 0]);
+    } finally {
+      espia.mockRestore();
+    }
+  });
 });
 
 describe("acciones de Calendly", () => {

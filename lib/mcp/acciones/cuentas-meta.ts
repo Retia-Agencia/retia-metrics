@@ -1,15 +1,18 @@
 import { z } from "zod";
 import { configuraPrograma } from "@/lib/auth/roles";
-import { activarCuenta, cuentasDisponibles, desactivarCuenta, leerCuentasDelPrograma, vincularCuenta, type CuentaDelPrograma } from "@/lib/catalogo/meta";
+import {
+  activarCuenta, cuentasDeMetaParaVincular, cuentasSinVincular, desactivarCuenta, leerCuentasDelPrograma, vincularCuenta, type CuentaDelPrograma,
+} from "@/lib/catalogo/meta";
 import { huellaDeCuentasMeta, resolverCuentaParaAccion } from "@/lib/catalogo/meta-para-accion";
 import { leerProgramaParaAccion } from "@/lib/catalogo/skus-para-accion";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
 import { tokenMeta } from "@/lib/integraciones";
+import type { CuentaVisibleMeta } from "@/lib/pauta/meta-api";
 import { sincronizarPautaDelPrograma } from "@/lib/pauta/sincronizar";
 import { sinCreados, type CreadoMcp } from "./creados";
-import { ensayar } from "./ensayo";
+import { ensayar, intentar } from "./ensayo";
 import { programaDelPedido } from "./programa-del-pedido";
 import type { AccionMcp, AplicacionAccionMcp, ObjetivoAccionMcp } from "./tipos";
 import { MARCA_DE_EJEMPLO, SIN_LOTE_POR_PROGRAMA, SIN_LOTE_POR_VALOR, llaveDelObjetivo } from "./tipos";
@@ -18,8 +21,9 @@ import { MARCA_DE_EJEMPLO, SIN_LOTE_POR_PROGRAMA, SIN_LOTE_POR_VALOR, llaveDelOb
  * Las cuentas publicitarias de Meta de un programa (pestaña Programa). Llaman las MISMAS funciones que la pantalla: permiso,
  * acceso al programa, reglas y rastro viven allá. El token de Meta no entra ni sale: lo lee `lib/` de la integración.
  *
- * Vincular le pregunta a Meta qué cuentas ve el token, al preparar y al confirmar: es una lectura, y al confirmar ocurre sin
- * filas bloqueadas. Sincronizar no se ensaya y corre después del commit: trae gasto y lo escribe por su cuenta.
+ * Vincular le pregunta a Meta qué cuentas ve el token una vez al preparar y otra al confirmar, siempre sin transacción: la
+ * escritura recibe la respuesta y no usa la red. Sincronizar no se ensaya y corre después del commit: trae gasto y lo escribe
+ * por su cuenta.
  */
 
 const actorDeLib = (actor: ActorDeMovimiento) => ({ id: actor.userId, rol: actor.rol });
@@ -63,10 +67,10 @@ interface ObjetivoVincular extends ObjetivoAccionMcp {
   cuenta: string;
 }
 
-const vincular = async (db: Db, actor: ActorDeMovimiento, { id, cuenta }: ObjetivoVincular) =>
-  vincularCuenta(db, actorDeLib(actor), id, cuenta, { origen: "mcp" });
+const vincular = (db: Db, actor: ActorDeMovimiento, { id, cuenta }: ObjetivoVincular, visibles: readonly CuentaVisibleMeta[]) =>
+  vincularCuenta(db, actorDeLib(actor), id, cuenta, { origen: "mcp", visibles });
 
-export const vincularCuentaMetaMcp: AccionMcp<typeof argumentosVincular, { id: string }> = {
+export const vincularCuentaMetaMcp: AccionMcp<typeof argumentosVincular, { id: string }, readonly CuentaVisibleMeta[]> = {
   ...comunes,
   clave: "vincular_cuenta_meta",
   titulo: "Vincular una cuenta de Meta a un programa",
@@ -78,13 +82,12 @@ export const vincularCuentaMetaMcp: AccionMcp<typeof argumentosVincular, { id: s
   huella: (db, objetivo) => huellaDeCuentasMeta(db, objetivo.id, { idMeta: (objetivo as ObjetivoVincular).cuenta }),
   async revisar(db, actor, base) {
     const objetivo = base as ObjetivoVincular;
-    const prueba = await ensayar(db, (tx) => vincular(tx, actor, objetivo));
+    const leido = await intentar(() => cuentasDeMetaParaVincular(db, actorDeLib(actor), objetivo.id));
+    const prueba = leido.ok ? await ensayar(db, (tx) => vincular(tx, actor, objetivo, leido.resultado)) : leido;
     if (!prueba.ok) {
       // La pantalla ofrece una lista para escoger; aquí solo así se sabe qué número pedir.
-      const disponibles = await ensayar(db, (tx) => cuentasDisponibles(tx, objetivo.id));
-      const lista = disponibles.ok
-        ? disponibles.resultado.map((cuenta) => `${cuenta.nombre} (${cuenta.idMeta}, ${cuenta.moneda}${cuenta.motivoNoVinculable ? `; no se puede: ${cuenta.motivoNoVinculable}` : ""})`).join(", ")
-        : "";
+      const lista = (leido.ok ? await cuentasSinVincular(db, leido.resultado) : [])
+        .map((cuenta) => `${cuenta.nombre} (${cuenta.idMeta}, ${cuenta.moneda}${cuenta.motivoNoVinculable ? `; no se puede: ${cuenta.motivoNoVinculable}` : ""})`).join(", ");
       return {
         antes: null,
         despues: null,
@@ -107,7 +110,8 @@ export const vincularCuentaMetaMcp: AccionMcp<typeof argumentosVincular, { id: s
       detalle: { resumen: `vincular la cuenta ${describirCuenta(despues)}`, aviso },
     };
   },
-  aplicar: async (db, actor, objetivo) => ({ id: (await vincular(db, actor, objetivo as ObjetivoVincular)).id }),
+  leerAfuera: (db, actor, objetivo) => cuentasDeMetaParaVincular(db, actorDeLib(actor), objetivo.id),
+  aplicar: async (db, actor, objetivo, { leido = [] }) => ({ id: (await vincular(db, actor, objetivo as ObjetivoVincular, leido)).id }),
   creados: ({ id }): CreadoMcp[] => [{ tipo: "cuenta_meta", id }],
   efectoExterno: true,
   queHaceAfuera: "Lee en Meta los datos de la cuenta; no cambia nada en Meta.",
