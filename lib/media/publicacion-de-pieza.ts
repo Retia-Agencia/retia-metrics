@@ -9,6 +9,7 @@ import { sumarDias } from "@/lib/dias-habiles";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
+import { puedeEsperarEnLaFila } from "./agenda-de-creador";
 import { deSusCreadores, escribir, idDePieza, tomarPiezas, type Pieza } from "./edicion-de-pieza";
 import { espaciosDelDia } from "./espacios-del-dia";
 import { leerParrilla } from "./normas";
@@ -126,13 +127,15 @@ export async function marcarPublicada(actor: ActorDeMedia, piezaId: string, entr
   });
 }
 
-/** Deshace «Ya publiqué»: sin momento, día, espacio ni link del video, la pieza vuelve a la fila. */
+/** Deshace «Ya publiqué». Conserva su lugar; si no tenía espacio y puede esperar en la fila, vuelve a ella. Un carrusel sin día no saldría en ninguna parte. */
 export async function quitarPublicada(actor: ActorDeMedia, piezaId: string, db: Db = dbDeLaApp): Promise<boolean> {
   const id = validar(idDePieza, piezaId);
   return enTransaccion(db, async (tx) => {
     const [pieza] = await tomarPiezas(tx, [id], await deSusCreadores(tx, actor));
     if (!pieza.publicadaEn) return false;
-    return escribir(tx, actor, pieza, { publicadaEn: null, publicadaUrl: null, fechaPublicacion: null, espacioId: null });
+    const clase = (await tiposDePieza(tx)).find((tipo) => tipo.id === pieza.tipoId)!.clase;
+    const vuelveALaFila = !pieza.espacioId && puedeEsperarEnLaFila({ ...pieza, publicadaEn: null }, clase);
+    return escribir(tx, actor, pieza, { publicadaEn: null, publicadaUrl: null, ...(vuelveALaFila ? { fechaPublicacion: null } : {}) });
   });
 }
 

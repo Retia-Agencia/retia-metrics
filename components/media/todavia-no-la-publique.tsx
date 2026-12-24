@@ -9,7 +9,7 @@ export function TodaviaNoLaPublique({ piezaId, alDeshacer }: { piezaId: string; 
   const { pendiente, error, correr } = useAccionDeMedia();
   return (
     <>
-      <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={pendiente} onClick={() => correr(() => quitarPublicadaAccion(piezaId), "Ya no está como publicada: vuelve a la fila", alDeshacer)}>
+      <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={pendiente} onClick={() => correr(() => quitarPublicadaAccion(piezaId), "Ya no está como publicada", alDeshacer)}>
         Todavía no la publiqué
       </Button>
       <ErrorDeAccion error={error} />

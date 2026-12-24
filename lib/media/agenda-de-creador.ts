@@ -192,6 +192,12 @@ interface EnProceso<P> {
   enEdicion: boolean;
 }
 
+/** Lo que `piezasEnProceso` toma: si pierde su lugar, la agenda le busca otro. */
+export function puedeEsperarEnLaFila(hechos: HechosDePieza, clase: ClaseDeContenido): boolean {
+  const estado = estadoDePieza(hechos);
+  return estado === "aprobado" || estado === "editado" || esperaEdicion(estado, clase);
+}
+
 /** Todo lo grabado y sin publicar, por lo que está listo antes. Lo que nadie ha grabado no está. */
 function piezasEnProceso<P extends PiezaDeAgenda>(
   piezas: readonly P[],

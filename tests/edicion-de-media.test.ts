@@ -327,8 +327,8 @@ describe("la parrilla", () => {
     expect(await leer(id)).toMatchObject({ publicadaUrl: FRAME, espacioId: TARDE, fechaPublicacion: hoy });
   });
 
-  // Falla si «Ya publiqué» no tiene vuelta atrás, si deja algo que la saque de la fila, o si la deshace quien no lleva a ese creador.
-  it("«Todavía no la publiqué» la devuelve a la fila como estaba antes de tener día, con rastro", async () => {
+  // Falla si «Ya publiqué» no tiene vuelta atrás, si al deshacer pierde su día (un carrusel sin día no sale en la parrilla) o si la deshace quien no lleva a ese creador.
+  it("«Todavía no la publiqué» le quita la marca y el link, conserva dónde iba y deja rastro", async () => {
     const { quitarPublicadaAccion } = await deMedia();
     const { id } = await enCola(ids.editor, 1, { ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
     await publicar(id, { url: FRAME, ...enLaTarde(hoy) });
@@ -338,8 +338,12 @@ describe("la parrilla", () => {
     }
     entrarComo("media");
     expect(await quitarPublicadaAccion(id)).toEqual({ ok: true });
-    expect(await leer(id)).toMatchObject({ publicadaEn: null, publicadaUrl: null, fechaPublicacion: null, espacioId: null, editadoUrl: FRAME, aprobadaPor: ids.media });
+    expect(await leer(id)).toMatchObject({ publicadaEn: null, publicadaUrl: null, fechaPublicacion: hoy, espacioId: TARDE, editadoUrl: FRAME, aprobadaPor: ids.media });
     expect(await db.select().from(changeLog).where(and(eq(changeLog.registroId, id), eq(changeLog.campo, "publicadaEn")))).toHaveLength(2);
+    // Marcada por error antes de su día: hoy no era el suyo.
+    await publicar(id, { url: null, dia: hoy, espacioId: null });
+    expect(await quitarPublicadaAccion(id)).toEqual({ ok: true });
+    expect(await puestaEn(id)).toEqual(EN_LA_FILA);
   });
 
   // Falla si la ficha cambia la fecha y deja el espacio: la base rechaza quitarla y, con otra, la pieza ocupa un espacio que nadie escogió.
