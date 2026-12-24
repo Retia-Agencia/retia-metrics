@@ -60,14 +60,14 @@ pareja editor y creador (videos al día, días que edita, desde qué fecha rige)
   descarte («cualquier rol menos media») preguntan ahora `soloAbreSuPantalla`; la conexión de IA se revisa también al autorizarla y en
   cada llamada, así que una clave anterior al cambio de rol deja de servir.
 - **24-dic, en main** ([#393](https://github.com/Retia-Agencia/retia-metrics/pull/393)): Daniel Tovar vio las pantallas en capturas y las aprobó. El despliegue
-  está vivo, así que ya se puede crear al primer editor. `audiovisual` todavía no: hasta el 579 el código lo trata como closer
-  (`lib/auth/campos-de-sesion.ts`).
+  está vivo, así que ya se puede crear al primer editor. `audiovisual` entra con el
+  [579](./579-grabaciones-y-crudos.md): no se crea a nadie con ese rol hasta que su PR esté en producción.
 - **Cómo cuenta «hoy»:** por creador, lo que rige ese día menos lo que el editor ya entregó en el día. El editor puede adelantar.
 
 ## Done cuando
 
-- [ ] Con un usuario de cada tipo, cualquier otra ruta lo devuelve a su pantalla o responde 403 o 404 (`tests/paginas.test.ts`,
-  `tests/roles.test.ts`). El editor, listo; audiovisual va con el 579.
+- [x] Con un usuario de cada tipo, cualquier otra ruta lo devuelve a su pantalla o responde 403 o 404 (`tests/paginas.test.ts`,
+  `tests/roles.test.ts`). Audiovisual llegó con el 579 (#395).
 - [ ] Un editor real entrega una semana completa sin que media registre nada por él.
 - [x] Subir la capacidad de un editor desde una fecha futura no cambia la cuenta de los días anteriores (`tests/capacidad-de-edicion.test.ts`).
-- [ ] El editor y audiovisual no pueden conectar su IA al CRM, y `docs/mcp.md` lo dice. El editor, listo; audiovisual va con el 579.
+- [x] El editor y audiovisual no pueden conectar su IA al CRM, y `docs/mcp.md` lo dice. Audiovisual llegó con el 579 (#395).

@@ -267,6 +267,24 @@ describe("aprobación en Meta", () => {
     expect(creadas).toHaveLength(1);
   });
 
+  // Falla si mandarlo desde dos pestañas a la vez le dice a una que corrija un mensaje que sí quedó en revisión.
+  it("dos envíos a la vez del mismo mensaje dejan una plantilla y ningún error", async () => {
+    const { f, creadas } = kapsoDePrueba();
+    const id = await crearVersionDePush(db, actor, push, mensaje);
+    const busquedas: (() => void)[] = [];
+    const juntos = (async (...args: Parameters<typeof globalThis.fetch>) => {
+      if (args[1]?.method !== "POST" && busquedas.length < 2) {
+        const respuesta = await f(...args);
+        await new Promise<void>((seguir) => { if (busquedas.push(seguir) === 2) busquedas.forEach((soltar) => soltar()); });
+        return respuesta;
+      }
+      return f(...args);
+    }) as typeof globalThis.fetch;
+    await Promise.all([pedirAprobacion(db, almacen, actor, id, juntos), pedirAprobacion(db, almacen, actor, id, juntos)]);
+    expect((await versiones())[0]).toMatchObject({ estado: "en_revision", plantillaMetaId: "meta-1" });
+    expect(creadas).toHaveLength(1);
+  });
+
   // Falla si algo que no es una aprobación deja enviar, o si a gerencia le llega el texto crudo de Meta.
   it.each<[string, Partial<PlantillaDeMeta>, string, RegExp]>([
     ["un estado que no conocemos", { status: "NEW_STATUS" }, "bloqueada", /no reconocemos/],

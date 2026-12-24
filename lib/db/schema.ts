@@ -206,7 +206,7 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull().unique(),
     nombre: text("nombre"),
-    /** La app solo asigna los de `ROLES`: `audiovisual` ya está en la base y entra allá con su pantalla (579). */
+    /** La app solo asigna los de `ROLES`. */
     rol: rolEnum("rol").$type<Rol>().notNull().default("closer"),
     /** Identificador con el que este closer aparece en la BBDD de Google Sheets. */
     closerId: text("closer_id"),
