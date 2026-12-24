@@ -20,7 +20,7 @@ import {
   type EntradaLinkFijo,
   type EntradaPieza,
 } from "@/lib/media/piezas";
-import { marcarPublicada, type EntradaPublicacion } from "@/lib/media/publicacion-de-pieza";
+import { marcarPublicada, quitarPublicada, salioAyer, type EntradaPublicacion } from "@/lib/media/publicacion-de-pieza";
 import { desglosarLink } from "@/lib/atribucion/parametros-de-contenido";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
 import type { EntradaCreador } from "@/lib/catalogo/creadores";
@@ -94,6 +94,12 @@ export async function editarPiezaAccion(id: string, entrada: EdicionPieza): Prom
 }
 export async function marcarPublicadaAccion(id: string, entrada: EntradaPublicacion): Promise<ResultadoAccion> {
   return ejecutar((a) => marcarPublicada(a, id, entrada, db));
+}
+export async function quitarPublicadaAccion(id: string): Promise<ResultadoAccion> {
+  return ejecutar((a) => quitarPublicada(a, id, db));
+}
+export async function salioAyerAccion(id: string): Promise<ResultadoAccion> {
+  return ejecutar((a) => salioAyer(a, id, db));
 }
 export async function guardarGuionAccion(id: string, entrada: EntradaGuion): Promise<ResultadoAccion> {
   return ejecutar((a) => guardarGuionDePieza(a, id, entrada, db));

@@ -9,6 +9,7 @@ import { BloqueDeLink, EnlaceExterno } from "./dialogo-de-media";
 import { BadgeDeEstado, PasosDePieza } from "./estado-de-pieza";
 import { AnularPieza, EditarPieza, GuionDePieza, NOMBRE_DE_ORIGEN, PublicarPieza, type CampoAEnfocar } from "./formularios-de-ficha";
 import { textoDelTramo } from "./minutos";
+import { TodaviaNoLaPublique } from "./todavia-no-la-publique";
 
 type Modo = { tipo: "ver" } | { tipo: "publicar" } | { tipo: "guion" } | { tipo: "anular" } | { tipo: "editar"; enfocar: CampoAEnfocar };
 
@@ -50,7 +51,7 @@ export function FichaDePieza({ pieza, opciones, onCerrar }: { pieza: PiezaVista;
           {modo.tipo === "ver" ? (
             <>
               <div className="flex flex-wrap gap-2">
-                {publicada ? null : <Button type="button" onClick={() => setModo({ tipo: "publicar" })}>Ya publiqué</Button>}
+                {publicada ? <TodaviaNoLaPublique piezaId={pieza.id} /> : <Button type="button" onClick={() => setModo({ tipo: "publicar" })}>Ya publiqué</Button>}
                 <Button type="button" variant="outline" onClick={() => editar("nombre")}>Editar</Button>
                 <Button type="button" variant="ghost" onClick={() => setModo({ tipo: "anular" })}>Anular</Button>
               </div>

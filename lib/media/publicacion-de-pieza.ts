@@ -5,6 +5,7 @@ import { enTransaccion } from "@/lib/db/en-transaccion";
 import { esChoqueDeCambios, esViolacionUnica, nombreDeConstraint } from "@/lib/db/errores";
 import { piezas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { sumarDias } from "@/lib/dias-habiles";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
@@ -14,8 +15,8 @@ import { leerParrilla } from "./normas";
 import { enlaceOpcional, tiposDePieza, validar, type ActorDeMedia } from "./piezas";
 
 /**
- * Lo que una persona decide sobre cuándo sale una pieza (ticket 326): moverla a un espacio, devolverla a la fila y «Ya
- * publiqué». Lo demás lo acomoda `agendaDeCreador` y no se guarda.
+ * Lo que una persona decide sobre cuándo sale una pieza (ticket 326): moverla a un espacio, devolverla a la fila, «Ya
+ * publiqué» y corregirlo. Lo demás lo acomoda `agendaDeCreador` y no se guarda.
  */
 
 const dia = z.iso.date("Elige el día.");
@@ -24,7 +25,7 @@ export type Destino = z.input<typeof esquemaDestino>;
 
 const esquemaPublicacion = z.object({
   url: enlaceOpcional,
-  /** Sin día, el que ya tenía la pieza o, si no tenía, hoy. */
+  /** Sin día, el que ya tenía la pieza; hoy, si no tenía o si no ha llegado. */
   dia: dia.optional(),
   /** Nulo: se publicó ese día fuera de sus espacios. Sin decirlo, el que ya tenía si el día no cambia. */
   espacioId: z.string().uuid().nullable().optional(),
@@ -51,12 +52,17 @@ async function desocupar(tx: Db, actor: ActorDeMedia, otra: Pieza | undefined, d
 
 const estaEn = (pieza: Pieza, destino: Destino) => pieza.espacioId === destino.espacioId && pieza.fechaPublicacion === destino.dia;
 
-async function exigirEspacioAbierto(tx: Db, pieza: Pieza, destino: Destino): Promise<void> {
-  const parrilla = (await leerParrilla(tx, [pieza.creadorId], destino.dia)).get(pieza.creadorId);
-  const espacio = parrilla && espaciosDelDia(destino.dia, parrilla).find(({ id }) => id === destino.espacioId);
-  if (!espacio) throw new ErrorDeApp("Ese espacio no está abierto ese día. Recarga la página.", 422);
+/** Los espacios abiertos ese día para el creador de la pieza, y si son de su clase de contenido. */
+async function espaciosPara(tx: Db, pieza: Pieza, dia: string) {
+  const parrilla = (await leerParrilla(tx, [pieza.creadorId], dia)).get(pieza.creadorId)!;
   const claseDe = new Map((await tiposDePieza(tx)).map((tipo) => [tipo.id, tipo.clase]));
-  if (claseDe.get(pieza.tipoId) !== claseDe.get(espacio.tipoId)) throw new ErrorDeApp(`«${pieza.nombre}» no puede ir ahí: ese espacio es para otra clase de contenido.`, 422);
+  return espaciosDelDia(dia, parrilla).map((espacio) => ({ ...espacio, esDeSuClase: claseDe.get(espacio.tipoId) === claseDe.get(pieza.tipoId) }));
+}
+
+async function exigirEspacioAbierto(tx: Db, pieza: Pieza, destino: Destino): Promise<void> {
+  const espacio = (await espaciosPara(tx, pieza, destino.dia)).find(({ id }) => id === destino.espacioId);
+  if (!espacio) throw new ErrorDeApp("Ese espacio no está abierto ese día. Recarga la página.", 422);
+  if (!espacio.esDeSuClase) throw new ErrorDeApp(`«${pieza.nombre}» no puede ir ahí: ese espacio es para otra clase de contenido.`, 422);
 }
 
 /** La base no deja dos piezas en el mismo espacio el mismo día: quien llega de segundo se entera y no se guarda nada suyo. */
@@ -101,7 +107,8 @@ function exigirSinPublicar(pieza: Pieza): void {
 export async function marcarPublicada(actor: ActorDeMedia, piezaId: string, entrada: EntradaPublicacion, db: Db = dbDeLaApp): Promise<boolean> {
   const id = validar(idDePieza, piezaId);
   const { url, ...cuando } = validar(esquemaPublicacion, entrada);
-  if (cuando.dia && cuando.dia > hoyEnBogota()) throw new ErrorDeApp("Ese día todavía no llega: no se puede marcar como publicada.", 422);
+  const hoy = hoyEnBogota();
+  if (cuando.dia && cuando.dia > hoy) throw new ErrorDeApp("Ese día todavía no llega: no se puede marcar como publicada.", 422);
   return enUnEspacio(db, async (tx) => {
     const destino = cuando.dia && cuando.espacioId ? { dia: cuando.dia, espacioId: cuando.espacioId } : null;
     const [pieza, otra] = destino ? await tomarConLaDelDestino(tx, actor, id, destino) : await tomarPiezas(tx, [id], await deSusCreadores(tx, actor));
@@ -112,8 +119,37 @@ export async function marcarPublicada(actor: ActorDeMedia, piezaId: string, entr
       await exigirEspacioAbierto(tx, pieza, destino);
       await desocupar(tx, actor, otra, destino);
     }
-    const fechaPublicacion = cuando.dia ?? pieza.fechaPublicacion ?? hoyEnBogota();
+    const suDia = pieza.fechaPublicacion && pieza.fechaPublicacion <= hoy ? pieza.fechaPublicacion : hoy;
+    const fechaPublicacion = cuando.dia ?? suDia;
     const espacioId = cuando.espacioId === undefined && fechaPublicacion === pieza.fechaPublicacion ? pieza.espacioId : destino?.espacioId ?? null;
     return escribir(tx, actor, pieza, { publicadaEn: new Date(), fechaPublicacion, espacioId, ...link });
+  });
+}
+
+/** Deshace «Ya publiqué»: sin momento, día, espacio ni link del video, la pieza vuelve a la fila. */
+export async function quitarPublicada(actor: ActorDeMedia, piezaId: string, db: Db = dbDeLaApp): Promise<boolean> {
+  const id = validar(idDePieza, piezaId);
+  return enTransaccion(db, async (tx) => {
+    const [pieza] = await tomarPiezas(tx, [id], await deSusCreadores(tx, actor));
+    if (!pieza.publicadaEn) return false;
+    return escribir(tx, actor, pieza, { publicadaEn: null, publicadaUrl: null, fechaPublicacion: null, espacioId: null });
+  });
+}
+
+/** Se marcó hoy, pero salió ayer: queda en un espacio libre de ayer (el mismo, uno de su tipo o uno de su clase) o sin espacio. */
+export async function salioAyer(actor: ActorDeMedia, piezaId: string, db: Db = dbDeLaApp): Promise<boolean> {
+  const id = validar(idDePieza, piezaId);
+  const hoy = hoyEnBogota();
+  const ayer = sumarDias(hoy, -1);
+  return enUnEspacio(db, async (tx) => {
+    const [pieza] = await tomarPiezas(tx, [id], await deSusCreadores(tx, actor));
+    if (!pieza.publicadaEn || pieza.fechaPublicacion !== hoy) throw new ErrorDeApp(`«${pieza.nombre}» no está marcada como publicada hoy. Recarga la página.`, 422);
+    const tomados = await tx
+      .select({ espacioId: piezas.espacioId })
+      .from(piezas)
+      .where(and(eq(piezas.creadorId, pieza.creadorId), eq(piezas.fechaPublicacion, ayer), vigente(piezas)));
+    const libres = (await espaciosPara(tx, pieza, ayer)).filter((espacio) => espacio.esDeSuClase && !tomados.some(({ espacioId }) => espacioId === espacio.id));
+    const suyo = libres.find((espacio) => espacio.id === pieza.espacioId) ?? libres.find((espacio) => espacio.tipoId === pieza.tipoId) ?? libres[0];
+    return escribir(tx, actor, pieza, { fechaPublicacion: ayer, espacioId: suyo?.id ?? null });
   });
 }

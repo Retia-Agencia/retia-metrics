@@ -54,7 +54,7 @@ export function FormularioDePieza({ opciones, onCerrar }: { opciones: OpcionesDe
   }
 
   return (
-    <DialogoDeMedia titulo="Crear pieza" descripcion="Un contenido concreto (un reel, una historia). Al crearla recibes su link con el UTM armado." onCerrar={onCerrar}>
+    <DialogoDeMedia titulo="Crear pieza" descripcion="Un contenido concreto (un reel, una historia). Si ya sabes qué día sale, al crearla recibes su link." onCerrar={onCerrar}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -83,7 +83,7 @@ export function FormularioDePieza({ opciones, onCerrar }: { opciones: OpcionesDe
         <CamposDePieza datos={f} onCambiar={(cambios) => setF({ ...f, ...cambios })} tipos={opciones.tipos} redes={opciones.redes} />
 
         <div className="space-y-1 rounded-lg border bg-muted/40 p-3 text-xs">
-          <p className="font-medium">Así quedará el UTM del link</p>
+          <p className="font-medium">{f.fecha ? "Así quedará el UTM del link" : "El UTM del link, al que le falta el día en que sale"}</p>
           <p className="font-mono">utm_source=<b>{f.red}</b></p>
           <p className="font-mono">utm_medium=<b>{opciones.medioDeContenido}</b></p>
           <p className="break-all font-mono">utm_campaign=<b>{campana ?? "(elige creador y tipo)"}</b></p>

@@ -13,6 +13,9 @@ export { campanaDePieza };
 const SIN_PROGRAMA_SIN_LINK =
   "Este creador no tiene programa: su contenido se planea pero no tiene link ni mide ventas. Asígnale un programa para generarlo.";
 
+/** El día va en el link: uno copiado antes de saberlo deja de ser el de la pieza al publicarla. */
+const SIN_DIA_SIN_LINK = "El link lleva el día en que sale la pieza. Cópialo desde Inicio el día que la publiques.";
+
 /** Lo que el link necesita de una pieza, para quien ya la leyó. */
 export interface PiezaConLink {
   programId: string | null;
@@ -39,6 +42,7 @@ export interface PiezaConLink {
 export async function linkDePieza(db: Db, pieza: string | PiezaConLink): Promise<string> {
   const fila = typeof pieza === "string" ? await leerPieza(db, pieza) : pieza;
   if (!fila.programId) throw new ErrorDeApp(SIN_PROGRAMA_SIN_LINK, 422);
+  if (!fila.permanente && !fila.fechaPublicacion) throw new ErrorDeApp(SIN_DIA_SIN_LINK, 422);
   const destino = await destinoDeCaptacion(db, fila.programId);
   return generarLink(destino.url, {
     source: fila.red ?? UTM_SOURCE_CREADOR,

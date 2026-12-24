@@ -327,13 +327,29 @@ describe("la parrilla", () => {
     expect(await leer(id)).toMatchObject({ publicadaUrl: FRAME, espacioId: TARDE, fechaPublicacion: hoy });
   });
 
+  // Falla si «Ya publiqué» no tiene vuelta atrás, si deja algo que la saque de la fila, o si la deshace quien no lleva a ese creador.
+  it("«Todavía no la publiqué» la devuelve a la fila como estaba antes de tener día, con rastro", async () => {
+    const { quitarPublicadaAccion } = await deMedia();
+    const { id } = await enCola(ids.editor, 1, { ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
+    await publicar(id, { url: FRAME, ...enLaTarde(hoy) });
+    for (const quien of ["acotado", "editor"] as const) {
+      entrarComo(quien);
+      expect((await quitarPublicadaAccion(id)).ok).toBe(false);
+    }
+    entrarComo("media");
+    expect(await quitarPublicadaAccion(id)).toEqual({ ok: true });
+    expect(await leer(id)).toMatchObject({ publicadaEn: null, publicadaUrl: null, fechaPublicacion: null, espacioId: null, editadoUrl: FRAME, aprobadaPor: ids.media });
+    expect(await db.select().from(changeLog).where(and(eq(changeLog.registroId, id), eq(changeLog.campo, "publicadaEn")))).toHaveLength(2);
+  });
+
   // Falla si la ficha cambia la fecha y deja el espacio: la base rechaza quitarla y, con otra, la pieza ocupa un espacio que nadie escogió.
-  it("cambiar la fecha desde la ficha suelta el espacio; guardar sin tocarla lo conserva", async () => {
+  // Y falla si guardar otro campo escribe la fecha que tenía la pantalla: desharía el movimiento que otra persona acaba de hacer.
+  it("cambiar la fecha desde la ficha suelta el espacio; guardar sin tocarla conserva donde la pusieron", async () => {
     const { id, nombre } = await pieza();
     await (await parrilla()).moverAEspacioAccion(id, enLaTarde(manana));
-    const guardar = (fechaPublicacion: string | null) =>
+    const guardar = (fechaPublicacion?: string | null) =>
       editarPieza({ id: ids.media, rol: "media" }, id, { nombre, tipoId, red: "instagram", cta: null, copy: null, fechaPublicacion, crudoUrl: FRAME, crudoDesdeSeg: null, crudoHastaSeg: null }, db);
-    await guardar(manana);
+    await guardar();
     expect(await puestaEn(id)).toEqual(enLaTarde(manana));
     await guardar(null);
     expect(await puestaEn(id)).toEqual(EN_LA_FILA);
