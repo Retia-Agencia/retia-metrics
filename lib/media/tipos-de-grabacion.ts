@@ -1,0 +1,79 @@
+import type { EstadoDeGrabacion, MotivoDeNoGrabado } from "./estado-de-grabacion";
+import type { OrigenDeGuion } from "./origenes-de-guion";
+
+/** Lo que el servidor le entrega a Media › Grabaciones y a la pantalla de audiovisual. Todo llega calculado y en orden. */
+
+type Opcion = { id: string; nombre: string };
+
+/** El primero en llegar es «Crudo 1». */
+export interface CrudoVista {
+  id: string;
+  url: string;
+}
+
+export interface GrabacionEnLista {
+  id: string;
+  creador: string;
+  /** 'AAAA-MM-DD'. */
+  fecha: string;
+  audiovisual: string | null;
+  estado: EstadoDeGrabacion;
+  guiones: number;
+  grabados: number;
+}
+
+export interface GuionLibre {
+  id: string;
+  titulo: string;
+  faltoTiempo: boolean;
+}
+
+export interface GrabacionesVista {
+  grabaciones: GrabacionEnLista[];
+  /** Hay más de las que se muestran. */
+  hayMas: boolean;
+  creadores: Opcion[];
+  audiovisuales: Opcion[];
+  creadorId: string | null;
+}
+
+export interface GuionLlevado {
+  id: string;
+  titulo: string;
+  texto: string;
+  origen: OrigenDeGuion;
+  motivo: MotivoDeNoGrabado | null;
+  /** Su pieza, si se grabó. `crudo` es el número del crudo, o nulo si el link se cambió a mano en la pieza. */
+  pieza: { crudo: number | null; desdeSeg: number | null; hastaSeg: number | null } | null;
+}
+
+export interface GrabacionVista {
+  id: string;
+  creadorId: string;
+  creador: string;
+  fecha: string;
+  audiovisual: Opcion | null;
+  estado: EstadoDeGrabacion;
+  crudos: CrudoVista[];
+  /** En el orden con que se nombran: el primero es el 1. */
+  guiones: GuionLlevado[];
+  libres: GuionLibre[];
+  audiovisuales: Opcion[];
+  /** Los tipos que pasan por edición. */
+  tipos: Opcion[];
+}
+
+/** Todo lo que ve audiovisual de una grabación: ni guiones, ni piezas. */
+export interface MiGrabacion {
+  id: string;
+  creador: string;
+  fecha: string;
+  crudos: CrudoVista[];
+}
+
+export interface MisGrabacionesVista {
+  /** Ya pasó el día y no hay carpeta. */
+  faltaCarpeta: MiGrabacion[];
+  proximas: MiGrabacion[];
+  entregadas: MiGrabacion[];
+}

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { editaPiezas, trabajaContenido } from "@/lib/auth/roles";
 import { editarConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
+import { enTransaccion } from "@/lib/db/en-transaccion";
 import { piezas, tiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
@@ -18,9 +19,6 @@ import { creadoresVisibles, validar, type ActorDeMedia } from "./piezas";
  */
 
 type Pieza = typeof piezas.$inferSelect;
-type Transaccional = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
-
-const enTransaccion = <T>(db: Db, fn: (tx: Db) => Promise<T>) => (db as unknown as Transaccional).transaction(fn);
 
 const idDePieza = z.string().uuid("No encontramos esa pieza.");
 const esquemaEnvio = z.object({

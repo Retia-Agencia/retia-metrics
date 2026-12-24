@@ -183,7 +183,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   que abre la ficha, nunca `trabajaLeads` de la sesión sobre una lista con deals de varios dueños (Students daba 404). La
   pantalla de entrada y las secciones de cada rol no cambian con la marca: antes de condicionar algo a `trabajaLeads`,
   pregúntate si se lo quita a un rol al encenderla. La tabla rol × marca × dueño está en el ADR.
-  **El editor solo abre su cola, `/edicion` (ADR 0164):** lo que se abra por descarte («cualquier rol menos…», una sesión
+  **El editor solo abre su cola, `/edicion`, y audiovisual sus grabaciones, `/grabaciones` (ADR 0164):** lo que se abra por descarte («cualquier rol menos…», una sesión
   sin más) pregunta `soloAbreSuPantalla`: ni leads, ni programas, ni manual, ni IA, aunque conserve marcas de un rol anterior.
 <a id="developer-dueno"></a>
 - 👑 **El developer es el DUEÑO: no se le restringe NADA, en lo absoluto** (Mani, 18-sep; ADR 0025

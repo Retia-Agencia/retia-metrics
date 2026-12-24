@@ -40,9 +40,9 @@ por cada tools/call:
 | `app/.well-known/**`, `lib/mcp/recurso-protegido.ts` | Metadata pública (RFC 9728 y 8414) para que el cliente descubra cómo autenticarse. |
 | `proxy.ts` | `/api/mcp` y las rutas de metadata son públicas para la cookie de Auth.js (el MCP valida su propio bearer). |
 | `lib/oauth/**`, `app/api/oauth/**`, `app/oauth/autorizar/**` | El servidor de autorización: consentimiento, códigos con PKCE, emisión, refresco y revocación. |
-| `app/(app)/mi-espacio/acciones.ts`, `components/mi-espacio/conexiones-de-ia.tsx` | Las conexiones propias, su revocación y la dirección del MCP con los pasos para conectarse. Conecta quien pasa `puedeConectarIa`: todos los roles menos el editor (ADR 0164); claves manuales, solo `puedeCrearTokenPersonal`. |
+| `app/(app)/mi-espacio/acciones.ts`, `components/mi-espacio/conexiones-de-ia.tsx` | Las conexiones propias, su revocación y la dirección del MCP con los pasos para conectarse. Conecta quien pasa `puedeConectarIa`: todos los roles menos el editor y audiovisual (ADR 0164); claves manuales, solo `puedeCrearTokenPersonal`. |
 | `lib/mcp/token.ts` | Emitir, verificar y revocar tokens (formato `retia_mcp_…`, solo se guarda el hash, scope lectura o escritura). **SQL permitido.** |
-| `lib/mcp/sesion.ts` | Convierte un token en una `Session` del CRM con rol y alcance revalidados en cada llamada: quitar a alguien lo saca ya, y pasarlo a un rol que no conecta su IA (`puedeConectarIa`, hoy el editor) también, con un 403. **SQL permitido.** |
+| `lib/mcp/sesion.ts` | Convierte un token en una `Session` del CRM con rol y alcance revalidados en cada llamada: quitar a alguien lo saca ya, y pasarlo a un rol que no conecta su IA (`puedeConectarIa`, hoy el editor y audiovisual) también, con un 403. **SQL permitido.** |
 | `lib/mcp/bitacora.ts` | Tope por minuto y registro de cada llamada; `scripts/informe-mcp.ts` la resume por herramienta. **SQL permitido.** |
 | `lib/mcp/vistas-previas.ts` | Guarda la vista previa de una escritura, la consume una sola vez y conserva su resultado. **SQL permitido.** |
 | `lib/mcp/servidor.ts` | Registra las herramientas, aplica el flujo de §1 y traduce errores a `isError` sin filtrar detalles internos. |
