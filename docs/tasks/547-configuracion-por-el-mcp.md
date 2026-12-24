@@ -43,8 +43,9 @@ Son 33 funciones que hoy solo están en la app y 4 lecturas sin herramienta. Se 
   puede guardarlos en un programa inactivo, que no envía nada hasta activarse.
 - **Tanda D (24-dic), en PR sobre la C.** `crear_plataforma`, `vincular_plataforma`, `desvincular_plataforma`,
   `crear_enlace_de_pago`, `reemplazar_enlace_de_pago`, `asignar_sku_de_enlace_de_pago` y `desactivar_enlace_de_pago` cubren las once
-  funciones. Llaman la función de la pantalla, que ya tenía el permiso y el alcance. Reemplazar un enlace ya reemplazado dejaba dos
-  vigentes, también en la app: ahora se rechaza.
+  funciones. Llaman la función de la pantalla, que ya tenía el permiso y el alcance. Cambiar un enlace ya
+  reemplazado o retirado se rechaza, también en la app: antes quedaban dos vigentes, o decía «listo» con el nuevo aún cobrando. Dos
+  enlaces vivos de Hotmart con la misma oferta y distinto SKU también se rechazan: la compra iba a cualquiera de los dos.
 - **Tanda E (24-dic), en PR sobre la D.** `vincular_cuenta_meta`, `activar_cuenta_meta`, `desactivar_cuenta_meta` y
   `sincronizar_meta`. El permiso, que vivía en las server actions, pasó a las funciones de `lib/`. Un fallo de red al hablar con
   Meta podía citar el token en su mensaje: ahora se tapa. `mandarPruebaMetaCapi` queda «fuera»: Meta no descarta los eventos de
