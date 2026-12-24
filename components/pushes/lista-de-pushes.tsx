@@ -35,8 +35,23 @@ function BorrarPush({ push, onCerrar }: { push: PushVisible; onCerrar: () => voi
   );
 }
 
-function Fila({ push, estado, abrir }: { push: PushVisible; estado: ReactNode; abrir: (formulario: FormularioAbierto) => void }) {
+function Interruptor({ push: { id, nombre, activo } }: { push: PushVisible }) {
   const { pendiente, error, correr } = useAccion();
+  return (
+    <>
+      <label className="inline-flex items-center gap-2 text-sm">
+        <Switch
+          checked={activo} disabled={pendiente} aria-label={`Prender «${nombre}»`}
+          onCheckedChange={(prendido) => correr(() => prenderPushAccion(id, prendido))}
+        />
+        {activo ? "Prendido" : "Apagado"}
+      </label>
+      <ErrorDeAccion error={error} />
+    </>
+  );
+}
+
+function Fila({ push, estado, abrir }: { push: PushVisible; estado: ReactNode; abrir: (formulario: FormularioAbierto) => void }) {
   const [borrando, setBorrando] = useState(false);
   return (
     <li className="grid gap-3 py-4 first:pt-0 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_15rem] md:gap-6">
@@ -47,17 +62,11 @@ function Fila({ push, estado, abrir }: { push: PushVisible; estado: ReactNode; a
       </div>
       <div className="min-w-0 space-y-2">
         {estado}
-        {push.estado.porEnviarId ? <ReintentarEnvio versionId={push.estado.porEnviarId} /> : null}
+        {push.estado.porEnviarId ? <ReintentarEnvio key={push.estado.porEnviarId} versionId={push.estado.porEnviarId} /> : null}
       </div>
       <div className="space-y-2 md:text-right">
-        <label className="inline-flex items-center gap-2 text-sm">
-          <Switch
-            checked={push.activo} disabled={pendiente} aria-label={`Prender «${push.nombre}»`}
-            onCheckedChange={(prendido) => correr(() => prenderPushAccion(push.id, prendido))}
-          />
-          {push.activo ? "Prendido" : "Apagado"}
-        </label>
-        <ErrorDeAccion error={error} />
+        {/* La llave quita el error de prender cuando el mensaje cambia de estado: ya no dice la verdad. */}
+        <Interruptor key={JSON.stringify(push.estado)} push={push} />
         <div className="flex flex-wrap gap-1 md:justify-end">
           <Button type="button" size="sm" variant="outline" aria-label={`Editar «${push.nombre}»`} onClick={() => abrir({ modo: "editar", push })}>Editar</Button>
           <Button type="button" size="sm" variant="ghost" aria-label={`Duplicar «${push.nombre}»`} onClick={() => abrir({ modo: "duplicar", push })}>Duplicar</Button>

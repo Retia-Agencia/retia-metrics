@@ -7,7 +7,8 @@ type Fallo = { ok: false; error: string; campo?: string };
 
 /**
  * Corre una acción a la vez y deja su error a la vista. El `ref` frena el segundo clic que llega antes de que el botón se
- * bloquee, y una red caída es un error más: si saliera de aquí se llevaría la pantalla con lo escrito.
+ * bloquee, y una red caída es un error más: si saliera de aquí se llevaría la pantalla con lo escrito. Por lo mismo solo
+ * se refresca cuando el servidor respondió: sin red, refrescar recarga la página entera.
  */
 export function useAccion() {
   const router = useRouter();
@@ -28,11 +29,11 @@ export function useAccion() {
           setError(resultado.error);
           alFallar?.(resultado);
         }
+        router.refresh();
       } catch {
-        setError("Se perdió la conexión y no sabemos si quedó guardado. Mira la lista antes de repetirlo.");
+        setError("Se perdió la conexión y no sabemos si quedó guardado. Si lo repites, revisa después que no quede dos veces.");
       } finally {
         enCurso.current = false;
-        router.refresh();
       }
     });
   }
