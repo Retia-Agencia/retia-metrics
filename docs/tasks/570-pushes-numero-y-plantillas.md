@@ -3,7 +3,7 @@ id: 570
 etapa: avisos
 serves: "docs/pushes/plan.md · restricciones instancias-y-tipos, secretos, programa-como-frontera"
 depends: []
-status: todo
+status: en curso  # 24-dic: partes 1 a 3 construidas en los PR 397, 399 y 401, en pausa; falta probar con Kapso (ver el handoff)
 pedido_por: "Mani, 15-dic: «que desde el CRM gerencia pueda crear y modificar pushes […] de esta manera no están hardcoded y no dependen del developer». Que los pushes le lleguen directo al lead desde el número oficial y se configuren y vigilen en el CRM. Problema: el closer los reenvía a mano y nadie sabe si salieron"
 usuarios: "gerencia y developer; los closers no configuran"
 pantalla: "Programa, pestaña «Pushes»"
