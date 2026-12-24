@@ -68,7 +68,13 @@ export async function pedirAprobacion(
     respuesta = await crearPlantilla(kapso, {
       nombre: version.nombreMeta, cuerpo: version.cuerpo, botones: version.botones as BotonDePush[],
       archivo: archivo && { url: await almacen.urlDeLectura(archivo.ruta, SEGUNDOS_PARA_DESCARGAR), tipoMime: archivo.tipoMime },
-    }, f);
+    }, f).catch(async (error: unknown) => {
+      // Otra pestaña pudo crearla mientras tanto: Meta rechaza el nombre repetido, pero el mensaje sí quedó en revisión.
+      const yaEstaba = error instanceof ErrorDeApp && error.causa?.startsWith("kapso_4")
+        ? await buscarPlantilla(kapso, version.nombreMeta, f).catch(() => null) : null;
+      if (!yaEstaba) throw error;
+      return yaEstaba;
+    });
   }
   await guardarRespuesta(db, version, respuesta, preguntadaEn, actor.id);
 }
