@@ -24,7 +24,7 @@ async function ejecutar(roles: readonly Rol[], fn: (actor: ActorDeMedia) => Prom
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
     await fn({ id: session.user.id, rol });
-    for (const ruta of ["/media", "/media/edicion", "/edicion"]) revalidatePath(ruta);
+    for (const ruta of ["/media", "/media/inicio", "/media/edicion", "/edicion"]) revalidatePath(ruta);
     return { ok: true };
   } catch (error) {
     if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
