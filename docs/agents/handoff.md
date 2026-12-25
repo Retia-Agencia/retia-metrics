@@ -40,7 +40,7 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la
 misma transacción, `drizzle-kit migrate` con otra config sobre una copia de `drizzle/` con el journal recortado.
 
-Mani tomó el 24-dic lo de Alejandro, que no tiene nada sin subir. El 25-dic Alejandro se ofreció a hacer el 325: espera la D3 y el sí de Mani. Los PR 375 y 376 están cerrados. La rama del 376 se conserva:
+Mani tomó el 24-dic lo de Alejandro, que no tiene nada sin subir. Desde el 25-dic Alejandro hace el 325, con el sí de Mani. Los PR 375 y 376 están cerrados. La rama del 376 se conserva:
 guarda el PDF de muestra del 585. La del 375 (`t326-parrilla`) tiene su versión de la parrilla, ya reemplazada: borrarla espera el sí de Mani.
 
 ## Contexto que no está en el código
@@ -68,7 +68,7 @@ guarda el PDF de muestra del 585. La del 375 (`t326-parrilla`) tiene su versión
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
-| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Y la parrilla: la pantalla de espacios y normas (334), la semana y el mes (326) y la salud de publicación (581). Sigue: dónde cambiar las tres reglas de la parrilla, terminar el 584 (la pantalla está en producción; los datos del cockpit entraron el 24-dic y ya transcribe; falta que el equipo deje el cockpit y repetir el traslado ese día, #407) y el resto del cockpit (325, 323, 327). Antes del 325, la decisión D3 del plan |
+| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Y la parrilla: la pantalla de espacios y normas (334), la semana y el mes (326) y la salud de publicación (581). Sigue: dónde cambiar las tres reglas de la parrilla, terminar el 584 (la pantalla está en producción; los datos del cockpit entraron el 24-dic y ya transcribe; falta que el equipo deje el cockpit y repetir el traslado ese día, #407) y el resto del cockpit (325, 323, 327). El 325 lo hace Alejandro; la D3 ya está decidida |
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Los scripts de una sola vez (S-12) salieron el 24-dic (#394). Sigue el paso 14, sin tocar media ni `lib/sheets`. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive); el 13 va de último |
 | Gráficas del Hub | [plan](../graficas/plan.md), tickets [576](../_archivo/tasks/576-graficas-entrada-citas-y-deals.md) y [577](../_archivo/tasks/577-graficas-plata-y-closers.md) | Las cuatro olas en main, aprobadas por Mani el 17-dic (#363, #364) y cuadradas con producción en solo lectura. Queda: el uso a los 30 días (criterio 4 del plan); lo mide Mani en la segunda semana de enero, antes de salir, y decide retirar o justificar. Las preguntas del grupo de cierre quedaron cerradas el 17-dic (#366, ADR 0162) |
 | Pushes al lead | [plan](../pushes/plan.md), tickets [570](../tasks/570-pushes-numero-y-plantillas.md) a [573](../tasks/573-juanito-avisa-y-suelta-los-pushes.md) | El 570 está en main; nada se envía todavía. La conexión con Kapso se hizo con su documentación y un Kapso falso: falta probarla con un número real. Antes de usarla: el bucket `comprobantes` de Supabase admite 16 MB y `video/mp4` (a mano), y el formulario de entrada pide permiso para escribir por WhatsApp. Para encender faltan: nombre visible del número, pushes confirmados por gerencia, correo de cada closer para Kapso, quién paga los mensajes y quién recibe este frente cuando salga Mani |
@@ -85,7 +85,7 @@ razón está en el `status:` de cada uno) y quedan 34. Las novedades de Calendly
 | Terminar: confirmar | 082, 294, 418, 509, 541, 551, 553, 555 | Un paso de una persona o una medida en cada uno; no llevan código |
 | Terminar: decisiones de Mani | sin ticket | Repo público o privado; enlaces de pago solo para gerencia; botón de prueba de Meta CAPI; traspaso al desactivar a un closer |
 | Se entrega sin construir: pushes | 570 a 573 y la tanda G del 547 | Dueño del frente, número de Kapso y quién paga a Meta |
-| Se entrega sin construir: cockpit | 325, 323, 327 | Si se hace uno más, el 325. El 323 no arranca sin decidir dónde se ven los candidatos |
+| Se entrega sin construir: cockpit | 325, 323, 327 | El 325 lo tomó Alejandro el 25-dic; si no alcanza, se entrega así. El 323 no arranca sin decidir dónde se ven los candidatos |
 | Se entrega sin construir: MCP y velocidad | 526 (fases 2 y 3), 538, 548 | Nada roto: son mejoras |
 | Se entrega sin construir: sueltos | 159 (pasos 2 a 4), 284, 286, 578, 585, 586 | El 585 espera a Daniel Tovar y el 586, el plan de Frame. Del 578 no ha habido ningún caso |
 

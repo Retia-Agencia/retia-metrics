@@ -6,7 +6,7 @@
 > **24-dic, tarde:** Alejandro queda por fuera y Mani toma los dos carriles («tomemos todo lo suyo»). El A está en main hasta el 581. Del B, el
 > 334 y el 326 están en main desde el 24-dic (#405 y #406); del cockpit, la pantalla del 584 también (#408); ya transcribe con los servicios reales; falta que el equipo deje el cockpit y repetir el traslado (#407) ese día. Siguen 325, 323 y 327.
 >
-> **25-dic:** Mani descartó 324, 582 y 583. Alejandro se ofreció a tomar el 325; espera la D3 y el sí de Mani. Las reglas de «Para no chocar» valen entre sesiones.
+> **25-dic:** Mani descartó 324, 582 y 583. Alejandro hace el 325, con el sí de Mani y la D3 decidida. Las reglas de «Para no chocar» valen entre sesiones.
 
 ## La idea
 
@@ -97,6 +97,7 @@ con su test, sin migración ni pantalla. Rama nueva desde main y PR corto. No bu
 
 - **D1, el piso común:** aprobado como está (Mani, 24-dic).
 - **D2, el buscador por tema (Virlo):** no se agregan pantallas nuevas en el cockpit, porque se harían dos veces. Lo hecho queda. Lo que falte iba en el 324, descartado el 25-dic.
+- **D3, lo que no tiene creador:** un guion o una colección sin creador lo ven media y gerencia hasta que se le asigne uno (Mani, 25-dic).
 - **D4, editor y audiovisual:** roles nuevos (Mani, 24-dic; el resto del grill está en el [580](../tasks/580-edicion-y-accesos-limitados.md)).
 - **Pausa 1, la maqueta:** Daniel Tovar dio el sí (lo confirmó Mani el 24-dic). La pausa 2 sigue: ve cada pantalla funcionando antes de
   que entre a main.
@@ -105,5 +106,4 @@ con su test, sin migración ni pantalla. Rama nueva desde main y PR corto. No bu
 
 | # | Decisión | De quién | Recomendación | Frena |
 |---|---|---|---|---|
-| D3 | Quién ve un guion o una colección sin creador | Mani | Media y gerencia, hasta que se le asigne uno | 325 |
 | D5 | Mismo cuerpo con dos finales: ¿un guion o dos? | Majo y Dani | Dos piezas con el mismo guion de base, hasta que digan | 333 |
