@@ -3,7 +3,7 @@ id: 584
 etapa: media
 serves: "ADR 0111 punto 2d · docs/media/cockpit-mapa-y-migracion.md §3.2, §5.4 y R1"
 depends: [322]
-status: en curso  # 24-dic: la pantalla y su cola están en producción (#408) y el código del traslado en main (#407), sin correr. Faltan las dos llaves en Vercel, una prueba con el servicio real y correr el traslado
+status: en curso  # 24-dic: la pantalla y su cola están en producción (#408) y el traslado (#407) corrió por primera vez en producción. Faltan las dos llaves en Vercel, una prueba con el servicio real y repetir el traslado el día del corte
 pedido_por: "Mani, 24-dic: el cockpit entra completo a la app. Uso medido el 8-dic: 238 transcripciones y 32 tandas en 30 días"
 usuarios: "2 de coordinación de media"
 pantalla: "Media › Guiones › Transcribir"
@@ -56,8 +56,8 @@ vez), ya transcrito (abre su guion), en cola, nuevo. Solo los nuevos se transcri
 **Traslado de su bloque:** tandas, transcripciones y grabados (sin ellos la revisión no puede avisar). Se puede repetir, actualiza lo que
 cambió allá y respeta lo ya transcrito aquí. Muchos guiones «listos» del cockpit siguen en su
 idioma (lo del motor nunca se tradujo): entran marcados «sin traducir» y se traducen solo si alguien le da Reintentar.
-Se corre con `--bloque transcribir` (los pasos están en la cabecera de `scripts/trasladar-cockpit.ts`). Conviene una primera corrida ya,
-para que el CRM reconozca lo transcrito allá, y otra el día del corte. Antes de cada una, que el cockpit no tenga videos pendientes: entrarían
+Se corre con `--bloque transcribir` (los pasos están en la cabecera de `scripts/trasladar-cockpit.ts`). La primera corrida fue el 24-dic,
+con los conteos y el texto iguales a los del cockpit; falta otra el día del corte. Antes, que el cockpit no tenga videos pendientes: entrarían
 a la cola del CRM y se pagarían dos veces.
 
 **Se deja afuera:** marcar grabado (579 y 325), el aviso de «guion cortado» (necesita la duración, que se compra en el 325; la cobertura sí
@@ -79,5 +79,5 @@ Colecciones y limpieza (325). La búsqueda de referentes (324).
 
 - [ ] Se pegan 10 links, se cierra la pestaña y los 10 terminan. Probado en local con un servicio falso; falta con el real.
 - [x] Dos procesos a la vez no transcriben el mismo video dos veces (test).
-- [ ] Un link ya transcrito en el cockpit avisa antes de gastar. Funciona en local; en producción, cuando corra el traslado.
+- [x] Un link ya transcrito en el cockpit avisa antes de gastar (probado en local; los datos están en producción desde el 24-dic).
 - [ ] Una semana sin links nuevos en el cockpit.
