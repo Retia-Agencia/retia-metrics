@@ -46,7 +46,9 @@ vez), ya transcrito (abre su guion), en cola, nuevo. Solo los nuevos se transcri
 | Sin texto (206) | Un segundo intento escuchando el audio, una sola vez; si tampoco, «sin guion» |
 | 401, 402 o sin cupo del mes | No es culpa del video: vuelve a la cola sin contar intento, la pasada se detiene y la pantalla dice por qué |
 | 403 o 404 | Falló: privado o borrado |
-| 429 por ritmo, 5xx o sin respuesta | Espera y vuelve a intentar |
+| 429 por ritmo | No cuenta intento: pausa corta y sigue |
+| 5xx o se cayó la red | Espera y vuelve a intentar, sin cobro |
+| Pasaron 130 s sin respuesta | Falló. Ese corte sí se cobra, así que solo lo repite una persona |
 
 **Base:** a `tandas`, quién la creó. A `transcripciones`, cuándo se reclamó, intentos, número del trabajo, la lista cerrada de estados y el
 índice de la cola. `procesada_en` vuelve a decir solo cuándo terminó.
