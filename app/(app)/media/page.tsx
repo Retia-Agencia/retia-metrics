@@ -15,8 +15,7 @@ import { cambiosParaQuitar, type FiltroDeclarado } from "@/components/filtros/de
 import { CarpetasDePiezas, MigasDePiezas, nombreDeGrabacion } from "@/components/media/carpetas-de-piezas";
 import { ESTADOS } from "@/components/media/estado-de-pieza";
 import { PageShell } from "@/components/page-shell";
-import { Button } from "@/components/ui/button";
-import { Enlace } from "@/components/enlace";
+import { Paginas } from "@/components/media/paginas";
 import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
 import { PESTANAS_DE_MEDIA } from "@/lib/media/pestanas";
 import { PanelDeMedia } from "@/components/media/panel-de-media";
@@ -114,15 +113,7 @@ export default async function MediaPage({
               }
               opciones={opciones}
             />
-            {paginas > 1 ? (
-              <nav aria-label="Páginas" className="flex items-center justify-between text-sm text-muted-foreground">
-                <span>Página {pagina} de {paginas}</span>
-                <span className="flex gap-2">
-                  {pagina > 1 ? <Button variant="outline" size="sm" render={<Enlace precarga="nunca" href={hrefDePagina(pagina - 1)} />}>Anterior</Button> : null}
-                  {pagina < paginas ? <Button variant="outline" size="sm" render={<Enlace precarga="nunca" href={hrefDePagina(pagina + 1)} />}>Siguiente</Button> : null}
-                </span>
-              </nav>
-            ) : null}
+            <Paginas pagina={pagina} paginas={paginas} hrefDe={hrefDePagina} />
           </>
         ) : tab === "links" ? (
           <PanelDeCreadores creadores={creadoresConLinks} opciones={opciones} />

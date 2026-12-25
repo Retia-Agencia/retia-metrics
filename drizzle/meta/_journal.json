@@ -1513,6 +1513,20 @@
       "when": 1798152276537,
       "tag": "0215_mcp_tablas_espacios_y_reglas_334",
       "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1798165142611,
+      "tag": "0216_cola_de_transcripcion_584",
+      "breakpoints": true
+    },
+    {
+      "idx": 217,
+      "version": "7",
+      "when": 1798165143455,
+      "tag": "0217_mcp_tablas_transcripcion_584",
+      "breakpoints": true
     }
   ]
 }

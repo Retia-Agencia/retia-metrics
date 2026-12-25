@@ -40,6 +40,7 @@ import { cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
 import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones } from "@/lib/media/cargar-grabaciones";
 import { cargarInicio } from "@/lib/media/cargar-inicio";
 import { cargarSemana } from "@/lib/media/cargar-parrilla";
+import { cargarTranscripciones } from "@/lib/media/cargar-transcripciones";
 import { cargarDatosDeBitacora } from "@/lib/nerd-stats/bitacora/cargar-datos";
 import { cargarDatosDeNerdStats } from "@/lib/nerd-stats/cargar-datos";
 import { cargarDatosDeCalls } from "@/lib/calls/cargar-datos";
@@ -200,6 +201,7 @@ const PAGINAS = {
   "/edicion": { pagina: "app/(app)/edicion/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarMiCola(db, { userId: s.closerId, hoy: HOY }) }, // Sus piezas y sus capacidades.
   "/media/grabaciones": { pagina: "app/(app)/media/grabaciones/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarGrabaciones(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, grabaciones y audiovisuales; el escenario no trae ninguna.
   "/media/parrilla": { pagina: "app/(app)/media/parrilla/page.tsx", tope: 8, escalaConProgramas: false, cargar: (db, s) => cargarSemana(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // La semana, que es la que abre y la más cara (el mes lee lo mismo): lo de Inicio, sin links.
+  "/media/guiones/transcribir": { pagina: "app/(app)/media/guiones/transcribir/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db) => cargarTranscripciones(db, {}) }, // Cuántas tandas, la cola y la página de tandas; con tandas suma su conteo.
   "/media/grabaciones/[id]": { pagina: "app/(app)/media/grabaciones/[id]/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarGrabacion(db, { userId: s.closerId, rol: "developer", grabacionId: s.dealId, hoy: HOY }) }, // Solo mide la que no existe: creadores y grabación.
   "/grabaciones": { pagina: "app/(app)/grabaciones/page.tsx", tope: 1, escalaConProgramas: false, cargar: (db, s) => cargarMisGrabaciones(db, { userId: s.closerId, hoy: HOY }) }, // Las suyas.
   "/nerd-stats/bitacora": { pagina: "app/(app)/nerd-stats/bitacora/page.tsx", tope: 6, escalaConProgramas: false, cargar: (db) => cargarDatosDeBitacora(db, { busqueda: {} }) },

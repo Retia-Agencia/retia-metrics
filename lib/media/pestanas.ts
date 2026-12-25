@@ -10,6 +10,11 @@ export const PESTANAS_DE_MEDIA = [
     vacia: null,
   },
   {
+    id: "guiones",
+    etiqueta: "Guiones",
+    vacia: null,
+  },
+  {
     id: "creadores",
     etiqueta: "Piezas",
     vacia: null,
@@ -55,6 +60,7 @@ export type PestanaDeMedia = (typeof PESTANAS_DE_MEDIA)[number]["id"];
 /** Las pestañas con pantalla y cargador propios. No se filtran por programa. */
 export const RUTAS_PROPIAS: Partial<Record<PestanaDeMedia, string>> = {
   inicio: "/media/inicio",
+  guiones: "/media/guiones/transcribir",
   parrilla: "/media/parrilla",
   grabaciones: "/media/grabaciones",
   edicion: "/media/edicion",
@@ -109,4 +115,12 @@ export type PedidoDeParrilla = Partial<Record<"creador" | "encargado" | "semana"
 export function hrefDeParrilla(vista: VistaDeParrilla, pedido: PedidoDeParrilla = {}): string {
   const q = conValor({ vista, ...pedido });
   return `${RUTAS_PROPIAS.parrilla}?${q}`;
+}
+
+/** `tanda` y `guion` son lo que está abierto; `ver=fallos`, solo lo que necesita atención. */
+export type PedidoDeTranscribir = Partial<Record<"tanda" | "guion" | "ver" | "pagina", string>>;
+
+export function hrefDeTranscribir(pedido: PedidoDeTranscribir): string {
+  const q = conValor(pedido).toString();
+  return q ? `${RUTAS_PROPIAS.guiones}?${q}` : RUTAS_PROPIAS.guiones!;
 }

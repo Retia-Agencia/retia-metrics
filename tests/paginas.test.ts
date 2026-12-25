@@ -1039,8 +1039,8 @@ describe("el menú del closer: 4 rutas cerradas en el servidor (ticket 224, ADR 
 
   it.each([
     ["media (ADR 0107)", sesionMedia, []],
-    ["el editor (ADR 0164)", sesionEditor, ["@/app/(app)/p/[programa]/recursos/page", "@/app/(app)/mi-espacio/page", "@/app/(app)/media/page", "@/app/(app)/media/inicio/page", "@/app/(app)/media/edicion/page", "@/app/(app)/media/parrilla/page", "@/app/(app)/media/grabaciones/page", "@/app/(app)/grabaciones/page"]],
-    ["audiovisual (ADR 0164)", sesionAudiovisual, ["@/app/(app)/p/[programa]/recursos/page", "@/app/(app)/mi-espacio/page", "@/app/(app)/media/page", "@/app/(app)/media/inicio/page", "@/app/(app)/media/edicion/page", "@/app/(app)/media/parrilla/page", "@/app/(app)/media/grabaciones/page", "@/app/(app)/media/grabaciones/[id]/page", "@/app/(app)/edicion/page"]],
+    ["el editor (ADR 0164)", sesionEditor, ["@/app/(app)/p/[programa]/recursos/page", "@/app/(app)/mi-espacio/page", "@/app/(app)/media/page", "@/app/(app)/media/inicio/page", "@/app/(app)/media/edicion/page", "@/app/(app)/media/parrilla/page", "@/app/(app)/media/guiones/transcribir/page", "@/app/(app)/media/grabaciones/page", "@/app/(app)/grabaciones/page"]],
+    ["audiovisual (ADR 0164)", sesionAudiovisual, ["@/app/(app)/p/[programa]/recursos/page", "@/app/(app)/mi-espacio/page", "@/app/(app)/media/page", "@/app/(app)/media/inicio/page", "@/app/(app)/media/edicion/page", "@/app/(app)/media/parrilla/page", "@/app/(app)/media/guiones/transcribir/page", "@/app/(app)/media/grabaciones/page", "@/app/(app)/media/grabaciones/[id]/page", "@/app/(app)/edicion/page"]],
   ])("%s no abre Leads, Deals, Calls, Inbox, Students, Hub, Programa ni Ajustes, aunque fuerce la URL", async (_nombre, sesion, ademas) => {
     auth.mockResolvedValue(sesion);
     const rutas = [
@@ -1077,6 +1077,7 @@ describe("el menú del closer: 4 rutas cerradas en el servidor (ticket 224, ADR 
     "@/app/(app)/media/page",
     "@/app/(app)/media/inicio/page",
     "@/app/(app)/media/parrilla/page",
+    "@/app/(app)/media/guiones/transcribir/page",
   ])("%s: pasa media, gerente y developer; un closer o un paid trafficker reciben 404", async (ruta) => {
     const probar = async (sesion: unknown) => {
       auth.mockResolvedValue(sesion);
