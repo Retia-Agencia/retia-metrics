@@ -4,7 +4,7 @@
 > y cómo no se pisan. De dónde sale cada dato: [`fuentes.md`](./fuentes.md). El estado de cada trabajo vive en su ticket, no aquí.
 
 > **24-dic, tarde:** Alejandro queda por fuera y Mani toma los dos carriles («tomemos todo lo suyo»). El A está en main hasta el 581. Del B, el
-> 334 y el 326 están en main desde el 24-dic (#405 y #406); del cockpit, la pantalla del 584 también (#408); le faltan las llaves y repetir el traslado (#407, corrió el 24-dic) el día del corte. Siguen 325, 324 con 323 y 327. Las reglas de «Para no chocar» valen entre sesiones.
+> 334 y el 326 están en main desde el 24-dic (#405 y #406); del cockpit, la pantalla del 584 también (#408); ya transcribe con los servicios reales; falta que el equipo deje el cockpit y repetir el traslado (#407) ese día. Siguen 325, 324 con 323 y 327. Las reglas de «Para no chocar» valen entre sesiones.
 
 ## La idea
 

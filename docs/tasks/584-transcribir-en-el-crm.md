@@ -3,7 +3,7 @@ id: 584
 etapa: media
 serves: "ADR 0111 punto 2d · docs/media/cockpit-mapa-y-migracion.md §3.2, §5.4 y R1"
 depends: [322]
-status: en curso  # 24-dic: la pantalla y su cola están en producción (#408) y el traslado (#407) corrió por primera vez en producción. Faltan las dos llaves en Vercel, una prueba con el servicio real y repetir el traslado el día del corte
+status: en curso  # 24-dic: la pantalla y su cola están en producción (#408) y el traslado (#407) corrió por primera vez en producción. Probado con los servicios reales. Falta que el equipo pase del cockpit al CRM y repetir el traslado ese día
 pedido_por: "Mani, 24-dic: el cockpit entra completo a la app. Uso medido el 8-dic: 238 transcripciones y 32 tandas en 30 días"
 usuarios: "2 de coordinación de media"
 pantalla: "Media › Guiones › Transcribir"
@@ -77,7 +77,7 @@ Colecciones y limpieza (325). La búsqueda de referentes (324).
 
 ## Done cuando
 
-- [ ] Se pegan 10 links, se cierra la pestaña y los 10 terminan. Probado en local con un servicio falso; falta con el real.
+- [ ] Se pegan 10 links, se cierra la pestaña y los 10 terminan. Los 10 a la vez, probado en local con un servicio falso; en producción, 4 links de TikTok e Instagram y una retraducción salieron bien, uno de ellos dejando la pantalla.
 - [x] Dos procesos a la vez no transcriben el mismo video dos veces (test).
 - [x] Un link ya transcrito en el cockpit avisa antes de gastar (probado en local; los datos están en producción desde el 24-dic).
 - [ ] Una semana sin links nuevos en el cockpit.
