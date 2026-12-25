@@ -116,6 +116,18 @@ function elCrmManda(crm: Record<string, unknown>, cockpit: Record<string, unknow
   return aca !== null && (alla === null || aca > alla);
 }
 
+/**
+ * Un guion `listo` que no está en español. El cockpit no traduce lo que pide el motor, así que ahí su `idioma`
+ * es el del texto. En lo manual `idioma` es el del video, y unas traducciones fallaron sin aviso: esas
+ * quedaron en su idioma (casi todas en inglés) y solo se reconocen por el texto.
+ */
+function sinTraducir(x: Record<string, unknown>): boolean {
+  if (x.estado !== "listo") return false;
+  if (x.origen !== "manual") return txt(x.idioma) !== null && x.idioma !== "es";
+  const cuantas = (parte: RegExp) => (txt(x.script) ?? "").match(parte)?.length ?? 0;
+  return cuantas(/\b(the|and|you|is|are|that|of|this|it)\b|[^\p{Script=Latin}\P{L}]+/giu) > cuantas(/\b(que|de|la|el|los|una|es|en|y|para)\b/gi);
+}
+
 export async function importarCockpit(
   tx: Db,
   extraccion: ExtraccionCockpit,
@@ -238,6 +250,7 @@ export async function importarCockpit(
       estado: transcripciones.estado,
       guion: transcripciones.guion,
       idioma: transcripciones.idioma,
+      sinTraducir: transcripciones.sinTraducir,
       error: transcripciones.error,
       modo: transcripciones.modo,
       coberturaSeg: transcripciones.coberturaSeg,
@@ -264,6 +277,7 @@ export async function importarCockpit(
         estado: txtObl(x.estado, "una transcripcion sin estado"),
         guion: txt(x.script),
         idioma: txt(x.idioma),
+        sinTraducir: sinTraducir(x),
         error: txt(x.error),
         origen: txtObl(x.origen, "una transcripcion sin origen"),
         modo: txt(x.modo),

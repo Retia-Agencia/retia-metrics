@@ -269,6 +269,22 @@ describe("traslado del cockpit (322)", () => {
     expect((await importarCockpit(db, m, actorId, "transcribir")).tablas.transcripciones.actualizadas).toBe(0);
   });
 
+  it("un guion que el cockpit dejó en otro idioma no entra como si ya estuviera en español", async () => {
+    const m = muestra();
+    const casos = [
+      { origen: "motor", idioma: "pt", script: "O que ela faz para vender" },
+      { origen: "motor", idioma: "es", script: "Lo que ella hace" },
+      { origen: "manual", idioma: "en", script: "This is the worst way to start a meeting" },
+      { origen: "manual", idioma: "en", script: "Esta es la peor manera de empezar una reunión" },
+    ];
+    m.tablas.transcripciones = casos.map((c, i) => ({
+      ...m.tablas.transcripciones[0], ...c, id: `f4000000-0000-4000-8000-00000000001${i}`, external_id: `v1${i}`,
+    }));
+    await importarCockpit(db, m, actorId, "transcribir");
+    const filas = await db.select().from(transcripciones).orderBy(transcripciones.externalId);
+    expect(filas.map((f) => f.sinTraducir)).toEqual([true, false, true, false]);
+  });
+
   it("no deshace si el CRM ya trabajó sobre lo trasladado", async () => {
     await importarCockpit(db, muestra(), actorId, "transcribir");
     const [t] = await db.select().from(tandas);
