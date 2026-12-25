@@ -81,7 +81,7 @@ razón está en el `status:` de cada uno) y quedan 34. Las novedades de Calendly
 |---|---|---|
 | Terminar: media en uso | 322, 326, 333, 334, 336, 579, 580, 581, 584 | Está construido y vacío. Que media cargue sus normas, crear al primer editor, pasar del cockpit al CRM y repetir el traslado. Código: abrir el video desde Resultados (333) |
 | Terminar: confirmar | 082, 294, 418, 509, 541, 551, 553, 555 | Un paso de una persona o una medida en cada uno; no llevan código |
-| Terminar: decisiones de Mani | sin ticket | Repo público o privado; unir el [#410](https://github.com/Retia-Agencia/retia-metrics/pull/410), que deja los enlaces de pago solo a gerencia; botón de prueba de Meta CAPI; traspaso al desactivar a un closer |
+| Terminar: decisiones de Mani | sin ticket | Repo público o privado; botón de prueba de Meta CAPI; traspaso al desactivar a un closer |
 | Se entrega sin construir: pushes | 570 a 573 y la tanda G del 547 | Dueño del frente, número de Kapso y quién paga a Meta |
 | Se entrega sin construir: cockpit | 325, 323, 327 | El 325 lo tomó Alejandro el 25-dic; si no alcanza, se entrega así. El 323 no arranca sin decidir dónde se ven los candidatos |
 | Se entrega sin construir: MCP y velocidad | 526 (fases 2 y 3), 538, 548 | Nada roto: son mejoras |
