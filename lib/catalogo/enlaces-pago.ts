@@ -197,8 +197,8 @@ async function exigirOfertaSinAmbiguedad(tx: Db, escrito: EnlacePagoVista): Prom
 }
 
 /**
- * Crea un enlace de pago vigente. El actor debe poder gestionar el programa destino
- * (administrador siempre; closer solo en sus programas activos). Un enlace de pago
+ * Crea un enlace de pago vigente. El actor debe poder gestionar el programa destino; que
+ * sea gerencia lo exige quien llama (la accion y el MCP). Un enlace de pago
  * SIEMPRE es de un programa (no hay global), asi que no aplica la asimetria del
  * recurso global.
  */
