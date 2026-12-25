@@ -7,10 +7,11 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { leerLinks } from "./links-de-video";
 import { validar, type ActorDeMedia } from "./piezas";
-import { LARGO_DE_LO_PEGADO, LARGO_DEL_NOMBRE, repartirLinks, type Revision } from "./tandas-de-links";
+import { ESTADOS_SIN_GUION, LARGO_DEL_NOMBRE, repartirLinks, type Revision } from "./tandas-de-links";
 
 /** Lo que media hace con los links: revisar, transcribir, renombrar la tanda, reintentar y abandonar. */
 
+const LARGO_DE_LO_PEGADO = 20_000;
 const esquemaPegado = z.string().trim().min(1, "Pega al menos un link.").max(LARGO_DE_LO_PEGADO, "Son demasiados links para una sola vez. Pégalos por partes.");
 const esquemaId = z.uuid("Ese registro no es válido.");
 const esquemaNombre = z.string().trim().max(LARGO_DEL_NOMBRE, `El nombre no puede pasar de ${LARGO_DEL_NOMBRE} letras.`);
@@ -68,7 +69,7 @@ export async function renombrarTanda(actor: ActorDeMedia, tandaId: string, nombr
 const quedoSinTraducir = and(eq(transcripciones.estado, "listo"), eq(transcripciones.sinTraducir, true));
 
 /** En SQL, lo mismo que `necesitaAtencion`. */
-export const NECESITA_ATENCION = or(inArray(transcripciones.estado, ["fallo", "sin_transcript"]), quedoSinTraducir)!;
+export const NECESITA_ATENCION = or(inArray(transcripciones.estado, ESTADOS_SIN_GUION), quedoSinTraducir)!;
 
 /**
  * Vuelve a la cola sin olvidar lo pagado: con el guion guardado solo falta traducir, y con el número de trabajo se consulta antes de
@@ -104,7 +105,7 @@ export async function abandonarVideo(actor: ActorDeMedia, id: string, db: Db): P
   const filas = await db
     .update(transcripciones)
     .set({ estado: "abandonado" })
-    .where(and(eq(transcripciones.id, validar(esquemaId, id)), inArray(transcripciones.estado, ["fallo", "sin_transcript"])))
+    .where(and(eq(transcripciones.id, validar(esquemaId, id)), inArray(transcripciones.estado, ESTADOS_SIN_GUION)))
     .returning();
   if (filas.length === 0) throw new ErrorDeApp("Solo se puede abandonar un video que falló.", 409);
 }

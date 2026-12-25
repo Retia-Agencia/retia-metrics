@@ -6,7 +6,7 @@ import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { num } from "@/lib/format";
 import { hrefDeTranscribir, type PedidoDeTranscribir } from "@/lib/media/pestanas";
-import { LARGO_DE_LO_PEGADO, type Revision } from "@/lib/media/tandas-de-links";
+import type { Revision } from "@/lib/media/tandas-de-links";
 import { campoTexto, ErrorDeAccion, Etiqueta, EnlaceExterno, useAccionDeMedia } from "./dialogo-de-media";
 import { linkCorto } from "./estado-de-transcripcion";
 import { Bloque } from "./piezas-para-editar";
@@ -40,7 +40,6 @@ export function PegarLinks({ pedido }: { pedido: PedidoDeTranscribir }) {
               setTexto(e.target.value);
               setRevision(null);
             }}
-            maxLength={LARGO_DE_LO_PEGADO}
             required
           />
         </Etiqueta>
@@ -49,21 +48,21 @@ export function PegarLinks({ pedido }: { pedido: PedidoDeTranscribir }) {
       <div aria-live="polite">
         {revision ? (
           <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {revision.nuevos.length > 0 ? (
+                <Button type="button" className="min-h-11 sm:min-h-8" disabled={pendiente} onClick={() => correr(() => transcribirLinksAccion(texto), "En cola. Puedes cerrar esta pantalla.", limpiar)}>
+                  Transcribir {num(revision.nuevos.length)}
+                </Button>
+              ) : null}
+              <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={pendiente} onClick={limpiar}>Limpiar</Button>
+            </div>
             <Grupo titulo="Nuevos" ayuda="Son los únicos que se transcriben." cuantos={revision.nuevos.length}>
               {revision.nuevos.map((link) => <Fila key={link.url} url={link.url} />)}
             </Grupo>
             <Grupo titulo="Ya transcritos" cuantos={revision.transcritos.length}>
               {revision.transcritos.map((link) => (
                 <Fila key={link.id} url={link.url}>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="min-h-11 sm:min-h-7"
-                    nativeButton={false}
-                    render={<Enlace precarga="nunca" scroll={false} href={hrefDeTranscribir({ ...pedido, guion: link.id })} />}
-                  >
-                    Leer el guion
-                  </Button>
+                  <LeerElGuion pedido={pedido} id={link.id} />
                 </Fila>
               ))}
             </Grupo>
@@ -88,7 +87,7 @@ export function PegarLinks({ pedido }: { pedido: PedidoDeTranscribir }) {
               ))}
             </Grupo>
             <Grupo titulo="Ya grabados" ayuda="El equipo ya grabó estos videos." cuantos={revision.grabados.length}>
-              {revision.grabados.map((link) => <Fila key={link.url} url={link.url} />)}
+              {revision.grabados.map((link) => <Fila key={link.url} url={link.url}>{link.guionId ? <LeerElGuion pedido={pedido} id={link.guionId} /> : null}</Fila>)}
             </Grupo>
             <Grupo titulo="No se pueden leer" cuantos={revision.rechazados.length}>
               {revision.rechazados.map((link) => (
@@ -98,19 +97,25 @@ export function PegarLinks({ pedido }: { pedido: PedidoDeTranscribir }) {
                 </li>
               ))}
             </Grupo>
-            <div className="flex flex-wrap gap-2">
-              {revision.nuevos.length > 0 ? (
-                <Button type="button" className="min-h-11 sm:min-h-8" disabled={pendiente} onClick={() => correr(() => transcribirLinksAccion(texto), "En cola. Puedes cerrar esta pantalla.", limpiar)}>
-                  Transcribir {num(revision.nuevos.length)}
-                </Button>
-              ) : null}
-              <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={pendiente} onClick={limpiar}>Limpiar</Button>
-            </div>
           </div>
         ) : null}
       </div>
       <ErrorDeAccion error={error} />
     </Bloque>
+  );
+}
+
+function LeerElGuion({ pedido, id }: { pedido: PedidoDeTranscribir; id: string }) {
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="min-h-11 sm:min-h-7"
+      nativeButton={false}
+      render={<Enlace precarga="nunca" scroll={false} href={hrefDeTranscribir({ ...pedido, guion: id })} />}
+    >
+      Leer el guion
+    </Button>
   );
 }
 

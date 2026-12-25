@@ -226,7 +226,6 @@ const SIN_CONSULTAS = [
   "app/(app)/perfil/page.tsx",
   "app/(app)/ajustes/page.tsx",
   "app/(app)/ajustes/canales/page.tsx",
-  "app/(app)/media/guiones/page.tsx",
   "app/(app)/p/[programa]/page.tsx",
 ] as const;
 

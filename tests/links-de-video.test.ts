@@ -27,6 +27,16 @@ describe("leer links de video", () => {
     expect(rechazados).toEqual([{ texto: "https://vm.tiktok.com/ZMabc123/", razon: expect.stringContaining("link corto") }]);
   });
 
+  // Falla si un link que no lleva a un video, o con el código a medias, entra con el id de otro: se paga un video que nadie pidió.
+  it.each([
+    ["https://www.instagram.com/share/reel/BAXyz12345", "link corto"],
+    ["https://www.instagram.com/share/BAXyz12345", "link corto"],
+    ["https://www.instagram.com/reels/audio/1234567890/", "no de un reel"],
+    ["https://www.instagram.com/p/DZkEokwy%E2%80%A6", "no de un reel"],
+  ])("rechaza %s", (link, razon) => {
+    expect(leerLinks(link)).toEqual({ validos: [], rechazados: [{ texto: link, razon: expect.stringContaining(razon) }] });
+  });
+
   // Falla si un video grabado o fallido se ofrece como nuevo o como «ya transcrito»: se paga de más o se espera un guion que no viene.
   it("cada link cae en un solo grupo, y grabado gana", () => {
     const link = (externalId: string) => ({ red: "tiktok" as const, externalId, url: `https://www.tiktok.com/@a/video/${externalId}` });
@@ -38,5 +48,6 @@ describe("leer links de video", () => {
     );
     const ids = (grupo: { externalId: string }[]) => grupo.map((uno) => uno.externalId);
     expect([revision.grabados, revision.fallaron, revision.transcritos, revision.enCola, revision.nuevos].map(ids)).toEqual([["1"], ["2"], ["3"], ["4"], ["5"]]);
+    expect(revision.grabados[0].guionId).toBe("fila-1");
   });
 });

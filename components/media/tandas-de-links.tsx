@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 import { Enlace } from "@/components/enlace";
 import { fechaHoraEnBogota } from "@/lib/format";
 import type { TandaVista, TranscribirVista, VideoVista } from "@/lib/media/cargar-transcripciones";
@@ -6,6 +5,7 @@ import { hrefDeTranscribir, type PedidoDeTranscribir } from "@/lib/media/pestana
 import { resumenDeTanda } from "@/lib/media/tandas-de-links";
 import { cn } from "@/lib/utils";
 import { AccionesDeTanda } from "./acciones-de-tanda";
+import { BotonDeTanda } from "./boton-de-tanda";
 import { BadgeDeTranscripcion, linkCorto } from "./estado-de-transcripcion";
 import { Vacio } from "./piezas-para-editar";
 
@@ -24,13 +24,7 @@ export function TandasDeLinks({ vista, pedido }: { vista: TranscribirVista; pedi
 function Tanda({ tanda, videos, pedido }: { tanda: TandaVista; videos: VideoVista[] | null; pedido: PedidoDeTranscribir }) {
   return (
     <li className="py-1">
-      <Enlace
-        precarga="nunca"
-        scroll={false}
-        href={hrefDeTranscribir({ ...pedido, tanda: videos ? undefined : tanda.id })}
-        aria-expanded={videos !== null}
-        className={cn("flex items-center justify-between gap-3", filaConFoco)}
-      >
+      <BotonDeTanda abierta={videos !== null} href={hrefDeTranscribir({ ...pedido, tanda: videos ? undefined : tanda.id })} className={filaConFoco}>
         <span className="min-w-0">
           <span className="block font-medium break-words">{tanda.nombre}</span>
           <span className="block text-sm text-muted-foreground">
@@ -38,8 +32,7 @@ function Tanda({ tanda, videos, pedido }: { tanda: TandaVista; videos: VideoVist
           </span>
           <span className="block text-sm">{resumenDeTanda(tanda.conteo)}</span>
         </span>
-        <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted-foreground", videos && "rotate-180")} />
-      </Enlace>
+      </BotonDeTanda>
       {videos ? (
         <div className="space-y-2 px-2 pb-3">
           <AccionesDeTanda tanda={tanda} />

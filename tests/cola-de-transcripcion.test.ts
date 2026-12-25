@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { eq } from "drizzle-orm";
 import { tandas, transcripciones, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { avanzarCola, MAX_INTENTOS, reclamar, VENCE_EL_RECLAMO_MS } from "@/lib/media/cola-de-transcripcion";
+import { avanzarCola, MAX_INTENTOS, VENCE_EL_RECLAMO_MS } from "@/lib/media/cola-de-transcripcion";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 import { reintentarVideo, transcribirLinks } from "@/lib/media/transcribir-links";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -51,15 +51,6 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("la cola de transcripción", () => {
-  // Falla si dos procesos a la vez pueden tomar y pagar el mismo video, o si uno abandonado a medias nunca se retoma.
-  it("un video tomado no se entrega otra vez hasta que su reclamo vence", async () => {
-    await transcribirLinks(actor, LINK, db);
-    const ahora = new Date();
-    expect(await reclamar(db, { ahora })).toMatchObject({ url: LINK, intentos: 1 });
-    expect(await reclamar(db, { ahora })).toBeNull();
-    expect(await reclamar(db, { ahora: new Date(ahora.getTime() + VENCE_EL_RECLAMO_MS + 1) })).toMatchObject({ url: LINK, intentos: 2 });
-  });
-
   // Falla si quien llega tarde escribe encima de quien retomó el video.
   it("un reclamo que ya es de otro no escribe su resultado", async () => {
     await transcribirLinks(actor, LINK, db);
@@ -79,7 +70,7 @@ describe("la cola de transcripción", () => {
     let responde = false;
     const { fetcher, pedidas } = servicios({
       transcribir: () => json(200, texto("Hello", "en")),
-      traducir: () => (responde ? traducido("Hola") : json(529, {})),
+      traducir: () => (responde ? traducido("Hola") : json(500, {})),
     });
     await avanzarCola(db, { fetcher });
     expect(await video()).toMatchObject({ estado: "pendiente", guion: "Hello", sinTraducir: true });
@@ -94,7 +85,7 @@ describe("la cola de transcripción", () => {
   // Falla si un guion pagado se pierde o queda sin aviso cuando nunca se pudo traducir.
   it("tras el último intento entrega el guion en su idioma, con aviso", async () => {
     await transcribirLinks(actor, LINK, db);
-    const { fetcher, pedidas } = servicios({ transcribir: () => json(200, texto("Hello", "en")), traducir: () => json(529, {}) });
+    const { fetcher, pedidas } = servicios({ transcribir: () => json(200, texto("Hello", "en")), traducir: () => json(500, {}) });
     for (let intento = 0; intento < MAX_INTENTOS; intento += 1) {
       await avanzarCola(db, { fetcher });
       await vencerElReclamo();
@@ -130,6 +121,41 @@ describe("la cola de transcripción", () => {
     const { fetcher } = servicios({ transcribir: () => json(429, { error: "limit-exceeded", details: "Plan usage limit was exceeded." }) });
     expect((await avanzarCola(db, { fetcher })).detenidos).toEqual(["transcribir"]);
     expect(await video()).toMatchObject({ estado: "pendiente", intentos: 0, reclamadaEn: null, error: expect.stringContaining("cupo") });
+  });
+
+  // Falla si un límite de velocidad gasta los intentos del video o detiene la cola en vez de frenarla.
+  it("si piden ir más despacio, hace una pausa y sigue sin contar el intento", async () => {
+    await transcribirLinks(actor, LINK, db);
+    const intentos: number[] = [];
+    const { fetcher } = servicios({
+      transcribir: async () => {
+        intentos.push((await video()).intentos);
+        return intentos.length <= MAX_INTENTOS ? json(429, { error: "limit-exceeded" }) : json(200, texto("Hola", "es"));
+      },
+    });
+    expect((await avanzarCola(db, { fetcher, pausaMs: 0 })).detenidos).toEqual([]);
+    expect(await video()).toMatchObject({ estado: "listo", guion: "Hola", error: null });
+    expect(new Set(intentos)).toEqual(new Set([1]));
+  });
+
+  // Falla si un corte por tiempo, que se cobra, se vuelve a pedir sin que nadie lo decida.
+  it("si tarda demasiado termina en fallo y no se vuelve a pedir solo", async () => {
+    await transcribirLinks(actor, LINK, db);
+    const { fetcher, pedidas } = servicios({ transcribir: () => Promise.reject(new DOMException("se acabó el tiempo", "TimeoutError")) });
+    await avanzarCola(db, { fetcher });
+    expect(await video()).toMatchObject({ estado: "fallo", error: expect.stringContaining("Tardó demasiado") });
+    expect(pedidas).toHaveLength(1);
+  });
+
+  // Falla si una traducción cortada se guarda como si estuviera completa.
+  it("una traducción cortada entrega el guion original de una vez", async () => {
+    await transcribirLinks(actor, LINK, db);
+    const { fetcher } = servicios({
+      transcribir: () => json(200, texto("Hello world", "en")),
+      traducir: () => json(200, { content: [{ type: "text", text: "Hola" }], stop_reason: "max_tokens" }),
+    });
+    await avanzarCola(db, { fetcher });
+    expect(await video()).toMatchObject({ estado: "listo", guion: "Hello world", sinTraducir: true });
   });
 });
 

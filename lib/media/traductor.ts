@@ -1,8 +1,13 @@
-import type { Fetcher } from "./transcriptor";
+import type { Fetcher } from "@/lib/grain/leer";
 
 /** La traducción literal de un guion al español (Claude). */
 
-export type Traduccion = { tipo: "texto"; guion: string } | { tipo: "cuenta_detenida"; motivo: string } | { tipo: "reintentar" };
+export type Traduccion =
+  | { tipo: "texto"; guion: string }
+  | { tipo: "cuenta_detenida" | "ritmo"; motivo: string }
+  /** Salió cortada o la rechazaron: repetirla daría lo mismo. */
+  | { tipo: "incompleta" }
+  | { tipo: "reintentar" };
 
 export const ESPERA_DE_TRADUCCION_MS = 90_000;
 
@@ -21,10 +26,17 @@ export async function traducir(guion: string, fetcher: Fetcher = fetch): Promise
     respuesta = await fetcher("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": llave, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: "claude-haiku-4-5", max_tokens: 16_000, system: INSTRUCCIONES, messages: [{ role: "user", content: guion }] }),
+      body: JSON.stringify({
+        model: "claude-haiku-5-5",
+        max_tokens: 16_000,
+        // Encendido por defecto, y gasta del mismo largo máximo que la traducción.
+        thinking: { type: "disabled" },
+        system: INSTRUCCIONES,
+        messages: [{ role: "user", content: guion }],
+      }),
       signal: AbortSignal.timeout(ESPERA_DE_TRADUCCION_MS),
     });
-    cuerpo = (await respuesta.json()) as Cuerpo;
+    cuerpo = (await respuesta.json().catch((error) => (respuesta.ok ? Promise.reject(error) : {}))) as Cuerpo;
   } catch {
     return { tipo: "reintentar" };
   }
@@ -33,8 +45,10 @@ export async function traducir(guion: string, fetcher: Fetcher = fetch): Promise
   if (sinSaldo || [401, 402, 403].includes(respuesta.status)) {
     return { tipo: "cuenta_detenida", motivo: "La cuenta del servicio que traduce está detenida: revisa su llave y su saldo." };
   }
+  if (respuesta.status === 404) return { tipo: "cuenta_detenida", motivo: "El servicio que traduce retiró el modelo que usamos: hay que cambiarlo." };
+  if (respuesta.status === 429 || respuesta.status === 529) return { tipo: "ritmo", motivo: "El servicio que traduce pidió ir más despacio." };
+  if (!respuesta.ok) return { tipo: "reintentar" };
+  if (cuerpo.stop_reason !== "end_turn") return { tipo: "incompleta" };
   const traducido = (cuerpo.content ?? []).map((bloque) => (bloque.type === "text" ? (bloque.text ?? "") : "")).join("").trim();
-  // Cualquier otro final (cortada por largo, rechazada) dejaría un guion incompleto con cara de completo.
-  if (!respuesta.ok || cuerpo.stop_reason !== "end_turn" || !traducido) return { tipo: "reintentar" };
-  return { tipo: "texto", guion: traducido };
+  return traducido ? { tipo: "texto", guion: traducido } : { tipo: "reintentar" };
 }

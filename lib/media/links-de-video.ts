@@ -21,7 +21,9 @@ export function idDeInstagram(codigo: string): string | null {
 }
 
 const LINK = /https?:\/\/[^\s<>"']+|(?:www\.)?(?:instagram|tiktok)\.com\/[^\s<>"']+/gi;
-const INSTAGRAM = /instagram\.com\/(?:[\w.]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{5,30})/i;
+// El código va hasta la barra o el final: uno a medias sería el id de otro video.
+const INSTAGRAM = /instagram\.com\/(?!share\/)(?:[\w.]+\/)?(?:p|reel|reels|tv)\/(?!audio(?:\/|$))([A-Za-z0-9_-]{5,30})(?=\/|$)/i;
+const INSTAGRAM_CORTO = /instagram\.com\/share\//i;
 const TIKTOK = /tiktok\.com\/@([\w.-]+)\/video\/(\d{5,25})/i;
 const TIKTOK_CORTO = /(?:vm\.tiktok\.com\/|tiktok\.com\/t\/)/i;
 
@@ -29,6 +31,7 @@ const sinCola = (link: string) => link.split(/[?#]/)[0].replace(/[.,;:!)\]}>]+$/
 
 function razonDeRechazo(url: string): string {
   if (TIKTOK_CORTO.test(url)) return "Es un link corto de TikTok. Ábrelo y copia el link largo, el que tiene /video/.";
+  if (INSTAGRAM_CORTO.test(url)) return "Es un link corto de Instagram. Ábrelo y copia el link largo, el que tiene /p/ o /reel/.";
   if (/instagram\.com/i.test(url)) return "Es de Instagram, pero no de un reel ni de un post.";
   if (/tiktok\.com/i.test(url)) return "Es de TikTok, pero no de un video.";
   return "No es un link de Instagram ni de TikTok.";

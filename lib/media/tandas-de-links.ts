@@ -6,16 +6,18 @@ import { claveDeVideo, type LinkDeVideo, type LinkRechazado } from "./links-de-v
 
 export type EstadoDeTranscripcion = (typeof ESTADOS_DE_TRANSCRIPCION)[number];
 
+/** Los videos que terminaron sin guion. */
+export const ESTADOS_SIN_GUION = ["fallo", "sin_transcript"] as const satisfies readonly EstadoDeTranscripcion[];
+
+export const sePuedeAbandonar = (estado: EstadoDeTranscripcion) => ESTADOS_SIN_GUION.some((uno) => uno === estado);
+
 /** Lo que pide la atención de alguien: no salió, o salió y quedó sin traducir. */
 export const necesitaAtencion = ({ estado, sinTraducir }: { estado: EstadoDeTranscripcion; sinTraducir: boolean }) =>
-  estado === "fallo" || estado === "sin_transcript" || (estado === "listo" && sinTraducir);
-
-export const sePuedeAbandonar = (estado: EstadoDeTranscripcion) => estado === "fallo" || estado === "sin_transcript";
+  sePuedeAbandonar(estado) || (estado === "listo" && sinTraducir);
 
 export const sePuedeReintentar = (video: { estado: EstadoDeTranscripcion; sinTraducir: boolean }) =>
   video.estado === "abandonado" || necesitaAtencion(video);
 
-export const LARGO_DE_LO_PEGADO = 20_000;
 export const LARGO_DEL_NOMBRE = 120;
 
 export type ConteoDeTanda = {
@@ -58,7 +60,7 @@ export type LinkConocido = LinkDeVideo & { id: string };
 
 /** Cada link cae en un solo grupo; solo los nuevos se transcriben. */
 export type Revision = {
-  grabados: LinkDeVideo[];
+  grabados: (LinkDeVideo & { guionId?: string })[];
   fallaron: LinkConocido[];
   transcritos: LinkConocido[];
   enCola: LinkConocido[];
@@ -76,7 +78,7 @@ export function repartirLinks(
   const revision: Revision = { grabados: [], fallaron: [], transcritos: [], enCola: [], nuevos: [], rechazados };
   for (const link of validos) {
     const fila = conocidos.get(claveDeVideo(link));
-    if (yaGrabados.has(claveDeVideo(link))) revision.grabados.push(link);
+    if (yaGrabados.has(claveDeVideo(link))) revision.grabados.push({ ...link, guionId: fila?.estado === "listo" ? fila.id : undefined });
     else if (!fila) revision.nuevos.push(link);
     else if (fila.estado === "listo") revision.transcritos.push({ ...link, id: fila.id });
     else if (fila.estado === "pendiente") revision.enCola.push({ ...link, id: fila.id });

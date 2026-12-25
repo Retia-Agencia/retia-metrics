@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { tandas, transcripciones, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { esIdOpaco } from "@/lib/identificadores";
 import type { PedidoDeTranscribir } from "./pestanas";
 import { nombreDeTanda, type ConteoDeTanda, type EstadoDeTranscripcion } from "./tandas-de-links";
 import { NECESITA_ATENCION } from "./transcribir-links";
@@ -9,7 +10,6 @@ import { NECESITA_ATENCION } from "./transcribir-links";
 
 const TANDAS_POR_PAGINA = 20;
 const LETRAS_DEL_COMIENZO = 160;
-const ES_UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export type TandaVista = { id: string; titulo: string | null; nombre: string; autor: string | null; creada: Date; conteo: ConteoDeTanda };
 export type VideoVista = {
@@ -80,12 +80,12 @@ async function guionDe(db: Db, id: string): Promise<GuionVista | null> {
   return fila ?? null;
 }
 
-const siEsUuid = (valor: string | undefined) => (valor && ES_UUID.test(valor) ? valor : null);
+const siEsId = (valor: string | undefined) => (valor && esIdOpaco(valor) ? valor : null);
 
 export async function cargarTranscripciones(db: Db, pedido: PedidoDeTranscribir): Promise<TranscribirVista> {
   const soloFallos = pedido.ver === "fallos";
-  const abiertaId = siEsUuid(pedido.tanda);
-  const guionId = siEsUuid(pedido.guion);
+  const abiertaId = siEsId(pedido.tanda);
+  const guionId = siEsId(pedido.guion);
   const conFallos = soloFallos
     ? inArray(tandas.id, db.selectDistinct({ id: sql<string>`${transcripciones.tandaId}` }).from(transcripciones).where(and(isNotNull(transcripciones.tandaId), NECESITA_ATENCION)))
     : undefined;
