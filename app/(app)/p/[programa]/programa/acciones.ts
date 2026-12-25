@@ -29,9 +29,9 @@ import {
  * pasa a mostrarlos en solo lectura, asi que estas acciones son las unicas que escriben
  * una plataforma, su vinculo y sus enlaces de pago.
  *
- * La barrera de rol es de servidor, en cada accion (ADR 0003): `requireRole("gerente",
- * "closer")`. La regla mas fina —un closer solo toca los programas donde tiene membresia
- * activa— la aplica `lib/catalogo/{plataformas,enlaces-pago}` contra la base; que la
+ * La barrera de rol es de servidor, en cada accion (ADR 0003): los enlaces de pago son solo
+ * de gerencia (Mani, 25-dic-2026); las plataformas admiten tambien al closer. La regla mas
+ * fina —un closer solo toca los programas donde tiene membresia activa— la aplica `lib/catalogo/{plataformas,enlaces-pago}` contra la base; que la
  * seccion aparezca para todo el que ve la tab no es la reja (un boton oculto no es
  * seguridad), lo es el 403 de `exigirAccesoAlPrograma`.
  *
@@ -121,7 +121,7 @@ export async function desasociarPlataformaAccion(
 
 export async function crearEnlacePagoAccion(input: EntradaEnlacePago): Promise<ResultadoAccion> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireRole("gerente");
     await crearEnlacePago(db, await actorDe(session), input);
     revalidarTodo();
     return { ok: true };
@@ -135,7 +135,7 @@ export async function reemplazarEnlacePagoAccion(
   nuevaUrl: string,
 ): Promise<ResultadoAccion> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireRole("gerente");
     await reemplazarEnlacePago(db, await actorDe(session), id, nuevaUrl);
     revalidarTodo();
     return { ok: true };
@@ -150,7 +150,7 @@ export async function reemplazarEnlacePagoAccion(
  */
 export async function asignarSkuDeEnlacePagoAccion(id: string, skuId: string | null): Promise<ResultadoAccion> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireRole("gerente");
     await asignarSkuDeEnlacePago(db, await actorDe(session), id, skuId);
     revalidarTodo();
     return { ok: true };
@@ -161,7 +161,7 @@ export async function asignarSkuDeEnlacePagoAccion(id: string, skuId: string | n
 
 export async function desactivarEnlacePagoAccion(id: string): Promise<ResultadoAccion> {
   try {
-    const session = await requireRole("gerente", "closer");
+    const session = await requireRole("gerente");
     await desactivarEnlacePago(db, await actorDe(session), id);
     revalidarTodo();
     return { ok: true };

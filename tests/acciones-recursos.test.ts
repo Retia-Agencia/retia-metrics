@@ -18,8 +18,8 @@ import { skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
 /**
- * Ticket 023 + enmienda del 19-sep: crear/reemplazar/desactivar recursos y enlaces de
- * pago lo pueden hacer gerente Y closer, con el molde de acceso por programa:
+ * Ticket 023 + enmienda del 19-sep: crear/reemplazar/desactivar recursos lo pueden
+ * hacer gerente Y closer (los enlaces de pago, solo gerencia desde el 25-dic), con el molde de acceso por programa:
  * quien ADMINISTRA (gerente/developer) entra a cualquier programa; un closer solo a
  * los programas donde tiene membresia ACTIVA, y NUNCA a un recurso global.
  *
@@ -172,12 +172,6 @@ describe("acciones de recursos — closer en su programa (A)", () => {
     expect(res.ok).toBe(true);
     const [creado] = await db.select().from(recursos).where(eq(recursos.programId, programaA));
     expect(creado).toBeDefined();
-  });
-
-  it("un closer crea un enlace de pago en SU programa", async () => {
-    const { crearEnlacePagoAccion } = await accionesPrograma();
-    const res = await crearEnlacePagoAccion(enlaceEn(programaA));
-    expect(res.ok).toBe(true);
   });
 
   it("un closer NO puede crear un recurso en un programa donde no vende (B)", async () => {
@@ -370,7 +364,7 @@ describe("acciones de recursos — borrar solo lo que nunca se uso (ticket 030)"
  */
 describe("crear un enlace de pago vincula la plataforma con el programa (ADR 0034)", () => {
   it("el vinculo no existia y queda creado", async () => {
-    auth.mockResolvedValue(sesionCloser);
+    auth.mockResolvedValue(sesionGerente);
     expect(await db.select().from(plataformasPrograma)).toHaveLength(0);
 
     const { crearEnlacePagoAccion } = await accionesPrograma();
@@ -383,7 +377,7 @@ describe("crear un enlace de pago vincula la plataforma con el programa (ADR 003
   });
 
   it("dos enlaces de la misma plataforma y programa no duplican el vinculo", async () => {
-    auth.mockResolvedValue(sesionCloser);
+    auth.mockResolvedValue(sesionGerente);
     const { crearEnlacePagoAccion } = await accionesPrograma();
     await crearEnlacePagoAccion(enlaceEn(programaA));
     await crearEnlacePagoAccion({ ...enlaceEn(programaA), url: "https://paypal.com/otro" });
@@ -391,12 +385,31 @@ describe("crear un enlace de pago vincula la plataforma con el programa (ADR 003
     expect(await db.select().from(plataformasPrograma)).toHaveLength(1);
     expect(await db.select().from(enlacesPago)).toHaveLength(2);
   });
+});
 
-  it("un enlace rechazado por acceso no deja vinculo (el closer no vende en B)", async () => {
-    auth.mockResolvedValue(sesionCloser);
-    const { crearEnlacePagoAccion } = await accionesPrograma();
-    expect((await crearEnlacePagoAccion(enlaceEn(programaB))).ok).toBe(false);
-    expect(await db.select().from(plataformasPrograma)).toHaveLength(0);
+/**
+ * Solo gerencia escribe un enlace de pago (Mani, 25-dic): decide a dónde va la plata del cliente. Falla si alguna de las
+ * cuatro acciones vuelve a admitir a otro rol: la pantalla no le muestra los botones, pero la petición se puede forjar.
+ */
+describe("los enlaces de pago los escribe solo gerencia", () => {
+  it.each(["closer", "paid_trafficker"])("un %s que forja cualquiera de las cuatro acciones se rechaza y nada cambia", async (rol) => {
+    const { asignarSkuDeEnlacePagoAccion, crearEnlacePagoAccion, desactivarEnlacePagoAccion, reemplazarEnlacePagoAccion } = await accionesPrograma();
+    auth.mockResolvedValue(sesionGerente);
+    expect((await crearEnlacePagoAccion(enlaceEn(programaA))).ok).toBe(true);
+    const antes = await db.select().from(enlacesPago);
+
+    if (rol === "closer") {
+      auth.mockResolvedValue(sesionCloser); // Con membresía activa en A: el programa no es lo que lo frena.
+    } else {
+      const [pauta] = await db.insert(users)
+        .values({ email: "pauta@retiagrowth.com", rol: "paid_trafficker", nombre: "Pauta" }).returning();
+      auth.mockResolvedValue({ user: { id: pauta.id, email: pauta.email, rol, closerId: null } });
+    }
+    expect((await crearEnlacePagoAccion({ ...enlaceEn(programaA), url: "https://paypal.com/otro" })).ok).toBe(false);
+    expect((await reemplazarEnlacePagoAccion(antes[0].id, "https://paypal.com/otro")).ok).toBe(false);
+    expect((await asignarSkuDeEnlacePagoAccion(antes[0].id, null)).ok).toBe(false);
+    expect((await desactivarEnlacePagoAccion(antes[0].id)).ok).toBe(false);
+    expect(await db.select().from(enlacesPago)).toEqual(antes);
   });
 });
 
@@ -467,30 +480,6 @@ describe("asignar el SKU de un enlace de pago (525 fase 4a)", () => {
     expect(await rastroDelSku(enlace.id)).toHaveLength(0);
   });
 
-  // Falla si la reja de la acción deja que un closer sin membresía en el programa (o un rol que no administra enlaces)
-  // le cambie el SKU a un enlace forjando la llamada. Un closer CON membresía sí puede (ticket 171).
-  it.each([
-    ["un closer sin membresía en el programa", "closer"],
-    ["un paid_trafficker", "paid_trafficker"],
-  ])("%s que forja la acción se rechaza en el servidor", async (_nombre, rol) => {
-    const skuDeB = await skuEn(programaB, "B1");
-    auth.mockResolvedValue(sesionGerente);
-    const { crearEnlacePagoAccion, asignarSkuDeEnlacePagoAccion } = await accionesPrograma();
-    expect((await crearEnlacePagoAccion(enlaceEn(programaB))).ok).toBe(true);
-    const [enlace] = await db.select().from(enlacesPago).where(eq(enlacesPago.programId, programaB));
-
-    if (rol === "closer") {
-      auth.mockResolvedValue(sesionCloser);
-    } else {
-      const [pauta] = await db.insert(users)
-        .values({ email: "pauta@retiagrowth.com", rol: "paid_trafficker", nombre: "Pauta" }).returning();
-      auth.mockResolvedValue({ user: { id: pauta.id, email: pauta.email, rol, closerId: null } });
-    }
-    expect((await asignarSkuDeEnlacePagoAccion(enlace.id, skuDeB)).ok).toBe(false);
-    expect((await db.select().from(enlacesPago).where(eq(enlacesPago.id, enlace.id)))[0].skuId).toBeNull();
-    expect(await rastroDelSku(enlace.id)).toHaveLength(0);
-  });
-
   // Falla si un SKU inactivo (ya no se vende) puede asignarse de nuevo a un enlace, o si el enlace que YA lo tenía queda
   // atrapado: conservarlo al guardar y quitarlo tienen que seguir valiendo (ADR 0151 punto 7, Codex en la fase 4a).
   it("un SKU inactivo no se asigna de nuevo, pero el que el enlace ya tiene se conserva y se quita", async () => {
@@ -517,7 +506,7 @@ describe("asignar el SKU de un enlace de pago (525 fase 4a)", () => {
   it("asignar deja el skuId con rastro, y «Sin SKU» lo vuelve null", async () => {
     const enlace = await enlaceDeA();
     const skuDeA = await skuEn(programaA, "A1");
-    auth.mockResolvedValue(sesionCloser);
+    auth.mockResolvedValue(sesionGerente);
     const { asignarSkuDeEnlacePagoAccion } = await accionesPrograma();
 
     expect(await asignarSkuDeEnlacePagoAccion(enlace.id, skuDeA)).toEqual({ ok: true });
@@ -530,8 +519,8 @@ describe("asignar el SKU de un enlace de pago (525 fase 4a)", () => {
     const rastro = await rastroDelSku(enlace.id);
     expect(rastro).toHaveLength(2);
     expect(rastro).toEqual(expect.arrayContaining([
-      expect.objectContaining({ valorAnterior: null, valorNuevo: skuDeA, userId: closerId }),
-      expect.objectContaining({ valorAnterior: skuDeA, valorNuevo: null, userId: closerId }),
+      expect.objectContaining({ valorAnterior: null, valorNuevo: skuDeA, userId: sesionGerente.user.id }),
+      expect.objectContaining({ valorAnterior: skuDeA, valorNuevo: null, userId: sesionGerente.user.id }),
     ]));
   });
 });
