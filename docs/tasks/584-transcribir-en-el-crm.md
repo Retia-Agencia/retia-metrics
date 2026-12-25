@@ -3,7 +3,7 @@ id: 584
 etapa: media
 serves: "ADR 0111 punto 2d · docs/media/cockpit-mapa-y-migracion.md §3.2, §5.4 y R1"
 depends: [322]
-status: en curso  # 24-dic: Mani dio el sí; se construye en dos PR, la pantalla con su cola y el traslado por bloques
+status: en curso  # 24-dic: la pantalla y su cola están en producción (#408). Faltan las dos llaves en Vercel, una prueba con el servicio real y el traslado (#407)
 pedido_por: "Mani, 24-dic: el cockpit entra completo a la app. Uso medido el 8-dic: 238 transcripciones y 32 tandas en 30 días"
 usuarios: "2 de coordinación de media"
 pantalla: "Media › Guiones › Transcribir"
@@ -74,7 +74,7 @@ Colecciones y limpieza (325). La búsqueda de referentes (324).
 
 ## Done cuando
 
-- [ ] Se pegan 10 links, se cierra la pestaña y los 10 terminan.
-- [ ] Dos procesos a la vez no transcriben el mismo video dos veces (test).
-- [ ] Un link ya transcrito en el cockpit avisa antes de gastar.
+- [ ] Se pegan 10 links, se cierra la pestaña y los 10 terminan. Probado en local con un servicio falso; falta con el real.
+- [x] Dos procesos a la vez no transcriben el mismo video dos veces (test).
+- [ ] Un link ya transcrito en el cockpit avisa antes de gastar. Funciona en local; en producción, cuando corra el traslado.
 - [ ] Una semana sin links nuevos en el cockpit.
