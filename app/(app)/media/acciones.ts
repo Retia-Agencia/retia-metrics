@@ -15,12 +15,12 @@ import {
   anularPieza,
   editarPieza,
   linkDeLaPieza,
-  marcarPublicada,
   type ActorDeMedia,
   type EdicionPieza,
   type EntradaLinkFijo,
   type EntradaPieza,
 } from "@/lib/media/piezas";
+import { marcarPublicada, quitarPublicada, salioAyer, type EntradaPublicacion } from "@/lib/media/publicacion-de-pieza";
 import { desglosarLink } from "@/lib/atribucion/parametros-de-contenido";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
 import type { EntradaCreador } from "@/lib/catalogo/creadores";
@@ -55,7 +55,7 @@ async function ejecutar(fn: (actor: ActorDeMedia) => Promise<unknown>): Promise<
   try {
     const session = await requireRole("media", "gerente");
     await fn(await actorDe(session));
-    revalidatePath("/media");
+    for (const ruta of ["/media", "/media/inicio", "/media/parrilla"]) revalidatePath(ruta);
     return { ok: true };
   } catch (error) {
     return aResultado(error);
@@ -92,8 +92,14 @@ export async function crearLinkFijoAccion(entrada: EntradaLinkFijo): Promise<Res
 export async function editarPiezaAccion(id: string, entrada: EdicionPieza): Promise<ResultadoAccion> {
   return ejecutar((a) => editarPieza(a, id, entrada, db));
 }
-export async function marcarPublicadaAccion(id: string, url: string | null): Promise<ResultadoAccion> {
-  return ejecutar((a) => marcarPublicada(a, id, url, db));
+export async function marcarPublicadaAccion(id: string, entrada: EntradaPublicacion): Promise<ResultadoAccion> {
+  return ejecutar((a) => marcarPublicada(a, id, entrada, db));
+}
+export async function quitarPublicadaAccion(id: string): Promise<ResultadoAccion> {
+  return ejecutar((a) => quitarPublicada(a, id, db));
+}
+export async function salioAyerAccion(id: string): Promise<ResultadoAccion> {
+  return ejecutar((a) => salioAyer(a, id, db));
 }
 export async function guardarGuionAccion(id: string, entrada: EntradaGuion): Promise<ResultadoAccion> {
   return ejecutar((a) => guardarGuionDePieza(a, id, entrada, db));

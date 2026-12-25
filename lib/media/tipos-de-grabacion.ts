@@ -57,6 +57,8 @@ export interface AlcanceDeGrabacion {
   /** Nulo: con la capacidad anotada no sale una fecha. */
   hasta: string | null;
   hayCapacidad: boolean;
+  /** Días hábiles que tarda el crudo de los que siguen por confirmar. */
+  diasParaElCrudo: number;
 }
 
 export interface GrabacionVista {

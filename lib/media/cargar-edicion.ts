@@ -1,10 +1,10 @@
-import { and, asc, eq, gte, inArray, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { Rol } from "@/lib/auth/roles";
 import { capacidadesDeEdicion, creadores, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { fechaDeInstanteEnBogota, medianocheDeBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
-import { capacidadesVigentes, loQueTocaHoy, porCreador } from "./capacidad-de-edicion";
+import { capacidadesVigentes, loQueTocaHoy, porCreador, videosDelDia } from "./capacidad-de-edicion";
 import { editoresActivos } from "./editores";
 import { condicionDeEstado, estadoDePieza } from "./estado-de-pieza";
 import { creadoresVisibles } from "./piezas";
@@ -179,4 +179,39 @@ export async function cargarEdicion(
     creadores: activos,
     creadorId,
   };
+}
+
+type CreadorConNombre = { id: string; nombre: string };
+
+const cuenta = (condicion: SQL | undefined) => sql<number>`count(*) filter (where ${condicion})::int`;
+
+/** Con qué se calcula la salud de edición de cada creador: lo que espera, quién edita y lo que ya entregó hoy. */
+export async function leerCuentasDeEdicion<C extends CreadorConNombre>(db: Db, creadores: readonly C[], hoy: string) {
+  const ids = creadores.map((creador) => creador.id);
+
+  const [editores, conteos, filasDeCapacidad] = await Promise.all([
+    editoresActivos(db),
+    db
+      .select({ creadorId: piezas.creadorId, editorId: piezas.editorId, porEditar: cuenta(POR_EDITAR), entregadasHoy: cuenta(entregadaDesde(hoy)) })
+      .from(piezas)
+      .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
+      .where(and(inArray(piezas.creadorId, ids), eq(piezas.permanente, false), vigente(piezas), or(POR_EDITAR, entregadaDesde(hoy))))
+      .groupBy(piezas.creadorId, piezas.editorId),
+    leerCapacidades(db, inArray(capacidadesDeEdicion.creadorId, ids)),
+  ]);
+
+  // Quien ya no es editor conserva sus filas de capacidad, pero no va a editar nada.
+  const deEditoresActivos = filasDeCapacidad.filter((fila) => editores.some((editor) => editor.id === fila.editorId));
+  const capacidadesDe = porCreador(deEditoresActivos);
+  const vistasDe = porCreador(capacidadesDeLaVista(deEditoresActivos, editores, creadores, hoy));
+  const conteosDe = porCreador(conteos);
+
+  return creadores.map((creador) => {
+    const suyos = conteosDe.get(creador.id) ?? [];
+    const capacidades = capacidadesDe.get(creador.id) ?? [];
+    const editanHoy = capacidadesVigentes(capacidades, hoy).filter((fila) => videosDelDia(fila, hoy) > 0).map((fila) => fila.editorId);
+    const entregadasHoy = new Map(editanHoy.map((id) => [id, suyos.find((fila) => fila.editorId === id)?.entregadasHoy ?? 0]));
+    const porEditar = suyos.reduce((suma, fila) => suma + fila.porEditar, 0);
+    return { creador, cuenta: { porEditar, capacidades, entregadasHoy, hoy }, vistas: vistasDe.get(creador.id) ?? [] };
+  });
 }

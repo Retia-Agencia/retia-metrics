@@ -116,7 +116,7 @@ describe("hasta cuándo alcanza una grabación", () => {
     entrarComo("media");
     await a.confirmarGrabacionAccion(g.id, [seGrabo(g.guiones[0].id, g.crudoId), { seGrabo: false, guionId: g.guiones[1].id, motivo: "no_gusto" }]);
     await a.confirmarGrabacionAccion(otra.id, [seGrabo(otra.guiones[0].id, otra.crudoId)]);
-    const esperado = { videos: 2, sinConfirmar: 1, otros: 1 };
+    const esperado = { videos: 2, sinConfirmar: 1, otros: 1, diasParaElCrudo: 1 };
     expect((await detalle(g.id)).alcance).toEqual({ ...esperado, hasta: null, hayCapacidad: false });
 
     const [editor] = await db.insert(users).values({ email: "editor@retia.test", rol: "editor", nombre: "Editor" }).returning();

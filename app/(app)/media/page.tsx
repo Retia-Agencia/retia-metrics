@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { paginaConRol } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { esRolValido, trabajaContenido } from "@/lib/auth/roles";
@@ -40,6 +40,8 @@ export default async function MediaPage({
   if (!esRolValido(rol) || !trabajaContenido(rol)) notFound();
 
   const pedido = (await searchParams) ?? {};
+  // «Hoy» fue una pestaña vacía: lo de hoy vive en Inicio, y un enlace guardado llega allá.
+  if (pedido.tab === "hoy") redirect("/media/inicio");
   const hoy = hoyEnBogota();
   const { tab, visibles, conSinPrograma, programa, lista, tipos, filtro, total, paginas, pagina, vistas, carpetas, meses, grabacionElegida, creadoresConLinks, opciones } = await cargarDatosDeMedia(db, {
     userId: session.user.id, rol, pedido, hoy, carpetas: true,
@@ -68,6 +70,8 @@ export default async function MediaPage({
     const base = hrefCon({});
     return n > 1 ? `${base}${base.includes("?") ? "&" : "?"}pagina=${n}` : base;
   };
+  // La ficha que se buscaba ya no está (la anularon): queda la lista.
+  if (filtro.piezaId && total === 0) redirect(hrefCon({ pieza: null }));
   const sinFiltros = { ...cambiosParaQuitar(filtros), q: null };
   const laGrabacion = filtro.grabacion === "sin" ? nombreDeGrabacion(null) : grabacionElegida ? nombreDeGrabacion(grabacionElegida.fecha) : null;
   const migas = [
@@ -90,6 +94,7 @@ export default async function MediaPage({
             <PanelDeMedia
               piezas={vistas}
               filtrado={hayFiltroActivo(filtro)}
+              fichaInicial={filtro.piezaId ? { id: filtro.piezaId, alCerrar: hrefCon({ pieza: null }) } : null}
               barra={
                 <BarraDeLista
                   total={total}

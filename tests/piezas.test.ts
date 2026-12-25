@@ -15,10 +15,10 @@ import {
   editarPieza,
   generarCodigoDePieza,
   linkDeLaPieza,
-  marcarPublicada,
   piezasDelCreador,
   type ActorDeMedia,
 } from "@/lib/media/piezas";
+import { marcarPublicada } from "@/lib/media/publicacion-de-pieza";
 import { campanaDePieza, linkDePieza } from "@/lib/atribucion/link-de-pieza";
 import { resolverCanal, UTM_MEDIUM_CONTENIDO, UTM_SOURCE_CREADOR } from "@/lib/atribucion/canal";
 import { emparejar, ARBOL_VACIO, type PiezasDelPrograma } from "@/lib/atribucion/emparejar";
@@ -155,11 +155,11 @@ describe("316: crear y editar piezas", () => {
 
   it("marcar publicada es idempotente y editar no cambia creador ni programa", async () => {
     const id = await crearPieza(media, entrada());
-    expect(await marcarPublicada(media, id, null)).toBe(true);
-    expect(await marcarPublicada(media, id, null)).toBe(false);
-    expect(await marcarPublicada(media, id, "https://example.com/video")).toBe(true);
-    expect(await marcarPublicada(media, id, "https://example.com/video")).toBe(false);
-    await expect(marcarPublicada(media, id, "javascript:alert(1)")).rejects.toMatchObject({ status: 400 });
+    expect(await marcarPublicada(media, id, { url: null })).toBe(true);
+    expect(await marcarPublicada(media, id, { url: null })).toBe(false);
+    expect(await marcarPublicada(media, id, { url: "https://example.com/video" })).toBe(true);
+    expect(await marcarPublicada(media, id, { url: "https://example.com/video" })).toBe(false);
+    await expect(marcarPublicada(media, id, { url: "javascript:alert(1)" })).rejects.toMatchObject({ status: 400 });
     expect(await editarPieza(media, id, edicion({ red: "tiktok", fechaPublicacion: "2026-10-31" }))).toBe(true);
     expect(await editarPieza(media, id, edicion({ red: "tiktok", fechaPublicacion: "2026-10-31" }))).toBe(false);
     const [p] = await db.select().from(piezas).where(eq(piezas.id, id));

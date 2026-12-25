@@ -4,12 +4,13 @@ import { subeCrudos, type Rol } from "@/lib/auth/roles";
 import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
-import { POR_EDITAR } from "./cargar-edicion";
-import { leerCuentasDeEdicion } from "./cargar-inicio";
+import { POR_EDITAR, leerCuentasDeEdicion } from "./cargar-edicion";
 import { personasActivas } from "./equipo";
 import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, quedoLibre } from "./estado-de-grabacion";
 import { guionesConPieza } from "./grabaciones";
+import { llegadaDelCrudo } from "./llegada-del-crudo";
 import { creadoresVisibles } from "./piezas";
+import { leerReglas } from "./reglas-de-parrilla";
 import { saludDeEdicion } from "./salud-de-edicion";
 import type { AlcanceDeGrabacion, CrudoVista, GrabacionesVista, GrabacionVista, MiGrabacion, MisGrabacionesVista } from "./tipos-de-grabacion";
 
@@ -81,20 +82,23 @@ export async function cargarGrabaciones(
   };
 }
 
-/** Los que siguen por confirmar llegan el día de la grabación, o hoy si ya pasó. */
+/** Los que siguen por confirmar llegan los días hábiles de la regla después de grabar, u hoy si ese día ya pasó. */
 function alcanceDeGrabacion(
   { fecha, porEditar, sinConfirmar }: { fecha: string; porEditar: number; sinConfirmar: number },
   cuenta: Awaited<ReturnType<typeof leerCuentasDeEdicion>>[number]["cuenta"],
+  diasParaElCrudo: number,
 ): AlcanceDeGrabacion | null {
   const videos = porEditar + sinConfirmar;
   if (videos === 0) return null;
-  const llegan = { dia: fecha > cuenta.hoy ? fecha : cuenta.hoy, videos: sinConfirmar };
+  const llega = llegadaDelCrudo(fecha, diasParaElCrudo);
+  const llegan = { dia: llega > cuenta.hoy ? llega : cuenta.hoy, videos: sinConfirmar };
   return {
     videos,
     sinConfirmar,
     otros: cuenta.porEditar - porEditar,
     hasta: saludDeEdicion({ ...cuenta, llegan: sinConfirmar > 0 ? llegan : undefined })?.trabajoHasta ?? null,
     hayCapacidad: cuenta.capacidades.length > 0,
+    diasParaElCrudo,
   };
 }
 
@@ -113,7 +117,7 @@ export async function cargarGrabacion(
   const creador = visibles.find((c) => c.id === fila?.creadorId);
   if (!fila || !creador) return null;
 
-  const [llevados, candidatos, porGrabacion, audiovisuales, tipos, [{ cuenta }]] = await Promise.all([
+  const [llevados, candidatos, porGrabacion, audiovisuales, tipos, [{ cuenta }], reglas] = await Promise.all([
     db.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(asc(guiones.createdAt), asc(guiones.id)),
     db
       .select({ id: guiones.id, titulo: guiones.titulo, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado })
@@ -127,6 +131,7 @@ export async function cargarGrabacion(
     personasActivas(db, subeCrudos),
     db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita"))).orderBy(asc(tiposPieza.nombre)),
     leerCuentasDeEdicion(db, [creador], hoy),
+    leerReglas(db),
   ]);
   const idsDeGuion = [...llevados, ...candidatos].map((guion) => guion.id);
   const susPiezas = idsDeGuion.length === 0 ? [] : await db
@@ -153,7 +158,7 @@ export async function cargarGrabacion(
     fecha: fila.fecha,
     porEditar: llevados.filter((guion) => piezaDe.get(guion.id)?.porEditar).length,
     sinConfirmar: guionesVista.filter((guion) => estaPendiente({ motivo: guion.motivo, tienePieza: guion.pieza !== null })).length,
-  }, cuenta);
+  }, cuenta, reglas.diasParaElCrudo);
   const libres = candidatos
     .filter((guion) => quedoLibre({ ...guion, tienePieza: piezaDe.has(guion.id) }))
     .map((guion) => ({ id: guion.id, titulo: guion.titulo, faltoTiempo: guion.motivo === "falto_tiempo" }));

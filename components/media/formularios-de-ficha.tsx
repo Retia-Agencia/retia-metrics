@@ -67,7 +67,7 @@ export function PublicarPieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver
       pendiente={pendiente}
       error={error}
       onVolver={onVolver}
-      onEnviar={() => correr(() => marcarPublicadaAccion(pieza.id, url.trim() || null), publicada ? "Link guardado" : "Marcada como publicada", onVolver)}
+      onEnviar={() => correr(() => marcarPublicadaAccion(pieza.id, { url: url.trim() || null }), publicada ? "Link guardado" : "Marcada como publicada", onVolver)}
     >
       <Etiqueta
         texto={publicada ? "Link del video publicado" : "Link del video publicado (opcional)"}
@@ -111,6 +111,7 @@ export function GuionDePieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver:
 
 export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: PiezaVista; opciones: OpcionesDeMedia; enfocar: CampoAEnfocar; onVolver: () => void }) {
   const { pendiente, error, correr } = useAccionDeMedia();
+  const [fechaAlAbrir] = useState(pieza.fecha ?? "");
   const [f, setF] = useState({
     nombre: pieza.nombre,
     tipoId: pieza.tipoId,
@@ -139,7 +140,7 @@ export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: Pie
             red: f.red as never,
             cta: f.cta || null,
             copy: f.copy || null,
-            fechaPublicacion: f.fecha || null,
+            fechaPublicacion: f.fecha === fechaAlAbrir ? undefined : f.fecha || null,
             crudoUrl: f.crudoUrl.trim() || null,
             crudoDesdeSeg: conCrudo ? aSegundos(f.desde) : null,
             crudoHastaSeg: conCrudo ? aSegundos(f.hasta) : null,
