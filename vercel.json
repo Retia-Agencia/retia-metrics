@@ -37,6 +37,10 @@
     {
       "path": "/api/cron/retencion",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/transcripciones",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

@@ -779,9 +779,12 @@ const COLUMNAS = {
     filas: "global",
     lectura: "contenido",
     columnas: {
-      id: SIN_USO, red: SIN_USO, externalId: SIN_USO, url: SIN_USO, estado: SIN_USO, guion: SIN_USO, idioma: SIN_USO, error: SIN_USO,
-      origen: SIN_USO, modo: SIN_USO, coberturaSeg: SIN_USO, duracionSeg: SIN_USO, tandaId: SIN_USO, createdAt: SIN_USO,
-      procesadaEn: SIN_USO,
+      id: fija(RAZON.identidad), red: fija(RAZON.identidad), externalId: fija(RAZON.identidad), url: fija(RAZON.identidad),
+      estado: porHacer(548), guion: fija(RAZON.deAfuera), idioma: fija(RAZON.deAfuera), sinTraducir: fija(RAZON.registro),
+      error: fija(RAZON.registro),
+      origen: fija(RAZON.identidad), modo: fija(RAZON.registro), coberturaSeg: fija(RAZON.deAfuera), duracionSeg: SIN_USO,
+      tandaId: fija(RAZON.une), createdAt: fija(RAZON.automatica), reclamadaEn: fija(RAZON.automatica), intentos: fija(RAZON.registro),
+      trabajoExterno: fija(RAZON.deAfuera), procesadaEn: fija(RAZON.automatica),
     },
   },
   descartes: {
@@ -927,14 +930,14 @@ const COLUMNAS = {
     filas: "global",
     lectura: "contenido",
     columnas: {
-      id: SIN_USO, red: SIN_USO, externalId: SIN_USO, url: SIN_USO, grabadoEn: SIN_USO,
+      id: fija(RAZON.identidad), red: fija(RAZON.identidad), externalId: fija(RAZON.identidad), url: SIN_USO, grabadoEn: SIN_USO,
     },
   },
   tandas: {
     filas: "global",
     lectura: "contenido",
     columnas: {
-      id: SIN_USO, titulo: SIN_USO, createdAt: SIN_USO,
+      id: fija(RAZON.identidad), titulo: porHacer(548), creadaPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
     },
   },
   referentesSugeridosTematicas: {

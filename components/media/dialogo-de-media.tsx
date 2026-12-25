@@ -50,10 +50,10 @@ export function Etiqueta({ texto, ayuda, children }: { texto: string; ayuda?: st
   );
 }
 
-export function copiar(url: string) {
-  navigator.clipboard.writeText(url).then(
-    () => toast.success("Link copiado"),
-    () => toast.error("No se pudo copiar el link"),
+export function copiar(texto: string, que: "link" | "guion" = "link") {
+  navigator.clipboard.writeText(texto).then(
+    () => toast.success(que === "link" ? "Link copiado" : "Guion copiado"),
+    () => toast.error(`No se pudo copiar el ${que}`),
   );
 }
 
@@ -84,7 +84,7 @@ export function useAccionDeMedia() {
   const router = useRouter();
   const [pendiente, empezar] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  function correr<R extends ResultadoAccion>(accion: () => Promise<R>, ok: string, despues?: (r: Extract<R, { ok: true }>) => void) {
+  function correr<R extends ResultadoAccion>(accion: () => Promise<R>, ok: string | null, despues?: (r: Extract<R, { ok: true }>) => void) {
     const avisarError = (texto: string) => {
       setError(texto);
       toast.error(texto);
@@ -102,7 +102,7 @@ export function useAccionDeMedia() {
         return;
       }
       if (r.ok) {
-        toast.success(ok);
+        if (ok) toast.success(ok);
         despues?.(r as Extract<R, { ok: true }>);
         router.refresh();
       } else {
