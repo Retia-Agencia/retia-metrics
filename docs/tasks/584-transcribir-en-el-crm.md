@@ -54,7 +54,8 @@ vez), ya transcrito (abre su guion), en cola, nuevo. Solo los nuevos se transcri
 índice de la cola. `procesada_en` vuelve a decir solo cuándo terminó.
 
 **Traslado de su bloque:** tandas, transcripciones y grabados (sin ellos la revisión no puede avisar). Se puede repetir, actualiza lo que
-cambió allá y respeta lo ya transcrito aquí.
+cambió allá y respeta lo ya transcrito aquí. Muchos guiones «listos» del cockpit siguen en su
+idioma (lo del motor nunca se tradujo): entran marcados «sin traducir» y se traducen solo si alguien le da Reintentar.
 
 **Se deja afuera:** marcar grabado (579 y 325), el aviso de «guion cortado» (necesita la duración, que se compra en el 325; la cobertura sí
 se guarda) y el corte del cockpit a 6.000 caracteres, que recortaba sin avisar.
