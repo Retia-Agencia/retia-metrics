@@ -252,8 +252,10 @@ describe("traslado del cockpit (322)", () => {
 
   it("una segunda corrida trae lo que cambió, sin duplicar ni pisar lo que ya está listo", async () => {
     const m = muestra();
-    m.tablas.transcripciones[1].estado = "pendiente";
+    Object.assign(m.tablas.transcripciones[1], { estado: "pendiente", procesado_en: "2026-09-05T01:00:00Z" });
     await importarCockpit(db, m, actorId, "transcribir");
+    const [pendiente] = await db.select().from(transcripciones).where(eq(transcripciones.externalId, "v2"));
+    expect(pendiente.procesadaEn).toBeNull(); // era la hora en que se tomó
     m.tablas.tandas[0].titulo = "renombrada";
     m.tablas.transcripciones[0].script = "otro texto";
     Object.assign(m.tablas.transcripciones[1], { estado: "listo", script: "llegó", procesado_en: "2026-09-09T00:00:00Z" });

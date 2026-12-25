@@ -99,8 +99,10 @@ interface Refresco {
   /** Solo estas columnas se comparan y se reescriben; las que el CRM agregue no se tocan. */
   columnas: Record<string, PgColumn>;
   respeta?: (crm: Record<string, unknown>, cockpit: Record<string, unknown>) => boolean;
+  /** Lee `id` y `columnas` de esas filas. Cada tabla se nombra en su lectura (ADR 0026). */
+  leer: (ids: string[]) => PromiseLike<Record<string, unknown>[]>;
   /** La tabla es única por video: lo que ya está en el CRM sin huella se omite. */
-  porVideo?: { red: PgColumn; externalId: PgColumn };
+  videos?: () => PromiseLike<{ red: string; externalId: string }[]>;
 }
 
 const igual = (a: unknown, b: unknown): boolean =>
@@ -149,12 +151,7 @@ export async function importarCockpit(
     c.origen = origen.length;
     const mapa = refs.get(nombre) ?? new Map<string, string>();
     refs.set(nombre, mapa);
-    const video = refresco?.porVideo;
-    const enElCrm = new Set(
-      video
-        ? ((await tx.select(video).from(tabla as never)) as Record<string, unknown>[]).map((v) => `${v.red}:${v.externalId}`)
-        : [],
-    );
+    const enElCrm = new Set(((await refresco?.videos?.()) ?? []).map((v) => `${v.red}:${v.externalId}`));
     const nuevas: { ref: string; id: string; valores: Record<string, unknown> }[] = [];
     const conHuella: { id: string; valores: Record<string, unknown> }[] = [];
     for (const f of origen) {
@@ -184,7 +181,7 @@ export async function importarCockpit(
     tabla: PgTable,
     nombre: string,
     filas: { id: string; valores: Record<string, unknown> }[],
-    { id, columnas, respeta }: Refresco,
+    { id, columnas, respeta, leer }: Refresco,
   ) {
     const c = conteo(nombre, 0);
     const set = Object.fromEntries(
@@ -192,12 +189,7 @@ export async function importarCockpit(
     );
     for (let i = 0; i < filas.length; i += LOTE) {
       const lote = filas.slice(i, i + LOTE);
-      // `for update`: nadie en el CRM cambia la fila entre leerla y reescribirla.
-      const actuales = (await tx
-        .select({ ...columnas, id })
-        .from(tabla as never)
-        .where(inArray(id, lote.map((x) => x.id)))
-        .for("update")) as Record<string, unknown>[];
+      const actuales = await leer(lote.map((x) => x.id));
       const porId = new Map(actuales.map((a) => [a.id, a]));
       const cambiadas = lote.filter((x) => {
         const crm = porId.get(x.id); // sin fila: se borró en el CRM y no se revive
@@ -238,11 +230,31 @@ export async function importarCockpit(
   }
 
   // ── Bloque `transcribir`: tandas, transcripciones y lo grabado ───────────────────────────────
+  // Las lecturas van con `for update`: nadie en el CRM cambia la fila entre leerla y reescribirla.
   async function transcribir() {
+    const deTandas = { titulo: tandas.titulo };
+    const deTranscripciones = {
+      url: transcripciones.url,
+      estado: transcripciones.estado,
+      guion: transcripciones.guion,
+      idioma: transcripciones.idioma,
+      error: transcripciones.error,
+      modo: transcripciones.modo,
+      coberturaSeg: transcripciones.coberturaSeg,
+      duracionSeg: transcripciones.duracionSeg,
+      tandaId: transcripciones.tandaId,
+      procesadaEn: transcripciones.procesadaEn,
+    };
+    const deGrabados = { url: videosGrabados.url, grabadoEn: videosGrabados.grabadoEn };
     const tandaPorId = await colocar(tandas, "tandas", t.tandas, (x) => ({
       ref: txtObl(x.id, "una tanda sin id"),
       valores: { titulo: txt(x.titulo), createdAt: fechaObl(x.creado_en) },
-    }), { id: tandas.id, columnas: { titulo: tandas.titulo } });
+    }), {
+      id: tandas.id,
+      columnas: deTandas,
+      leer: (ids) =>
+        tx.select({ id: tandas.id, ...deTandas }).from(tandas).where(inArray(tandas.id, ids)).for("update"),
+    });
     await colocar(transcripciones, "transcripciones", t.transcripciones, (x) => ({
       ref: txtObl(x.id, "una transcripcion sin id"),
       valores: {
@@ -259,24 +271,20 @@ export async function importarCockpit(
         duracionSeg: num(x.duracion_seg),
         tandaId: typeof x.tanda_id === "string" ? (tandaPorId.get(x.tanda_id) ?? null) : null,
         createdAt: fechaObl(x.creado_en),
-        procesadaEn: fecha(x.procesado_en),
+        // En una pendiente, `procesado_en` del cockpit es cuándo se tomó, no cuándo terminó.
+        procesadaEn: x.estado === "pendiente" ? null : fecha(x.procesado_en),
       },
     }), {
       id: transcripciones.id,
-      columnas: {
-        url: transcripciones.url,
-        estado: transcripciones.estado,
-        guion: transcripciones.guion,
-        idioma: transcripciones.idioma,
-        error: transcripciones.error,
-        modo: transcripciones.modo,
-        coberturaSeg: transcripciones.coberturaSeg,
-        duracionSeg: transcripciones.duracionSeg,
-        tandaId: transcripciones.tandaId,
-        procesadaEn: transcripciones.procesadaEn,
-      },
+      columnas: deTranscripciones,
+      leer: (ids) =>
+        tx
+          .select({ id: transcripciones.id, ...deTranscripciones })
+          .from(transcripciones)
+          .where(inArray(transcripciones.id, ids))
+          .for("update"),
       respeta: elCrmManda,
-      porVideo: { red: transcripciones.red, externalId: transcripciones.externalId },
+      videos: () => tx.select({ red: transcripciones.red, externalId: transcripciones.externalId }).from(transcripciones),
     });
     await colocar(videosGrabados, "videos_grabados", t.grabados, (x) => ({
       ref: txtObl(x.id, "un grabado sin id"),
@@ -288,15 +296,23 @@ export async function importarCockpit(
       },
     }), {
       id: videosGrabados.id,
-      columnas: { url: videosGrabados.url, grabadoEn: videosGrabados.grabadoEn },
-      porVideo: { red: videosGrabados.red, externalId: videosGrabados.externalId },
+      columnas: deGrabados,
+      leer: (ids) =>
+        tx
+          .select({ id: videosGrabados.id, ...deGrabados })
+          .from(videosGrabados)
+          .where(inArray(videosGrabados.id, ids))
+          .for("update"),
+      videos: () => tx.select({ red: videosGrabados.red, externalId: videosGrabados.externalId }).from(videosGrabados),
     });
   }
 
   /** Cada fila del origen queda contada una sola vez; si no, no se escribe nada. */
   function cuadrar(): ReporteCockpit {
     for (const [nombre, c] of Object.entries(reporte.tablas)) {
-      if (c.nuevas + c.actualizadas + c.yaTrasladadas + c.omitidas !== c.origen) {
+      // Un creador que ya existía en el CRM no es nuevo, ni trasladado, ni omitido.
+      const reutilizadas = nombre === "creadores" ? reporte.creadoresReutilizados : 0;
+      if (c.nuevas + c.actualizadas + c.yaTrasladadas + c.omitidas + reutilizadas !== c.origen) {
         throw new Error(`Los conteos de ${nombre} no cuadran con el origen.`);
       }
     }
