@@ -14,6 +14,8 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import type { Db } from "@/lib/db/tipos";
+import { enTransaccion } from "@/lib/db/en-transaccion";
+import { reclamar } from "@/lib/media/cola-de-transcripcion";
 import { anotarFila, anotarFilaSinResultado } from "@/lib/mcp/vistas-previas";
 
 const url = process.env.DATABASE_URL_PRUEBA_POSTGRES;
@@ -167,6 +169,27 @@ conPostgres("mcp_vistas_previas: anotar contra Postgres real", () => {
 
       const [{ resultado }] = await db.select().from(schema.mcpVistasPrevias).where(eq(schema.mcpVistasPrevias.id, vista.id));
       expect(resultado).toEqual([{ objetivo_id: objetivo, estado: "aplicada" }]);
+    });
+  }, 60_000);
+});
+
+conPostgres("la cola de transcripción: dos procesos contra Postgres real", () => {
+  // Falla si se quita FOR UPDATE SKIP LOCKED: el segundo proceso va por el mismo video, se queda esperando al primero y después lo paga otra vez.
+  it("dos procesos a la vez se llevan videos distintos sin esperarse", async () => {
+    await enBaseDesechable("prueba_cola", async ({ conectar }) => {
+      const db1 = drizzle(conectar("prueba_cola_1"), { schema });
+      const db2 = drizzle(conectar("prueba_cola_2"), { schema });
+      await db1.insert(schema.transcripciones).values(
+        ["1", "2"].map((externalId) => ({ red: "tiktok", externalId, url: `https://www.tiktok.com/@ana.prueba/video/${externalId}`, estado: "pendiente" as const, origen: "manual" })),
+      );
+      await enTransaccion(db1, async (tx) => {
+        const primero = await reclamar(tx);
+        const segundo = await reclamar(db2);
+        expect(primero).not.toBeNull();
+        expect(segundo).not.toBeNull();
+        expect(segundo!.id).not.toBe(primero!.id);
+      });
+      expect(await reclamar(db2)).toBeNull();
     });
   }, 60_000);
 });

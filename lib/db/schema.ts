@@ -2490,14 +2490,20 @@ export const descartes = pgTable(
   (t) => [index("descartes_tematica_idx").on(t.tematicaId)],
 );
 
-/** Un lote de transcripciones pedidas juntas. `creada_por` del cockpit no se traslada: sus usuarios no existen en el CRM. */
+/** Un lote de transcripciones pedidas juntas. Las que vienen del cockpit no traen autor: sus usuarios no existen en el CRM. */
 export const tandas = pgTable("tandas", {
   id: uuid("id").primaryKey().defaultRandom(),
   titulo: text("titulo"),
+  creadaPor: uuid("creada_por").references(() => users.id, { onDelete: "restrict" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** La transcripcion literal de un video de un referente (el guion crudo, ADR-009 del cockpit). */
+export const ESTADOS_DE_TRANSCRIPCION = ["pendiente", "listo", "sin_transcript", "fallo", "abandonado"] as const;
+
+/**
+ * La transcripcion literal de un video de un referente (el guion crudo, ADR-009 del cockpit). Las filas pendientes son la
+ * cola de `lib/media/cola-de-transcripcion.ts`.
+ */
 export const transcripciones = pgTable(
   "transcripciones",
   {
@@ -2505,9 +2511,11 @@ export const transcripciones = pgTable(
     red: text("red").notNull(),
     externalId: text("external_id").notNull(),
     url: text("url").notNull(),
-    estado: text("estado").notNull(),
+    estado: text("estado", { enum: ESTADOS_DE_TRANSCRIPCION }).notNull(),
     guion: text("guion"),
+    /** El del video. No dice si el `guion` ya esta en español: eso lo dice `sinTraducir`. */
     idioma: text("idioma"),
+    sinTraducir: boolean("sin_traducir").notNull().default(false),
     error: text("error"),
     origen: text("origen").notNull(),
     modo: text("modo"),
@@ -2515,9 +2523,19 @@ export const transcripciones = pgTable(
     duracionSeg: numeric("duracion_seg"),
     tandaId: uuid("tanda_id").references(() => tandas.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Cuando un trabajador la tomo. Solo quien conserva este mismo valor puede escribir el resultado. */
+    reclamadaEn: timestamp("reclamada_en", { withTimezone: true }),
+    intentos: integer("intentos").notNull().default(0),
+    /** El numero que da el transcriptor cuando deja el video en espera: preguntar por el no cuesta, pedirlo de nuevo si. */
+    trabajoExterno: text("trabajo_externo"),
     procesadaEn: timestamp("procesada_en", { withTimezone: true }),
   },
-  (t) => [uniqueIndex("transcripciones_video_idx").on(t.red, t.externalId), index("transcripciones_tanda_idx").on(t.tandaId)],
+  (t) => [
+    uniqueIndex("transcripciones_video_idx").on(t.red, t.externalId),
+    index("transcripciones_tanda_idx").on(t.tandaId),
+    index("transcripciones_cola_idx").on(t.createdAt).where(sql`${t.estado} = 'pendiente'`),
+    check("transcripciones_estado_chk", sql`${t.estado} IN ('pendiente', 'listo', 'sin_transcript', 'fallo', 'abandonado')`),
+  ],
 );
 
 /** El guion pulido de un video, al lado del crudo y nunca encima. Una fila por video. */

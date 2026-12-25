@@ -115,6 +115,8 @@ editor) y en Vercel.
 | `GOOGLE_SERVICE_ACCOUNT_JSON_B64` | la cuenta de servicio que lee las hojas: "probar" y activar una fuente de hoja en la tab Programa (Formularios), los scripts y el traslado | local, Vercel |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | el almacén de comprobantes (Supabase Storage, bucket privado `comprobantes`; ADR 0085). La llave secreta solo vive en el servidor; con una `DATABASE_URL` local se usa el adaptador de disco y no hacen falta | local, Vercel |
 | `CRON_SECRET` | protege `/api/cron/comprobantes` (respaldo diario en Drive y barrido de subidas a medias); Vercel lo manda en cada llamada del cron. Al rotarlo se cambia en Vercel y `.env.local`. Lo generó la sesión del 13-oct sin mostrarlo | local, Vercel |
+| `SUPADATA_API_KEY` | saca el guion de los videos en Media › Guiones; la misma cuenta y el mismo cupo del cockpit. Sin ella los videos esperan en cola y la pantalla dice que falta configurarla | local, Vercel |
+| `ANTHROPIC_API_KEY` | traduce esos guiones al español; la misma cuenta del cockpit. Sin ella los que no están en español esperan en cola | local, Vercel |
 | `DRIVE_COMPROBANTES_ID` | la unidad compartida "Comprobantes CRM Retia" (`0ADSvd0QdWDh-Uk9PVA`, Workspace de Retia); la cuenta de servicio es Administrador de contenido. Sin ella el cron solo barre | local, Vercel |
 | `SHEET_ID_COMUNICARTE`, `SHEET_ID_TACTICAL` | los IDs de las hojas, para los scripts | local |
 | `SCRIPT_ACTOR_EMAIL` | quién firma el rastro de un script que escribe en una base viva (ADR 0029) | local |
@@ -271,6 +273,9 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
 - **El envío de ventas y asistencias a Meta no está en `vercel.json`:** lo dispara la base con `pg_cron` cada 5 minutos (job
   `enviar-meta-capi`, llama a `/api/cron/meta-capi` con el secreto en Vault; ADR 0097). Se revisa con
   `select jobname, schedule, active from cron.job`. Qué hace Pauta con esos eventos es de Pauta; aquí se responde por que salgan.
+- **La cola de transcribir links** (`/api/cron/transcripciones`, cada 5 minutos en `vercel.json`) recoge los videos que no alcanzaron a
+  salir al pegarlos o que esperan otro intento. Con la cola vacía hace una consulta. Si se detiene, Media › Guiones dice por qué (llave,
+  pago o cupo del mes); nada se pierde y sigue sola al arreglarlo.
 - Si una migración no es aditiva, hay una ventana en que código y esquema no se entienden: migrar y
   desplegar seguidos.
 
