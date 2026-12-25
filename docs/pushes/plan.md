@@ -90,4 +90,4 @@ El 571 escribe el ADR nuevo, con el siguiente número libre al construirlo.
 
 570 → 571 → 572. El 573 (Juanito) se construye a la vez que el 572 con el contrato acordado, y se enciende de último.
 
-**Después, no ahora:** Tactical; cancelar a quien no confirmó (366); decidir si el 343 y el 346 sobran; bandeja de Kapso dentro del CRM.
+**Después, no ahora:** Tactical; bandeja de Kapso dentro del CRM. Descartados el 25-dic: 343, 346 y 366 (cancelar a quien no confirmó).

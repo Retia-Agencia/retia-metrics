@@ -3,14 +3,14 @@ id: 324
 etapa: media
 serves: "ADR 0111 punto 2d · propuesta.md §4.3 (análisis de competidores) y §4.4 (el banco)"
 depends: [321, 323]
-status: todo
+status: descartado  # 25-dic (Mani): en 30 días se calificó 1 video y nadie tocó los referentes
 ---
 
 # 324 — Banco I: referentes, candidatos y calificación
 
-> **24-dic:** estas pantallas son la pestaña Referentes de **Media › Guiones** ([`docs/media/norte.md`](../media/norte.md)). Van después
+> **24-dic:** estas pantallas son la pestaña Referentes de **Media › Guiones** ([`docs/media/norte.md`](../../media/norte.md)). Van después
 > de la parrilla. Qué se porta lo cierra la pregunta 13 del 336: en 30 días solo se calificó 1 video y nadie tocó los referentes
-> ([lo medido](../media/plan-parrilla-y-cockpit.md)).
+> ([lo medido](../../media/plan-parrilla-y-cockpit.md)).
 
 > **También 24-dic (Mani):** el buscador por tema (Virlo) no suma pantallas en el cockpit; lo que falte se construye aquí.
 

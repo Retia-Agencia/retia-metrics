@@ -3,7 +3,7 @@ id: 337
 etapa: media
 serves: "propuesta.md §3.4 (el banco de estructuras que media alimenta) · F2 (pantallazos de formatos) · verificación de crudos del 28-oct, faltante 1"
 depends: [321, 324]
-status: todo
+status: descartado  # 25-dic (Mani): solo alimentaba el agente del cruce (332), que también se descarta
 ---
 
 # 337 — Subir formatos al banco

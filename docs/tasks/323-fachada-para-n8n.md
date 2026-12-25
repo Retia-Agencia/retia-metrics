@@ -33,3 +33,5 @@ status: todo
 - Tests de las rutas: sin secreto 401 sin cuerpo; entrada inválida 400; nada personal en la respuesta.
 - Un video rechazado en una grabación no vuelve a salir como candidato en la corrida siguiente.
 - Una corrida real del motor escribió sus candidatos en el CRM.
+- **25-dic:** la pantalla de candidatos era el 324, que se descartó. Con la regla del 8-dic, este ticket no arranca hasta decidir dónde se
+  ven los candidatos; mientras tanto el motor sigue en el cockpit.

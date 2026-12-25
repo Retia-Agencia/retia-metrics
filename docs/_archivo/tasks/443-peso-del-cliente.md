@@ -3,7 +3,7 @@ id: 443
 etapa: rendimiento
 serves: "Mani, 14-nov: revisar el lado cliente · docs/_archivo/estudio-rendimiento-y-conexion.md §13.6"
 depends: [436]
-status: todo  # 8-dic (decisión de Mani): ya no bloquea el 445; sigue como ticket propio
+status: descartado  # 25-dic (Mani): mejora técnica que nadie del equipo pidió. Revierte la decisión del 8-dic
 ---
 
 # 443 — El navegador recibe solo lo que la pantalla usa

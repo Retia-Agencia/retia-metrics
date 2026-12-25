@@ -3,7 +3,7 @@ id: 332
 etapa: media
 serves: "ADR 0112 punto 7 · propuesta.md §3.4"
 depends: [325, 330]
-status: todo
+status: descartado  # 25-dic (Mani): depende del 330 y del banco de formatos, que no se construyen
 ---
 
 # 332 — El agente del cruce: propuestas en el banco

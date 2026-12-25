@@ -3,7 +3,7 @@ id: 331
 etapa: media
 serves: "ADR 0112 punto 6"
 depends: [330, 428]
-status: todo  # 8-dic (decisión de Mani): la dependencia del 340 pasa al 428
+status: descartado  # 25-dic (Mani): depende del reporte semanal (330), que no se construye
 ---
 
 # 331 — El aviso semanal de insights por WhatsApp

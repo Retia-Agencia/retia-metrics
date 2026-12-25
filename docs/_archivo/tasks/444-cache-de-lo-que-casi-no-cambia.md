@@ -3,7 +3,7 @@ id: 444
 etapa: rendimiento
 serves: "docs/_archivo/estudio-rendimiento-y-conexion.md §6.3 y §8.6 · decisión 3 de la §10"
 depends: [437, 438]
-status: todo  # 8-dic (decisión de Mani): ya no bloquea el 445; sigue como ticket propio
+status: descartado  # 25-dic (Mani): mejora técnica que nadie del equipo pidió. Revierte la decisión del 8-dic
 ---
 
 # 444 — Lo que casi no cambia se lee de caché, con dueño e invalidación

@@ -101,8 +101,8 @@ Ni el editor ni audiovisual ven leads, ventas ni costos: son roles nuevos y cada
 | Crudos dentro de la plataforma (F2, F4) | Links: crudo en el Drive de audiovisual, editado en Frame (F6, F7) |
 | Primero las historias de venta (F4) | Los cinco tipos de F7 no las incluyen |
 
-**Se pidió antes y nadie lo repitió** (no se borra, se pregunta): historias de venta diarias (F2, F5), banco de selfies y videos del
-creador (ticket 338), guiones desde las llamadas (F5, tickets 329 a 332), vista con sonido y guion siempre en español (ticket 324 y 325).
+**Se pidió antes y nadie lo repitió:** historias de venta diarias (F2, F5) y guion siempre en español (325) se preguntan. El banco de selfies
+y videos del creador (338), los guiones desde las llamadas (329 a 332) y la vista de referentes con sonido (324) se descartaron el 25-dic (Mani).
 
 **Un cruce que nadie ha notado:** el reel orgánico y el de venta comparten el cuerpo y solo cambia el final (F1). Un pedazo de crudo
 puede ser dos piezas: el cruce por transcripción no puede suponer uno a uno.
@@ -110,7 +110,7 @@ puede ser dos piezas: el cruce por transcripción no puede suponer uno a uno.
 **¿Se puede cruzar un crudo gigante con sus guiones? Sí**, porque no hace falta bajarlo: se lee solo el audio, se transcribe y se
 compara con los guiones, que ya están escritos. Con material sintético acertó 12 de 12, y en un crudo real de Drive la lectura del
 audio funcionó con el 2,7 % del archivo. Falta contar aciertos con los guiones de esa grabación
-([582](../tasks/582-cruce-del-crudo-por-transcripcion.md)).
+([582](../_archivo/tasks/582-cruce-del-crudo-por-transcripcion.md), descartado el 25-dic: el crudo se asigna a mano en el 579).
 
 ## 8. Lo que falta que digan
 
@@ -121,9 +121,9 @@ las preguntas en orden de lo que frenan. Las que eran de cantidades ya no frenan
 
 Dos carriles a la vez, con el reparto, el piso común y las reglas para no chocar en [`plan-de-ataque.md`](./plan-de-ataque.md):
 
-- **La pieza y la edición:** 333, 580, 579 y 581 (las dos saludes, el fin de todo esto); después 582.
-- **La parrilla y el cockpit:** 334, 326, 322, 584 y 325; al final 324 con 323, y 327.
+- **La pieza y la edición:** 333, 580, 579 y 581 (las dos saludes, el fin de todo esto).
+- **La parrilla y el cockpit:** 334, 326, 322, 584 y 325; al final 323 y 327. El 324 se descartó el 25-dic.
 
 La pieza va antes que la parrilla porque hoy no hay nada que agendar: media no ha creado ninguna pieza real
 ([`plan-parrilla-y-cockpit.md`](./plan-parrilla-y-cockpit.md), «Lo medido»). El módulo en el menú es el
-[583](../tasks/583-la-app-de-retia-con-dos-modulos.md) y no frena a nadie.
+[583](../_archivo/tasks/583-la-app-de-retia-con-dos-modulos.md), descartado el 25-dic.

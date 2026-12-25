@@ -3,7 +3,7 @@ id: 569
 etapa: roles
 serves: "restricciones programa-como-frontera, dato-en-su-objeto, rol-en-servidor · ADR 0085 (archivos en Storage)"
 depends: [517]
-status: en curso
+status: done  # 25-dic: la subida real y su copia en Drive, vistas en producción
 pedido_por: "Juanjo Gaitán (Customer Success), 15-dic por WhatsApp: «los RUT donde se están subiendo?», «El rut en pdf». Mani, 15-dic: que puedan añadir notas o archivos asociados a un lead, la cantidad que necesiten"
 usuarios: "customer success, los closers en sus deals, gerencia y developer"
 pantalla: "Lead (su ficha) y Deal (junto a los datos de la persona)"
@@ -31,4 +31,5 @@ tenía notas propias (las que existen son del deal, la llamada o el abono).
 - [x] Customer Success sube un RUT en PDF y una nota, los ve con su nombre y los abre; un closer ajeno no puede agregar.
 - [x] Varios archivos de una vez; uno que no sirve dice cuál es y no frena a los demás.
 - [x] Migraciones 0193 y 0194 aplicadas en producción (15-dic).
-- [ ] Una subida real hecha por Juanjo, y su copia en Drive al día siguiente.
+- [x] Una subida real hecha por Juanjo, y su copia en Drive. *(PDF del 15-dic con copia en Drive; `lead_anexos` y `archivos`, leído en
+      producción el 25-dic.)*

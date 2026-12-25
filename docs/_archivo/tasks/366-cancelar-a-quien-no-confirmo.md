@@ -3,7 +3,7 @@ id: 366
 etapa: avisos
 serves: "ADR 0114 punto 10 (enmienda del 3-nov, PUSH-1)"
 depends: [343]
-status: todo  # 8-dic (decisión de Mani): se mantiene, depende del 343
+status: descartado  # 25-dic (Mani): dependía del 343. Revierte la decisión del 8-dic
 ---
 
 # 366 — El CRM cancela en Calendly a quien no confirmó, en los casos seguros

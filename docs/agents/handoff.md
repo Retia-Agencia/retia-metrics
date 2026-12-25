@@ -25,12 +25,8 @@ Entraron a `main` el 570 (partes 1 a 3, #397, #399 y #401) y el 547 (tandas B a 
 Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media», «únelos, pero no hagas más»). Para retomar:
 
 - **Falta probar** con Kapso, Meta y Calendly reales: hasta hoy todo fue con respuestas falsas.
-- **Los pushes no envían nada todavía:** el envío a su hora (571), la respuesta del lead (572) y el retiro de Juanito (573) están sin empezar.
 - **Para encenderlos, de Mani:** un número de prueba en Kapso, autorizar el texto de consentimiento de WhatsApp en Typeform y subir el bucket
   `comprobantes` a 16 MB con `video/mp4`. **De gerencia:** el nombre visible del número y quién le paga a Meta.
-- **Del 547 falta la tanda G:** armar los pushes desde Claude.
-- **Decisiones abiertas:** si un closer puede crear enlaces de pago (hoy la acción del servidor lo deja; se recomienda solo gerencia) y si el botón
-  de prueba de Meta CAPI se queda, porque Meta cuenta esa prueba como un evento real.
 - **Límites conocidos:** `scripts/cargar-enlaces-pago.ts` crea sin SKU y falla si esa oferta ya tiene uno vivo; configurar el reparto de Calendly
   recorre los eventos de toda la organización y no se midió contra el tope de 60 s.
 
@@ -44,7 +40,7 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la
 misma transacción, `drizzle-kit migrate` con otra config sobre una copia de `drizzle/` con el journal recortado.
 
-Alejandro queda por fuera desde el 24-dic y Mani toma lo suyo. Se le preguntó si tenía algo sin subir y no mencionó nada. Los PR 375 y 376 están cerrados. La rama del 376 se conserva:
+Mani tomó el 24-dic lo de Alejandro, que no tiene nada sin subir. El 25-dic Alejandro se ofreció a hacer el 325: espera la D3 y el sí de Mani. Los PR 375 y 376 están cerrados. La rama del 376 se conserva:
 guarda el PDF de muestra del 585. La del 375 (`t326-parrilla`) tiene su versión de la parrilla, ya reemplazada: borrarla espera el sí de Mani.
 
 ## Contexto que no está en el código
@@ -65,8 +61,6 @@ guarda el PDF de muestra del 585. La del 375 (`t326-parrilla`) tiene su versión
 - **«Opera como closer» (ADR 0154, 9-dic):** revisado para todos los roles, con su tabla en el ADR. Juanjo Gaitán es Customer Success
   con la marca: entra por Students y el nombre abre la persona. Los avisos de pendientes por WhatsApp salen también para quien
   tiene la marca; Alejo y Dani la tienen pero sin número en Ajustes › Usuarios, así que no les llegan.
-- **Filtros del Hub y de las listas (ADR 0155 y 0156, 10-dic):** el Hub abre sin cohorte, los filtros aceptan varias y la fecha de
-  Calls es el día de la cita. Citas, realizadas, ventas y caja cuadraron con la base del 1-nov al 9-dic en los tres programas.
 - **Datos por corregir, no cálculos (10-dic):** hay muchas citas pasadas sin resultado; hasta que las closers las marquen, las
   realizadas salen cortas. Queda un posible abono doble en Comunicarte, que confirma quien lo registró.
 
@@ -74,25 +68,34 @@ guarda el PDF de muestra del 585. La del 375 (`t326-parrilla`) tiene su versión
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
-| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Y la parrilla: la pantalla de espacios y normas (334), la semana y el mes (326) y la salud de publicación (581). Sigue: dónde cambiar las tres reglas de la parrilla, terminar el 584 (la pantalla está en producción; los datos del cockpit entraron el 24-dic y ya transcribe; falta que el equipo deje el cockpit y repetir el traslado ese día, #407) y el resto del cockpit (325, 324 con 323, 327). Antes del 325, la decisión D3 del plan |
+| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Y la parrilla: la pantalla de espacios y normas (334), la semana y el mes (326) y la salud de publicación (581). Sigue: dónde cambiar las tres reglas de la parrilla, terminar el 584 (la pantalla está en producción; los datos del cockpit entraron el 24-dic y ya transcribe; falta que el equipo deje el cockpit y repetir el traslado ese día, #407) y el resto del cockpit (325, 323, 327). Antes del 325, la decisión D3 del plan |
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Los scripts de una sola vez (S-12) salieron el 24-dic (#394). Sigue el paso 14, sin tocar media ni `lib/sheets`. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive); el 13 va de último |
-| Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
-| Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
 | Gráficas del Hub | [plan](../graficas/plan.md), tickets [576](../_archivo/tasks/576-graficas-entrada-citas-y-deals.md) y [577](../_archivo/tasks/577-graficas-plata-y-closers.md) | Las cuatro olas en main, aprobadas por Mani el 17-dic (#363, #364) y cuadradas con producción en solo lectura. Queda: el uso a los 30 días (criterio 4 del plan); lo mide Mani en la segunda semana de enero, antes de salir, y decide retirar o justificar. Las preguntas del grupo de cierre quedaron cerradas el 17-dic (#366, ADR 0162) |
 | Pushes al lead | [plan](../pushes/plan.md), tickets [570](../tasks/570-pushes-numero-y-plantillas.md) a [573](../tasks/573-juanito-avisa-y-suelta-los-pushes.md) | El 570 está en main; nada se envía todavía. La conexión con Kapso se hizo con su documentación y un Kapso falso: falta probarla con un número real. Antes de usarla: el bucket `comprobantes` de Supabase admite 16 MB y `video/mp4` (a mano), y el formulario de entrada pide permiso para escribir por WhatsApp. Para encender faltan: nombre visible del número, pushes confirmados por gerencia, correo de cada closer para Kapso, quién paga los mensajes y quién recibe este frente cuando salga Mani |
 | MCP tan libre como la base | [547](../tasks/547-configuracion-por-el-mcp.md), [538](../tasks/538-el-mcp-tan-libre-como-la-base.md) y [ADR 0119](../adr/0119-el-mcp-del-crm.md) | Del 547, las tandas A a F están en main; falta la G (pushes). Lo que se queda en la app: escribir secretos y la prueba de Meta CAPI. El barrido final del [554](../_archivo/tasks/554-barrido-del-mcp-antes-del-onboarding.md) no se repite |
+
+## Inventario para la entrega (25-dic)
+
+Mani revisó los 49 tickets abiertos: se cerró el 569, se descartaron 14 (324, 329 a 332, 337, 338, 343, 346, 366, 443, 444, 582 y 583; la
+razón está en el `status:` de cada uno) y quedan 34. Las novedades de Calendly (decisión 5) se quedan: las closers sí las marcan.
+
+| Grupo | Tickets | Qué falta |
+|---|---|---|
+| Terminar: media en uso | 322, 326, 333, 334, 336, 579, 580, 581, 584 | Está construido y vacío. Que media cargue sus normas, crear al primer editor, pasar del cockpit al CRM y repetir el traslado. Código: dónde cambiar las tres reglas de la parrilla (334) y abrir el video desde Resultados (333) |
+| Terminar: confirmar | 082, 294, 418, 509, 541, 551, 553, 555 | Un paso de una persona o una medida en cada uno; no llevan código |
+| Terminar: decisiones de Mani | sin ticket | Repo público o privado; enlaces de pago solo para gerencia; botón de prueba de Meta CAPI; traspaso al desactivar a un closer |
+| Se entrega sin construir: pushes | 570 a 573 y la tanda G del 547 | Dueño del frente, número de Kapso y quién paga a Meta |
+| Se entrega sin construir: cockpit | 325, 323, 327 | Si se hace uno más, el 325. El 323 no arranca sin decidir dónde se ven los candidatos |
+| Se entrega sin construir: MCP y velocidad | 526 (fases 2 y 3), 538, 548 | Nada roto: son mejoras |
+| Se entrega sin construir: sueltos | 159 (pasos 2 a 4), 284, 286, 578, 585, 586 | El 585 espera a Daniel Tovar y el 586, el plan de Frame. Del 578 no ha habido ningún caso |
 
 ## Con fecha
 
 | Cuándo | Qué | Fuente |
 |---|---|---|
-| Sin fecha | Fase 1 medida el 19-dic (24 h sin idénticas); arrancar la fase 2: tope y medidor comparables, cada ruta bajo su tope | ticket 526 |
-| Tras el deploy de #306 | `duracion_ms` de `resumen_del_hub` y `pauta_roas` en `mcp_llamadas`; con eso se cierra el 550 | ticket 550 |
-| 16-dic | p95 de `resumen_del_hub` en producción (tarea programada `medir-p95-528`) | ticket 528 |
 | Primera semana de enero | Llamada con Majo y Dani para cerrar las preguntas de media; el 333 puede arrancar sin ella | ticket 336, `docs/media/norte.md` |
-| 23-dic | Medir `leida_en` de las novedades de Calendly y evaluar qué se marca y por qué canal | decisión 5 |
-| 24-dic | Medida de los 10 días del onboarding del MCP en `mcp_llamadas`; las filas de datos 16 a 31 siguen sin dueño ni fecha | ticket 555 |
-| 24-dic | Medir si `consultar_hechos` y `consultar_metrica` fallan en menos del 5 % de las llamadas (paso 2 en main, #369, 19-dic) | ticket 541 |
+| Antes de la entrega | Poner dueño a las filas de datos 16 a 31, empezando por las citas pasadas sin resultado | ticket 555 |
+| 2-ene | Volver a medir `consultar_metrica` y `consultar_hechos` y cerrar: el 25-dic iban 4 rechazos de 49 (8 %) y 0 de 1; la meta es 5 % | ticket 541 |
 | Sin fecha | Alejo confirma una semana de cierres de las 7:30 (salen 7 de 7 días); ver en la base de Juanito el primer aviso de agenda nueva | tickets 509 y 553 |
 | Diciembre | Mani apaga a mano las pestañas de gestión de las hojas | ticket 082 |
 | Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |

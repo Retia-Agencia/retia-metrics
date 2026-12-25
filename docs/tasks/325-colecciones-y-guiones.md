@@ -17,7 +17,11 @@ status: todo  # 24-dic: ya no espera al 324; media usa guiones y no califica (me
 - El guion que se graba vive en `guiones`, aparte de `guiones_limpios` ([plan](../media/plan-de-ataque.md), «El piso común»).
 - El guion limpio sale siempre en español, venga en el idioma que venga el referente (faltante 4 de la verificación
   del 28-oct).
-- Las propuestas del agente del cruce (332) se mostrarán en este banco: dejar el lugar, no la lógica.
+
+## Avance
+
+- **25-dic:** Alejandro se ofreció a tomarlo. Nadie lo ha empezado. Falta que Mani responda la D3 del
+  [plan](../media/plan-de-ataque.md) (quién ve lo que no tiene creador) y confirme que lo toma él.
 
 ## Done cuando
 

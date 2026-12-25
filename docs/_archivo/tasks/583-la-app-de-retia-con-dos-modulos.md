@@ -3,7 +3,7 @@ id: 583
 etapa: media
 serves: "docs/media/norte.md §1"
 depends: []
-status: por grill  # 24-dic: dirección de Mani; nombre, dirección web y momento sin decidir
+status: descartado  # 25-dic (Mani): cambio de nombre y de menú sin decidir; no frena a nadie
 pedido_por: "Mani, 24-dic: «no se va a quedar como retia metrics, sino que va a ser como retia [...] una parte va a ser el CRM y otra media, que va a incluir el cockpit»"
 usuarios: "todo el que entra al CRM"
 pantalla: "el menú de la app"

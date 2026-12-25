@@ -3,7 +3,7 @@ id: 346
 etapa: avisos
 serves: "ADR 0114 (el lado de Juanito)"
 depends: [343]
-status: todo  # 8-dic (decisión de Mani): el 428 ya entrega los avisos; queda el playbook
+status: descartado  # 25-dic (Mani): los avisos ya los entrega el 428 y el retiro de Juanito es el 573. Revierte la decisión del 8-dic
 ---
 
 # 346 — Juanito entrega los avisos y reenvía las confirmaciones

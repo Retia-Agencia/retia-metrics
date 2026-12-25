@@ -3,7 +3,7 @@ id: 329
 etapa: media
 serves: "ADR 0112 punto 3 y 5 · propuesta.md §3.3"
 depends: [328]
-status: todo
+status: descartado  # 25-dic (Mani): cadena de insights (329 a 332) sin empezar; nadie la repitió el 24-dic
 ---
 
 # 329 — Los insights de cada llamada

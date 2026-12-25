@@ -3,7 +3,7 @@ id: 582
 etapa: media
 serves: "docs/media/norte.md §2, paso 3 · F7"
 depends: [579, 325]
-status: idea  # 24-dic: la lectura ya se probó en un crudo real; falta medir aciertos con los guiones de esa grabación
+status: descartado  # 25-dic (Mani): era una idea; el crudo se asigna a mano en Grabaciones (579)
 pedido_por: "Daniel Tovar, 24-dic: «la cereza del pastel sería que se transcribe el video ahí en línea y se cortan los crudos»"
 usuarios: "2 de coordinación de media; el corte y las marcas les sirven a los editores"
 pantalla: "Media › Grabaciones, con la marca ya puesta para confirmar; en la cola del editor, su parte del crudo"
@@ -31,7 +31,7 @@ medida_de_uso: "marcas automáticas que media deja sin corregir"
 | Cortar un minuto sin recodificar | Leyó 319 MB, casi lo que pesa el corte (306 MB), en medio segundo |
 | 12 guiones contra un audio de 3 min 38 s: 3 sin grabar, 1 con un intento fallido, 2 con palabras cambiadas, 2 con igual cuerpo y distinto final | 12 de 12 bien clasificados; inicio y fin con 0,5 s de error máximo |
 
-Programas y datos: [`docs/media/prueba-del-cruce/`](../media/prueba-del-cruce/). Se borran al construir esto.
+Programas y datos: [`docs/media/prueba-del-cruce/`](../../media/prueba-del-cruce/). Se borran al construir esto.
 
 ## Lo que trae una grabación real (Drive de audiovisual, 12-dic)
 

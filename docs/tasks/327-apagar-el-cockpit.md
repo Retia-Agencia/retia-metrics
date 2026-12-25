@@ -2,11 +2,14 @@
 id: 327
 etapa: media
 serves: "ADR 0111 punto 2e"
-depends: [324, 325]
+depends: [323, 325]
 status: todo
 ---
 
 # 327 — Apagar el cockpit
+
+> **25-dic:** el 324 (referentes y calificación) se descartó. Antes de apagar, media confirma que no necesita esas pantallas del
+> cockpit, y el motor de búsqueda ya no escribe en su base (323).
 
 ## Alcance
 
