@@ -1,8 +1,10 @@
 import type { Rol, SujetoDeCapacidad } from "@/lib/auth/roles";
-import { administraGlobal, administraUsuarios, editaPiezas, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, marcaOnboardingDelPrograma, puedeVerOperacion, trabajaContenido, trabajaLeads, veStudents, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
+import { administraGlobal, administraUsuarios, editaPiezas, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, marcaOnboardingDelPrograma, puedeVerOperacion, subeCrudos, trabajaContenido, trabajaLeads, veStudents, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
 
 export type ItemNav = {
   href: string;
+  /** Con qué rutas se marca en el menú, si no es solo con `href` y lo que cuelga de ella. */
+  raiz?: string;
   etiqueta: string;
   icono: "hub" | "deals" | "inbox" | "calls" | "recursos" | "ajustes" | "miespacio" | "nerdstats" | "students" | "leads" | "programa";
   roles: readonly Rol[];
@@ -169,6 +171,7 @@ export function navParaRol(
   if (!rol) return [];
 
   if (editaPiezas(rol)) return [{ href: "/edicion", etiqueta: "Mi cola", icono: "recursos", roles: ["editor"] }];
+  if (subeCrudos(rol)) return [{ href: "/grabaciones", etiqueta: "Mis grabaciones", icono: "recursos", roles: ["audiovisual"] }];
 
   // El paid trafficker (ADR 0052) entra a Ajustes —adentro solo ve Canales (lo proyecta
   // el índice)— y, desde el ticket 179, a Mi espacio, su propia sección Canales (pares sin
@@ -210,7 +213,7 @@ export function navParaRol(
   if (trabajaContenido(rol) && !esAdministrador(rol) && !trabajaLeads(sujeto) && !manejaPauta(rol)) {
     return [
       { href: "/mi-espacio", etiqueta: "Mi espacio", icono: "miespacio", roles: ["media"] },
-      { href: "/media", etiqueta: "Media", icono: "recursos", roles: ["media"] },
+      { href: "/media/inicio", raiz: "/media", etiqueta: "Media", icono: "recursos", roles: ["media"] },
     ];
   }
 
@@ -310,7 +313,7 @@ export function navParaRol(
   }
 
   // Media (ADR 0107): gerente y developer tambien trabajan el contenido. Por capacidad.
-  if (trabajaContenido(rol)) items.push({ href: "/media", etiqueta: "Media", icono: "recursos", roles: ["gerente"] });
+  if (trabajaContenido(rol)) items.push({ href: "/media/inicio", raiz: "/media", etiqueta: "Media", icono: "recursos", roles: ["gerente"] });
 
   // Ajustes: solo quien ADMINISTRA la app (gerente y developer, `esAdministrador`). El closer
   // dejo de verlo (ticket 224, ADR 0082): ya no administra plataformas de pago desde aqui y la
@@ -349,6 +352,7 @@ export function rutaInicial(sujeto: SujetoDeCapacidad, primerPrograma: string | 
   if (!sujeto.rol) return "/login";
   const { rol } = sujeto;
   if (editaPiezas(rol)) return "/edicion";
+  if (subeCrudos(rol)) return "/grabaciones";
   // La entrada es la del ROL: «Opera como closer» suma pestañas, no cambia a dónde llega (ADR 0154).
   const porRol = { rol, operaComoCloser: false };
   if (trabajaLeads(porRol) && !esAdministrador(rol)) return "/mi-espacio";
@@ -365,6 +369,6 @@ export function rutaInicial(sujeto: SujetoDeCapacidad, primerPrograma: string | 
     return primerPrograma ? rutaDePrograma(primerPrograma, "students") : "/mi-espacio";
   }
   // Media aterriza en su pagina (ADR 0107): ni el Hub ni Ajustes le abren.
-  if (trabajaContenido(rol) && !esAdministrador(rol) && !manejaPauta(rol)) return "/media";
+  if (trabajaContenido(rol) && !esAdministrador(rol) && !manejaPauta(rol)) return "/media/inicio";
   return primerPrograma ? rutaDePrograma(primerPrograma, "hub") : "/ajustes";
 }

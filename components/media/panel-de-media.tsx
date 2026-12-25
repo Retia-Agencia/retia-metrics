@@ -1,24 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { crearCreadorAccion, crearTipoDePiezaAccion } from "@/app/(app)/media/acciones";
+import { crearCreadorAccion } from "@/app/(app)/media/acciones";
 import { fecha } from "@/lib/format";
+import { hrefDeParrilla } from "@/lib/media/pestanas";
 import { BadgeDeEstado } from "./estado-de-pieza";
-import { DialogoDeMedia, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
+import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { FichaDePieza } from "./ficha-de-pieza";
 import { FormularioDePieza } from "./formulario-de-pieza";
 import type { OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
 import type { ReactNode } from "react";
 
 /**
- * La pestaña Piezas (tickets 316, 317, 321 y 333): tres botones que abren pop-ups (crear es un boton
- * con dialogo, docs/structure.md §9), la barra y, debajo, las carpetas o la lista. Cada fila abre la
+ * La pestaña Piezas (tickets 316, 317, 321 y 333): crear es un boton que abre un pop-up
+ * (docs/structure.md §9), la barra y, debajo, las carpetas o la lista. Cada fila abre la
  * ficha de la pieza. Todo llega calculado del servidor; ninguna regla vive aqui.
  */
-type Abierto = null | { tipo: "creador" } | { tipo: "tipos" } | { tipo: "pieza" } | { tipo: "ficha"; id: string };
+type Abierto = null | { tipo: "creador" } | { tipo: "pieza" } | { tipo: "ficha"; id: string };
 
 export function PanelDeMedia({
   piezas,
@@ -27,6 +30,7 @@ export function PanelDeMedia({
   migas,
   carpetas,
   filtrado,
+  fichaInicial,
 }: {
   piezas: PiezaVista[];
   opciones: OpcionesDeMedia;
@@ -35,19 +39,25 @@ export function PanelDeMedia({
   /** Las carpetas ya pintadas, o nulo cuando va la lista. */
   carpetas: ReactNode;
   filtrado: boolean;
+  /** Otra pantalla llegó buscando la ficha de una pieza: `alCerrar` es la lista sin ella. */
+  fichaInicial: { id: string; alCerrar: string } | null;
 }) {
-  const [abierto, setAbierto] = useState<Abierto>(null);
-  const cerrar = () => setAbierto(null);
+  const router = useRouter();
+  const [abierto, setAbierto] = useState<Abierto>(fichaInicial && { tipo: "ficha", id: fichaInicial.id });
+  const cerrar = () => {
+    setAbierto(null);
+    if (fichaInicial) router.replace(fichaInicial.alCerrar);
+  };
   const pieza = abierto?.tipo === "ficha" ? piezas.find((p) => p.id === abierto.id) : undefined;
   // Un cambio puede sacarla de la lista filtrada: su ficha se cierra y no reaparece sola al cambiar el filtro.
   if (abierto?.tipo === "ficha" && !pieza) setAbierto(null);
-  const faltaAlgo = opciones.creadores.length === 0 ? "un creador" : opciones.tipos.length === 0 ? "un tipo de pieza" : null;
+  const faltaAlgo = opciones.creadores.length === 0 ? "un creador" : opciones.tipos.length === 0 ? "un tipo de contenido" : null;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => setAbierto({ tipo: "tipos" })}>Tipos de pieza</Button>
+          <Button variant="outline" nativeButton={false} render={<Enlace precarga="al-pasar" href={`${hrefDeParrilla("normas")}#tipos`} />}>Tipos de contenido</Button>
           <Button type="button" variant="outline" onClick={() => setAbierto({ tipo: "creador" })}>Nuevo creador</Button>
           <Button type="button" onClick={() => setAbierto({ tipo: "pieza" })} disabled={faltaAlgo !== null}>Crear pieza</Button>
         </div>
@@ -92,7 +102,6 @@ export function PanelDeMedia({
       ))}
 
       {abierto?.tipo === "creador" ? <FormularioDeCreador opciones={opciones} onCerrar={cerrar} /> : null}
-      {abierto?.tipo === "tipos" ? <DialogoDeTipos opciones={opciones} onCerrar={cerrar} /> : null}
       {abierto?.tipo === "pieza" ? <FormularioDePieza opciones={opciones} onCerrar={cerrar} /> : null}
       {pieza ? <FichaDePieza key={pieza.id} pieza={pieza} opciones={opciones} onCerrar={cerrar} /> : null}
     </div>
@@ -100,7 +109,7 @@ export function PanelDeMedia({
 }
 
 function FormularioDeCreador({ opciones, onCerrar }: { opciones: OpcionesDeMedia; onCerrar: () => void }) {
-  const { pendiente, correr } = useAccionDeMedia();
+  const { pendiente, error, correr } = useAccionDeMedia();
   const [c, setC] = useState({ nombre: "", programId: opciones.programaInicial });
   return (
     <DialogoDeMedia titulo="Nuevo creador" descripcion="La persona que publica contenido. Su programa decide a qué formulario llegan sus links." onCerrar={onCerrar}>
@@ -120,30 +129,11 @@ function FormularioDeCreador({ opciones, onCerrar }: { opciones: OpcionesDeMedia
             {opciones.programas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </select>
         </Etiqueta>
+        <ErrorDeAccion error={error} />
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onCerrar}>Cancelar</Button>
           <Button type="submit" disabled={pendiente}>Crear creador</Button>
         </DialogFooter>
-      </form>
-    </DialogoDeMedia>
-  );
-}
-
-function DialogoDeTipos({ opciones, onCerrar }: { opciones: OpcionesDeMedia; onCerrar: () => void }) {
-  const { pendiente, correr } = useAccionDeMedia();
-  const [tipo, setTipo] = useState("");
-  return (
-    <DialogoDeMedia titulo="Tipos de pieza" descripcion="Reel, Historia, Carrusel… El tipo va dentro del UTM de campaña." onCerrar={onCerrar}>
-      <p className="text-sm text-muted-foreground">{opciones.tipos.length === 0 ? "Aún no hay tipos." : opciones.tipos.map((t) => t.nombre).join(" · ")}</p>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          correr(() => crearTipoDePiezaAccion(tipo), "Tipo creado", () => setTipo(""));
-        }}
-      >
-        <Input placeholder="Nuevo tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} required />
-        <Button type="submit" disabled={pendiente}>Agregar</Button>
       </form>
     </DialogoDeMedia>
   );

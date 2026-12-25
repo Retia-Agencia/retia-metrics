@@ -1,10 +1,10 @@
-import { and, asc, eq, gte, inArray, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { Rol } from "@/lib/auth/roles";
 import { capacidadesDeEdicion, creadores, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { fechaDeInstanteEnBogota, medianocheDeBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
-import { capacidadesVigentes, loQueTocaHoy, porCreador } from "./capacidad-de-edicion";
+import { capacidadesVigentes, loQueTocaHoy, porCreador, videosDelDia } from "./capacidad-de-edicion";
 import { editoresActivos } from "./editores";
 import { condicionDeEstado, estadoDePieza } from "./estado-de-pieza";
 import { creadoresVisibles } from "./piezas";
@@ -29,6 +29,12 @@ const COLUMNAS_PARA_EDITAR = {
   publicadaEn: piezas.publicadaEn,
 };
 
+/** Lo que todavía espera a un editor. Quien la use deja por fuera las permanentes y las anuladas, y une `tiposPieza`. */
+export const POR_EDITAR = or(and(condicionDeEstado("grabado"), eq(tiposPieza.clase, "se_edita")), condicionDeEstado("enviado"));
+
+/** Lo entregado hoy cuenta para el cupo del día aunque ya esté aprobado o publicado. */
+export const entregadaDesde = (dia: string) => gte(piezas.editadaEn, medianocheDeBogota(dia));
+
 const ORDEN_DE_LA_COLA = [asc(piezas.ordenEnCola), asc(piezas.enviadaEn), asc(piezas.id)];
 
 type FilaParaEditar = Omit<PiezaParaEditar, "crudo"> & { crudoUrl: string | null; crudoDesdeSeg: number | null; crudoHastaSeg: number | null };
@@ -52,7 +58,7 @@ const columnasDeCapacidad = {
   rigeDesde: capacidadesDeEdicion.rigeDesde,
 };
 
-function leerCapacidades(db: Db, donde: SQL | undefined) {
+export function leerCapacidades(db: Db, donde: SQL | undefined) {
   return db.select(columnasDeCapacidad).from(capacidadesDeEdicion).where(donde).orderBy(asc(capacidadesDeEdicion.rigeDesde));
 }
 
@@ -67,8 +73,7 @@ export async function cargarMiCola(db: Db, { userId, hoy }: { userId: string; ho
         eq(piezas.editorId, userId),
         eq(piezas.permanente, false),
         vigente(piezas),
-        // Lo entregado hoy cuenta para el cupo del día aunque ya esté aprobado o publicado.
-        or(condicionDeEstado("enviado"), condicionDeEstado("editado"), gte(piezas.editadaEn, medianocheDeBogota(hoy))),
+        or(condicionDeEstado("enviado"), condicionDeEstado("editado"), entregadaDesde(hoy)),
       ))
       .orderBy(...ORDEN_DE_LA_COLA),
     leerCapacidades(db, eq(capacidadesDeEdicion.editorId, userId)),
@@ -86,7 +91,7 @@ export async function cargarMiCola(db: Db, { userId, hoy }: { userId: string; ho
   };
 }
 
-function capacidadesDeLaVista(
+export function capacidadesDeLaVista(
   filas: Awaited<ReturnType<typeof leerCapacidades>>,
   editores: EdicionVista["editores"],
   creadoresDeLaVista: readonly { id: string; nombre: string }[],
@@ -139,7 +144,7 @@ export async function cargarEdicion(
         inArray(piezas.creadorId, ids),
         eq(piezas.permanente, false),
         vigente(piezas),
-        or(and(condicionDeEstado("grabado"), eq(tiposPieza.clase, "se_edita")), condicionDeEstado("enviado"), condicionDeEstado("editado")),
+        or(POR_EDITAR, condicionDeEstado("editado")),
       ))
       .orderBy(...ORDEN_DE_LA_COLA),
     leerCapacidades(db, inArray(capacidadesDeEdicion.creadorId, ids)),
@@ -174,4 +179,39 @@ export async function cargarEdicion(
     creadores: activos,
     creadorId,
   };
+}
+
+type CreadorConNombre = { id: string; nombre: string };
+
+const cuenta = (condicion: SQL | undefined) => sql<number>`count(*) filter (where ${condicion})::int`;
+
+/** Con qué se calcula la salud de edición de cada creador: lo que espera, quién edita y lo que ya entregó hoy. */
+export async function leerCuentasDeEdicion<C extends CreadorConNombre>(db: Db, creadores: readonly C[], hoy: string) {
+  const ids = creadores.map((creador) => creador.id);
+
+  const [editores, conteos, filasDeCapacidad] = await Promise.all([
+    editoresActivos(db),
+    db
+      .select({ creadorId: piezas.creadorId, editorId: piezas.editorId, porEditar: cuenta(POR_EDITAR), entregadasHoy: cuenta(entregadaDesde(hoy)) })
+      .from(piezas)
+      .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
+      .where(and(inArray(piezas.creadorId, ids), eq(piezas.permanente, false), vigente(piezas), or(POR_EDITAR, entregadaDesde(hoy))))
+      .groupBy(piezas.creadorId, piezas.editorId),
+    leerCapacidades(db, inArray(capacidadesDeEdicion.creadorId, ids)),
+  ]);
+
+  // Quien ya no es editor conserva sus filas de capacidad, pero no va a editar nada.
+  const deEditoresActivos = filasDeCapacidad.filter((fila) => editores.some((editor) => editor.id === fila.editorId));
+  const capacidadesDe = porCreador(deEditoresActivos);
+  const vistasDe = porCreador(capacidadesDeLaVista(deEditoresActivos, editores, creadores, hoy));
+  const conteosDe = porCreador(conteos);
+
+  return creadores.map((creador) => {
+    const suyos = conteosDe.get(creador.id) ?? [];
+    const capacidades = capacidadesDe.get(creador.id) ?? [];
+    const editanHoy = capacidadesVigentes(capacidades, hoy).filter((fila) => videosDelDia(fila, hoy) > 0).map((fila) => fila.editorId);
+    const entregadasHoy = new Map(editanHoy.map((id) => [id, suyos.find((fila) => fila.editorId === id)?.entregadasHoy ?? 0]));
+    const porEditar = suyos.reduce((suma, fila) => suma + fila.porEditar, 0);
+    return { creador, cuenta: { porEditar, capacidades, entregadasHoy, hoy }, vistas: vistasDe.get(creador.id) ?? [] };
+  });
 }

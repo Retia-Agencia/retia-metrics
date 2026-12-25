@@ -1,4 +1,4 @@
-import { diaDeLaSemana } from "@/lib/dias-habiles";
+import { diaDeLaSemana, diasDelRango, sumarDias } from "@/lib/dias-habiles";
 
 /** Lo que edita al día una persona para un creador, desde una fecha y hasta que otra fila suya la releve. */
 export interface CapacidadDeEdicion {
@@ -25,6 +25,34 @@ export function videosDelDia(capacidad: CapacidadDeEdicion, dia: string): number
   return capacidad.diasQueEdita.includes(diaDeLaSemana(dia)) ? capacidad.videosPorDia : 0;
 }
 
+/** Lo que le falta por entregar ese día. Nunca es negativo: lo que alguien entrega de más no le quita cupo a otro. */
+export function cupoRestante(capacidad: CapacidadDeEdicion, dia: string, entregadas: number): number {
+  return Math.max(videosDelDia(capacidad, dia) - entregadas, 0);
+}
+
+/** A qué ritmo se edita lo de UN creador. */
+export interface RitmoDeEdicion {
+  capacidades: readonly CapacidadDeEdicion[];
+  /** Por editor. */
+  entregadasHoy: ReadonlyMap<string, number>;
+  /** 'AAAA-MM-DD'. */
+  hoy: string;
+}
+
+/** Un cambio de capacidad admite cualquier fecha futura: sin tope, un año mal escrito recorrería millones de días. */
+const DIAS_QUE_MIRA = 365;
+
+/** Cuántos videos caben cada día entre todos los editores del creador, desde hoy; 0 si ese día nadie edita o ya se cumplió. */
+export function* cuposPorDia({ capacidades, entregadasHoy, hoy }: RitmoDeEdicion): Generator<{ dia: string; cupo: number }> {
+  for (const dia of diasDelRango(hoy, sumarDias(hoy, DIAS_QUE_MIRA))) {
+    const cupo = capacidadesVigentes(capacidades, dia).reduce(
+      (suma, fila) => suma + cupoRestante(fila, dia, dia === hoy ? (entregadasHoy.get(fila.editorId) ?? 0) : 0),
+      0,
+    );
+    yield { dia, cupo };
+  }
+}
+
 /** Las filas de cada creador, en el orden en que llegaron. */
 export function porCreador<F extends { creadorId: string }>(filas: readonly F[]): Map<string, F[]> {
   const grupos = new Map<string, F[]>();
@@ -42,9 +70,9 @@ export function loQueTocaHoy<P extends { creadorId: string }>(entrada: {
 }): { tocanHoy: P[]; siguen: P[] } {
   const faltan = new Map<string, number>();
   for (const [creadorId, filas] of porCreador(entrada.capacidades)) {
-    for (const vigente of capacidadesVigentes(filas, entrada.hoy)) faltan.set(creadorId, videosDelDia(vigente, entrada.hoy));
+    const entregadas = entrada.entregadasHoy.filter((pieza) => pieza.creadorId === creadorId).length;
+    for (const vigente of capacidadesVigentes(filas, entrada.hoy)) faltan.set(creadorId, cupoRestante(vigente, entrada.hoy, entregadas));
   }
-  for (const { creadorId } of entrada.entregadasHoy) faltan.set(creadorId, (faltan.get(creadorId) ?? 0) - 1);
 
   const tocanHoy: P[] = [];
   const siguen: P[] = [];

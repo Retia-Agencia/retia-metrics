@@ -188,6 +188,16 @@ describe("respaldo de comprobantes", () => {
     });
   });
 
+  // Falla si el video de un push deja un error en cada corrida, o si cae entre los comprobantes sin abono.
+  it("el video de un push va a su carpeta", async () => {
+    const id = "a1b2c3d4-4444-4444-8444-444444444444";
+    const ruta = `${programId}/pushes/2026-10/${id}.mp4`;
+    await archivoListo(id, ruta);
+    await db.update(archivos).set({ tipoMime: "video/mp4" }).where(eq(archivos.id, id));
+    expect(await respaldarComprobantes(db, almacen, espejo, "raiz", AHORA)).toMatchObject({ subidos: 1, errores: [] });
+    expect(espejo.archivoDe(id)).toMatchObject({ nombre: "2026-10-13 (a1b2c3).mp4", ruta: ["ComunicArte", "Pushes"] });
+  });
+
   it("barre solo pendientes de más de 24 horas sin referencia", async () => {
     const viejo = "d1d2d3d4-1111-4111-8111-111111111111";
     const reciente = "e1e2e3e4-1111-4111-8111-111111111111";

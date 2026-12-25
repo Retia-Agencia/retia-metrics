@@ -40,9 +40,9 @@ por cada tools/call:
 | `app/.well-known/**`, `lib/mcp/recurso-protegido.ts` | Metadata pública (RFC 9728 y 8414) para que el cliente descubra cómo autenticarse. |
 | `proxy.ts` | `/api/mcp` y las rutas de metadata son públicas para la cookie de Auth.js (el MCP valida su propio bearer). |
 | `lib/oauth/**`, `app/api/oauth/**`, `app/oauth/autorizar/**` | El servidor de autorización: consentimiento, códigos con PKCE, emisión, refresco y revocación. |
-| `app/(app)/mi-espacio/acciones.ts`, `components/mi-espacio/conexiones-de-ia.tsx` | Las conexiones propias, su revocación y la dirección del MCP con los pasos para conectarse. Conecta quien pasa `puedeConectarIa`: todos los roles menos el editor (ADR 0164); claves manuales, solo `puedeCrearTokenPersonal`. |
+| `app/(app)/mi-espacio/acciones.ts`, `components/mi-espacio/conexiones-de-ia.tsx` | Las conexiones propias, su revocación y la dirección del MCP con los pasos para conectarse. Conecta quien pasa `puedeConectarIa`: todos los roles menos el editor y audiovisual (ADR 0164); claves manuales, solo `puedeCrearTokenPersonal`. |
 | `lib/mcp/token.ts` | Emitir, verificar y revocar tokens (formato `retia_mcp_…`, solo se guarda el hash, scope lectura o escritura). **SQL permitido.** |
-| `lib/mcp/sesion.ts` | Convierte un token en una `Session` del CRM con rol y alcance revalidados en cada llamada: quitar a alguien lo saca ya, y pasarlo a un rol que no conecta su IA (`puedeConectarIa`, hoy el editor) también, con un 403. **SQL permitido.** |
+| `lib/mcp/sesion.ts` | Convierte un token en una `Session` del CRM con rol y alcance revalidados en cada llamada: quitar a alguien lo saca ya, y pasarlo a un rol que no conecta su IA (`puedeConectarIa`, hoy el editor y audiovisual) también, con un 403. **SQL permitido.** |
 | `lib/mcp/bitacora.ts` | Tope por minuto y registro de cada llamada; `scripts/informe-mcp.ts` la resume por herramienta. **SQL permitido.** |
 | `lib/mcp/vistas-previas.ts` | Guarda la vista previa de una escritura, la consume una sola vez y conserva su resultado. **SQL permitido.** |
 | `lib/mcp/servidor.ts` | Registra las herramientas, aplica el flujo de §1 y traduce errores a `isError` sin filtrar detalles internos. |
@@ -117,7 +117,7 @@ Lo que sorprende al mantenerlas:
   la fuente de verdad de las citas. La fila dice que la cita sí quedó y el deal recibe una nota (`avisandoReservaSinRegistrar` en
   `lib/deals/agendar-llamada.ts`).
 - **Los demás efectos externos corren después del commit de su fila** (`diferido`): cancelar en Calendly y leer la grabación en
-  Grain. Si la fila falla, no salen. Si falla la cancelación, la escritura no se revierte: la fila trae un aviso y el deal, una nota.
+  Grain, o reprocesar un envío. Si la fila falla, no salen. Si falla la cancelación, la escritura no se revierte: la fila trae un aviso y el deal, una nota.
 - **`deshacer_evento` deshace también lo que se hizo en la app.** El `evento_id` sale de la `bitacora` de `ficha_de_deal` o de lo
   que devolvió `confirmar_cambio`. La vista previa ensaya el cambio completo y lo revierte: dice la etapa y el saldo que quedan, y
   si no se puede, la misma razón que daría al confirmar. Deshacer Agendado → Atendido devuelve también la llamada que el
@@ -179,7 +179,7 @@ Lo que sorprende al mantenerlas:
 - **`crear_persona` y `crear_deal` con persona nueva siguen la regla de teléfono de la ingesta**, la misma del alta a mano de la
   app (`crearPersonaManual`): se guarda en dígitos y menos de 7 dígitos se rechaza (`DIGITOS_MINIMOS_TELEFONO`).
 - **`agregar_valor_de_catalogo` en un catálogo global (Motivos) no nombra un programa**: el resumen dice que lo comparten todos.
-- **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerReservas`), porque adentro no hay red. Si la
+- **Deshacer una anulación le pregunta a Calendly antes de abrir la transacción** (`leerAfuera`), porque adentro no hay red. Si la
   reserva ya no está o Calendly no responde, el registro vuelve igual y la fila trae el aviso (`avisos` de lo que devuelve `aplicar`).
 - **Toda acción con lote lo recibe en `preparar_accion`, sin reescribirse** (ADR 0119 puntos 10, 12 y 13). Exactamente uno de:
   `argumentos` (un objetivo), `lote` (una lista de argumentos) o `seleccion` (un SELECT y los argumentos comunes). Ejemplos:
@@ -225,7 +225,7 @@ Lo que sorprende al mantenerlas:
   `cedula_falta` en `students`); no bloquea pagos ni etapas.
   `editar_programa` rechaza el nombre de otro programa (sin distinguir mayúsculas) y `guardar_objetivo` no deja una métrica en porcentaje sobre 100.
   Una acción que no cambiaría nada se rechaza con «no cambia nada» y no es aplicable: `marcar_confirmacion` (ya confirmada o con resultado), `marcar_fallida` con el resultado
-  que la llamada ya tiene, `editar_sku`, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
+  que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `guardar_reporte`, `guardar_cierre_de_ventas`, las siete de plataformas y enlaces de pago, las de cuentas de Meta, las cuatro de Calendly, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
   con origen y destino iguales dice que son la misma cohorte. Los argumentos de ejemplo de `capacidades` llevan el prefijo «(ejemplo)» y se rechazan si llegan tal cual; en un lote,
   un aviso repetido se cuenta con «(N filas)» en vez de colapsarse. `crear_sku` de una cohorte nueva declara `objetivos_heredados` y los nombra en el resumen.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
@@ -251,8 +251,63 @@ Lo que sorprende al mantenerlas:
   misma prueba y además escribe su fecha, así que una prueba por el MCP no cambia «Probada el». Hotmart y Meta CAPI salen
   `sin_prueba` con su prueba real (`pruebaRealDe`), porque pasar la consulta no demuestra que sirvan. Todo error de un proveedor pasa
   por `ocultarSecreto` antes de salir de `lib/`: algunos devuelven el token, entero o recortado.
-- **Las entregas de los formularios (`entregas_webhook`) van por `consultar_datos`, hoy solo para el developer.** En la app las ve también
-  la gerencia sin alcance limitado; igualarlo cambia la lectura en `lib/crm/columnas.ts` y pide regenerar la vista.
+- **Las entregas de los formularios (`entregas_webhook`) y el error de un envío (`sobres_crudos`) van por `consultar_datos`**, para
+  quien abre Salud: la gerencia sin alcance limitado y el developer (`lectura: "salud"`). Salen las de sus programas activos y las que
+  no llegaron a ninguno, como en la pantalla. El `cuerpo` del envío solo llega al developer.
+- **Un programa y una fuente nacen inactivos** (`crear_programa`, `crear_fuente`): las mismas reglas de la app dicen qué falta al
+  activarlos. El secreto de un formulario no entra ni sale por el MCP: la respuesta de `crear_fuente` trae el enlace a la app y de
+  la fuente solo se dice si está configurado. Activar una hoja, o editarla activa, la prueba en Google al preparar y al confirmar.
+- **`crear_programa` se pide desde un programa que ya existe**: `preparar_accion` siempre nombra uno; el nombrado no cambia.
+- **`editar_plantilla_del_lead` y el `mapeo_columnas` de una fuente reemplazan la lista entera**, como en la app: la vista previa
+  nombra cada campo que cambia o se quita. En `editar_fuente`, lo demás que no se manda se conserva. A diferencia de la app, un
+  campo que la ingesta no lee se rechaza con la lista de los válidos (`CAMPOS_DEL_MAPEO`, derivada de lo que leen la hoja y el webhook).
+- **`reprocesar_envio` corre después del commit** (`diferido`), porque puede cancelar una cita en Calendly: la vista previa no lo
+  ensaya, dice qué puede pasar, y el aviso de la fila dice cómo terminó. Cada envío se reprocesa una vez, también
+  si la app y el MCP lo piden a la vez: `reprocesarSobre`, la función de los dos caminos, lo reclama antes de procesar.
+- **`guardar_reporte` y `guardar_cierre_de_ventas` solo guardan la configuración**: no mandan nada; Juanito la lee cuando consulta al
+  CRM. Van de a un programa, cambian solo lo que se manda, y la vista previa trae el grupo completo (o dice que cae al de alertas
+  de Retia), qué se manda, a qué horas y si queda encendido. El CRM solo valida la forma del id del grupo.
+- **Las cuentas de Meta van de a una** (`lib/mcp/acciones/cuentas-meta.ts`): `vincular_cuenta_meta`, `activar_cuenta_meta`,
+  `desactivar_cuenta_meta` y `sincronizar_meta`, con las funciones y los roles de la pantalla. El token no entra ni sale.
+  - Vincular le pregunta a Meta qué cuentas ve el token, una vez al preparar y otra al confirmar (`leerAfuera`), sin transacción. Si
+    el número no sirve, la vista previa lista las que están sin vincular y marca las de una moneda que el CRM no admite. Una cuenta es de un solo programa: la de otro se
+    rechaza diciendo cuál, y no se desvincula ni se mueve.
+  - Desactivar conserva el gasto sincronizado; deja de leerse y de vigilarse. Al reactivar, la sincronización solo trae los
+    últimos 7 días.
+  - `sincronizar_meta` no se ensaya: la vista previa no llama a Meta. Corre después del commit (`diferido`) y el aviso de la
+    fila dice cómo terminó. Repetir la confirmación no sincroniza otra vez. La ruta se corta a los 60 s: si no alcanza, la
+    repetición responde que arrancó sin saberse cómo terminó, y la corrida cortada libera el candado a los 15 minutos.
+  - La prueba de la API de conversiones no se expone: Meta no descarta los eventos con `test_event_code`, los usa para medir y
+    segmentar (documentación de Conversions API, «Test Events Tool»).
+- **Calendly se configura de a una persona o un programa** (`lib/mcp/acciones/calendly.ts`): `asignar_cuenta_de_calendly`,
+  `asignar_evento_de_calendly`, `cambiar_cuenta_adicional_de_calendly` y `configurar_reparto_de_turnos`, con las funciones de la
+  pantalla. Nada cambia en Calendly y el token no entra ni sale: conectarlo se queda en la app.
+  - Las dos primeras son también de quien trabaja leads, solo para lo suyo: lo de otra persona responde como si no existiera. Las
+    otras dos son de quien administra. El permiso de la cuenta es `exigirMembresiaParaCuenta` y el del evento,
+    `exigirMembresiaConfigurable`, los mismos de la app.
+  - Calendly se consulta sin transacción: al preparar, antes de ensayar; al confirmar, en `leerAfuera`. La escritura recibe lo
+    leído y no usa la red. Buscar el evento personal de una cuenta recién vinculada corre después del commit (`diferido`): si
+    falla, la cuenta queda y el aviso manda a elegirlo.
+  - Vincular una cuenta también mueve citas y deals: las que no tenían closer y, si era de otra persona, las futuras. La vista
+    previa dice cuántas, y la huella las cubre, así que una cita nueva de esa cuenta rechaza la confirmación. Devolver la cuenta no
+    devuelve las que no tenían closer.
+  - La vista previa del reparto dice a quiénes les toca antes y después, y qué anfitrión no tiene persona en el CRM. Quiénes entran
+    se decide en Calendly. `editar_programa` ya no cambia ese enlace: lo guardaba sin su evento y el CRM seguía repartiendo con el anterior.
+- **Las plataformas y los enlaces de pago van de a uno y siempre dentro de un programa** (`lib/mcp/acciones/pagos.ts`). La vista
+  previa trae la URL completa, su dominio aparte, el monto con su moneda, el SKU, la plataforma y si lo ven los closers; al
+  reemplazar o desactivar, qué enlace deja de mostrarse y qué queda. La URL no pasa por `ocultarSecreto` aunque lleve un código: es
+  lo que se le manda al cliente y los closers ya la ven entera en Recursos. `monto` es texto con punto decimal («1.200» se rechaza)
+  y `moneda` es obligatoria: el valor por defecto de la app no aplica aquí. Un nombre de enlace repetido pide el id.
+  - La huella (`huellaDePagos`) cubre los enlaces vigentes, las plataformas y los SKUs del programa: un cambio en cualquiera
+    rechaza la confirmación, y dos vistas previas iguales no crean dos enlaces.
+  - `crear_plataforma` es de quien opera, porque la app la ofrece al registrar un abono; vincula la que ya existe en vez de
+    duplicarla. Las otras seis son de quien configura el programa: el closer no abre esa pestaña. Desvincular no desactiva los
+    enlaces de la plataforma ni toca sus abonos, y la vista previa lo dice.
+  - Dos enlaces vivos de Hotmart con la misma oferta (`off=`) deben vender el mismo SKU: la compra se reconoce solo por la oferta.
+    Crear, reemplazar y asignar SKU lo rechazan, en la app y aquí; para cambiar el SKU se retira uno, se cambia el otro y se crea de
+    nuevo el retirado. Un enlace ya reemplazado o retirado no se cambia.
+  - El CRM no apaga un enlace en PayPal ni en Hotmart: el aviso pide desactivarlo también allá. Renombrar, desactivar o borrar una
+    plataforma se hace en la app.
 - **`mover_etapa` corrige y escribe motivos como la ficha.** Con `correccion` va a cualquier etapa de `destinos_de_correccion` por
   `deshacerEtapa`, igual que «Corregir»; no devuelve `evento_id` porque una corrección no se deshace. `motivo_libre` crea el motivo con
   `resolverMotivoLibre`, la excepción nombrada que deja a un closer agregar opciones al catálogo.
@@ -452,7 +507,7 @@ Lo que los guardianes exigen y se olvida:
    Una llamada o un abono se lee con `estadoParaAccionLlamada` o `estadoParaAccionAbono`, que no devuelven los de otro deal.
 2. El esquema de entrada de la pantalla vive en `lib/deals/` y lo importan la app y el MCP; si está dentro de un
    archivo de `app/`, se mueve primero. Si ninguna lectura del MCP lista el id del objetivo, se pide por lo que la persona ve: un
-   objetivo por cohorte, métrica y área; un recurso por su título.
+   objetivo por cohorte, métrica y área; un recurso por su título; una fuente por su nombre, o por su id si dos se llaman igual.
 3. El programa: `puerta` solo se declara (`"alcance"` o `"ficha"`) si la función de `lib/` ya exige ese alcance; si no, se queda la
    operativa, que es la de por defecto (ADR 0119 punto 7). Si la función pide el id del programa, el argumento es
    `programa_id: programaDelPedido`: el centro lo llena y el ejemplo no lo trae, porque ninguna herramienta devuelve ese id.

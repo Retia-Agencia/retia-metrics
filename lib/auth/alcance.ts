@@ -68,7 +68,7 @@ export function programasDelAlcance(
  *
  * - Administrador (gerente o developer) y paid trafficker (`manejaPauta`): todos los activos.
  * - Closer y customer success: solo aquellos donde tiene una membresía activa.
- * - Quien solo abre su pantalla (el editor): ninguno, aunque conserve membresías de un rol anterior.
+ * - Quien solo abre su pantalla (el editor, audiovisual): ninguno, aunque conserve membresías de un rol anterior.
  *
  * Es la fuente única del selector de programa (ticket 097), de la guarda de toda
  * ruta con programa y de las consultas de lectura que se limitan al alcance.
@@ -258,11 +258,9 @@ export async function programaEnAlcance(
  * ubicar en un programa ANTES de decidir el alcance. La unión es cerrada y el mapa exhaustivo:
  * un tipo nuevo no compila sin su lectura.
  *
- * Cada lectura conserva el filtro que tenía donde estaba copiada: el deal se lee con
- * `incluyendoAnulados` (anular corrige la captura y la ficha sigue abriendo, ADR 0026 punto 4) y
- * la membresía sin mirar `activo` (el equipo se arma con el programa inactivo, ADR 0132).
+ * El deal se lee con `incluyendoAnulados`: anular corrige la captura y la ficha sigue abriendo (ADR 0026 punto 4).
  */
-export type TipoDeObjeto = "programa" | "cohorte" | "fuente" | "membresia" | "contacto" | "deal";
+export type TipoDeObjeto = "programa" | "cohorte" | "fuente" | "contacto" | "deal";
 
 const PROGRAMA_DE_OBJETO: Record<TipoDeObjeto, (db: Db, id: string) => Promise<string | undefined>> = {
   programa: async (db, id) =>
@@ -271,8 +269,6 @@ const PROGRAMA_DE_OBJETO: Record<TipoDeObjeto, (db: Db, id: string) => Promise<s
     (await db.select({ programId: cohorts.programId }).from(cohorts).where(eq(cohorts.id, id)))[0]?.programId,
   fuente: async (db, id) =>
     (await db.select({ programId: sources.programId }).from(sources).where(eq(sources.id, id)))[0]?.programId,
-  membresia: async (db, id) =>
-    (await db.select({ programId: miembrosPrograma.programId }).from(miembrosPrograma).where(eq(miembrosPrograma.id, id)))[0]?.programId,
   contacto: async (db, id) =>
     (await db.select({ programId: leadContactos.programId }).from(leadContactos).where(eq(leadContactos.id, id)))[0]?.programId,
   deal: async (db, id) =>

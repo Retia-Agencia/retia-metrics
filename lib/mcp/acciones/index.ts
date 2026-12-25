@@ -40,7 +40,20 @@ import { confirmarContactoMcp, separarContactoMcp } from "./contactos";
 import { marcarNovedadVistaMcp } from "./marcar-novedad-vista";
 import { copiarObjetivosMcp, guardarObjetivoMcp, quitarObjetivoMcp } from "./objetivos";
 import { guardarUmbralMcp } from "./umbrales";
-import { editarProgramaMcp, marcarSetterPorDefectoMcp } from "./programa";
+import {
+  activarProgramaMcp, crearProgramaMcp, desactivarProgramaMcp, editarPlantillaDelLeadMcp, editarProgramaMcp, marcarSetterPorDefectoMcp,
+} from "./programa";
+import { activarFuenteMcp, crearFuenteMcp, desactivarFuenteMcp, editarFuenteMcp, marcarFuentePrincipalMcp } from "./fuentes";
+import {
+  asignarSkuDeEnlaceDePagoMcp, crearEnlaceDePagoMcp, crearPlataformaMcp, desactivarEnlaceDePagoMcp, desvincularPlataformaMcp,
+  reemplazarEnlaceDePagoMcp, vincularPlataformaMcp,
+} from "./pagos";
+import { reprocesarEnvioMcp } from "./reprocesar-envio";
+import { guardarCierreDeVentasMcp, guardarReporteMcp } from "./reportes";
+import {
+  asignarCuentaDeCalendlyMcp, asignarEventoDeCalendlyMcp, cambiarCuentaAdicionalDeCalendlyMcp, configurarRepartoDeTurnosMcp,
+} from "./calendly";
+import { activarCuentaMetaMcp, desactivarCuentaMetaMcp, sincronizarMetaMcp, vincularCuentaMetaMcp } from "./cuentas-meta";
 import { editarNotasDeCohorteMcp } from "./notas-de-cohorte";
 import { desactivarTramoDePlanMcp, guardarTramoDePlanMcp } from "./plan-de-inversion";
 import {
@@ -108,6 +121,23 @@ export const ACCIONES = [
   guardarUmbralMcp,
   editarProgramaMcp,
   marcarSetterPorDefectoMcp,
+  crearProgramaMcp,
+  activarProgramaMcp,
+  desactivarProgramaMcp,
+  editarPlantillaDelLeadMcp,
+  crearFuenteMcp,
+  editarFuenteMcp,
+  activarFuenteMcp,
+  desactivarFuenteMcp,
+  marcarFuentePrincipalMcp,
+  crearPlataformaMcp,
+  vincularPlataformaMcp,
+  desvincularPlataformaMcp,
+  crearEnlaceDePagoMcp,
+  reemplazarEnlaceDePagoMcp,
+  asignarSkuDeEnlaceDePagoMcp,
+  desactivarEnlaceDePagoMcp,
+  reprocesarEnvioMcp,
   editarNotasDeCohorteMcp,
   guardarTramoDePlanMcp,
   desactivarTramoDePlanMcp,
@@ -124,6 +154,16 @@ export const ACCIONES = [
   corregirPersonaMcp,
   deshacerCorreccionDePersonaMcp,
   corregirComisionMcp,
+  guardarReporteMcp,
+  guardarCierreDeVentasMcp,
+  vincularCuentaMetaMcp,
+  activarCuentaMetaMcp,
+  desactivarCuentaMetaMcp,
+  sincronizarMetaMcp,
+  asignarCuentaDeCalendlyMcp,
+  asignarEventoDeCalendlyMcp,
+  cambiarCuentaAdicionalDeCalendlyMcp,
+  configurarRepartoDeTurnosMcp,
 ] as const satisfies readonly AccionMcp[];
 export const CLAVES_DE_ACCION = ACCIONES.map((accion) => accion.clave) as [string, ...string[]];
 

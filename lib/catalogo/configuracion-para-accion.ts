@@ -5,6 +5,7 @@ import { huellaDeEstado } from "@/lib/db/huella";
 import type { Db } from "@/lib/db/tipos";
 import { num } from "@/lib/format";
 import { membresiasParaSetter } from "@/lib/deals/setter-por-defecto";
+import type { MapeoColumnas } from "@/lib/ingesta/mapeo-de-columnas";
 import { DEFINICION_METRICAS_OBJETIVO, type MetricaObjetivo } from "@/lib/objetivos/metricas";
 import { NOMBRE_DE_METRICA_CON_UMBRAL, type MetricaConUmbral } from "./umbrales";
 
@@ -146,7 +147,6 @@ type FilaProgramaGeneral = NonNullable<Awaited<ReturnType<typeof leerProgramaGen
 const ETIQUETA_DE_CAMPO_DE_PROGRAMA = {
   nombre: "Nombre",
   web_url: "Página web",
-  calendly_url: "Calendly",
   dias_sin_actividad: "Estancado tras",
   muestra_minima_conversion: "Muestra mínima de conversión",
   corte_pago_rapido_dias: "Pago rápido",
@@ -159,11 +159,10 @@ export type CampoDeProgramaVisible = keyof typeof ETIQUETA_DE_CAMPO_DE_PROGRAMA;
 export const etiquetaDeCampoDePrograma = (campo: CampoDeProgramaVisible) => ETIQUETA_DE_CAMPO_DE_PROGRAMA[campo];
 
 /** Como lo lee la pestaña Programa: valores con su unidad y lo no definido dicho como «sin definir», no callado. */
-export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "calendlyUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias" | "metaLeadsDia" | "exigeCedula">): Record<CampoDeProgramaVisible, string> {
+export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias" | "metaLeadsDia" | "exigeCedula">): Record<CampoDeProgramaVisible, string> {
   return {
     nombre: fila.nombre,
     web_url: fila.webUrl ?? "sin definir",
-    calendly_url: fila.calendlyUrl ?? "sin definir",
     dias_sin_actividad: `${fila.diasSinActividad} días hábiles sin actividad`,
     muestra_minima_conversion: `${fila.muestraMinimaConversion} personas con cita`,
     corte_pago_rapido_dias: fila.cortePagoRapidoDias == null ? "sin definir" : `hasta ${fila.cortePagoRapidoDias} días hábiles tras la cita`,
@@ -176,6 +175,25 @@ export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "we
 export async function huellaDeProgramaGeneral(db: Db, id: string, bloquear?: true): Promise<string | null> {
   const fila = await leerProgramaGeneralParaAccion(db, id, bloquear === true);
   return fila ? huellaDeEstado(fila) : null;
+}
+
+/** Lo del programa que se cambia aparte de sus datos generales: si está activo y su plantilla del lead. */
+export async function leerEstadoYPlantillaParaAccion(db: Db, id: string, bloquear = false) {
+  const consulta = db.select({ id: programs.id, nombre: programs.nombre, activo: programs.activo, plantillaLead: programs.plantillaLead })
+    .from(programs).where(eq(programs.id, id));
+  const [fila] = bloquear ? await consulta.for("update") : await consulta;
+  return fila ? { ...fila, plantillaLead: (fila.plantillaLead ?? {}) as MapeoColumnas } : null;
+}
+
+export async function huellaDeEstadoYPlantilla(db: Db, id: string, bloquear?: true): Promise<string | null> {
+  const fila = await leerEstadoYPlantillaParaAccion(db, id, bloquear === true);
+  return fila ? huellaDeEstado(fila) : null;
+}
+
+/** Crear un programa no tiene fila previa: su huella son los nombres y slugs ya usados, para ver un alta concurrente. */
+export async function huellaDeProgramasExistentes(db: Db): Promise<string> {
+  const filas = await db.select({ nombre: programs.nombre, slug: programs.slug }).from(programs).orderBy(programs.slug);
+  return huellaDeEstado(filas);
 }
 
 /**

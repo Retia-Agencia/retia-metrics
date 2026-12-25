@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
+import { enTransaccion } from "@/lib/db/en-transaccion";
 import { guiones, piezas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -9,13 +10,11 @@ import { vigente } from "@/lib/queries/vigente";
 import { ORIGENES_DE_GUION } from "./origenes-de-guion";
 import { piezaEditable, validar, type ActorDeMedia } from "./piezas";
 
-const esquemaGuion = z.object({
+export const esquemaGuion = z.object({
   texto: z.string().trim().min(1, "Escribe el guion.").max(20_000, "Máximo 20.000 caracteres."),
   origen: z.enum(ORIGENES_DE_GUION, { error: "Escoge de dónde salió el guion." }),
 });
 export type EntradaGuion = z.input<typeof esquemaGuion>;
-
-type Transaccional = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
 /**
  * Guarda el guion de una pieza: el que ya tiene (lo compartan cuantas piezas lo compartan) o, si no tiene, uno nuevo con el
@@ -24,7 +23,7 @@ type Transaccional = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T
 export async function guardarGuionDePieza(actor: ActorDeMedia, piezaId: string, entrada: EntradaGuion, db: Db = dbDeLaApp): Promise<boolean> {
   const datos = validar(esquemaGuion, entrada);
   const pieza = await piezaEditable(db, actor, piezaId);
-  return (db as unknown as Transaccional).transaction(async (tx) => {
+  return enTransaccion(db, async (tx) => {
     // Con bloqueo: dos guardados a la vez de una pieza sin guion dejarían uno huérfano, y otra persona pudo anularla.
     const [actual] = await tx
       .select({ guionId: piezas.guionId })

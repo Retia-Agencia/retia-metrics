@@ -3,7 +3,8 @@ import { and, eq } from "drizzle-orm";
 import { changeLog, creadores as tablaCreadores, guiones, leads, piezas, programs, sources, submissions, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { creadores, tiposDePieza } from "@/lib/catalogo/creadores";
-import { crearCreador, crearTipoDePieza, editarCreador, MOTIVO_CAMBIO_DE_PROGRAMA } from "@/lib/media/creadores";
+import { crearTipo } from "@/lib/media/catalogo-de-tipos";
+import { crearCreador, editarCreador, MOTIVO_CAMBIO_DE_PROGRAMA } from "@/lib/media/creadores";
 import { guardarGuionDePieza } from "@/lib/media/guion-de-pieza";
 import { origenDelPrograma } from "@/lib/queries/origen";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
@@ -14,10 +15,10 @@ import {
   editarPieza,
   generarCodigoDePieza,
   linkDeLaPieza,
-  marcarPublicada,
   piezasDelCreador,
   type ActorDeMedia,
 } from "@/lib/media/piezas";
+import { marcarPublicada } from "@/lib/media/publicacion-de-pieza";
 import { campanaDePieza, linkDePieza } from "@/lib/atribucion/link-de-pieza";
 import { resolverCanal, UTM_MEDIUM_CONTENIDO, UTM_SOURCE_CREADOR } from "@/lib/atribucion/canal";
 import { emparejar, ARBOL_VACIO, type PiezasDelPrograma } from "@/lib/atribucion/emparejar";
@@ -154,11 +155,11 @@ describe("316: crear y editar piezas", () => {
 
   it("marcar publicada es idempotente y editar no cambia creador ni programa", async () => {
     const id = await crearPieza(media, entrada());
-    expect(await marcarPublicada(media, id, null)).toBe(true);
-    expect(await marcarPublicada(media, id, null)).toBe(false);
-    expect(await marcarPublicada(media, id, "https://example.com/video")).toBe(true);
-    expect(await marcarPublicada(media, id, "https://example.com/video")).toBe(false);
-    await expect(marcarPublicada(media, id, "javascript:alert(1)")).rejects.toMatchObject({ status: 400 });
+    expect(await marcarPublicada(media, id, { url: null })).toBe(true);
+    expect(await marcarPublicada(media, id, { url: null })).toBe(false);
+    expect(await marcarPublicada(media, id, { url: "https://example.com/video" })).toBe(true);
+    expect(await marcarPublicada(media, id, { url: "https://example.com/video" })).toBe(false);
+    await expect(marcarPublicada(media, id, { url: "javascript:alert(1)" })).rejects.toMatchObject({ status: 400 });
     expect(await editarPieza(media, id, edicion({ red: "tiktok", fechaPublicacion: "2026-10-31" }))).toBe(true);
     expect(await editarPieza(media, id, edicion({ red: "tiktok", fechaPublicacion: "2026-10-31" }))).toBe(false);
     const [p] = await db.select().from(piezas).where(eq(piezas.id, id));
@@ -356,7 +357,7 @@ describe("318: el emparejador reconoce la pieza", () => {
 describe("316: crear y editar creadores con la reja de media", () => {
   it("solo quien trabaja contenido; el programa y el alcance se verifican en el servidor", async () => {
     await expect(crearCreador(closer, { nombre: "X", slug: "x" })).rejects.toMatchObject({ status: 403 });
-    await expect(crearTipoDePieza(closer, "Reel 2")).rejects.toMatchObject({ status: 403 });
+    await expect(crearTipo(closer, { nombre: "Reel 2", clase: "se_edita" })).rejects.toMatchObject({ status: 403 });
     // media acotado a B: ni un creador de A ni uno sin programa.
     await expect(crearCreador(mediaAcotado, { nombre: "X", slug: "x", programId: programA })).rejects.toMatchObject({ status: 403 });
     await expect(crearCreador(mediaAcotado, { nombre: "X", slug: "x" })).rejects.toMatchObject({ status: 403 });

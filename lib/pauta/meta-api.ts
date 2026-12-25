@@ -51,10 +51,16 @@ async function consultar<T>(url: URL, token: string, f: FetchMeta): Promise<Resp
   url.searchParams.delete("access_token");
   // Sin tope, una llamada colgada de Meta agota los 300 s de la función y el semáforo
   // de Juanito no llega (21:00 del 14-nov). 30 s sobran para una página de Meta.
-  const respuesta = await f(url, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(TIEMPO_MAXIMO_META_MS),
-  });
+  let respuesta: Response;
+  try {
+    respuesta = await f(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(TIEMPO_MAXIMO_META_MS),
+    });
+  } catch (error) {
+    // `fetch` puede citar el encabezado, y con él la llave, en su mensaje.
+    throw new ErrorDeApp(`No se pudo contactar a Meta: ${mensajeSeguro(error instanceof Error ? error.message : null, token)}`, 422);
+  }
   let cuerpo: RespuestaMeta<T> | null = null;
   try {
     cuerpo = (await respuesta.json()) as RespuestaMeta<T>;

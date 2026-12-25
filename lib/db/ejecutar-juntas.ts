@@ -9,9 +9,8 @@ import type { Db } from "./tipos";
  * nadie; esa bifurcacion desaparecio con el cambio de driver.
  *
  * Las consultas corren EN ORDEN, una tras otra, dentro de la transaccion: hay
- * llamadores que dependen del orden (por ejemplo `versionar.ts`, que primero retira
- * la version vigente y despues inserta la nueva, porque un indice unico no deja
- * convivir a las dos).
+ * llamadores que dependen del orden (por ejemplo `plataformas.ts`, que escribe el
+ * vinculo antes que su registro en `change_log`).
  *
  * Los ids de las filas nuevas se siguen generando en codigo (`crypto.randomUUID()`)
  * antes de llamar aca, y eso ya no es una limitacion sino la forma mas simple:

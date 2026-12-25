@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { changeLog, cuentasPublicitarias, integraciones, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { configurarMetaCapi, estadoDeIntegraciones, guardarIntegracion, probarIntegracionGuardada, registrarPruebaMetaCapi } from "@/lib/integraciones";
+import { configurarMetaCapi, credencialesKapso, estadoDeIntegraciones, guardarIntegracion, probarIntegracionGuardada, registrarPruebaMetaCapi } from "@/lib/integraciones";
 import { sincronizarPauta } from "@/lib/pauta/sincronizar";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -115,7 +115,7 @@ describe("integraciones por programa", () => {
   it("el estado no contiene el secreto y conserva el orden del registro", async () => {
     await sembrarIntegracion(db, programId, "dapta", { llaveApi: "ultrasecreta" }, { cuenta: "Retia" });
     const estado = await estadoDeIntegraciones(db, programId);
-    expect(estado.map((fila) => fila.tipo)).toEqual(["dapta", "typeform", "calendly", "meta", "meta_capi", "hotmart"]);
+    expect(estado.map((fila) => fila.tipo)).toEqual(["dapta", "typeform", "calendly", "meta", "meta_capi", "hotmart", "kapso"]);
     expect(JSON.stringify(estado)).not.toContain("ultrasecreta");
   });
 
@@ -147,6 +147,21 @@ describe("integraciones por programa", () => {
       .rejects.toMatchObject({ status: 422 });
     expect(await db.select().from(integraciones)).toHaveLength(0);
     expect(await db.select().from(changeLog)).toHaveLength(0);
+  });
+
+  // Falla si dos programas quedan con el mismo número (uno les escribiría a los leads del otro) o si la llave sale en el estado o el rastro.
+  it("un número de WhatsApp es de un solo programa y su llave no sale en ninguna parte", async () => {
+    const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "otro-numero", nombre: "Otro" }).returning();
+    const llave = "llave-de-kapso-oculta";
+    const f = vi.fn(async () => Response.json({ data: { phone_number_id: "123", business_account_id: "456" } })) as unknown as typeof globalThis.fetch;
+    await guardarIntegracion(db, actorId, programId, "kapso", llave, f, { phoneNumberId: "123" });
+    expect(await credencialesKapso(db, programId)).toEqual({ llaveApi: llave, phoneNumberId: "123", wabaId: "456" });
+
+    const choque = await guardarIntegracion(db, actorId, otro.id, "kapso", llave, f, { phoneNumberId: "123" }).then(() => null, (e: unknown) => e);
+    expect(choque).toMatchObject({ status: 409, message: "Ese número ya está conectado en otro programa." });
+    expect(await credencialesKapso(db, otro.id)).toBeNull();
+    const visible = [await estadoDeIntegraciones(db, programId), await db.select().from(changeLog), String(choque)];
+    expect(JSON.stringify(visible)).not.toContain(llave);
   });
 
   it("una cuenta sin token reporta error y las demás se siguen procesando", async () => {

@@ -1,7 +1,6 @@
 "use server";
 
 import { requireRole } from "@/lib/auth/guards";
-import { programaEnAlcance } from "@/lib/auth/alcance";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import {
@@ -23,9 +22,6 @@ export async function guardarReporteWhatsappAccion(
     const session = await requireRole("gerente");
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    if (!(await programaEnAlcance(session.user.id, rol, programId, db))) {
-      throw new ErrorDeApp("No autorizado para este programa.", 403);
-    }
     await guardarReporte(db, { id: session.user.id, rol }, programId, input);
     return { ok: true };
   } catch (error) {

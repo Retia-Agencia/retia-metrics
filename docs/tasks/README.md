@@ -28,12 +28,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 |---|---|
 | 578 | [Un aviso de reembolso de Hotmart deja un pendiente en el CRM](./578-aviso-de-reembolso-de-hotmart.md) |
 
-## Personas
-
-| # | Ticket |
-|---|---|
-| 569 | [Archivos y notas de la persona: el RUT se guarda en el CRM](./569-archivos-y-notas-de-la-persona.md) |
-
 ## Rendimiento y MCP
 
 | # | Ticket |
@@ -45,8 +39,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 548 | [Media por el MCP, en lote](./548-media-por-el-mcp.md) |
 | 551 | [Lo que la pantalla hace y el MCP no](./551-lo-que-la-pantalla-hace-y-el-mcp-no.md) |
 | 555 | [Los huecos que dejó la prueba de las guías de onboarding](./555-huecos-del-mcp-del-onboarding.md) |
-| 443 | [El navegador recibe solo lo que la pantalla usa](./443-peso-del-cliente.md) |
-| 444 | [Lo que casi no cambia se lee de caché, con dueño e invalidación](./444-cache-de-lo-que-casi-no-cambia.md) |
 
 ## Juanito: avisos y confirmación
 
@@ -54,9 +46,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 |---|---|
 | 553 | [Juanito avisa cada agenda nueva para llamar de inmediato](./553-aviso-de-agenda-nueva.md) |
 | 509 | [Juanito manda a las 7:30 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) |
-| 343 | [La confirmación de la llamada llega desde Juanito](./343-confirmacion-desde-juanito.md) |
-| 346 | [Juanito entrega los avisos y reenvía las confirmaciones](./346-juanito-entrega-los-avisos.md) |
-| 366 | [El CRM cancela en Calendly a quien no confirmó, en los casos seguros](./366-cancelar-a-quien-no-confirmo.md) |
 | 570 | [Pushes al lead: conectar el número y que gerencia los arme](./570-pushes-numero-y-plantillas.md) ([plan](../pushes/plan.md)) |
 | 571 | [Pushes al lead: enviar cada uno a su hora y ver qué pasó](./571-pushes-enviar-y-ver.md) |
 | 572 | [Pushes al lead: la respuesta actualiza el CRM y llega al closer](./572-pushes-respuestas-y-avisos.md) |
@@ -79,7 +68,6 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 326 | [La parrilla: semana, mes y lo de hoy](./326-parrilla-del-dia.md) |
 | 322 | [El esquema del cockpit en el CRM y el traslado único](./322-esquema-y-traslado-del-cockpit.md) |
 | 323 | [La fachada del CRM para n8n y el repunte de los workflows](./323-fachada-para-n8n.md) |
-| 324 | [Banco I: referentes, candidatos y calificación](./324-referentes-y-calificacion.md) |
 | 584 | [Transcribir links en el CRM](./584-transcribir-en-el-crm.md) |
 | 325 | [Banco II: colecciones y guiones limpios](./325-colecciones-y-guiones.md) |
 | 327 | [Apagar el cockpit](./327-apagar-el-cockpit.md) |
@@ -89,13 +77,5 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 580 | [Edición: repartir, entregar y aprobar, con accesos limitados](./580-edicion-y-accesos-limitados.md) |
 | 581 | [Las dos saludes: cuándo hay que grabar sí o sí](./581-las-dos-saludes.md) |
 | 586 | [La app se entera sola de lo que pasa en Frame](./586-conexion-con-frame.md) |
-| 582 | [El crudo se cruza solo con sus guiones](./582-cruce-del-crudo-por-transcripcion.md) |
-| 583 | [La app de Retia, con dos módulos: Comercial y Media](./583-la-app-de-retia-con-dos-modulos.md) |
-| 337 | [Subir formatos al banco](./337-formatos-al-banco.md) |
-| 338 | [Insumos del creador](./338-insumos-del-creador.md) |
-| 329 | [Los insights de cada llamada](./329-insights-por-llamada.md) |
-| 330 | [El reporte semanal de insights](./330-reporte-semanal-de-insights.md) |
-| 331 | [El aviso semanal de insights por WhatsApp](./331-aviso-semanal-por-whatsapp.md) |
-| 332 | [El agente del cruce: propuestas en el banco](./332-agente-del-cruce.md) |
 
 Orden de media, en dos carriles: [`plan-de-ataque.md`](../media/plan-de-ataque.md).

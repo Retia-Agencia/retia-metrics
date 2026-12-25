@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { aprobarAccion, enviarAEditorAccion, intercambiarEnColaAccion, pedirCorreccionAccion } from "@/app/(app)/media/edicion/acciones";
 import { fecha, num } from "@/lib/format";
+import { anclaPorAprobar } from "@/lib/media/pestanas";
 import type { EdicionVista, PiezaEnEdicion } from "@/lib/media/tipos-de-edicion";
 import { DialogoDeMedia, EnlaceExterno, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { Bloque, FormularioDeEntrega, Vacio } from "./piezas-para-editar";
@@ -33,7 +34,7 @@ function FilaPorAprobar({ pieza }: { pieza: PorRevisar }) {
   const { pendiente, error, correr } = useAccionDeMedia();
   const [corrigiendo, setCorrigiendo] = useState(false);
   return (
-    <li className="space-y-2 py-3 first:pt-0 last:pb-0">
+    <li id={anclaPorAprobar(pieza.id)} className="scroll-mt-20 space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <DatosDePieza pieza={pieza} extra={`Edita ${pieza.editor}`} />

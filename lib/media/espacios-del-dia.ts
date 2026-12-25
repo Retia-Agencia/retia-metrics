@@ -1,11 +1,9 @@
-import { diaDeLaSemana } from "@/lib/dias-habiles";
+import { diaDeLaSemana, sumarDias } from "@/lib/dias-habiles";
 
 /**
  * UNA respuesta a "¿qué espacios de publicación hay este día para este creador?" (ticket 334, ADR 0164 punto 5).
  * La parrilla (326) y las saludes (581) llaman a esta función; ninguna vuelve a decidir qué norma rige.
- * Pura: recibe las normas y los cambios de un solo día de UN creador, ya leídos.
- *
- * Todavía nadie la llama en la app: es el turno 0 del carril B (`docs/media/plan-de-ataque.md`) y las tablas llegan en el turno 1.
+ * Pura: recibe las normas y los cambios de un solo día de UN creador, ya leídos (`leerParrilla`).
  */
 export interface Espacio {
   id: string;
@@ -38,15 +36,25 @@ export interface CambioDeUnDia {
   tipoId: string | null;
 }
 
+const fin = (n: Norma) => n.hasta ?? "9999-12-31";
+
 /**
  * Rige la que empezó más tarde entre las que cubren el día; por eso, al terminar una con fecha de fin, vuelve la anterior.
  * Si dos empiezan el mismo día gana la que termina primero: es la temporada puesta encima de la norma abierta.
  */
-function normaVigente(normas: Norma[], dia: string): Norma | undefined {
-  const fin = (n: Norma) => n.hasta ?? "9999-12-31";
-  return normas
-    .filter((n) => n.desde <= dia && dia <= fin(n))
-    .sort((a, b) => b.desde.localeCompare(a.desde) || fin(a).localeCompare(fin(b)))[0];
+const porPrioridad = (a: Norma, b: Norma) => b.desde.localeCompare(a.desde) || fin(a).localeCompare(fin(b));
+
+export function normaVigente<N extends Norma>(normas: readonly N[], dia: string): N | undefined {
+  return normas.filter((n) => n.desde <= dia && dia <= fin(n)).sort(porPrioridad)[0];
+}
+
+/** Cuál rige desde ese día y desde cuándo la releva la siguiente. Un tramo sin norma es un hueco. */
+export function tramosDesde<N extends Norma>(normas: readonly N[], dia: string): { desde: string; norma: N | undefined }[] {
+  const relevos = [dia, ...normas.flatMap((n) => [n.desde, ...(n.hasta ? [sumarDias(n.hasta, 1)] : [])])].filter((d) => d >= dia);
+  return [...new Set(relevos)]
+    .sort()
+    .map((desde) => ({ desde, norma: normaVigente(normas, desde) }))
+    .filter((tramo, i, todos) => i === 0 || tramo.norma !== todos[i - 1].norma);
 }
 
 /** Los espacios abiertos de ese día, por hora. Vacío si no rige ninguna norma ni se abrió uno a mano. */
@@ -63,4 +71,12 @@ export function espaciosDelDia(dia: string, { normas, cambios }: { normas: Norma
     else abiertos.set(espacio.id, { ...espacio, tipoId });
   }
   return [...abiertos.values()].sort((a, b) => a.hora.localeCompare(b.hora) || a.id.localeCompare(b.id));
+}
+
+/** Cómo se llamaba y a qué hora iba un espacio que ese día ya no está abierto: lo publicado en él se sigue viendo ahí. */
+export function espacioQueHubo(espacioId: string, dia: string, { normas, cambios }: { normas: Norma[]; cambios: CambioDeUnDia[] }): Espacio | undefined {
+  return [
+    ...cambios.filter((cambio) => cambio.fecha === dia).map((cambio) => cambio.espacio),
+    ...normas.filter((norma) => norma.desde <= dia).sort(porPrioridad).flatMap((norma) => norma.espacios),
+  ].find((espacio) => espacio.id === espacioId);
 }

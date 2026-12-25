@@ -1,0 +1,193 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { asc, eq } from "drizzle-orm";
+import { capacidadesDeEdicion, changeLog, creadores, crudos, grabaciones, guiones, piezas, programs, tiposPieza, users } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/tipos";
+import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones } from "@/lib/media/cargar-grabaciones";
+import type { DecisionDeGuion } from "@/lib/media/grabaciones";
+import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+
+/** Agendar, pegar el crudo y confirmar, por sus server actions: la petición se forja y la base dice qué cambió. */
+const auth = vi.fn();
+vi.mock("@/lib/auth", () => ({ auth }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+let db: Db;
+vi.mock("@/lib/db", () => ({
+  get db() {
+    return db;
+  },
+}));
+
+let cerrar: () => Promise<void>;
+let vaciar: () => Promise<void>;
+let ids: Record<"media" | "audiovisual" | "otro", string>;
+let creadorId: string;
+let tipoId: string;
+
+const HOY = "2026-12-20";
+const FECHA = "2026-12-18";
+const CARPETA = "https://example.com/carpeta-1";
+const CORREGIDA = "https://example.com/carpeta-buena";
+
+const entrarComo = (quien: keyof typeof ids) =>
+  auth.mockResolvedValue({ user: { id: ids[quien], email: `${quien}@retia.test`, rol: quien === "media" ? "media" : "audiovisual", closerId: null } });
+const acciones = () => import("@/app/(app)/media/grabaciones/acciones");
+const detalle = async (id: string) => (await cargarGrabacion(db, { userId: ids.media, rol: "media", grabacionId: id, hoy: HOY }))!;
+
+/** Una grabación con su crudo y `cuantos` guiones sin confirmar. */
+async function grabacionCon(cuantos: number, audiovisualId = ids.audiovisual) {
+  const [grabacion] = await db.insert(grabaciones).values({ creadorId, fecha: FECHA, audiovisualId, creadaPor: ids.media }).returning();
+  const [crudo] = await db.insert(crudos).values({ grabacionId: grabacion.id, url: CARPETA, subidoPor: audiovisualId }).returning();
+  // Postgres no acepta un insert sin filas.
+  const llevados = cuantos === 0 ? [] : await db
+    .insert(guiones)
+    .values(Array.from({ length: cuantos }, (_, i) => ({
+      creadorId, titulo: `Guion ${i + 1}`, texto: `Texto ${i + 1}`, origen: "cockpit" as const, grabacionId: grabacion.id, creadoPor: ids.media, createdAt: new Date(Date.UTC(2026, 11, 1, 12, i)),
+    })))
+    .returning();
+  return { id: grabacion.id, crudoId: crudo.id, guiones: llevados };
+}
+const seGrabo = (guionId: string, crudoId: string): DecisionDeGuion => ({ seGrabo: true, guionId, crudoId, desdeSeg: 60, hastaSeg: 120, tipoId, red: "instagram" });
+
+beforeAll(async () => {
+  ({ db, cerrar, vaciar } = await crearBaseReutilizable());
+});
+afterAll(async () => cerrar());
+
+beforeEach(async () => {
+  await vaciar();
+  auth.mockReset();
+  const [programa] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "a", nombre: "A" }).returning();
+  const [media, audiovisual, otro] = await db.insert(users).values([
+    { email: "media@retia.test", rol: "media", nombre: "Media" },
+    { email: "audiovisual@retia.test", rol: "audiovisual", nombre: "Audiovisual" },
+    { email: "otro@retia.test", rol: "audiovisual", nombre: "Otro" },
+  ]).returning();
+  ids = { media: media.id, audiovisual: audiovisual.id, otro: otro.id };
+  [{ id: creadorId }] = await db.insert(creadores).values({ nombre: "Ana", slug: "ana", programId: programa.id }).returning();
+  [{ id: tipoId }] = await db.insert(tiposPieza).values({ nombre: "Reel", parteUtm: "reel", clase: "se_edita" }).returning();
+});
+
+describe("confirmar una grabación", () => {
+  // Falla si repetir la confirmación (dos clics, o dos personas) crea la pieza otra vez, o si un guion queda sin su crudo.
+  it("14 guiones con 11 grabados dejan 11 piezas y 3 motivos, aunque se confirme a la vez y otra vez después", async () => {
+    const a = await acciones();
+    const g = await grabacionCon(14);
+    entrarComo("media");
+    const decisiones: DecisionDeGuion[] = g.guiones.map((guion, i) =>
+      i < 11 ? seGrabo(guion.id, g.crudoId) : { seGrabo: false, guionId: guion.id, motivo: i === 13 ? "no_gusto" : "falto_tiempo" });
+    expect(await Promise.all([a.confirmarGrabacionAccion(g.id, decisiones), a.confirmarGrabacionAccion(g.id, decisiones)])).toEqual([{ ok: true }, { ok: true }]);
+    expect(await a.confirmarGrabacionAccion(g.id, decisiones)).toEqual({ ok: true });
+
+    const creadas = await db.select().from(piezas);
+    expect(creadas.map((pieza) => pieza.guionId).sort()).toEqual(g.guiones.slice(0, 11).map((guion) => guion.id).sort());
+    for (const pieza of creadas) expect(pieza).toMatchObject({ crudoUrl: CARPETA, crudoDesdeSeg: 60, crudoHastaSeg: 120, creadorId, tipoId, enviadaEn: null });
+    const vista = await detalle(g.id);
+    expect(vista.guiones.slice(11).map((guion) => guion.motivo)).toEqual(["falto_tiempo", "falto_tiempo", "no_gusto"]);
+    expect(vista.estado).toBe("confirmada");
+    const { grabaciones: lista } = await cargarGrabaciones(db, { userId: ids.media, rol: "media", pedido: {}, hoy: HOY });
+    expect(lista).toMatchObject([{ guiones: 14, grabados: 11, estado: "confirmada" }]);
+  });
+
+  // Falla si «no gustó» vuelve a ofrecerse, o si llevar uno de «faltó tiempo» lo deja con el motivo viejo (nacería confirmado).
+  it("la siguiente grabación ofrece solo los que faltaron por tiempo, y al llevarlos vuelven a estar pendientes", async () => {
+    const a = await acciones();
+    const g = await grabacionCon(2);
+    const siguiente = await grabacionCon(0);
+    entrarComo("media");
+    await a.confirmarGrabacionAccion(g.id, [
+      { seGrabo: false, guionId: g.guiones[0].id, motivo: "falto_tiempo" },
+      { seGrabo: false, guionId: g.guiones[1].id, motivo: "no_gusto" },
+    ]);
+    expect((await detalle(siguiente.id)).libres.map((guion) => guion.id)).toEqual([g.guiones[0].id]);
+    expect((await a.llevarGuionesAccion(siguiente.id, [g.guiones[1].id])).ok).toBe(false);
+    expect(await a.llevarGuionesAccion(siguiente.id, [g.guiones[0].id])).toEqual({ ok: true });
+    expect((await detalle(siguiente.id)).guiones).toMatchObject([{ id: g.guiones[0].id, motivo: null }]);
+  });
+});
+
+describe("hasta cuándo alcanza una grabación", () => {
+  // Falla si suma el que no se grabó o lo de otra grabación sin confirmar, si olvida lo que ya esperaba, o si inventa fecha sin capacidad.
+  it("cuenta lo grabado y lo que falta por confirmar, más lo que ya esperaba edición", async () => {
+    const a = await acciones();
+    const g = await grabacionCon(3);
+    const otra = await grabacionCon(2);
+    entrarComo("media");
+    await a.confirmarGrabacionAccion(g.id, [seGrabo(g.guiones[0].id, g.crudoId), { seGrabo: false, guionId: g.guiones[1].id, motivo: "no_gusto" }]);
+    await a.confirmarGrabacionAccion(otra.id, [seGrabo(otra.guiones[0].id, otra.crudoId)]);
+    const esperado = { videos: 2, sinConfirmar: 1, otros: 1, diasParaElCrudo: 1 };
+    expect((await detalle(g.id)).alcance).toEqual({ ...esperado, hasta: null, hayCapacidad: false });
+
+    const [editor] = await db.insert(users).values({ email: "editor@retia.test", rol: "editor", nombre: "Editor" }).returning();
+    await db.insert(capacidadesDeEdicion).values({ editorId: editor.id, creadorId, videosPorDia: 2, diasQueEdita: [1, 2, 3, 4, 5], rigeDesde: "2026-12-01", creadaPor: ids.media });
+    // Hoy es domingo: dos el lunes y el tercero el martes.
+    expect((await detalle(g.id)).alcance).toEqual({ ...esperado, hasta: "2026-12-22", hayCapacidad: true });
+  });
+});
+
+describe("el crudo y la grabación", () => {
+  // Falla si el link se corrige solo en la grabación: el editor seguiría abriendo la carpeta equivocada.
+  it("corregir el link llega a las piezas vigentes que lo tenían y a ninguna otra", async () => {
+    const a = await acciones();
+    const g = await grabacionCon(2);
+    const ajena = await grabacionCon(1);
+    entrarComo("media");
+    await a.confirmarGrabacionAccion(g.id, g.guiones.map((guion) => seGrabo(guion.id, g.crudoId)));
+    await a.confirmarGrabacionAccion(ajena.id, [seGrabo(ajena.guiones[0].id, ajena.crudoId)]);
+    const [conOtroLink] = g.guiones;
+    await db.update(piezas).set({ crudoUrl: "https://example.com/aparte" }).where(eq(piezas.guionId, conOtroLink.id));
+    entrarComo("audiovisual");
+    expect((await a.quitarCrudoAccion(g.id, g.crudoId)).ok).toBe(false);
+    expect(await a.corregirCrudoAccion(g.id, g.crudoId, CORREGIDA)).toEqual({ ok: true });
+    const links = new Map((await db.select().from(piezas)).map((pieza) => [pieza.guionId, pieza.crudoUrl]));
+    expect([conOtroLink.id, g.guiones[1].id, ajena.guiones[0].id].map((id) => links.get(id))).toEqual(["https://example.com/aparte", CORREGIDA, CARPETA]);
+  });
+
+  // Falla si se anula una de la que salieron piezas, o si al anular los guiones quedan atrapados en ella.
+  it("se anula solo sin piezas: sus guiones quedan libres y el que no gustó sigue sin ofrecerse", async () => {
+    const a = await acciones();
+    const conPiezas = await grabacionCon(1);
+    const g = await grabacionCon(2);
+    const siguiente = await grabacionCon(0);
+    entrarComo("media");
+    await a.confirmarGrabacionAccion(conPiezas.id, [seGrabo(conPiezas.guiones[0].id, conPiezas.crudoId)]);
+    expect((await a.anularGrabacionAccion(conPiezas.id, "Repetida")).ok).toBe(false);
+    await a.confirmarGrabacionAccion(g.id, [{ seGrabo: false, guionId: g.guiones[1].id, motivo: "no_gusto" }]);
+    expect(await a.anularGrabacionAccion(g.id, "Se canceló")).toEqual({ ok: true });
+    expect((await detalle(siguiente.id)).libres.map((guion) => guion.id)).toEqual([g.guiones[0].id]);
+    expect(await cargarGrabacion(db, { userId: ids.media, rol: "media", grabacionId: g.id, hoy: HOY })).toBeNull();
+  });
+});
+
+describe("audiovisual", () => {
+  // Falla si una acción olvida mirar de quién es la grabación, o si la respuesta le confirma que la ajena existe.
+  it("ve y toca solo las suyas; una ajena responde igual que una que no existe y la base no se mueve", async () => {
+    const a = await acciones();
+    const suya = await grabacionCon(1);
+    const ajena = await grabacionCon(1, ids.otro);
+    entrarComo("audiovisual");
+    const vista = await cargarMisGrabaciones(db, { userId: ids.audiovisual, hoy: HOY });
+    expect(vista).toEqual({ faltaCarpeta: [], proximas: [], entregadas: [{ id: suya.id, creador: "Ana", fecha: FECHA, crudos: [{ id: suya.crudoId, url: CARPETA }] }] });
+
+    const noExiste = await a.pegarCrudoAccion(crypto.randomUUID(), CORREGIDA);
+    expect(noExiste.ok).toBe(false);
+    expect(await a.pegarCrudoAccion(ajena.id, CORREGIDA)).toEqual(noExiste);
+    expect(await a.corregirCrudoAccion(ajena.id, ajena.crudoId, CORREGIDA)).toEqual(noExiste);
+    expect(await a.quitarCrudoAccion(ajena.id, ajena.crudoId)).toEqual(noExiste);
+    // Las de media le niegan el paso hasta en la suya.
+    const deMedia = [
+      await a.agendarGrabacionAccion({ creadorId, fecha: FECHA, audiovisualId: ids.audiovisual }),
+      await a.cambiarGrabacionAccion(suya.id, { fecha: HOY, audiovisualId: ids.otro }),
+      await a.anularGrabacionAccion(suya.id, "Porque sí"),
+      await a.agregarGuionAccion(suya.id, { titulo: "Uno", texto: "Texto", origen: "cockpit" }),
+      await a.llevarGuionesAccion(suya.id, [ajena.guiones[0].id]),
+      await a.confirmarGrabacionAccion(suya.id, [seGrabo(suya.guiones[0].id, suya.crudoId)]),
+    ];
+    expect(deMedia.map((respuesta) => respuesta.ok)).toEqual(deMedia.map(() => false));
+    expect(await db.select().from(changeLog)).toEqual([]);
+
+    expect(await a.pegarCrudoAccion(suya.id, CORREGIDA)).toEqual({ ok: true });
+    expect(await db.select({ url: crudos.url }).from(crudos).where(eq(crudos.grabacionId, suya.id)).orderBy(asc(crudos.createdAt))).toEqual([{ url: CARPETA }, { url: CORREGIDA }]);
+  });
+});

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { paginaConRol } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { esRolValido, trabajaContenido } from "@/lib/auth/roles";
@@ -15,8 +15,7 @@ import { cambiosParaQuitar, type FiltroDeclarado } from "@/components/filtros/de
 import { CarpetasDePiezas, MigasDePiezas, nombreDeGrabacion } from "@/components/media/carpetas-de-piezas";
 import { ESTADOS } from "@/components/media/estado-de-pieza";
 import { PageShell } from "@/components/page-shell";
-import { Button } from "@/components/ui/button";
-import { Enlace } from "@/components/enlace";
+import { Paginas } from "@/components/media/paginas";
 import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
 import { PESTANAS_DE_MEDIA } from "@/lib/media/pestanas";
 import { PanelDeMedia } from "@/components/media/panel-de-media";
@@ -26,8 +25,7 @@ import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
 import { nombreDelMes } from "@/lib/queries/metas";
 
 /**
- * La pagina de media (ADR 0107, tickets 316, 317 y 321): donde aterriza quien
- * `trabajaContenido` hasta que exista su vista completa (321). La guarda deja pasar a media y
+ * Media › Piezas y las pestañas sin ruta propia (ADR 0107). La guarda deja pasar a media y
  * gerente; el developer pasa por `esAccesoTotal`, y la pregunta de fondo se repite sobre el rol
  * de VISTA. Los creadores salen filtrados por el alcance; los links se arman aqui, nunca se guardan.
  */
@@ -41,6 +39,8 @@ export default async function MediaPage({
   if (!esRolValido(rol) || !trabajaContenido(rol)) notFound();
 
   const pedido = (await searchParams) ?? {};
+  // «Hoy» fue una pestaña vacía: lo de hoy vive en Inicio, y un enlace guardado llega allá.
+  if (pedido.tab === "hoy") redirect("/media/inicio");
   const hoy = hoyEnBogota();
   const { tab, visibles, conSinPrograma, programa, lista, tipos, filtro, total, paginas, pagina, vistas, carpetas, meses, grabacionElegida, creadoresConLinks, opciones } = await cargarDatosDeMedia(db, {
     userId: session.user.id, rol, pedido, hoy, carpetas: true,
@@ -69,6 +69,8 @@ export default async function MediaPage({
     const base = hrefCon({});
     return n > 1 ? `${base}${base.includes("?") ? "&" : "?"}pagina=${n}` : base;
   };
+  // La ficha que se buscaba ya no está (la anularon): queda la lista.
+  if (filtro.piezaId && total === 0) redirect(hrefCon({ pieza: null }));
   const sinFiltros = { ...cambiosParaQuitar(filtros), q: null };
   const laGrabacion = filtro.grabacion === "sin" ? nombreDeGrabacion(null) : grabacionElegida ? nombreDeGrabacion(grabacionElegida.fecha) : null;
   const migas = [
@@ -91,6 +93,7 @@ export default async function MediaPage({
             <PanelDeMedia
               piezas={vistas}
               filtrado={hayFiltroActivo(filtro)}
+              fichaInicial={filtro.piezaId ? { id: filtro.piezaId, alCerrar: hrefCon({ pieza: null }) } : null}
               barra={
                 <BarraDeLista
                   total={total}
@@ -110,15 +113,7 @@ export default async function MediaPage({
               }
               opciones={opciones}
             />
-            {paginas > 1 ? (
-              <nav aria-label="Páginas" className="flex items-center justify-between text-sm text-muted-foreground">
-                <span>Página {pagina} de {paginas}</span>
-                <span className="flex gap-2">
-                  {pagina > 1 ? <Button variant="outline" size="sm" render={<Enlace precarga="nunca" href={hrefDePagina(pagina - 1)} />}>Anterior</Button> : null}
-                  {pagina < paginas ? <Button variant="outline" size="sm" render={<Enlace precarga="nunca" href={hrefDePagina(pagina + 1)} />}>Siguiente</Button> : null}
-                </span>
-              </nav>
-            ) : null}
+            <Paginas pagina={pagina} paginas={paginas} hrefDe={hrefDePagina} />
           </>
         ) : tab === "links" ? (
           <PanelDeCreadores creadores={creadoresConLinks} opciones={opciones} />

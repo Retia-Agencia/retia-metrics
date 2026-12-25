@@ -30,6 +30,8 @@ export const ORDEN_DE_PIEZAS_POR_DEFECTO: OrdenDePiezas = "creada:desc";
 export const PIEZAS_POR_PAGINA = 15;
 
 export interface FiltroDePiezas {
+  /** Una sola pieza: es como otra pantalla abre su ficha. */
+  piezaId: string | null;
   estado: EstadoDePieza | null;
   atrasada: boolean;
   /** 'AAAA-MM' de la fecha de publicación. */
@@ -57,6 +59,7 @@ export function filtroDePiezasDesdeUrl(parametros: Parametros): FiltroDePiezas {
   };
   const orden = ORDENES_DE_PIEZAS.find((o) => o.value === uno("orden"))?.value ?? ORDEN_DE_PIEZAS_POR_DEFECTO;
   return {
+    piezaId: UUID.test(uno("pieza")) ? uno("pieza") : null,
     estado: esEstadoDePieza(uno("estado")) ? (uno("estado") as EstadoDePieza) : null,
     atrasada: uno("alerta") === "atrasada",
     mes: MES.test(uno("mes")) ? uno("mes") : null,
@@ -70,7 +73,7 @@ export function filtroDePiezasDesdeUrl(parametros: Parametros): FiltroDePiezas {
 }
 
 export function hayFiltroActivo(f: FiltroDePiezas): boolean {
-  return f.estado !== null || f.atrasada || f.mes !== null || f.creadorId !== null || f.grabacion !== null
+  return f.piezaId !== null || f.estado !== null || f.atrasada || f.mes !== null || f.creadorId !== null || f.grabacion !== null
     || f.tipoId !== null || f.red !== null || f.q !== "";
 }
 
@@ -105,6 +108,7 @@ export async function piezasDeMedia(
   const condiciones = [
     inArray(piezas.creadorId, filtro.creadorId && creadorIds.includes(filtro.creadorId) ? [filtro.creadorId] : creadorIds),
     eq(piezas.permanente, false),
+    filtro.piezaId ? eq(piezas.id, filtro.piezaId) : undefined,
     filtro.estado ? condicionDeEstado(filtro.estado) : undefined,
     filtro.atrasada ? condicionDeAtrasada(hoy) : undefined,
     filtro.mes ? eq(mesDePublicacion, filtro.mes) : undefined,
@@ -175,7 +179,7 @@ export async function carpetasDeMedia(
       .select({ id: grabaciones.id, fecha: grabaciones.fecha, ...cuentasDeCarpeta(hoy) })
       .from(piezas)
       .leftJoin(guiones, eq(guiones.id, piezas.guionId))
-      .leftJoin(grabaciones, eq(grabaciones.id, guiones.grabacionId))
+      .leftJoin(grabaciones, and(eq(grabaciones.id, guiones.grabacionId), vigente(grabaciones)))
       .where(and(vigente(piezas), eq(piezas.permanente, false), eq(piezas.creadorId, filtro.creadorId)))
       .groupBy(grabaciones.id, grabaciones.fecha)
       // La más reciente primero y `sin` (fecha nula) al final.
@@ -215,6 +219,6 @@ export async function grabacionDeMedia(db: Db, creadorIds: string[], id: string)
   const [fila] = await db
     .select({ fecha: grabaciones.fecha })
     .from(grabaciones)
-    .where(and(eq(grabaciones.id, id), inArray(grabaciones.creadorId, creadorIds)));
+    .where(and(eq(grabaciones.id, id), inArray(grabaciones.creadorId, creadorIds), vigente(grabaciones)));
   return fila ?? null;
 }

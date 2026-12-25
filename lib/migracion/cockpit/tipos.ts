@@ -25,6 +25,15 @@ export const TABLAS_DEL_COCKPIT = [
 ] as const;
 export type TablaDelCockpit = (typeof TABLAS_DEL_COCKPIT)[number];
 
+/**
+ * Lo que se muda junto con una pantalla (`--bloque`): tabla del cockpit -> nombre con que queda en
+ * la huella (`traslado_cockpit`). Las demás tablas se suman cuando se mude su pantalla.
+ */
+export const BLOQUES = {
+  transcribir: { tandas: "tandas", transcripciones: "transcripciones", grabados: "videos_grabados" },
+} as const satisfies Record<string, Partial<Record<TablaDelCockpit, string>>>;
+export type Bloque = keyof typeof BLOQUES;
+
 export interface ExtraccionCockpit {
   /** El `client_id` del cockpit que se extrajo (un tenant, nunca varios). */
   cliente: string;

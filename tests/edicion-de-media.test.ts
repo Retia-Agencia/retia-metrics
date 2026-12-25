@@ -1,15 +1,25 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
-import { capacidadesDeEdicion, changeLog, creadores, piezas, programs, tiposPieza, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { linkDePieza } from "@/lib/atribucion/link-de-pieza";
+import { capacidadesDeEdicion, changeLog, creadores, piezas, programs, sources, tiposPieza, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
-import { cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
+import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
+import { POR_EDITAR, cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
+import { cargarInicio } from "@/lib/media/cargar-inicio";
+import { cargarMes, cargarSemana } from "@/lib/media/cargar-parrilla";
+import { estadoDePieza } from "@/lib/media/estado-de-pieza";
 import { editarPieza } from "@/lib/media/piezas";
+import { esperaEdicion } from "@/lib/media/salida-de-edicion";
+import { vigente } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
-/** Repartir, entregar y aprobar (ticket 580), por sus server actions: la petición se forja y la base dice qué cambió. */
+/**
+ * Repartir, entregar y aprobar (ticket 580), y mover y publicar en la parrilla (326), por sus server actions: la petición se
+ * forja y la base dice qué cambió.
+ */
 const auth = vi.fn();
 vi.mock("@/lib/auth", () => ({ auth }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
@@ -187,5 +197,191 @@ describe("la capacidad y la cola", () => {
     expect(cola.tocanHoy.map((p) => p.id)).toEqual([segunda.id]);
     expect(cola.siguen.map((p) => p.id)).toEqual([tercera.id]);
     expect(cola.enRevision).toEqual([]);
+  });
+});
+
+describe("Inicio", () => {
+  // Falla si Inicio cuenta como material lo que Edición no reparte, si gasta otra vez el cupo de hoy o si cuenta con quien ya no edita: la fecha de grabar saldría corrida.
+  it("cuenta lo que espera a un editor, descuenta lo entregado hoy y solo cuenta con editores activos", async () => {
+    const hoy = hoyEnBogota();
+    const manana = sumarDias(hoy, 1);
+    const capacidad = { creadorId, videosPorDia: 2, diasQueEdita: TODOS_LOS_DIAS, rigeDesde: hoy, creadaPor: ids.media };
+    await db.insert(capacidadesDeEdicion).values([{ ...capacidad, editorId: ids.editor }, { ...capacidad, editorId: ids.otro }]);
+    await db.update(users).set({ activo: false }).where(eq(users.id, ids.otro));
+    const [disenada] = await db.select().from(tiposPieza).where(eq(tiposPieza.clase, "se_disena"));
+    const [sinCapacidad] = await db.insert(users).values({ email: "sin-capacidad@retia.test", rol: "editor", nombre: "Sin capacidad" }).returning();
+
+    await pieza();
+    await enCola(ids.editor, 1);
+    await enCola(ids.editor, 2, { ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
+    await enCola(sinCapacidad.id, 1, entregada());
+    await pieza({ tipoId: disenada.id });
+    await pieza({ permanente: true });
+    await pieza({ anuladoEn: new Date() });
+
+    expect(await cargarInicio(db, { userId: ids.media, rol: "media", pedido: {}, hoy })).toMatchObject({ creadores: [
+      { creador: "Ana", porEditar: 2, entregadasHoy: 1, capacidades: [{ editorId: ids.editor }], edicion: { trabajoHasta: manana, primerDiaSinMaterial: manana } },
+    ] });
+  });
+});
+
+describe("la parrilla", () => {
+  const hoy = hoyEnBogota();
+  const manana = sumarDias(hoy, 1);
+  const TARDE = "11111111-1111-4111-8111-111111111111";
+  const parrilla = () => import("@/app/(app)/media/parrilla/acciones");
+  const publicar = async (...args: Parameters<Awaited<ReturnType<typeof deMedia>>["marcarPublicadaAccion"]>) => (await deMedia()).marcarPublicadaAccion(...args);
+  const deMedia = () => import("@/app/(app)/media/acciones");
+  const enLaTarde = (dia: string) => ({ espacioId: TARDE, dia });
+  const puestaEn = async (id: string) => {
+    const { espacioId, fechaPublicacion } = await leer(id);
+    return { espacioId, dia: fechaPublicacion };
+  };
+  const EN_LA_FILA = { espacioId: null, dia: null };
+
+  beforeEach(async () => {
+    entrarComo("media");
+    const espacios = [{ id: TARDE, nombre: "Tarde", hora: "15:00", tipoPorDia: Object.fromEntries(TODOS_LOS_DIAS.map((dia) => [dia, tipoId])) }];
+    expect(await (await parrilla()).guardarNormaAccion({ creadorId, desde: hoy, hasta: null, espacios })).toEqual({ ok: true });
+  });
+
+  // Falla si `POR_EDITAR` y su gemela en memoria se separan: Inicio contaría un trabajo y la agenda repartiría otro.
+  it("la base y la memoria coinciden en qué espera a un editor", async () => {
+    const hechos = [
+      { crudoUrl: null }, {}, { editorId: ids.editor, enviadaEn: new Date(), enviadaPor: ids.media, ordenEnCola: 1 }, entregada(),
+      { ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media }, { publicadaEn: new Date(), fechaPublicacion: hoy },
+    ];
+    for (const tipo of await db.select().from(tiposPieza)) for (const hecho of hechos) await pieza({ ...hecho, tipoId: tipo.id });
+    const deLaBase = await db.select({ id: piezas.id }).from(piezas).innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId)).where(and(vigente(piezas), POR_EDITAR));
+    const todas = await db.select().from(piezas).innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId)).where(vigente(piezas));
+    const enMemoria = todas.filter((fila) => esperaEdicion(estadoDePieza(fila.piezas), fila.tipos_pieza.clase)).map((fila) => fila.piezas.id);
+    expect(enMemoria.length).toBeGreaterThan(0);
+    expect(deLaBase.map((fila) => fila.id).sort()).toEqual(enMemoria.sort());
+  });
+
+  // Falla si mover deja a la anterior con su fecha (dos en un espacio) o si acepta un destino que la pantalla no ofrece.
+  it("mover pone la pieza, devuelve a la fila la que estaba y rechaza lo que no se puede", async () => {
+    const a = await parrilla();
+    const [una, otra, publicada] = [await pieza(), await pieza(), await pieza({ publicadaEn: new Date(), fechaPublicacion: hoy })];
+    const [disenada] = await db.select().from(tiposPieza).where(eq(tiposPieza.clase, "se_disena"));
+    const historia = await pieza({ tipoId: disenada.id });
+    expect(await a.moverAEspacioAccion(una.id, enLaTarde(manana))).toEqual({ ok: true });
+    expect(await a.moverAEspacioAccion(otra.id, enLaTarde(manana))).toEqual({ ok: true });
+    expect([await puestaEn(una.id), await puestaEn(otra.id)]).toEqual([EN_LA_FILA, enLaTarde(manana)]);
+
+    const rechazos = [
+      await a.moverAEspacioAccion(una.id, enLaTarde(sumarDias(hoy, -1))),
+      await a.moverAEspacioAccion(una.id, { espacioId: crypto.randomUUID(), dia: manana }),
+      await a.moverAEspacioAccion(historia.id, enLaTarde(manana)),
+      await a.moverAEspacioAccion(publicada.id, enLaTarde(manana)),
+    ];
+    entrarComo("acotado");
+    rechazos.push(await a.moverAEspacioAccion(una.id, enLaTarde(manana)), await a.pasarAlProximoEspacioAccion(otra.id));
+    entrarComo("editor");
+    rechazos.push(await a.moverAEspacioAccion(una.id, enLaTarde(manana)), await a.pasarAlProximoEspacioAccion(otra.id));
+    expect(rechazos.map((respuesta) => respuesta.ok)).toEqual(rechazos.map(() => false));
+    expect(await puestaEn(otra.id)).toEqual(enLaTarde(manana));
+
+    entrarComo("media");
+    expect(await a.pasarAlProximoEspacioAccion(otra.id)).toEqual({ ok: true });
+    expect(await puestaEn(otra.id)).toEqual(EN_LA_FILA);
+  });
+
+  // Falla si dos personas dejan dos piezas en un espacio, o si a la segunda le sale «Error interno».
+  it("dos piezas al mismo espacio a la vez: queda una, y a quien pierde se le dice qué pasó", async () => {
+    const a = await parrilla();
+    const [una, otra, tercera] = [await pieza(), await pieza(), await pieza()];
+    await Promise.all([una, otra].map((p) => a.moverAEspacioAccion(p.id, enLaTarde(manana))));
+    expect([await puestaEn(una.id), await puestaEn(otra.id)]).toContainEqual(EN_LA_FILA);
+
+    // La base de prueba atiende de a una petición: el que llega en medio lo pone un disparador.
+    await db.execute(sql.raw(`
+      create function se_adelanta() returns trigger language plpgsql as $$ begin
+        if new.id = '${una.id}' and new.espacio_id is not null then
+          update piezas set espacio_id = new.espacio_id, fecha_publicacion = new.fecha_publicacion where id = '${tercera.id}';
+        end if;
+        return new;
+      end $$;`));
+    await db.execute(sql.raw("create trigger se_adelanta before update on piezas for each row execute function se_adelanta()"));
+    try {
+      const respuesta = await a.moverAEspacioAccion(una.id, enLaTarde(sumarDias(hoy, 2)));
+      expect(respuesta).toEqual({ ok: false, error: expect.stringContaining("Otra persona") });
+    } finally {
+      await db.execute(sql.raw("drop function se_adelanta cascade"));
+    }
+  });
+
+  // Falla si el link copiado antes de publicar no es el que queda: los registros de ese video no se podrían juntar.
+  it("«Ya publiqué» guarda día y espacio, y el link es el mismo que se copió", async () => {
+    const [{ programId }] = await db.select().from(creadores).where(eq(creadores.id, creadorId));
+    await db.insert(sources).values({ programId: programId!, nombre: "Principal", tipo: "webhook", proveedor: "typeform", activo: true, principal: true, urlPublica: "https://form.typeform.com/to/prueba" });
+    const { id } = await enCola(ids.editor, 1, { ...entregada(), programId, aprobadaEn: new Date(), aprobadaPor: ids.media });
+    const { paraPublicar } = await cargarInicio(db, { userId: ids.media, rol: "media", pedido: {}, hoy });
+    const copiado = paraPublicar.hoy.find((renglon) => renglon.pieza?.id === id)?.pieza?.link;
+
+    expect((await publicar(id, { url: null, dia: manana, espacioId: TARDE })).ok).toBe(false);
+    expect(await publicar(id, { url: null, ...enLaTarde(hoy) })).toEqual({ ok: true });
+    expect(await puestaEn(id)).toEqual(enLaTarde(hoy));
+    expect(copiado).toEqual({ ok: true, url: await linkDePieza(db, id) });
+    expect(await publicar(id, { url: FRAME })).toEqual({ ok: true });
+    expect(await leer(id)).toMatchObject({ publicadaUrl: FRAME, espacioId: TARDE, fechaPublicacion: hoy });
+  });
+
+  // Falla si «Ya publiqué» no tiene vuelta atrás, si al deshacer pierde su día (un carrusel sin día no sale en la parrilla) o si la deshace quien no lleva a ese creador.
+  it("«Todavía no la publiqué» le quita la marca y el link, conserva dónde iba y deja rastro", async () => {
+    const { quitarPublicadaAccion } = await deMedia();
+    const { id } = await enCola(ids.editor, 1, { ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
+    await publicar(id, { url: FRAME, ...enLaTarde(hoy) });
+    for (const quien of ["acotado", "editor"] as const) {
+      entrarComo(quien);
+      expect((await quitarPublicadaAccion(id)).ok).toBe(false);
+    }
+    entrarComo("media");
+    expect(await quitarPublicadaAccion(id)).toEqual({ ok: true });
+    expect(await leer(id)).toMatchObject({ publicadaEn: null, publicadaUrl: null, fechaPublicacion: hoy, espacioId: TARDE, editadoUrl: FRAME, aprobadaPor: ids.media });
+    expect(await db.select().from(changeLog).where(and(eq(changeLog.registroId, id), eq(changeLog.campo, "publicadaEn")))).toHaveLength(2);
+    // Marcada por error antes de su día: hoy no era el suyo.
+    await publicar(id, { url: null, dia: hoy, espacioId: null });
+    expect(await quitarPublicadaAccion(id)).toEqual({ ok: true });
+    expect(await puestaEn(id)).toEqual(EN_LA_FILA);
+  });
+
+  // Falla si la ficha cambia la fecha y deja el espacio: la base rechaza quitarla y, con otra, la pieza ocupa un espacio que nadie escogió.
+  // Y falla si guardar otro campo escribe la fecha que tenía la pantalla: desharía el movimiento que otra persona acaba de hacer.
+  it("cambiar la fecha desde la ficha suelta el espacio; guardar sin tocarla conserva donde la pusieron", async () => {
+    const { id, nombre } = await pieza();
+    await (await parrilla()).moverAEspacioAccion(id, enLaTarde(manana));
+    const guardar = (fechaPublicacion?: string | null) =>
+      editarPieza({ id: ids.media, rol: "media" }, id, { nombre, tipoId, red: "instagram", cta: null, copy: null, fechaPublicacion, crudoUrl: FRAME, crudoDesdeSeg: null, crudoHastaSeg: null }, db);
+    await guardar();
+    expect(await puestaEn(id)).toEqual(enLaTarde(manana));
+    await guardar(null);
+    expect(await puestaEn(id)).toEqual(EN_LA_FILA);
+  });
+
+  // Falla si el cierre cuenta solo lo que salió en un espacio, o si suma anuladas o piezas de otro mes.
+  it("los publicados del mes son los que da la lista de Piezas con el mismo filtro", async () => {
+    const publicada = { publicadaEn: new Date(), fechaPublicacion: hoy };
+    await pieza({ ...publicada, espacioId: TARDE });
+    await pieza(publicada);
+    await pieza({ ...publicada, anuladoEn: new Date() });
+    await pieza({ ...publicada, fechaPublicacion: sumarDias(`${hoy.slice(0, 7)}-01`, -1) });
+    await pieza({ fechaPublicacion: hoy });
+    const entrada = { userId: ids.media, rol: "media" as const, hoy };
+    const { cierre } = await cargarMes(db, { ...entrada, pedido: {} });
+    const { total } = await cargarDatosDeMedia(db, { ...entrada, pedido: { creador: creadorId, mes: hoy.slice(0, 7), estado: "publicado" } });
+    expect(cierre).toMatchObject([{ creadorId, publicadas: 2 }]);
+    expect(total).toBe(2);
+  });
+
+  // Falla si quien lleva creadores no entra viendo los suyos, o si no puede ver los demás.
+  it("quien lleva creadores ve los suyos; con «todos» los ve todos, y quien no lleva ninguno también", async () => {
+    const [bea] = await db.insert(creadores).values({ nombre: "Bea", slug: "bea", encargadoId: ids.media }).returning();
+    const ven = async (quien: "media" | "otro", pedido = {}) => (await cargarSemana(db, { userId: ids[quien], rol: "media", pedido, hoy })).filas.map((fila) => fila.creador);
+    expect(await ven("media")).toEqual(["Bea"]);
+    expect(await ven("media", { encargado: "todos" })).toEqual(["Ana", "Bea"]);
+    expect(await ven("media", { creador: creadorId })).toEqual(["Ana"]);
+    expect(await ven("otro")).toEqual(["Ana", "Bea"]);
+    expect(await ven("otro", { encargado: ids.media })).toEqual([bea.nombre]);
   });
 });

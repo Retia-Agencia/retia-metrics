@@ -203,6 +203,7 @@ export async function crearPrograma(
   db: Db,
   actorId: string,
   input: EntradaPrograma,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<ProgramaVistaCatalogo> {
   return normalizando(async () => {
     const datos = esquemaPrograma.parse(input);
@@ -221,12 +222,12 @@ export async function crearPrograma(
           campo,
           valorAnterior: null,
           valorNuevo: valor == null ? null : String(valor),
-          origen: "app" as const,
+          origen: opciones.origen ?? "app",
           userId: actorId,
         })),
       ]);
     } catch (error) {
-      if (esViolacionUnica(error)) throw new ErrorDeApp("Ya existe un programa con ese nombre.", 409);
+      if (esViolacionUnica(error)) throw new ErrorDeApp("Ya existe un programa con ese nombre o slug.", 409);
       throw error;
     }
     const fila = await programaPorId(db, id);
@@ -272,9 +273,10 @@ export async function desactivarPrograma(
   db: Db,
   actorId: string,
   id: string,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<ProgramaVistaCatalogo> {
   return normalizando(async () => {
-    const fila = await moldePrograma(db).desactivar(actorId, idValido(id));
+    const fila = await moldePrograma(db).desactivar(actorId, idValido(id), opciones.origen);
     return sinToken(db, fila);
   });
 }
@@ -288,6 +290,7 @@ export async function reactivarPrograma(
   db: Db,
   actorId: string,
   id: string,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<ProgramaVistaCatalogo> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
@@ -299,7 +302,7 @@ export async function reactivarPrograma(
     if (pendientes.length) {
       throw new ErrorDeApp(mensajeDeActivacionBloqueada(pendientes), 422);
     }
-    const fila = await moldePrograma(db).reactivar(actorId, objetivoId);
+    const fila = await moldePrograma(db).reactivar(actorId, objetivoId, opciones.origen);
     return sinToken(db, fila);
   });
 }
@@ -343,6 +346,7 @@ export async function editarPlantillaLead(
   actorId: string,
   id: string,
   input: EntradaPlantillaLead,
+  opciones: { origen?: OrigenOperativo } = {},
 ): Promise<ProgramaVistaCatalogo> {
   return normalizando(async () => {
     const objetivoId = idValido(id);
@@ -369,7 +373,7 @@ export async function editarPlantillaLead(
         campo: "plantilla_lead",
         valorAnterior: antes,
         valorNuevo: ahora,
-        origen: "app" as const,
+        origen: opciones.origen ?? "app",
         userId: actorId,
       }),
     ]);

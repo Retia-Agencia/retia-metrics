@@ -37,6 +37,7 @@ const ETIQUETA_VISTA: Record<Vista, string> = {
   customer_success: "Como Customer Success",
   media: "Como Media",
   editor: "Como editor",
+  audiovisual: "Como audiovisual",
 };
 
 type Props = {

@@ -5,6 +5,7 @@ import { ErrorDeCalendly, organizacionDelToken, type FetchLike } from "@/lib/cal
 import { LARGO_MAXIMO_SECRETO } from "./limites";
 import { ocultarSecreto } from "./ocultar-secreto";
 import { cuentasVisibles, usuarioDelToken } from "@/lib/pauta/meta-api";
+import { numeroEnKapso } from "@/lib/kapso/numero";
 
 type Fetch = typeof globalThis.fetch;
 export type ConfigIntegracion = Record<string, string | boolean | null>;
@@ -99,6 +100,11 @@ export const INTEGRACIONES = {
     esquema: valorPegado("El hottok de Hotmart"),
     probar: async () => ({}),
     pruebaReal: "Hotmart no ofrece cómo probar el hottok: la prueba real es el primer evento que llega.",
+  },
+  kapso: {
+    nombre: "Kapso", campo: "ID del número y la llave de la API", llave: "llaveApi",
+    esquema: valorPegado("La llave de la API de Kapso"),
+    probar: async (llaveApi, f, config) => numeroEnKapso(llaveApi, String(config?.phoneNumberId ?? ""), f),
   },
 } satisfies Record<TipoIntegracion, Definicion>;
 

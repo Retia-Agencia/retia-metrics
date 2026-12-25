@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { claseDeContenidoEnum, creadores as tablaCreadores, piezas, tiposPieza as tablaTiposPieza } from "@/lib/db/schema";
+import { claseDeContenidoEnum, creadores as tablaCreadores, parrillaCambiosDeUnDia, parrillaNormaTipos, piezas, tiposPieza as tablaTiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esRedDeContenido } from "@/lib/media/redes";
 import { moldeDeCatalogo } from "./molde";
@@ -52,6 +52,13 @@ const esquemaTipoPieza = z.object({
 });
 export type EntradaTipoPieza = z.input<typeof esquemaTipoPieza>;
 
+/** Dónde se usa un tipo: con una sola fila aquí ya no se borra ni cambia de clase. */
+export const DONDE_SE_USA_UN_TIPO = [
+  { tabla: piezas, columna: piezas.tipoId },
+  { tabla: parrillaNormaTipos, columna: parrillaNormaTipos.tipoId },
+  { tabla: parrillaCambiosDeUnDia, columna: parrillaCambiosDeUnDia.tipoId },
+];
+
 export function tiposDePieza(db?: Db) {
   return moldeDeCatalogo<EntradaTipoPieza>(
     {
@@ -60,7 +67,7 @@ export function tiposDePieza(db?: Db) {
       esquema: esquemaTipoPieza,
       etiqueta: (fila) => String(fila.nombre),
       nombreEntidad: "un tipo de pieza",
-      dependientes: [{ tabla: piezas, columna: piezas.tipoId }],
+      dependientes: DONDE_SE_USA_UN_TIPO,
     },
     db,
   );

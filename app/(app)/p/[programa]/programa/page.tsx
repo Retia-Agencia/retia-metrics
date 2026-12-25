@@ -1,5 +1,5 @@
 import { Enlace } from "@/components/enlace";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { paginaConCapacidad } from "@/lib/auth/page-guards";
@@ -31,6 +31,8 @@ import {
 } from "@/lib/catalogo/umbrales";
 import { ActivarPrograma, EditarPrograma } from "./editar-programa";
 import { EquipoDelPrograma } from "./equipo-del-programa";
+import { EstadoDelNumero } from "./estado-del-numero";
+import { PushesDelPrograma } from "./pushes-del-programa";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,6 +51,8 @@ import { cargarDatosDePrograma } from "@/lib/programa/cargar-datos";
 import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 export const dynamic = "force-dynamic";
+/** Mandar un mensaje a revisión son hasta tres llamadas a Kapso, de 20 segundos como máximo cada una. */
+export const maxDuration = 60;
 
 type Props = {
   params: Promise<{ programa: string }>;
@@ -70,14 +74,14 @@ export function presentacionDeLaFicha(rol: Rol | null) {
   const configura = configuraPrograma(rol);
   return {
     configura,
-    secciones: configura ? ["programa", "ventas", "integraciones"] : ["programa", "ventas"],
+    secciones: configura ? ["programa", "ventas", "integraciones", "pushes"] : ["programa", "ventas"],
     muestraComision: veEquipoComercial(rol),
   } as const;
 }
 
 /**
- * La ficha del programa elegido se reparte en tres pestañas: Programa, Ventas e Integraciones
- * (ADR 0132), con todo lo que lo define sin entrar a Ajustes.
+ * La ficha del programa elegido se reparte en cuatro pestañas: Programa, Ventas, Integraciones
+ * y Pushes (ADR 0132), con todo lo que lo define sin entrar a Ajustes.
  *
  * Alcance (ADR 0048): un closer la ve solo en los programas donde tiene membresía activa; un
  * programa ajeno es 404, igual que uno que no existe. La ficha se LEE; quien administra
@@ -181,8 +185,14 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
     {
       id: SECCIONES_DE_LA_FICHA[2],
       etiqueta: "Integraciones",
-      descripcion: "Formularios, Calendly, Meta y los avisos por WhatsApp.",
+      descripcion: "Formularios, Calendly, Meta, el número de WhatsApp y los avisos.",
       href: urlConSeccion(base, query, SECCIONES_DE_LA_FICHA[2]),
+    },
+    {
+      id: SECCIONES_DE_LA_FICHA[3],
+      etiqueta: "Pushes",
+      descripcion: "Los mensajes de WhatsApp que recibe quien agenda.",
+      href: urlConSeccion(base, query, SECCIONES_DE_LA_FICHA[3]),
     },
   ];
   const grupos: GrupoDePestanas[] = [
@@ -469,6 +479,11 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                   configurado: programa.calendlyRoundRobinConfigurado,
                 }}
                 resumenCapi={resumenCapi}
+                estadoDelNumero={estadosIntegraciones.some((estado) => estado.tipo === "kapso" && estado.configurada) ? (
+                  <Suspense fallback={<p className="text-sm text-muted-foreground">Consultando el número en Kapso…</p>}>
+                    <EstadoDelNumero programId={programa.id} />
+                  </Suspense>
+                ) : null}
               />
 
               <Card>
@@ -499,6 +514,21 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                 </CardContent>
               </Card>
             </div>
+          ) : null}
+
+          {!enRecorrido && seccion === "pushes" ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Pushes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Suspense fallback={<p className="text-sm text-muted-foreground">Cargando los pushes…</p>}>
+                  <PushesDelPrograma
+                    programId={programa.id} slug={programa.slug} enlaceAIntegraciones={urlConSeccion(base, query, "integraciones")}
+                  />
+                </Suspense>
+              </CardContent>
+            </Card>
           ) : null}
 
           {!enRecorrido && seccion === "ventas" ? (

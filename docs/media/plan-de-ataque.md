@@ -3,6 +3,11 @@
 > Mani y Alejandro, a la vez, desde el 24-dic-2026. **Qué** se construye lo dice [`norte.md`](./norte.md); aquí está quién, en qué orden
 > y cómo no se pisan. De dónde sale cada dato: [`fuentes.md`](./fuentes.md). El estado de cada trabajo vive en su ticket, no aquí.
 
+> **24-dic, tarde:** Alejandro queda por fuera y Mani toma los dos carriles («tomemos todo lo suyo»). El A está en main hasta el 581. Del B, el
+> 334 y el 326 están en main desde el 24-dic (#405 y #406); del cockpit, la pantalla del 584 también (#408); ya transcribe con los servicios reales; falta que el equipo deje el cockpit y repetir el traslado (#407) ese día. Siguen 325, 323 y 327.
+>
+> **25-dic:** Mani descartó 324, 582 y 583. Alejandro hace el 325, con el sí de Mani y la D3 decidida. Las reglas de «Para no chocar» valen entre sesiones.
+
 ## La idea
 
 Daniel pidió saber **cuándo hay que grabar sí o sí** (F7). Todo lo que acerca a eso va primero; lo demás puede esperar sin que nadie
@@ -17,8 +22,8 @@ pierda nada, porque el cockpit sigue funcionando como está. Si el tiempo se aca
 | 2 | [580](../tasks/580-edicion-y-accesos-limitados.md): repartir, entregar y aprobar | [326](../tasks/326-parrilla-del-dia.md): la parrilla, con lo que sirve del PR 375 |
 | 3 | [579](../tasks/579-grabaciones-y-crudos.md): qué se grabó y qué crudo le toca | [322](../tasks/322-esquema-y-traslado-del-cockpit.md): el traslado por bloques |
 | 4 | **[581](../tasks/581-las-dos-saludes.md): las dos saludes. Aquí está lo que Daniel pidió** | [584](../tasks/584-transcribir-en-el-crm.md): transcribir en el CRM |
-| 5 | [582](../tasks/582-cruce-del-crudo-por-transcripcion.md): el cruce automático | [325](../tasks/325-colecciones-y-guiones.md): colecciones y un guion por video |
-| 6 | | 324 con 323 (la búsqueda) y 327 (apagar) |
+| 5 | Nada: el cruce automático (582) se descartó el 25-dic | [325](../tasks/325-colecciones-y-guiones.md): colecciones y un guion por video |
+| 6 | | 323 (la búsqueda) y 327 (apagar). El 324 se descartó el 25-dic |
 
 - **Suelto, para cualquier espera:** [585](../tasks/585-descargar-transcripciones.md), descargar transcripciones. No toca media.
 - **La línea de corte es el turno 4 del carril A.** Si uno de los dos se queda solo, sigue A hasta el 581 y termina 334 y 326, que el 581
@@ -91,8 +96,8 @@ con su test, sin migración ni pantalla. Rama nueva desde main y PR corto. No bu
 ## Decidido
 
 - **D1, el piso común:** aprobado como está (Mani, 24-dic).
-- **D2, el buscador por tema (Virlo):** no se agregan pantallas nuevas en el cockpit, porque se harían dos veces. Lo hecho queda, y lo que
-  falte se construye en el CRM con el 324 (Mani, 24-dic; Alejandro aún no ha respondido).
+- **D2, el buscador por tema (Virlo):** no se agregan pantallas nuevas en el cockpit, porque se harían dos veces. Lo hecho queda. Lo que falte iba en el 324, descartado el 25-dic.
+- **D3, lo que no tiene creador:** un guion o una colección sin creador lo ven media y gerencia hasta que se le asigne uno (Mani, 25-dic).
 - **D4, editor y audiovisual:** roles nuevos (Mani, 24-dic; el resto del grill está en el [580](../tasks/580-edicion-y-accesos-limitados.md)).
 - **Pausa 1, la maqueta:** Daniel Tovar dio el sí (lo confirmó Mani el 24-dic). La pausa 2 sigue: ve cada pantalla funcionando antes de
   que entre a main.
@@ -101,5 +106,4 @@ con su test, sin migración ni pantalla. Rama nueva desde main y PR corto. No bu
 
 | # | Decisión | De quién | Recomendación | Frena |
 |---|---|---|---|---|
-| D3 | Quién ve un guion o una colección sin creador | Mani | Media y gerencia, hasta que se le asigne uno | 325 |
-| D5 | Mismo cuerpo con dos finales: ¿un guion o dos? | Majo y Dani | Dos piezas con el mismo guion de base, hasta que digan | 333, 582 |
+| D5 | Mismo cuerpo con dos finales: ¿un guion o dos? | Majo y Dani | Dos piezas con el mismo guion de base, hasta que digan | 333 |

@@ -8,6 +8,7 @@ import { exigirProgramaEnAlcance } from "@/lib/catalogo/acceso-programa";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
+import { enTransaccion } from "@/lib/db/en-transaccion";
 import { esViolacionUnica } from "@/lib/db/errores";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import { creadores, piezas, tiposPieza } from "@/lib/db/schema";
@@ -18,8 +19,8 @@ import { hoyEnBogota } from "@/lib/format";
 import { REDES_DE_CONTENIDO } from "./redes";
 
 /**
- * La pieza de contenido (tickets 316 y 333, ADR 0110 y 0164): sus datos, el "ya publiqué" y anular. El estado no se
- * escribe: sale de los hechos (`estado-de-pieza.ts`); el guion vive en `guion-de-pieza.ts`.
+ * La pieza de contenido (tickets 316 y 333, ADR 0110 y 0164): sus datos y anular. El estado no se escribe:
+ * sale de los hechos (`estado-de-pieza.ts`); el guion vive en `guion-de-pieza.ts` y «Ya publiqué» en `publicacion-de-pieza.ts`.
  *
  * Toda escritura pasa por `crearConRastro` / `editarConRastro` (ADR 0042). El programa NUNCA
  * llega del input: sale del creador, y una pieza no cambia de programa (ADR 0043).
@@ -43,12 +44,12 @@ export function generarCodigoDePieza(): string {
 }
 
 const fechaIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha debe ser AAAA-MM-DD.");
-const nombreDeLaPieza = z.string().trim().min(1, "La pieza necesita un nombre.").max(80, "Máximo 80 caracteres.");
+export const nombreDeLaPieza = z.string().trim().min(1, "La pieza necesita un nombre.").max(80, "Máximo 80 caracteres.");
 const ctaDeLaPieza = z.string().trim().max(200, "Máximo 200 caracteres.");
 /** Un enlace que puede faltar: vacío es nulo. */
-const enlaceOpcional = z.string().trim().nullable().transform((v) => v || null).pipe(esquemaUrlHttps().nullable());
+export const enlaceOpcional = z.string().trim().nullable().transform((v) => v || null).pipe(esquemaUrlHttps().nullable());
 /** Un momento del crudo, en segundos; el tope (99:59:59) evita desbordar la columna. */
-const segundoDelCrudo = z.number().int("Los minutos del crudo se guardan en segundos enteros.").min(0, "Los minutos del crudo no pueden ser negativos.").max(359_999, "Los minutos del crudo son demasiado grandes.").nullable();
+export const segundoDelCrudo = z.number().int("Los minutos del crudo se guardan en segundos enteros.").min(0, "Los minutos del crudo no pueden ser negativos.").max(359_999, "Los minutos del crudo son demasiado grandes.").nullable();
 
 /** Un solo esquema para el alta; la edicion reusa los mismos campos editables. */
 export const esquemaPieza = z
@@ -65,7 +66,8 @@ export type EntradaPieza = z.input<typeof esquemaPieza>;
 
 /**
  * Lo que una edicion puede tocar: nunca el creador ni el programa (la pieza no se muda). Llega completa: cada campo es
- * obligatorio (o nulo) para que omitir uno no lo borre en silencio.
+ * obligatorio (o nulo) para que omitir uno no lo borre en silencio. La fecha es la excepción: solo llega si la persona la
+ * cambió, porque la parrilla también la mueve y guardar otro campo no puede deshacer ese movimiento.
  */
 export const esquemaEdicionPieza = z
   .object({
@@ -74,7 +76,7 @@ export const esquemaEdicionPieza = z
     red: z.enum(REDES_DE_CONTENIDO),
     cta: ctaDeLaPieza.nullable(),
     copy: z.string().trim().max(5000, "Máximo 5000 caracteres.").nullable(),
-    fechaPublicacion: fechaIso.nullable(),
+    fechaPublicacion: fechaIso.nullable().optional(),
     crudoUrl: enlaceOpcional,
     crudoDesdeSeg: segundoDelCrudo,
     crudoHastaSeg: segundoDelCrudo,
@@ -147,21 +149,44 @@ function etiquetaDePieza(nombre: string, creadorSlug: string, red: string | null
   return `${nombre} · ${creadorSlug} · ${red ?? "sin red"}`;
 }
 
-async function creadorYTipoActivos(db: Db, actor: ActorDeMedia, creadorId: string, tipoId: string) {
+/** El CHECK de `piezas` sobre los minutos del crudo, dicho antes de llegar a la base. */
+export function exigirTramoValido(desde: number | null, hasta: number | null): void {
+  if (hasta !== null && desde === null) throw new ErrorDeApp("Para poner hasta dónde va, di primero desde dónde empieza.", 400);
+  if (hasta !== null && desde !== null && hasta <= desde) throw new ErrorDeApp("El final del crudo tiene que ser después del inicio.", 400);
+}
+
+export async function creadorActivo(db: Db, actor: ActorDeMedia, creadorId: string) {
   const creador = await leerCreador(db, creadorId);
   if (!creador.activo) throw new ErrorDeApp("El creador está desactivado.", 422);
   await exigirAccesoAlCreador(db, actor, creador);
+  return creador;
+}
+
+async function creadorYTipoActivos(db: Db, actor: ActorDeMedia, creadorId: string, tipoId: string) {
+  const creador = await creadorActivo(db, actor, creadorId);
   const [tipo] = await db.select({ activo: tiposPieza.activo }).from(tiposPieza).where(eq(tiposPieza.id, tipoId));
   if (!tipo) throw new ErrorDeApp("No existe el tipo de pieza.", 404);
   if (!tipo.activo) throw new ErrorDeApp("El tipo de pieza está desactivado.", 422);
   return creador;
 }
 
-async function crearPiezaConRastro(
+interface DatosDePieza {
+  nombre: string;
+  tipoId: string;
+  red: string | null;
+  cta: string | null;
+  fechaPublicacion: string | null;
+  permanente: boolean;
+  /** Una pieza que sale de una grabación nace con su guion y su parte del crudo. */
+  deLaGrabacion?: { guionId: string; crudoUrl: string; crudoDesdeSeg: number | null; crudoHastaSeg: number | null };
+}
+
+/** Escribe la pieza; el creador y el tipo ya vienen comprobados por quien llama. */
+export async function crearPiezaConRastro(
   db: Db,
   actor: ActorDeMedia,
   creador: Awaited<ReturnType<typeof leerCreador>>,
-  datos: { nombre: string; tipoId: string; red: string | null; cta: string | null; fechaPublicacion: string | null; permanente: boolean },
+  datos: DatosDePieza,
 ): Promise<string> {
   const conflicto = "Ese creador ya tiene ese link fijo.";
 
@@ -186,6 +211,7 @@ async function crearPiezaConRastro(
           fechaPublicacion: datos.fechaPublicacion,
           permanente: datos.permanente,
           codigo: generarCodigoDePieza(),
+          ...datos.deLaGrabacion,
           creadaPor: actor.id,
         },
       );
@@ -244,57 +270,47 @@ export async function crearLinkFijoDeCreador(
 
 /** Edita los campos de una pieza viva. Una pieza anulada no se edita. */
 export async function editarPieza(actor: ActorDeMedia, id: string, entrada: EdicionPieza, db: Db = dbDeLaApp): Promise<boolean> {
-  const datos = validar(esquemaEdicionPieza, entrada);
-  const pieza = await piezaEditable(db, actor, id);
-  // Los CHECK de `piezas` sobre el crudo, dichos antes de llegar a la base. Quitar la carpeta se lleva sus minutos.
-  const quitaElCrudo = pieza.crudoUrl !== null && datos.crudoUrl === null;
-  if (quitaElCrudo && pieza.enviadaEn) throw new ErrorDeApp("La pieza ya se envió a un editor: puedes cambiar la carpeta del crudo, no quitarla.", 422);
-  const desde = quitaElCrudo ? null : datos.crudoDesdeSeg;
-  const hasta = quitaElCrudo ? null : datos.crudoHastaSeg;
-  if (datos.crudoUrl === null && (desde !== null || hasta !== null)) throw new ErrorDeApp("Sin la carpeta del crudo no hay minutos: pega primero su enlace.", 400);
-  if (hasta !== null && desde === null) throw new ErrorDeApp("Para poner hasta dónde va, di primero desde dónde empieza.", 400);
-  if (hasta !== null && desde !== null && hasta <= desde) throw new ErrorDeApp("El final del crudo tiene que ser después del inicio.", 400);
-  const [creador] = await db.select({ slug: creadores.slug }).from(creadores).where(eq(creadores.id, pieza.creadorId));
-  return editarConRastro(
-    {
-      db,
-      tabla: piezas,
-      nombreTabla: "piezas",
-      actorId: actor.id,
-      etiqueta: etiquetaDePieza(datos.nombre, creador?.slug ?? "?", datos.red),
-    },
-    id,
-    {
-      nombre: datos.nombre,
-      tipoId: datos.tipoId,
-      red: datos.red,
-      cta: datos.cta || null,
-      copy: datos.copy || null,
-      fechaPublicacion: datos.fechaPublicacion,
-      crudoUrl: datos.crudoUrl,
-      crudoDesdeSeg: desde,
-      crudoHastaSeg: hasta,
-      permanente: false,
-    },
-  );
-}
-
-/**
- * "Ya publiqué": marca el instante, guarda el link del video si vino y, si la pieza no tenía fecha, le pone la de hoy. En
- * una pieza ya publicada solo agrega o cambia el link; sin nada nuevo no escribe.
- */
-export async function marcarPublicada(actor: ActorDeMedia, id: string, url: string | null, db: Db = dbDeLaApp): Promise<boolean> {
-  const link = validar(enlaceOpcional, url);
-  const pieza = await piezaEditable(db, actor, id);
-  if (pieza.publicadaEn && !link) return false;
-  return editarConRastro(
-    { db, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta: `pieza ${pieza.codigo}` },
-    id,
-    {
-      ...(pieza.publicadaEn ? {} : { publicadaEn: new Date(), fechaPublicacion: pieza.fechaPublicacion ?? hoyEnBogota() }),
-      ...(link ? { publicadaUrl: link } : {}),
-    },
-  );
+  const { fechaPublicacion, ...datos } = validar(esquemaEdicionPieza, entrada);
+  return enTransaccion(db, async (tx) => {
+    // Con bloqueo: se decide con lo que hay ahora, no con lo que había mientras otra persona la movía.
+    await tx.select({ id: piezas.id }).from(piezas).where(and(eq(piezas.id, id), incluyendoAnulados(piezas))).for("no key update");
+    const pieza = await piezaEditable(tx, actor, id);
+    // Los CHECK de `piezas` sobre el crudo, dichos antes de llegar a la base. Quitar la carpeta se lleva sus minutos.
+    const quitaElCrudo = pieza.crudoUrl !== null && datos.crudoUrl === null;
+    if (quitaElCrudo && pieza.enviadaEn) throw new ErrorDeApp("La pieza ya se envió a un editor: puedes cambiar la carpeta del crudo, no quitarla.", 422);
+    const desde = quitaElCrudo ? null : datos.crudoDesdeSeg;
+    const hasta = quitaElCrudo ? null : datos.crudoHastaSeg;
+    if (datos.crudoUrl === null && (desde !== null || hasta !== null)) throw new ErrorDeApp("Sin la carpeta del crudo no hay minutos: pega primero su enlace.", 400);
+    exigirTramoValido(desde, hasta);
+    const cambiaDeDia = fechaPublicacion !== undefined && fechaPublicacion !== pieza.fechaPublicacion;
+    if (cambiaDeDia && pieza.publicadaEn && (!fechaPublicacion || fechaPublicacion > hoyEnBogota())) {
+      throw new ErrorDeApp("Esta pieza ya se publicó: su día no puede quedar vacío ni en el futuro.", 422);
+    }
+    const [creador] = await tx.select({ slug: creadores.slug }).from(creadores).where(eq(creadores.id, pieza.creadorId));
+    return editarConRastro(
+      {
+        db: tx,
+        tabla: piezas,
+        nombreTabla: "piezas",
+        actorId: actor.id,
+        etiqueta: etiquetaDePieza(datos.nombre, creador?.slug ?? "?", datos.red),
+      },
+      id,
+      {
+        nombre: datos.nombre,
+        tipoId: datos.tipoId,
+        red: datos.red,
+        cta: datos.cta || null,
+        copy: datos.copy || null,
+        // El espacio es de un día: con otra fecha, o sin ella, deja de ser el suyo.
+        ...(cambiaDeDia ? { fechaPublicacion, espacioId: null } : {}),
+        crudoUrl: datos.crudoUrl,
+        crudoDesdeSeg: desde,
+        crudoHastaSeg: hasta,
+        permanente: false,
+      },
+    );
+  });
 }
 
 /**
@@ -348,7 +364,7 @@ export async function creadoresVisibles(actor: ActorDeMedia, db: Db = dbDeLaApp)
 /** El catálogo de tipos de pieza, activos o no: una pieza vieja conserva el suyo. */
 export async function tiposDePieza(db: Db = dbDeLaApp) {
   return unaVezPorSolicitud(db, claveDe("tiposDePieza"), async () =>
-    db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre, parteUtm: tiposPieza.parteUtm, activo: tiposPieza.activo }).from(tiposPieza).orderBy(asc(tiposPieza.nombre)));
+    db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre, parteUtm: tiposPieza.parteUtm, clase: tiposPieza.clase, activo: tiposPieza.activo }).from(tiposPieza).orderBy(asc(tiposPieza.nombre)));
 }
 
 /** Links fijos vivos de los creadores visibles para el actor. */

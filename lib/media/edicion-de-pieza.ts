@@ -3,6 +3,7 @@ import { z } from "zod";
 import { editaPiezas, trabajaContenido } from "@/lib/auth/roles";
 import { editarConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
+import { enTransaccion } from "@/lib/db/en-transaccion";
 import { piezas, tiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esquemaUrlHttps } from "@/lib/enlaces/guardados";
@@ -17,12 +18,9 @@ import { creadoresVisibles, validar, type ActorDeMedia } from "./piezas";
  * corrección. Cada paso escribe hechos, nunca un estado, y lee la pieza con bloqueo: dos personas a la vez no se pisan.
  */
 
-type Pieza = typeof piezas.$inferSelect;
-type Transaccional = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
+export type Pieza = typeof piezas.$inferSelect;
 
-const enTransaccion = <T>(db: Db, fn: (tx: Db) => Promise<T>) => (db as unknown as Transaccional).transaction(fn);
-
-const idDePieza = z.string().uuid("No encontramos esa pieza.");
+export const idDePieza = z.string().uuid("No encontramos esa pieza.");
 const esquemaEnvio = z.object({
   piezaIds: z.array(idDePieza).min(1, "Elige al menos una pieza.").max(100, "Envía máximo 100 piezas a la vez.").transform((ids) => [...new Set(ids)]),
   editorId: z.string().uuid("Elige a quién se la envías."),
@@ -30,7 +28,7 @@ const esquemaEnvio = z.object({
 export type EntradaEnvio = z.input<typeof esquemaEnvio>;
 
 /** Las piezas pedidas, bloqueadas y en el orden pedido. Una anulada, ajena o inexistente responde lo mismo. */
-async function tomarPiezas(tx: Db, ids: readonly string[], esSuya: (pieza: Pieza) => boolean): Promise<Pieza[]> {
+export async function tomarPiezas(tx: Db, ids: readonly string[], esSuya: (pieza: Pieza) => boolean): Promise<Pieza[]> {
   const filas = await tx
     .select()
     .from(piezas)
@@ -47,7 +45,7 @@ async function tomarPiezas(tx: Db, ids: readonly string[], esSuya: (pieza: Pieza
 }
 
 /** Las de los creadores que ve; quien no trabaja contenido recibe un 403. */
-async function deSusCreadores(tx: Db, actor: ActorDeMedia): Promise<(pieza: Pieza) => boolean> {
+export async function deSusCreadores(tx: Db, actor: ActorDeMedia): Promise<(pieza: Pieza) => boolean> {
   const visibles = new Set((await creadoresVisibles(actor, tx)).map((creador) => creador.id));
   return (pieza) => visibles.has(pieza.creadorId);
 }
@@ -66,7 +64,7 @@ function exigirEstado(pieza: Pieza, permitidos: readonly EstadoDePieza[]): Estad
   throw new ErrorDeApp(`No se hizo el cambio: «${pieza.nombre}» ${estado ? COMO_ESTA[estado] : "todavía no tiene su crudo"}.`, 422);
 }
 
-function escribir(tx: Db, actor: ActorDeMedia, pieza: Pieza, valores: Partial<Pieza>): Promise<boolean> {
+export function escribir(tx: Db, actor: ActorDeMedia, pieza: Pieza, valores: Partial<Pieza>): Promise<boolean> {
   return editarConRastro({ db: tx, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta: `pieza ${pieza.codigo}` }, pieza.id, valores);
 }
 

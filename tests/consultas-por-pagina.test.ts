@@ -37,6 +37,10 @@ import { cargarDatosDeUsuarios } from "@/lib/ajustes/usuarios/cargar-datos";
 import { cargarDatosDeListaDelHub } from "@/lib/hub-todos/lista/cargar-datos";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
 import { cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
+import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones } from "@/lib/media/cargar-grabaciones";
+import { cargarInicio } from "@/lib/media/cargar-inicio";
+import { cargarSemana } from "@/lib/media/cargar-parrilla";
+import { cargarTranscripciones } from "@/lib/media/cargar-transcripciones";
 import { cargarDatosDeBitacora } from "@/lib/nerd-stats/bitacora/cargar-datos";
 import { cargarDatosDeNerdStats } from "@/lib/nerd-stats/cargar-datos";
 import { cargarDatosDeCalls } from "@/lib/calls/cargar-datos";
@@ -192,8 +196,14 @@ const PAGINAS = {
   "/ajustes/usuarios": { pagina: "app/(app)/ajustes/usuarios/page.tsx", tope: 7, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeUsuarios(db, { userId: s.closerId, rol: "developer" }) },
   "/hub/lista": { pagina: "app/(app)/hub/lista/page.tsx", tope: 6, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeListaDelHub(db, { programas: s.programas, metrica: "leads", periodo: resolverPeriodo({ preset: "este_mes" }, { hoy: HOY }), hoy: HOY, pagina: 1 }) },
   "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY, carpetas: true }) },
+  "/media/inicio": { pagina: "app/(app)/media/inicio/page.tsx", tope: 8, escalaConProgramas: false, cargar: (db, s) => cargarInicio(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // +4 (326, 581): piezas de la agenda, tipos, reglas y encargados. Con creadores se suman normas y cambios, dos lecturas para todos.
   "/media/edicion": { pagina: "app/(app)/media/edicion/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db, s) => cargarEdicion(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, editores, piezas y capacidades: una lectura de cada uno.
   "/edicion": { pagina: "app/(app)/edicion/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarMiCola(db, { userId: s.closerId, hoy: HOY }) }, // Sus piezas y sus capacidades.
+  "/media/grabaciones": { pagina: "app/(app)/media/grabaciones/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarGrabaciones(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, grabaciones y audiovisuales; el escenario no trae ninguna.
+  "/media/parrilla": { pagina: "app/(app)/media/parrilla/page.tsx", tope: 8, escalaConProgramas: false, cargar: (db, s) => cargarSemana(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // La semana, que es la que abre y la más cara (el mes lee lo mismo): lo de Inicio, sin links.
+  "/media/guiones/transcribir": { pagina: "app/(app)/media/guiones/transcribir/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db) => cargarTranscripciones(db, {}) }, // Cuántas tandas, la cola y la página de tandas; con tandas suma su conteo.
+  "/media/grabaciones/[id]": { pagina: "app/(app)/media/grabaciones/[id]/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarGrabacion(db, { userId: s.closerId, rol: "developer", grabacionId: s.dealId, hoy: HOY }) }, // Solo mide la que no existe: creadores y grabación.
+  "/grabaciones": { pagina: "app/(app)/grabaciones/page.tsx", tope: 1, escalaConProgramas: false, cargar: (db, s) => cargarMisGrabaciones(db, { userId: s.closerId, hoy: HOY }) }, // Las suyas.
   "/nerd-stats/bitacora": { pagina: "app/(app)/nerd-stats/bitacora/page.tsx", tope: 6, escalaConProgramas: false, cargar: (db) => cargarDatosDeBitacora(db, { busqueda: {} }) },
   "/nerd-stats": { pagina: "app/(app)/nerd-stats/page.tsx", tope: 16, escalaConProgramas: false, cargar: (db) => cargarDatosDeNerdStats(db) },
   "/recursos": { pagina: "app/(app)/recursos/page.tsx", tope: 1, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeRedireccionARecursos(db, { userId: s.closerId, rol: "closer", operaComoCloser: false }) },
@@ -583,6 +593,8 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
       cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY, carpetas: true })],
     ["/media (gerente) con la lista de piezas y link fijo", (db: Db) =>
       cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: { red: "instagram" }, hoy: HOY, carpetas: true })],
+    ["/media/inicio (gerente) con un creador", (db: Db) => cargarInicio(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY })],
+    ["/media/parrilla (gerente) con un creador", (db: Db) => cargarSemana(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY })],
     // Va al final: marcarlo visto apaga la novedad que las anteriores también ven.
     ["/p/[programa]/deals/[id] abierta por su dueño con novedad sin ver", async (db: Db, s: Sembrado) => {
       const datos = await cargarDatosDeFichaDeDeal(db, { session: sesionCloser(s), programId: s.programas[0]!.id, dealId: s.dealId, rol: "closer" });

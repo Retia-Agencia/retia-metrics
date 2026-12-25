@@ -50,7 +50,7 @@ import { textoDeBitacora } from "@/lib/db/texto-de-bitacora";
  */
 
 /** Las tablas operativas, por su nombre en la base. */
-type TablaConRastro = "deals" | "deal_lineas" | "calls" | "abonos" | "devoluciones" | "deal_actividades" | "piezas" | "guiones" | "capacidades_de_edicion" | "leads" | "lead_anexos" | "lead_contactos";
+type TablaConRastro = "deals" | "deal_lineas" | "calls" | "abonos" | "devoluciones" | "deal_actividades" | "piezas" | "guiones" | "grabaciones" | "crudos" | "capacidades_de_edicion" | "creadores" | "parrilla_normas" | "parrilla_cambios_de_un_dia" | "parrilla_reglas" | "leads" | "lead_anexos" | "lead_contactos" | "push_plantillas";
 export type OrigenOperativo = "app" | "mcp" | "hotmart";
 
 /**
@@ -86,6 +86,8 @@ export interface Contexto {
   reversionId?: string;
   /** El gesto que causó la escritura (una anulación y su cascada, una corrección de la persona): un id, para deshacer justo lo que tocó. */
   operacionId?: string;
+  /** Campos que se guardan sin bitácora porque no son un hecho, como la hora de la última consulta a un proveedor. */
+  sinBitacora?: readonly string[];
   /** Borde que originó la escritura; la app conserva el valor histórico por defecto. */
   origen?: OrigenOperativo;
 }
@@ -276,8 +278,9 @@ export async function editarConRastro(
       .where(eq(idCol, id))
       .returning() as unknown as Record<string, unknown>[];
     const fila = actualizadas[0];
-    await tx.insert(changeLog).values(
-      cambiados.map(([campo, valor]) => ({
+    const hechos = cambiados.filter(([campo]) => !ctx.sinBitacora?.includes(campo));
+    if (hechos.length > 0) await tx.insert(changeLog).values(
+      hechos.map(([campo, valor]) => ({
         tabla: nombreTabla,
         registroId: id,
         etiqueta,

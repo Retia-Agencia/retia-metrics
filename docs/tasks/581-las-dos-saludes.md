@@ -3,7 +3,7 @@ id: 581
 etapa: media
 serves: "ADR 0164 punto 6 · docs/media/norte.md §5"
 depends: [334, 580]
-status: en curso  # 24-dic: la salud de edición está en PR, sin pantalla; el cálculo está claro; cuánto tarda cada paso es configurable y las preguntas 4 a 6 del 336 solo dan el valor inicial
+status: en curso  # 24-dic: la salud de edición está en main con su pantalla (Media › Inicio, #386); la de publicación también (#406); cuánto tarda cada paso es configurable y las preguntas 4 a 6 del 336 solo dan el valor inicial
 pedido_por: "Daniel Tovar, 24-dic: «ese es el endpoint de todo esto, el tema de costoeficiencia»"
 usuarios: "gerencia y 2 de coordinación de media"
 pantalla: "Media › Inicio, lo primero que se ve"
@@ -28,8 +28,12 @@ medida_de_uso: "días al mes en que un editor quedó sin material y espacios que
 
 ## Avance
 
-- **24-dic, salud de edición** ([#386](https://github.com/Retia-Agencia/retia-metrics/pull/386)): `saludDeEdicion` en `lib/media/salud-de-edicion.ts`, pura y con el ejemplo de F7 como
-  test. Se une con la pantalla que la llame, para no dejar código muerto en main. La de publicación espera los espacios del [334](./334-plantilla-tareas-avisos-calendario.md).
+- **24-dic, salud de edición** ([#386](https://github.com/Retia-Agencia/retia-metrics/pull/386)): Media › Inicio (`/media/inicio`) es la primera pestaña y a donde llega media. Una frase por
+  creador activo, el más urgente primero, con la cuenta a un toque. `saludDeEdicion` usa la misma capacidad que la cola del editor y
+  descuenta lo que cada editor ya entregó hoy. Falta el CI en verde, el recorrido visual y la semana real de Majo y Dani.
+- **24-dic, salud de publicación** ([#406](https://github.com/Retia-Agencia/retia-metrics/pull/406)): el primer espacio que queda sin video, por qué (grabar, editar o aprobar) y qué hacer.
+  Mira 90 días. Los días que tarda el crudo salen de `parrilla_reglas` (1 al empezar), y lo del fin de semana cuenta desde el viernes.
+- **Para que sirva en producción** hay que cargar las normas de cada creador; sin ellas dice «Ponle sus espacios».
 
 ## Done cuando
 

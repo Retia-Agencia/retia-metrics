@@ -206,7 +206,7 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull().unique(),
     nombre: text("nombre"),
-    /** La app solo asigna los de `ROLES`: `audiovisual` ya está en la base y entra allá con su pantalla (579). */
+    /** La app solo asigna los de `ROLES`. */
     rol: rolEnum("rol").$type<Rol>().notNull().default("closer"),
     /** Identificador con el que este closer aparece en la BBDD de Google Sheets. */
     closerId: text("closer_id"),
@@ -1949,6 +1949,8 @@ export const creadores = pgTable(
     slug: text("slug").notNull(),
     cuentas: jsonb("cuentas").notNull().default({}),
     programId: uuid("program_id").references(() => programs.id, { onDelete: "restrict" }),
+    /** Quién de media lo lleva. */
+    encargadoId: uuid("encargado_id").references(() => users.id, { onDelete: "restrict" }),
     activo: boolean("activo").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2071,9 +2073,30 @@ export const parrillaCambiosDeUnDia = pgTable(
   ],
 );
 
+/** Qué hace la agenda cuando a un espacio le falta una pieza de su tipo: usar otra de la misma clase o dejarlo vacío. */
+export const siFaltaTipoEnum = pgEnum("si_falta_tipo", ["usar_otro", "dejar_vacio"]);
+
+/** Las reglas con que se agenda la parrilla de todos los creadores. Una sola fila, que nace con la migración: se edita, no se crea. */
+export const parrillaReglas = pgTable(
+  "parrilla_reglas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Días hábiles entre la grabación y que el crudo le llegue al editor. */
+    diasParaElCrudo: integer("dias_para_el_crudo").notNull(),
+    /** Días entre que se entrega el editado y se puede publicar. */
+    diasParaPublicar: integer("dias_para_publicar").notNull(),
+    siFaltaTipo: siFaltaTipoEnum("si_falta_tipo").notNull(),
+  },
+  (t) => [
+    uniqueIndex("parrilla_reglas_una_fila_idx").on(sql`(true)`),
+    check("parrilla_reglas_dias_para_el_crudo", sql`${t.diasParaElCrudo} BETWEEN 0 AND 30`),
+    check("parrilla_reglas_dias_para_publicar", sql`${t.diasParaPublicar} BETWEEN 0 AND 30`),
+  ],
+);
+
 /**
- * La sesión en que un creador graba varios guiones de corrido (ADR 0164 punto 3). Aquí solo lo que el guion necesita para
- * decir a cuál va; el crudo y la confirmación llegan con el ticket 579.
+ * La sesión en que un creador graba varios guiones de corrido (ADR 0164 punto 3). Si ya se confirmó no se guarda: lo está
+ * cuando cada guion suyo tiene su pieza o su motivo. Se anula, no se borra (ADR 0026).
  */
 export const grabaciones = pgTable(
   "grabaciones",
@@ -2081,10 +2104,31 @@ export const grabaciones = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     creadorId: uuid("creador_id").notNull().references(() => creadores.id, { onDelete: "restrict" }),
     fecha: date("fecha").notNull(),
+    /** Quién graba y sube la carpeta: audiovisual solo ve las suyas. */
+    audiovisualId: uuid("audiovisual_id").references(() => users.id, { onDelete: "restrict" }),
     creadaPor: uuid("creada_por").references(() => users.id, { onDelete: "restrict" }),
+    anuladoEn: timestamp("anulado_en", { withTimezone: true }),
+    anuladoPor: uuid("anulado_por").references(() => users.id, { onDelete: "restrict" }),
+    motivoAnulacion: text("motivo_anulacion"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique("grabaciones_id_creador_uq").on(t.id, t.creadorId)],
+);
+
+/**
+ * Un crudo de la grabación: el link a la carpeta de Drive con sus cámaras y su audio (ADR 0164 puntos 3 y 4). La pieza copia el link
+ * con sus minutos.
+ */
+export const crudos = pgTable(
+  "crudos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    grabacionId: uuid("grabacion_id").notNull().references(() => grabaciones.id, { onDelete: "restrict" }),
+    url: text("url").notNull(),
+    subidoPor: uuid("subido_por").notNull().references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("crudos_grabacion_url_uq").on(t.grabacionId, t.url)],
 );
 
 export const origenDeGuionEnum = pgEnum("origen_de_guion", ["cockpit", "instagram", "idea_del_creador"]);
@@ -2150,6 +2194,8 @@ export const piezas = pgTable(
     red: text("red"),
     cta: text("cta"),
     fechaPublicacion: date("fecha_publicacion"),
+    /** El espacio de ese día, si una persona la puso ahí o si ya se publicó en él. Nulo: la agenda la acomoda sola. */
+    espacioId: uuid("espacio_id"),
     permanente: boolean("permanente").notNull().default(false),
     codigo: text("codigo").notNull(),
     guionId: uuid("guion_id"),
@@ -2192,6 +2238,15 @@ export const piezas = pgTable(
       columns: [t.guionId, t.creadorId],
       foreignColumns: [guiones.id, guiones.creadorId],
     }).onDelete("restrict"),
+    foreignKey({
+      name: "piezas_espacio_creador_fk",
+      columns: [t.espacioId, t.creadorId],
+      foreignColumns: [parrillaEspacios.id, parrillaEspacios.creadorId],
+    }).onDelete("restrict"),
+    uniqueIndex("piezas_espacio_fecha_idx")
+      .on(t.espacioId, t.fechaPublicacion)
+      .where(sql`${t.espacioId} IS NOT NULL AND ${t.anuladoEn} IS NULL`),
+    check("piezas_espacio_con_fecha", sql`${t.espacioId} IS NULL OR ${t.fechaPublicacion} IS NOT NULL`),
     check("piezas_permanente_sin_fecha", sql`NOT ${t.permanente} OR ${t.fechaPublicacion} IS NULL`),
     check("piezas_red_o_permanente", sql`${t.red} IS NOT NULL OR ${t.permanente}`),
     check(
@@ -2435,14 +2490,20 @@ export const descartes = pgTable(
   (t) => [index("descartes_tematica_idx").on(t.tematicaId)],
 );
 
-/** Un lote de transcripciones pedidas juntas. `creada_por` del cockpit no se traslada: sus usuarios no existen en el CRM. */
+/** Un lote de transcripciones pedidas juntas. Las que vienen del cockpit no traen autor: sus usuarios no existen en el CRM. */
 export const tandas = pgTable("tandas", {
   id: uuid("id").primaryKey().defaultRandom(),
   titulo: text("titulo"),
+  creadaPor: uuid("creada_por").references(() => users.id, { onDelete: "restrict" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** La transcripcion literal de un video de un referente (el guion crudo, ADR-009 del cockpit). */
+export const ESTADOS_DE_TRANSCRIPCION = ["pendiente", "listo", "sin_transcript", "fallo", "abandonado"] as const;
+
+/**
+ * La transcripcion literal de un video de un referente (el guion crudo, ADR-009 del cockpit). Las filas pendientes son la
+ * cola de `lib/media/cola-de-transcripcion.ts`.
+ */
 export const transcripciones = pgTable(
   "transcripciones",
   {
@@ -2450,9 +2511,11 @@ export const transcripciones = pgTable(
     red: text("red").notNull(),
     externalId: text("external_id").notNull(),
     url: text("url").notNull(),
-    estado: text("estado").notNull(),
+    estado: text("estado", { enum: ESTADOS_DE_TRANSCRIPCION }).notNull(),
     guion: text("guion"),
+    /** El del video. No dice si el `guion` ya esta en español: eso lo dice `sinTraducir`. */
     idioma: text("idioma"),
+    sinTraducir: boolean("sin_traducir").notNull().default(false),
     error: text("error"),
     origen: text("origen").notNull(),
     modo: text("modo"),
@@ -2460,9 +2523,19 @@ export const transcripciones = pgTable(
     duracionSeg: numeric("duracion_seg"),
     tandaId: uuid("tanda_id").references(() => tandas.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Cuando un trabajador la tomo. Solo quien conserva este mismo valor puede escribir el resultado. */
+    reclamadaEn: timestamp("reclamada_en", { withTimezone: true }),
+    intentos: integer("intentos").notNull().default(0),
+    /** El numero que da el transcriptor cuando deja el video en espera: preguntar por el no cuesta, pedirlo de nuevo si. */
+    trabajoExterno: text("trabajo_externo"),
     procesadaEn: timestamp("procesada_en", { withTimezone: true }),
   },
-  (t) => [uniqueIndex("transcripciones_video_idx").on(t.red, t.externalId), index("transcripciones_tanda_idx").on(t.tandaId)],
+  (t) => [
+    uniqueIndex("transcripciones_video_idx").on(t.red, t.externalId),
+    index("transcripciones_tanda_idx").on(t.tandaId),
+    index("transcripciones_cola_idx").on(t.createdAt).where(sql`${t.estado} = 'pendiente'`),
+    check("transcripciones_estado_chk", sql`${t.estado} IN ('pendiente', 'listo', 'sin_transcript', 'fallo', 'abandonado')`),
+  ],
 );
 
 /** El guion pulido de un video, al lado del crudo y nunca encima. Una fila por video. */
@@ -2707,7 +2780,7 @@ export const enlacesPago = pgTable(
  * decide con el como se prueba y quien lee su secreto (`INTEGRACIONES` en
  * `lib/integraciones/`). Agregar una integracion es un valor aqui y una entrada alli.
  */
-export const tipoIntegracionEnum = pgEnum("tipo_integracion", ["dapta", "typeform", "calendly", "meta", "meta_capi", "hotmart"]);
+export const tipoIntegracionEnum = pgEnum("tipo_integracion", ["dapta", "typeform", "calendly", "meta", "meta_capi", "hotmart", "kapso"]);
 
 /**
  * Las conexiones de un programa con sus proveedores (ADR 0095, ticket 278): una fila por
@@ -2733,7 +2806,113 @@ export const integraciones = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("integraciones_programa_tipo_idx").on(t.programId, t.tipo)],
+  (t) => [
+    uniqueIndex("integraciones_programa_tipo_idx").on(t.programId, t.tipo),
+    // Un número de WhatsApp es de un solo programa: si dos lo comparten, uno le escribe a los leads del otro.
+    uniqueIndex("integraciones_numero_idx").on(sql`(${t.config}->>'phoneNumberId')`),
+  ],
+);
+
+/** Cuándo sale un push, contado desde la cita. El sentido va aquí y no en el signo del tiempo. */
+export const momentoDePushEnum = pgEnum("momento_de_push", ["al_agendar", "al_reagendar", "antes", "despues"]);
+
+export const confirmacionDePushEnum = pgEnum("confirmacion_de_push", ["confirmada", "sin_confirmar"]);
+
+/**
+ * Un aviso por WhatsApp al lead: cuándo sale y a quién. Lo que dice vive en `push_plantillas`, así que cambiar
+ * la hora o los filtros aplica al instante y no pasa por Meta. En los filtros, nulo es «todos».
+ */
+export const pushes = pgTable(
+  "pushes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
+    nombre: text("nombre").notNull(),
+    /** Prendido. Nace apagado: todavía no hay un mensaje aprobado. */
+    activo: boolean("activo").notNull().default(false),
+    momento: momentoDePushEnum("momento").notNull(),
+    /** «1 hora antes». Excluye `dias` y `hora`. */
+    minutos: integer("minutos"),
+    /** «La víspera a las 19:00» es 1 y 19:00; 0 es el mismo día de la cita. `hora` es 'HH:MM', hora de Bogotá. */
+    dias: integer("dias"),
+    hora: text("hora"),
+    /** 0 = domingo … 6 = sábado, como `diaDeLaSemana`. */
+    diasSemanaCita: integer("dias_semana_cita").array(),
+    confirmacion: confirmacionDePushEnum("confirmacion"),
+    resultados: resultadoLlamadaEnum("resultados").array(),
+    /** No sale si a la persona ya le salió otro push en las últimas N horas. */
+    frenoHoras: integer("freno_horas"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("pushes_id_programa_uq").on(t.id, t.programId),
+    index("pushes_programa_idx").on(t.programId),
+    check(
+      "pushes_momento",
+      sql`CASE WHEN ${t.momento} IN ('al_agendar', 'al_reagendar')
+        THEN ${t.minutos} IS NULL AND ${t.dias} IS NULL AND ${t.hora} IS NULL
+        ELSE (${t.minutos} IS NOT NULL AND ${t.dias} IS NULL AND ${t.hora} IS NULL)
+          OR (${t.minutos} IS NULL AND ${t.dias} IS NOT NULL AND ${t.hora} IS NOT NULL) END`,
+    ),
+    check("pushes_tiempos", sql`${t.minutos} > 0 AND ${t.dias} >= 0 AND ${t.frenoHoras} > 0`),
+    check("pushes_hora", sql`${t.hora} ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+    check("pushes_dias_semana", sql`${t.diasSemanaCita} <@ ARRAY[0,1,2,3,4,5,6] AND cardinality(${t.diasSemanaCita}) > 0`),
+    check("pushes_resultados", sql`${t.resultados} IS NULL OR (${t.momento} = 'despues' AND cardinality(${t.resultados}) > 0)`),
+  ],
+);
+
+/** `por_enviar` es que Meta aún no la tiene. Un estado de Meta que no conocemos entra como `bloqueada`. */
+export const estadoDePushPlantillaEnum = pgEnum("estado_de_push_plantilla", [
+  "por_enviar", "en_revision", "aprobada", "rechazada", "pausada", "bloqueada",
+]);
+
+/**
+ * Lo que dice un push. Cada fila es una versión y una plantilla de Meta con nombre propio: no se edita, se crea
+ * otra, y la vigente sigue enviando hasta que aprueben la nueva.
+ */
+export const pushPlantillas = pgTable(
+  "push_plantillas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
+    pushId: uuid("push_id").notNull(),
+    version: integer("version").notNull(),
+    cuerpo: text("cuerpo").notNull(),
+    archivoId: uuid("archivo_id"),
+    /** `BotonDePush[]` de `lib/pushes/reglas.ts`. */
+    botones: jsonb("botones").notNull(),
+    /** La cuenta de WhatsApp donde vive la plantilla: si el programa cambia de cuenta, allá no existe. */
+    wabaId: text("waba_id").notNull(),
+    nombreMeta: text("nombre_meta").notNull(),
+    /** El id que Meta le dio; con él se consulta. */
+    plantillaMetaId: text("plantilla_meta_id"),
+    estado: estadoDePushPlantillaEnum("estado").notNull().default("por_enviar"),
+    /** Por qué Meta la rechazó o la bloqueó, ya en palabras nuestras. */
+    motivo: text("motivo"),
+    /** La que decidió Meta: se pide UTILITY y la puede pasar a MARKETING. */
+    categoria: text("categoria"),
+    /** Cuándo se le preguntó a Meta por última vez. */
+    consultadaEn: timestamp("consultada_en", { withTimezone: true }),
+    vigente: boolean("vigente").notNull().default(false),
+    aprobadaEn: timestamp("aprobada_en", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("push_plantillas_version_uq").on(t.pushId, t.version),
+    unique("push_plantillas_nombre_meta_uq").on(t.wabaId, t.nombreMeta),
+    uniqueIndex("push_plantillas_vigente_idx").on(t.pushId).where(sql`${t.vigente}`),
+    foreignKey({
+      name: "push_plantillas_push_programa_fk",
+      columns: [t.pushId, t.programId],
+      foreignColumns: [pushes.id, pushes.programId],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "push_plantillas_archivo_programa_fk",
+      columns: [t.archivoId, t.programId],
+      foreignColumns: [archivos.id, archivos.programId],
+    }).onDelete("restrict"),
+    check("push_plantillas_vigente_aprobada", sql`NOT ${t.vigente} OR ${t.aprobadaEn} IS NOT NULL`),
+  ],
 );
 
 /** Una fila por compra aceptada por una pasarela; la transacción es la reja de idempotencia. */

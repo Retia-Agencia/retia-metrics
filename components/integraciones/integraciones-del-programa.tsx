@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { TipoIntegracion } from "@/lib/db/schema";
 import type { CuentaDelPrograma } from "@/lib/catalogo/meta";
-import type { CuentaVisibleMeta } from "@/lib/pauta/meta-api";
+import type { CuentaDisponibleMeta } from "@/lib/catalogo/meta";
 import type { ResumenDeEvento, ResumenMetaCapi } from "@/lib/meta-capi/resumen";
 import { Badge } from "@/components/ui/badge";
 import { fechaHoraEnBogota } from "@/lib/format";
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { CuentasDelPrograma } from "@/components/pauta/cuentas-del-programa";
+import { NumeroDeWhatsapp } from "@/components/integraciones/numero-de-whatsapp";
 import { conectarCalendlyAccion } from "@/app/(app)/p/[programa]/programa/acciones-programa";
 import { datosDeCuenta, insigniaDeIntegracion } from "@/lib/integraciones/estado-visible";
 import { LARGO_MAXIMO_SECRETO } from "@/lib/integraciones/limites";
@@ -50,18 +51,20 @@ function Insignia({ integracion }: { integracion: IntegracionVisible }) {
 }
 
 export function IntegracionesDelPrograma({
-  programId, integraciones, cuentasMeta, disponiblesMeta, errorMeta, roundRobin, resumenCapi, tipos,
+  programId, integraciones, cuentasMeta, disponiblesMeta, errorMeta, roundRobin, resumenCapi, tipos, estadoDelNumero,
 }: {
   programId: string;
   integraciones: IntegracionVisible[];
   cuentasMeta: CuentaDelPrograma[];
-  disponiblesMeta: CuentaVisibleMeta[];
+  disponiblesMeta: CuentaDisponibleMeta[];
   errorMeta: string | null;
   /** El round robin de Calendly del programa (ADR 0098): su URL, la marca de org compartida
    * y si el evento ya quedó resuelto. Llega por props: el cliente no lee la base. */
   roundRobin: { calendlyUrl: string | null; orgCompartida: boolean; configurado: boolean };
   resumenCapi: ResumenMetaCapi;
   tipos?: readonly TipoIntegracion[];
+  /** Lo que Kapso responde en vivo del número; se pinta en el servidor y llega después que la página. */
+  estadoDelNumero?: ReactNode;
 }) {
   const router = useRouter();
   const [editando, setEditando] = useState<TipoIntegracion | null>(null);
@@ -126,6 +129,10 @@ export function IntegracionesDelPrograma({
           integracion={integracion}
           resumen={resumenCapi}
         />
+      ) : integracion.tipo === "kapso" ? (
+        <NumeroDeWhatsapp key={integracion.tipo} programId={programId} integracion={integracion}>
+          {estadoDelNumero}
+        </NumeroDeWhatsapp>
       ) : (
         <Card key={integracion.tipo}>
           <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">

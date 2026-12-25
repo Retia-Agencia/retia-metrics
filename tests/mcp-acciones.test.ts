@@ -169,8 +169,10 @@ describe("acciones MCP", () => {
       "editar_deal", "agendar_llamada", "reagendar_llamada",
       "reclamar_todos_por_settear", "descartar_llamada_suelta", "crear_deal_desde_suelta", "crear_persona", "crear_deal",
       "confirmar_contacto", "separar_contacto", "marcar_novedad_vista",
+      "crear_plataforma",
       "crear_recurso", "reemplazar_recurso", "desactivar_recurso", "borrar_recurso",
       "corregir_persona", "deshacer_correccion_de_persona",
+      "asignar_cuenta_de_calendly", "asignar_evento_de_calendly",
     ]);
     const previa = contenido(await preparar(dealId))!;
     expect((previa.filas as { se_puede_aplicar: boolean }[])[0].se_puede_aplicar).toBe(true);

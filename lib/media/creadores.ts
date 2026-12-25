@@ -1,8 +1,10 @@
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import { exigirProgramaEnAlcance } from "@/lib/catalogo/acceso-programa";
-import { creadores as catalogoDeCreadores, esquemaCreador, tiposDePieza, type EntradaCreador } from "@/lib/catalogo/creadores";
+import { creadores as catalogoDeCreadores, esquemaCreador, type EntradaCreador } from "@/lib/catalogo/creadores";
 import { editarConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
+import { enTransaccion } from "@/lib/db/en-transaccion";
 import { creadores, piezas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -10,7 +12,8 @@ import { normalizando } from "@/lib/errors-zod";
 import { trabajaContenido } from "@/lib/auth/roles";
 import { sanearUtm } from "@/lib/atribucion/sanear-utm";
 import { vigente } from "@/lib/queries/vigente";
-import { crearLinkFijoDeCreador, exigirAccesoAlCreador, type ActorDeMedia } from "./piezas";
+import { tomarPersonaActiva } from "./equipo";
+import { creadorActivo, crearLinkFijoDeCreador, exigirAccesoAlCreador, validar, type ActorDeMedia } from "./piezas";
 
 /**
  * Crear y editar creadores con la reja de media (ticket 316, ADR 0107 y 0110). El molde de
@@ -31,7 +34,7 @@ const MENSAJE_FUERA_DE_ALCANCE = "No puedes gestionar creadores de un programa f
 
 type Transaccional = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
-function exigirQueTrabajaContenido(actor: ActorDeMedia): void {
+export function exigirQueTrabajaContenido(actor: ActorDeMedia): void {
   if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
 }
 
@@ -43,10 +46,13 @@ export async function slugDisponible(db: Db, nombre: string): Promise<string> {
   const base = sanearUtm(nombre).replaceAll("_", "-").slice(0, 36);
   if (base === "") throw new ErrorDeApp("El nombre necesita al menos una letra o un número.", 400);
   const filas = await db.select({ slug: creadores.slug }).from(creadores);
-  const usados = new Set(filas.map((f) => f.slug.toLowerCase()));
-  let slug = base;
-  for (let n = 2; usados.has(slug); n++) slug = `${base}-${n}`;
-  return slug;
+  return conNumeroSiHaceFalta(base, "-", new Set(filas.map((f) => f.slug.toLowerCase())));
+}
+
+export function conNumeroSiHaceFalta(base: string, separador: string, usados: ReadonlySet<string>): string {
+  let libre = base;
+  for (let n = 2; usados.has(libre); n++) libre = `${base}${separador}${n}`;
+  return libre;
 }
 
 export type EntradaNuevoCreador = Omit<EntradaCreador, "slug"> & { slug?: string };
@@ -99,9 +105,16 @@ export async function editarCreador(actor: ActorDeMedia, id: string, entrada: En
   );
 }
 
-/** Un tipo de pieza nuevo (catalogo de media). Solo quien trabaja contenido. */
-export async function crearTipoDePieza(actor: ActorDeMedia, nombre: string, db: Db = dbDeLaApp) {
-  exigirQueTrabajaContenido(actor);
-  // shortcut: la pantalla de hoy solo pide el nombre, así que nace como «se edita»; la del 334 pregunta la clase.
-  return normalizando(() => tiposDePieza(db).crear(actor.id, { nombre, parteUtm: sanearUtm(nombre), clase: "se_edita" }));
+/** Quién de media lleva al creador; nulo, nadie. */
+export async function asignarEncargado(actor: ActorDeMedia, creadorId: string, encargadoId: string | null, db: Db = dbDeLaApp): Promise<void> {
+  const ids = validar(z.object({ creadorId: z.string().uuid(), encargadoId: z.string().uuid().nullable() }), { creadorId, encargadoId });
+  await enTransaccion(db, async (tx) => {
+    const creador = await creadorActivo(tx, actor, ids.creadorId);
+    if (ids.encargadoId) await tomarPersonaActiva(tx, ids.encargadoId, trabajaContenido, "Esa persona ya no está activa en media. Elige otra.");
+    await editarConRastro(
+      { db: tx, tabla: creadores, nombreTabla: "creadores", actorId: actor.id, etiqueta: creador.nombre },
+      creador.id,
+      { encargadoId: ids.encargadoId },
+    );
+  });
 }

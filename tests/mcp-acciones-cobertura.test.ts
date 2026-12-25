@@ -3,19 +3,28 @@ import { and, eq } from "drizzle-orm";
 import {
   changeLog,
   cohorts,
+  cierresDeVentasWhatsapp,
   cuentasPublicitarias,
   deals,
+  enlacesPago,
+  entregasWebhook,
   leads,
   miembrosPrograma,
   motivos,
   planInversion,
   plataformasPago,
+  plataformasPrograma,
   programs,
   recursos,
+  reportesWhatsapp,
+  sobresCrudos,
+  sources,
   users,
   usuariosProgramasAlcance,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { guardarCierreDeVentas } from "@/lib/catalogo/cierres-de-ventas-whatsapp";
+import { guardarReporte } from "@/lib/catalogo/reportes-whatsapp";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -27,8 +36,8 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
  * Meta con tramos, un catálogo con valores y recursos con historial, más un gerente con alcance limitado) que esa suite
  * no arma, y compartirlo la obligaría a reiniciar su estado por cada grupo. Usa la base de PGlite y la ruta real del MCP.
  *
- * Las 13 acciones del ticket 532 (cobertura del MCP): notas de cohorte, plan de inversión diario, valores de catálogo y
- * recursos del programa. Cada grupo prueba lo que ningún otro test ve: que confirmar aplica el cambio con el rastro
+ * Las acciones de configuración: notas de cohorte, plan de inversión diario, valores de catálogo, recursos, programa y sus
+ * fuentes, el reproceso de un envío, los envíos por WhatsApp y las plataformas y enlaces de pago. Cada grupo prueba lo que ningún otro test ve: que confirmar aplica el cambio con el rastro
  * `mcp` y que quien no tiene la capacidad de su pantalla no la descubre y recibe 403 si la fuerza.
  */
 
@@ -102,6 +111,7 @@ type Fila = {
   se_puede_aplicar: boolean; razon: string | null; estado?: string;
   antes: Record<string, unknown> | null; despues: Record<string, unknown> | null;
   creados: { tipo: string; id: string }[];
+  aviso?: string | null; detalle?: { resumen: string; aviso?: string };
 };
 
 const preparar = (accion: string, argumentos: Record<string, unknown>, token = tokens.gerente, programa = "cobertura-a") =>
@@ -258,7 +268,7 @@ describe("valores de catálogo", () => {
     expect(await db.select().from(motivos).where(eq(motivos.nombre, "(ejemplo) Nombre del valor"))).toHaveLength(0);
   });
 
-  // Falla si una propiedad inventada se descarta en silencio, o si una plataforma de pago (dinero, fuera del MCP) entra por el catálogo genérico.
+  // Falla si una propiedad inventada se descarta en silencio, o si una plataforma de pago (tiene sus propias acciones) entra por el catálogo genérico.
   it("rechaza propiedades que el catálogo no tiene y no acepta el catálogo de plataformas", async () => {
     expect(await filaDePrevia("agregar_valor_de_catalogo", motivo({ nombre: "X", propiedades: { inventada: true } })))
       .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Propiedades:") });
@@ -353,5 +363,260 @@ describe("textos de las vistas previas de configuración y catálogos (559)", ()
   it("capacidades publica como_revertir de una acción de configuración", async () => {
     const respuesta = contenido(await post({ name: "capacidades", arguments: { accion: "guardar_umbral" } }, tokens.gerente))!;
     expect((respuesta.acciones as { como_revertir?: string }[])[0].como_revertir).toContain("vuelve a guardar");
+  });
+});
+
+describe("programa, fuentes y envíos", () => {
+  const DEL_PROGRAMA = [
+    "activar_programa", "desactivar_programa", "editar_plantilla_del_lead", "crear_fuente", "editar_fuente", "activar_fuente",
+    "desactivar_fuente", "marcar_fuente_principal",
+  ];
+  const GLOBALES = ["crear_programa", "reprocesar_envio"];
+  const formulario = (extra: Partial<typeof sources.$inferInsert> = {}) =>
+    ({ programId, nombre: "Formulario", tipo: "webhook" as const, proveedor: "typeform" as const, activo: false, ...extra });
+  const fuentePorNombre = async (nombre: string) => (await db.select().from(sources).where(eq(sources.nombre, nombre)))[0];
+  const programaPorSlug = async (slug: string) => (await db.select().from(programs).where(eq(programs.slug, slug)))[0];
+
+  // Falla si un gerente limitado crea programas, reprocesa envíos o toca un programa ajeno, o si un rol sin permiso ve estas acciones.
+  it("cada una pide el permiso de su pantalla", async () => {
+    for (const token of [tokens.closer, tokens.paid]) {
+      expect((await claves(token)).filter((clave) => [...DEL_PROGRAMA, ...GLOBALES].includes(clave))).toEqual([]);
+      expect(texto(await preparar("desactivar_programa", {}, token))).toContain("No puedes usar esa acción");
+    }
+    const delLimitado = await claves(tokens.limitado);
+    expect(delLimitado).toEqual(expect.arrayContaining(DEL_PROGRAMA));
+    for (const clave of GLOBALES) expect(delLimitado).not.toContain(clave);
+    expect(texto(await preparar("crear_programa", { nombre: "Nuevo", slug: "nuevo" }, tokens.limitado))).toContain("No puedes usar esa acción");
+    expect(texto(await preparar("desactivar_programa", {}, tokens.limitado, "cobertura-b"))).toContain("No existe ese programa");
+  });
+
+  // Falla si el permiso solo se mira al preparar: a quien le quitan el programa antes del sí, el cambio se le aplicaría.
+  it("el alcance se vuelve a mirar al confirmar", async () => {
+    const previa = contenido(await preparar("desactivar_programa", {}))!;
+    await db.insert(usuariosProgramasAlcance).values({ userId: gerenteId, programId: otroProgramId });
+    expect(texto(await confirmar(previa.id as string))).toContain("No existe ese programa");
+    expect((await programaPorSlug("cobertura-a")).activo).toBe(true);
+  });
+
+  // Falla si un programa creado por aquí nace activo, sin rastro mcp, o si repetir el nombre o la dirección pasa la vista previa.
+  it("crear un programa lo deja inactivo y no repite nombre ni dirección", async () => {
+    const hecha = await aplicar("crear_programa", { nombre: "Programa nuevo", slug: "programa-nuevo-547" });
+    const creado = await programaPorSlug("programa-nuevo-547");
+    expect(creado.activo).toBe(false);
+    expect(hecha.creados).toEqual([{ tipo: "programa", id: creado.id }]);
+    const rastro = (await rastroDe("programs")).filter((cambio) => cambio.registroId === creado.id);
+    expect(rastro.length).toBeGreaterThan(0);
+    expect(rastro.every((cambio) => cambio.origen === "mcp" && cambio.userId === gerenteId)).toBe(true);
+
+    for (const repetido of [{ nombre: "programa NUEVO", slug: "otra-direccion" }, { nombre: "Otro nombre", slug: "programa-nuevo-547" }]) {
+      expect(await filaDePrevia("crear_programa", repetido)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Ya existe") });
+    }
+  });
+
+  // Falla si un programa inactivo no se puede abrir para activarlo, o si activarlo se salta los pasos de configuración que exige la app.
+  it("desactivar y activar un programa siguen las reglas de la app", async () => {
+    await aplicar("desactivar_programa", {});
+    expect((await programaPorSlug("cobertura-a")).activo).toBe(false);
+    expect(await filaDePrevia("desactivar_programa", {})).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") });
+    const sinConfigurar = await filaDePrevia("activar_programa", {});
+    expect(sinConfigurar).toMatchObject({ antes: { activo: false }, despues: null, se_puede_aplicar: false });
+    expect(sinConfigurar.razon).toBeTruthy();
+    expect((await programaPorSlug("cobertura-a")).activo).toBe(false);
+  });
+
+  // Falla si la vista previa de la plantilla no nombra los campos que se pierden: reemplaza la plantilla entera.
+  it("la plantilla del lead dice qué campo se quita y cuál cambia", async () => {
+    await db.update(programs).set({ plantillaLead: { correo: "Tu correo", telefono: "Tu teléfono" } }).where(eq(programs.id, programId));
+    const plantilla = { correo: ["Correo", "Email"] };
+    const previa = await filaDePrevia("editar_plantilla_del_lead", { plantilla });
+    expect(previa.detalle?.resumen).toContain("correo: «Tu correo» → «Correo» o «Email»");
+    expect(previa.detalle?.resumen).toContain("telefono: «Tu teléfono» → sin ajuste");
+    await aplicar("editar_plantilla_del_lead", { plantilla });
+    expect((await programaPorSlug("cobertura-a")).plantillaLead).toEqual(plantilla);
+    expect(await filaDePrevia("editar_plantilla_del_lead", { plantilla })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") });
+  });
+
+  // Falla si un campo que la ingesta no conoce pasa la vista previa: se guardaría y nadie lo leería.
+  it("el mapeo solo acepta los campos que la ingesta lee y dice cuáles son", async () => {
+    for (const [accion, argumentos] of [
+      ["editar_plantilla_del_lead", { plantilla: { inventado: "x" } }],
+      ["editar_fuente", { fuente: "Formulario", mapeo_columnas: { inventado: "x" } }],
+    ] as const) {
+      const respuesta = texto(await preparar(accion, argumentos));
+      expect(respuesta).toContain("«inventado»");
+      expect(respuesta).toMatch(/Campos válidos: .*emailNormalizado.*leadValue/);
+    }
+  });
+
+  // Falla si un formulario creado por aquí nace activo o no dice que su secreto se maneja en la app, o si se activa sin él.
+  it("un formulario nace inactivo y sin secreto no se activa", async () => {
+    const hecha = await aplicar("crear_fuente", { nombre: "Página", tipo: "formulario", proveedor: "typeform", url_publica: "https://ejemplo.com/f" });
+    const fuente = await fuentePorNombre("Página");
+    expect(fuente).toMatchObject({ activo: false, principal: false, tipo: "webhook", programId, urlPublica: "https://ejemplo.com/f" });
+    expect(hecha.creados).toEqual([{ tipo: "fuente", id: fuente.id }]);
+    expect(hecha.aviso).toMatch(/secreto.*en la app.*\/p\/cobertura-a\/programa/);
+    expect(await filaDePrevia("activar_fuente", { fuente: "página" })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("secreto") });
+    await db.update(sources).set({ secretoWebhook: "secreto-de-prueba-0001" }).where(eq(sources.id, fuente.id));
+    await aplicar("activar_fuente", { fuente: "página" });
+    expect((await fuentePorNombre("Página")).activo).toBe(true);
+    expect((await rastroDe("sources")).every((cambio) => cambio.origen === "mcp" && cambio.userId === gerenteId)).toBe(true);
+  });
+
+  // Falla si se puede dejar al programa sin fuente principal o con una inactiva, o si la anterior conserva la marca.
+  it("la principal es una fuente activa y no se desactiva", async () => {
+    await db.insert(sources).values([
+      formulario({ nombre: "Principal", activo: true, principal: true, urlPublica: "https://ejemplo.com/1", secretoWebhook: "secreto-de-prueba-0001" }),
+      formulario({ nombre: "Otra", urlPublica: "https://ejemplo.com/2", secretoWebhook: "secreto-de-prueba-0002" }),
+    ]);
+    expect(await filaDePrevia("desactivar_fuente", { fuente: "Principal" })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("marca otra como principal") });
+    expect(await filaDePrevia("marcar_fuente_principal", { fuente: "Otra" })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Solo una fuente activa") });
+    await aplicar("activar_fuente", { fuente: "Otra" });
+    await aplicar("marcar_fuente_principal", { fuente: "Otra" });
+    await aplicar("desactivar_fuente", { fuente: "Principal" });
+    expect(await fuentePorNombre("Principal")).toMatchObject({ activo: false, principal: false });
+    expect(await fuentePorNombre("Otra")).toMatchObject({ activo: true, principal: true });
+  });
+
+  // Falla si editar un dato borra los que no se mandaron, si acepta en silencio un dato del otro tipo de fuente, si elige una de dos
+  // con el mismo nombre, o si aplica sobre una fuente que alguien cambió después de la vista previa.
+  it("editar una fuente cambia solo lo pedido y nada si la fuente ya es otra", async () => {
+    const mapeo = { correo: "Tu correo" };
+    await db.insert(sources).values([
+      formulario({ nombre: "Editable", mapeoColumnas: mapeo, urlPublica: "https://ejemplo.com/1" }),
+      formulario({ nombre: "Repetida" }), formulario({ nombre: "Repetida" }), formulario({ nombre: "Ajena", programId: otroProgramId }),
+    ]);
+    await aplicar("editar_fuente", { fuente: "Editable", umbral_muerta_horas: 200 });
+    expect(await fuentePorNombre("Editable")).toMatchObject({ umbralMuertaHoras: 200, mapeoColumnas: mapeo, urlPublica: "https://ejemplo.com/1", proveedor: "typeform" });
+
+    const rechazos: [Record<string, unknown>, string][] = [
+      [{ fuente: "Editable", umbral_muerta_horas: 200 }, "no cambia nada"],
+      [{ fuente: "Editable", pestana: "Hoja 1" }, "Un formulario no tiene hoja"],
+      [{ fuente: "Repetida", nombre: "Única" }, "Pídela por su id"],
+      [{ fuente: "Ajena", nombre: "Mía" }, "No existe esa fuente en este programa"],
+    ];
+    for (const [argumentos, razon] of rechazos) {
+      expect(await filaDePrevia("editar_fuente", argumentos)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining(razon) });
+    }
+
+    const previa = contenido(await preparar("editar_fuente", { fuente: "Editable", umbral_muerta_horas: 300 }))!;
+    await db.update(sources).set({ urlPublica: "https://ejemplo.com/nueva" }).where(eq(sources.nombre, "Editable"));
+    expect((contenido(await confirmar(previa.id as string))!.filas as Fila[])[0]).toMatchObject({ estado: "rechazada", razon: expect.stringContaining("cambió desde la vista previa") });
+    expect((await fuentePorNombre("Editable")).umbralMuertaHoras).toBe(200);
+  });
+
+  // Falla si repetir la confirmación reprocesa otra vez, si la vista previa muestra lo que la persona respondió, o si se ofrece
+  // reprocesar un envío que Salud no ofrece.
+  it("un envío se reprocesa una sola vez y la respuesta dice cómo terminó", async () => {
+    const [fuente] = await db.insert(sources).values(formulario({ activo: true, secretoWebhook: "secreto-de-prueba-0001" })).returning();
+    const [conError, sinError, deCalendly, ajeno] = await db.insert(sobresCrudos).values([
+      { programId, sourceId: fuente.id, cuerpo: "respuesta-privada sin formato", error: "fallo anterior" },
+      { programId, sourceId: fuente.id, cuerpo: "{}" },
+      { programId, origen: "calendly" as const, cuerpo: "{}", error: "fallo de Calendly" },
+      { programId: otroProgramId, origen: "calendly" as const, cuerpo: "{}", error: "fallo ajeno" },
+    ]).returning();
+    const previa = contenido(await preparar("reprocesar_envio", { sobre_id: conError.id }))!;
+    expect((previa.filas as Fila[])[0]).toMatchObject({ se_puede_aplicar: true, nombre: "Formulario", efecto_externo: true });
+    expect(JSON.stringify(previa)).toContain("fallo anterior");
+    expect(JSON.stringify(previa)).not.toContain("respuesta-privada");
+
+    const primera = (contenido(await confirmar(previa.id as string))!.filas as Fila[])[0];
+    expect(primera).toMatchObject({ estado: "aplicada", aviso: expect.stringContaining("falló otra vez") });
+    expect((contenido(await confirmar(previa.id as string))!.filas as Fila[])[0]).toEqual(primera);
+    expect(await db.select().from(entregasWebhook)).toHaveLength(1);
+
+    for (const [sobre, razon] of [
+      [conError, "ya se reprocesó"], [sinError, "no tiene error"], [deCalendly, "de un formulario"], [ajeno, "No existe ese envío"],
+    ] as const) {
+      expect(await filaDePrevia("reprocesar_envio", { sobre_id: sobre.id })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining(razon) });
+    }
+  });
+});
+
+describe("envíos por WhatsApp", () => {
+  const GRUPO = "120363000000000000@g.us";
+
+  // Falla si cambiar un dato borra los demás (la función de la pantalla reemplaza la ficha entera), si la vista previa recorta el
+  // grupo o calla a cuál cae por defecto, o si se aplica sobre una configuración que alguien cambió después de la vista previa.
+  it("el reporte cambia solo lo pedido, con el grupo completo a la vista", async () => {
+    await db.insert(reportesWhatsapp).values({ programId, activo: false, destino: GRUPO, horas: [8], horaCierre: 20 });
+    const fila = async () => (await db.select().from(reportesWhatsapp))[0];
+
+    expect((await filaDePrevia("guardar_reporte", { horas: [9, 14] })).detalle?.resumen).toContain(`queda APAGADO; grupo: ${GRUPO}`);
+    await aplicar("guardar_reporte", { horas: [9, 14] });
+    expect(await fila()).toMatchObject({ activo: false, destino: GRUPO, horas: [9, 14], horaCierre: 20 });
+    expect((await rastroDe("reportes_whatsapp")).every((c) => c.origen === "mcp" && c.userId === gerenteId)).toBe(true);
+    expect(await filaDePrevia("guardar_reporte", { horas: [14, 9] })).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("no cambia nada") });
+    expect((await filaDePrevia("guardar_reporte", { grupo: null })).detalle?.resumen).toContain("grupo de alertas de Retia");
+
+    const previa = contenido(await preparar("guardar_reporte", { hora_cierre: null }))!;
+    await db.update(reportesWhatsapp).set({ destino: null });
+    expect((contenido(await confirmar(previa.id as string))!.filas as Fila[])[0]).toMatchObject({ estado: "rechazada", razon: expect.stringContaining("cambió desde la vista previa") });
+    expect((await fila()).horaCierre).toBe(20);
+  });
+
+  // Falla si el cierre acepta nacer sin grupo, o si apagarlo lo borra.
+  it("el cierre de ventas pide grupo la primera vez y lo conserva al apagarlo", async () => {
+    expect((await filaDePrevia("guardar_cierre_de_ventas", { activo: true })).se_puede_aplicar).toBe(false);
+    await aplicar("guardar_cierre_de_ventas", { activo: true, grupo: GRUPO });
+    await aplicar("guardar_cierre_de_ventas", { activo: false });
+    expect(await db.select().from(cierresDeVentasWhatsapp)).toMatchObject([{ activo: false, destino: GRUPO }]);
+  });
+
+  // Falla si el alcance vuelve a preguntarse solo en la server action: un gerente limitado mandaría cifras de un programa ajeno.
+  it("un gerente limitado no configura los envíos de un programa ajeno", async () => {
+    const [limitado] = await db.select().from(users).where(eq(users.email, "limitado-532@retia.test"));
+    const actor = { id: limitado.id, rol: "gerente" as const };
+    await expect(guardarReporte(db, actor, otroProgramId, { activo: false, destino: GRUPO, horas: [], horaCierre: null, metricas: [] })).rejects.toMatchObject({ status: 403 });
+    await expect(guardarCierreDeVentas(db, actor, otroProgramId, { activo: false, destino: GRUPO })).rejects.toMatchObject({ status: 403 });
+    expect(await claves(tokens.closer)).not.toContain("guardar_reporte");
+  });
+});
+
+describe("plataformas y enlaces de pago", () => {
+  const enlace = (extra: Record<string, unknown> = {}) =>
+    ({ plataforma: "Pasarela", nombre: "Pago completo", monto: "1200.50", moneda: "USD", url: "https://pasarela.ejemplo.com/pago/abc?t=codigo-largo", ...extra });
+  const vigentes = () => db.select().from(enlacesPago).where(and(eq(enlacesPago.vigente, true), eq(enlacesPago.activo, true)));
+  const rechazadaPorCambio = { estado: "rechazada", razon: expect.stringContaining("cambió desde la vista previa") };
+  const alConfirmar = async (previa: Record<string, unknown>) => (contenido(await confirmar(previa.id as string))!.filas as Fila[])[0];
+
+  beforeEach(async () => {
+    const [plataforma] = await db.insert(plataformasPago).values({ nombre: "Pasarela" }).returning();
+    await db.insert(plataformasPrograma).values({ plataformaId: plataforma.id, programId });
+  });
+
+  // Falla si la moneda ausente cae al USD por defecto del esquema de la app, o si un separador de miles se lee como decimal.
+  it("ni la moneda ni el monto se adivinan", async () => {
+    expect(texto(await preparar("crear_enlace_de_pago", enlace({ moneda: undefined })))).toContain("Opciones: USD");
+    for (const monto of ["1.200.000", "1.200", "1,200", "1200,50"]) {
+      expect(texto(await preparar("crear_enlace_de_pago", enlace({ monto }))), monto).toContain("sin separador de miles");
+    }
+    expect((await filaDePrevia("crear_enlace_de_pago", enlace())).despues).toMatchObject({ monto: "1200.50", moneda: "USD" });
+  });
+
+  // Falla si la vista previa recorta o enmascara la URL, si dos vistas previas iguales crean dos enlaces, o si se reemplaza uno que
+  // otra persona ya cambió.
+  it("el destino va completo y un cambio después de la vista previa rechaza la confirmación", async () => {
+    const [una, otra] = [contenido(await preparar("crear_enlace_de_pago", enlace()))!, contenido(await preparar("crear_enlace_de_pago", enlace()))!];
+    expect(una.texto_para_la_persona).toContain("https://pasarela.ejemplo.com/pago/abc?t=codigo-largo (dominio: pasarela.ejemplo.com)");
+    expect(await alConfirmar(una)).toMatchObject({ estado: "aplicada", creados: [{ tipo: "enlace_de_pago" }] });
+    expect(await alConfirmar(otra)).toMatchObject(rechazadaPorCambio);
+    expect(await vigentes()).toHaveLength(1);
+
+    const reemplazo = { enlace: "pago COMPLETO", nueva_url: "https://otro.ejemplo.com/pago" };
+    const [primero, segundo] = [contenido(await preparar("reemplazar_enlace_de_pago", reemplazo))!, contenido(await preparar("reemplazar_enlace_de_pago", { ...reemplazo, nueva_url: "https://otro.ejemplo.com/b" }))!];
+    expect(await alConfirmar(primero)).toMatchObject({ estado: "aplicada" });
+    expect(await alConfirmar(segundo)).toMatchObject(rechazadaPorCambio);
+    expect((await vigentes()).map((fila) => fila.url)).toEqual([reemplazo.nueva_url]);
+    expect((await rastroDe("enlaces_pago")).every((fila) => fila.origen === "mcp" && fila.userId === gerenteId)).toBe(true);
+  });
+
+  // Falla si desvincular calla que los enlaces de la plataforma siguen cobrando, o si con dos enlaces del mismo nombre escoge uno.
+  it("desvincular nombra los enlaces que siguen vivos y un nombre repetido pide el id", async () => {
+    await aplicar("crear_enlace_de_pago", enlace());
+    await aplicar("crear_enlace_de_pago", enlace({ monto: "300", url: "https://pasarela.ejemplo.com/pago/dos" }));
+    expect((await filaDePrevia("desvincular_plataforma", { plataforma: "pasarela" })).detalle?.aviso).toContain("https://pasarela.ejemplo.com/pago/dos");
+    expect(await filaDePrevia("desactivar_enlace_de_pago", { enlace: "Pago completo" }))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("Pídelo por su id") });
+    expect(await vigentes()).toHaveLength(2);
   });
 });

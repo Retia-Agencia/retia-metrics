@@ -187,7 +187,7 @@ describe("marcaOnboarding (ticket 145)", () => {
 describe("veSoloLoBasicoDelLead", () => {
   it("solo la cumple customer_success", () => {
     expect(veSoloLoBasicoDelLead(sujeto("customer_success"))).toBe(true);
-    for (const rol of ["gerente", "closer", "developer", "paid_trafficker", "media", "editor"] as const) {
+    for (const rol of ["gerente", "closer", "developer", "paid_trafficker", "media", "editor", "audiovisual"] as const) {
       expect(veSoloLoBasicoDelLead(sujeto(rol))).toBe(false);
     }
   });
@@ -467,7 +467,7 @@ describe("navegacion por rol", () => {
 
   // Bug (9-dic): con la marca, customer success dejaba de entrar a Students y caía en Mi espacio.
   it("«Opera como closer» no cambia la pantalla de entrada de ningún rol (ADR 0154)", () => {
-    for (const rol of ["developer", "gerente", "closer", "customer_success", "paid_trafficker", "media", "editor"] as const) {
+    for (const rol of ["developer", "gerente", "closer", "customer_success", "paid_trafficker", "media", "editor", "audiovisual"] as const) {
       for (const programa of ["programa-a", null]) {
         expect(rutaInicial(sujeto(rol, true), programa), rol).toBe(rutaInicial(sujeto(rol), programa));
       }
@@ -642,7 +642,7 @@ describe("el Hub reemplaza al Dashboard y a Metas (ticket 250, ADR 0086)", () =>
 });
 
 describe("media y trabajaContenido (ADR 0107, ticket 315)", () => {
-  const TODOS: Rol[] = ["gerente", "closer", "developer", "paid_trafficker", "customer_success", "media", "editor"];
+  const TODOS: Rol[] = ["gerente", "closer", "developer", "paid_trafficker", "customer_success", "media", "editor", "audiovisual"];
 
   it("trabajaContenido la cumplen media, gerente y developer; nadie más", () => {
     for (const rol of TODOS) {
@@ -684,40 +684,40 @@ describe("media y trabajaContenido (ADR 0107, ticket 315)", () => {
     expect(trabajaLeads({ rol: "media", operaComoCloser: true })).toBe(false); // aunque el dato llegue en true
   });
 
-  it("media aterriza en /media y tambien abre Mi espacio para sus conexiones", () => {
-    expect(rutaInicial(sujeto("media"), "programa-a")).toBe("/media");
-    expect(rutaInicial(sujeto("media"), null)).toBe("/media");
-    expect(navParaRol(sujeto("media"), { slug: "programa-a", activo: true }).map((i) => i.href)).toEqual(["/mi-espacio", "/media"]);
+  it("media aterriza en Media › Inicio y tambien abre Mi espacio para sus conexiones", () => {
+    expect(rutaInicial(sujeto("media"), "programa-a")).toBe("/media/inicio");
+    expect(rutaInicial(sujeto("media"), null)).toBe("/media/inicio");
+    expect(navParaRol(sujeto("media"), { slug: "programa-a", activo: true }).map((i) => i.href)).toEqual(["/mi-espacio", "/media/inicio"]);
     expect(rutaInicial(sujeto("gerente"), "programa-a")).toBe("/p/programa-a/hub");
     // Quien trabaja contenido sin ser solo media (gerente, developer) tambien la tiene en su menu.
-    expect(navParaRol(sujeto("gerente"), { slug: "programa-a", activo: true }).map((i) => i.href)).toContain("/media");
-    expect(navParaRol(sujeto("developer"), { slug: "programa-a", activo: true }).map((i) => i.href)).toContain("/media");
-    expect(navParaRol(sujeto("closer"), { slug: "programa-a", activo: true }).map((i) => i.href)).not.toContain("/media");
-    expect(navParaRol(sujeto("paid_trafficker"), { slug: "programa-a", activo: true }).map((i) => i.href)).not.toContain("/media");
+    expect(navParaRol(sujeto("gerente"), { slug: "programa-a", activo: true }).map((i) => i.href)).toContain("/media/inicio");
+    expect(navParaRol(sujeto("developer"), { slug: "programa-a", activo: true }).map((i) => i.href)).toContain("/media/inicio");
+    expect(navParaRol(sujeto("closer"), { slug: "programa-a", activo: true }).map((i) => i.href)).not.toContain("/media/inicio");
+    expect(navParaRol(sujeto("paid_trafficker"), { slug: "programa-a", activo: true }).map((i) => i.href)).not.toContain("/media/inicio");
   });
 });
 
-describe("el editor solo abre su pantalla (ADR 0164, ticket 580)", () => {
-  // Falla si una pregunta escrita por descarte («cualquier rol menos…») deja entrar al editor. Se prueba con la marca
+describe.each([["editor", "/edicion"], ["audiovisual", "/grabaciones"]] as const)("el rol %s solo abre su pantalla (ADR 0164)", (rol, pantalla) => {
+  // Falla si una pregunta escrita por descarte («cualquier rol menos…») lo deja entrar. Se prueba con la marca
   // «Opera como closer» encendida: es lo que conserva quien antes tuvo otro rol.
   it("no cumple ninguna otra pregunta, ni con «Opera como closer» de un rol anterior", () => {
-    const editor = sujeto("editor", true);
-    expect(trabajaLeads(editor)).toBe(false);
-    expect(puedeSerMiembro(editor)).toBe(false);
-    expect(veSoloLoBasicoDelLead(editor)).toBe(false);
-    expect(puedeConfigurarOperaComoCloser("editor")).toBe(false);
-    expect(tieneAlcanceConfigurable("editor")).toBe(false);
-    for (const alcanceLimitado of [false, true]) expect(administraGlobal({ rol: "editor", alcanceLimitado })).toBe(false);
+    const conMarca = sujeto(rol, true);
+    expect(trabajaLeads(conMarca)).toBe(false);
+    expect(puedeSerMiembro(conMarca)).toBe(false);
+    expect(veSoloLoBasicoDelLead(conMarca)).toBe(false);
+    expect(puedeConfigurarOperaComoCloser(rol)).toBe(false);
+    expect(tieneAlcanceConfigurable(rol)).toBe(false);
+    for (const alcanceLimitado of [false, true]) expect(administraGlobal({ rol, alcanceLimitado })).toBe(false);
     for (const pregunta of [administraUsuarios, configuraPrograma, esAdministrador, leePrograma, manejaPauta, marcaOnboarding, veDetalleTecnico, veEquipoComercial, veStudents, veTableroDelPrograma]) {
-      expect(pregunta("editor"), pregunta.name).toBe(false);
+      expect(pregunta(rol), pregunta.name).toBe(false);
     }
   });
 
-  it("es el único rol que solo abre su pantalla: su menú y su entrada son su cola, con o sin programa", () => {
-    expect(ROLES.filter(soloAbreSuPantalla)).toEqual(["editor"]);
+  it("su menú y su entrada son su pantalla, con o sin programa", () => {
+    expect(ROLES.filter(soloAbreSuPantalla)).toEqual(["editor", "audiovisual"]);
     for (const programa of [{ slug: "programa-a", activo: true }, null]) {
-      expect(navParaRol(sujeto("editor", true), programa).map((item) => item.href)).toEqual(["/edicion"]);
-      expect(rutaInicial(sujeto("editor", true), programa?.slug ?? null)).toBe("/edicion");
+      expect(navParaRol(sujeto(rol, true), programa).map((item) => item.href)).toEqual([pantalla]);
+      expect(rutaInicial(sujeto(rol, true), programa?.slug ?? null)).toBe(pantalla);
     }
   });
 });

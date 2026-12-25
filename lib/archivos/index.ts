@@ -9,17 +9,32 @@ import { normalizando } from "@/lib/errors-zod";
 import { fechaDeInstanteEnBogota } from "@/lib/format";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import type { Almacen } from "./almacen";
-import { extensionDeTipo, MAX_BYTES, TIPOS_PERMITIDOS, tipoPorBytesMagicos } from "./reglas";
+import {
+  excesoDePeso, extensionDeTipo, TIPOS_DE_PUSH, TIPOS_PERMITIDOS, tipoPorBytesMagicos, type TipoDePush,
+} from "./reglas";
 import { crearAlmacenSupabase } from "./supabase";
 import { crearAlmacenEnDisco } from "./disco";
 import { esUrlLocal } from "@/lib/db/es-local";
 
-const entradaSubida = z.object({
+const entradaSubida = (tipos: typeof TIPOS_PERMITIDOS | typeof TIPOS_DE_PUSH) => z.object({
   programId: z.string().uuid(),
-  tipoMime: z.enum(TIPOS_PERMITIDOS, { error: "El tipo de archivo no está permitido." }),
-  bytes: z.number().int().positive("El archivo debe tener contenido.").max(MAX_BYTES, "El archivo supera 5 MB."),
+  tipoMime: z.enum(tipos, { error: "El tipo de archivo no está permitido." }),
+  bytes: z.number().int().positive("El archivo debe tener contenido."),
   actorId: z.string().uuid(),
+}).superRefine(({ tipoMime, bytes }, ctx) => {
+  const exceso = excesoDePeso(tipoMime, bytes);
+  if (exceso) ctx.addIssue({ code: "custom", path: ["bytes"], message: exceso });
 });
+
+/** Sin destino, el archivo es de una persona o de un pago. */
+type Destino = { para?: "pushes" };
+
+/**
+ * La fila no dice para qué se subió: lo dice su ruta, que escribe el servidor y no cambia. Que nadie lo use todavía no
+ * basta: el comprobante que un abono reemplazó también queda suelto.
+ */
+const CARPETA_DE_PUSHES = "pushes";
+export const esArchivoDePush = (ruta: string): boolean => ruta.split("/")[1] === CARPETA_DE_PUSHES;
 
 export interface ArchivoVerificado {
   archivoId: string;
@@ -39,13 +54,14 @@ export function almacenDeArchivos(): Almacen {
 export async function pedirSubida(
   db: Db,
   almacen: Almacen,
-  entrada: { programId: string; tipoMime: string; bytes: number; actorId: string },
+  entrada: { programId: string; tipoMime: string; bytes: number; actorId: string } & Destino,
 ) {
   return normalizando(async () => {
-    const datos = entradaSubida.parse(entrada);
+    const datos = entradaSubida(entrada.para ? TIPOS_DE_PUSH : TIPOS_PERMITIDOS).parse(entrada);
     const archivoId = randomUUID();
     const mes = fechaDeInstanteEnBogota(new Date()).slice(0, 7);
-    const ruta = `${datos.programId}/${mes}/${archivoId}.${extensionDeTipo(datos.tipoMime)}`;
+    const carpeta = entrada.para ? `${CARPETA_DE_PUSHES}/${mes}` : mes;
+    const ruta = `${datos.programId}/${carpeta}/${archivoId}.${extensionDeTipo(datos.tipoMime)}`;
     await db.insert(archivos).values({
       id: archivoId,
       programId: datos.programId,
@@ -61,12 +77,15 @@ export async function pedirSubida(
 export async function verificarArchivo(
   db: Db,
   almacen: Almacen,
-  entrada: { archivoId: string; actorId: string },
+  entrada: { archivoId: string; actorId: string } & Destino,
 ): Promise<ArchivoVerificado> {
   const [archivo] = await db.select().from(archivos).where(eq(archivos.id, entrada.archivoId));
   if (!archivo) throw new ErrorDeApp("No existe el archivo.", 404);
   if (archivo.subidoPorUserId !== entrada.actorId) {
     throw new ErrorDeApp("No puedes confirmar un archivo subido por otra persona.", 403);
+  }
+  if (esArchivoDePush(archivo.ruta) !== (entrada.para === "pushes")) {
+    throw new ErrorDeApp("Ese archivo se subió para otra cosa. Súbelo de nuevo aquí.", 422);
   }
   if (archivo.estado === "listo") {
     return {
@@ -81,13 +100,11 @@ export async function verificarArchivo(
   if (!contenido) throw new ErrorDeApp("El archivo no se subió.", 409);
 
   const tipoReal = tipoPorBytesMagicos(contenido);
-  if (contenido.byteLength > MAX_BYTES || tipoReal !== archivo.tipoMime) {
+  const exceso = excesoDePeso(archivo.tipoMime, contenido.byteLength);
+  if (exceso || tipoReal !== archivo.tipoMime) {
     await almacen.borrar(archivo.ruta);
     await db.delete(archivos).where(and(eq(archivos.id, archivo.id), eq(archivos.estado, "pendiente")));
-    const mensaje = contenido.byteLength > MAX_BYTES
-      ? "El archivo supera 5 MB."
-      : "El contenido del archivo no coincide con su tipo declarado.";
-    throw new ErrorDeApp(mensaje, 422);
+    throw new ErrorDeApp(exceso ?? "El contenido del archivo no coincide con su tipo declarado.", 422);
   }
 
   const sha256 = createHash("sha256").update(contenido).digest("hex");
@@ -110,7 +127,7 @@ export async function marcarListo(db: Db, verificado: ArchivoVerificado) {
 export async function confirmarArchivo(
   db: Db,
   almacen: Almacen,
-  entrada: { archivoId: string; actorId: string },
+  entrada: { archivoId: string; actorId: string } & Destino,
 ) {
   return marcarListo(db, await verificarArchivo(db, almacen, entrada));
 }
@@ -147,4 +164,14 @@ export async function archivoDelPrograma(db: Db, archivoId: string, programId: s
       ),
     ));
   return archivo != null;
+}
+
+/** El archivo que un push puede llevar: de su programa, ya verificado y subido para pushes. Un comprobante nunca lo es. */
+export async function archivoParaPush(
+  db: Db, archivoId: string, programId: string,
+): Promise<{ ruta: string; tipoMime: TipoDePush } | null> {
+  const [archivo] = await db.select({ ruta: archivos.ruta, tipoMime: archivos.tipoMime }).from(archivos)
+    .where(and(eq(archivos.id, archivoId), eq(archivos.programId, programId), eq(archivos.estado, "listo")));
+  const tipoMime = TIPOS_DE_PUSH.find((tipo) => tipo === archivo?.tipoMime);
+  return archivo && tipoMime && esArchivoDePush(archivo.ruta) ? { ruta: archivo.ruta, tipoMime } : null;
 }
