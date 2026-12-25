@@ -371,7 +371,7 @@ export async function creadoresVisibles(actor: ActorDeMedia, db: Db = dbDeLaApp)
 /** El catálogo de tipos de pieza, activos o no: una pieza vieja conserva el suyo. */
 export async function tiposDePieza(db: Db = dbDeLaApp) {
   return unaVezPorSolicitud(db, claveDe("tiposDePieza"), async () =>
-    db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre, parteUtm: tiposPieza.parteUtm, activo: tiposPieza.activo }).from(tiposPieza).orderBy(asc(tiposPieza.nombre)));
+    db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre, parteUtm: tiposPieza.parteUtm, clase: tiposPieza.clase, activo: tiposPieza.activo }).from(tiposPieza).orderBy(asc(tiposPieza.nombre)));
 }
 
 /** Links fijos vivos de los creadores visibles para el actor. */

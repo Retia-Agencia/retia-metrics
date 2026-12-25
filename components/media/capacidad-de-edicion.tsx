@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { guardarCapacidadAccion } from "@/app/(app)/media/edicion/acciones";
+import { DIAS } from "@/lib/media/semana";
 import type { CapacidadVista, EdicionVista } from "@/lib/media/tipos-de-edicion";
 import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { Bloque, Vacio } from "./piezas-para-editar";
-import { DIAS, ReglaDeCapacidad } from "./regla-de-capacidad";
+import { ReglaDeCapacidad } from "./regla-de-capacidad";
 
 /** Cuánto edita cada quien (ticket 580): videos al día por editor y creador, y desde cuándo. */
 

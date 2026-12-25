@@ -3,7 +3,8 @@ import { and, eq } from "drizzle-orm";
 import { changeLog, creadores as tablaCreadores, guiones, leads, piezas, programs, sources, submissions, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { creadores, tiposDePieza } from "@/lib/catalogo/creadores";
-import { crearCreador, crearTipoDePieza, editarCreador, MOTIVO_CAMBIO_DE_PROGRAMA } from "@/lib/media/creadores";
+import { crearTipo } from "@/lib/media/catalogo-de-tipos";
+import { crearCreador, editarCreador, MOTIVO_CAMBIO_DE_PROGRAMA } from "@/lib/media/creadores";
 import { guardarGuionDePieza } from "@/lib/media/guion-de-pieza";
 import { origenDelPrograma } from "@/lib/queries/origen";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
@@ -356,7 +357,7 @@ describe("318: el emparejador reconoce la pieza", () => {
 describe("316: crear y editar creadores con la reja de media", () => {
   it("solo quien trabaja contenido; el programa y el alcance se verifican en el servidor", async () => {
     await expect(crearCreador(closer, { nombre: "X", slug: "x" })).rejects.toMatchObject({ status: 403 });
-    await expect(crearTipoDePieza(closer, "Reel 2")).rejects.toMatchObject({ status: 403 });
+    await expect(crearTipo(closer, { nombre: "Reel 2", clase: "se_edita" })).rejects.toMatchObject({ status: 403 });
     // media acotado a B: ni un creador de A ni uno sin programa.
     await expect(crearCreador(mediaAcotado, { nombre: "X", slug: "x", programId: programA })).rejects.toMatchObject({ status: 403 });
     await expect(crearCreador(mediaAcotado, { nombre: "X", slug: "x" })).rejects.toMatchObject({ status: 403 });

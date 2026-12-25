@@ -89,6 +89,7 @@ export const SEGMENTOS_DE_RUTA = new Set([
   "oauth-protected-resource",
   "p",
   "pagos",
+  "parrilla",
   "pauta",
   "pauta-citas.csv",
   "pauta-semanal.csv",
