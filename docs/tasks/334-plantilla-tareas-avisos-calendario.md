@@ -3,7 +3,7 @@ id: 334
 etapa: media
 serves: "ADR 0164 punto 5 · docs/media/norte.md §4"
 depends: [333]
-status: en curso  # 24-dic: pantalla lista y probada en local (#405, CI verde); espera a que la vea Daniel, el sí de Mani y las migraciones 0214 y 0215
+status: en curso  # 24-dic: en producción (#405, migraciones 0214 y 0215), vista por Daniel Tovar; falta dónde cambiar las tres reglas y que media cargue las normas
 pedido_por: "Daniel Tovar, 24-dic: «generar normas que se puedan cambiar con mucha facilidad [...] de tal fecha en adelante»; Mani, 24-dic: espacios, reparto y tipos, todo configurable"
 usuarios: "2 de coordinación de media y gerencia"
 pantalla: "Media › Parrilla, pestaña Espacios y normas, y «+ Espacio» en el calendario"
@@ -57,7 +57,7 @@ se construyen mientras nadie las vuelva a pedir. Se ve funcionando en la maqueta
 
 ## Avance
 
-- **24-dic, la pantalla** ([#405](https://github.com/Retia-Agencia/retia-metrics/pull/405), en borrador): semana por creador, temporadas con fecha de fin, cambio de un solo día o de todas las
+- **24-dic, la pantalla** ([#405](https://github.com/Retia-Agencia/retia-metrics/pull/405)): semana por creador, temporadas con fecha de fin, cambio de un solo día o de todas las
   semanas, tipos, reparto y quién lleva a cada creador. Revisión independiente hecha y sus seis hallazgos corregidos. Probada en local
   con sesión real: computador, 375 px, teclado, roles, dos personas a la vez y reintentos.
 - **Falta en pantalla:** las tres reglas (días del crudo, días de revisión y qué hacer si falta un tipo) se guardan en `parrilla_reglas`,

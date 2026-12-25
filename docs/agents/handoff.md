@@ -38,16 +38,14 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 
 | PR | Qué es | Qué espera |
 |---|---|---|
-| [#405](https://github.com/Retia-Agencia/retia-metrics/pull/405) | Media › Parrilla › Espacios y normas (334) | Que la vea Daniel Tovar y el sí de Mani. **Antes de unirlo, la 0214 y la 0215 en producción** |
-| [#406](https://github.com/Retia-Agencia/retia-metrics/pull/406) | La parrilla por semana y mes, y «Para publicar hoy» en Inicio (326, 581) | Va después del #405: cambiar su base a `main` y esperar el CI |
 | [#323](https://github.com/Retia-Agencia/retia-metrics/pull/323) y [#373](https://github.com/Retia-Agencia/retia-metrics/pull/373) | Dependencias: Vercel Functions 4 y herramientas de desarrollo | El sí de Mani |
 
-**Para unir la parrilla, en este orden:** la 0214 sola, luego la 0215, #405, #406 y borrar `t326-parrilla`. Sin la 0214, el código nuevo tumba todo
-Media. `drizzle-kit migrate` corre juntas las pendientes: para separarlas, una copia de `drizzle/` con el journal hasta la 0214 y otra
-config. En local la 0215 tarda 0,1 s; en producción no se ha medido. Después, media carga las normas y quién lleva a cada creador.
+**La parrilla está en producción desde el 24-dic** (#405 y #406, con las migraciones 0214 y 0215; a Daniel Tovar le gustó). Para que muestre algo,
+media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la
+misma transacción, `drizzle-kit migrate` con otra config sobre una copia de `drizzle/` con el journal recortado.
 
 Alejandro queda por fuera desde el 24-dic y Mani toma lo suyo. Se le preguntó si tenía algo sin subir y no mencionó nada. Los PR 375 y 376 están cerrados. La rama del 376 se conserva:
-guarda el PDF de muestra del 585.
+guarda el PDF de muestra del 585. La del 375 (`t326-parrilla`) tiene su versión de la parrilla, ya reemplazada: borrarla espera el sí de Mani.
 
 ## Contexto que no está en el código
 
@@ -76,7 +74,7 @@ guarda el PDF de muestra del 585.
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
-| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Construido y sin unir: la pantalla del 334, el 326 y la salud de publicación (#405 y #406). Sigue: dónde cambiar las tres reglas de la parrilla, y el cockpit (584, 325, 324 con 323, 327). Antes del 325, la decisión D3 del plan |
+| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Y la parrilla: la pantalla de espacios y normas (334), la semana y el mes (326) y la salud de publicación (581). Sigue: dónde cambiar las tres reglas de la parrilla, y el cockpit (584, 325, 324 con 323, 327). Antes del 325, la decisión D3 del plan |
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Los scripts de una sola vez (S-12) salieron el 24-dic (#394). Sigue el paso 14, sin tocar media ni `lib/sheets`. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive); el 13 va de último |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
@@ -110,7 +108,7 @@ guarda el PDF de muestra del 585.
 ## Banco de pruebas local de media
 
 Base `retia_media_recorrido` en el mismo Docker, con la 0214 y la 0215 y datos inventados: `npm run dev:local` desde el worktree de la
-rama, con `LOCAL_DATABASE_URL` hacia ella y el usuario `media@retia.local`. Se borra cuando el #406 esté en main.
+rama, con `LOCAL_DATABASE_URL` hacia ella y el usuario `media@retia.local`. Sirve para el siguiente cambio de media; se puede borrar.
 
 ## Banco de pruebas local del MCP
 
