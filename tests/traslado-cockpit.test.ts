@@ -228,6 +228,63 @@ describe("traslado del cockpit (322)", () => {
     expect(await conteos()).toEqual(antes);
   });
 
+  it("el bloque transcribir escribe y quita solo sus tres tablas", async () => {
+    await importarCockpit(db, muestra(), actorId, "transcribir");
+    const soloElBloque = await conteos();
+    expect(soloElBloque).toMatchObject({ tandas: 1, transcripciones: 2, grabados: 1 });
+    expect(Object.values(soloElBloque).reduce((a, b) => a + b, 0)).toBe(4);
+
+    await importarCockpit(db, muestra(), actorId);
+    const todo = await conteos();
+    expect((await deshacerCockpit(db, actorId, "transcribir")).estado).toBe("deshecho");
+    expect(await conteos()).toEqual({ ...todo, tandas: 0, transcripciones: 0, grabados: 0 });
+  });
+
+  it("un video que el CRM ya tenía no tumba el traslado ni se borra al deshacer", async () => {
+    await db.insert(transcripciones).values({ red: "instagram", externalId: "v1", url: "u", estado: "listo", origen: "manual" });
+    await db.insert(videosGrabados).values({ red: "instagram", externalId: "v1", url: "u" });
+    const r = await importarCockpit(db, muestra(), actorId, "transcribir");
+    expect(r.tablas.transcripciones).toMatchObject({ origen: 2, nuevas: 1, omitidas: 1 });
+    expect(r.tablas.videos_grabados).toMatchObject({ origen: 1, nuevas: 0, omitidas: 1 });
+    await deshacerCockpit(db, actorId, "transcribir");
+    expect(await conteos()).toMatchObject({ transcripciones: 1, grabados: 1, tandas: 0 });
+  });
+
+  it("una segunda corrida trae lo que cambió, sin duplicar ni pisar lo que ya está listo", async () => {
+    const m = muestra();
+    m.tablas.transcripciones[1].estado = "pendiente";
+    await importarCockpit(db, m, actorId, "transcribir");
+    m.tablas.tandas[0].titulo = "renombrada";
+    m.tablas.transcripciones[0].script = "otro texto";
+    Object.assign(m.tablas.transcripciones[1], { estado: "listo", script: "llegó", procesado_en: "2026-09-09T00:00:00Z" });
+
+    const r = await importarCockpit(db, m, actorId, "transcribir");
+    expect(r.tablas.tandas).toMatchObject({ nuevas: 0, actualizadas: 1 });
+    expect(r.tablas.transcripciones).toMatchObject({ nuevas: 0, actualizadas: 1, yaTrasladadas: 1 });
+    const filas = await db.select().from(transcripciones);
+    expect(filas.map((f) => f.guion).sort()).toEqual(["llegó", "texto"]);
+    expect((await db.select().from(tandas))[0].titulo).toBe("renombrada");
+    expect((await importarCockpit(db, m, actorId, "transcribir")).tablas.transcripciones.actualizadas).toBe(0);
+  });
+
+  it("no deshace si el CRM ya trabajó sobre lo trasladado", async () => {
+    await importarCockpit(db, muestra(), actorId, "transcribir");
+    const [t] = await db.select().from(tandas);
+    const [nacida] = await db
+      .insert(transcripciones)
+      .values({ red: "tiktok", externalId: "nuevo", url: "u", estado: "pendiente", origen: "manual", tandaId: t.id })
+      .returning();
+    expect((await deshacerCockpit(db, actorId, "transcribir")).estado).toBe("negado");
+
+    await db.delete(transcripciones).where(eq(transcripciones.id, nacida.id));
+    await db
+      .update(transcripciones)
+      .set({ procesadaEn: new Date(Date.now() + 60_000) })
+      .where(eq(transcripciones.externalId, "v2"));
+    expect((await deshacerCockpit(db, actorId, "transcribir")).estado).toBe("negado");
+    expect(await conteos()).toMatchObject({ tandas: 1, transcripciones: 2, grabados: 1 });
+  });
+
   it("una red desconocida falla ruidosamente y no escribe nada", async () => {
     const m = muestra();
     m.tablas.referentes[0].plataforma = "myspace";
@@ -268,6 +325,10 @@ describe("extraccion (solo lectura)", () => {
     expect(pedidas.find((u) => u.includes("/proyectos?"))).toContain("client_id=eq.c");
     expect(pedidas.find((u) => u.includes("/candidatos?"))).toContain("instance_id=eq.i");
     expect(pedidas.find((u) => u.includes("/outputs?"))).toContain("tipo=eq.guion_reel");
+
+    pedidas.length = 0;
+    await extraerDelCockpit({ url: "https://x.test", llave: "k", fetch: falso }, { cliente: "c", instanceId: "i", bloque: "transcribir" });
+    expect(new Set(pedidas.map((u) => u.split("/rest/v1/")[1].split("?")[0]))).toEqual(new Set(["tandas", "transcripciones", "grabados"]));
   });
 });
 

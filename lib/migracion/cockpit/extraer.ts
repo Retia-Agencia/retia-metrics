@@ -1,4 +1,4 @@
-import { TABLAS_DEL_COCKPIT, type ExtraccionCockpit, type FilaCockpit, type TablaDelCockpit } from "./tipos";
+import { BLOQUES, TABLAS_DEL_COCKPIT, type Bloque, type ExtraccionCockpit, type FilaCockpit, type TablaDelCockpit } from "./tipos";
 
 /**
  * Lee, SOLO LECTURA, las tablas del cockpit por su REST (PostgREST). Nunca escribe: solo hace
@@ -55,7 +55,7 @@ const ORIGENES: Record<TablaDelCockpit, Origen> = {
 
 export async function extraerDelCockpit(
   conexion: ConexionCockpit,
-  opciones: { cliente: string; instanceId: string },
+  opciones: { cliente: string; instanceId: string; bloque?: Bloque },
 ): Promise<ExtraccionCockpit> {
   const f = conexion.fetch ?? fetch;
   const cabeceras = (esquema: string) => ({
@@ -83,7 +83,11 @@ export async function extraerDelCockpit(
   }
 
   const tablas = {} as Record<TablaDelCockpit, FilaCockpit[]>;
-  for (const nombre of TABLAS_DEL_COCKPIT) tablas[nombre] = await leer(ORIGENES[nombre]);
+  // Con bloque solo se pide lo suyo; lo demás queda vacío.
+  for (const nombre of TABLAS_DEL_COCKPIT) {
+    const seLee = !opciones.bloque || nombre in BLOQUES[opciones.bloque];
+    tablas[nombre] = seLee ? await leer(ORIGENES[nombre]) : [];
+  }
 
   // Las tablas puente no llevan tenant: se acotan a los padres que si lo llevan.
   const proyectos = new Set(tablas.proyectos.map((p) => p.id));

@@ -6,12 +6,12 @@ import type { Db } from "../lib/db/tipos";
 import { deshacerCockpit, type ResultadoReversaCockpit } from "../lib/migracion/cockpit/deshacer";
 import { extraerDelCockpit } from "../lib/migracion/cockpit/extraer";
 import { importarCockpit, type ReporteCockpit } from "../lib/migracion/cockpit/importar";
-import type { ExtraccionCockpit } from "../lib/migracion/cockpit/tipos";
+import { BLOQUES, type Bloque, type ExtraccionCockpit } from "../lib/migracion/cockpit/tipos";
 import { actorDelScript } from "./actor";
 import { LOCAL_DB_URL, validarUrlLocal } from "./db-local-url";
 
 /**
- * El traslado unico del cockpit de contenido al CRM (ticket 322, ADR 0111), en tres pasos:
+ * El traslado del cockpit de contenido al CRM (ticket 322, ADR 0111), en tres pasos:
  *
  *   npm run cockpit:extraer -- --env <.env.local del cockpit> --cliente <id> --instancia <uuid>
  *     SOLO LECTURA del cockpit (solo `GET`). Escribe `.migracion/cockpit.json` (ignorado por git).
@@ -21,24 +21,34 @@ import { LOCAL_DB_URL, validarUrlLocal } from "./db-local-url";
  *     ENSAYO por defecto: escribe todo dentro de una transaccion y la deshace al final, asi los
  *     conteos salen del mismo camino de escritura que la corrida real. `--aplicar` escribe de
  *     verdad (pide el ok de Mani; mira el ref de la conexion antes). `--local` apunta a la base
- *     de Docker. Exige `SCRIPT_ACTOR_EMAIL` (ADR 0029). Idempotente: correrlo dos veces no duplica.
+ *     de Docker. Exige `SCRIPT_ACTOR_EMAIL` (ADR 0029). Correrlo dos veces no duplica.
  *
  *   npm run cockpit:deshacer -- [--aplicar] [--local]
  *     Borra lo que trajo el traslado, reconocido por su huella (`traslado_cockpit`), y nada mas.
  *     Se niega, sin borrar nada, si alguien ya trabajo encima. Ensayo por defecto.
+ *
+ * `--bloque transcribir` en los tres pasos muda solo tandas, transcripciones y grabados (usa su
+ * propio archivo, `.migracion/cockpit-transcribir.json`); una segunda corrida trae lo que cambió.
  *
  * Solo imprime conteos. El `cliente` y la `instancia` del cockpit son configuracion de esta
  * corrida unica, por eso se pasan por argumento y no viven en `lib/` (ADR 0012).
  */
 
 const CARPETA = path.join(process.cwd(), ".migracion");
-const ARCHIVO = path.join(CARPETA, "cockpit.json");
+const archivoDe = (bloque?: Bloque) => path.join(CARPETA, bloque ? `cockpit-${bloque}.json` : "cockpit.json");
 const ENSAYO_ROLLBACK = Symbol("ensayo-rollback");
 type ConTx = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
 
 function argumento(nombre: string): string | undefined {
   const i = process.argv.indexOf(nombre);
   return i >= 0 ? process.argv[i + 1] : undefined;
+}
+
+function bloquePedido(): Bloque | undefined {
+  if (!process.argv.includes("--bloque")) return undefined;
+  const b = argumento("--bloque") ?? "";
+  if (!Object.hasOwn(BLOQUES, b)) throw new Error(`Bloque desconocido. Los que hay: ${Object.keys(BLOQUES).join(", ")}.`);
+  return b as Bloque;
 }
 
 function leerEnv(ruta: string): Record<string, string> {
@@ -66,15 +76,18 @@ async function extraer() {
     console.error("El archivo de entorno no trae NEXT_PUBLIC_SUPABASE_URL y SUPABASE_SERVICE_ROLE.");
     process.exit(1);
   }
-  const extraccion = await extraerDelCockpit({ url, llave }, { cliente, instanceId });
+  const bloque = bloquePedido();
+  const archivo = archivoDe(bloque);
+  const extraccion = await extraerDelCockpit({ url, llave }, { cliente, instanceId, bloque });
   fs.mkdirSync(CARPETA, { recursive: true });
-  fs.writeFileSync(ARCHIVO, JSON.stringify(extraccion));
-  console.log(`\nEXTRAIDO · ${ARCHIVO}`);
+  fs.writeFileSync(archivo, JSON.stringify(extraccion));
+  console.log(`\nEXTRAIDO · ${archivo}`);
   console.log(JSON.stringify(Object.fromEntries(Object.entries(extraccion.tablas).map(([k, v]) => [k, v.length])), null, 2));
 }
 
 async function importar() {
-  const archivo = process.argv[3] && !process.argv[3].startsWith("--") ? process.argv[3] : ARCHIVO;
+  const bloque = bloquePedido();
+  const archivo = process.argv[3] && !process.argv[3].startsWith("--") ? process.argv[3] : archivoDe(bloque);
   const aplicar = process.argv.includes("--aplicar");
   usarBaseLocalSiSePide();
   const extraccion = JSON.parse(fs.readFileSync(archivo, "utf8")) as ExtraccionCockpit;
@@ -83,7 +96,7 @@ async function importar() {
   let reporte: ReporteCockpit | undefined;
   try {
     await (db as unknown as ConTx).transaction(async (tx) => {
-      reporte = await importarCockpit(tx, extraccion, actorId);
+      reporte = await importarCockpit(tx, extraccion, actorId, bloque);
       if (!aplicar) throw ENSAYO_ROLLBACK;
     });
   } catch (e) {
@@ -96,12 +109,13 @@ async function importar() {
 
 async function deshacer() {
   const aplicar = process.argv.includes("--aplicar");
+  const bloque = bloquePedido();
   usarBaseLocalSiSePide();
   const actorId = await actorDelScript(db);
   let resultado: ResultadoReversaCockpit | undefined;
   try {
     await (db as unknown as ConTx).transaction(async (tx) => {
-      resultado = await deshacerCockpit(tx, actorId);
+      resultado = await deshacerCockpit(tx, actorId, bloque);
       if (!aplicar || resultado.estado === "negado") throw ENSAYO_ROLLBACK;
     });
   } catch (e) {

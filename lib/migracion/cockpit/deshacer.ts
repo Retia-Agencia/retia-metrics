@@ -1,4 +1,4 @@
-import { inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { creadores as moldeCreadores } from "@/lib/catalogo/creadores";
 import {
@@ -18,6 +18,7 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esViolacionForanea } from "@/lib/db/errores";
+import { BLOQUES, type Bloque } from "./tipos";
 
 /**
  * La reversa del traslado del cockpit (ticket 322; molde de `migracion:deshacer`): borra lo que
@@ -28,6 +29,9 @@ import { esViolacionForanea } from "@/lib/db/errores";
  *   de la base lo dice) o si un creador trasladado ya se uso: ahi es historia del negocio.
  * - Las puentes y los videos de coleccion caen con su padre (`on delete cascade`). Un video que
  *   alguien sumo a una coleccion trasladada cae con ella: la reversa es para hacerla enseguida.
+ * - Con bloque solo se borra lo de ese bloque.
+ * - Se niega si el CRM metió videos en una tanda trasladada o volvió a procesar una transcripción:
+ *   borrar ahí perdería trabajo del CRM.
  * - Corre dentro de la transaccion del llamador, que la deshace en el ensayo.
  */
 
@@ -53,13 +57,41 @@ export type ResultadoReversaCockpit =
 
 class Negado extends Error {}
 
-export async function deshacerCockpit(tx: Db, actorId: string): Promise<ResultadoReversaCockpit> {
+/** Trabajo del CRM sobre tandas y transcripciones trasladadas, que ninguna FK frena. */
+async function usoEnElCrm(tx: Db): Promise<string | null> {
+  const [suelta] = await tx
+    .select({ id: transcripciones.id })
+    .from(transcripciones)
+    .innerJoin(trasladoCockpit, and(eq(trasladoCockpit.tabla, "tandas"), eq(trasladoCockpit.filaId, transcripciones.tandaId)))
+    .where(
+      sql`not exists (select 1 from ${trasladoCockpit} h where h.tabla = 'transcripciones' and h.fila_id = ${transcripciones}.id)`,
+    )
+    .limit(1);
+  if (suelta) return "una tanda trasladada ya tiene videos pegados en el CRM";
+  // La huella lleva la fecha de la última escritura del traslado: un procesado posterior es del CRM.
+  const [retrabajada] = await tx
+    .select({ id: transcripciones.id })
+    .from(transcripciones)
+    .innerJoin(
+      trasladoCockpit,
+      and(eq(trasladoCockpit.tabla, "transcripciones"), eq(trasladoCockpit.filaId, transcripciones.id)),
+    )
+    .where(sql`${transcripciones.procesadaEn} > ${trasladoCockpit.createdAt}`)
+    .limit(1);
+  return retrabajada ? "una transcripción trasladada se volvió a procesar en el CRM" : null;
+}
+
+export async function deshacerCockpit(tx: Db, actorId: string, bloque?: Bloque): Promise<ResultadoReversaCockpit> {
+  const uso = await usoEnElCrm(tx);
+  if (uso) return { estado: "negado", motivo: uso };
+  const delBloque: string[] | null = bloque ? Object.values(BLOQUES[bloque]) : null;
+  const pasos = delBloque ? ORDEN.filter((p) => delBloque.includes(p.nombre)) : ORDEN;
   const borrado: Record<string, number> = {};
   const huella = await tx.select().from(trasladoCockpit);
   const idsDe = (tabla: string) => huella.filter((h) => h.tabla === tabla).map((h) => h.filaId);
 
   try {
-    for (const paso of ORDEN) {
+    for (const paso of pasos) {
       const ids = idsDe(paso.nombre);
       borrado[paso.nombre] = 0;
       for (let i = 0; i < ids.length; i += 1000) {
@@ -71,14 +103,14 @@ export async function deshacerCockpit(tx: Db, actorId: string): Promise<Resultad
 
     // Los creadores salen por el molde: si ya se usaron (una pieza, un candidato nuevo), se niega.
     const molde = moldeCreadores(tx);
-    borrado.creadores = 0;
-    for (const id of idsDe("creadores")) {
+    if (!delBloque) borrado.creadores = 0;
+    for (const id of delBloque ? [] : idsDe("creadores")) {
       const r = await molde.borrarSiNoSeUso(actorId, id);
       if (!r.borrado) throw new Negado(`un creador trasladado ya tiene ${r.referencias} referencia(s) nuevas`);
       borrado.creadores += 1;
     }
 
-    await tx.delete(trasladoCockpit).where(sql`true`);
+    await tx.delete(trasladoCockpit).where(delBloque ? inArray(trasladoCockpit.tabla, delBloque) : sql`true`);
   } catch (e) {
     if (e instanceof Negado) return { estado: "negado", motivo: e.message };
     if (esViolacionForanea(e)) {

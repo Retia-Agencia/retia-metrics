@@ -1,5 +1,5 @@
-import { eq, sql } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import { eq, inArray, sql } from "drizzle-orm";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { creadores as moldeCreadores } from "@/lib/catalogo/creadores";
 import {
   calificaciones,
@@ -22,11 +22,14 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esRedDeContenido } from "@/lib/media/redes";
-import type { ExtraccionCockpit, FilaCockpit } from "./tipos";
+import type { Bloque, ExtraccionCockpit, FilaCockpit } from "./tipos";
 
 /**
- * El traslado UNICO del cockpit al CRM (ticket 322, ADR 0111 punto 2b).
+ * El traslado del cockpit al CRM (ticket 322, ADR 0111 punto 2b), entero o por bloques.
  *
+ * - **El bloque `transcribir` se puede repetir:** lo que cambió en el cockpit se actualiza, salvo lo
+ *   que el CRM ya trabajó (`elCrmManda`), y un video que ya nació en el CRM se omite sin huella, así
+ *   el deshacer no lo toca. El resto de las tablas solo inserta.
  * - **Los creadores salen del molde** (`lib/catalogo/creadores`, ADR 0029): las "voces" del
  *   cockpit son los creadores del CRM. Si ya hay un creador con ese slug se REUTILIZA (no se
  *   duplica y no se registra en la huella, asi el deshacer no lo toca). Sin programa: asignarlo
@@ -47,6 +50,8 @@ import type { ExtraccionCockpit, FilaCockpit } from "./tipos";
 export interface ConteoDeTabla {
   origen: number;
   nuevas: number;
+  actualizadas: number;
+  /** Trasladadas antes y sin reescribir: no cambiaron, o manda la fila del CRM. */
   yaTrasladadas: number;
   /** Filas del cockpit que no se trasladaron, con el motivo en `motivos`. */
   omitidas: number;
@@ -88,7 +93,33 @@ export function slugDeCreador(nombre: string): string {
     .slice(0, 40);
 }
 
-export async function importarCockpit(tx: Db, extraccion: ExtraccionCockpit, actorId: string): Promise<ReporteCockpit> {
+/** Cómo refrescar en una segunda corrida las filas que ya tienen huella. */
+interface Refresco {
+  id: PgColumn;
+  /** Solo estas columnas se comparan y se reescriben; las que el CRM agregue no se tocan. */
+  columnas: Record<string, PgColumn>;
+  respeta?: (crm: Record<string, unknown>, cockpit: Record<string, unknown>) => boolean;
+  /** La tabla es única por video: lo que ya está en el CRM sin huella se omite. */
+  porVideo?: { red: PgColumn; externalId: PgColumn };
+}
+
+const igual = (a: unknown, b: unknown): boolean =>
+  a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
+
+/** El CRM manda si la fila ya está lista, o tiene un guion o un procesado que el cockpit no tiene. */
+function elCrmManda(crm: Record<string, unknown>, cockpit: Record<string, unknown>): boolean {
+  if (crm.estado === "listo") return true;
+  if (crm.guion && !cockpit.guion) return true;
+  const [aca, alla] = [crm.procesadaEn as Date | null, cockpit.procesadaEn as Date | null];
+  return aca !== null && (alla === null || aca > alla);
+}
+
+export async function importarCockpit(
+  tx: Db,
+  extraccion: ExtraccionCockpit,
+  actorId: string,
+  bloque?: Bloque,
+): Promise<ReporteCockpit> {
   const t = extraccion.tablas;
   const reporte: ReporteCockpit = { tablas: {}, creadoresReutilizados: 0, motivos: {} };
   const refs: Refs = new Map();
@@ -97,10 +128,13 @@ export async function importarCockpit(tx: Db, extraccion: ExtraccionCockpit, act
     refs.get(f.tabla)!.set(f.refCockpit, f.filaId);
   }
   const conteo = (nombre: string, origen: number): ConteoDeTabla =>
-    (reporte.tablas[nombre] ??= { origen, nuevas: 0, yaTrasladadas: 0, omitidas: 0 });
-  const omitir = (nombre: string, motivo: string, n = 1) => {
-    conteo(nombre, 0).omitidas += n;
-    reporte.motivos[`${nombre}: ${motivo}`] = (reporte.motivos[`${nombre}: ${motivo}`] ?? 0) + n;
+    (reporte.tablas[nombre] ??= { origen, nuevas: 0, actualizadas: 0, yaTrasladadas: 0, omitidas: 0 });
+  const anotar = (nombre: string, motivo: string) => {
+    reporte.motivos[`${nombre}: ${motivo}`] = (reporte.motivos[`${nombre}: ${motivo}`] ?? 0) + 1;
+  };
+  const omitir = (nombre: string, motivo: string) => {
+    conteo(nombre, 0).omitidas += 1;
+    anotar(nombre, motivo);
   };
 
   /** Inserta por lotes las filas con id propio y deja su huella. Devuelve cockpitId -> crmId. */
@@ -109,18 +143,30 @@ export async function importarCockpit(tx: Db, extraccion: ExtraccionCockpit, act
     nombre: string,
     origen: Fila[],
     armar: (f: Fila) => { ref: string; valores: Record<string, unknown> } | null,
+    refresco?: Refresco,
   ): Promise<Map<string, string>> {
     const c = conteo(nombre, origen.length);
     c.origen = origen.length;
     const mapa = refs.get(nombre) ?? new Map<string, string>();
     refs.set(nombre, mapa);
+    const video = refresco?.porVideo;
+    const enElCrm = new Set(
+      video
+        ? ((await tx.select(video).from(tabla as never)) as Record<string, unknown>[]).map((v) => `${v.red}:${v.externalId}`)
+        : [],
+    );
     const nuevas: { ref: string; id: string; valores: Record<string, unknown> }[] = [];
+    const conHuella: { id: string; valores: Record<string, unknown> }[] = [];
     for (const f of origen) {
       const a = armar(f);
       if (!a) continue;
-      if (mapa.has(a.ref)) c.yaTrasladadas += 1;
+      const id = mapa.get(a.ref);
+      if (id) conHuella.push({ id, valores: a.valores });
+      else if (enElCrm.has(`${a.valores.red}:${a.valores.externalId}`)) omitir(nombre, "el video ya está en el CRM");
       else nuevas.push({ ref: a.ref, id: crypto.randomUUID(), valores: a.valores });
     }
+    if (refresco) await refrescar(tabla, nombre, conHuella, refresco);
+    else c.yaTrasladadas += conHuella.length;
     for (let i = 0; i < nuevas.length; i += LOTE) {
       const lote = nuevas.slice(i, i + LOTE);
       await tx.insert(tabla as never).values(lote.map((x) => ({ id: x.id, ...x.valores })) as never);
@@ -131,6 +177,47 @@ export async function importarCockpit(tx: Db, extraccion: ExtraccionCockpit, act
     }
     c.nuevas += nuevas.length;
     return mapa;
+  }
+
+  /** Reescribe por lotes solo lo que cambió, y renueva la fecha de su huella (la lee el deshacer). */
+  async function refrescar(
+    tabla: PgTable,
+    nombre: string,
+    filas: { id: string; valores: Record<string, unknown> }[],
+    { id, columnas, respeta }: Refresco,
+  ) {
+    const c = conteo(nombre, 0);
+    const set = Object.fromEntries(
+      Object.entries(columnas).map(([k, col]) => [k, sql`excluded.${sql.identifier(col.name)}`]),
+    );
+    for (let i = 0; i < filas.length; i += LOTE) {
+      const lote = filas.slice(i, i + LOTE);
+      // `for update`: nadie en el CRM cambia la fila entre leerla y reescribirla.
+      const actuales = (await tx
+        .select({ ...columnas, id })
+        .from(tabla as never)
+        .where(inArray(id, lote.map((x) => x.id)))
+        .for("update")) as Record<string, unknown>[];
+      const porId = new Map(actuales.map((a) => [a.id, a]));
+      const cambiadas = lote.filter((x) => {
+        const crm = porId.get(x.id); // sin fila: se borró en el CRM y no se revive
+        if (!crm || Object.keys(columnas).every((k) => igual(crm[k], x.valores[k]))) return false;
+        if (!respeta?.(crm, x.valores)) return true;
+        anotar(nombre, "cambió en el cockpit, se respeta la fila del CRM");
+        return false;
+      });
+      c.actualizadas += cambiadas.length;
+      c.yaTrasladadas += lote.length - cambiadas.length;
+      if (cambiadas.length === 0) continue;
+      await tx
+        .insert(tabla as never)
+        .values(cambiadas.map((x) => ({ id: x.id, ...x.valores })) as never)
+        .onConflictDoUpdate({ target: id, set: set as never });
+      await tx
+        .update(trasladoCockpit)
+        .set({ createdAt: sql`now()` })
+        .where(inArray(trasladoCockpit.filaId, cambiadas.map((x) => x.id)));
+    }
   }
 
   /** Puentes y filas sin id: cuelgan de un padre trasladado, que las arrastra al deshacer (cascade). */
@@ -148,6 +235,77 @@ export async function importarCockpit(tx: Db, extraccion: ExtraccionCockpit, act
       c.nuevas += puestas.length;
       c.yaTrasladadas += lote.length - puestas.length;
     }
+  }
+
+  // ── Bloque `transcribir`: tandas, transcripciones y lo grabado ───────────────────────────────
+  async function transcribir() {
+    const tandaPorId = await colocar(tandas, "tandas", t.tandas, (x) => ({
+      ref: txtObl(x.id, "una tanda sin id"),
+      valores: { titulo: txt(x.titulo), createdAt: fechaObl(x.creado_en) },
+    }), { id: tandas.id, columnas: { titulo: tandas.titulo } });
+    await colocar(transcripciones, "transcripciones", t.transcripciones, (x) => ({
+      ref: txtObl(x.id, "una transcripcion sin id"),
+      valores: {
+        red: red(x.plataforma),
+        externalId: txtObl(x.external_id, "una transcripcion sin external_id"),
+        url: String(x.url ?? ""),
+        estado: txtObl(x.estado, "una transcripcion sin estado"),
+        guion: txt(x.script),
+        idioma: txt(x.idioma),
+        error: txt(x.error),
+        origen: txtObl(x.origen, "una transcripcion sin origen"),
+        modo: txt(x.modo),
+        coberturaSeg: num(x.cobertura_seg),
+        duracionSeg: num(x.duracion_seg),
+        tandaId: typeof x.tanda_id === "string" ? (tandaPorId.get(x.tanda_id) ?? null) : null,
+        createdAt: fechaObl(x.creado_en),
+        procesadaEn: fecha(x.procesado_en),
+      },
+    }), {
+      id: transcripciones.id,
+      columnas: {
+        url: transcripciones.url,
+        estado: transcripciones.estado,
+        guion: transcripciones.guion,
+        idioma: transcripciones.idioma,
+        error: transcripciones.error,
+        modo: transcripciones.modo,
+        coberturaSeg: transcripciones.coberturaSeg,
+        duracionSeg: transcripciones.duracionSeg,
+        tandaId: transcripciones.tandaId,
+        procesadaEn: transcripciones.procesadaEn,
+      },
+      respeta: elCrmManda,
+      porVideo: { red: transcripciones.red, externalId: transcripciones.externalId },
+    });
+    await colocar(videosGrabados, "videos_grabados", t.grabados, (x) => ({
+      ref: txtObl(x.id, "un grabado sin id"),
+      valores: {
+        red: red(x.plataforma),
+        externalId: txtObl(x.external_id, "un grabado sin external_id"),
+        url: String(x.url ?? ""),
+        grabadoEn: fechaObl(x.grabado_en),
+      },
+    }), {
+      id: videosGrabados.id,
+      columnas: { url: videosGrabados.url, grabadoEn: videosGrabados.grabadoEn },
+      porVideo: { red: videosGrabados.red, externalId: videosGrabados.externalId },
+    });
+  }
+
+  /** Cada fila del origen queda contada una sola vez; si no, no se escribe nada. */
+  function cuadrar(): ReporteCockpit {
+    for (const [nombre, c] of Object.entries(reporte.tablas)) {
+      if (c.nuevas + c.actualizadas + c.yaTrasladadas + c.omitidas !== c.origen) {
+        throw new Error(`Los conteos de ${nombre} no cuadran con el origen.`);
+      }
+    }
+    return reporte;
+  }
+
+  if (bloque === "transcribir") {
+    await transcribir();
+    return cuadrar();
   }
 
   // ── 1. Creadores: las voces del cockpit, por el molde del catalogo ──────────────────────────
@@ -264,30 +422,7 @@ export async function importarCockpit(tx: Db, extraccion: ExtraccionCockpit, act
     puenteSugeridos,
   );
 
-  // ── 4. Tandas y transcripciones ─────────────────────────────────────────────────────────────
-  const tandaPorId = await colocar(tandas, "tandas", t.tandas, (x) => ({
-    ref: txtObl(x.id, "una tanda sin id"),
-    valores: { titulo: txt(x.titulo), createdAt: fechaObl(x.creado_en) },
-  }));
-  await colocar(transcripciones, "transcripciones", t.transcripciones, (x) => ({
-    ref: txtObl(x.id, "una transcripcion sin id"),
-    valores: {
-      red: red(x.plataforma),
-      externalId: txtObl(x.external_id, "una transcripcion sin external_id"),
-      url: String(x.url ?? ""),
-      estado: txtObl(x.estado, "una transcripcion sin estado"),
-      guion: txt(x.script),
-      idioma: txt(x.idioma),
-      error: txt(x.error),
-      origen: txtObl(x.origen, "una transcripcion sin origen"),
-      modo: txt(x.modo),
-      coberturaSeg: num(x.cobertura_seg),
-      duracionSeg: num(x.duracion_seg),
-      tandaId: typeof x.tanda_id === "string" ? (tandaPorId.get(x.tanda_id) ?? null) : null,
-      createdAt: fechaObl(x.creado_en),
-      procesadaEn: fecha(x.procesado_en),
-    },
-  }));
+  await transcribir();
 
   // ── 5. Guiones limpios ──────────────────────────────────────────────────────────────────────
   await colocar(guionesLimpios, "guiones_limpios", t.guiones_limpios, (x) => ({
@@ -303,7 +438,7 @@ export async function importarCockpit(tx: Db, extraccion: ExtraccionCockpit, act
     },
   }));
 
-  // ── 6. Colecciones, sus videos, lo grabado y la meta de cada video ──────────────────────────
+  // ── 6. Colecciones, sus videos y la meta de cada video ──────────────────────────
   const coleccionPorId = await colocar(colecciones, "colecciones", t.colecciones, (x) => ({
     ref: txtObl(x.id, "una coleccion sin id"),
     valores: {
@@ -341,15 +476,6 @@ export async function importarCockpit(tx: Db, extraccion: ExtraccionCockpit, act
       duracionSeg: num(x.duracion_seg),
       fuente: txtObl(x.fuente, "un video sin fuente"),
       traidoEn: fechaObl(x.traido_en),
-    },
-  }));
-  await colocar(videosGrabados, "videos_grabados", t.grabados, (x) => ({
-    ref: txtObl(x.id, "un grabado sin id"),
-    valores: {
-      red: red(x.plataforma),
-      externalId: txtObl(x.external_id, "un grabado sin external_id"),
-      url: String(x.url ?? ""),
-      grabadoEn: fechaObl(x.grabado_en),
     },
   }));
 
@@ -448,5 +574,5 @@ export async function importarCockpit(tx: Db, extraccion: ExtraccionCockpit, act
       (reporte.motivos["calificaciones: sin tematica resuelta (se traslada con tematica nula)"] ?? 0) + 1;
   }
 
-  return reporte;
+  return cuadrar();
 }
