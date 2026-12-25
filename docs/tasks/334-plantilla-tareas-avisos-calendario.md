@@ -3,7 +3,7 @@ id: 334
 etapa: media
 serves: "ADR 0164 punto 5 · docs/media/norte.md §4"
 depends: [333]
-status: en curso  # 24-dic: función de espacios y tablas de normas en main (0205); lo toma Mani, sigue la pantalla con su migración
+status: en curso  # 24-dic: pantalla lista y probada en local (#405, CI verde); espera a que la vea Daniel, el sí de Mani y las migraciones 0214 y 0215
 pedido_por: "Daniel Tovar, 24-dic: «generar normas que se puedan cambiar con mucha facilidad [...] de tal fecha en adelante»; Mani, 24-dic: espacios, reparto y tipos, todo configurable"
 usuarios: "2 de coordinación de media y gerencia"
 pantalla: "Media › Parrilla, pestaña Espacios y normas, y «+ Espacio» en el calendario"
@@ -57,13 +57,20 @@ se construyen mientras nadie las vuelva a pedir. Se ve funcionando en la maqueta
 
 ## Avance
 
+- **24-dic, la pantalla** ([#405](https://github.com/Retia-Agencia/retia-metrics/pull/405), en borrador): semana por creador, temporadas con fecha de fin, cambio de un solo día o de todas las
+  semanas, tipos, reparto y quién lleva a cada creador. Revisión independiente hecha y sus seis hallazgos corregidos. Probada en local
+  con sesión real: computador, 375 px, teclado, roles, dos personas a la vez y reintentos.
+- **Falta en pantalla:** las tres reglas (días del crudo, días de revisión y qué hacer si falta un tipo) se guardan en `parrilla_reglas`,
+  pero todavía no hay dónde cambiarlas.
+- **No cubierto:** el aviso de cambios sin aplicar no sale con el botón «atrás» del navegador. Si dos personas aplican la misma semana a
+  la vez, queda la última; la bitácora guarda las dos.
 - **24-dic, turno 0:** `espaciosDelDia` en `lib/media/espacios-del-dia.ts`, pura y con su test. Sin migración ni pantalla. De la norma
   futura queda probado que no mueve los días anteriores; que lo publicado no se mueva se prueba al agendar piezas.
 
 ## Done cuando
 
 - [x] Una norma con fecha de fin le devuelve el turno a la anterior al día siguiente (misma función, mismo test).
-- [ ] Una norma con fecha futura no mueve nada antes de esa fecha, y lo publicado queda igual (test sobre la función de espacios).
+- [x] Una norma con fecha futura no mueve nada antes de esa fecha, y lo publicado queda igual (test sobre la función de espacios).
 - [x] Un espacio de un solo día no aparece la semana siguiente; uno de «todos los martes» sí (la misma función, mismo test).
-- [ ] Si se quita un espacio que tenía una pieza movida a mano, la pieza vuelve a la fila y no se pierde.
+- [x] Si se quita un espacio que tenía una pieza movida a mano, la pieza vuelve a la fila y no se pierde (test del motor, en #406).
 - [ ] Majo o Dani crean un espacio y cambian una norma sin ayuda, y la parrilla se reacomoda.

@@ -38,10 +38,16 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 
 | PR | Qué es | Qué espera |
 |---|---|---|
+| [#405](https://github.com/Retia-Agencia/retia-metrics/pull/405) | Media › Parrilla › Espacios y normas (334) | Que la vea Daniel Tovar y el sí de Mani. **Antes de unirlo, la 0214 y la 0215 en producción** |
+| [#406](https://github.com/Retia-Agencia/retia-metrics/pull/406) | La parrilla por semana y mes, y «Para publicar hoy» en Inicio (326, 581) | Va después del #405: cambiar su base a `main` y esperar el CI |
 | [#323](https://github.com/Retia-Agencia/retia-metrics/pull/323) y [#373](https://github.com/Retia-Agencia/retia-metrics/pull/373) | Dependencias: Vercel Functions 4 y herramientas de desarrollo | El sí de Mani |
 
-Alejandro queda por fuera desde el 24-dic y Mani toma lo suyo. El PR 376 se cerró (ya estaba absorbido; su rama guarda el PDF de muestra del 585) y
-el 375 se cierra cuando abra la parrilla nueva (326).
+**Para unir la parrilla, en este orden:** la 0214 sola, luego la 0215, #405, #406 y borrar `t326-parrilla`. Sin la 0214, el código nuevo tumba todo
+Media. `drizzle-kit migrate` corre juntas las pendientes: para separarlas, una copia de `drizzle/` con el journal hasta la 0214 y otra
+config. En local la 0215 tarda 0,1 s; en producción no se ha medido. Después, media carga las normas y quién lleva a cada creador.
+
+Alejandro queda por fuera desde el 24-dic y Mani toma lo suyo. Se le preguntó si tenía algo sin subir y no mencionó nada. Los PR 375 y 376 están cerrados. La rama del 376 se conserva:
+guarda el PDF de muestra del 585.
 
 ## Contexto que no está en el código
 
@@ -58,11 +64,9 @@ el 375 se cierra cuando abra la parrilla nueva (326).
 - La alerta de Health de Comunícate con Confianza se deja sonar (Mani, 8-dic).
 - **Cerrado, no volver a preguntar:** TRM del 3 y 8-sep (cargada, `tasas_cambio` empieza el 27-ago), `test:humo` (Mani decidió no correrlo)
   y el aviso a Daniel Tovar sobre los meses cerrados (456) y la comparación del ROAS.
-
 - **«Opera como closer» (ADR 0154, 9-dic):** revisado para todos los roles, con su tabla en el ADR. Juanjo Gaitán es Customer Success
   con la marca: entra por Students y el nombre abre la persona. Los avisos de pendientes por WhatsApp salen también para quien
   tiene la marca; Alejo y Dani la tienen pero sin número en Ajustes › Usuarios, así que no les llegan.
-
 - **Filtros del Hub y de las listas (ADR 0155 y 0156, 10-dic):** el Hub abre sin cohorte, los filtros aceptan varias y la fecha de
   Calls es el día de la cita. Citas, realizadas, ventas y caja cuadraron con la base del 1-nov al 9-dic en los tres programas.
 - **Datos por corregir, no cálculos (10-dic):** hay muchas citas pasadas sin resultado; hasta que las closers las marquen, las
@@ -72,7 +76,7 @@ el 375 se cierra cuando abra la parrilla nueva (326).
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
-| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Sigue el carril de Alejandro: la pantalla del 334, el 326 y el cockpit. El 581 no cuenta espacios vacíos hasta que el 334 tenga pantalla |
+| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Construido y sin unir: la pantalla del 334, el 326 y la salud de publicación (#405 y #406). Sigue: dónde cambiar las tres reglas de la parrilla, y el cockpit (584, 325, 324 con 323, 327). Antes del 325, la decisión D3 del plan |
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Los scripts de una sola vez (S-12) salieron el 24-dic (#394). Sigue el paso 14, sin tocar media ni `lib/sheets`. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive); el 13 va de último |
 | Decisiones | [`05-decisiones.md`](../auditoria-2026-12-09/05-decisiones.md) | Todas respondidas el 9-dic |
 | Tickets | [`docs/tasks/README.md`](../tasks/README.md) | El estado está en cada archivo |
@@ -102,6 +106,11 @@ el 375 se cierra cuando abra la parrilla nueva (326).
 
 - Reasignar un deal a la misma dueña cuenta como aplicable; volver a anular un abono anulado dice «Esto ya se deshizo»; la línea de una cortesía conserva su valor con el deal en 0.
 - Deshacer `marcar_show` devuelve la llamada a agendada pero el deal sigue en Atendido (el sistema movió la etapa).
+
+## Banco de pruebas local de media
+
+Base `retia_media_recorrido` en el mismo Docker, con la 0214 y la 0215 y datos inventados: `npm run dev:local` desde el worktree de la
+rama, con `LOCAL_DATABASE_URL` hacia ella y el usuario `media@retia.local`. Se borra cuando el #406 esté en main.
 
 ## Banco de pruebas local del MCP
 
