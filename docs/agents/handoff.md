@@ -32,16 +32,14 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 
 ## PR abiertos
 
-| PR | Qué es | Qué espera |
-|---|---|---|
-| [#323](https://github.com/Retia-Agencia/retia-metrics/pull/323) y [#373](https://github.com/Retia-Agencia/retia-metrics/pull/373) | Dependencias: Vercel Functions 4 y herramientas de desarrollo | El sí de Mani |
+Ninguno. El #373 y el #323 (dependencias, Vercel Functions 4) entraron el 25-dic.
 
 **La parrilla está en producción desde el 24-dic** (#405 y #406, con las migraciones 0214 y 0215; a Daniel Tovar le gustó). Para que muestre algo,
 media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la
 misma transacción, `drizzle-kit migrate` con otra config sobre una copia de `drizzle/` con el journal recortado.
 
 Mani tomó el 24-dic lo de Alejandro, que no tiene nada sin subir. Desde el 25-dic Alejandro hace el 325, con el sí de Mani. Los PR 375 y 376 están cerrados. La rama del 376 se conserva:
-guarda el PDF de muestra del 585. La del 375 (`t326-parrilla`) tiene su versión de la parrilla, ya reemplazada: borrarla espera el sí de Mani.
+guarda el PDF de muestra del 585. La del 375 se borró el 25-dic (`95e9994b`).
 
 ## Contexto que no está en el código
 
