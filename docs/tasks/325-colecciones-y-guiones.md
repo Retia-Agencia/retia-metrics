@@ -22,6 +22,27 @@ status: en curso  # 25-dic: lo tomó Alejandro; ya no espera al 324
 
 - **25-dic (Mani):** lo hace Alejandro. D3 decidida: lo que no tiene creador lo ven media y gerencia hasta que se le asigne uno.
 
+- **25-dic, primera parte (sin migración):** Media › Guiones abre en Por grabar y suma Colecciones. Falta la segunda: el perfil de
+  limpieza por creador, que pide migración (avisar antes a Mani), y limpiar con IA.
+
+## Lo que media hace en el cockpit
+
+Falta verificar esta lista con coordinación de media.
+
+| En el cockpit | En el CRM |
+|---|---|
+| Crear, renombrar y dar creador a una colección | Sí |
+| Borrar una colección | Se archiva y se puede volver a usar |
+| Pegar links, quitar videos | Sí |
+| Transcribir los que faltan | Sí, por la cola de Transcribir |
+| Leer el guion limpio y el original | Sí, uno a la vez |
+| Llevar cada video a su propio guion, corregirlo y quitarlo | Sí (en el cockpit salía un solo archivo) |
+| Limpiar los que faltan, volver a limpiar, tirar un limpio | Segunda parte |
+| Agregar a una colección desde el banco | No |
+| Marcar un video como grabado | No: se ve la marca que ya existe |
+| Identificar los videos sin ficha (Apify) | No |
+| Descargar en Word o Excel, bajar los mp4 | No: por confirmar si todavía hace falta |
+
 ## Done cuando
 
 - De una colección salen guiones sueltos, y uno se abre sin abrir los demás.
