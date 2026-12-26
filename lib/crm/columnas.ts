@@ -884,7 +884,7 @@ const COLUMNAS = {
     lectura: "contenido",
     columnas: {
       id: fija(RAZON.identidad), creadorId: fija(RAZON.une), titulo: porHacer(548), texto: porHacer(548), origen: porHacer(548),
-      videoRed: SIN_USO, videoExternalId: SIN_USO, videoUrl: SIN_USO, grabacionId: porHacer(548), motivoNoGrabado: SIN_USO,
+      videoRed: fija(RAZON.identidad), videoExternalId: fija(RAZON.identidad), videoUrl: fija(RAZON.identidad), grabacionId: porHacer(548), motivoNoGrabado: SIN_USO,
       creadoPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
     },
   },
@@ -916,14 +916,14 @@ const COLUMNAS = {
     filas: "programa",
     lectura: "contenido",
     columnas: {
-      id: SIN_USO, creadorId: SIN_USO, nombre: SIN_USO, activo: SIN_USO, createdAt: SIN_USO, updatedAt: SIN_USO,
+      id: fija(RAZON.identidad), creadorId: porHacer(548), nombre: porHacer(548), activo: porHacer(548), createdAt: fija(RAZON.automatica), updatedAt: fija(RAZON.automatica),
     },
   },
   coleccionesVideos: {
     filas: "programa",
     lectura: "contenido",
     columnas: {
-      coleccionId: SIN_USO, red: SIN_USO, externalId: SIN_USO, url: SIN_USO, agregadoEn: SIN_USO,
+      coleccionId: fija(RAZON.une), red: fija(RAZON.identidad), externalId: fija(RAZON.identidad), url: porHacer(548), agregadoEn: fija(RAZON.automatica),
     },
   },
   videosGrabados: {
