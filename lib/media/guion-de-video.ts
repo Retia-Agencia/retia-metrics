@@ -20,11 +20,15 @@ export function estadoDelVideo({ limpio, transcripcion }: LoQueHayDelVideo): Est
 
 export const sirveComoGuion = (estado: EstadoDelVideo) => estado === "limpio" || estado === "listo";
 
+/** Corta en un espacio y marca el corte, para que ninguna palabra quede a medias. */
+export function recortar(texto: string, largo: number): string {
+  if (texto.length <= largo) return texto;
+  const corte = texto.slice(0, largo - 1);
+  const espacio = corte.search(/\s\S*$/);
+  return `${(espacio > largo / 2 ? corte.slice(0, espacio) : corte).trimEnd()}…`;
+}
+
 /** El título del video o, si no se conoce, cómo empieza el guion. */
 export function tituloDelGuion(titulo: string | null, texto: string): string {
-  const base = (titulo?.trim() || texto.replace(/VOZ \d+:/gi, " ")).replace(/\s+/g, " ").trim();
-  if (base.length <= LARGO_DEL_TITULO) return base;
-  const corte = base.slice(0, LARGO_DEL_TITULO - 1);
-  const espacio = corte.lastIndexOf(" ");
-  return `${(espacio > LARGO_DEL_TITULO / 2 ? corte.slice(0, espacio) : corte).trimEnd()}…`;
+  return recortar((titulo?.trim() || texto.replace(/VOZ \d+:/gi, " ")).replace(/\s+/g, " ").trim(), LARGO_DEL_TITULO);
 }

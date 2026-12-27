@@ -56,7 +56,7 @@ export function VideosDeColeccion({ coleccion, videos }: { coleccion: DatosDeCol
             <div className="flex flex-wrap gap-2">
               {listos.length > 0 ? (
                 <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => setMarcados(new Set(listos.map((video) => video.clave)))}>
-                  Elegir los {num(listos.length)} listos
+                  Elegir {listos.length === 1 ? "el que está listo" : `los ${num(listos.length)} listos`}
                 </Button>
               ) : null}
               {sinTranscribir > 0 ? (

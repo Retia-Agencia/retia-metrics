@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db/tipos";
 import { esIdOpaco } from "@/lib/identificadores";
 import { casaSinTildes } from "@/lib/busqueda-sin-tildes";
 import { alcanceDeColecciones } from "./colecciones";
-import { estadoDelVideo, type EstadoDelVideo } from "./guion-de-video";
+import { estadoDelVideo, recortar, type EstadoDelVideo } from "./guion-de-video";
 import { claveDeVideo } from "./links-de-video";
 import { creadoresVisibles } from "./piezas";
 
@@ -92,7 +92,8 @@ export async function cargarColeccion(db: Db, { userId, rol, coleccionId, video 
       url: coleccionesVideos.url,
       titulo: videosReferentes.titulo,
       referente: videosReferentes.referente,
-      comienzo: sql<string | null>`left(coalesce(${guionesLimpios.texto}, ${transcripciones.guion}), ${LETRAS_DEL_COMIENZO})`,
+      // Una letra de más: así se sabe si el guion sigue.
+      comienzo: sql<string | null>`left(coalesce(${guionesLimpios.texto}, ${transcripciones.guion}), ${LETRAS_DEL_COMIENZO + 1})`,
       limpioId: guionesLimpios.id,
       estado: transcripciones.estado,
       sinTraducir: transcripciones.sinTraducir,
@@ -111,6 +112,7 @@ export async function cargarColeccion(db: Db, { userId, rol, coleccionId, video 
 
   const videos = filas.map(({ limpioId, estado, sinTraducir, ...fila }) => ({
     ...fila,
+    comienzo: fila.comienzo && recortar(fila.comienzo, LETRAS_DEL_COMIENZO),
     clave: claveDeVideo(fila),
     estado: estadoDelVideo({ limpio: limpioId !== null, transcripcion: estado && { estado, sinTraducir: sinTraducir ?? false } }),
   }));
