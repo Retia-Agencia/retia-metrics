@@ -1,4 +1,4 @@
-import { fechaHoraEnBogota } from "@/lib/format";
+import { fecha, fechaHoraEnBogota } from "@/lib/format";
 import { nombreDePila } from "@/lib/pendientes-de-closer/texto";
 
 /** Los textos de los avisos de citas sin resultado (ticket 587), en formato de WhatsApp. Módulo puro. */
@@ -38,8 +38,8 @@ function contar<T>(elementos: readonly T[], clave: (elemento: T) => string): [st
 }
 
 /** `citas` de la más vieja a la más nueva; `inboxes` es el enlace donde se marcan las de cada programa. */
-export function textoDelResumen(citas: readonly CitaAtrasada[], inboxes: ReadonlyMap<string, string>): string {
-  const lineas = ["📋 *Citas sin resultado hace más de 24 horas*", `Total: ${citas.length}`];
+export function textoDelResumen(desde: string, citas: readonly CitaAtrasada[], inboxes: ReadonlyMap<string, string>): string {
+  const lineas = ["📋 *Citas sin resultado hace más de 24 horas*", `Total desde el ${fecha(desde)}: ${citas.length}`];
   for (const [programa, delPrograma] of contar(citas, (c) => c.programa)) {
     lineas.push("", `*${programa}*: ${delPrograma.length}`);
     for (const [closer, delCloser] of contar(delPrograma, (c) => c.closer ?? SIN_CLOSER)) {

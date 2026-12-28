@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { calls, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { diaDeCalendario, diaHabilAnterior, diasEntre, esDiaHabil } from "@/lib/dias-habiles";
+import { medianocheDeBogota } from "@/lib/format";
 import { enlaceDeDeal, rutaDePrograma } from "@/lib/nav";
 import { closersElegibles } from "@/lib/pendientes-de-closer/armar";
 import { citaPorVenir, citaVencidaSinResultado } from "@/lib/queries/metricas-filtros";
@@ -21,6 +22,8 @@ const DURACION_DE_CITA_MS = 60 * 60 * 1000;
 /** Ventana del aviso al closer: un corte de Juanito no dispara mensajes de citas viejas. */
 const VENTANA_MS = 30 * 60 * 1000;
 const DIA_MS = 24 * 60 * 60 * 1000;
+/** El resumen de gerencia no persigue lo anterior a este día (Mani, 28-dic): el atraso viejo sigue en el Inbox. */
+const RESUMEN_DESDE = "2026-12-01";
 
 /** Las citas sin resultado cuya hora es `hasta` o anterior y, con `despuesDe`, posterior a ese instante. */
 async function citasSinResultado(db: Db, hasta: Date, despuesDe?: Date) {
@@ -102,7 +105,7 @@ export async function resumenDeCitasSinResultado(
 
   // Cumple el día sin marcar 24 horas después de terminar.
   const limite = new Date(ahora.getTime() - DURACION_DE_CITA_MS - DIA_MS);
-  const citas = await citasSinResultado(db, limite);
+  const citas = await citasSinResultado(db, limite, medianocheDeBogota(RESUMEN_DESDE));
   if (citas.length === 0) return { dia, texto: null };
 
   // El último corte es la misma hora del día hábil anterior.
@@ -110,6 +113,7 @@ export async function resumenDeCitasSinResultado(
   return {
     dia,
     texto: textoDelResumen(
+      RESUMEN_DESDE,
       citas.map((cita) => ({
         programa: cita.programa,
         closer: cita.closer,
