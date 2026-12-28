@@ -32,24 +32,24 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 
 ## Comisión por closer y avisos de citas (28-dic): en producción
 
-- **Comisión (ADR 0165, #414, migraciones 0218 y 0219 aplicadas):** regla por closer y programa sobre lo recaudado. Todos arrancaron con el
-  porcentaje de su programa; el fijo y el % de cada uno los da Daniel Tovar y se cargan en Programa › Programa › Equipo antes de liquidar diciembre.
-- Pantallas recorridas con sesión real el 28-dic, sin guardar ninguna regla. La 0220 borra las tres columnas viejas de comisión.
-- **Por saber:** reasignar un deal mueve también su comisión de meses anteriores. Pauta ve el total de la comisión, sin detalle (561).
-- **Citas sin resultado (587, #413 y #415):** encendidos los dos avisos de Juanito. El resumen de gerencia sale de lunes a viernes a las 9:00
-  y cuenta desde el 1-dic. Primer envío: 29-dic; confirmar que llegó.
-- **Esperan respuesta de Daniel Tovar:** si el recordatorio de cobranza va también al cliente. Hotmart: falta acceso a la cuenta.
+- **Comisión (ADR 0165; #414, #416 y #417; migraciones 0218 a 0220 aplicadas):** una regla por closer y programa, sobre lo recaudado.
+  Gerencia la cambia en Programa › Programa › Equipo (guardado probado en producción; los pasos están en el grupo de Tech). Todos arrancaron
+  con el % de su programa: **antes de liquidar diciembre, confirmar que gerencia puso el fijo y el % de cada uno.**
+- Una regla no se borra desde la pantalla: se corrige o se deja en 0 %. Reasignar un deal mueve también su comisión de meses anteriores.
+  Pauta ve el total, sin detalle (561). No se puede volver a un despliegue anterior al #414: sus columnas ya no existen.
+- **Citas sin resultado (587; #413 y #415):** los dos avisos de Juanito están encendidos. El de gerencia sale de lunes a viernes a las 9:00 y
+  cuenta desde el 1-dic. **Primer envío: 29-dic; confirmar que llegó.** Si no, `docs/operations.md` §3.4 y los logs `[CitasSinResultado]`.
+- **Esperan a otros:** si el recordatorio de cobranza va también al cliente, y dos correcciones de datos (Daniel Tovar); las fechas límite de
+  pago que faltan (los closers); Hotmart (acceso a la cuenta).
 
 ## PR abiertos
 
-Ninguno. El #373 y el #323 (dependencias, Vercel Functions 4) entraron el 25-dic.
+El #411 (325, primera parte, de Alejandro) y el #412 (dependencias, de Dependabot). Ninguno se revisó el 28-dic. La rama del
+#376, cerrado, se conserva: guarda el PDF de muestra del 585.
 
 **La parrilla está en producción desde el 24-dic** (#405 y #406, con las migraciones 0214 y 0215; a Daniel Tovar le gustó). Para que muestre algo,
 media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la
 misma transacción, `drizzle-kit migrate` con otra config sobre una copia de `drizzle/` con el journal recortado.
-
-Mani tomó el 24-dic lo de Alejandro, que no tiene nada sin subir. Desde el 25-dic Alejandro hace el 325, con el sí de Mani. Los PR 375 y 376 están cerrados. La rama del 376 se conserva:
-guarda el PDF de muestra del 585. La del 375 se borró el 25-dic (`95e9994b`).
 
 ## Contexto que no está en el código
 
@@ -63,8 +63,7 @@ guarda el PDF de muestra del 585. La del 375 se borró el 25-dic (`95e9994b`).
   pida destino por programa para los deals abiertos (otra persona o sin dueño) y liste las citas futuras; el cobro de ventas con
   saldo va en una segunda entrega. Hacerlo antes de que salga un closer con deals abiertos.
 - Los recorridos con cuentas ajenas no se hacen: se usa `dev:local` con el usuario sembrado del mismo rol.
-- La alerta de Health de Comunícate con Confianza se deja sonar (Mani, 8-dic).
-- **Cerrado, no volver a preguntar:** TRM del 3 y 8-sep (cargada, `tasas_cambio` empieza el 27-ago), `test:humo` (Mani decidió no correrlo)
+- **Cerrado, no volver a preguntar:** la alerta de Health de Comunícate con Confianza se deja sonar, TRM del 3 y 8-sep (cargada, `tasas_cambio` empieza el 27-ago), `test:humo` (Mani decidió no correrlo)
   y el aviso a Daniel Tovar sobre los meses cerrados (456) y la comparación del ROAS.
 - **«Opera como closer» (ADR 0154, 9-dic):** revisado para todos los roles, con su tabla en el ADR. Juanjo Gaitán es Customer Success
   con la marca: entra por Students y el nombre abre la persona. Los avisos de pendientes por WhatsApp salen también para quien
@@ -109,26 +108,22 @@ razón está en el `status:` de cada uno) y quedan 34. Las novedades de Calendly
 | Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |
 | 10-ene | Uso a 30 días del aviso de agenda nueva | ticket 553 |
 | 12-ene | Uso a 30 días de lo que agregó el 551 (`mcp_llamadas` no distingue la variante: decidir cómo medirlo) | ticket 551 |
-| Enero | Entrega del CRM | |
 
 ## Vistos al probar el MCP, sin ticket (14-dic)
 
-- Reasignar un deal a la misma dueña cuenta como aplicable; volver a anular un abono anulado dice «Esto ya se deshizo»; la línea de una cortesía conserva su valor con el deal en 0.
+- Reasignar un deal a la misma dueña cuenta como aplicable; volver a anular un abono anulado dice «Esto ya se deshizo»; la línea de
+  una cortesía conserva su valor con el deal en 0.
 - Deshacer `marcar_show` devuelve la llamada a agendada pero el deal sigue en Atendido (el sistema movió la etapa).
 
-## Banco de pruebas local de media
-
-Base `retia_media_recorrido` en el mismo Docker, con la 0214 y la 0215 y datos inventados: `npm run dev:local` desde el worktree de la
-rama, con `LOCAL_DATABASE_URL` hacia ella y el usuario `media@retia.local`. Sirve para el siguiente cambio de media; se puede borrar.
-
-## Banco de pruebas local del MCP
+## Bancos de pruebas locales: MCP y media
 
 Postgres local en Docker (`retia-metrics-db-local`, puerto 54329), base `retia_local` migrada a main. Por rama: clonar la base
 (`CREATE DATABASE x TEMPLATE retia_local`), un worktree con `node_modules` copiado con `cp -cR` y un `.env.local` solo local (nunca
 el del repo, que tiene secretos reales). Tokens del MCP por usuario sembrado: crear una fila en `mcp_tokens` con el hash del token.
-`mcp_lectura_login` necesita `ALTER ROLE ... LOGIN PASSWORD` local para `consultar_datos`.
+`mcp_lectura_login` necesita `ALTER ROLE ... LOGIN PASSWORD` local para `consultar_datos`. Media usa la base `retia_media_recorrido`
+(datos inventados, hasta la 0215) con `media@retia.local` y `LOCAL_DATABASE_URL` hacia ella.
 
-## Sueltos sin ticket
+## Sueltos sin ticket (reproducir antes de arreglar)
 
 - `A-195`, `A-196` y `A-197` en [`docs/anotaciones.md`](../anotaciones.md).
 - «Tuvieron show» de Pauta no marca "parcial" (`lib/pauta/cifras-del-embudo-comercial.ts`).
@@ -137,8 +132,6 @@ el del repo, que tiene secretos reales). Tokens del MCP por usuario sembrado: cr
   proxy manda la petición a `/login`.
 - Un programa ajeno muestra la pantalla de 404 pero responde HTTP 200.
 - `docs/pruebas-operacion-comercial.md` está desactualizado.
-
-Salen de las entradas del 8 y 9-dic; antes de arreglar uno, reproducirlo.
 
 ## Al probar gráficas en el navegador
 
@@ -153,6 +146,5 @@ Salen de las entradas del 8 y 9-dic; antes de arreglar uno, reproducirlo.
 - La sesión padre mergea solo con el CI verde **del último commit** del PR.
 - Si main ya usó el número de una migración de la rama, se renumera a la siguiente libre (journal y snapshot) antes de mergear;
   si ya corrió en producción con el número viejo, tiene que ser idempotente, porque vuelve a correr con el nuevo (pasó con la 0186).
-- Codex revisa los cambios no triviales en segundo plano y nunca bloquea.
 - Después de un cambio de esquema en el MCP, los clientes abiertos se reconectan una vez (`docs/mcp.md` §5).
 - El índice de la auditoría, este archivo y `docs/tasks/README.md` los escribe una sola sesión a la vez.

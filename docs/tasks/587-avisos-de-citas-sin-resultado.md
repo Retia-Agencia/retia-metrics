@@ -3,7 +3,7 @@ id: 587
 etapa: avisos
 serves: "pedido de gerencia (Daniel Tovar), 28-dic-2026"
 depends: [509]
-status: en curso  # código en las ramas de los dos repos; falta mergear, desplegar y prender las dos variables de Juanito
+status: en curso  # en producción y encendido el 28-dic (#413, #415); falta ver el primer envío y medir el uso
 pedido_por: "Gerencia (Daniel Tovar), 28-dic-2026: «que le avise al closer cuando termina la cita, y a nosotros si pasa un día sin marcarla»"
 usuarios: "los closers con número en Ajustes › Usuarios y gerencia en un solo destino"
 pantalla: "ninguna: son mensajes de WhatsApp; se marca en el Deal y se revisa en el Inbox"
@@ -25,7 +25,7 @@ cambia el recordatorio de la tarde.
 
 ## Done cuando
 
-- [ ] `tests/citas-sin-resultado-endpoint.test.ts` pasa en el CI.
-- [ ] Juanito desplegado con `RETIA_CITAS_CLOSER=on` y `RETIA_CITAS_GERENCIA_DESTINO` puesto.
+- [x] `tests/citas-sin-resultado-endpoint.test.ts` pasa en el CI.
+- [x] Juanito desplegado con `RETIA_CITAS_CLOSER=on` y `RETIA_CITAS_GERENCIA_DESTINO` puesto.
 - [ ] Primer aviso a un closer y primer resumen a gerencia entregados.
 - [ ] Medida de uso a los 30 días (`restricciones.md#uso-medido`), y con ella decidir si el recordatorio de la tarde sobra.
