@@ -8,6 +8,7 @@ import type { Db } from "@/lib/db/tipos";
 import { programasOperativos } from "@/lib/auth/operacion";
 import { esAccesoTotal, trabajaLeads } from "@/lib/auth/roles";
 import { diaDeCalendario, esDiaHabil } from "@/lib/dias-habiles";
+import { enlaceDeDeal } from "@/lib/nav";
 import { hoyEnBogota, mediodiaDeBogota } from "@/lib/format";
 import {
   pendientesDelCloserEnPrograma,
@@ -59,7 +60,7 @@ function pendienteDe(pendiente: PendienteDelCloser): PendienteDeDeal {
  * A quién se le avisa: quien vende, por su rol (closer) o con «Opera como closer» (Mani, 9-dic, ADR 0154),
  * en los programas que opera. El developer no: cumple `trabajaLeads` por acceso total, no porque venda.
  */
-async function closersElegibles(db: Db): Promise<CloserElegible[]> {
+export async function closersElegibles(db: Db): Promise<CloserElegible[]> {
   const [cuentas, telefonos] = await Promise.all([
     db.select({
       userId: users.id,
@@ -124,7 +125,7 @@ async function pendientesDelCloser(
         nombreLead: pendiente.leadNombre ?? "Sin nombre",
         programa: programa.nombre,
         programSlug: programa.slug,
-        url: `${origen}/p/${programa.slug}/deals/${pendiente.dealId}`,
+        url: enlaceDeDeal(origen, programa.slug, pendiente.dealId),
         fechaUrgencia: fecha,
         pendientes: [],
       };
