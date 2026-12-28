@@ -34,6 +34,7 @@ beforeAll(async () => ({ db, cerrar, vaciar } = await crearBaseReutilizable()));
 
 beforeEach(async () => {
   await vaciar();
+  secuencia = 0;
   holder.db = db;
   process.env.SEMAFORO_SECRETO = SECRETO;
   vi.useFakeTimers({ toFake: ["Date"] });
