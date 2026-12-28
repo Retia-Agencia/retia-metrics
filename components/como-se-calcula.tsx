@@ -46,7 +46,12 @@ function Formula({ formula }: { formula: FormulaEscrita }) {
           {formula.por1000 ? <><span className="font-semibold text-muted-foreground">×</span><span className="cifra">1.000</span></> : null}
         </>
       ) : formula.forma === "suma" ? (
-        <><span className="text-lg font-semibold text-muted-foreground">Σ</span><span>{a}</span></>
+        <>
+          <span className="text-lg font-semibold text-muted-foreground">Σ</span><span>{a}</span>
+          {formula.terminos.slice(1).map((termino) => (
+            <span key={termino} className="inline-flex items-center gap-2.5"><span className="font-semibold text-muted-foreground">+</span>{termino}</span>
+          ))}
+        </>
       ) : formula.forma === "conteo" ? (
         <span>número de {a}</span>
       ) : (
@@ -59,7 +64,7 @@ function Formula({ formula }: { formula: FormulaEscrita }) {
 function leerFormula(f: FormulaEscrita): string {
   const [a, b] = f.terminos;
   const cuerpo = f.forma === "razon" ? `${a} dividido por ${b}${f.por1000 ? ", por mil" : ""}`
-    : f.forma === "suma" ? `suma de ${a}`
+    : f.forma === "suma" ? `suma de ${f.terminos.join(" más ")}`
       : f.forma === "conteo" ? `número de ${a}`
         : `${a} ${f.forma === "resta" ? "menos" : "por"} ${b}`;
   return `${f.nombre} es igual a ${cuerpo}`;
