@@ -45,8 +45,8 @@ fijo, o los dos.
 ## Consecuencias
 
 - Reasignar un deal pasa al dueño nuevo también la comisión de lo que ya había entrado: se lee el dueño de hoy.
-- `skus.comision_porcentaje`, `deal_lineas.comision_porcentaje` y `abonos.comision_soltada` quedan sin uso y se borran en una
-  migración posterior, cuando la versión que las leía ya no esté en producción.
+- `skus.comision_porcentaje`, `deal_lineas.comision_porcentaje` y `abonos.comision_soltada` se borran en la 0220, después de
+  que la versión que las leía saliera de producción.
 - La migración siembra una regla por closer con el % que tenía su programa. Desde ahí cada una se cambia por separado. Si los SKUs de
   un programa tienen más de un % mayor que 0, la migración se detiene en vez de elegir uno; si no tienen ninguno, sus closers quedan
   sin regla.
