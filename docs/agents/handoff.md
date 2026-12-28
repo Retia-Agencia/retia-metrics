@@ -30,6 +30,17 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 - **Límites conocidos:** `scripts/cargar-enlaces-pago.ts` crea sin SKU y falla si esa oferta ya tiene uno vivo; configurar el reparto de Calendly
   recorre los eventos de toda la organización y no se midió contra el tope de 60 s.
 
+## Comisión por closer y avisos de citas (28-dic): en producción
+
+- **Comisión (ADR 0165, #414, migraciones 0218 y 0219 aplicadas):** regla por closer y programa sobre lo recaudado. Todos arrancaron con el
+  porcentaje de su programa; el fijo y el % de cada uno los da Daniel Tovar y se cargan en Programa › Programa › Equipo antes de liquidar diciembre.
+- **Falta:** recorrer las pantallas con sesión real (se comprobaron las cifras por MCP, no la vista) y el PR que borra
+  `skus.comision_porcentaje`, `deal_lineas.comision_porcentaje` y `abonos.comision_soltada`.
+- **Por saber:** reasignar un deal mueve también su comisión de meses anteriores. Pauta ve el total de la comisión, sin detalle (561).
+- **Citas sin resultado (587, #413 y #415):** encendidos los dos avisos de Juanito. El resumen de gerencia sale de lunes a viernes a las 9:00
+  y cuenta desde el 1-dic. Primer envío: 29-dic; confirmar que llegó.
+- **Esperan respuesta de Daniel Tovar:** si el recordatorio de cobranza va también al cliente. Hotmart: falta acceso a la cuenta.
+
 ## PR abiertos
 
 Ninguno. El #373 y el #323 (dependencias, Vercel Functions 4) entraron el 25-dic.
