@@ -189,7 +189,6 @@ const COLUMNAS = {
       motivoAnulacion: accion("anular_abono", "cambiar_sku", "anular_linea", "deshacer_evento"),
       // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
       huellaMigracion: deshacer("abonos", "huellaMigracion"), createdAt: deshacer("abonos", "createdAt"),
-      comisionSoltada: fija(RAZON.calculada),
     },
   },
   // Como `abonos`: se lee con las reglas de filas del deal y se escribe por `registrar_devolucion` y `anular_devolucion` (ticket 242).
@@ -275,7 +274,6 @@ const COLUMNAS = {
       id: deshacer("deal_lineas", "id"), dealId: deshacer("deal_lineas", "dealId"), programId: deshacer("deal_lineas", "programId"),
       skuId: accion("cambiar_sku", "asignar_sku", "asignar_llamada_suelta", "registrar_abono"), precioListaUsd: deshacer("deal_lineas", "precioListaUsd"),
       valorVendidoUsd: accion("editar_valor_linea", "asignar_sku", "editar_deal", "mover_etapa", "asignar_llamada_suelta", "registrar_abono"),
-      comisionPorcentaje: accion("corregir_comision"),
       asignadaPor: deshacer("deal_lineas", "asignadaPor"), asignadaEn: deshacer("deal_lineas", "asignadaEn"),
       anuladaEn: accion("anular_linea", "quitar_linea", "cambiar_sku", "deshacer_evento"),
       anuladaPor: accion("anular_linea", "quitar_linea", "cambiar_sku", "deshacer_evento"),
@@ -334,7 +332,7 @@ const COLUMNAS = {
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), nombre: DIRECTA, slug: fija(RAZON.identidad), cohortId: fija(RAZON.une),
       codigo: fija(RAZON.identidad), precioListaUsd: DIRECTA, cuentaComoCupo: accion("editar_sku"), predeterminado: accion("editar_sku"),
-      comisionPorcentaje: DIRECTA, fechaInicioVentas: accion("editar_sku"), fechaCierreVentas: accion("editar_sku"),
+      pagaComision: accion("editar_sku"), fechaInicioVentas: accion("editar_sku"), fechaCierreVentas: accion("editar_sku"),
       fechaInicioClases: DIRECTA, metaCupos: DIRECTA, activo: accion("desactivar_sku", "reactivar_sku"),
       createdAt: fija(RAZON.automatica), updatedAt: fija(RAZON.automatica),
     },
@@ -422,6 +420,16 @@ const COLUMNAS = {
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), activo: DIRECTA, horas: DIRECTA, horaCierre: DIRECTA, metricas: DIRECTA,
       destino: accion("guardar_reporte"), createdAt: fija(RAZON.automatica),
+    },
+  },
+  // Cada closer lee solo sus reglas y quien administra, todas: pauta no ve ninguna (ADR 0165).
+  reglasComision: {
+    filas: "propia",
+    lectura: "propia",
+    columnas: {
+      id: fija(RAZON.identidad), programId: fija(RAZON.une), userId: fija(RAZON.une), vigenteDesde: accion("fijar_comision_de_closer"),
+      porcentaje: accion("fijar_comision_de_closer"), fijoMensual: accion("fijar_comision_de_closer"), fijoMoneda: accion("fijar_comision_de_closer"),
+      creadoPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
     },
   },
   umbralesAlerta: {
@@ -1000,7 +1008,6 @@ const AUDIENCIA: {
     // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
     huellaMigracion: TODOS,
     createdAt: TODOS,
-    comisionSoltada: COMISION,
   },
   devoluciones: {
     id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, montoCop: TODOS,
@@ -1039,7 +1046,7 @@ const AUDIENCIA: {
   },
   dealLineas: {
     id: TODOS, dealId: TODOS, programId: TODOS, skuId: TODOS, precioListaUsd: TODOS, valorVendidoUsd: TODOS,
-    comisionPorcentaje: COMISION, asignadaPor: EQUIPO, asignadaEn: TODOS, anuladaEn: TODOS, anuladaPor: EQUIPO,
+    asignadaPor: EQUIPO, asignadaEn: TODOS, anuladaEn: TODOS, anuladaPor: EQUIPO,
   },
   leadContactos: {
     id: TODOS, leadId: TODOS, programId: TODOS, tipo: TODOS, valor: TODOS, submissionId: TODOS, esPrincipal: TODOS,
@@ -1048,6 +1055,10 @@ const AUDIENCIA: {
   notificacionesCalendly: {
     id: TODOS, userId: EQUIPO, programId: TODOS, dealId: TODOS, callId: TODOS, tipo: TODOS, claveEvento: TODOS, leidaEn: TODOS,
     createdAt: TODOS,
+  },
+  reglasComision: {
+    id: TODOS, programId: TODOS, userId: EQUIPO, vigenteDesde: TODOS, porcentaje: TODOS, fijoMensual: TODOS, fijoMoneda: TODOS,
+    creadoPor: EQUIPO, createdAt: TODOS,
   },
   transcripcionesLlamada: {
     id: TODOS, callId: TODOS, linkLeido: EQUIPO, crudo: EQUIPO, leidoEn: TODOS, error: EQUIPO, intentos: TODOS,
@@ -1058,7 +1069,7 @@ const AUDIENCIA: {
   },
   skus: {
     id: TODOS, programId: TODOS, nombre: TODOS, slug: TODOS, cohortId: TODOS, codigo: TODOS, precioListaUsd: TODOS,
-    cuentaComoCupo: PROGRAMA, predeterminado: TODOS, comisionPorcentaje: COMISION, fechaInicioVentas: PROGRAMA,
+    cuentaComoCupo: PROGRAMA, predeterminado: TODOS, pagaComision: COMISION, fechaInicioVentas: PROGRAMA,
     fechaCierreVentas: PROGRAMA, fechaInicioClases: PROGRAMA, metaCupos: PROGRAMA, activo: TODOS, createdAt: TODOS,
     updatedAt: TODOS,
   },

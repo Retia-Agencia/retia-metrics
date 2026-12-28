@@ -1,6 +1,6 @@
 import { ETAPAS_VENDIDAS, type EtapaDeal } from "./etapas";
 
-// Piso más bajo del núcleo de dinero: predicado puro, sin base de datos, para que saldo, comisión y líneas lo compartan sin ciclo.
+// Piso más bajo del núcleo de dinero: predicado puro, sin base de datos, para que saldo y líneas lo compartan sin ciclo.
 
 /**
  * Única definición de línea vendida: con algún abono vigente, todas las líneas vigentes

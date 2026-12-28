@@ -23,7 +23,7 @@ function BloqueDePrograma({ vista, hoy }: { vista: VistaDeMisMetricas; hoy: stri
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label={`Métricas de ${vista.programa.nombre}`}>
         {[cifras.citas, cifras.realizadas, cifras.asistencia, cifras.noAsistio, cifras.showSinConfirmar, cifras.ventas, cifras.cierre, cifras.sinResultado, ...cifras.entroACaja].map((cifra) =>
           cifra ? <Cifra key={`${cifra.concepto}:${cifra.explicacion.filtros.map(([, v]) => v).join("|")}`} cifra={cifra} /> : null)}
-        <Cifra cifra={cifras.comision} evidencia={<LineasDeComision deals={vista.ventasDeLaComision} slug={vista.programa.slug} />} />
+        <Cifra cifra={cifras.comision} evidencia={<LineasDeComision deals={vista.dealsDeLaComision} slug={vista.programa.slug} />} />
       </section>
     </div>
   );

@@ -107,12 +107,13 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
   const query = await searchParams;
   const encabezados = await headers();
   const origen = `${encabezados.get("x-forwarded-proto") ?? "http"}://${encabezados.get("host")!}`;
+  const hoy = hoyEnBogota();
   const datos = await cargarDatosDePrograma(db, {
     visibleId: visible.id,
     userId: session.user.id,
     rol,
     busqueda: query,
-    hoy: hoyEnBogota(),
+    hoy,
     origen,
     ahora: new Date(),
   });
@@ -125,6 +126,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
     membresias,
     usuarios,
     cuentas,
+    reglasDeComision,
     seccion,
     umbrales,
     objetivos,
@@ -278,6 +280,8 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
         elegibles={elegibles}
         puedeAgregar={puedeAgregarMiembros}
         cuentas={cuentas}
+        reglasDeComision={reglasDeComision}
+        mesActual={hoy.slice(0, 7)}
       />
     ),
     cohorte_activa: (
@@ -415,6 +419,8 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                       elegibles={elegibles}
                       puedeAgregar={puedeAgregarMiembros}
                       cuentas={cuentas}
+                      reglasDeComision={reglasDeComision}
+                      mesActual={hoy.slice(0, 7)}
                     />
                   </CardContent>
                 </Card>

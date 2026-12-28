@@ -1,7 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { abonos, cohorts, deals, programs, skus } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { congelarComisionDeLineas } from "@/lib/deals/comision-de-linea";
 import { asegurarLineaConCupo, crearLineaSinClasificar, recalcularDealPorLineas } from "@/lib/deals/lineas";
 import { declaradoDelCiclo, insertarCiclosDePrueba } from "./ciclo-de-prueba";
 
@@ -28,7 +27,7 @@ async function cohorteParaDealSinCohorte(db: Db, programId: string) {
 }
 
 export async function skuVirtualDePrueba(
-  db: Db, cohortId: string, precioListaUsd: string = PRECIO_VIRTUAL_DE_PRUEBA, comisionPorcentaje: string | null = "10",
+  db: Db, cohortId: string, precioListaUsd: string = PRECIO_VIRTUAL_DE_PRUEBA,
 ) {
   const [cohorte] = await db.select().from(cohorts).where(eq(cohorts.id, cohortId));
   if (!cohorte) throw new Error(`No existe la cohorte de prueba ${cohortId}.`);
@@ -45,7 +44,6 @@ export async function skuVirtualDePrueba(
       cohortId: cohorte.id,
       codigo: `${programa.slug.replaceAll("-", "_")}_programa_virtual_${cohorte.codigo.toLowerCase()}`,
       precioListaUsd, cuentaComoCupo: true,
-      comisionPorcentaje,
       // El SKU con cupo lleva la ventana de su ciclo y la meta y el inicio de clases que el ciclo de prueba declaró
       // (`insertarCiclosDePrueba`): desde 525 la meta y el inicio de clases son del SKU, no de la fila del ciclo.
       fechaInicioVentas: cohorte.fechaInicioVentas,
@@ -88,7 +86,6 @@ export async function lineaConCupoDePrueba(db: Db, dealId: string) {
         asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA,
         ...actor,
       });
-      await congelarComisionDeLineas(tx, deal.id, actor);
       return linea;
     });
 }
@@ -103,9 +100,7 @@ export async function abonoDePrueba(
     const filas = await (db as { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> })
       .transaction(async (tx) => {
         if (entrada.lineaId) {
-          const filasDeLinea = await tx.insert(abonos).values(entrada).returning();
-          await congelarComisionDeLineas(tx, entrada.dealId, { actorId: null, etiqueta: "Fixture de abono" });
-          return filasDeLinea;
+          return tx.insert(abonos).values(entrada).returning();
         }
         const [deal] = await tx.select().from(deals).where(eq(deals.id, entrada.dealId));
         if (!deal) throw new Error(`No existe el deal de prueba ${entrada.dealId}.`);
@@ -127,7 +122,6 @@ export async function abonoDePrueba(
         }
         const insertados = await tx.insert(abonos).values({ ...entrada, lineaId: linea.id }).returning();
         await recalcularDealPorLineas(tx, deal.id, actor);
-        await congelarComisionDeLineas(tx, deal.id, actor);
         return insertados;
       });
     insertados.push(...filas);

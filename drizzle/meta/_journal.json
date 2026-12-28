@@ -1527,6 +1527,20 @@
       "when": 1798165143455,
       "tag": "0217_mcp_tablas_transcripcion_584",
       "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1798474201959,
+      "tag": "0218_comision_por_closer",
+      "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1798474218471,
+      "tag": "0219_mcp_tablas_comision_por_closer",
+      "breakpoints": true
     }
   ]
 }

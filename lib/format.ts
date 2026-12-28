@@ -70,7 +70,7 @@ export function decimalesDe(valor: number, max = 2): number {
 }
 
 /**
- * Un porcentaje guardado en PUNTOS (15 = 15 %, como la comisión del SKU, los umbrales y los objetivos) escrito con la
+ * Un porcentaje guardado en PUNTOS (15 = 15 %, como la comisión de un closer, los umbrales y los objetivos) escrito con la
  * precisión con que se guardó: 15 → "15%", 6,7 → "6,7%", 99,99 → "99,99%". `pct` es para fracciones (0,15).
  */
 export function pctDePuntos(puntos: number, max = 2): string {

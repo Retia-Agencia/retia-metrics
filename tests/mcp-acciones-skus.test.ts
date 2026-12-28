@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { and, eq } from "drizzle-orm";
 import {
   abonos, changeLog, cohorts, dealLineas, deals, leads, miembrosPrograma, motivos, plataformasPago, plataformasPrograma,
-  programs, skus, users,
+  programs, reglasComision, skus, users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
@@ -83,11 +83,11 @@ beforeEach(async () => {
   }))[0].id;
   [skuBaseId, skuExtraId, skuAjenoId] = (await db.insert(skus).values([
     {
-      programId, nombre: "Base", slug: "base", cohortId: cohorteId, codigo: "skus_a_base_c1", precioListaUsd: "797", cuentaComoCupo: true, comisionPorcentaje: "10",
+      programId, nombre: "Base", slug: "base", cohortId: cohorteId, codigo: "skus_a_base_c1", precioListaUsd: "797", cuentaComoCupo: true,
       fechaInicioVentas: "2026-01-01", fechaCierreVentas: "2026-12-31", metaCupos: 10,
     },
-    { programId, nombre: "Extra", slug: "extra", cohortId: cohorteId, codigo: "skus_a_extra_c1", precioListaUsd: "100", cuentaComoCupo: false, comisionPorcentaje: "5" },
-    { programId: otroProgramId, nombre: "Ajeno", slug: "ajeno", cohortId: otraCohorte, codigo: "skus_b_ajeno_c1", precioListaUsd: "500", cuentaComoCupo: true, comisionPorcentaje: "0" },
+    { programId, nombre: "Extra", slug: "extra", cohortId: cohorteId, codigo: "skus_a_extra_c1", precioListaUsd: "100", cuentaComoCupo: false },
+    { programId: otroProgramId, nombre: "Ajeno", slug: "ajeno", cohortId: otraCohorte, codigo: "skus_b_ajeno_c1", precioListaUsd: "500", cuentaComoCupo: true, pagaComision: false },
   ]).returning()).map((fila) => fila.id);
   plataformaId = (await db.insert(plataformasPago).values({ nombre: "Wompi skus" }).returning())[0].id;
   await db.insert(plataformasPrograma).values({ programId, plataformaId });
@@ -147,21 +147,56 @@ async function clavesDescubiertas(token: string) {
   return (capacidades.acciones as { clave: string }[]).map((accion) => accion.clave);
 }
 
+async function dealConLineaPagada() {
+  const dealId = await nuevoDeal();
+  await aplicar("asignar_sku", { deal_id: dealId, sku_id: skuBaseId }, tokens.closer);
+  const [linea] = await lineasDe(dealId);
+  await abonoDePrueba(db, { dealId, programId, lineaId: linea.id, fecha: "2026-11-13", monto: "200", moneda: "USD", plataformaId, registradoPorUserId: closerId });
+  await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, dealId));
+  return { dealId, linea };
+}
+
+describe("fijar_comision_de_closer", () => {
+  const regla = () => ({ programa_id: programId, closer: "Closer dueño", desde_mes: "2026-01", porcentaje: 10, fijo_mensual: null, fijo_moneda: null });
+
+  // Falla si un closer se cambia la comisión por el MCP, si la vista previa no dice cuánto cambia lo que gana ni que toca meses
+  // cerrados, o si mirarla ya escribe la regla.
+  it("solo administración; la vista previa muestra la comisión antes y después, y el sí la escribe con rastro", async () => {
+    const argumentos = regla();
+    expect(await clavesDescubiertas(tokens.closer)).not.toContain("fijar_comision_de_closer");
+    expect(texto(await preparar("fijar_comision_de_closer", argumentos, tokens.closer))).toContain("No puedes usar esa acción");
+
+    await dealConLineaPagada();
+    const previa = contenido(await preparar("fijar_comision_de_closer", argumentos))!;
+    const fila = (previa.filas as Fila[])[0];
+    expect(fila).toMatchObject({ se_puede_aplicar: true, antes: { regla: null }, despues: { closer: "Closer dueño", desde_mes: "2026-01" } });
+    expect(JSON.stringify(fila)).toContain("USD 20,00");
+    expect(JSON.stringify(fila)).toContain("meses que ya cerraron");
+    expect(await db.select().from(reglasComision)).toEqual([]);
+
+    await confirmar(previa.id as string);
+    const [guardada] = await db.select().from(reglasComision);
+    expect(guardada).toMatchObject({ userId: closerId, vigenteDesde: "2026-01-01", porcentaje: "10.00" });
+    expect((await cambiosDe("reglas_comision", guardada.id)).every((cambio) => cambio.origen === "mcp")).toBe(true);
+    expect(await filaDePrevia("fijar_comision_de_closer", argumentos)).toMatchObject({ se_puede_aplicar: false });
+  });
+});
+
 describe("acciones MCP de SKUs", () => {
   it.each(["gerente", "developer"] as const)("%s las descubre y edita un SKU con rastro en change_log", async (rol) => {
     expect(await clavesDescubiertas(tokens[rol])).toEqual(expect.arrayContaining(ACCIONES_DE_SKU));
-    const previa = contenido(await preparar("editar_sku", { sku_id: skuBaseId, precio_lista_usd: "897", comision_porcentaje: 12 }, tokens[rol]))!;
+    const previa = contenido(await preparar("editar_sku", { sku_id: skuBaseId, precio_lista_usd: "897", paga_comision: false }, tokens[rol]))!;
     expect((previa.filas as Fila[])[0]).toMatchObject({
       se_puede_aplicar: true,
       antes: expect.objectContaining({ precio_lista_usd: "797.00" }),
-      despues: expect.objectContaining({ precio_lista_usd: "897.00", comision_porcentaje: "12.00" }),
+      despues: expect.objectContaining({ precio_lista_usd: "897.00", paga_comision: false }),
     });
     expect((await db.select().from(skus).where(eq(skus.id, skuBaseId)))[0].precioListaUsd).toBe("797.00");
     const confirmada = contenido(await confirmar(previa.id as string, tokens[rol]))!;
     expect((confirmada.filas as Fila[])[0].estado).toBe("aplicada");
     expect((await db.select().from(skus).where(eq(skus.id, skuBaseId)))[0].precioListaUsd).toBe("897.00");
     const rastro = await cambiosDe("skus", skuBaseId);
-    expect(rastro.map((c) => c.campo)).toEqual(expect.arrayContaining(["precioListaUsd", "comisionPorcentaje"]));
+    expect(rastro.map((c) => c.campo)).toEqual(expect.arrayContaining(["precioListaUsd", "pagaComision"]));
     expect(rastro.every((c) => c.origen === "mcp")).toBe(true);
   });
 
@@ -170,7 +205,7 @@ describe("acciones MCP de SKUs", () => {
     for (const clave of ACCIONES_DE_SKU) expect(claves).not.toContain(clave);
     const antes = await db.select().from(skus).orderBy(skus.codigo);
     const forjadas: [string, Record<string, unknown>][] = [
-      ["crear_sku", { programa_id: programId, nombre: "Forjado", cohorte: 1, precio_lista_usd: "10", comision_porcentaje: 0 }],
+      ["crear_sku", { programa_id: programId, nombre: "Forjado", cohorte: 1, precio_lista_usd: "10" }],
       ["editar_sku", { sku_id: skuBaseId, precio_lista_usd: "1" }],
       ["desactivar_sku", { sku_id: skuBaseId }],
       ["reactivar_sku", { sku_id: skuBaseId }],
@@ -191,7 +226,7 @@ describe("acciones MCP de SKUs", () => {
   });
 
   it("crea un SKU en una cohorte existente y deja el alta en change_log", async () => {
-    await aplicar("crear_sku", { programa_id: programId, nombre: "Mentoría", cohorte: 1, precio_lista_usd: "300", comision_porcentaje: 5 });
+    await aplicar("crear_sku", { programa_id: programId, nombre: "Mentoría", cohorte: 1, precio_lista_usd: "300" });
     const [creado] = await db.select().from(skus).where(and(eq(skus.programId, programId), eq(skus.nombre, "Mentoría")));
     expect(creado).toMatchObject({ cohortId: cohorteId, precioListaUsd: "300.00", cuentaComoCupo: false });
     const rastro = await cambiosDe("skus", creado.id);
@@ -200,7 +235,7 @@ describe("acciones MCP de SKUs", () => {
   });
 
   it("un SKU con cupo exige su ventana y, con ella, la cohorte nueva nace con el SKU", async () => {
-    const base = { programa_id: programId, nombre: "Nueva", cohorte: 2, precio_lista_usd: "400", comision_porcentaje: 10, cuenta_como_cupo: true };
+    const base = { programa_id: programId, nombre: "Nueva", cohorte: 2, precio_lista_usd: "400", cuenta_como_cupo: true };
     expect(await filaDePrevia("crear_sku", base)).toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("necesita su inicio de ventas") });
     expect(await db.select().from(cohorts).where(and(eq(cohorts.programId, programId), eq(cohorts.codigo, "C2")))).toHaveLength(0);
     await aplicar("crear_sku", { ...base, ventana: { inicio_ventas: "2027-02-01", cierre_ventas: "2027-03-01", meta_cupos: 50 } });
@@ -209,7 +244,7 @@ describe("acciones MCP de SKUs", () => {
 
   // Falla si el MCP vuelve a aceptar un día que no existe y deja que la base lo rechace con «Error interno.».
   it("un día que no existe en la ventana se rechaza con su campo en español, sin tocar la base", async () => {
-    const base = { programa_id: programId, nombre: "Nueva", cohorte: 2, precio_lista_usd: "400", comision_porcentaje: 10, cuenta_como_cupo: true };
+    const base = { programa_id: programId, nombre: "Nueva", cohorte: 2, precio_lista_usd: "400", cuenta_como_cupo: true };
     const respuesta = await preparar("crear_sku", { ...base, ventana: { inicio_ventas: "2027-02-01", cierre_ventas: "2027-02-30", meta_cupos: 50 } });
     const resultado = respuesta.result as { isError: boolean; content: { text: string }[] };
     expect(resultado.isError).toBe(true);
@@ -229,7 +264,7 @@ describe("acciones MCP de SKUs", () => {
       se_puede_aplicar: false, razon: "No existe ese SKU en este programa.",
     });
     expect(await filaDePrevia("desactivar_sku", { sku_id: skuAjenoId })).toMatchObject({ se_puede_aplicar: false });
-    expect(await filaDePrevia("crear_sku", { programa_id: otroProgramId, nombre: "Cruzado", cohorte: 1, precio_lista_usd: "10", comision_porcentaje: 0 }))
+    expect(await filaDePrevia("crear_sku", { programa_id: otroProgramId, nombre: "Cruzado", cohorte: 1, precio_lista_usd: "10" }))
       .toMatchObject({ se_puede_aplicar: false, razon: "No existe ese programa." });
     expect(await db.select().from(skus).orderBy(skus.codigo)).toEqual(antes);
   });
@@ -410,15 +445,6 @@ describe("acciones MCP de líneas de un deal", () => {
 describe("textos de las vistas previas de SKUs y líneas (ticket 559)", () => {
   const resumenDe = async (accion: string, argumentos: Record<string, unknown>) =>
     ((await filaDePrevia(accion, argumentos, tokens.closer)) as unknown as { detalle: { resumen: string; aviso?: string } }).detalle;
-
-  async function dealConLineaPagada() {
-    const dealId = await nuevoDeal();
-    await aplicar("asignar_sku", { deal_id: dealId, sku_id: skuBaseId }, tokens.closer);
-    const [linea] = await lineasDe(dealId);
-    await abonoDePrueba(db, { dealId, programId, lineaId: linea.id, fecha: "2026-11-13", monto: "200", moneda: "USD", plataformaId, registradoPorUserId: closerId });
-    await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, dealId));
-    return { dealId, linea };
-  }
 
   // Falla si asignar_sku sin valor vuelve a decir «al precio de lista» sin el precio aplicado.
   it("asignar_sku sin valor nombra el precio de lista", async () => {

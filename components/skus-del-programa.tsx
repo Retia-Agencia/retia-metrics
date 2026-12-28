@@ -12,8 +12,7 @@ import {
   type ResultadoAccion,
 } from "@/app/(app)/p/[programa]/programa/acciones-programa";
 import { codigoDeSku } from "@/lib/catalogo/codigo-de-sku";
-import { DatoOVacio } from "@/components/dato-o-vacio";
-import { fecha, pctDePuntos, usd } from "@/lib/format";
+import { fecha, usd } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,7 +30,7 @@ interface SkuVista {
     nombre: string;
     codigo: string;
     precioListaUsd: string;
-    comisionPorcentaje: string | null;
+    pagaComision: boolean;
     cuentaComoCupo: boolean;
     predeterminado: boolean;
     activo: boolean;
@@ -47,7 +46,7 @@ interface BorradorSku {
   nombre: string;
   cohorteN: string;
   precioListaUsd: string;
-  comisionPorcentaje: string;
+  pagaComision: boolean;
   cuentaComoCupo: boolean;
   predeterminado: boolean;
   fechaInicioVentas: string;
@@ -60,7 +59,7 @@ const NUEVO: BorradorSku = {
   nombre: "",
   cohorteN: "",
   precioListaUsd: "",
-  comisionPorcentaje: "",
+  pagaComision: true,
   cuentaComoCupo: false,
   predeterminado: false,
   fechaInicioVentas: "",
@@ -77,7 +76,7 @@ interface ErrorDelFormulario {
 
 /** Los errores de la ventana van juntos debajo de las dos fechas: el cruce de periodos depende de ambas. */
 const CAMPOS_DE_LA_VENTANA = new Set(["fechaInicioVentas", "fechaCierreVentas", "ventana"]);
-const CAMPOS_CON_LUGAR = new Set(["nombre", "cohorteN", "precioListaUsd", "comisionPorcentaje", "cuentaComoCupo", "fechaInicioClases", "metaCupos"]);
+const CAMPOS_CON_LUGAR = new Set(["nombre", "cohorteN", "precioListaUsd", "cuentaComoCupo", "fechaInicioClases", "metaCupos"]);
 
 function aErrorDelFormulario(resultado: { error: string; campo?: string }): ErrorDelFormulario {
   return { mensaje: resultado.error, campo: resultado.campo };
@@ -105,7 +104,7 @@ function aEntrada(programId: string, borrador: BorradorSku) {
     nombre: borrador.nombre,
     cohorteN: borrador.cohorteN,
     precioListaUsd: borrador.precioListaUsd,
-    comisionPorcentaje: borrador.comisionPorcentaje,
+    pagaComision: borrador.pagaComision,
     cuentaComoCupo: borrador.cuentaComoCupo,
     predeterminado: borrador.predeterminado,
     fechaInicioVentas: borrador.fechaInicioVentas,
@@ -209,7 +208,7 @@ export function SkusDelPrograma({
         <table className="w-full text-left text-sm">
           <thead className="border-b text-xs text-muted-foreground">
             <tr>
-              {["Nombre", "Cohorte", "Código", "Precio USD", "% comisión", "Ventana de ventas", "Inicio de clases", "Meta de cupos"].map((titulo) => (
+              {["Nombre", "Cohorte", "Código", "Precio USD", "Paga comisión", "Ventana de ventas", "Inicio de clases", "Meta de cupos"].map((titulo) => (
                 <th key={titulo} className="px-3 py-2 font-medium">{titulo}</th>
               ))}
               <th className="px-3 py-2 text-right font-medium">Acciones</th>
@@ -228,7 +227,7 @@ export function SkusDelPrograma({
                 <td className="px-3 py-3">{fila.codigoCohorte}</td>
                 <td className="px-3 py-3 font-mono text-xs">{fila.sku.codigo}</td>
                 <td className="cifra px-3 py-3 whitespace-nowrap">{usd(Number(fila.sku.precioListaUsd))}</td>
-                <td className="cifra px-3 py-3"><DatoOVacio valor={fila.sku.comisionPorcentaje === null ? null : Number(fila.sku.comisionPorcentaje)}>{(v) => pctDePuntos(v)}</DatoOVacio></td>
+                <td className="px-3 py-3">{fila.sku.pagaComision ? "Sí" : "No"}</td>
                 <td className="cifra px-3 py-3 whitespace-nowrap">{textoDeVentana(fila.sku.fechaInicioVentas, fila.sku.fechaCierreVentas)}</td>
                 <td className="cifra px-3 py-3 whitespace-nowrap">{fila.sku.fechaInicioClases ? fecha(fila.sku.fechaInicioClases) : "—"}</td>
                 <td className="cifra px-3 py-3 whitespace-nowrap">
@@ -286,7 +285,7 @@ function EditarSku({ fila, slug, programId, pendiente, startTransition, alCerrar
     nombre: fila.sku.nombre,
     cohorteN: String(numeroDeCohorte(fila.codigoCohorte)),
     precioListaUsd: fila.sku.precioListaUsd,
-    comisionPorcentaje: fila.sku.comisionPorcentaje ?? "",
+    pagaComision: fila.sku.pagaComision,
     cuentaComoCupo: fila.sku.cuentaComoCupo,
     predeterminado: fila.sku.predeterminado,
     fechaInicioVentas: fila.sku.fechaInicioVentas ?? "",
@@ -353,7 +352,7 @@ function FormularioSku({ borrador, setBorrador, nombres, cohorteBloqueada, cohor
       {nombres.length ? <datalist id="nombres-sku">{nombres.map((nombre) => <option key={nombre} value={nombre} />)}</datalist> : null}
       <label className="space-y-1 text-sm"><span className="text-muted-foreground">Cohorte N</span><input type="number" min={1} value={borrador.cohorteN} onChange={(e) => campo("cohorteN", e.target.value)} readOnly={cohorteBloqueada} required className={claseInput} {...invalido("cohorteN")} />{errorDe("cohorteN")}</label>
       <label className="space-y-1 text-sm"><span className="text-muted-foreground">Precio de lista USD</span><input inputMode="decimal" value={borrador.precioListaUsd} onChange={(e) => campo("precioListaUsd", e.target.value)} required className={claseInput} {...invalido("precioListaUsd")} />{errorDe("precioListaUsd")}</label>
-      <label className="space-y-1 text-sm"><span className="text-muted-foreground">% de comisión</span><input inputMode="decimal" value={borrador.comisionPorcentaje} onChange={(e) => campo("comisionPorcentaje", e.target.value)} required className={claseInput} {...invalido("comisionPorcentaje")} />{errorDe("comisionPorcentaje")}</label>
+      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={borrador.pagaComision} onChange={(e) => campo("pagaComision", e.target.checked)} /> Paga comisión</label>
       <div className="space-y-1 text-sm sm:col-span-2">
         <label className="flex items-center gap-2"><input type="checkbox" checked={conCupo} onChange={(e) => campo("cuentaComoCupo", e.target.checked)} {...invalido("cuentaComoCupo")} /> Cuenta como cupo</label>
         {errorDe("cuentaComoCupo")}

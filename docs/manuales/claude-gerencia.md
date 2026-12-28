@@ -210,12 +210,14 @@ preparar el acuerdo de pago o la nota de seguimiento de los tres primeros.
 
 > Audita la comisión de los closers de [programa] del mes pasado
 
-Usa «Comisión por línea»: por closer, cada venta con su SKU, valor, porcentaje, comisión y abonos propios. Señala las
-líneas que pagan comisión sin un abono propio y comprueba que el total coincide con el del Hub. Si todo está limpio,
-dilo así: también es un resultado.
+Usa «Comisión por línea»: por closer, el total, la parte variable y el fijo, y cada línea que recaudó en el mes con su SKU, recaudado,
+porcentaje y comisión. Se paga sobre lo que entró a caja, en el mes en que entró: aparecen cuotas de ventas anteriores y las
+devoluciones restan. Señala lo recaudado sin regla de comisión, lo de deals sin dueño y lo cobrado en otra moneda, que no suman, y
+comprueba que el total coincide con el del Hub. Si todo está limpio, dilo así: también es un resultado.
 
-Si una línea quedó con el porcentaje equivocado, «Corregir comisión» lo cambia: la vista previa dice la comisión antes
-y después, en su moneda, y de qué closer es. Solo gerencia la corrige y solo gerencia la deshace.
+Lo que gana cada closer se cambia con «Fijar la comisión de un closer», o en Programa › Programa › Equipo: un porcentaje, un fijo mensual o los
+dos, desde el mes que digas. La vista previa muestra su comisión antes y después. Los meses anteriores no cambian; si eliges uno que
+ya cerró, avísale antes de confirmar que puede estar liquidado.
 Los datos de una persona (nombre, correo, teléfono y cédula, por ejemplo cuando compró su pareja) se corrigen con
 «Corregir persona», sin tocar el deal ni su origen.
 
@@ -227,7 +229,7 @@ Los datos de una persona (nombre, correo, teléfono y cédula, por ejemplo cuand
 
 Consulta la «Ficha de un deal» para ver sus abonos y líneas, y prepara `registrar_devolucion` (fecha, monto, motivo y enlace del
 comprobante). Muéstrale la vista previa completa: si es **parcial** el deal se queda donde está y el saldo sube; si es **total**
-(deja en cero lo abonado) pasa a Cierre perdido, la venta y su comisión salen de todos los periodos y hay que elegir un motivo de pérdida.
+(deja en cero lo abonado) pasa a Cierre perdido, la venta sale de todos los periodos y hay que elegir un motivo de pérdida. La comisión del closer resta en el mes de la devolución.
 Explícale que el abono sigue vigente y que la caja resta en la fecha de la devolución, no en la del pago: `anular_abono` es solo para un
 pago tecleado por error. Una devolución mal tecleada se quita con `anular_devolucion`, que no reabre el deal si una total lo cerró.
 

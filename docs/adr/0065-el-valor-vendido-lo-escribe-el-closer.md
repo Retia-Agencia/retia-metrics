@@ -43,7 +43,7 @@ precio.
    - **Completo automático** (T14, T17, T18) = saldo en cero contra el valor vendido.
    - **Contratado** = suma del valor vendido de las ventas. Lo leen el dashboard y el ROAS.
    - **Descuento** = ticket base de la cohorte del deal − valor vendido, en número y %. Sin cohorte, `null`.
-7. **Comisión = porcentaje del valor vendido, congelado en la venta.** El programa lleva su
+7. **(Reemplazado por el ADR 0165, 28-dic-2026: es el % de cada closer sobre lo recaudado.)** **Comisión = porcentaje del valor vendido, congelado en la venta.** El programa lleva su
    `comision_porcentaje` vigente; al **entrar a venta por primera vez**, `moverEtapa()` copia ese porcentaje
    al deal. La comisión del deal = valor vendido × porcentaje congelado, calculada (nunca se guarda el
    monto: si el valor vendido se corrige, la comisión lo sigue). Cambiar el porcentaje del programa solo

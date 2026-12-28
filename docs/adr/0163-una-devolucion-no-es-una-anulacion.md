@@ -1,6 +1,8 @@
 # 0163: Una devolución no es una anulación
 
 - **Estado:** aceptado, 19-dic-2026 (Mani; decisiones D-1 a D-8 del ticket 242, ratificadas por Gerencia el 9-dic).
+- **Enmendado por:** ADR 0165 (28-dic-2026), punto 4, solo en la comisión: se paga sobre lo recaudado, así que toda devolución, total
+  o parcial, resta en su propio mes y no cambia la de meses anteriores.
 - **Confirma:** ADR 0026 y 0038 (anular corrige un error de tecleo y no cuenta en ninguna métrica), 0024 (lo abonado y el
   saldo tienen una sola definición), 0013 (caja y ventas son métricas separadas) y 0161 (los pesos del comprobante).
 

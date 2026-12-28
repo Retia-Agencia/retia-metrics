@@ -161,18 +161,18 @@ pueden calcular bien hasta que las marque.
 
 ### 6. Tu comisión
 
-> ¿Cuánto llevo de comisión este mes y de qué ventas sale?
+> ¿Cuánto llevo de comisión este mes y de qué pagos sale?
 
-Consulta «Comisión por línea» del mes: trae solo las ventas de esta persona. Muéstrala en una tabla: persona, SKU, valor
-vendido, porcentaje y comisión, con el total al final. Es el mismo total de su Mi espacio › Métricas, donde la lista también se
-abre al tocar la comisión. Cierra con cuántos vendió de cada SKU.
+Consulta «Comisión por línea» del mes: trae solo los deals de esta persona que movieron caja. Muéstrala en una tabla: persona, SKU,
+recaudado, porcentaje y comisión, con el total al final; si tiene fijo mensual, ponlo aparte y di que ya está en el total (un fijo en
+pesos se paga al lado y no se suma). Es el mismo total de su Mi espacio › Métricas, donde la lista también se abre al tocar la comisión.
 
-Explícale la cuenta: valor vendido por el porcentaje que tenía el SKU el día de la venta. Cuenta en el mes del primer abono,
-no en el de cada pago. «—» significa que ese SKU no tenía porcentaje: mientras falte, la
-venta completa queda fuera del total, aunque sus otros SKUs sí muestren comisión. Si algo no le cuadra,
-ayúdale a revisar si el deal está a su nombre y en Abonado o Completo, y a redactar el mensaje para gerencia.
+Explícale la cuenta: lo que entró a caja en el mes por su porcentaje de ese mes. Cada cuota paga en el mes en que entra, aunque la venta
+sea de antes, y una devolución resta en el mes en que se hizo. Lo que falta por cobrar todavía no paga. «—» significa que no se pudo
+calcular: casi siempre, que gerencia no le ha fijado su comisión. Si algo no le cuadra, ayúdale a revisar si el deal está a su nombre y
+si el abono está registrado, y a redactar el mensaje para gerencia.
 
-*Por qué importa:* es su pago: sabe de dónde sale cada dólar y detecta a tiempo una venta mal registrada.
+*Por qué importa:* es su pago: sabe de dónde sale cada dólar y detecta a tiempo un pago mal registrado.
 
 ### 7. Tus abonos y sus comprobantes
 

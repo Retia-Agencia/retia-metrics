@@ -1,7 +1,7 @@
 import { deshacerEventoMcp } from "./deshacer";
 import { moverEtapaMcp } from "./mover-etapa";
 import { marcarShowMcp } from "./marcar-show";
-import { corregirComisionMcp } from "./corregir-comision";
+import { fijarComisionDeCloserMcp } from "./comision-de-closer";
 import { corregirPersonaMcp, deshacerCorreccionDePersonaMcp } from "./corregir-persona";
 import { pegarGrainMcp } from "./pegar-grain";
 import { corregirResultadoMcp } from "./corregir-resultado";
@@ -153,7 +153,7 @@ export const ACCIONES = [
   borrarRecursoMcp,
   corregirPersonaMcp,
   deshacerCorreccionDePersonaMcp,
-  corregirComisionMcp,
+  fijarComisionDeCloserMcp,
   guardarReporteMcp,
   guardarCierreDeVentasMcp,
   vincularCuentaMetaMcp,

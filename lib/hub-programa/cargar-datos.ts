@@ -18,7 +18,7 @@ import {
 } from "@/lib/queries/embudo-comercial";
 import { embudoDelFormulario } from "@/lib/queries/embudo-formulario";
 import { embudoPorPregunta } from "@/lib/queries/embudo-por-pregunta";
-import { comisionDeCloser, lineasDeComisionPorCloser } from "@/lib/queries/comision";
+import { comisionesPorCloser, cuentaElFijo, delCloser } from "@/lib/queries/comision";
 import { cajaPorOrigen, embudoPorCloser } from "@/lib/queries/dashboard";
 import { cartera } from "@/lib/queries/cartera";
 import { compromisosVerbales } from "@/lib/queries/compromisos-verbales";
@@ -158,7 +158,9 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
   const ahoraDeVista = entradaDeVista.ahora ?? new Date();
   const cohorteId = vista.filtroDeCohorte.cohorteId;
   const { elegida } = vista.filtroDeCohorte;
-  const sinActividad = elegida !== null
+  // El fijo de un closer se causa aunque el periodo no haya vendido ni cobrado nada: quien audita la comisión debe verlo.
+  const hayFijoPorPagar = seccion === "dinero" && auditaComision(rol) && (vista.comision.fijoUsd !== 0 || vista.comision.fijoCop !== 0);
+  const sinActividad = elegida !== null && !hayFijoPorPagar
     && vista.embudo.agendas === 0 && vista.embudo.cierres === 0 && vista.caja.every((c) => c.total === 0)
     && (vista.leads.leads ?? 0) === 0 && vista.cortesias === 0;
 
@@ -252,11 +254,13 @@ export async function cargarDatosDelHubDelPrograma(db: Db, entrada: EntradaDeDat
       claveCloser: vista.claveCloser, cohorteId, ...vista.filtrosDeSku,
     }) : undefined;
     // Comisión por closer línea por línea (527): solo quien la audita, decidido aquí y no en la pantalla; el paid
-    // trafficker ve Dinero pero no recibe estos datos. Misma clave que `comisionesPorCloser` de la vista: no relee.
+    // trafficker ve Dinero pero no recibe estos datos. Misma clave que la lectura de la vista: no relee.
+    const alcanceDeComision = { programId: programa.id, cohorteId, ...vista.filtrosDeSku, canal: vista.canal };
     const auditoriaDeComision = auditaComision(rol) && !sinActividad
-      ? (await lineasDeComisionPorCloser({ programId: programa.id, rango: vista.periodo.a, cohorteId, ...vista.filtrosDeSku }, db))
-        .filter((closer) => vista.claveCloser === null || closer.userId === vista.claveCloser)
-        .map((closer) => ({ ...closer, ...comisionDeCloser(closer) }))
+      ? {
+          closers: delCloser(await comisionesPorCloser({ ...alcanceDeComision, rango: vista.periodo.a }, db), vista.claveCloser),
+          conFijo: cuentaElFijo(alcanceDeComision),
+        }
       : undefined;
     return {
       seccion, vista, cohorteId, sinActividad, detalles, detallesPorCohorte,

@@ -9,6 +9,7 @@ import {
   quitarDelProgramaAccion,
 } from "@/app/(app)/p/[programa]/programa/acciones-programa";
 import { asignarCalendlyDeMembresiaAccion, gestionarCalendlyExtraAccion } from "@/app/(app)/ajustes/usuarios/acciones";
+import { ComisionDelCloser } from "@/app/(app)/p/[programa]/programa/comision-del-closer";
 import { FilaMembresia, SetterPorDefecto } from "@/components/calendly-membresias";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import type { CuentasDelPrograma } from "@/lib/calendly/cuentas";
 import type { MembresiaConCalendly } from "@/lib/catalogo/usuarios";
+import type { ReglaDeComision } from "@/lib/comision/regla";
 
 type UsuarioElegible = { id: string; nombre: string | null; email: string };
 
@@ -36,18 +38,34 @@ export function EquipoDelPrograma({
   elegibles,
   puedeAgregar,
   cuentas,
+  reglasDeComision,
+  mesActual,
 }: {
   programa: { id: string; nombre: string };
   membresias: MembresiaConCalendly[];
   elegibles: UsuarioElegible[];
   puedeAgregar: boolean;
   cuentas: Record<string, CuentasDelPrograma>;
+  reglasDeComision: (ReglaDeComision & { persona: string })[];
+  /** El mes de hoy en Bogotá, 'YYYY-MM'. */
+  mesActual: string;
 }) {
   const router = useRouter();
   const [pendiente, startTransition] = useTransition();
   const [userId, setUserId] = useState<string | null>(null);
   const [aQuitar, setAQuitar] = useState<MembresiaConCalendly | null>(null);
   const listaCuentas = cuentas[programa.id];
+  // Quien salió del equipo sigue cobrando lo que recauden sus deals y su fijo, hasta que se le fije otra regla.
+  const enElEquipo = new Set(membresias.map((membresia) => membresia.userId));
+  const fueraDelEquipo = [...new Map(reglasDeComision.filter((regla) => !enElEquipo.has(regla.userId)).map((regla) => [regla.userId, regla.persona]))];
+  const comisionDe = (userId: string, nombre: string) => (
+    <ComisionDelCloser
+      programa={programa}
+      persona={{ userId, nombre }}
+      reglas={reglasDeComision.filter((regla) => regla.userId === userId)}
+      mesActual={mesActual}
+    />
+  );
 
   function agregar() {
     if (!userId) return;
@@ -100,15 +118,29 @@ export function EquipoDelPrograma({
                 accion={asignarCalendlyDeMembresiaAccion}
                 accionExtra={gestionarCalendlyExtraAccion}
                 extra={
-                  <Button size="sm" variant="ghost" disabled={pendiente} onClick={() => setAQuitar(membresia)}>
-                    Quitar
-                  </Button>
+                  <>
+                    {comisionDe(membresia.userId, membresia.usuario)}
+                    <Button size="sm" variant="ghost" disabled={pendiente} onClick={() => setAQuitar(membresia)}>
+                      Quitar
+                    </Button>
+                  </>
                 }
               />
             ))}
           </ul>
         </>
       )}
+
+      {fueraDelEquipo.length > 0 ? (
+        <div className="space-y-1 text-sm">
+          <p className="text-muted-foreground">Ya no están en el equipo, pero tienen comisión</p>
+          <ul>
+            {fueraDelEquipo.map(([userId, nombre]) => (
+              <li key={userId} className="flex flex-wrap items-center justify-between gap-2">{nombre}{comisionDe(userId, nombre)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {puedeAgregar && elegibles.length > 0 ? (
         <div className="flex flex-col gap-2 sm:flex-row">

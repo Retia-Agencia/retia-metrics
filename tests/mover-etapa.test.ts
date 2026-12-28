@@ -1,4 +1,4 @@
-import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
+import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
@@ -6,13 +6,11 @@ import {
   calls,
   changeLog,
   dealActividades,
-  dealLineas,
   dealEtapaHistorial,
   deals,
   leads,
   motivos,
   programs,
-  skus,
   users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -20,7 +18,6 @@ import type { EtapaDeal, PendienteDeal } from "@/lib/deals/etapas";
 import { MovimientoRechazado, abrirDeal, moverEtapa, revisarMovimiento, type Actor } from "@/lib/deals/mover-etapa";
 import { destinosDeCorreccion as destinosDeCorreccionPuros } from "@/lib/deals/etapas";
 import { crearConRastro } from "@/lib/crm/rastro";
-import { comisionesDeDeals } from "@/lib/queries/comision";
 import { saldosDeDeals } from "@/lib/queries/saldo";
 import { embudoDelRango } from "@/lib/queries/dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -533,7 +530,6 @@ describe("los hechos salen de la base", () => {
     let e = await rechazo(moverEtapa(db, { dealId, a: "ganado_completo", actor: sistema }));
     expect(e.faltantes.map((f) => f.codigo)).toEqual(["saldo_en_cero"]);
     await moverEtapa(db, { dealId, a: "ganado_parcial", actor: sistema });
-    expect((await db.select().from(dealLineas).where(eq(dealLineas.dealId, dealId)))[0].comisionPorcentaje).toBe("10.00");
 
     // Se anula el unico abono: vuelve a Atendido, que es de donde vino, y a ningun otro lado.
     await db
@@ -550,22 +546,6 @@ describe("los hechos salen de la base", () => {
     await abonoDePrueba(db, { dealId, programId, fecha: "2026-09-28", monto: "1000", comprobanteUrl: "https://x/2.png" });
     await moverEtapa(db, { dealId, a: "ganado_completo", actor: sistema });
     expect((await historial(dealId)).map((h) => h.a)).toEqual(["atendido", "ganado_parcial", "atendido", "ganado_completo"]);
-  });
-
-  it("vende aunque el SKU no tenga % de comisión: la línea queda sin % y la venta se marca sin comisión (D9)", async () => {
-    // El SKU virtual de prueba nace con %; aquí lo dejamos sin él (la comisión vive en el SKU).
-    const [ciclo] = await insertarCiclosDePrueba(db, { programId, codigo: "C-SIN-PCT", metaCupos: 10 });
-    await skuVirtualDePrueba(db, ciclo.id);
-    await db.update(skus).set({ comisionPorcentaje: null }).where(eq(skus.cohortId, ciclo.id));
-    const dealId = await nuevoDeal("atendido", { ownerUserId: closer, cohortId: ciclo.id });
-    await abonoDePrueba(db, { dealId, programId, fecha: "2026-09-28", monto: "500" });
-
-    await moverEtapa(db, { dealId, a: "ganado_parcial", actor: sistema });
-
-    expect(await etapaDe(dealId)).toBe("ganado_parcial");
-    const lineas = await db.select().from(dealLineas).where(eq(dealLineas.dealId, dealId));
-    expect(lineas.map((linea) => linea.comisionPorcentaje)).toEqual([null]);
-    expect((await comisionesDeDeals(db, [dealId])).get(dealId)).toBeNull();
   });
 
   it.each([

@@ -13,7 +13,7 @@ import {
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeMovimiento } from "@/lib/deals/mover-deal";
 import { ErrorDeApp } from "@/lib/errors";
-import { fecha, monto, pctDePuntos } from "@/lib/format";
+import { fecha, monto } from "@/lib/format";
 import { ensayar } from "./ensayo";
 import { unir } from "./resumen";
 import { sinCreados, type CreadoMcp } from "./creados";
@@ -58,7 +58,7 @@ function usdDeTexto(valor: string): string {
 const CAMPOS_DE_SKU: { etiqueta: string; leer: (sku: FilaSku) => string }[] = [
   { etiqueta: "nombre", leer: (sku) => sku.nombre },
   { etiqueta: "precio de lista", leer: (sku) => usdDeTexto(sku.precioListaUsd) },
-  { etiqueta: "comisión", leer: (sku) => pctDePuntos(Number(sku.comisionPorcentaje)) },
+  { etiqueta: "paga comisión", leer: (sku) => (sku.pagaComision ? "sí" : "no") },
   { etiqueta: "cuenta como cupo", leer: (sku) => (sku.cuentaComoCupo ? "sí" : "no") },
   { etiqueta: "predeterminado", leer: (sku) => (sku.predeterminado ? "sí" : "no") },
   { etiqueta: "inicio de ventas", leer: (sku) => (sku.fechaInicioVentas ? fecha(sku.fechaInicioVentas) : "sin fecha") },
@@ -76,7 +76,7 @@ function cambiosDeSku(antes: FilaSku, despues: FilaSku): string[] {
 
 const idDeSku = z.string().uuid("SKU inválido.");
 const precio = z.string().trim().max(30);
-const comision = z.number();
+const pagaComision = z.boolean().describe("Si lo que se recauda de este SKU le paga comisión al closer. Cuánto lo dice la regla de cada closer (fijar_comision_de_closer).");
 
 // ───────────────────────────────────────────── crear
 
@@ -85,7 +85,7 @@ const argumentosCrear = z.object({
   nombre: z.string().trim().max(80),
   cohorte: z.number().int("La cohorte debe ser un entero."),
   precio_lista_usd: precio,
-  comision_porcentaje: comision,
+  paga_comision: pagaComision.default(true),
   cuenta_como_cupo: z.boolean().default(false),
   predeterminado: z.boolean().default(false),
   ventana: z.object({
@@ -108,7 +108,7 @@ function entradaDeCrear(datos: z.output<typeof argumentosCrear>): EntradaSku {
     nombre: datos.nombre,
     cohorteN: datos.cohorte,
     precioListaUsd: datos.precio_lista_usd,
-    comisionPorcentaje: datos.comision_porcentaje,
+    pagaComision: datos.paga_comision,
     cuentaComoCupo: datos.cuenta_como_cupo,
     predeterminado: datos.predeterminado,
     fechaInicioVentas: datos.ventana?.inicio_ventas ?? null,
@@ -133,7 +133,7 @@ export const crearSkuMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnType<t
     nombre: "Programa completo",
     cohorte: 3,
     precio_lista_usd: "797.00",
-    comision_porcentaje: 10,
+    paga_comision: true,
     cuenta_como_cupo: true,
     ventana: { inicio_ventas: "2027-01-04", cierre_ventas: "2027-02-26", meta_cupos: 40, inicio_clases: "2027-03-02" },
   },
@@ -158,7 +158,7 @@ export const crearSkuMcp: AccionMcp<typeof argumentosCrear, Awaited<ReturnType<t
             ? `crear el SKU ${prueba.resultado.sku.codigo}${prueba.resultado.herencia ? " (la cohorte nace con él)" : ""}`
             : `crear el SKU ${objetivo.datos.nombre} de la cohorte C${objetivo.datos.cohorte}`,
           `precio de lista ${usdDeTexto(objetivo.datos.precio_lista_usd)}`,
-          `comisión ${pctDePuntos(objetivo.datos.comision_porcentaje)}`,
+          objetivo.datos.paga_comision ? "paga comisión" : "no paga comisión",
           objetivo.datos.cuenta_como_cupo ? "cuenta como cupo" : "no cuenta como cupo",
           objetivo.datos.predeterminado && "predeterminado",
           objetivo.datos.ventana && `ventas del ${fecha(objetivo.datos.ventana.inicio_ventas)} al ${fecha(objetivo.datos.ventana.cierre_ventas)}`,
@@ -189,7 +189,7 @@ const argumentosEditar = z.object({
   sku_id: idDeSku,
   nombre: z.string().trim().max(80).optional(),
   precio_lista_usd: precio.optional(),
-  comision_porcentaje: comision.optional(),
+  paga_comision: pagaComision.optional(),
   cuenta_como_cupo: z.boolean().optional(),
   predeterminado: z.boolean().optional(),
   inicio_ventas: fechaDeCalendarioOVacia("El inicio de ventas").optional(),
@@ -219,7 +219,7 @@ async function ejecutarEditar(db: Db, actor: Actor, objetivo: ObjetivoEditar) {
     nombre: datos.nombre ?? actual.sku.nombre,
     cohorteN: numeroDeCohorte(actual.codigoCohorte),
     precioListaUsd: datos.precio_lista_usd ?? actual.sku.precioListaUsd,
-    comisionPorcentaje: datos.comision_porcentaje ?? Number(actual.sku.comisionPorcentaje),
+    pagaComision: datos.paga_comision ?? actual.sku.pagaComision,
     cuentaComoCupo,
     predeterminado: datos.predeterminado ?? actual.sku.predeterminado,
     fechaInicioVentas: datos.inicio_ventas ?? actual.sku.fechaInicioVentas,
@@ -238,7 +238,7 @@ function skuPropuesto(actual: FilaSku, datos: z.output<typeof argumentosEditar>)
     ...actual,
     nombre: datos.nombre ?? actual.nombre,
     precioListaUsd: datos.precio_lista_usd ?? actual.precioListaUsd,
-    comisionPorcentaje: datos.comision_porcentaje !== undefined ? String(datos.comision_porcentaje) : actual.comisionPorcentaje,
+    pagaComision: datos.paga_comision ?? actual.pagaComision,
     cuentaComoCupo,
     predeterminado: datos.predeterminado ?? actual.predeterminado,
     fechaInicioVentas: datos.inicio_ventas ?? actual.fechaInicioVentas,
@@ -251,7 +251,7 @@ function skuPropuesto(actual: FilaSku, datos: z.output<typeof argumentosEditar>)
 export const editarSkuMcp: AccionMcp<typeof argumentosEditar> = {
   clave: "editar_sku",
   titulo: "Editar SKU",
-  cuandoUsarla: "Cuando un administrador cambia el nombre, el precio de lista, el % de comisión, si cuenta como cupo, si es predeterminado, la ventana de ventas (AAAA-MM-DD), el inicio de clases o la meta de cupos de un SKU. Solo se pasan los campos que cambian.",
+  cuandoUsarla: "Cuando un administrador cambia el nombre, el precio de lista, si paga comisión, si cuenta como cupo, si es predeterminado, la ventana de ventas (AAAA-MM-DD), el inicio de clases o la meta de cupos de un SKU. Solo se pasan los campos que cambian.",
   argumentos: argumentosEditar,
   ejemplo: { sku_id: "00000000-0000-4000-8000-000000000000", precio_lista_usd: "897.00" },
   puede: (contexto) => esAdministrador(contexto.rol),

@@ -91,8 +91,8 @@ Guardián: 🟡 propuesto: un test que compare el título del ADR citado por la 
 fila de `metricas.md` que cita un ADR cuyo título ya no dice lo que ella dice).
 
 **El histórico.** Las cifras se calculan al leer desde los hechos, no se guardan; cambiar la fórmula **reclasifica hacia atrás**
-(como `resolverCanal`, ADR 0087, que deriva el área al leer). Eso es lo deseado salvo para dos cosas, que **se congelan al
-escribir**: la comisión (porcentaje congelado en la venta) y todo lo que ya es un hecho escrito. Una fórmula que necesite un
+(como `resolverCanal`, ADR 0087, que deriva el área al leer). Eso es lo deseado salvo para dos cosas: la
+comisión, cuya regla rige desde un mes y no mueve los anteriores (ADR 0165), y todo lo que ya es un hecho escrito. Una fórmula que necesite un
 valor que no se guardó **no se retro-calcula inventando**: se declara cobertura parcial desde la fecha en que el dato existe
 (N3; caso real: el gasto de Meta empieza el 1-oct y los deals el 6-oct, `f3` §0). 🔒 "regla de la fecha ancla": toda métrica
 nombra su ancla en el registro, porque `anclaDeFecha` es un campo obligatorio de la ficha (`lib/metricas/registro.ts`, lo

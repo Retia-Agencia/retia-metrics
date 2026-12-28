@@ -262,7 +262,7 @@ toca `lib/queries/embudo-comercial.ts` sin ganar nada.
 | Clave | Rótulo | Universo | Qué mide | Fórmula | Variables |
 |---|---|---|---|---|---|
 | cupos_con_caja | Cupos con caja | todas | Cuántas ventas recibieron al menos un pago en el periodo | número de ventas con al menos un abono en el periodo | Cada venta cuenta una vez, el día de su primer abono del periodo; un segundo abono de la misma venta no suma otro cupo. Abono: ver Entró a caja. Los anulados no cuentan |
-| comision | Comisión | todas | Cuánto se le debe pagar al closer por sus ventas, en USD | Σ (valor vendido × porcentaje de comisión de la venta) | Porcentaje de comisión: el del programa, que queda fijado en la venta cuando entra a Abonado o Completo; no cambia si luego se ajusta el porcentaje. Va al dueño del deal; las tres ventas históricas sin dueño caen en «Sin closer». No se suma entre programas |
+| comision | Comisión | todas | Cuánto se le debe pagar al closer por lo que entró a caja, en USD | Σ (recaudado de cada línea × porcentaje del closer) + fijo mensual | Porcentaje del closer: el de su regla para el mes en que entró la plata (ADR 0165). Va al dueño del deal. No se suma entre programas |
 
 Pie: Vendido, Recaudado, Por cobrar y Entró a caja se definen en Comercial y se pintan también aquí; Cupos con caja y Entró a caja
 alimentan las gráficas de esta pestaña. Comisión sale además en el Hub de todos los programas.
@@ -312,7 +312,7 @@ y la comisión, al dueño del deal; la caja, a quien registró el abono.
 | no_asistio | No asistió | tuyas | Cuántas de tus citas la persona no se presentó | la de Comercial | Solo las llamadas que tomaste tú |
 | ventas | Ventas | tuyas | Cuántas ventas tuyas hay en el periodo | la de Comercial | Solo los deals de los que eres dueño |
 | entro_a_caja | Entró a caja | tuyas | Cuánta plata entró en abonos que tú registraste | la de Comercial | Solo los abonos que registraste tú, por moneda |
-| comision | Comisión | tuyas | Cuánto te corresponde por tus ventas | la de Dinero | Solo tus ventas, con el porcentaje fijado en cada una |
+| comision | Comisión | tuyas | Cuánto te corresponde por lo que entró a caja de tus deals | la de Dinero | Solo tus deals, con tu porcentaje y tu fijo de cada mes |
 | citas_pendientes | Sin resultado | tuyas | Cuántas citas tuyas ya pasaron y no has marcado | la de Comercial | Solo tus citas |
 
 Pie: la tarjeta «Con show y vendidos hoy» no tiene clave (ver dudas).

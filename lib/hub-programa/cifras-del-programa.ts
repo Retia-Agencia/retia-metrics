@@ -169,11 +169,14 @@ export function cifrasDeDineroDelPrograma(e: {
     }),
     // Solo si el cargador la leyó: quien no audita la comisión no recibe ni la cifra ni sus líneas (527).
     comisionPorCloser: datos.auditoriaDeComision
-      ? cifrasDeComisionPorCloser({
-          closers: datos.auditoriaDeComision,
-          explicacion: explicacionDe("comision", { universo: "todas", moneda: "usd" }),
-          contexto,
-        })
+      ? {
+          filas: cifrasDeComisionPorCloser({
+            closers: datos.auditoriaDeComision.closers,
+            explicacion: explicacionDe("comision", { universo: "todas", moneda: "usd" }),
+            contexto,
+          }),
+          conFijo: datos.auditoriaDeComision.conFijo,
+        }
       : undefined,
   };
 }

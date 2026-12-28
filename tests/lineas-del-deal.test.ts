@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { and, eq, inArray } from "drizzle-orm";
 import {
   abonos, dealActividades, dealEtapaHistorial, dealLineas, deals, leads, plataformasPago,
-  programs, skus, sources, users,
+  programs, reglasComision, skus, sources, users,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { crearLineaSinClasificar } from "@/lib/deals/lineas";
@@ -18,7 +18,7 @@ import { ciclosPorDeal, dealEnCiclo } from "@/lib/queries/deal-en-ciclo";
 import * as hechoAbono from "@/lib/queries/hechos/abono";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { saldosDeDeals, saldosDeLineas } from "@/lib/queries/saldo";
-import { comisionesDeDeals, comisionesPorCloser, lineasDeComisionPorCloser } from "@/lib/queries/comision";
+import { comisionDeUnDeal, comisionesPorCloser } from "@/lib/queries/comision";
 import { vigente } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -62,6 +62,7 @@ beforeEach(async () => {
   [closerId] = (await db.insert(users).values({
     email: "lineas@retia.test", nombre: "Closer", rol: "closer", closerId: "Closer",
   }).returning()).map((fila) => fila.id);
+  await db.insert(reglasComision).values({ programId, userId: closerId, vigenteDesde: "2026-01-01", porcentaje: "10" });
   plataformaId = (await db.insert(plataformasPago).values({ nombre: "Prueba 376" }).returning())[0].id;
   const cohortes = await insertarCiclosDePrueba(db, [
     { programId, codigo: "C1", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" },
@@ -71,8 +72,8 @@ beforeEach(async () => {
   cohort2Id = cohortes[1].id;
   // ADR 0151: el inicio de clases es del SKU; con él se ordenan los ciclos de «Ventas por cohorte».
   const filasSku = await db.insert(skus).values([
-    { programId, nombre: "Programa virtual", slug: "programa_virtual", cohortId, codigo: "lineas_376_programa_virtual_c1", precioListaUsd: "100", cuentaComoCupo: true, comisionPorcentaje: "10", fechaInicioClases: "2026-12-01" },
-    { programId, nombre: "Programa virtual", slug: "programa_virtual", cohortId: cohort2Id, codigo: "lineas_376_programa_virtual_c2", precioListaUsd: "120", cuentaComoCupo: true, comisionPorcentaje: "10", fechaInicioClases: "2027-01-02" },
+    { programId, nombre: "Programa virtual", slug: "programa_virtual", cohortId, codigo: "lineas_376_programa_virtual_c1", precioListaUsd: "100", cuentaComoCupo: true, fechaInicioClases: "2026-12-01" },
+    { programId, nombre: "Programa virtual", slug: "programa_virtual", cohortId: cohort2Id, codigo: "lineas_376_programa_virtual_c2", precioListaUsd: "120", cuentaComoCupo: true, fechaInicioClases: "2027-01-02" },
     { programId, nombre: "Uno a uno", slug: "uno_a_uno", cohortId, codigo: "lineas_376_uno_a_uno_c1", precioListaUsd: "50" },
   ]).returning();
   virtual1 = filasSku[0].id;
@@ -207,7 +208,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
       dinero: await dineroDelRango({ programId, rango: hoy }, db),
       cuposC1: await lineasVendidasDelRango({ programId, rango: hoy, cohorteId: cohortId, soloCupo: true }, db),
       cuposC2: await lineasVendidasDelRango({ programId, rango: hoy, cohorteId: cohort2Id, soloCupo: true }, db),
-      comision: (await comisionesDeDeals(db, [nacido.id])).get(nacido.id),
+      comision: await comisionDeUnDeal(db, nacido.id),
     });
 
     const antes = await cifras();
@@ -222,7 +223,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     expect(despues.dinero).toMatchObject({ vendido: 220, ventas: 1, lineas: 2 });
     expect(despues.cuposC1).toHaveLength(1);
     expect(despues.cuposC2).toHaveLength(1);
-    expect(despues.comision).toBe(22);
+    expect(despues.comision).toBe(3);
   });
 
   it("saldo del deal suma líneas vendidas y el sobrepago se rechaza por su línea", async () => {
@@ -244,106 +245,40 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     await pago(deal.id, "40");
     const adicional = await lineaSinClasificar(deal, 25);
     await pago(deal.id, "25", adicional.id);
-    const lineas = await db.select().from(dealLineas).where(eq(dealLineas.dealId, deal.id));
-    expect(lineas.map((linea) => linea.comisionPorcentaje).sort()).toEqual(["0.00", "10.00"]);
-
     const [fila] = await comisionesPorCloser({ programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } }, db);
-    expect(fila.comisionUsd).toBe(10);
-    expect(fila.ventasSinComision).toBe(0);
+    expect(fila.totalUsd).toBe(4);
   });
 
-  it("ADR 0137 enmienda del 20-nov: un SKU con 0 % no paga comisión y uno con % nulo sí", async () => {
-    await db.update(skus).set({ comisionPorcentaje: "0" }).where(eq(skus.id, unoAUno1));
-    const { deal } = await crearDeal();
-    const virtual = await asignar(deal, virtual1, 100);
-    const unoAUno = await asignar(deal, unoAUno1, 50);
-    await pago(deal.id, "40", virtual.id);
-    await pago(deal.id, "50", unoAUno.id);
-    const [conCero] = await comisionesPorCloser({ programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } }, db);
-    expect(conCero.comisionUsd).toBe(10);
+  // Falla si la herramienta del MCP se aparta de la lectura del Hub, si su salida no cumple el esquema que publica (552: pagina
+  // los deals), o si cortar la página cambia lo que suma cada closer.
+  it("comision_por_linea da la misma comisión que el Hub en todas sus páginas", async () => {
+    for (const monto of ["40", "60"]) await pago((await crearDeal()).deal.id, monto);
+    const [suma] = await comisionesPorCloser({ programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } }, db);
+    expect(suma).toMatchObject({ totalUsd: 10, deals: [{}, {}] });
 
-    // El porcentaje ya quedó congelado: cambiar el SKU no altera la comisión de esta línea.
-    await db.update(skus).set({ comisionPorcentaje: null }).where(eq(skus.id, unoAUno1));
-    const [conNulo] = await comisionesPorCloser({ programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } }, db);
-    expect(conNulo.comisionUsd).toBe(10);
-  });
-
-  // Falla si la línea vendida sin abono propio deja de marcarse o deja de pagar (527: la regla se conserva, se audita),
-  // o si `lineasDeComisionPorCloser` y `comisionesPorCloser` dejan de sumar lo mismo por closer.
-  it("527: la línea sin abono propio de un deal pagado sale marcada, sigue pagando y la auditoría cuadra con la comisión", async () => {
-    await db.update(skus).set({ comisionPorcentaje: "0" }).where(eq(skus.id, unoAUno1));
-    const { deal } = await crearDeal();
-    const virtual = await asignar(deal, virtual1, 100);
-    const unoAUno = await asignar(deal, unoAUno1, 50);
-    // Solo se paga el 1:1: el programa virtual queda vendido colgado de ese abono.
-    expect((await pago(deal.id, "50", unoAUno.id)).etapa).toBe("ganado_parcial");
-    // Un segundo deal con una línea sin %: no suma y cuenta como venta sin comisión en las dos lecturas.
-    const sinPorcentaje = await crearDeal();
-    const lineaSinPorcentaje = await asignar(sinPorcentaje.deal, virtual1, 100);
-    await pago(sinPorcentaje.deal.id, "100", lineaSinPorcentaje.id);
-    await db.update(dealLineas).set({ comisionPorcentaje: null })
-      .where(and(eq(dealLineas.id, lineaSinPorcentaje.id), vigente(dealLineas)));
-
-    const alcance = { programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } };
-    const [auditoria] = await lineasDeComisionPorCloser(alcance, db);
-    const lineas = auditoria.deals.flatMap((fila) => fila.lineas);
-    expect(lineas.find((linea) => linea.lineaId === virtual.id)).toMatchObject({
-      sinAbonoPropio: true, abonosPropios: 0, comisionUsd: 10,
-    });
-    expect(lineas.find((linea) => linea.lineaId === unoAUno.id)).toMatchObject({ sinAbonoPropio: false, abonosPropios: 1 });
-
-    const sumadas = auditoria.deals.filter((fila) => fila.comisionUsd !== null);
-    expect(await comisionesPorCloser(alcance, db)).toEqual([{
-      userId: auditoria.userId,
-      closerId: auditoria.closerId,
-      comisionUsd: sumadas.reduce((total, fila) => total + fila.comisionUsd!, 0),
-      ventasSinComision: auditoria.deals.length - sumadas.length,
-    }]);
-    expect(auditoria.deals.length - sumadas.length).toBe(1);
-
-    // Falla si la herramienta del MCP se aparta de la misma lectura o si su salida no cumple el esquema que publica.
     const [gerente] = await db.insert(users).values({ email: "gerente-527@retia.test", rol: "gerente" }).returning();
     const { comisionPorLineaMcp } = await import("@/lib/mcp/herramientas/comision");
-    const { estructurado } = await ejecutarHerramienta(comisionPorLineaMcp, {
+    const pagina = async (numero: number) => comisionPorLineaMcp.salida.parse((await ejecutarHerramienta(comisionPorLineaMcp, {
       db, tokenId: "test", escritura: false, rol: "gerente",
       session: { expires: "2099-01-01T00:00:00.000Z", user: { id: gerente.id, rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } },
-    }, { programa: "lineas-376", tamano_de_pagina: 50, periodo: "este_mes", pagina: 1 });
-    const salida = comisionPorLineaMcp.salida.parse(estructurado) as {
-      closers: Array<{ comision: { valor: number }; ventas_sin_comision: number; lineas_sin_abono_propio: number }>;
-    };
-    const [suma] = await comisionesPorCloser(alcance, db);
-    expect(salida.closers).toEqual([expect.objectContaining({
-      comision: expect.objectContaining({ valor: suma.comisionUsd, moneda: "USD" }),
-      ventas_sin_comision: suma.ventasSinComision,
-      lineas_sin_abono_propio: 1,
-    })]);
+    }, { programa: "lineas-376", tamano_de_pagina: 1, periodo: "este_mes", pagina: numero })).estructurado);
 
-    // Falla si la herramienta no pagina las ventas (552), o si cortar la página cambia lo que suma cada closer.
-    const sesion = { db, tokenId: "test", escritura: false, rol: "gerente" as const, session: { expires: "2099-01-01T00:00:00.000Z", user: { id: gerente.id, rol: "gerente" as const, operaComoCloser: false, closerId: null, alcanceLimitado: false } } };
-    const segunda = comisionPorLineaMcp.salida.parse((await ejecutarHerramienta(comisionPorLineaMcp, sesion, { programa: "lineas-376", tamano_de_pagina: 50, periodo: "este_mes", pagina: 2 })).estructurado) as typeof salida & { total_de_ventas: number; pagina: number; hay_otra_pagina: boolean };
-    expect(segunda).toMatchObject({ total_de_ventas: 2, pagina: 2, hay_otra_pagina: false });
-    expect(segunda.closers).toEqual([expect.objectContaining({ comision: expect.objectContaining({ valor: suma.comisionUsd }), ventas_sin_comision: suma.ventasSinComision, deals: [] })]);
+    const paginas = [await pagina(1), await pagina(2)];
+    expect(paginas).toMatchObject([1, 2].map((numero) => ({
+      total_de_deals: 2, pagina: numero, hay_otra_pagina: numero === 1, closers: [{ comision: { valor: 10, moneda: "USD" }, deals: [{}] }],
+    })));
+    expect(paginas.flatMap((una) => una.closers[0].deals.map((deal) => deal.id_del_deal))).toEqual(suma.deals.map((deal) => deal.dealId));
   });
 
-  // Falla si la página parte mal las ventas entre closers: repite una, se salta una o recorta de más al cruzar de closer.
-  it("552: cortarVentasPorPagina reparte las ventas en orden a través de los closers", async () => {
-    const { cortarVentasPorPagina } = await import("@/lib/mcp/herramientas/comision");
+  // Falla si la página parte mal los deals entre closers: repite uno, se salta uno o recorta de más al cruzar de closer.
+  it("552: cortarDealsPorPagina reparte los deals en orden a través de los closers", async () => {
+    const { cortarDealsPorPagina } = await import("@/lib/mcp/herramientas/comision");
     const closers = [{ nombre: "a", deals: [1, 2, 3] }, { nombre: "b", deals: [4, 5] }, { nombre: "c", deals: [6] }];
-    const pagina = (numero: number) => cortarVentasPorPagina(closers, numero, 2).map((closer) => closer.deals);
+    const pagina = (numero: number) => cortarDealsPorPagina(closers, numero, 2).map((closer) => closer.deals);
     expect(pagina(1)).toEqual([[1, 2], [], []]);
     expect(pagina(2)).toEqual([[3], [4], []]);
     expect(pagina(3)).toEqual([[], [5], [6]]);
     expect(pagina(4)).toEqual([[], [], []]);
-  });
-
-  // Falla si `sinAbonoPropio` vuelve a marcar la línea de cupo de un deal vendido sin ningún abono: vende por etapa
-  // (ADR 0137) y no cuelga de otra línea; marcarla pedía revisar algo correcto (falso positivo de Codex en #244).
-  it("527: un deal vendido sin ningún abono no marca su línea de cupo como sin abono propio", async () => {
-    const { deal } = await crearDeal("ganado_parcial");
-    const cupo = await asignar(deal, virtual1, 100);
-    const [auditoria] = await lineasDeComisionPorCloser({ programId, rango: { desde: "2026-11-01", hasta: "2026-11-30" } }, db);
-    expect(auditoria.deals.flatMap((fila) => fila.lineas).find((linea) => linea.lineaId === cupo.id))
-      .toMatchObject({ abonosPropios: 0, sinAbonoPropio: false });
   });
 
   it("cambiar SKU pasando abonos conserva Recaudado y deriva el ciclo de la línea nueva", async () => {

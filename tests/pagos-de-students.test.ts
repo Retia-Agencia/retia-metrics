@@ -212,7 +212,7 @@ describe("pagosDeStudents", () => {
     await abonoDePrueba(db, { dealId: deal.id, programId, fecha: "2026-11-02", monto: "400" });
     const [skuPropuesto] = await db.insert(skus).values({
       programId, cohortId, nombre: "Uno a uno", slug: "uno-a-uno", codigo: "UNO-P-1",
-      precioListaUsd: "300", comisionPorcentaje: "5",
+      precioListaUsd: "300",
     }).returning();
     await db.insert(dealLineas).values({
       dealId: deal.id, programId, skuId: skuPropuesto.id,

@@ -53,7 +53,6 @@ import { camposDeDueno, reclamarAlMoverPorE1 } from "./cambiar-dueno";
 import { encolarAtendido, encolarVenta, reencolarAtendidoOmitido, reencolarVentaOmitida } from "@/lib/meta-capi/disparo";
 import { encolarAvisoDeEstudiante } from "@/lib/avisos-cs/encolar";
 import { asignarLinea, asignarLineasPredeterminadas, asegurarLineaConCupo } from "./lineas";
-import { congelarComisionDeLineas } from "./comision-de-linea";
 import { porQueAunNoOcurrio } from "./estado-de-llamada";
 import { mensajeDeMotivoFueraDeLista } from "./motivo-con-texto";
 
@@ -336,14 +335,6 @@ export async function moverEtapa(db: Db, mov: Movimiento): Promise<MovimientoHec
       .returning();
     if (escritas.length === 0) {
       throw new ErrorDeApp("El deal cambió de etapa mientras tanto. Vuelve a cargarlo.", 409);
-    }
-    if ((ETAPAS_VENDIDAS as readonly EtapaDeal[]).includes(mov.a)) {
-      await congelarComisionDeLineas(tx, deal.id, {
-        actorId: mov.actor.tipo === "usuario" ? mov.actor.userId : null,
-        etiqueta: deal.id,
-        origen: mov.origen ?? "app",
-        reversionId: mov.reversionId,
-      });
     }
     // Antes de escribir este movimiento en el historial, que contaría como la venta anterior.
     if (entraEnVenta(de, mov.a)) {

@@ -1137,7 +1137,7 @@
         <li>
           <b>Calcula el valor vendido</b> restando el descuento al precio de lista del SKU. Calcula el saldo restando los abonos al valor vendido.</li>
         <li>
-          <b>El CRM calcula tu comisión</b> con el porcentaje de cada SKU vendido, congelado el día de la venta. Si un SKU no tiene porcentaje, esa venta queda sin comisión calculada. Toca la comisión en Mi espacio › Métricas para ver de qué venta y SKU sale.</li>
+          <b>El CRM calcula tu comisión</b> sobre lo que entró a caja de tus deals, con el porcentaje que gerencia te fijó, más tu fijo mensual si lo tienes. Cada cuota paga en el mes en que entra, aunque la venta sea de antes, y una devolución resta en el mes en que se hace. Toca la comisión en Mi espacio › Métricas para ver de qué pagos y SKUs sale.</li>
         <li>
           <b>Un abono mayor que el saldo no se rechaza: el CRM te avisa del sobrepago.</b> El formulario del abono muestra cuánto sobra y ofrece «Cambiar valor vendido» por si el precio acordado era otro. Si el pago sí entró así, lo registras con el sobrepago. Los abonos y el saldo van en USD y el CRM no convierte monedas.</li>
         <li>
@@ -1446,7 +1446,7 @@
         <li>
           <b>Editar un programa.</b> En Programa pulsa Editar. Cambias el nombre, los días hábiles sin actividad tras los que un deal se marca Estancado, el corte de pago rápido (días hábiles tras la cita), la meta de leads por día hábil y si se pide la cédula de los students. Ahí mismo puedes desactivarlo. El slug (la dirección) no se cambia una vez creado.</li>
         <li>
-          <b>Crear o editar un SKU.</b> En Programa › Ventas › SKUs y cohortes pulsa «Nuevo SKU». Pide el nombre, la cohorte (su número), el precio de lista en USD, el % de comisión, si cuenta como cupo, si es el predeterminado, el inicio y el cierre de ventas, el inicio de clases y, si cuenta como cupo, la meta de cupos. Una cohorte nace con su primer SKU y no se cambia al editar el SKU. Con Desactivar y Reactivar lo apagas o lo vuelves a abrir. Un SKU sin ventana de ventas se vende mientras esté activo.</li>
+          <b>Crear o editar un SKU.</b> En Programa › Ventas › SKUs y cohortes pulsa «Nuevo SKU». Pide el nombre, la cohorte (su número), el precio de lista en USD, si paga comisión, si cuenta como cupo, si es el predeterminado, el inicio y el cierre de ventas, el inicio de clases y, si cuenta como cupo, la meta de cupos. Una cohorte nace con su primer SKU y no se cambia al editar el SKU. Con Desactivar y Reactivar lo apagas o lo vuelves a abrir. Un SKU sin ventana de ventas se vende mientras esté activo.</li>
         <li>
           <b>Conectar una fuente de leads.</b> En Programa › Integraciones › Formularios editas el formulario, pegas su URL pública y lo marcas como principal: de ahí salen todos los links de captación. En esa misma pestaña conectas Calendly, las cuentas de Meta y los avisos por WhatsApp (el reporte del día y el cierre de ventas).</li>
         <li>
@@ -1460,12 +1460,14 @@
         <li>
           <b>Equipo del programa.</b> En Programa › Programa › Equipo agregas a las personas que trabajan el programa y vinculas el Calendly de cada una.</li>
         <li>
+          <b>Comisión de cada closer.</b> En esa misma lista, abre la comisión de la persona y elige fijo, variable o fijo + variable, el porcentaje sobre lo recaudado, el monto mensual con su moneda y desde qué mes rige. Los meses anteriores no cambian. Si eliges un mes que ya cerró, el CRM te pide confirmarlo. Sin una regla, lo que recaude esa persona queda sin comisión calculada.</li>
+        <li>
           <b>Usuarios.</b> En Ajustes › Usuarios agregas, editas y desactivas personas. Eliges el correo, el nombre y el rol; los programas donde trabaja; el correo de Calendly en cada programa (si trabaja leads); los programas que ve (si es gerente, pauta o media); y los números de WhatsApp.</li>
         <li>
           <b>Motivos.</b> En Ajustes › Motivos administras las listas de motivos que se piden al perder, retroceder, recuperar o dejar un deal para más adelante.</li>
       </ul>
       <h3>«Opera como closer»</h3>
-      <p>Si quieres cerrar ventas tú también, pídele a otro gerente (o al developer) que active «Opera como closer» en tu usuario, en Ajustes › Usuarios. Sigues viendo todo lo de gerencia, y además puedes ser dueño de deals, registrar llamadas y abonos, y tu Mi espacio suma Mi día y Métricas. Trabajas los programas que están dentro de tu alcance; no necesitas membresía. Tu comisión sale de lo que vendes como dueño del deal.</p>
+      <p>Si quieres cerrar ventas tú también, pídele a otro gerente (o al developer) que active «Opera como closer» en tu usuario, en Ajustes › Usuarios. Sigues viendo todo lo de gerencia, y además puedes ser dueño de deals, registrar llamadas y abonos, y tu Mi espacio suma Mi día y Métricas. Trabajas los programas que están dentro de tu alcance; no necesitas membresía. Tu comisión sale de lo que se recauda en los deals de los que eres dueño.</p>
     </section>
     <section id="cs">
       <h2>
@@ -1497,7 +1499,7 @@
       <h3>Cómo se configura lo tuyo</h3>
       <p>Tú no configuras nada. Gerencia te crea el usuario en Ajustes › Usuarios con el rol Customer Success, marca los programas donde trabajas (la membresía que decide qué students ves) y guarda tus números de WhatsApp para los avisos.</p>
       <h3>Si además vendes («Opera como closer»)</h3>
-      <p>Gerencia puede encenderte «Opera como closer». Conservas todo lo de Customer Success (el onboarding de todos los students y los avisos) y sumas Inbox, Deals, Calls y Recursos, los posibles duplicados de tus deals en Leads, y en Mi espacio, Mi día y Métricas. Funciona igual que para un closer: solo en los programas donde tienes membresía activa, con tus deals y los sin dueño para reclamar, y tu comisión sale de lo que vendas como dueño. Sigues entrando por Students, y el nombre de la persona abre su ficha, como siempre. Desde ahí, o desde las demás celdas de la fila, abres el deal si es tuyo o no tiene dueño; el de otro closer se ve, pero no se abre. Sigues sin Hub, Programa ni Ajustes.</p>
+      <p>Gerencia puede encenderte «Opera como closer». Conservas todo lo de Customer Success (el onboarding de todos los students y los avisos) y sumas Inbox, Deals, Calls y Recursos, los posibles duplicados de tus deals en Leads, y en Mi espacio, Mi día y Métricas. Funciona igual que para un closer: solo en los programas donde tienes membresía activa, con tus deals y los sin dueño para reclamar, y tu comisión sale de lo que se recaude en tus deals. Sigues entrando por Students, y el nombre de la persona abre su ficha, como siempre. Desde ahí, o desde las demás celdas de la fila, abres el deal si es tuyo o no tiene dueño; el de otro closer se ve, pero no se abre. Sigues sin Hub, Programa ni Ajustes.</p>
     </section>
     <section id="pauta">
       <h2>

@@ -449,21 +449,21 @@ const REGISTRO_BASE = {
     funcionSql: { archivo: "lib/queries/metricas-filtros.ts", nombre: "movimientosDeCaja" },
     listas: ["caja"],
   }),
-  // Comisión (393): Σ valor vendido × el % congelado en el deal; por closer va al dueño del deal.
-  comision: ficha("venta", {
+  // Comisión (ADR 0165): lo que entró a caja × el % de la regla del dueño del deal ese mes, más su fijo mensual.
+  comision: ficha("abono", {
     filaDelDiccionario: "Comisión",
     tipo: "derivada",
-    de: ["vendido"],
+    de: ["entro_a_caja"],
     unidad: "dinero",
     monedas: ["usd"],
-    anclaDeFecha: "primer_pago_del_deal",
-    dimensiones: DIMENSIONES_DE_VENTA,
+    anclaDeFecha: "fecha_del_abono",
+    dimensiones: DIMENSIONES_DE_ABONO,
     criterioDeCloser: "dueno_del_deal",
-    vigencia: ["deals"],
+    vigencia: ["abonos", "devoluciones", "deal_lineas", "deals"],
     sumaEntreProgramas: false,
     cobertura: "exclusiones_contadas_aparte",
     funcionSql: { archivo: "lib/queries/comision.ts", nombre: "comisionesPorCloser" },
-    gemelaTs: { archivo: "lib/queries/comision.ts", nombre: "comisionDeDeal" },
+    gemelaTs: { archivo: "lib/comision/regla.ts", nombre: "comisionDelMovimiento" },
     listas: [],
   }),
   leads: ficha("lead", {
@@ -1372,8 +1372,12 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     ],
   ),
   comision: texto(
-    "Cuánto se le debe pagar al closer por sus ventas, en USD.", "suma", ["valor vendido × porcentaje de comisión de cada línea vendida"],
-    [{ nombre: "Porcentaje de comisión", explicacion: "El de cada SKU, fijado con el primer abono de su línea. Va al dueño del deal." }],
+    "Cuánto se le debe pagar al closer por lo que entró a caja en el periodo, en USD.", "suma", ["lo recaudado de cada línea × porcentaje del closer", "fijo mensual del closer"],
+    [
+      { nombre: "Recaudado", explicacion: "Los abonos del periodo menos las devoluciones del periodo, cada uno en su fecha, aunque la venta sea de un mes anterior. Paga al dueño del deal. Un SKU marcado como que no paga comisión suma cero." },
+      { nombre: "Porcentaje del closer", explicacion: "El de su regla en este programa para el mes en que entró la plata. Gerencia la fija en Programa › Equipo; cambiarla no mueve los meses anteriores. Sin regla no se calcula y se cuenta aparte." },
+      { nombre: "Fijo mensual", explicacion: "Se causa completo el día 1 de cada mes del periodo, aunque no haya ventas. En pesos se muestra al lado, sin sumarlo. Con una cohorte, un SKU o un canal elegido no se cuenta." },
+    ],
   ),
   leads: texto(
     "Cuántas personas distintas aplicaron por primera vez en el periodo.", "conteo", ["personas cuya primera aplicación cae en el periodo"],

@@ -38,7 +38,7 @@ const entrada = (cambios: Partial<EntradaSku> = {}): EntradaSku => ({
   nombre: "Virtual",
   cohorteN: 4,
   precioListaUsd: "797.00",
-  comisionPorcentaje: 10,
+  pagaComision: true,
   cuentaComoCupo: true,
   predeterminado: false,
   fechaInicioVentas: "2027-01-01",
