@@ -111,7 +111,7 @@ const NOMBRE_PENDIENTE: Readonly<Record<TipoPendienteCloser, string>> = {
   nuevos: "deals asignados sin abrir",
 };
 
-function nombreDePila(nombre: string): string {
+export function nombreDePila(nombre: string): string {
   return nombre.trim().split(/\s+/)[0] || "Hola";
 }
 

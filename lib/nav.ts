@@ -76,6 +76,11 @@ export function rutaDePrograma(slug: string, tab: TabDePrograma = TAB_POR_DEFECT
   return `/p/${slug}/${tab}`;
 }
 
+/** El enlace absoluto a la ficha de un deal, para los mensajes que salen de la app. */
+export function enlaceDeDeal(origen: string, slug: string, dealId: string): string {
+  return `${origen}${rutaDePrograma(encodeURIComponent(slug), "deals")}/${dealId}`;
+}
+
 /** El slug del programa de una ruta `/p/<slug>/...`, o `null` si la ruta no es de un programa. */
 export function programaDeRuta(pathname: string): string | null {
   const [primero, slug] = pathname.split("/").filter(Boolean);

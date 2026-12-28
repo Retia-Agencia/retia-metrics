@@ -170,6 +170,15 @@ llame mientras la persona está caliente.
 2. **Destino:** `RETIA_AGENDAS_DESTINO` en el `.env` de Juanito en el VPS. El CRM no lo guarda ni tiene pantalla.
 3. **Apagarlo:** vaciar `RETIA_AGENDAS_DESTINO` y `docker compose up -d`; sin destino, Juanito no consulta.
 
+### 3.4 Avisos de citas sin resultado (ticket 587)
+
+1. **Al closer:** Juanito consulta `POST /api/citas-sin-resultado` cada 5 minutos y escribe a cada closer al terminar su
+   cita (se asume que dura 60 minutos) para que marque el resultado. Sale solo si el closer tiene número en Ajustes ›
+   Usuarios y ya le escribió a Juanito. Se prende con `RETIA_CITAS_CLOSER=on` en el `.env` de Juanito.
+2. **A gerencia:** una vez por día, `POST /api/citas-sin-resultado/resumen`; en sábado, domingo o sin pendientes no sale
+   nada. Destino: `RETIA_CITAS_GERENCIA_DESTINO` (teléfono con indicativo o JID de grupo). Vacío = apagado.
+3. **Apagarlos:** vaciar la variable y `docker compose up -d`. Son independientes del recordatorio de las 6 p. m.
+
 ## 4. La base de datos
 
 **Reglas** (las completas en `AGENTS.md`, convenciones):
