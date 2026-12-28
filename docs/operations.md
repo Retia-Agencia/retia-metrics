@@ -176,7 +176,7 @@ llame mientras la persona está caliente.
    cita (se asume que dura 60 minutos) para que marque el resultado. Sale solo si el closer tiene número en Ajustes ›
    Usuarios y ya le escribió a Juanito. Se prende con `RETIA_CITAS_CLOSER=on` en el `.env` de Juanito.
 2. **A gerencia:** una vez por día, `POST /api/citas-sin-resultado/resumen`; en sábado, domingo o sin pendientes no sale
-   nada. Destino: `RETIA_CITAS_GERENCIA_DESTINO` (teléfono con indicativo o JID de grupo). Vacío = apagado.
+   nada. Cuenta las citas desde el 1-dic-2026 (`RESUMEN_DESDE`). Destino: `RETIA_CITAS_GERENCIA_DESTINO` (teléfono con indicativo o JID de grupo). Vacío = apagado.
 3. **Apagarlos:** vaciar la variable y `docker compose up -d`. Son independientes del recordatorio de las 6 p. m.
 
 ## 4. La base de datos

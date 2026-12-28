@@ -109,10 +109,11 @@ describe("citas sin resultado", () => {
     await cita(240); // vieja: cuenta, no se destaca
     await cita(48); // cumplió el día desde el viernes
     await cita(3); // terminada hoy: todavía no
+    await cita(28 * 24); // 30 de noviembre: el resumen cuenta desde el 1 de diciembre
 
     const { dia, texto } = await (await pedir(resumir)).json();
     expect(dia).toBe("2026-12-28");
-    expect(texto).toContain("Total: 2");
+    expect(texto).toContain("Total desde el 1 dic 2026: 2");
     expect(texto).toContain("*Tactical*: 2\n• Ana Pérez: 2\nVer: https://crm.retia.test/p/tactical/inbox");
     expect(texto).toContain("desde el último corte: 1*\n• Persona 2 · Ana Pérez");
     expect(texto).not.toContain("Persona 1");
