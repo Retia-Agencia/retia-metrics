@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, dealEtapaHistorial, dealLineas, deals, leads, programs, skus, users } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { abonos, calls, dealEtapaHistorial, dealLineas, deals, leads, programs, reglasComision, skus, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { escaleraDeLaVista } from "@/lib/hub-programa/resumen-del-programa";
 import { ventasDelRangoConValor } from "@/lib/queries/dashboard";
@@ -92,6 +93,7 @@ describe("filtros de SKU del Hub", () => {
   // mientras las de al lado, y la lista que abre, son de uno (ADR 0155).
   describe("un solo filtro de cohorte y SKU para cada cifra y su lista", () => {
     let c4: string;
+    let dealDeC3YC4: string;
 
     beforeEach(async () => {
       const [cicloC4, cicloC5] = await insertarCiclosDePrueba(db, [
@@ -108,12 +110,12 @@ describe("filtros de SKU del Hub", () => {
         const [deal] = await db.insert(deals).values({ programId, leadId: lead.id, ownerUserId, etapa, createdAt: new Date("2026-11-09T10:00:00-05:00") }).returning();
         await db.insert(dealEtapaHistorial).values({ dealId: deal.id, a: etapa, fecha: new Date("2026-11-10T11:00:00-05:00") });
         await db.insert(dealLineas).values(lineas.map((linea) => ({
-          dealId: deal.id, programId, skuId: linea.skuId, precioListaUsd: linea.lista, valorVendidoUsd: linea.valor, comisionPorcentaje: "10", asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA,
+          dealId: deal.id, programId, skuId: linea.skuId, precioListaUsd: linea.lista, valorVendidoUsd: linea.valor, asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA,
         })));
         return deal.id;
       };
       // Una venta con una línea de cada ciclo y dos deals atendidos, uno de C4 y otro del uno a uno de C3.
-      await crear("c3-y-c4@retia.test", "ganado_parcial", [
+      dealDeC3YC4 = await crear("c3-y-c4@retia.test", "ganado_parcial", [
         { skuId: skuVirtual, lista: "200", valor: "200" }, { skuId: virtualC4.id, lista: "1000", valor: "800" },
       ]);
       // Una venta de un ciclo que ningún caso pide: distingue «varias cohortes» de «sin filtro».
@@ -162,11 +164,15 @@ describe("filtros de SKU del Hub", () => {
 
     // Falla si la comisión o el descuento vuelven a sumar el deal entero bajo un filtro: C4 cargaría la comisión de C3.
     it("la comisión y el descuento de una cohorte salen solo de sus líneas", async () => {
+      await db.insert(reglasComision).values({ programId, userId: ownerUserId, vigenteDesde: "2026-01-01", porcentaje: "10" });
+      const lineas = await db.select().from(dealLineas).where(eq(dealLineas.dealId, dealDeC3YC4));
+      await db.insert(abonos).values(lineas.map((linea) => ({
+        programId, dealId: dealDeC3YC4, lineaId: linea.id, fecha: "2026-11-12", monto: linea.skuId === skuVirtual ? "200" : "500", moneda: "USD",
+      })));
       const pantalla = await armarVistaDelDashboard({
         programId, hoy: HOY, preset: "custom", periodo: { preset: "custom", a: RANGO }, filtroDeCohorte: { parametro: c4 },
       }, db);
-      expect(pantalla.comision).toEqual({ totalUsd: 80, ventasSinComision: 0 });
-      expect(pantalla.comparativo.reduce((suma, closer) => suma + closer.comisionUsd, 0)).toBe(80);
+      expect(pantalla.comision).toMatchObject({ totalUsd: 50 });
       expect(pantalla.descuento).toEqual({ promedioPct: 0.2, promedioUsd: 200, ventas: 1 });
     });
   });

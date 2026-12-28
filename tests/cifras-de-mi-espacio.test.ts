@@ -13,12 +13,13 @@ const detalle = (cantidad: number): DetalleDeCifra => ({
 const periodo = { a: { desde: "2026-11-01", hasta: "2026-11-10" }, b: null, preset: "custom" };
 const cifrasA = (pendientes: number, caja: Array<{ moneda: string; total: number }>) => ({
   agendas: 8, shows: 6, noShows: 2, cierres: 3, razonShow: { valor: 0.75, base: 8, faltan: 0, motivo: undefined }, razonShowSinConfirmar: { valor: 0.5, base: 4, faltan: 0, motivo: undefined }, razonCierre: { valor: 0.5, base: 6, faltan: 0, motivo: undefined },
-  pendientesDeResultado: pendientes, madurando: false, caja, comisionUsd: 120,
+  pendientesDeResultado: pendientes, madurando: false, caja,
+  comision: { variableUsd: 120, fijoUsd: 300, fijoCop: 0, totalUsd: 420, sinReglaUsd: 80, sinDuenoUsd: 0, lineasEnOtraMoneda: 0 },
 });
 const vista = (pendientes: number, caja: Array<{ moneda: string; total: number }>) => ({
   programa: { id: "p", slug: "p", nombre: "ComunicArte" }, periodo, anteriorDisponible: false, a: cifrasA(pendientes, caja), b: null,
   detalles: { agendas: detalle(8), shows: detalle(6), noShows: detalle(2), cierres: detalle(3), grupoVendidos: detalle(6), grupoPendientes: detalle(pendientes), caja: detalle(1) },
-  ventasDeLaComision: [{ dealId: "d", persona: "Ana", comisionUsd: null, lineas: [] }],
+  dealsDeLaComision: [],
 }) as unknown as VistaDeMisMetricas;
 
 describe("419 E-5: Mi espacio como Cifras", () => {
@@ -32,9 +33,10 @@ describe("419 E-5: Mi espacio como Cifras", () => {
     }
     expect(c.citas.textoDelValor).toBe("8");
     expect(c.cierre.valor).toBe(0.5);
-    expect(c.comision.textoDelValor).toBe("USD 120,00");
-    // Falla si el closer ve en la lista una venta sin % sin que la cifra le diga que no suma al total.
-    expect(JSON.stringify(c.comision.explicacion)).toContain("1 venta no suma");
+    expect(c.comision.textoDelValor).toBe("USD 420,00");
+    // Falla si la cifra no le dice al closer cuánto es fijo ni qué plata quedó por fuera de su comisión.
+    expect(JSON.stringify(c.comision.explicacion)).toContain("USD 300,00 de fijo");
+    expect(JSON.stringify(c.comision)).toContain("USD 80,00 recaudados no tienen una regla");
     expect(c.sinResultado).toBeNull();
   });
 

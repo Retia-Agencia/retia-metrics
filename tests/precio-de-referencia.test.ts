@@ -97,7 +97,6 @@ describe("precio de referencia y descuento por línea", () => {
       codigo: "precio_referencia_programa_c1",
       precioListaUsd: "797",
       cuentaComoCupo: true,
-      comisionPorcentaje: "10",
     });
 
     const precio = await precioDeReferenciaDelCiclo(db, cohorte.id);
@@ -117,7 +116,7 @@ describe("precio de referencia y descuento por línea", () => {
       codigo: "precio_referencia_adicional_c2",
       precioListaUsd: "200",
       cuentaComoCupo: false,
-      comisionPorcentaje: "0",
+      pagaComision: false,
     });
 
     const precio = await precioDeReferenciaDelCiclo(db, cohorte.id);
@@ -137,7 +136,6 @@ describe("precio de referencia y descuento por línea", () => {
       codigo: "precio_referencia_programa_c3",
       precioListaUsd: "797",
       cuentaComoCupo: true,
-      comisionPorcentaje: "10",
     }).returning();
     const [lead] = await db.insert(leads).values({
       programId,

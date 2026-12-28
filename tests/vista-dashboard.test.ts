@@ -1,6 +1,6 @@
 import { abonoDePrueba, skuVirtualDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, afterEach, vi } from "vitest";
-import { calls, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
+import { calls, deals, dealEtapaHistorial, leads, programs, reglasComision, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -203,7 +203,8 @@ it("arma contratado, comisión, descuento, ventas por cohorte y las tres cifras 
     fechaInicioVentas: HOY,
     fechaCierreVentas: "2026-09-30",
   });
-  await skuVirtualDePrueba(db, cohorte.id, "100", "10");
+  await skuVirtualDePrueba(db, cohorte.id, "100");
+  await db.insert(reglasComision).values({ programId: programaA, userId: closer.id, vigenteDesde: "2026-01-01", porcentaje: "10" });
   const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programaA, emailNormalizado: "dinero@lead.co" }).returning();
   const [deal] = await db.insert(deals).values({
     programId: programaA,
@@ -239,7 +240,7 @@ it("arma contratado, comisión, descuento, ventas por cohorte y las tres cifras 
 
   expect(vista.anterior).toBeNull();
   expect(vista.contratadoUsd).toBe(80);
-  expect(vista.comision).toEqual({ totalUsd: 8, ventasSinComision: 0 });
+  expect(vista.comision).toMatchObject({ variableUsd: 3, totalUsd: 3 });
   expect(vista.descuento).toEqual({ promedioPct: 0.2, promedioUsd: 20, ventas: 1 });
   // La venta sin valor vendido no entra a ninguna de las tres y se cuenta aparte (369).
   const dinero = { vendido: 80, recaudado: 30, porCobrar: 50, sobrepago: 0, ventas: 1, lineas: 1, sinSaldoCalculable: 0, sinValorVendido: 0 };

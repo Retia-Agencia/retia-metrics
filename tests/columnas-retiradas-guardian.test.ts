@@ -4,18 +4,19 @@ import { describe, expect, it } from "vitest";
 import { archivos, sinComentarios } from "./helpers/codigo-fuente";
 
 /**
- * Ticket 463 (retiro de la tabla `productos` y de cuatro columnas del modelo viejo de precio y comisión, migración
- * 0161). Ya no existen en `lib/db/schema.ts`: nadie debe volver a leerlas ni a escribirlas. El precio sale de
+ * Columnas retiradas: la tabla `productos` y cuatro columnas del modelo viejo de precio y comisión (migración 0161), y las
+ * tres que guardaban el % de comisión en el SKU y la línea (ADR 0165; la base las borra en una migración aparte). Ya no existen en `lib/db/schema.ts`: nadie debe volver a leerlas ni a escribirlas. El precio sale de
  * `precioDeReferenciaDelCiclo` (lib/cohortes/precio-de-referencia.ts), el nombre y el cupo del SKU de `skus`, y la
- * comisión de `skus.comision_porcentaje` y `deal_lineas.comision_porcentaje`.
+ * comisión de la regla del closer (lib/comision/regla.ts).
  *
  * Se vigilan, también dentro de `lib/db/schema.ts`:
  *   - la tabla `productos` y `skus.producto_id`;
  *   - `programs.ticket_usd`, `programs.comision_porcentaje`, `cohorts.precio_usd` y `deals.comision_porcentaje`.
- * NO se vigilan `skus.precio_lista_usd` ni `deal_lineas.comision_porcentaje`: esas se quedan.
+ *   - `skus.comision_porcentaje`, `deal_lineas.comision_porcentaje` y `abonos.comision_soltada`.
+ * NO se vigila `skus.precio_lista_usd`: esa se queda.
  *
  * Límite honesto: `precioUsd`, `ticketUsd` y `comisionPorcentaje` son nombres que otras cosas también usan (la
- * vista de una cohorte, un SKU, una línea), así que solo se mide la forma de consulta `tabla.campo`, el nombre en
+ * vista de una cohorte, un evento viejo de la bitácora), así que solo se mide la forma de consulta `tabla.campo`, el nombre en
  * mayúsculas del SQL y los dos nombres sin ambigüedad (`productos`, `productoId`).
  */
 const RAIZ = process.cwd();
@@ -29,6 +30,9 @@ const REGLAS: Regla[] = [
   { nombre: "programs.comision_porcentaje", patron: /(?<![\w$])programs\.comisionPorcentaje(?![\w$])/ },
   { nombre: "cohorts.precio_usd", patron: /(?<![\w$])(cohorts\.precioUsd|precio_usd)(?![\w$])/ },
   { nombre: "deals.comision_porcentaje", patron: /(?<![\w$])deals\.comisionPorcentaje(?![\w$])/ },
+  { nombre: "skus.comision_porcentaje", patron: /(?<![\w$])skus\.comisionPorcentaje(?![\w$])/ },
+  { nombre: "deal_lineas.comision_porcentaje", patron: /(?<![\w$])dealLineas\.comisionPorcentaje(?![\w$])/ },
+  { nombre: "abonos.comision_soltada", patron: /(?<![\w$])(abonos\.comisionSoltada|comision_soltada)(?![\w$])/ },
 ];
 
 /** `ticketUsd` solo sobrevive como campo local de la proyección de ROAS (el precio de referencia del ciclo). */
@@ -80,6 +84,9 @@ describe("guardián 463: nadie lee ni escribe lo que la migración retira", () =
     expect(cazar("deals.comision_porcentaje", "set({ x: deals.comisionPorcentaje })")).toBe(1);
     expect(cazar("cohorts.precio_usd", "min(skus.precioListaUsd), skus.precioUsd")).toBe(0);
     expect(cazar("deals.comision_porcentaje", "dealLineas.comisionPorcentaje, skus.comisionPorcentaje")).toBe(0);
+    expect(cazar("skus.comision_porcentaje", "eq(skus.comisionPorcentaje, 1)")).toBe(1);
+    expect(cazar("deal_lineas.comision_porcentaje", "sum(dealLineas.comisionPorcentaje)")).toBe(1);
+    expect(cazar("abonos.comision_soltada", "set({ x: abonos.comisionSoltada })")).toBe(1);
     expect(cazar("tabla productos", "const productosVisibles = 1")).toBe(0);
   });
 });

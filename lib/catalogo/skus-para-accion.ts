@@ -28,7 +28,7 @@ export function resumenDeSku(sku: typeof skus.$inferSelect) {
     codigo: sku.codigo,
     nombre: sku.nombre,
     precio_lista_usd: sku.precioListaUsd,
-    comision_porcentaje: sku.comisionPorcentaje,
+    paga_comision: sku.pagaComision,
     cuenta_como_cupo: sku.cuentaComoCupo,
     predeterminado: sku.predeterminado,
     activo: sku.activo,

@@ -286,10 +286,10 @@ const leerSeriesDeDinero = vi.fn(async () => {
 const leerRitmoEsperado = vi.fn(async () => ({ cupos: { porDia: null, razon: "sin_meta" }, usd: { porDia: null, razon: "sin_meta" } }));
 vi.mock("@/lib/queries/series-dinero", () => ({ leerSeriesDeDinero, leerRitmoEsperado }));
 // Comisión por closer (527): Dinero la carga solo para quien la audita; aquí sin base, sin líneas.
-const lineasDeComisionPorCloser = vi.fn(async () => []);
+const comisionesPorCloser = vi.fn(async () => []);
 vi.mock("@/lib/queries/comision", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/queries/comision")>(),
-  lineasDeComisionPorCloser,
+  comisionesPorCloser,
 }));
 // Pauta (355): la tabla única lee la base por `cargarRoasDePauta`; aquí solo importa que la página pase.
 const VISTA_ROAS_VACIA = {
@@ -578,7 +578,7 @@ const VISTA_VACIA = {
   sinValorVendido: 0,
   sinGrain: { shows: 0, sinGrain: 0, pct: null },
   caja: [],
-  comision: { totalUsd: 0, ventasSinComision: 0 },
+  comision: { variableUsd: 0, fijoUsd: 0, fijoCop: 0, totalUsd: 0, sinReglaUsd: 0, sinDuenoUsd: 0, lineasEnOtraMoneda: 0 },
   descuento: { promedioPct: null, promedioUsd: null, ventas: 0 },
   ventasPorCohorte: [],
   dinero: { vendido: 0, recaudado: 0, porCobrar: 0, sobrepago: 0, ventas: 0, sinSaldoCalculable: 0, sinValorVendido: 0 },
@@ -601,7 +601,6 @@ const VISTA_VACIA = {
     motivosDePerdida: [],
   },
   comparativo: [],
-  comisionPorcentaje: null,
 };
 
 /** Devuelve a donde redirigio la pagina, o null si dejo pasar. */
@@ -1856,11 +1855,11 @@ describe("el paid trafficker en el Dashboard (ticket 102)", () => {
 
   it("en Dinero se arma sin equipo (sin comisión ni enlaces a las cohortes)", async () => {
     auth.mockResolvedValue(sesionPaidTrafficker);
-    lineasDeComisionPorCloser.mockClear();
+    comisionesPorCloser.mockClear();
     const arbol = await renderizar({ seccion: "dinero" });
     expect(buscarElemento(arbol, "DashboardPrograma")?.props).toMatchObject({ seccion: "dinero" });
     // Falla si la comisión por línea (527) se lee para pauta: esconder la tarjeta no basta, el dato no sale del servidor.
-    expect(lineasDeComisionPorCloser).not.toHaveBeenCalled();
+    expect(comisionesPorCloser).not.toHaveBeenCalled();
     expect(buscarElemento(arbol, "ComisionPorCloser")).toBeNull();
   });
 

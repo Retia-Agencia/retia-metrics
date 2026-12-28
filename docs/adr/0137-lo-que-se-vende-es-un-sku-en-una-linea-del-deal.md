@@ -55,7 +55,7 @@ demás (cohorte, precio, producto) se lea del SKU.
    *Vendido no es la plata que entró: esa es Recaudado (glosario, `docs/overview.md` §El dinero).*
 8. **El valor vendido es por línea:** toma el precio de lista del SKU al asignarse y el closer puede cambiarlo
    (descuento). Se guardan los dos, así el descuento se mide por SKU.
-9. **Cupos y comisión.** Cupos de la meta = SKUs vendidos cuyo producto tiene **Cuenta como cupo**. La comisión es **por SKU** (enmienda del 20-nov, abajo):
+9. **Cupos y comisión.** Cupos de la meta = SKUs vendidos cuyo producto tiene **Cuenta como cupo**. **La comisión la reemplaza el ADR 0165 (28-dic-2026): es de cada closer y sobre lo recaudado.** Antes era **por SKU** (enmienda del 20-nov, abajo):
    suma, por cada línea vendida, valor vendido × % de comisión congelado en la línea. Daniel Tovar valida estas dos reglas antes del corte 3; si las cambia, se
    enmienda este punto y no el modelo.
 10. **Permisos del closer sobre un deal suyo:** asigna SKUs activos del programa del deal, edita el valor vendido y

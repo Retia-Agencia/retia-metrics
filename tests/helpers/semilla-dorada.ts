@@ -1,4 +1,4 @@
-import { dealEtapaHistorial, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
+import { dealEtapaHistorial, deals, leads, miembrosPrograma, programs, reglasComision, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { FECHA_LEAD_DE_PRUEBA } from "./crear-lead-de-prueba";
@@ -70,6 +70,9 @@ export async function sembrarDorada(db: Db): Promise<SemillaDorada> {
     { userId: closer.id, programId: pa.id },
     { userId: closer.id, programId: pb.id },
   ]);
+  await db.insert(reglasComision).values([pa, pb].map((programa) => ({
+    userId: closer.id, programId: programa.id, vigenteDesde: "2026-01-01", porcentaje: "10",
+  })));
 
   const [c1, c2, c3, cb] = await insertarCiclosDePrueba(db, [
     { programId: pa.id, codigo: "C1", metaCupos: 10, fechaInicioClases: "2026-09-01", fechaCierreVentas: "2026-10-10" },

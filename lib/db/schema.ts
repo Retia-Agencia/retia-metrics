@@ -447,8 +447,8 @@ export const skus = pgTable(
     cuentaComoCupo: boolean("cuenta_como_cupo").notNull().default(false),
     /** Todo deal nuevo recibe una propuesta de cada SKU activo marcado (ADR 0140). */
     predeterminado: boolean("predeterminado").notNull().default(false),
-    /** % de comision del SKU; 0 no paga comision (ADR 0137, enmienda del 20-nov). */
-    comisionPorcentaje: numeric("comision_porcentaje", { precision: 5, scale: 2 }),
+    /** Si sus pagos le dan comisión al closer; cuánto lo dice la regla del closer (`reglas_comision`, ADR 0165). */
+    pagaComision: boolean("paga_comision").notNull().default(true),
     /**
      * Ventana de ventas del SKU, inclusive (ADR 0151 punto 1). Obligatoria al escribir un SKU con cupo;
      * opcional sin cupo (sin ventana se vende mientras este activo). El periodo del ciclo se deriva de
@@ -470,10 +470,6 @@ export const skus = pgTable(
     ),
     check("skus_meta_cupos_no_negativa", sql`${t.metaCupos} IS NULL OR ${t.metaCupos} >= 0`),
     check("skus_meta_solo_con_cupo", sql`${t.cuentaComoCupo} OR ${t.metaCupos} IS NULL`),
-    check(
-      "skus_comision_porcentaje_rango",
-      sql`${t.comisionPorcentaje} IS NULL OR (${t.comisionPorcentaje} >= 0 AND ${t.comisionPorcentaje} <= 100)`,
-    ),
     uniqueIndex("skus_codigo_idx").on(t.codigo),
     uniqueIndex("skus_programa_slug_cohorte_idx").on(t.programId, t.slug, t.cohortId),
     unique("skus_id_programa_uq").on(t.id, t.programId),
@@ -482,6 +478,38 @@ export const skus = pgTable(
       columns: [t.cohortId, t.programId],
       foreignColumns: [cohorts.id, cohorts.programId],
     }).onDelete("restrict"),
+  ],
+);
+
+/**
+ * Lo que se le paga a cada closer en un programa desde un mes (ADR 0165): un % de lo que recaudan sus deals, un monto fijo
+ * mensual, o los dos. Rige hasta que otra fila de la misma persona empiece; cambiarla no toca los meses anteriores. Una
+ * regla mal puesta se corrige sobre la misma fila, con su rastro en `change_log`. El cálculo vive en `lib/comision/regla.ts`.
+ */
+export const reglasComision = pgTable(
+  "reglas_comision",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    /** El primer día del primer mes que rige. */
+    vigenteDesde: date("vigente_desde").notNull(),
+    /** En puntos: 10 es 10 %. Nulo: la regla es solo fija. */
+    porcentaje: numeric("porcentaje", { precision: 5, scale: 2 }),
+    fijoMensual: numeric("fijo_mensual", { precision: 12, scale: 2 }),
+    fijoMoneda: text("fijo_moneda"),
+    /** Nulo solo en las reglas que sembró la migración. */
+    creadoPor: uuid("creado_por").references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("reglas_comision_persona_mes_uq").on(t.programId, t.userId, t.vigenteDesde),
+    check("reglas_comision_primer_dia", sql`extract(day from ${t.vigenteDesde}) = 1`),
+    check("reglas_comision_porcentaje_rango", sql`${t.porcentaje} IS NULL OR (${t.porcentaje} >= 0 AND ${t.porcentaje} <= 100)`),
+    check("reglas_comision_fijo_positivo", sql`${t.fijoMensual} IS NULL OR ${t.fijoMensual} > 0`),
+    check("reglas_comision_fijo_con_moneda", sql`(${t.fijoMensual} IS NULL) = (${t.fijoMoneda} IS NULL)`),
+    check("reglas_comision_moneda_chk", sql`${t.fijoMoneda} IS NULL OR ${t.fijoMoneda} IN ('COP', 'USD')`),
+    check("reglas_comision_con_algo", sql`${t.porcentaje} IS NOT NULL OR ${t.fijoMensual} IS NOT NULL`),
   ],
 );
 
@@ -1128,7 +1156,6 @@ export const dealLineas = pgTable(
     skuId: uuid("sku_id").notNull(),
     precioListaUsd: numeric("precio_lista_usd", { precision: 10, scale: 2 }).notNull(),
     valorVendidoUsd: numeric("valor_vendido_usd", { precision: 10, scale: 2 }).notNull(),
-    comisionPorcentaje: numeric("comision_porcentaje", { precision: 5, scale: 2 }),
     asignadaPor: uuid("asignada_por").references(() => users.id, { onDelete: "restrict" }),
     asignadaEn: timestamp("asignada_en", { withTimezone: true }).notNull().defaultNow(),
     anuladaEn: timestamp("anulada_en", { withTimezone: true }),
@@ -1147,10 +1174,6 @@ export const dealLineas = pgTable(
       foreignColumns: [skus.id, skus.programId],
     }).onDelete("restrict"),
     check("deal_lineas_valor_vendido_no_negativo", sql`${t.valorVendidoUsd} >= 0`),
-    check(
-      "deal_lineas_comision_porcentaje_rango",
-      sql`${t.comisionPorcentaje} IS NULL OR (${t.comisionPorcentaje} >= 0 AND ${t.comisionPorcentaje} <= 100)`,
-    ),
     check(
       "deal_lineas_anulacion_completa",
       sql`(${t.anuladaEn} IS NULL AND ${t.anuladaPor} IS NULL)
@@ -1577,8 +1600,6 @@ export const leadAnexos = pgTable(
  * `origen` distingue los abonos migrados de Sheets ('sheets') de los
  * nativos de la app ('app', ADR 0010).
  */
-export type ComisionSoltada = Record<string, { pct: string; skuId: string }>;
-
 export const abonos = pgTable(
   "abonos",
   {
@@ -1621,11 +1642,6 @@ export const abonos = pgTable(
     motivoAnulacion: text("motivo_anulacion"),
     /** La fila de la hoja de la que salio un abono historico (ADR 0059). Ver `deals.huellaMigracion`. */
     huellaMigracion: text("huella_migracion"),
-    /**
-     * El % de comision que solto anular este abono (`soltarComisionDeLineas`), por linea y con el SKU que tenia: recuperar
-     * la anulacion lo devuelve si la linea sigue en ese SKU. Nulo si anularlo no dejo al deal sin venta.
-     */
-    comisionSoltada: jsonb("comision_soltada").$type<ComisionSoltada>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

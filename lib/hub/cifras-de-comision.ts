@@ -1,68 +1,57 @@
 /**
  * Hub › Dinero › Comisión por closer (527): la comisión de cada closer como Cifra, con sus líneas detrás.
  *
- * Recibe lo que el servidor YA leyó con `lineasDeComisionPorCloser` (y sumó con `comisionDeCloser`) y lo vuelve
- * `CifraDeMetrica`. No consulta la base ni recalcula: la cifra y sus líneas salen de la misma lectura (ADR 0067).
- * Lo que se audita: una línea vendida SIN abono propio sigue pagando comisión (la regla no cambia) y se marca para
- * que gerencia revise si el SKU de verdad se vendió o quedó olvidado en el deal.
+ * Recibe lo que el servidor YA leyó con `comisionesPorCloser` y lo vuelve `CifraDeMetrica`. No consulta la base ni
+ * recalcula: la cifra y sus líneas salen de la misma lectura (ADR 0067). Mi espacio usa la misma cobertura.
  *
  * Módulo PURO.
  */
-import { num } from "@/lib/format";
+import { monto, num } from "@/lib/format";
 import { enCurso, filtrosDelHub, periodoEnPalabras, type ContextoDelHub } from "@/lib/hub/contexto-de-cifras";
-import { armarCifra, type CifraDeMetrica, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
-import type { ComisionDeCloser, DealDeComision, LineasDeComisionDeCloser } from "@/lib/queries/comision";
+import { armarCifra, type CifraDeMetrica, type EntradaDeCifra, type ExplicacionDeConcepto } from "@/lib/metricas/cifra";
+import type { ComisionDeCloser, ResumenDeComision } from "@/lib/queries/comision";
 
-/** Un closer con sus líneas y su suma, como lo entrega el cargador del Hub. */
-export type AuditoriaDeComisionDeCloser = LineasDeComisionDeCloser & ComisionDeCloser;
-
-export interface FilaDeComisionPorCloser {
+export interface FilaDeComisionPorCloser extends ComisionDeCloser {
   clave: string;
   closer: string;
-  comision: CifraDeMetrica;
-  ventasSinComision: number;
-  /** Líneas vendidas sin abono propio que cuelgan del abono de otra línea del deal: lo que gerencia revisa. */
-  lineasSinAbonoPropio: number;
-  deals: DealDeComision[];
+  /** El total a pagar en USD: variable más fijo. */
+  total: CifraDeMetrica;
 }
 
-export function lineasSinAbonoPropio(deals: readonly DealDeComision[]): number {
-  return deals.reduce((total, deal) => total + deal.lineas.filter((linea) => linea.sinAbonoPropio).length, 0);
-}
-
-/** Por qué la lista puede mostrar líneas con comisión que el total no suma: una línea sin % deja fuera a toda su venta. */
-export function notasDeVentasSinComision(ventas: number): Array<readonly [string, string]> {
-  if (ventas === 0) return [];
-  return [["Ventas sin comisión calculada", `${num(ventas)} ${ventas === 1 ? "venta no suma" : "ventas no suman"}: alguna de sus líneas vendidas no tenía % de comisión en su SKU.`]];
+/** De qué se compone el total y qué quedó por fuera, en palabras. */
+export function coberturaDeComision(comision: ResumenDeComision): Pick<EntradaDeCifra, "motivo" | "parcial" | "notas"> {
+  const { variableUsd, fijoUsd, fijoCop, sinReglaUsd, sinDuenoUsd, lineasEnOtraMoneda } = comision;
+  const fuera = [
+    sinReglaUsd !== 0 && `${monto(sinReglaUsd, "USD")} recaudados no tienen una regla de comisión para ese mes: gerencia la fija en Programa › Equipo.`,
+    sinDuenoUsd !== 0 && `${monto(sinDuenoUsd, "USD")} recaudados son de deals sin dueño y no le pagan a nadie.`,
+    lineasEnOtraMoneda > 0 && `${num(lineasEnOtraMoneda)} ${lineasEnOtraMoneda === 1 ? "línea se cobró" : "líneas se cobraron"} en otra moneda y no se ${lineasEnOtraMoneda === 1 ? "convierte" : "convierten"}.`,
+  ].filter((frase) => frase !== false).join(" ");
+  const notas: Array<readonly [string, string]> = [];
+  if (fijoUsd !== 0) notas.push(["Variable y fijo", `${variableUsd === null ? "—" : monto(variableUsd, "USD")} de lo recaudado más ${monto(fijoUsd, "USD")} de fijo.`]);
+  if (fijoCop !== 0) notas.push(["Fijo en pesos", `Además se pagan ${monto(fijoCop, "COP")} de fijo. No se suman ni se convierten a USD.`]);
+  return { motivo: fuera, parcial: fuera || undefined, notas };
 }
 
 export function cifrasDeComisionPorCloser({ closers, explicacion, contexto }: {
-  closers: readonly AuditoriaDeComisionDeCloser[];
+  closers: readonly ComisionDeCloser[];
   explicacion: ExplicacionDeConcepto;
   contexto: ContextoDelHub;
 }): FilaDeComisionPorCloser[] {
   return closers.map((closer) => {
     const nombre = closer.closerId ?? "Sin dueño";
-    const sinAbono = lineasSinAbonoPropio(closer.deals);
-    const notas = notasDeVentasSinComision(closer.ventasSinComision);
-    if (sinAbono > 0) {
-      notas.push(["A revisar", `${num(sinAbono)} ${sinAbono === 1 ? "línea vendida no tiene" : "líneas vendidas no tienen"} un abono propio: cuentan porque su deal ya tiene otro abono. Revisa que ese SKU sí se haya vendido.`]);
-    }
     return {
-      clave: closer.userId ?? `sin-dueno:${nombre}`,
+      ...closer,
+      clave: closer.userId ?? "sin-dueno",
       closer: nombre,
-      comision: armarCifra({
+      total: armarCifra({
         concepto: "comision",
         explicacion,
-        valor: closer.comisionUsd,
+        valor: closer.totalUsd,
         periodo: periodoEnPalabras(contexto),
         filtros: filtrosDelHub(contexto, nombre),
         enCurso: enCurso(contexto),
-        notas,
+        ...coberturaDeComision(closer),
       }),
-      ventasSinComision: closer.ventasSinComision,
-      lineasSinAbonoPropio: sinAbono,
-      deals: closer.deals,
     };
   });
 }

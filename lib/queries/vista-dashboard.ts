@@ -1,6 +1,5 @@
 import { db as dbDeLaApp } from "@/lib/db";
 import type { Db } from "@/lib/db/tipos";
-import { claveHistorica } from "@/lib/closers/identidad";
 import { comparacionesDe, parsearPeriodoUrl, resolverPeriodo, type EntradaDePeriodo, type PeriodoResuelto } from "@/lib/periodo";
 import {
   armarContextoDelFiltro,
@@ -35,7 +34,7 @@ import {
   type DesgloseDeSkuVendido,
   type VistaDeCohorte,
 } from "@/lib/queries/dashboard";
-import { comisionesDeDeals, comisionesPorCloser } from "@/lib/queries/comision";
+import { comisionesPorCloser, delCloser, sumarComisiones, type ResumenDeComision } from "@/lib/queries/comision";
 import { showsSinGrain } from "@/lib/queries/sin-grain";
 import { banderasDelPulso, type BanderasDelPulso } from "@/lib/queries/banderas-del-pulso";
 import { descuentosDeDeals } from "@/lib/queries/saldo";
@@ -131,7 +130,8 @@ export interface VistaDelDashboard {
   sinValorVendido: number;
   sinGrain: Awaited<ReturnType<typeof showsSinGrain>>;
   caja: CajaPorMoneda[];
-  comision: { totalUsd: number; ventasSinComision: number };
+  /** Del closer del filtro o de todo el equipo, sobre lo que entró a caja en el periodo (ADR 0165). */
+  comision: ResumenDeComision;
   descuento: { promedioPct: number | null; promedioUsd: number | null; ventas: number };
   ventasPorCohorte: { cohorteId: string | null; codigo: string | null; ventas: number; contratadoUsd: number; dinero: DineroDeVentas }[];
   sinResultado: number;
@@ -142,13 +142,7 @@ export interface VistaDelDashboard {
   cohorte: VistaDeCohorte | null;
   metasDelMes: MetasDelMes;
   embudoEtapas: ResultadoEmbudoEtapas;
-  /**
-   * El comparativo entre closers, con la comision de sus ventas del rango (ticket 133).
-   */
-  comparativo: (Awaited<ReturnType<typeof embudoPorCloser>>[number] & {
-    comisionUsd: number;
-    ventasSinComision: number;
-  })[];
+  comparativo: Awaited<ReturnType<typeof embudoPorCloser>>;
 }
 
 /**
@@ -360,27 +354,12 @@ export async function armarVistaDelDashboard(
       : Promise.resolve(null),
   ]);
   const idsDeVentas = ventasConValor.map((venta) => venta.dealId);
-  const [dineroYSkus, descuentosPorDeal, comisionesPorDeal] = await Promise.all([
+  const [dineroYSkus, descuentosPorDeal] = await Promise.all([
     dineroYSkusDelRango(alcance, db),
     descuentosDeDeals(db, idsDeVentas, alcance),
-    comisionesDeDeals(db, idsDeVentas, alcance),
   ]);
   const { dinero, desgloseSkus } = dineroYSkus;
-  const comisionPorClave = new Map(comisiones.map((c) => [c.userId ?? claveHistorica(c.closerId ?? ""), c]));
-  const comparativo = porCloser.map((c) => ({
-    ...c,
-    comisionUsd: comisionPorClave.get(c.clave)?.comisionUsd ?? 0,
-    ventasSinComision: comisionPorClave.get(c.clave)?.ventasSinComision ?? 0,
-  }));
-  let totalComision = 0;
-  let ventasSinComision = 0;
-  const descuentos = ventasConValor.flatMap((venta) => {
-    const comision = comisionesPorDeal.get(venta.dealId) ?? null;
-    if (comision === null) ventasSinComision += 1;
-    else totalComision += comision;
-    const descuento = descuentosPorDeal.get(venta.dealId) ?? null;
-    return descuento ? [descuento] : [];
-  });
+  const descuentos = ventasConValor.flatMap((venta) => descuentosPorDeal.get(venta.dealId) ?? []);
   const promedio = (valores: number[]) => valores.length === 0
     ? null
     : valores.reduce((total, valor) => total + valor, 0) / valores.length;
@@ -403,10 +382,7 @@ export async function armarVistaDelDashboard(
     sinValorVendido: ventasConValor.filter((venta) => venta.valorVendidoUsd === null).length,
     sinGrain,
     caja,
-    comision: {
-      totalUsd: Math.round(totalComision * 100) / 100,
-      ventasSinComision,
-    },
+    comision: sumarComisiones(delCloser(comisiones, claveCloser)),
     descuento: {
       promedioPct: promedio(descuentos.map((descuento) => descuento.porcentaje)),
       promedioUsd: promedio(descuentos.map((descuento) => descuento.usd)),
@@ -420,6 +396,6 @@ export async function armarVistaDelDashboard(
     cohorte,
     metasDelMes,
     embudoEtapas,
-    comparativo,
+    comparativo: porCloser,
   };
 }

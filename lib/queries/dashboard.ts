@@ -429,7 +429,7 @@ async function lineasVendidasSinCloserDelRango(
       // El inicio de clases del ciclo sale de sus SKUs (ADR 0151).
       cicloFechaInicioClases: inicioClasesDelCicloSql(cohorts.id),
       precioListaUsd: dealLineas.precioListaUsd, precio: dealLineas.valorVendidoUsd,
-      comisionPorcentaje: dealLineas.comisionPorcentaje, etapa: deals.etapa, cortesia: deals.cortesia,
+      etapa: deals.etapa, cortesia: deals.cortesia,
       cuentaComoCupo: skus.cuentaComoCupo, ownerUserId: deals.ownerUserId, dia,
       abonado: abonosDeLinea.abonado, abonosVigentes: abonosDeLinea.cuantos,
       abonosVigentesDelDeal: abonosDelDeal.cuantos, monedaDistinta: abonosDeLinea.monedaDistinta,
@@ -472,7 +472,7 @@ async function lineasVendidasSinCloserDelRango(
         lineaId: fila.lineaId, dealId: fila.dealId, skuId: fila.skuId, skuSlug: fila.skuSlug,
         skuNombre: fila.skuNombre, skuCodigo: fila.skuCodigo, cicloId: fila.cicloId,
         cicloCodigo: fila.cicloCodigo, precioListaUsd: Number(fila.precioListaUsd), precio,
-        comisionPorcentaje: fila.comisionPorcentaje, moneda: "USD", abonosVigentes,
+        moneda: "USD", abonosVigentes,
         ...dineroDeLinea(precio, {
           abonadoUsd: Number(fila.abonado ?? 0),
           devueltoUsd: Number(fila.devuelto ?? 0),

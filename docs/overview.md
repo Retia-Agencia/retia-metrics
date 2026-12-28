@@ -281,7 +281,7 @@ Qué mueve cada una y con qué requisito: [`manual-gestion-comercial.md`](./manu
 | Calidad de la traza | % de **envíos** Paid por nivel de origen: anuncio, conjunto o campaña, solo área (no hay traza por venta) |
 | Cumplimiento por área | la meta de la cohorte repartida en cupos por área (paid, orgánico, referidos): vendidas, faltan, requeridas por día, ritmo y proyección, con semáforo |
 | Leads por área | Gerencial, Comercial, Pauta, Media, derivados del canal |
-| Comisión | por venta del closer: valor vendido × el % del programa congelado al vender (USD), calculada; nunca se guarda el monto (ADR 0065, 1-oct; antes monto fijo, 062) |
+| Comisión | por closer: lo recaudado en el periodo × el % de su regla ese mes, más su fijo mensual (USD; el fijo en COP va al lado), calculada; nunca se guarda el monto (ADR 0165) |
 
 Lo que pidió cada área (Alejo, 21-sep): **Comercial**, close rate, show rate y el estado del lead por
 etapa; **Pauta**, todo por UTM, por fecha, canal e inversión; **Media**, registros contra agendas por
@@ -515,7 +515,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   hoy es la que tiene hoy dentro de su ventana; nadie la activa. *Evitar: "corte", "cohorte por definir".* En el Hub es un **filtro propio**, separado del Periodo: elegir C3
   deja solo los hechos de los deals de C3, sin importar la fecha (377).
 - **SKU:** lo único que gerencia crea: un nombre ("Programa virtual", "Uno a uno") en una cohorte de un programa, con su
-  precio de lista, su % de comisión y si cuenta como cupo (`tactical_investor_uno_a_uno_c3`). Su código lo arma el
+  precio de lista, si paga comisión y si cuenta como cupo (`tactical_investor_uno_a_uno_c3`). Su código lo arma el
   sistema; el closer lo asigna (ADR 0137, 0139). **Nombre del SKU** agrupa el mismo nombre en todas las cohortes.
   *Evitar: "producto", "servicio adicional", "aparte del programa".*
 - **Precio de referencia del ciclo:** el menor precio de lista entre los SKUs activos de la cohorte que cuentan como
@@ -548,8 +548,9 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Bandera del pulso:** deal atendido al que le falta algo: sin valor vendido o con una llamada sin Grain. Foto de hoy; el
   periodo no la acota (`docs/metricas.md` §3.6). **Alerta de cohorte:** una métrica del semáforo de la meta por debajo de su
   aceptable N días hábiles cerrados seguidos; se calcula al leer.
-- **Comisión:** un porcentaje del valor vendido; el porcentaje es el del programa el día de la venta y no
-  cambia después; se exige al vender: un programa sin % no puede registrar una venta (356).
+- **Comisión:** lo que se le paga a un closer: un porcentaje de lo recaudado de sus deals, en el mes en que entra la plata, más un
+  fijo mensual si lo tiene (ADR 0165). **Regla de comisión:** el porcentaje, el fijo o los dos que rigen para un closer en un
+  programa desde un mes. Sin regla, la comisión no se calcula: no es cero.
 - **Abono:** un pago recibido, con fecha, monto, moneda, plataforma y comprobante.
 - **Saldo:** valor vendido menos lo abonado. Es nulo, no cero, cuando no hay valor vendido.
 - **Sobrepago:** un abono que dejaría el saldo negativo; se rechaza salvo confirmación explícita.

@@ -3,10 +3,10 @@ import type { Db } from "@/lib/db/tipos";
 import type { EntradaDePeriodo, PeriodoResuelto } from "@/lib/periodo";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { cajaRecaudada, embudoDelRango, type CajaPorMoneda } from "@/lib/queries/dashboard";
-import { comisionDeCloser, comisionesPorCloser, lineasDeComisionPorCloser, type DealDeComision } from "@/lib/queries/comision";
+import { comisionesPorCloser, delCloser, sumarComisiones, type DealDeComision, type ResumenDeComision } from "@/lib/queries/comision";
 import { resumenDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { detalleDeCifra, type DetalleDeCifra } from "@/lib/queries/vista-metrica";
-import { razonVacia, type RazonConCobertura } from "@/lib/cobertura";
+import type { RazonConCobertura } from "@/lib/cobertura";
 
 export interface ProgramaDeMetricas {
   id: string;
@@ -26,7 +26,7 @@ export interface CifrasDePeriodo {
   /** El rango termina hace menos de 30 días: el % de cierre todavía puede subir (ADR 0079). */
   madurando: boolean;
   caja: CajaPorMoneda[];
-  comisionUsd: number;
+  comision: ResumenDeComision;
 }
 
 interface DetallesDeMisMetricas {
@@ -47,15 +47,8 @@ export interface VistaDeMisMetricas {
   a: CifrasDePeriodo;
   b: CifrasDePeriodo | null;
   detalles: DetallesDeMisMetricas;
-  /** Las ventas del periodo con sus líneas: de dónde sale `a.comisionUsd`. */
-  ventasDeLaComision: DealDeComision[];
-}
-
-function comisionDelCloser(
-  filas: Awaited<ReturnType<typeof comisionesPorCloser>>,
-  closerUserId: string,
-): number {
-  return filas.find((fila) => fila.userId === closerUserId)?.comisionUsd ?? 0;
+  /** Los deals que movieron caja en el periodo, con sus líneas: de dónde sale lo variable de `a.comision`. */
+  dealsDeLaComision: DealDeComision[];
 }
 
 async function cifrasDelPeriodo(
@@ -83,7 +76,7 @@ async function cifrasDelPeriodo(
     pendientesDeResultado: embudo.pendientesDeResultado,
     madurando: embudo.madurando,
     caja,
-    comisionUsd: comisionDelCloser(comisiones, closerUserId),
+    comision: sumarComisiones(delCloser(comisiones, closerUserId)),
   };
 }
 
@@ -107,9 +100,9 @@ export async function armarVistaDeMisMetricas(
     claveCloser: closerUserId,
   }, db);
   const periodo = dashboard.periodo;
-  const [noShowsA, lineasA, b, detalles] = await Promise.all([
+  const [noShowsA, comisionesA, b, detalles] = await Promise.all([
     resumenDeMetrica("no_shows", { programId: programa.id, rango: periodo.a, claveCloser: closerUserId, hoy }, db),
-    lineasDeComisionPorCloser({ programId: programa.id, rango: periodo.a }, db),
+    comisionesPorCloser({ programId: programa.id, rango: periodo.a }, db),
     periodo.b ? cifrasDelPeriodo(programa.id, periodo.b, closerUserId, hoy, db) : null,
     Promise.all([
       detalleDeCifra("agendas", { programId: programa.id, slug: programa.slug, hoy, periodo, claveCloser: closerUserId, origen: entrada.origen }, db),
@@ -128,7 +121,7 @@ export async function armarVistaDeMisMetricas(
     desgloses: { ...detalle.desgloses, porCloser: [] },
   });
 
-  const miComision = lineasA.find((closer) => closer.userId === closerUserId);
+  const miComision = delCloser(comisionesA, closerUserId);
   return {
     programa,
     periodo,
@@ -144,7 +137,7 @@ export async function armarVistaDeMisMetricas(
       pendientesDeResultado: dashboard.embudo.pendientesDeResultado,
       madurando: dashboard.embudo.madurando,
       caja: dashboard.caja,
-      comisionUsd: miComision ? comisionDeCloser(miComision).comisionUsd : 0,
+      comision: sumarComisiones(miComision),
     },
     b,
     detalles: {
@@ -156,6 +149,6 @@ export async function armarVistaDeMisMetricas(
       grupoVendidos: personal(detalles[5]),
       grupoPendientes: personal(detalles[6]),
     },
-    ventasDeLaComision: miComision?.deals ?? [],
+    dealsDeLaComision: miComision.flatMap((fila) => fila.deals),
   };
 }

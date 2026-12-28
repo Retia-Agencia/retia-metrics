@@ -7,6 +7,7 @@ import { objetivosDeCohortes } from "@/lib/catalogo/objetivos";
 import { planDelPrograma } from "@/lib/catalogo/plan-inversion";
 import { reporteDelPrograma } from "@/lib/catalogo/reportes-whatsapp";
 import { cierreDeVentasDelPrograma } from "@/lib/catalogo/cierres-de-ventas-whatsapp";
+import { reglasDelPrograma } from "@/lib/queries/comision";
 import { umbralesDelPrograma } from "@/lib/catalogo/umbrales";
 import type { Db } from "@/lib/db/tipos";
 import { estadoDeIntegraciones } from "@/lib/integraciones";
@@ -39,14 +40,15 @@ export async function cargarDatosDePrograma(db: Db, entrada: {
   const enRecorrido = !programa.activo && configura;
   const activa = cohortes.find((cohorte) => cohorte.estado === "activo") ?? null;
   const pasos = pasosDeConfiguracion(await hechosDeConfiguracion(db, programa.id));
-  const [fuentesAdmin, membresias, usuarios, cuentas] = configura
+  const [fuentesAdmin, membresias, usuarios, cuentas, reglasDeComision] = configura
     ? await Promise.all([
         fuentesDelProgramaParaAdmin(programa.id, db),
         membresiasConCalendly(db, programa.id),
         puedeAgregarMiembros ? listarUsuarios(db, { id: entrada.userId, rol: entrada.rol }) : Promise.resolve([]),
         cuentasPorPrograma(db, [programa.id]),
+        reglasDelPrograma(db, programa.id),
       ])
-    : [null, [], [], {}];
+    : [null, [], [], {}, []];
   const pedida = seccionDeLaFicha(uno(entrada.busqueda.seccion));
   const seccion = pedida === "ventas" || (configura && (pedida === "integraciones" || pedida === "pushes")) ? pedida : "programa";
   const umbrales = seccion === "ventas" ? await umbralesDelPrograma(db, programa.id) : [];
@@ -79,5 +81,5 @@ export async function cargarDatosDePrograma(db: Db, entrada: {
   const vistaPrevia = seccion === "integraciones"
     ? await vistaPreviaDelReporte(db, { programId: programa.id, programa: programa.nombre, slug: programa.slug, origen: entrada.origen, ahora: entrada.ahora })
     : { dia: null, cierre: null, aviso: null };
-  return { ficha, configura, puedeAgregarMiembros, enRecorrido, activa, pasos, fuentesAdmin, membresias, usuarios, cuentas, seccion, umbrales, objetivos, costoReciente, cuentasDelPlan, tramosDelPlan, estadosIntegraciones, resumenCapi, cuentasMeta, consultaMeta, reporteWhatsapp, objetivosDelReporte, cierreDeVentas, vistaPrevia };
+  return { ficha, configura, puedeAgregarMiembros, enRecorrido, activa, pasos, fuentesAdmin, membresias, usuarios, cuentas, reglasDeComision, seccion, umbrales, objetivos, costoReciente, cuentasDelPlan, tramosDelPlan, estadosIntegraciones, resumenCapi, cuentasMeta, consultaMeta, reporteWhatsapp, objetivosDelReporte, cierreDeVentas, vistaPrevia };
 }

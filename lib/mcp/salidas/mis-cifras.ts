@@ -36,9 +36,13 @@ const cifras = z.object({
     moneda: z.string().min(3).max(3).describe("Moneda del total, sin convertir."),
   }).strict()).describe(`${nombreLargo("entro_a_caja")}, separado por moneda, sin conversiones.`),
   comision: z.object({
-    total: z.number().describe("Comisión del periodo en USD."),
-    moneda: z.literal("USD").describe("Moneda en la que se expresa la comisión."),
-  }).strict().describe("Comisión del closer para las ventas del periodo."),
+    total: z.number().nullable().describe("Lo que se te paga en USD: variable más fijo en USD. null si entró plata y no tienes regla de comisión para ese mes."),
+    moneda: z.literal("USD").describe("Moneda del total, lo variable, el fijo y lo recaudado sin regla."),
+    variable: z.number().nullable().describe("Lo recaudado de tus deals en el periodo por tu porcentaje del mes en que entró, en USD."),
+    fijo: z.number().describe("Tu fijo mensual en USD, completo por cada día 1 de mes del periodo."),
+    fijo_cop: z.number().describe("Tu fijo mensual en COP. Se paga aparte: no está en el total ni se convierte."),
+    recaudado_sin_regla: z.number().describe("Recaudado de tus deals en meses sin regla de comisión: no suma hasta que gerencia la fije."),
+  }).strict().describe("Comisión del closer por lo que entró a caja en el periodo, de cualquier venta suya."),
   tasas: z.object({
     asistencia: tasa,
     asistencia_sin_confirmar: tasa,

@@ -72,7 +72,7 @@ function topeDeLaDevolucion(lineas: Awaited<ReturnType<typeof saldosDeLineas>>, 
 export const registrarDevolucionMcp: AccionMcp<typeof argumentos, DevolucionRegistrada> = {
   clave: "registrar_devolucion",
   titulo: "Registrar devolución",
-  cuandoUsarla: `Cuando plata que ya entró se devolvió al cliente (reembolso). No es anular un abono: el abono sigue contando y la caja del mes del pago no cambia; la devolución resta de la caja en SU fecha. Usa anular_abono solo si el abono se tecleó mal y nunca entró plata. monto es el USD devuelto y no puede superar lo abonado neto de la línea; monto_cop (opcional, solo dígitos) son los pesos que dice el comprobante y no se suman al USD. linea_id (opcional) es la línea que se devuelve, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con abonos. Una devolución parcial deja el deal donde está y sube su saldo. Una devolución TOTAL (deja en cero lo abonado neto del deal) de un deal en Ganado lo pasa a Cierre perdido, y la venta y su comisión salen de todos los periodos: pide motivo_de_perdida_id, el id de un motivo de pérdida del catálogo de motivos (consúltalo con consultar_datos); la vista previa dice si la devolución es total y si falta. ${MENSAJE_COMPROBANTE_DE_DEVOLUCION_MCP}`,
+  cuandoUsarla: `Cuando plata que ya entró se devolvió al cliente (reembolso). No es anular un abono: el abono sigue contando y la caja del mes del pago no cambia; la devolución resta de la caja en SU fecha. Usa anular_abono solo si el abono se tecleó mal y nunca entró plata. monto es el USD devuelto y no puede superar lo abonado neto de la línea; monto_cop (opcional, solo dígitos) son los pesos que dice el comprobante y no se suman al USD. linea_id (opcional) es la línea que se devuelve, de ficha_de_deal; es obligatoria si el deal tiene varias líneas con abonos. Una devolución parcial deja el deal donde está y sube su saldo. Una devolución TOTAL (deja en cero lo abonado neto del deal) de un deal en Ganado lo pasa a Cierre perdido, y la venta sale de todos los periodos; la comisión ya pagada no cambia, resta en la fecha de la devolución: pide motivo_de_perdida_id, el id de un motivo de pérdida del catálogo de motivos (consúltalo con consultar_datos); la vista previa dice si la devolución es total y si falta. ${MENSAJE_COMPROBANTE_DE_DEVOLUCION_MCP}`,
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
@@ -124,7 +124,7 @@ export const registrarDevolucionMcp: AccionMcp<typeof argumentos, DevolucionRegi
             `comprobante ${datos.comprobante_url}`,
           ], ", "),
           esTotal === true
-            ? `devolución total: deja en cero lo abonado${cierra ? `, el deal pasa a Cierre perdido${motivoDePerdida ? ` por «${motivoDePerdida}»` : ""} y la venta y su comisión salen de todos los periodos` : ""}`
+            ? `devolución total: deja en cero lo abonado${cierra ? `, el deal pasa a Cierre perdido${motivoDePerdida ? ` por «${motivoDePerdida}»` : ""} y la venta sale de todos los periodos; su comisión resta en la fecha de la devolución` : ""}`
             : esTotal === false && "devolución parcial: el deal sigue donde está y sigue contando como venta",
           etapa && `etapa ${etapa}`,
         ]),

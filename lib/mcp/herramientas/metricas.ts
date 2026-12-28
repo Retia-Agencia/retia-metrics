@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { esAdministrador, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
+import { auditaComision, esAdministrador, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota, monto, num, pct } from "@/lib/format";
@@ -246,7 +246,7 @@ export const resumenDelHubMcp: Herramienta<typeof entradaResumen, typeof salidaD
       estructurado: aSalidaDeResumen(
         vista,
         elDia,
-        extras,
+        { ...extras, auditaComision: auditaComision(contexto.rol) },
         { nombre: programa.nombre, slug: programa.slug },
         enlace,
         filtrosAplicados,

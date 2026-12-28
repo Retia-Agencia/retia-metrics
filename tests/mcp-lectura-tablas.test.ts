@@ -8,7 +8,7 @@ import { listarUsuarios } from "@/lib/catalogo/usuarios";
 import { TABLAS_CLASIFICADAS } from "@/lib/crm/columnas";
 import {
   abonos, archivos, calls, changeLog, creadores, dealActividades, deals, entregasWebhook, leadContactos, leads, miembrosPrograma, plataformasPago,
-  plataformasPrograma, programs, recursos, sobresCrudos, sources, submissions, tiposPieza, transcripcionesLlamada, users, usuariosProgramasAlcance,
+  plataformasPrograma, programs, recursos, reglasComision, sobresCrudos, sources, submissions, tiposPieza, transcripcionesLlamada, users, usuariosProgramasAlcance,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { creadoresVisibles } from "@/lib/media/piezas";
@@ -54,6 +54,10 @@ beforeAll(async () => {
     { userId: id.closerX, programId: id.A }, { userId: id.closerY, programId: id.A }, { userId: id.closerB, programId: id.B },
     { userId: id.cs, programId: id.A },
   ]);
+  const [rcX, rcY, rcB] = await db.insert(reglasComision).values([[id.A, id.closerX, "10"], [id.A, id.closerY, "20"], [id.B, id.closerB, "30"]].map(
+    ([programId, userId, porcentaje]) => ({ programId, userId, porcentaje, vigenteDesde: "2026-01-01" }),
+  )).returning();
+  Object.assign(id, { rcX: rcX.id, rcY: rcY.id, rcB: rcB.id });
   await db.insert(usuariosProgramasAlcance).values([{ userId: id.gerenteLim, programId: id.A }, { userId: id.mediaLim, programId: id.A }]);
 
   const [lX, lY, lSin, lV, lB] = await db.insert(leads).values([
@@ -349,11 +353,11 @@ describe("cada rol lee las filas de su pantalla", () => {
     expect(envio.respuestas).not.toBeNull();
     const [transcripcion] = await leer(gerente, `select crudo from mcp_tablas.transcripciones_llamada where id = '${id.tX}'`);
     expect(transcripcion.crudo).toBe("Transcripción de prueba");
-    const sku = "select nombre, precio_lista_usd, comision_porcentaje from mcp_tablas.skus";
+    const sku = "select nombre, precio_lista_usd, paga_comision from mcp_tablas.skus";
     const deCloser = await leer(closer, sku);
     expect(deCloser.length).toBeGreaterThan(0);
-    expect(deCloser.every((f) => f.nombre !== null && f.precio_lista_usd !== null && f.comision_porcentaje === null)).toBe(true);
-    expect((await leer(gerente, sku)).some((f) => f.comision_porcentaje !== null)).toBe(true);
+    expect(deCloser.every((f) => f.nombre !== null && f.precio_lista_usd !== null && f.paga_comision === null)).toBe(true);
+    expect((await leer(gerente, sku)).some((f) => f.paga_comision !== null)).toBe(true);
     const plantilla = `select plantilla_lead is not null as tiene from mcp_tablas.programs where id = '${id.A}'`;
     expect(await leer(closer, plantilla)).toEqual([{ tiene: false }]);
     expect(await leer(gerente, plantilla)).toEqual([{ tiene: true }]);
@@ -388,11 +392,22 @@ describe("cada rol lee las filas de su pantalla", () => {
 
   // Falla si pauta lee la comisión, que la ficha del programa solo muestra a quien ve al equipo comercial.
   it("la comisión llega solo a quien ve al equipo en la ficha del programa", async () => {
-    const sku = "select comision_porcentaje from mcp_tablas.skus";
+    const sku = "select paga_comision from mcp_tablas.skus";
     const dePauta = await leer(perfil("paid", "paid_trafficker"), sku);
     expect(dePauta.length).toBeGreaterThan(0);
-    expect(dePauta.every((f) => f.comision_porcentaje === null)).toBe(true);
-    expect((await leer(perfil("gerente", "gerente"), sku)).some((f) => f.comision_porcentaje !== null)).toBe(true);
+    expect(dePauta.every((f) => f.paga_comision === null)).toBe(true);
+    expect((await leer(perfil("gerente", "gerente"), sku)).some((f) => f.paga_comision !== null)).toBe(true);
+  });
+
+  // Falla si un closer lee lo que gana otro, o si pauta, media o customer success leen lo que gana el equipo comercial.
+  it("cada closer lee solo su regla de comisión, y gerencia las del programa", async () => {
+    const reglas = (quien: Perfil) => visibles(quien, "mcp_tablas.reglas_comision", ["rcX", "rcY", "rcB"]);
+    expect(await reglas(perfil("gerente", "gerente"))).toEqual(["rcX", "rcY"]);
+    expect(await reglas(perfil("closerX", "closer"))).toEqual(["rcX"]);
+    expect(await leer(perfil("closerX", "closer"), "select porcentaje from mcp_tablas.reglas_comision")).toEqual([{ porcentaje: "10.00" }]);
+    for (const [clave, rol] of [["paid", "paid_trafficker"], ["media", "media"], ["cs", "customer_success"]] as const) {
+      expect(await reglas(perfil(clave, rol)), rol).toEqual([]);
+    }
   });
 
   // Falla si alguien que no abre la ficha del lead en ese programa lee su documento de identidad.

@@ -216,7 +216,7 @@ describe("paridad de cifras por las tres puertas (407 fase 2)", () => {
     const [deal] = await db.select().from(deals).where(eq(deals.programId, id));
     const [ciclo] = await db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.programId, id));
     const [unoAUno] = await db.insert(skus).values({
-      programId: id, cohortId: ciclo.id, nombre: "Uno a uno", slug: "uno_a_uno", codigo: "paridad_uno_a_uno", precioListaUsd: "500", cuentaComoCupo: false, comisionPorcentaje: "0",
+      programId: id, cohortId: ciclo.id, nombre: "Uno a uno", slug: "uno_a_uno", codigo: "paridad_uno_a_uno", precioListaUsd: "500", cuentaComoCupo: false, pagaComision: false,
     }).returning();
     await db.insert(dealLineas).values({ dealId: deal.id, programId: id, skuId: unoAUno.id, precioListaUsd: "500", valorVendidoUsd: "500" });
 

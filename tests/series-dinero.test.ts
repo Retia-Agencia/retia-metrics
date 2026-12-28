@@ -134,7 +134,7 @@ it("un 1:1 no suma cupos ni plata en la gráfica de Cupos vendidos", async () =>
   const dealId = await venta({ dia: "2026-10-02", valor: "600" });
   await lineaConCupoDePrueba(db, dealId);
   const [unoAUno] = await db.insert(skus).values({
-    programId, cohortId, nombre: "Uno a uno", slug: "uno_a_uno", codigo: "serie_a_uno_a_uno", precioListaUsd: "500", cuentaComoCupo: false, comisionPorcentaje: "0",
+    programId, cohortId, nombre: "Uno a uno", slug: "uno_a_uno", codigo: "serie_a_uno_a_uno", precioListaUsd: "500", cuentaComoCupo: false, pagaComision: false,
   }).returning();
   await db.insert(dealLineas).values({ dealId, programId, skuId: unoAUno.id, precioListaUsd: "500", valorVendidoUsd: "500", asignadaEn: ASIGNADA_ANTES_DE_LA_VENTA });
   await abonoDePrueba(db, { programId, dealId, registradoPorUserId: ana, fecha: "2026-10-02", moneda: "USD", monto: "10" });

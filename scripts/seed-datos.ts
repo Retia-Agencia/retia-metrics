@@ -71,7 +71,7 @@ async function main() {
   // Un ciclo nace con su primer SKU en `crearSku` (ADR 0139, 0151): el SKU trae la ventana, la meta y el inicio de clases,
   // y el ciclo solo guarda el periodo que deriva de ellos. Sembrar filas de `cohorts` sin SKU dejaba ciclos que ninguna
   // puerta de la app crea. Tampoco se siembran por `crearSku`: los ciclos de aquí eran históricos y cerrados (C1 sin
-  // inicio de ventas, que el esquema del SKU con cupo rechaza), y su precio y su comisión habría que inventarlos. Un
+  // inicio de ventas, que el esquema del SKU con cupo rechaza), y su precio habría que inventarlo. Un
   // entorno nuevo crea su primer SKU desde la pestaña Programa.
 
   // ── Fuentes ─────────────────────────────────────────────────

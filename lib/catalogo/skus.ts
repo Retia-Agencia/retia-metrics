@@ -9,7 +9,6 @@ import { normalizando as normalizandoZod } from "@/lib/errors-zod";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { normalizarProducto } from "./normalizar-producto";
 import { codigoDeSku } from "./codigo-de-sku";
-import { porcentajeDeComision } from "./porcentaje-de-comision";
 import { heredarUmbrales, type HerenciaDeUmbrales } from "./objetivos";
 import { bloquearCiclo, sincronizarCiclo, traducirCruceDePeriodos } from "./ciclo";
 export { codigoDeSku } from "./codigo-de-sku";
@@ -63,7 +62,8 @@ export const esquemaSku = z.object({
   nombre: z.string().trim().min(1, "El nombre es obligatorio.").max(80, "Máximo 80 caracteres."),
   cohorteN: z.coerce.number().int("La cohorte debe ser un entero.").min(1, "La cohorte debe ser al menos 1."),
   precioListaUsd: monto("El precio de lista"),
-  comisionPorcentaje: porcentajeDeComision,
+  /** Obligatorio: quien edita sin mandarlo cambiaría en silencio a quién se le paga. */
+  pagaComision: z.boolean({ error: "Di si este SKU paga comisión." }),
   cuentaComoCupo: z.boolean().default(false),
   predeterminado: z.boolean().default(false),
   fechaInicioVentas: fechaOpcional("La fecha de inicio de ventas"),
@@ -139,7 +139,7 @@ async function insertarSku(tx: Db, actorId: string, datos: SkuValidado, programa
     cohortId,
     codigo,
     precioListaUsd: decimal(datos.precioListaUsd),
-    comisionPorcentaje: decimal(datos.comisionPorcentaje),
+    pagaComision: datos.pagaComision,
     cuentaComoCupo: datos.cuentaComoCupo,
     predeterminado: datos.predeterminado,
     fechaInicioVentas: datos.fechaInicioVentas,
@@ -265,7 +265,7 @@ export async function editarSku(db: Db, actorId: string, id: string, input: Entr
           slug: normalizarProducto(datos.nombre),
           codigo: codigoDeSku(actual.programSlug, datos.nombre, n),
           precioListaUsd: decimal(datos.precioListaUsd),
-          comisionPorcentaje: decimal(datos.comisionPorcentaje),
+          pagaComision: datos.pagaComision,
           cuentaComoCupo: datos.cuentaComoCupo,
           predeterminado: datos.predeterminado,
           fechaInicioVentas: datos.fechaInicioVentas,

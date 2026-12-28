@@ -4,39 +4,45 @@ import { Tabla } from "@/components/dashboard/piezas";
 import { Enlace } from "@/components/enlace";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { decimalesDe, monto, num, pct } from "@/lib/format";
+import type { MotivoSinComision } from "@/lib/comision/regla";
+import { monto, pctDePuntos } from "@/lib/format";
 import type { FilaDeComisionPorCloser } from "@/lib/hub/cifras-de-comision";
 import { rutaDePrograma } from "@/lib/nav";
 import type { DealDeComision } from "@/lib/queries/comision";
 
 /**
- * Comisión por closer (527): responde ¿cuánto se le paga a cada closer y qué líneas lo sostienen? Solo la recibe quien
- * audita la comisión (`auditaComision`, decidido en el servidor). Cada cifra abre sus líneas (ADR 0067): las que no
- * tienen abono propio pero cuelgan del abono de otra línea del deal van marcadas, porque así se cuela un SKU que nunca
- * se vendió o quedó olvidado. Un deal vendido sin ningún abono no marca nada (su línea de cupo vende por etapa).
+ * Comisión por closer (527): responde ¿cuánto se le paga a cada closer por lo que entró a caja y qué líneas lo sostienen?
+ * Solo la recibe quien audita la comisión (`auditaComision`, decidido en el servidor). El total abre sus líneas (ADR 0067).
  */
-export function ComisionPorCloser({ filas, slug }: { filas: readonly FilaDeComisionPorCloser[]; slug: string }) {
+export function ComisionPorCloser({ filas, slug, conFijo }: { filas: readonly FilaDeComisionPorCloser[]; slug: string; conFijo: boolean }) {
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">Comisión por closer</CardTitle>
-        <p className="text-xs text-muted-foreground">Ventas sin comisión calculada: alguna de sus líneas vendidas no tenía % de comisión en su SKU; no suman al total.</p>
+        <p className="text-xs text-muted-foreground">
+          Lo que entró a caja en el periodo, menos lo devuelto, por el % del dueño del deal ese mes, más su fijo por cada mes que empieza en el periodo.
+          {conFijo ? null : " Con una cohorte o un SKU elegido el fijo no se cuenta: es del closer, no de una venta."}
+        </p>
       </CardHeader>
       <CardContent>
         {filas.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sin ventas en el periodo.</p>
+          <p className="text-sm text-muted-foreground">No entró plata en el periodo ni hay un fijo por pagar.</p>
         ) : (
-          <Tabla cabeceras={["Closer", "Comisión (USD)", "Ventas sin comisión calculada", "Líneas sin abono propio"]}>
+          <Tabla cabeceras={["Closer", "Variable (USD)", "Fijo", "Total a pagar (USD)", "Recaudado sin comisión"]}>
             {filas.map((fila) => (
               <tr key={fila.clave}>
                 <td className="py-2">{fila.closer}</td>
+                <td className="py-2 text-right">{fila.variableUsd === null ? "—" : monto(fila.variableUsd, "USD")}</td>
                 <td className="py-2 text-right">
-                  <Cifra cifra={fila.comision} tamano="celda" evidencia={<LineasDeComision deals={fila.deals} slug={slug} />} />
+                  {fila.fijoUsd !== 0 || fila.fijoCop === 0 ? monto(fila.fijoUsd, "USD") : null}
+                  {fila.fijoCop !== 0 ? <span className="block">{monto(fila.fijoCop, "COP")}</span> : null}
                 </td>
-                <td className="py-2 text-right">{num(fila.ventasSinComision)}</td>
                 <td className="py-2 text-right">
-                  {num(fila.lineasSinAbonoPropio)}
-                  {fila.lineasSinAbonoPropio > 0 ? <Badge variant="alerta" className="ml-1">A revisar</Badge> : null}
+                  <Cifra cifra={fila.total} tamano="celda" evidencia={<LineasDeComision deals={fila.deals} slug={slug} />} />
+                </td>
+                <td className="py-2 text-right">
+                  {monto(fila.sinReglaUsd + fila.sinDuenoUsd, "USD")}
+                  {fila.sinReglaUsd !== 0 ? <Badge variant="alerta" className="ml-1">Falta su regla</Badge> : null}
                 </td>
               </tr>
             ))}
@@ -47,17 +53,23 @@ export function ComisionPorCloser({ filas, slug }: { filas: readonly FilaDeComis
   );
 }
 
-/** La lista detrás de la cifra, aquí y en Mi espacio: cada línea vendida con lo que paga y sus abonos propios, enlazada a su deal. */
+const PORCENTAJE_AUSENTE: Record<MotivoSinComision, string> = {
+  sku_no_paga: "el SKU no paga comisión",
+  otra_moneda: "otra moneda, no se convierte",
+  sin_dueno: "deal sin dueño",
+  sin_regla: "sin regla de comisión",
+};
+
+/** La lista detrás de lo variable, aquí y en Mi espacio: lo que recaudó cada línea en el periodo, su % y su comisión, enlazada a su deal. */
 export function LineasDeComision({ deals, slug }: { deals: readonly DealDeComision[]; slug: string }) {
-  const lineas = deals.flatMap((deal) => deal.lineas.map((linea) => ({ deal, linea })));
   return (
     <Seccion titulo="La evidencia">
-      {lineas.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{deals.length === 0 ? "Sin ventas en el periodo." : "Las ventas del periodo no tienen líneas vendidas."}</p>
+      {deals.length === 0 ? (
+        <p className="text-xs text-muted-foreground">No entró plata de sus deals en el periodo.</p>
       ) : (
         <ul>
-          {lineas.map(({ deal, linea }) => (
-            <li key={linea.lineaId} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] gap-2.5 border-b py-1.5 text-[13px]">
+          {deals.flatMap((deal) => deal.lineas.map((linea) => (
+            <li key={`${linea.lineaId}:${linea.moneda}:${linea.porcentaje}:${linea.motivo}`} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] gap-2.5 border-b py-1.5 text-[13px]">
               <span className="min-w-0">
                 <Enlace precarga="nunca" className="block truncate underline underline-offset-2" href={`${rutaDePrograma(slug, "deals")}/${deal.dealId}`}>
                   {deal.persona ?? "Sin nombre"}
@@ -65,16 +77,12 @@ export function LineasDeComision({ deals, slug }: { deals: readonly DealDeComisi
                 <span className="block truncate text-xs text-muted-foreground">{linea.skuNombre} · {linea.cicloCodigo}</span>
               </span>
               <span className="text-xs text-muted-foreground">
-                {monto(linea.valorVendidoUsd, "USD")} × {linea.comisionPorcentaje === null ? "sin %" : pct(linea.comisionPorcentaje / 100, decimalesDe(linea.comisionPorcentaje))}
-                <span className="block">
-                  {linea.sinAbonoPropio
-                    ? <Badge variant="alerta">Sin abono propio</Badge>
-                    : `${num(linea.abonosPropios)} ${linea.abonosPropios === 1 ? "abono propio" : "abonos propios"}`}
-                </span>
+                {monto(linea.recaudado, linea.moneda)} recaudados
+                <span className="block">{linea.motivo === null ? `× ${pctDePuntos(linea.porcentaje ?? 0)}` : PORCENTAJE_AUSENTE[linea.motivo]}</span>
               </span>
               <span className="cifra text-right">{linea.comisionUsd === null ? "—" : monto(linea.comisionUsd, "USD")}</span>
             </li>
-          ))}
+          )))}
         </ul>
       )}
     </Seccion>

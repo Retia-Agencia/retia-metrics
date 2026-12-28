@@ -205,7 +205,7 @@ export async function CuerpoDelHub({
         hrefDeGraficas={base === rutaDePrograma(slug, "hub") ? urlConSeccion(base, busqueda, "graficas") : undefined}
         vista={vista}
         detalles={detalles}
-        comisionPorCloser={comisionPorCloser ? <ComisionPorCloser filas={comisionPorCloser} slug={slug} /> : undefined}
+        comisionPorCloser={comisionPorCloser ? <ComisionPorCloser {...comisionPorCloser} slug={slug} /> : undefined}
       />
     );
   }

@@ -2,6 +2,7 @@
 
 - **Estado:** aceptada · 20-nov-2026 (Mani, grill del ticket 376 después del corte 1, PR 53).
 - **Enmendado por:** ADR 0151 (8-dic-2026): la meta de cupos, la ventana y el inicio de clases pasan al SKU; el no solape es entre ciclos distintos.
+  ADR 0165 (28-dic-2026): el SKU ya no tiene % de comisión, solo si paga comisión; el % es de cada closer.
 - **Reemplaza:** el punto 5 del ADR 0137 (la cohorte sigue existiendo y nace con el primer SKU) y su punto 1 en lo que
   toca al producto. También reemplaza las enmiendas del 19-nov (el cupo es del producto) y del 20-nov (la comisión del
   programa como valor por defecto) del mismo ADR.
