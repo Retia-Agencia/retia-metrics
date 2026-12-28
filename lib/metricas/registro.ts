@@ -113,7 +113,8 @@ export type FormaDeFormula = "razon" | "suma" | "conteo" | "resta" | "producto";
 
 /**
  * La fórmula en palabras de negocio, nunca en términos del código. `terminos` va en orden: en una razón,
- * [numerador, denominador]; en una resta o un producto, [A, B]; en una suma o un conteo, uno solo.
+ * [numerador, denominador]; en una resta o un producto, [A, B]; en un conteo, uno solo; en una suma,
+ * lo que se suma por cada caso y, si los hay, los demás sumandos (la comisión: lo variable y el fijo).
  */
 export interface FormulaDeMetrica {
   forma: FormaDeFormula;
@@ -1570,7 +1571,7 @@ const TEXTOS: Record<keyof typeof REGISTRO_BASE, CamposDeExplicacion> = {
     ],
   ),
   conversion_por_etapa: texto(
-    "De los deals que llegaron a una etapa, cuántos pasaron a la siguiente, cuántos siguen ahí y cuántos se perdieron ahí", "suma", ["pasaron", "siguen aquí", "se perdieron aquí", "llegaron"],
+    "De los deals que llegaron a una etapa, cuántos pasaron a la siguiente, cuántos siguen ahí y cuántos se perdieron ahí", "suma", ["pasaron", "siguen aquí", "se perdieron aquí"],
     [
       { nombre: "Camino del setter", explicacion: "En gestión, Contactado, Calificado." },
       { nombre: "Camino de la llamada", explicacion: "Agendado, Atendido, Compromiso, Ganado." },
