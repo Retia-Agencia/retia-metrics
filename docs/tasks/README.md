@@ -45,6 +45,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | # | Ticket |
 |---|---|
 | 553 | [Juanito avisa cada agenda nueva para llamar de inmediato](./553-aviso-de-agenda-nueva.md) |
+| 587 | [Juanito avisa las citas sin resultado, al closer y a gerencia](./587-avisos-de-citas-sin-resultado.md) |
 | 509 | [Juanito manda a las 7:30 a. m. el cierre de ayer por closer](./509-juanito-cierre-de-ayer-a-las-7.md) |
 | 570 | [Pushes al lead: conectar el número y que gerencia los arme](./570-pushes-numero-y-plantillas.md) ([plan](../pushes/plan.md)) |
 | 571 | [Pushes al lead: enviar cada uno a su hora y ver qué pasó](./571-pushes-enviar-y-ver.md) |

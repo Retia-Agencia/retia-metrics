@@ -34,3 +34,15 @@ export async function normalizando<T>(fn: () => Promise<T>): Promise<T> {
     throw error;
   }
 }
+
+/** El pedido de un endpoint de máquina: cuerpo vacío es `{}` y un JSON roto llega a zod como null (400). */
+export function pedidoDeMaquina<T>(request: Request, esquema: z.ZodType<T>): Promise<T> {
+  return normalizando(async () => {
+    const cuerpo = await request.text();
+    let json: unknown = {};
+    if (cuerpo.trim() !== "") {
+      try { json = JSON.parse(cuerpo); } catch { json = null; }
+    }
+    return esquema.parse(json);
+  });
+}
