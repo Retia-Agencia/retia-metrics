@@ -404,7 +404,7 @@ describe("cada rol lee las filas de su pantalla", () => {
     const reglas = (quien: Perfil) => visibles(quien, "mcp_tablas.reglas_comision", ["rcX", "rcY", "rcB"]);
     expect(await reglas(perfil("gerente", "gerente"))).toEqual(["rcX", "rcY"]);
     expect(await reglas(perfil("closerX", "closer"))).toEqual(["rcX"]);
-    expect(await leer(perfil("closerX", "closer"), "select porcentaje from mcp_tablas.reglas_comision")).toEqual([{ porcentaje: "10.00" }]);
+    expect(await leer(perfil("closerX", "closer"), "select porcentaje from mcp_tablas.reglas_comision")).toEqual([{ porcentaje: 10 }]);
     for (const [clave, rol] of [["paid", "paid_trafficker"], ["media", "media"], ["cs", "customer_success"]] as const) {
       expect(await reglas(perfil(clave, rol)), rol).toEqual([]);
     }

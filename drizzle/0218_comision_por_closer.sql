@@ -1,7 +1,16 @@
 -- La comisión por closer (ADR 0165): el % y el fijo dejan de ser del SKU y viven en `reglas_comision`. Se siembra una regla por persona
--- con el % que hoy tiene su programa, para que nadie quede sin regla. `skus.comision_porcentaje`, `deal_lineas.comision_porcentaje` y
--- `abonos.comision_soltada` siguen en la base: la app anterior las lee hasta que se despliegue la nueva, y se borran después.
+-- con el % que hoy tiene su programa; un programa sin ningún % mayor que 0 no recibe regla y su comisión queda «sin regla».
+-- `skus.comision_porcentaje`, `deal_lineas.comision_porcentaje` y `abonos.comision_soltada` siguen en la base: la app anterior las lee hasta que se despliegue la nueva, y se borran después.
 SET lock_timeout = '5s';--> statement-breakpoint
+-- La regla es una por closer y programa: con dos % distintos en los SKUs de un programa habría que inventar cuál le toca.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM "skus" WHERE "comision_porcentaje" > 0 GROUP BY "program_id" HAVING count(DISTINCT "comision_porcentaje") > 1
+  ) THEN
+    RAISE EXCEPTION 'Hay programas con SKUs de distinto porcentaje de comision mayor que 0: no se puede sembrar una sola regla por closer sin inventar (ADR 0165). Deja un solo porcentaje por programa, o 0 en los que no pagan, antes de migrar.';
+  END IF;
+END $$;--> statement-breakpoint
 CREATE TABLE "reglas_comision" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"program_id" uuid NOT NULL,
@@ -28,8 +37,7 @@ ALTER TABLE "reglas_comision" ADD CONSTRAINT "reglas_comision_creado_por_users_i
 ALTER TABLE "reglas_comision" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 UPDATE "skus" SET "paga_comision" = false WHERE "comision_porcentaje" = 0;--> statement-breakpoint
 INSERT INTO "reglas_comision" ("program_id", "user_id", "vigente_desde", "porcentaje")
-SELECT persona.program_id, persona.user_id, '2026-01-01',
-  coalesce((SELECT max(s.comision_porcentaje) FROM "skus" s WHERE s.program_id = persona.program_id), 0)
+SELECT persona.program_id, persona.user_id, '2026-01-01', programa.porcentaje
 FROM (
   SELECT d.program_id, d.owner_user_id AS user_id
   FROM "deals" d
@@ -41,4 +49,7 @@ FROM (
   JOIN "users" u ON u.id = m.user_id
   WHERE m.activo AND u.activo AND (u.rol = 'closer' OR u.opera_como_closer)
 ) persona
+JOIN (
+  SELECT DISTINCT program_id, comision_porcentaje AS porcentaje FROM "skus" WHERE comision_porcentaje > 0
+) programa ON programa.program_id = persona.program_id
 ON CONFLICT ("program_id", "user_id", "vigente_desde") DO NOTHING;

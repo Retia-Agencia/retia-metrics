@@ -147,6 +147,15 @@ async function clavesDescubiertas(token: string) {
   return (capacidades.acciones as { clave: string }[]).map((accion) => accion.clave);
 }
 
+async function dealConLineaPagada() {
+  const dealId = await nuevoDeal();
+  await aplicar("asignar_sku", { deal_id: dealId, sku_id: skuBaseId }, tokens.closer);
+  const [linea] = await lineasDe(dealId);
+  await abonoDePrueba(db, { dealId, programId, lineaId: linea.id, fecha: "2026-11-13", monto: "200", moneda: "USD", plataformaId, registradoPorUserId: closerId });
+  await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, dealId));
+  return { dealId, linea };
+}
+
 describe("fijar_comision_de_closer", () => {
   const regla = () => ({ programa_id: programId, closer: "Closer dueño", desde_mes: "2026-01", porcentaje: 10, fijo_mensual: null, fijo_moneda: null });
 
@@ -157,11 +166,11 @@ describe("fijar_comision_de_closer", () => {
     expect(await clavesDescubiertas(tokens.closer)).not.toContain("fijar_comision_de_closer");
     expect(texto(await preparar("fijar_comision_de_closer", argumentos, tokens.closer))).toContain("No puedes usar esa acción");
 
-    await abonoDePrueba(db, { dealId: await nuevoDeal(), programId, fecha: "2026-02-10", monto: "500", comprobanteUrl: "https://drive.google.com/abono" });
+    await dealConLineaPagada();
     const previa = contenido(await preparar("fijar_comision_de_closer", argumentos))!;
     const fila = (previa.filas as Fila[])[0];
     expect(fila).toMatchObject({ se_puede_aplicar: true, antes: { regla: null }, despues: { closer: "Closer dueño", desde_mes: "2026-01" } });
-    expect(JSON.stringify(fila)).toContain("USD 50,00");
+    expect(JSON.stringify(fila)).toContain("USD 20,00");
     expect(JSON.stringify(fila)).toContain("meses que ya cerraron");
     expect(await db.select().from(reglasComision)).toEqual([]);
 
@@ -436,15 +445,6 @@ describe("acciones MCP de líneas de un deal", () => {
 describe("textos de las vistas previas de SKUs y líneas (ticket 559)", () => {
   const resumenDe = async (accion: string, argumentos: Record<string, unknown>) =>
     ((await filaDePrevia(accion, argumentos, tokens.closer)) as unknown as { detalle: { resumen: string; aviso?: string } }).detalle;
-
-  async function dealConLineaPagada() {
-    const dealId = await nuevoDeal();
-    await aplicar("asignar_sku", { deal_id: dealId, sku_id: skuBaseId }, tokens.closer);
-    const [linea] = await lineasDe(dealId);
-    await abonoDePrueba(db, { dealId, programId, lineaId: linea.id, fecha: "2026-11-13", monto: "200", moneda: "USD", plataformaId, registradoPorUserId: closerId });
-    await db.update(deals).set({ etapa: "ganado_parcial" }).where(eq(deals.id, dealId));
-    return { dealId, linea };
-  }
 
   // Falla si asignar_sku sin valor vuelve a decir «al precio de lista» sin el precio aplicado.
   it("asignar_sku sin valor nombra el precio de lista", async () => {

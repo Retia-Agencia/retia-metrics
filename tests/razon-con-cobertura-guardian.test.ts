@@ -53,6 +53,8 @@ const EXCEPCIONES: Record<string, string> = {
 const NO_SON_RAZON: Record<string, string> = {
   "lib/queries/vamos-a-llegar.ts:pct": "avance contra la meta, siempre calculable (N3 no aplica)",
   "lib/metas/cumplimiento-de-cohorte.ts:costoPorAgendaMeta": "el objetivo de costo por agenda configurado en la cohorte, no una razón calculada",
+  "lib/comision/regla.ts:porcentaje": "el % que gerencia fija en la regla del closer, un dato configurado y no una razón calculada (ADR 0165)",
+  "lib/queries/comision.ts:porcentaje": "el mismo % de la regla, copiado en la línea que lo usó; sin regla es null con su motivo (ADR 0165)",
   "lib/queries/saldo.ts:porcentaje": "abonado sobre ticket, sin universo parcial (ADR 0024)",
   "lib/semaforo/semaforo.ts:porcentajeDelUmbral": "distancia al umbral configurado, no una razón de captura",
   "lib/reporte-whatsapp/contrato.ts:porcentajeDelUmbral": "distancia al umbral configurado, no una razón de captura",

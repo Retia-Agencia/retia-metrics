@@ -8,6 +8,7 @@ import {
   comisionDelMovimiento, fijoCausado, reglaDelMes, sumarLoCalculable, totalAPagarUsd,
   type MonedaDelFijo, type MotivoSinComision, type ReglaDeComision,
 } from "@/lib/comision/regla";
+import { hoyEnBogota } from "@/lib/format";
 import type { Rango } from "@/lib/queries/dashboard";
 import { cohortesDelFiltro } from "@/lib/queries/deal-en-ciclo";
 import { claveDeFiltroDeDeals, movimientosDeCaja, sumaDeCaja, type FiltroDeDeals } from "@/lib/queries/metricas-filtros";
@@ -196,13 +197,11 @@ export function delCloser(filas: readonly ComisionDeCloser[], claveCloser: strin
   return claveCloser == null ? [...filas] : filas.filter((fila) => (fila.userId ?? claveHistorica("")) === claveCloser);
 }
 
-const TODA_LA_HISTORIA: Rango = { desde: "0001-01-01", hasta: "9999-12-31" };
-
 /** La comisión que ha pagado un deal con todo lo recaudado hasta hoy; `null` si alguna parte no se puede calcular. */
 export async function comisionDeUnDeal(db: Db, dealId: string): Promise<number | null> {
   const [deal] = await db.select({ programId: deals.programId }).from(deals).where(and(eq(deals.id, dealId), vigente(deals)));
   if (!deal) return null;
-  const { lineas } = await lineasConComision(db, { programId: deal.programId, rango: TODA_LA_HISTORIA }, dealId);
+  const { lineas } = await lineasConComision(db, { programId: deal.programId, rango: { desde: "0001-01-01", hasta: hoyEnBogota() } }, dealId);
   if (lineas.some((linea) => linea.comisionUsd === null)) return null;
   return sumarLoCalculable(lineas.map((linea) => linea.comisionUsd));
 }

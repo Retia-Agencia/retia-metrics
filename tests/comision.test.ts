@@ -61,7 +61,7 @@ const pagar = async (dealId: string, fecha: string, monto: string, moneda = "USD
   (await abonoDePrueba(db, { dealId, programId, fecha, monto, moneda, registradoPorUserId: beto }))[0];
 
 const devolver = (abono: typeof abonos.$inferSelect, fecha: string, monto: string) =>
-  db.insert(devoluciones).values({ dealId: abono.dealId, lineaId: abono.lineaId, programId, fecha, monto, motivo: "Se retiró", registradoPorUserId: gerente });
+  db.insert(devoluciones).values({ dealId: abono.dealId, lineaId: abono.lineaId, programId, fecha, monto, motivo: "Se retiró", comprobanteUrl: "https://example.com/devolucion", registradoPorUserId: gerente });
 
 const comisiones = (rango: { desde: string; hasta: string }, filtro = {}) => comisionesPorCloser({ programId, rango, ...filtro }, db);
 const deAna = async (rango: { desde: string; hasta: string }, filtro = {}) => (await comisiones(rango, filtro)).find((fila) => fila.userId === ana);
@@ -91,6 +91,15 @@ describe("qué paga y en qué mes", () => {
     expect(await deAna(OCTUBRE)).toMatchObject({ totalUsd: 30 });
     expect(await deAna(NOVIEMBRE)).toMatchObject({ totalUsd: -30 });
     expect(await comisionDeUnDeal(db, dealId)).toBe(0);
+  });
+
+  // Falla si un abono con fecha futura ya cuenta como comisión del deal: esa plata todavía no ha entrado.
+  it("la comisión de un deal llega hasta hoy", async () => {
+    await regla(ana);
+    const dealId = await venta();
+    await pagar(dealId, "2026-11-05", "300");
+    await pagar(dealId, "2099-01-10", "200");
+    expect(await comisionDeUnDeal(db, dealId)).toBe(30);
   });
 
   // Falla si paga lo que nadie ha pagado, lo anulado, o un SKU marcado como que no paga comisión.
