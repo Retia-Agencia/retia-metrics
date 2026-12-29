@@ -27,8 +27,10 @@ import { LOCAL_DB_URL, validarUrlLocal } from "./db-local-url";
  *     Borra lo que trajo el traslado, reconocido por su huella (`traslado_cockpit`), y nada mas.
  *     Se niega, sin borrar nada, si alguien ya trabajo encima. Ensayo por defecto.
  *
- * `--bloque transcribir` en los tres pasos muda solo tandas, transcripciones y grabados (usa su
- * propio archivo, `.migracion/cockpit-transcribir.json`); una segunda corrida trae lo que cambió.
+ * `--bloque <nombre>` en los tres pasos muda solo lo de una pantalla (usa su propio archivo,
+ * `.migracion/cockpit-<nombre>.json`); una segunda corrida trae lo que cambió:
+ *   - `transcribir`: tandas, transcripciones y grabados.
+ *   - `colecciones`: creadores, colecciones, sus videos, guiones limpios y la ficha de cada video.
  *
  * Solo imprime conteos. El `cliente` y la `instancia` del cockpit son configuracion de esta
  * corrida unica, por eso se pasan por argumento y no viven en `lib/` (ADR 0012).

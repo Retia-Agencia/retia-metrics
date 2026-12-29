@@ -303,6 +303,82 @@ describe("traslado del cockpit (322)", () => {
     expect(await conteos()).toMatchObject({ tandas: 1, transcripciones: 2, grabados: 1 });
   });
 
+  it("el bloque colecciones escribe y quita solo lo suyo, y reutiliza al creador que en el CRM tiene un slug corto", async () => {
+    await importarCockpit(db, muestra(), actorId, "transcribir");
+    // Trabajo del CRM en el otro bloque: no debe frenar la reversa de este.
+    await db.update(transcripciones).set({ procesadaEn: new Date(Date.now() + 60_000) }).where(eq(transcripciones.externalId, "v2"));
+    const [majo] = await db.insert(creadores).values({ nombre: "Maria Jose Sanchez", slug: "majo" }).returning();
+    const antes = await conteos();
+
+    const r = await importarCockpit(db, muestra(), actorId, "colecciones");
+    expect(r.creadoresReutilizados).toBe(1);
+    expect(await conteos()).toEqual({ ...antes, creadores: 2, guiones: 1, colecciones: 1, coleccionesVideos: 2, videos: 1 });
+    expect((await db.select().from(guionesLimpios))[0].creadorId).toBe(majo.id);
+
+    expect((await deshacerCockpit(db, actorId, "colecciones")).estado).toBe("deshecho");
+    expect(await conteos()).toEqual(antes);
+  });
+
+  it("al repetir colecciones llega lo nuevo del cockpit sin pisar ni revivir lo que se cambió en el CRM", async () => {
+    const m = muestra();
+    const C2 = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee2";
+    m.tablas.colecciones.push({ ...m.tablas.colecciones[0], id: C2, nombre: "Otra" });
+    await importarCockpit(db, m, actorId, "colecciones");
+    const despues = new Date(Date.now() + 60_000);
+    const [creador] = await db.select().from(creadores).limit(1);
+    await db.update(colecciones).set({ nombre: "Del CRM", creadorId: creador.id, updatedAt: despues }).where(eq(colecciones.nombre, "Top"));
+    await db.delete(coleccionesVideos).where(eq(coleccionesVideos.externalId, "v2")); // alguien lo quitó
+
+    m.tablas.colecciones[0].nombre = "Del cockpit";
+    m.tablas.colecciones[1].nombre = "Otra renombrada";
+    m.tablas.guiones_limpios[0].texto = "más limpio";
+    m.tablas.videos_meta[0].views = 9;
+    m.tablas.colecciones_videos.push({ ...m.tablas.colecciones_videos[0], external_id: "v3" });
+    await importarCockpit(db, m, actorId, "colecciones");
+
+    const filas = await db.select().from(colecciones).orderBy(colecciones.nombre);
+    expect(filas.map((f) => [f.nombre, f.creadorId])).toEqual([["Del CRM", creador.id], ["Otra renombrada", null]]);
+    expect((await db.select().from(coleccionesVideos)).map((v) => v.externalId).sort()).toEqual(["v1", "v3"]);
+    expect((await db.select().from(guionesLimpios))[0].texto).toBe("más limpio");
+    expect((await db.select().from(videosReferentes))[0].vistas).toBe(9);
+  });
+
+  it("lo que ya nació en el CRM con el mismo nombre o el mismo video no tumba colecciones ni se borra al deshacer", async () => {
+    await db.insert(colecciones).values({ nombre: "top" });
+    await db.insert(guionesLimpios).values({ red: "instagram", externalId: "v1", texto: "del CRM", modelo: "m" });
+    await db.insert(videosReferentes).values({ red: "instagram", externalId: "v1", fuente: "crm" });
+    const r = await importarCockpit(db, muestra(), actorId, "colecciones");
+    expect(r.tablas.colecciones).toMatchObject({ nuevas: 0, omitidas: 1 });
+    expect(r.tablas.colecciones_videos).toMatchObject({ nuevas: 0, omitidas: 2 });
+    expect((await deshacerCockpit(db, actorId, "colecciones")).estado).toBe("deshecho");
+    expect(await conteos()).toMatchObject({ creadores: 0, colecciones: 1, guiones: 1, videos: 1 });
+    expect((await db.select().from(guionesLimpios))[0].texto).toBe("del CRM");
+  });
+
+  it("no deshace colecciones si el CRM ya trabajó sobre ellas", async () => {
+    await importarCockpit(db, muestra(), actorId, "colecciones");
+    const negado = async () => (await deshacerCockpit(db, actorId, "colecciones")).estado === "negado";
+    const [c] = await db.select().from(colecciones);
+    const despues = new Date(Date.now() + 60_000);
+
+    await db.insert(coleccionesVideos).values({ coleccionId: c.id, red: "tiktok", externalId: "nuevo", url: "u" });
+    expect(await negado()).toBe(true);
+    await db.delete(coleccionesVideos).where(eq(coleccionesVideos.externalId, "nuevo"));
+
+    await db.update(colecciones).set({ updatedAt: despues });
+    expect(await negado()).toBe(true);
+    await db.update(colecciones).set({ updatedAt: c.updatedAt });
+
+    const [creador] = await db.select().from(creadores).limit(1);
+    const [propio] = await db.insert(guionesLimpios).values({ red: "tiktok", externalId: "x", texto: "t", modelo: "m", creadorId: creador.id }).returning();
+    expect(await negado()).toBe(true);
+    await db.delete(guionesLimpios).where(eq(guionesLimpios.id, propio.id));
+
+    await db.insert(changeLog).values({ tabla: "creadores", registroId: creador.id, campo: "programId", detectadoEn: despues });
+    expect(await negado()).toBe(true);
+    expect(await conteos()).toMatchObject({ creadores: 2, guiones: 1, colecciones: 1, coleccionesVideos: 2, videos: 1 });
+  });
+
   it("una red desconocida falla ruidosamente y no escribe nada", async () => {
     const m = muestra();
     m.tablas.referentes[0].plataforma = "myspace";

@@ -31,6 +31,13 @@ export type TablaDelCockpit = (typeof TABLAS_DEL_COCKPIT)[number];
  */
 export const BLOQUES = {
   transcribir: { tandas: "tandas", transcripciones: "transcripciones", grabados: "videos_grabados" },
+  colecciones: {
+    voces: "creadores",
+    guiones_limpios: "guiones_limpios",
+    colecciones: "colecciones",
+    colecciones_videos: "colecciones_videos",
+    videos_meta: "videos_referentes",
+  },
 } as const satisfies Record<string, Partial<Record<TablaDelCockpit, string>>>;
 export type Bloque = keyof typeof BLOQUES;
 
