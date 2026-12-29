@@ -1,54 +1,140 @@
-"""Dice qué guiones se grabaron y en qué segundos, comparando textos, sin IA (ticket 582). Prueba del 24-dic: 12 de 12.
+"""Dice qué guiones se grabaron, en qué toma y en qué segundos, comparando textos, sin IA (ticket 582).
 
-    python3 -I cruce.py   (lee de su carpeta guiones.json, crudo.json de `whisper --word_timestamps True` y verdad.json)
+    python3 -I cruce.py <guiones.json> <salida.json> <toma1.json> [toma2.json ...]
+
+`guiones.json` es {"id": "texto"}; cada toma es lo que deja transcribir.py. Una palabra rara pesa más que una común: así dos guiones del
+mismo tema no se confunden por sus muletillas. Primero ubica los tramos con palabras raras del guion y solo ahí alinea palabra por palabra.
 """
-import json,re,unicodedata,os,time
-from difflib import SequenceMatcher as SM
-D=os.path.dirname(os.path.abspath(__file__))
-n=lambda x:re.sub(r'[^a-z0-9ñ ]','',''.join(c for c in unicodedata.normalize('NFD',x.lower().replace('ñ','~')) if unicodedata.category(c)!='Mn').replace('~','ñ')).strip()
-G={int(k):[w for w in n(v).split() if w] for k,v in json.load(open(D+'/guiones.json')).items()}
-W=[(n(w['word']),w['start'],w['end']) for s in json.load(open(D+'/crudo.json'))['segments'] for w in s['words']]; W=[w for w in W if w[0]]
-V=json.load(open(D+'/verdad.json'))
-memo={}
-def eq(a,b):
-    if a==b:return 2
-    k=(a,b)
-    if k not in memo: memo[k]=1 if len(a)>3 and len(b)>3 and SM(None,a,b).ratio()>.75 else -1
-    return memo[k]
-def local(g,w): # Smith-Waterman; devuelve tomas (cobertura, ini, fin)
-    out=[];w=list(w);mask=[0]*len(w)
-    while 1:
-        H=[[0]*(len(w)+1) for _ in range(len(g)+1)];best=(0,0,0)
-        for i in range(1,len(g)+1):
-            for j in range(1,len(w)+1):
-                if mask[j-1]:continue
-                v=max(0,H[i-1][j-1]+eq(g[i-1],w[j-1][0]),H[i-1][j]-.6,H[i][j-1]-.6);H[i][j]=v
-                if v>best[0]:best=(v,i,j)
-        v,i,j=best;hit=set();je=j
-        while i and j and H[i][j]>0:
-            if H[i][j]==H[i-1][j-1]+eq(g[i-1],w[j-1][0]):
-                if eq(g[i-1],w[j-1][0])>0:hit.add(i-1)
-                i-=1;j-=1
-            elif H[i][j]==H[i-1][j]-.6:i-=1
-            else:j-=1
-        c=len(hit)/len(g)
-        if c<.2:return out
-        # cola: que tanto del final propio aparece
-        cola=sum(k in hit for k in range(int(len(g)*.8),len(g)))/(len(g)-int(len(g)*.8))
-        out.append((round(c,2),round(cola,2),w[j][1],w[je-1][2]))
-        for x in range(j,je):mask[x]=1
-t=time.time();T={i:local(g,W) for i,g in G.items()}
-# cada tramo se lo queda el guion que mejor lo explica (desempata el final)
-tr=[(c+cola*.2,c,cola,a,b,i) for i,x in T.items() for c,cola,a,b in x];tr.sort(reverse=True);ok=[]
-for s,c,cola,a,b,i in tr:
-    if all(min(b,y[4])-max(a,y[3])<.5*min(b-a,y[4]-y[3]) for y in ok):ok.append((s,c,cola,a,b,i))
-print('palabras',len(W),'seg',round(time.time()-t,1))
-print('guion | verdad (inicio-fin) | encontrado | cobertura')
-bien=0
-for i in G:
-    v=[(a,b) for k,a,b in V if k==i];e=sorted((round(a,1),round(b,1),c) for _,c,_,a,b,k in ok if k==i)
-    fin=[x for x in e if x[2]>=.6]; est='grabado' if fin else ('dudoso' if e else 'no grabado'); r=bool(v)==bool(fin); bien+=r
-    print(i,'|',v or 'NO','|',e or '-','|',est,'' if r else '<<< MAL')
-print(bien,'de',len(G))
-err=[max(abs(max((x for x in ok if x[5]==i),key=lambda x:x[1])[3]-[a for k,a,b in V if k==i][-1]),abs(max((x for x in ok if x[5]==i),key=lambda x:x[1])[4]-[b for k,a,b in V if k==i][-1])) for i in G if any(k==i for k,_,_ in V)]
-print('error maximo en bordes (s):',round(max(err),1))
+import json
+import math
+import os
+import re
+import sys
+import time
+import unicodedata
+from collections import Counter
+from difflib import SequenceMatcher
+
+HUECO, MINIMO, GRABADO = 0.35, 0.15, 0.6
+
+
+def normal(x):
+    x = unicodedata.normalize("NFD", x.lower().replace("ñ", "~"))
+    return re.sub(r"[^a-z0-9ñ ]", "", "".join(c for c in x if unicodedata.category(c) != "Mn").replace("~", "ñ")).strip()
+
+
+parecidas = {}
+
+
+def igual(a, b):
+    if a == b:
+        return 1.0
+    if len(a) < 4 or len(b) < 4 or abs(len(a) - len(b)) > 4:
+        return 0.0
+    if (a, b) not in parecidas:
+        parecidas[a, b] = 0.7 if a[:3] == b[:3] and SequenceMatcher(None, a, b).ratio() > 0.72 else 0.0
+    return parecidas[a, b]
+
+
+def alinear(g, w, peso, libre):
+    """El mejor tramo de w que cuenta g en orden: (cobertura, cobertura del final, j inicio, j fin)."""
+    n, m = len(g), len(w)
+    H, mejor = [[0.0] * (m + 1)], (0, 0, 0)
+    for i in range(1, n + 1):
+        arriba, fila, p, a = H[-1], [0.0] * (m + 1), peso[g[i - 1]], g[i - 1]
+        for j in range(1, m + 1):
+            if not libre[j - 1]:
+                continue
+            e = igual(a, w[j - 1])
+            v = max(0.0, arriba[j - 1] + (e * p if e else -0.8), arriba[j] - HUECO * min(p, 2), fila[j - 1] - HUECO)
+            fila[j] = v
+            if v > mejor[0]:
+                mejor = (v, i, j)
+        H.append(fila)
+    _, i, j = mejor
+    fin, dichas = j, set()
+    while i and j and H[i][j] > 0:
+        e, p = igual(g[i - 1], w[j - 1]), peso[g[i - 1]]
+        if H[i][j] == H[i - 1][j - 1] + (e * p if e else -0.8):
+            if e:
+                dichas.add(i - 1)
+            i, j = i - 1, j - 1
+        elif H[i][j] == H[i - 1][j] - HUECO * min(p, 2):
+            i -= 1
+        else:
+            j -= 1
+    parte = lambda r: sum(peso[g[k]] for k in r if k in dichas) / sum(peso[g[k]] for k in r)
+    return parte(range(n)), parte(range(int(n * 0.8), n)), j, fin
+
+
+def buscar(g, w, peso):
+    """Todas las tomas de un guion dentro de un archivo."""
+    largo, total, tiene = int(len(g) * 1.5) + 10, sum(peso[x] for x in g), Counter(g)
+    libre, tomas = [True] * len(w), []
+    while True:
+        visto, suma, mejor = Counter(), 0.0, (0.0, 0)
+        for j, x in enumerate(w):
+            if libre[j] and x in tiene:
+                visto[x] += 1
+                suma += peso[x] if visto[x] <= tiene[x] else 0
+            k = j - largo
+            if k >= 0 and libre[k] and w[k] in tiene:
+                suma -= peso[w[k]] if visto[w[k]] <= tiene[w[k]] else 0
+                visto[w[k]] -= 1
+            if suma > mejor[0]:
+                mejor = (suma, j)
+        if mejor[0] < total * 0.3:
+            return tomas
+        a, b = max(0, mejor[1] - largo - len(g) // 2), min(len(w), mejor[1] + len(g) // 2)
+        c, cola, x, y = alinear(g, w[a:b], peso, libre[a:b])
+        if c < MINIMO or y - x < 6:
+            for k in range(max(0, mejor[1] - largo), mejor[1] + 1):
+                libre[k] = False
+            continue
+        tomas.append((c, cola, a + x, a + y))
+        for k in range(a + x, a + y):
+            libre[k] = False
+
+
+def cruzar(guiones, tomas):
+    G = {i: [w for w in normal(t).split() if w] for i, t in guiones.items()}
+    en = Counter(x for g in G.values() for x in set(g))
+    peso = {x: math.log(1 + len(G) / k) for x, k in en.items()}
+    alto = max(peso.values())
+    peso = {x: 0.1 + p / alto * 1.9 for x, p in peso.items()}
+    todo = []
+    for archivo, W in tomas.items():
+        w = [x[0] for x in W]
+        for i, g in G.items():
+            for c, cola, a, b in buscar(g, w, peso):
+                todo.append({"guion": i, "toma": archivo, "cobertura": round(c, 2), "final": round(cola, 2), "a": a, "b": b, "desde": round(W[a][1], 1), "hasta": round(W[b - 1][2], 1)})
+    todo.sort(key=lambda x: -(x["cobertura"] + 0.2 * x["final"]))
+    ok = []
+    for x in todo:
+        rival = next((y for y in ok if y["toma"] == x["toma"] and min(x["b"], y["b"]) - max(x["a"], y["a"]) > 0.5 * min(x["b"] - x["a"], y["b"] - y["a"])), None)
+        if rival is None:
+            ok.append(x)
+        elif "segundo" not in rival and rival["guion"] != x["guion"]:
+            rival["segundo"] = [x["guion"], x["cobertura"]]
+    return ok
+
+
+def leer_toma(ruta):
+    ps = [(normal(w["word"]), w["start"], w["end"]) for s in json.load(open(ruta))["segments"] for w in s["words"]]
+    return [p for p in ps if p[0]]
+
+
+if __name__ == "__main__":
+    t0 = time.time()
+    guiones = json.load(open(sys.argv[1]))
+    tomas = {os.path.basename(r)[:-5]: leer_toma(r) for r in sys.argv[3:]}
+    ok = cruzar(guiones, tomas)
+    json.dump(ok, open(sys.argv[2], "w"), indent=1)
+    por = {}
+    for x in ok:
+        por.setdefault(x["guion"], []).append(x)
+    print("guion | estado | toma desde-hasta (cobertura, final) [segundo mejor]")
+    for i, xs in sorted(por.items(), key=lambda p: -max(x["cobertura"] for x in p[1])):
+        m = max(x["cobertura"] for x in xs)
+        print(i, "|", "grabado" if m >= GRABADO else "dudoso", "|", "; ".join(f"{x['toma']} {x['desde']}-{x['hasta']} ({x['cobertura']}, {x['final']}) {x.get('segundo', '')}" for x in xs))
+    print(f"{sum(map(len, tomas.values()))} palabras, {len(guiones)} guiones, {time.time() - t0:.1f} s")

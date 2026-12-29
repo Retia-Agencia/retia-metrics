@@ -5,32 +5,45 @@
 Lee el índice (moov), ubica los pedazos de audio y pide solo esos rangos. Solo PCM (`twos` o `sowt`), que es lo que graban las
 cámaras probadas. `ffmpeg -vn` contra una URL no sirve: lee el archivo entero.
 """
+import collections
 import concurrent.futures as cf
+import http.client
 import struct
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
+from urllib.parse import urlsplit
 
 URL, SALIDA = sys.argv[1:3]
-leidos = [0]
+leidos, tiempos, fallos, hilo = [0], [], collections.Counter(), threading.local()
+with urllib.request.urlopen(urllib.request.Request(URL, headers={"Range": "bytes=0-15"}), timeout=20) as x:
+    DESTINO = urlsplit(x.url)
 
 
 def pedir(a, b):
+    """Un pedazo. Cada hilo reusa su conexión, y un pedido trabado se corta a los 20 s y se repite."""
     for intento in range(6):
+        t = time.time()
         try:
-            r = urllib.request.Request(URL, headers={"Range": f"bytes={a}-{b - 1}"})
-            with urllib.request.urlopen(r, timeout=60) as x:
-                if x.status != 206:
-                    raise SystemExit(f"el servidor no respeta Range: {x.status}")
-                d = x.read()
-            if len(d) == b - a:
+            if not getattr(hilo, "con", None):
+                hilo.con = http.client.HTTPSConnection(DESTINO.netloc, timeout=20)
+            hilo.con.request("GET", f"{DESTINO.path}?{DESTINO.query}", headers={"Range": f"bytes={a}-{b - 1}"})
+            r = hilo.con.getresponse()
+            d = r.read()
+            if r.status == 206 and len(d) == b - a:
                 leidos[0] += len(d)
+                tiempos.append(time.time() - t)
                 return d
-        except OSError:
-            pass
+            if r.status == 200:
+                raise SystemExit("el servidor no respeta Range")
+            fallos[r.status] += 1
+        except (OSError, http.client.HTTPException) as e:
+            fallos[type(e).__name__] += 1
+        hilo.con = None
         time.sleep(0.5 * 2**intento)
-    raise SystemExit("fallo tras 6 intentos")
+    raise SystemExit(f"fallo tras 6 intentos: {dict(fallos)}")
 
 
 def cajas(b, o=8):
@@ -81,8 +94,12 @@ for i, o in enumerate(inicios):
 t0 = time.time()
 orden = "s16be" if codec == b"twos" else "s16le"
 cmd = ["ffmpeg", "-v", "error", "-y", "-f", orden, "-ar", str(hz), "-ac", str(canales), "-i", "-", "-ac", "1", "-ar", "16000", SALIDA]
-with cf.ThreadPoolExecutor(16) as ex, subprocess.Popen(cmd, stdin=subprocess.PIPE) as f:
+with cf.ThreadPoolExecutor(8) as ex, subprocess.Popen(cmd, stdin=subprocess.PIPE) as f:
     for d in ex.map(lambda r: pedir(*r), rangos):
         f.stdin.write(d)
     f.stdin.close()
-print(f"{codec.decode()} {canales} canales {hz} Hz, {len(rangos)} pedazos, {leidos[0] / 1e6:.1f} MB leídos, {time.time() - t0:.1f} s")
+tiempos.sort()
+print(
+    f"{codec.decode()} {canales} canales {hz} Hz, {len(rangos)} pedazos, {leidos[0] / 1e6:.1f} MB leídos, {time.time() - t0:.1f} s, "
+    f"mediana {tiempos[len(tiempos) // 2]:.2f} s y máximo {tiempos[-1]:.1f} s por pedido, fallos {dict(fallos)}"
+)
