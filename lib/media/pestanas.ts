@@ -7,52 +7,38 @@ export const PESTANAS_DE_MEDIA = [
   {
     id: "inicio",
     etiqueta: "Inicio",
-    vacia: null,
   },
   {
     id: "guiones",
     etiqueta: "Guiones",
-    vacia: null,
   },
   {
     id: "creadores",
     etiqueta: "Piezas",
-    vacia: null,
   },
   {
     id: "parrilla",
     etiqueta: "Parrilla",
-    vacia: null,
   },
   {
     id: "grabaciones",
     etiqueta: "Grabaciones",
-    vacia: null,
   },
   {
     id: "edicion",
     etiqueta: "Edición",
-    vacia: null,
   },
   {
     id: "links",
     etiqueta: "Creadores",
-    vacia: null,
   },
   {
-    id: "banco",
-    etiqueta: "Banco",
-    vacia: "Aquí vivirá el banco de contenido y de ideas. Llega pronto.",
-  },
-  {
-    id: "insights",
-    etiqueta: "Insights",
-    vacia: "Aquí verás qué contenido trae leads y ventas. Llega pronto, cuando la escalera de conversión se cruce con cada pieza.",
+    id: "resultados",
+    etiqueta: "Resultados",
   },
   {
     id: "info",
     etiqueta: "Info UTM",
-    vacia: null,
   },
 ] as const;
 export type PestanaDeMedia = (typeof PESTANAS_DE_MEDIA)[number]["id"];
@@ -64,6 +50,7 @@ export const RUTAS_PROPIAS: Partial<Record<PestanaDeMedia, string>> = {
   parrilla: "/media/parrilla",
   grabaciones: "/media/grabaciones",
   edicion: "/media/edicion",
+  resultados: "/media/resultados",
 };
 
 export function pestanaValida(valor: string | undefined): PestanaDeMedia {
@@ -115,6 +102,13 @@ export type PedidoDeParrilla = Partial<Record<"creador" | "encargado" | "semana"
 export function hrefDeParrilla(vista: VistaDeParrilla, pedido: PedidoDeParrilla = {}): string {
   const q = conValor({ vista, ...pedido });
   return `${RUTAS_PROPIAS.parrilla}?${q}`;
+}
+
+export type PedidoDeResultados = Partial<Record<"creador" | "encargado" | "mes" | "orden", string>>;
+
+export function hrefDeResultados(pedido: PedidoDeResultados): string {
+  const q = conValor(pedido).toString();
+  return q ? `${RUTAS_PROPIAS.resultados}?${q}` : RUTAS_PROPIAS.resultados!;
 }
 
 /** `tanda` y `guion` son lo que está abierto; `ver=fallos`, solo lo que necesita atención. */
