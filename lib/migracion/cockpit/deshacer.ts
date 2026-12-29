@@ -20,7 +20,8 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esViolacionForanea } from "@/lib/db/errores";
-import { BLOQUES, type Bloque } from "./tipos";
+import { ErrorDeApp } from "@/lib/errors";
+import { BLOQUES, HUELLA_DE_REUTILIZADOS, type Bloque } from "./tipos";
 
 /**
  * La reversa del traslado del cockpit (ticket 322; molde de `migracion:deshacer`): borra lo que
@@ -57,6 +58,13 @@ export type ResultadoReversaCockpit =
 
 class Negado extends Error {}
 
+/**
+ * Une la fila con su huella solo si se tocó después: la huella lleva la fecha de la última escritura del traslado, y una fecha
+ * posterior en la fila es del CRM. Cada lectura nombra su tabla (ADR 0026).
+ */
+const tocadaDespues = (nombre: string, id: PgColumn, fecha: PgColumn) =>
+  and(eq(trasladoCockpit.tabla, nombre), eq(trasladoCockpit.filaId, id), sql`${fecha} > ${trasladoCockpit.createdAt}`);
+
 /** Trabajo del CRM sobre tandas y transcripciones trasladadas, que ninguna FK frena. */
 async function usoDeTranscribir(tx: Db): Promise<string | null> {
   const [suelta] = await tx
@@ -68,26 +76,22 @@ async function usoDeTranscribir(tx: Db): Promise<string | null> {
     )
     .limit(1);
   if (suelta) return "una tanda trasladada ya tiene videos pegados en el CRM";
-  const retrabajada = await tocadaDespues(tx, "transcripciones", transcripciones, transcripciones.id, transcripciones.procesadaEn);
-  return retrabajada ? "una transcripción trasladada se volvió a procesar en el CRM" : null;
-}
-
-/** La huella lleva la fecha de la última escritura del traslado: una fecha posterior en la fila es del CRM. */
-async function tocadaDespues(tx: Db, nombre: string, tabla: PgTable, id: PgColumn, fecha: PgColumn): Promise<boolean> {
-  const [fila] = await tx
-    .select({ id: trasladoCockpit.id })
-    .from(trasladoCockpit)
-    .innerJoin(tabla, eq(id, trasladoCockpit.filaId))
-    .where(and(eq(trasladoCockpit.tabla, nombre), sql`${fecha} > ${trasladoCockpit.createdAt}`))
+  const [retrabajada] = await tx
+    .select({ id: transcripciones.id })
+    .from(transcripciones)
+    .innerJoin(trasladoCockpit, tocadaDespues("transcripciones", transcripciones.id, transcripciones.procesadaEn))
     .limit(1);
-  return fila !== undefined;
+  return retrabajada ? "una transcripción trasladada se volvió a procesar en el CRM" : null;
 }
 
 /** Trabajo del CRM sobre creadores, colecciones, guiones limpios y fichas trasladados. */
 async function usoDeColecciones(tx: Db): Promise<string | null> {
-  if (await tocadaDespues(tx, "colecciones", colecciones, colecciones.id, colecciones.updatedAt)) {
-    return "una colección trasladada ya se cambió en el CRM";
-  }
+  const [cambiada] = await tx
+    .select({ id: colecciones.id })
+    .from(colecciones)
+    .innerJoin(trasladoCockpit, tocadaDespues("colecciones", colecciones.id, colecciones.updatedAt))
+    .limit(1);
+  if (cambiada) return "una colección trasladada ya se cambió en el CRM";
   const [agregado] = await tx
     .select({ id: trasladoCockpit.id })
     .from(coleccionesVideos)
@@ -98,12 +102,18 @@ async function usoDeColecciones(tx: Db): Promise<string | null> {
     )
     .limit(1);
   if (agregado) return "una colección trasladada ya tiene videos agregados en el CRM";
-  if (await tocadaDespues(tx, "guiones_limpios", guionesLimpios, guionesLimpios.id, guionesLimpios.updatedAt)) {
-    return "un guion limpio trasladado ya se cambió en el CRM";
-  }
-  if (await tocadaDespues(tx, "videos_referentes", videosReferentes, videosReferentes.id, videosReferentes.traidoEn)) {
-    return "la ficha de un video trasladado ya se actualizó en el CRM";
-  }
+  const [relimpiado] = await tx
+    .select({ id: guionesLimpios.id })
+    .from(guionesLimpios)
+    .innerJoin(trasladoCockpit, tocadaDespues("guiones_limpios", guionesLimpios.id, guionesLimpios.updatedAt))
+    .limit(1);
+  if (relimpiado) return "un guion limpio trasladado ya se cambió en el CRM";
+  const [actualizada] = await tx
+    .select({ id: videosReferentes.id })
+    .from(videosReferentes)
+    .innerJoin(trasladoCockpit, tocadaDespues("videos_referentes", videosReferentes.id, videosReferentes.traidoEn))
+    .limit(1);
+  if (actualizada) return "la ficha de un video trasladado ya se actualizó en el CRM";
   const [editado] = await tx
     .select({ id: changeLog.id })
     .from(changeLog)
@@ -153,15 +163,18 @@ export async function deshacerCockpit(tx: Db, actorId: string, bloque?: Bloque):
     const conCreadores = !delBloque || delBloque.includes("creadores");
     if (conCreadores) borrado.creadores = 0;
     for (const id of conCreadores ? idsDe("creadores") : []) {
+      if (!(await molde.leer(id))) continue; // ya lo borraron en el CRM
       const r = await molde.borrarSiNoSeUso(actorId, id);
       if (!r.borrado) throw new Negado(`un creador trasladado ya tiene ${r.referencias} referencia(s) nuevas`);
       borrado.creadores += 1;
     }
 
-    await tx.delete(trasladoCockpit).where(delBloque ? inArray(trasladoCockpit.tabla, delBloque) : sql`true`);
+    const deLaHuella = delBloque && conCreadores ? [...delBloque, HUELLA_DE_REUTILIZADOS] : delBloque;
+    await tx.delete(trasladoCockpit).where(deLaHuella ? inArray(trasladoCockpit.tabla, deLaHuella) : sql`true`);
   } catch (e) {
     if (e instanceof Negado) return { estado: "negado", motivo: e.message };
-    if (esViolacionForanea(e)) {
+    // El molde de creadores convierte la violación de la FK en un `ErrorDeApp`.
+    if (esViolacionForanea(e) || e instanceof ErrorDeApp) {
       return { estado: "negado", motivo: "algo creado despues del traslado apunta a lo trasladado" };
     }
     throw e;

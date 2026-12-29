@@ -315,6 +315,12 @@ describe("traslado del cockpit (322)", () => {
     expect(await conteos()).toEqual({ ...antes, creadores: 2, guiones: 1, colecciones: 1, coleccionesVideos: 2, videos: 1 });
     expect((await db.select().from(guionesLimpios))[0].creadorId).toBe(majo.id);
 
+    // Renombrado en el CRM entre dos corridas: sigue siendo el mismo, no nace otro.
+    await db.update(creadores).set({ nombre: "Majo" }).where(eq(creadores.id, majo.id));
+    await importarCockpit(db, muestra(), actorId, "colecciones");
+    expect((await conteos()).creadores).toBe(2);
+    expect((await db.select().from(guionesLimpios))[0].creadorId).toBe(majo.id);
+
     expect((await deshacerCockpit(db, actorId, "colecciones")).estado).toBe("deshecho");
     expect(await conteos()).toEqual(antes);
   });
@@ -331,7 +337,7 @@ describe("traslado del cockpit (322)", () => {
 
     m.tablas.colecciones[0].nombre = "Del cockpit";
     m.tablas.colecciones[1].nombre = "Otra renombrada";
-    m.tablas.guiones_limpios[0].texto = "más limpio";
+    Object.assign(m.tablas.guiones_limpios[0], { texto: "más limpio", actualizado_en: "2026-09-10T00:00:00Z" });
     m.tablas.videos_meta[0].views = 9;
     m.tablas.colecciones_videos.push({ ...m.tablas.colecciones_videos[0], external_id: "v3" });
     await importarCockpit(db, m, actorId, "colecciones");
@@ -341,6 +347,10 @@ describe("traslado del cockpit (322)", () => {
     expect((await db.select().from(coleccionesVideos)).map((v) => v.externalId).sort()).toEqual(["v1", "v3"]);
     expect((await db.select().from(guionesLimpios))[0].texto).toBe("más limpio");
     expect((await db.select().from(videosReferentes))[0].vistas).toBe(9);
+
+    // Un archivo de extracción viejo no devuelve el guion a su versión anterior.
+    await importarCockpit(db, muestra(), actorId, "colecciones");
+    expect((await db.select().from(guionesLimpios))[0].texto).toBe("más limpio");
   });
 
   it("lo que ya nació en el CRM con el mismo nombre o el mismo video no tumba colecciones ni se borra al deshacer", async () => {
@@ -374,8 +384,18 @@ describe("traslado del cockpit (322)", () => {
     expect(await negado()).toBe(true);
     await db.delete(guionesLimpios).where(eq(guionesLimpios.id, propio.id));
 
-    await db.insert(changeLog).values({ tabla: "creadores", registroId: creador.id, campo: "programId", detectadoEn: despues });
+    const [edicion] = await db.insert(changeLog).values({ tabla: "creadores", registroId: creador.id, campo: "programId", detectadoEn: despues }).returning();
     expect(await negado()).toBe(true);
+    await db.delete(changeLog).where(eq(changeLog.id, edicion.id));
+
+    // Lo que solo frena la llave foránea también se niega, en vez de lanzar un error.
+    await db.insert(tematicas).values({ creadorId: creador.id, nombre: "t", criteriosRelevancia: "c" });
+    let estado = "";
+    await db.transaction(async (tx) => {
+      estado = (await deshacerCockpit(tx as unknown as Db, actorId, "colecciones")).estado;
+      throw new Error("revertir");
+    }).catch(() => {});
+    expect(estado).toBe("negado");
     expect(await conteos()).toMatchObject({ creadores: 2, guiones: 1, colecciones: 1, coleccionesVideos: 2, videos: 1 });
   });
 

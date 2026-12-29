@@ -22,7 +22,7 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esRedDeContenido } from "@/lib/media/redes";
-import type { Bloque, ExtraccionCockpit, FilaCockpit } from "./tipos";
+import { HUELLA_DE_REUTILIZADOS, type Bloque, type ExtraccionCockpit, type FilaCockpit } from "./tipos";
 
 /**
  * El traslado del cockpit al CRM (ticket 322, ADR 0111 punto 2b), entero o por bloques.
@@ -35,7 +35,8 @@ import type { Bloque, ExtraccionCockpit, FilaCockpit } from "./tipos";
  *   id propio): sin ella, una segunda corrida devolvería los que alguien quitó en el CRM.
  * - **Los creadores salen del molde** (`lib/catalogo/creadores`, ADR 0029): las "voces" del
  *   cockpit son los creadores del CRM. Si ya hay un creador con ese slug o ese nombre se REUTILIZA (no se
- *   duplica y no se registra en la huella, asi el deshacer no lo toca). Sin programa: asignarlo
+ *   duplica). Su huella va aparte (`HUELLA_DE_REUTILIZADOS`): el deshacer no lo borra, y si lo
+ *   renombran en el CRM la siguiente corrida lo reconoce. Sin programa: asignarlo
  *   es decision de Mani.
  * - **El resto entra por lotes con huella** (`traslado_cockpit`): una fila por fila trasladada
  *   con su id en el cockpit. La huella es el rastro de este traslado, el reconocedor del
@@ -123,9 +124,9 @@ function elCrmManda(crm: Record<string, unknown>, cockpit: Record<string, unknow
   return aca !== null && (alla === null || aca > alla);
 }
 
-/** El CRM manda si la fila se tocó en el CRM después de que el traslado la escribió. */
-const tocadaEnElCrm = (columna: string) => (crm: Record<string, unknown>, _cockpit: unknown, trasladadaEn: Date) =>
-  (crm[columna] as Date) > trasladadaEn;
+/** El CRM manda si la fila se tocó en el CRM después del traslado, o si la extracción es más vieja que lo que ya hay. */
+const tocadaEnElCrm = (columna: string) => (crm: Record<string, unknown>, cockpit: Record<string, unknown>, trasladadaEn: Date) =>
+  (crm[columna] as Date) > trasladadaEn || (crm[columna] as Date) > (cockpit[columna] as Date);
 
 /**
  * Un guion `listo` que no está en español. El cockpit no traduce lo que pide el motor, así que ahí su `idioma`
@@ -345,22 +346,27 @@ export async function importarCockpit(
 
   async function trasladarCreadores() {
     const huella = refs.get("creadores") ?? new Map<string, string>();
+    const reutilizados = refs.get(HUELLA_DE_REUTILIZADOS) ?? new Map<string, string>();
     const c = conteo("creadores", t.voces.length);
     const enElCrm = await tx.select({ id: creadores.id, slug: creadores.slug, nombre: creadores.nombre }).from(creadores);
     for (const v of t.voces) {
       const vozId = txtObl(v.id, "una voz sin id");
       const nombre = txtObl(v.nombre, "una voz sin nombre");
-      let id = huella.get(vozId);
+      const slug = slugDeCreador(nombre);
+      let id = huella.get(vozId) ?? reutilizados.get(vozId);
       if (id) {
-        c.yaTrasladadas += 1;
-        if (!enElCrm.some((x) => x.id === id)) continue; // se borró en el CRM y no se revive
+        if (huella.has(vozId)) c.yaTrasladadas += 1;
+        else reporte.creadoresReutilizados += 1;
+        const suyo = enElCrm.find((x) => x.id === id);
+        if (!suyo) continue; // se borró en el CRM y no se revive
+        if (slugDeCreador(suyo.nombre) !== slug) anotar("creadores", "se llama distinto en el cockpit, se deja el nombre del CRM");
       } else {
-        const slug = slugDeCreador(nombre);
         // El slug del CRM puede ser más corto que el nombre: por eso también se compara el nombre.
         const iguales = enElCrm.filter((x) => x.slug.toLowerCase() === slug || slugDeCreador(x.nombre) === slug);
         if (iguales.length > 1) throw new Error(`Hay ${iguales.length} creadores en el CRM que podrían ser la voz "${slug}".`);
         if (iguales.length === 1) {
           id = iguales[0].id;
+          await tx.insert(trasladoCockpit).values({ tabla: HUELLA_DE_REUTILIZADOS, filaId: id, refCockpit: vozId });
           reporte.creadoresReutilizados += 1;
         } else {
           const nuevo = await moldeCreadores(tx).crear(actorId, { nombre, slug, cuentas: {}, programId: null });
@@ -420,7 +426,9 @@ export async function importarCockpit(
       const duena = duenaDelNombre.get(nombre.toLowerCase());
       if (duena && duena !== suya) {
         if (!suya) {
-          omitir("colecciones", "ya hay una con ese nombre en el CRM");
+          if (!nombrePorId.has(duena)) omitir("colecciones", "otra del cockpit se llama igual, salvo mayúsculas");
+          else if (trasladadaEn.has(`colecciones:${duena}`)) omitir("colecciones", "otra colección trasladada tiene ese nombre, repite la corrida");
+          else omitir("colecciones", "ya hay una con ese nombre en el CRM");
           return null;
         }
         anotar("colecciones", "su nombre nuevo ya está ocupado en el CRM, conserva el anterior");

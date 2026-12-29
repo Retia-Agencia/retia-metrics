@@ -42,10 +42,12 @@ status: en main  # 8-dic (decisión de Mani): se mantiene la línea del cockpit
 ## Cómo se comporta el bloque `colecciones`
 
 - **Creadores:** se reutiliza el que tenga el mismo slug o el mismo nombre, sin mirar tildes. Los nuevos entran activos y sin programa.
+  Si después lo renombran, la siguiente corrida lo reconoce.
 - **Colecciones:** llegan sin creador; el cockpit no lo sabe.
 - **Al repetirlo:** trae lo nuevo y lo que cambió. Respeta lo que se tocó en el CRM y no devuelve un video que alguien quitó de una colección.
 - **Lo que se quite en el cockpit no se quita aquí:** el reporte lo cuenta. Si ya hay una colección del CRM con ese nombre, la del
-  cockpit se omite con sus videos y también se cuenta.
+  cockpit se omite con sus videos y también se cuenta. Si el reporte dice «repite la corrida», otra colección trasladada soltó ese nombre
+  en esa misma corrida; si al repetir sigue, la vieja se borró en el cockpit y hay que renombrarla en el CRM.
 - **Deshacer se niega** si alguien ya trabajó sobre lo trasladado. Lo reconoce por la fecha: quien escriba en `colecciones`,
   `guiones_limpios` o `videos_referentes` desde el CRM tiene que renovar `updated_at` o `traido_en`.
 

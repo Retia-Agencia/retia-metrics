@@ -41,6 +41,9 @@ export const BLOQUES = {
 } as const satisfies Record<string, Partial<Record<TablaDelCockpit, string>>>;
 export type Bloque = keyof typeof BLOQUES;
 
+/** En la huella, los creadores que ya estaban en el CRM y se usaron para una voz. El deshacer borra la huella, no al creador. */
+export const HUELLA_DE_REUTILIZADOS = "creadores_reutilizados";
+
 export interface ExtraccionCockpit {
   /** El `client_id` del cockpit que se extrajo (un tenant, nunca varios). */
   cliente: string;
