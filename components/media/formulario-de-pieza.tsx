@@ -8,7 +8,7 @@ import { campanaDePieza } from "@/lib/atribucion/campana-de-pieza";
 import { sanearUtm } from "@/lib/atribucion/sanear-utm";
 import { CamposDePieza, type DatosDePieza } from "./campos-de-pieza";
 import { BloqueDeLink, DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
-import type { OpcionesDeMedia } from "@/lib/media/tipos-de-vista";
+import type { LinkConDesglose, OpcionesDeMedia } from "@/lib/media/tipos-de-vista";
 
 /**
  * "Crear pieza": el formulario y, al crear, la confirmacion DENTRO del mismo pop-up (el link
@@ -21,12 +21,12 @@ export function FormularioDePieza({ opciones, onCerrar }: { opciones: OpcionesDe
     nombre: "",
     creadorId: opciones.creadores.length === 1 ? opciones.creadores[0].id : "",
     tipoId: "",
-    red: opciones.redes[0] ?? "",
+    redes: [],
     fecha: "",
     cta: "",
   };
   const [f, setF] = useState(vacio);
-  const [creada, setCreada] = useState<{ titulo: string; link?: string; desglose?: { nombre: string; valor: string }[]; sinLink?: string } | null>(null);
+  const [creada, setCreada] = useState<{ titulo: string; links?: LinkConDesglose[]; sinLink?: string } | null>(null);
   const elCreador = opciones.creadores.find((c) => c.id === f.creadorId);
   const elTipo = opciones.tipos.find((t) => t.id === f.tipoId);
   const campana =
@@ -37,16 +37,16 @@ export function FormularioDePieza({ opciones, onCerrar }: { opciones: OpcionesDe
   if (creada) {
     return (
       <DialogoDeMedia titulo="Pieza creada" descripcion={creada.titulo} onCerrar={onCerrar}>
-        {creada.link ? (
+        {creada.links ? (
           <>
-            <p className="text-sm text-muted-foreground">Usa este link en la publicación. Es el que atribuye los leads a esta pieza.</p>
-            <BloqueDeLink url={creada.link} desglose={creada.desglose ?? []} />
+            <p className="text-sm text-muted-foreground">Usa en cada red su link. Es el que atribuye los leads a esta pieza.</p>
+            {creada.links.map((link) => <BloqueDeLink key={link.red} {...link} />)}
           </>
         ) : (
           <p className="text-sm text-muted-foreground">{creada.sinLink}</p>
         )}
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => { setCreada(null); setF({ ...vacio, creadorId: f.creadorId, tipoId: f.tipoId, red: f.red }); }}>Crear otra</Button>
+          <Button type="button" variant="ghost" onClick={() => { setCreada(null); setF({ ...vacio, creadorId: f.creadorId, tipoId: f.tipoId, redes: f.redes }); }}>Crear otra</Button>
           <Button type="button" onClick={onCerrar}>Listo</Button>
         </DialogFooter>
       </DialogoDeMedia>
@@ -64,13 +64,13 @@ export function FormularioDePieza({ opciones, onCerrar }: { opciones: OpcionesDe
               nombre: f.nombre,
               creadorId: f.creadorId,
               tipoId: f.tipoId,
-              red: f.red as never,
+              redes: f.redes,
               cta: f.cta || null,
               permanente: false,
               fechaPublicacion: f.fecha || null,
             }),
             "Pieza creada",
-            (r) => setCreada({ titulo: `${f.nombre} · ${elCreador?.nombre ?? ""}`, link: r.link, desglose: r.desglose, sinLink: r.sinLink }),
+            (r) => setCreada({ titulo: `${f.nombre} · ${elCreador?.nombre ?? ""}`, links: r.links, sinLink: r.sinLink }),
           );
         }}
       >
@@ -80,11 +80,11 @@ export function FormularioDePieza({ opciones, onCerrar }: { opciones: OpcionesDe
             {opciones.creadores.map((c) => <option key={c.id} value={c.id}>{c.nombre} · {c.programa ?? "sin programa"}</option>)}
           </select>
         </Etiqueta>
-        <CamposDePieza datos={f} onCambiar={(cambios) => setF({ ...f, ...cambios })} tipos={opciones.tipos} redes={opciones.redes} />
+        <CamposDePieza datos={f} onCambiar={(cambios) => setF({ ...f, ...cambios })} tipos={opciones.tipos} />
 
         <div className="space-y-1 rounded-lg border bg-muted/40 p-3 text-xs">
           <p className="font-medium">{f.fecha ? "Así quedará el UTM del link" : "El UTM del link, al que le falta el día en que sale"}</p>
-          <p className="font-mono">utm_source=<b>{f.red}</b></p>
+          <p className="font-mono">utm_source=<b>{f.redes.join(" / ") || "(elige las redes)"}</b></p>
           <p className="font-mono">utm_medium=<b>{opciones.medioDeContenido}</b></p>
           <p className="break-all font-mono">utm_campaign=<b>{campana ?? "(elige creador y tipo)"}</b></p>
           <p className="font-mono">utm_content=<b>(código de la pieza, se genera al crearla)</b></p>

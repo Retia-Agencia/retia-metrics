@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { programasDelAlcance } from "@/lib/auth/alcance";
 import { esAccesoTotal, tieneAlcanceConfigurable, trabajaContenido, type Rol } from "@/lib/auth/roles";
-import { linkDePieza } from "@/lib/atribucion/link-de-pieza";
+import { linksDePieza, type LinkDeRed } from "@/lib/atribucion/link-de-pieza";
 import { exigirProgramaEnAlcance } from "@/lib/catalogo/acceso-programa";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
@@ -16,7 +16,8 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { hoyEnBogota } from "@/lib/format";
-import { REDES_DE_CONTENIDO } from "./redes";
+import { REDES_DE_CONTENIDO, type RedDeContenido } from "./redes";
+import { COLUMNAS_DE_PIEZA, esquemaRedes, guardarRedes } from "./redes-de-pieza";
 
 /**
  * La pieza de contenido (tickets 316 y 333, ADR 0110 y 0164): sus datos y anular. El estado no se escribe:
@@ -57,7 +58,7 @@ export const esquemaPieza = z
     nombre: nombreDeLaPieza,
     creadorId: z.string().uuid(),
     tipoId: z.string().uuid(),
-    red: z.enum(REDES_DE_CONTENIDO),
+    redes: esquemaRedes,
     cta: ctaDeLaPieza.nullish(),
     fechaPublicacion: fechaIso.nullish(),
     permanente: z.boolean().refine((valor) => !valor, "Los links fijos se agregan desde Creadores.").default(false),
@@ -73,7 +74,7 @@ export const esquemaEdicionPieza = z
   .object({
     nombre: nombreDeLaPieza,
     tipoId: z.string().uuid(),
-    red: z.enum(REDES_DE_CONTENIDO),
+    redes: esquemaRedes,
     cta: ctaDeLaPieza.nullable(),
     copy: z.string().trim().max(5000, "Máximo 5000 caracteres.").nullable(),
     fechaPublicacion: fechaIso.nullable().optional(),
@@ -144,8 +145,8 @@ export async function piezaEditable(db: Db, actor: ActorDeMedia, id: string) {
   return pieza;
 }
 
-function etiquetaDePieza(nombre: string, creadorSlug: string, red: string | null): string {
-  return `${nombre} · ${creadorSlug} · ${red ?? "sin red"}`;
+function etiquetaDePieza(nombre: string, creadorSlug: string, redes: readonly string[]): string {
+  return `${nombre} · ${creadorSlug} · ${redes.join(", ") || "sin red"}`;
 }
 
 /** El CHECK de `piezas` sobre los minutos del crudo, dicho antes de llegar a la base. */
@@ -169,16 +170,15 @@ async function creadorYTipoActivos(db: Db, actor: ActorDeMedia, creadorId: strin
   return creador;
 }
 
-interface DatosDePieza {
+type DatosDePieza = {
   nombre: string;
   tipoId: string;
-  red: string | null;
   cta: string | null;
   fechaPublicacion: string | null;
-  permanente: boolean;
   /** Una pieza que sale de una grabación nace con su guion y su parte del crudo. */
   deLaGrabacion?: { guionId: string; crudoUrl: string; crudoDesdeSeg: number | null; crudoHastaSeg: number | null };
-}
+  /** Un link fijo es de una red o de ninguna; las demás salen en una o varias (ADR 0166). */
+} & ({ permanente: true; red: RedDeContenido | null } | { permanente: false; redes: readonly RedDeContenido[] });
 
 /** Escribe la pieza; el creador y el tipo ya vienen comprobados por quien llama. */
 export async function crearPiezaConRastro(
@@ -187,33 +187,31 @@ export async function crearPiezaConRastro(
   creador: Awaited<ReturnType<typeof leerCreador>>,
   datos: DatosDePieza,
 ): Promise<string> {
-  const conflicto = "Ese creador ya tiene ese link fijo.";
+  const etiqueta = etiquetaDePieza(datos.nombre, creador.slug, datos.permanente ? (datos.red ? [datos.red] : []) : datos.redes);
 
   // El codigo es aleatorio: una colision (rarisima) se reintenta; el indice unico decide.
   for (let intento = 0; intento < 5; intento++) {
     try {
-      return await crearConRastro(
-        {
-          db,
-          tabla: piezas,
-          nombreTabla: "piezas",
-          actorId: actor.id,
-          etiqueta: etiquetaDePieza(datos.nombre, creador.slug, datos.red),
-        },
-        {
-          programId: creador.programId,
-          creadorId: creador.id,
-          nombre: datos.nombre,
-          tipoId: datos.tipoId,
-          red: datos.red,
-          cta: datos.cta || null,
-          fechaPublicacion: datos.fechaPublicacion,
-          permanente: datos.permanente,
-          codigo: generarCodigoDePieza(),
-          ...datos.deLaGrabacion,
-          creadaPor: actor.id,
-        },
-      );
+      return await enTransaccion(db, async (tx) => {
+        const id = await crearConRastro(
+          { db: tx, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta },
+          {
+            programId: creador.programId,
+            creadorId: creador.id,
+            nombre: datos.nombre,
+            tipoId: datos.tipoId,
+            red: datos.permanente ? datos.red : null,
+            cta: datos.cta || null,
+            fechaPublicacion: datos.fechaPublicacion,
+            permanente: datos.permanente,
+            codigo: generarCodigoDePieza(),
+            ...datos.deLaGrabacion,
+            creadaPor: actor.id,
+          },
+        );
+        if (!datos.permanente) await guardarRedes(tx, { actorId: actor.id, piezaId: id, etiqueta }, datos.redes);
+        return id;
+      });
     } catch (error) {
       if (!esViolacionUnica(error)) throw error;
       const [existe] = datos.permanente
@@ -228,7 +226,7 @@ export async function crearPiezaConRastro(
             ))
         : [];
       if (datos.permanente && existe) {
-        throw new ErrorDeApp(conflicto, 409);
+        throw new ErrorDeApp("Ese creador ya tiene ese link fijo.", 409);
       }
       // Si no fue la permanente, fue el codigo: reintenta con otro.
     }
@@ -286,19 +284,14 @@ export async function editarPieza(actor: ActorDeMedia, id: string, entrada: Edic
       throw new ErrorDeApp("Esta pieza ya se publicó: su día no puede quedar vacío ni en el futuro.", 422);
     }
     const [creador] = await tx.select({ slug: creadores.slug }).from(creadores).where(eq(creadores.id, pieza.creadorId));
-    return editarConRastro(
-      {
-        db: tx,
-        tabla: piezas,
-        nombreTabla: "piezas",
-        actorId: actor.id,
-        etiqueta: etiquetaDePieza(datos.nombre, creador?.slug ?? "?", datos.red),
-      },
+    const etiqueta = etiquetaDePieza(datos.nombre, creador?.slug ?? "?", datos.redes);
+    const cambioDeRedes = await guardarRedes(tx, { actorId: actor.id, piezaId: id, etiqueta }, datos.redes);
+    const cambioDeDatos = await editarConRastro(
+      { db: tx, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta },
       id,
       {
         nombre: datos.nombre,
         tipoId: datos.tipoId,
-        red: datos.red,
         cta: datos.cta || null,
         copy: datos.copy || null,
         // El espacio es de un día: con otra fecha, o sin ella, deja de ser el suyo.
@@ -309,6 +302,7 @@ export async function editarPieza(actor: ActorDeMedia, id: string, entrada: Edic
         permanente: false,
       },
     );
+    return cambioDeRedes || cambioDeDatos;
   });
 }
 
@@ -337,16 +331,16 @@ export async function piezasDelCreador(actor: ActorDeMedia, creadorId: string, d
   const creador = await leerCreador(db, creadorId);
   await exigirAccesoAlCreador(db, actor, creador);
   const filas = await db
-    .select()
+    .select(COLUMNAS_DE_PIEZA)
     .from(piezas)
     .where(and(eq(piezas.creadorId, creadorId), vigente(piezas)));
   return filas.sort((a, b) => (b.fechaPublicacion ?? hoyEnBogota()).localeCompare(a.fechaPublicacion ?? hoyEnBogota()));
 }
 
-/** El link para copiar de una pieza, con el acceso verificado. Sin programa: 422 con el porque. */
-export async function linkDeLaPieza(actor: ActorDeMedia, id: string, db: Db = dbDeLaApp): Promise<string> {
+/** Los links para copiar de una pieza, uno por red, con el acceso verificado. Sin programa: 422 con el porque. */
+export async function linksDeLaPieza(actor: ActorDeMedia, id: string, db: Db = dbDeLaApp): Promise<LinkDeRed[]> {
   await piezaAccesible(db, actor, id);
-  return linkDePieza(db, id);
+  return linksDePieza(db, id);
 }
 
 /** Los programas a los que está limitado, o null si ve todo, también lo que no tiene programa (ADR 0107 punto 3). */
@@ -381,7 +375,7 @@ export async function linksFijosVisibles(
   const visibles = creadoresYaLeidos ?? await creadoresVisibles(actor, db);
   if (visibles.length === 0) return [];
   return db
-    .select()
+    .select(COLUMNAS_DE_PIEZA)
     .from(piezas)
     .where(and(
       inArray(piezas.creadorId, visibles.map((c) => c.id)),

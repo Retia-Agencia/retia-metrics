@@ -129,12 +129,16 @@ export async function aprobarPieza(actor: ActorDeMedia, piezaId: string, db: Db 
   });
 }
 
-/** Devuelve la pieza a la cola de su editor, en su mismo puesto y con el link que ya tenía. */
-export async function pedirCorreccion(actor: ActorDeMedia, piezaId: string, db: Db = dbDeLaApp): Promise<void> {
+const notaDeCorreccion = z.string().trim().max(2000, "Máximo 2000 caracteres.").nullable().transform((nota) => nota || null);
+
+/** Devuelve la pieza a la cola de su editor, en su mismo puesto, con el link que ya tenía y la nota de qué corregir. */
+export async function pedirCorreccion(actor: ActorDeMedia, piezaId: string, nota: string | null, db: Db = dbDeLaApp): Promise<void> {
   const id = validar(idDePieza, piezaId);
+  // Sin nota se borra la anterior: ya no es lo que se pide.
+  const datos = { notaDeCorreccion: validar(notaDeCorreccion, nota) };
   await enTransaccion(db, async (tx) => {
     const [pieza] = await tomarPiezas(tx, [id], await deSusCreadores(tx, actor));
     exigirEstado(pieza, ["editado", "aprobado"]);
-    await escribir(tx, actor, pieza, { editadaEn: null, editadaPor: null, aprobadaEn: null, aprobadaPor: null });
+    await escribir(tx, actor, pieza, { editadaEn: null, editadaPor: null, aprobadaEn: null, aprobadaPor: null, ...datos });
   });
 }

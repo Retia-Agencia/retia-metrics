@@ -10,6 +10,7 @@ import { BadgeDeEstado } from "./estado-de-pieza";
 import { FichaDePieza } from "./ficha-de-pieza";
 import { FormularioDeCreador } from "./formulario-de-creador";
 import { FormularioDePieza } from "./formulario-de-pieza";
+import { nombresDeRedes } from "@/lib/media/redes";
 import type { OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
 import type { ReactNode } from "react";
 
@@ -86,7 +87,7 @@ export function PanelDeMedia({
                 >
                   <span className="min-w-0">
                     <span className="block font-medium">{p.nombre}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{p.tipo} · {p.red ?? "Sin red"}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{p.tipo} · {nombresDeRedes(p.redes)}</span>
                   </span>
                   <span className="order-3 text-xs text-muted-foreground sm:order-none sm:text-sm sm:text-foreground">{p.creador}</span>
                   <span className="order-4 text-right text-xs text-muted-foreground sm:order-none sm:text-left sm:text-sm sm:text-foreground">{p.fecha ? fecha(p.fecha) : "Sin fecha"}</span>

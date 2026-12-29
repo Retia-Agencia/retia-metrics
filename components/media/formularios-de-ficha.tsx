@@ -6,6 +6,7 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { anularPiezaAccion, editarPiezaAccion, guardarGuionAccion, marcarPublicadaAccion } from "@/app/(app)/media/acciones";
 import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
+import type { RedDeContenido } from "@/lib/media/redes";
 import type { OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
 import { CamposDePieza } from "./campos-de-pieza";
 import { ErrorDeAccion, Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
@@ -56,27 +57,33 @@ function Formulario({
   );
 }
 
-/** «Ya publiqué» y, en una pieza ya publicada, agregar o cambiar el link del video. */
+/** «Ya publiqué» y, en una pieza ya publicada, agregar o cambiar el link del video en cada red. */
 export function PublicarPieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver: () => void }) {
   const { pendiente, error, correr } = useAccionDeMedia();
-  const [url, setUrl] = useState(pieza.publicadaUrl ?? "");
+  const [links, setLinks] = useState(() => pieza.redes.map(({ red, publicadaUrl }) => ({ red, url: publicadaUrl ?? "" })));
   const publicada = pieza.estado === "publicado";
   return (
     <Formulario
-      boton={publicada ? "Guardar link" : "Marcar como publicada"}
+      boton={publicada ? "Guardar links" : "Marcar como publicada"}
       pendiente={pendiente}
       error={error}
       onVolver={onVolver}
-      onEnviar={() => correr(() => marcarPublicadaAccion(pieza.id, { url: url.trim() || null }), publicada ? "Link guardado" : "Marcada como publicada", onVolver)}
+      onEnviar={() => correr(() => marcarPublicadaAccion(pieza.id, { links }), publicada ? "Links guardados" : "Marcada como publicada", onVolver)}
     >
-      <Etiqueta
-        texto={publicada ? "Link del video publicado" : "Link del video publicado (opcional)"}
-        ayuda={publicada ? undefined : "Si todavía no lo tienes, lo agregas después."}
-      >
-        <Input type="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} required={publicada} autoFocus />
-      </Etiqueta>
+      <LinksDelVideo links={links} onCambiar={setLinks} />
     </Formulario>
   );
+}
+
+export type LinkEscrito = { red: RedDeContenido; url: string };
+
+/** El link del video publicado en cada red. El que falte se deja vacío y se agrega después. */
+export function LinksDelVideo({ links, onCambiar }: { links: LinkEscrito[]; onCambiar: (links: LinkEscrito[]) => void }) {
+  return links.map(({ red, url }, i) => (
+    <Etiqueta key={red} texto={`Link del video en ${red} (opcional)`}>
+      <Input type="url" placeholder="https://…" value={url} onChange={(e) => onCambiar(links.map((link) => (link.red === red ? { red, url: e.target.value } : link)))} autoFocus={i === 0} />
+    </Etiqueta>
+  ));
 }
 
 export function GuionDePieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver: () => void }) {
@@ -115,7 +122,7 @@ export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: Pie
   const [f, setF] = useState({
     nombre: pieza.nombre,
     tipoId: pieza.tipoId,
-    red: pieza.red ?? "",
+    redes: pieza.redes.map(({ red }) => red),
     fecha: pieza.fecha ?? "",
     cta: pieza.cta ?? "",
     copy: pieza.copy ?? "",
@@ -137,7 +144,7 @@ export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: Pie
           () => editarPiezaAccion(pieza.id, {
             nombre: f.nombre,
             tipoId: f.tipoId,
-            red: f.red as never,
+            redes: f.redes,
             cta: f.cta || null,
             copy: f.copy || null,
             fechaPublicacion: f.fecha === fechaAlAbrir ? undefined : f.fecha || null,
@@ -150,7 +157,7 @@ export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: Pie
         )
       }
     >
-      <CamposDePieza datos={f} onCambiar={(cambios) => setF({ ...f, ...cambios })} tipos={tipos} redes={opciones.redes} enfocarNombre={enfocar === "nombre"} />
+      <CamposDePieza datos={f} onCambiar={(cambios) => setF({ ...f, ...cambios })} tipos={tipos} enfocarNombre={enfocar === "nombre"} />
       <Etiqueta texto="Carpeta del crudo (opcional)">
         <Input type="url" placeholder="https://…" value={f.crudoUrl} onChange={(e) => setF({ ...f, crudoUrl: e.target.value })} autoFocus={enfocar === "crudo"} />
       </Etiqueta>

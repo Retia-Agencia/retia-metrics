@@ -114,7 +114,7 @@ export function useAccionDeMedia() {
 }
 
 /** El link con su boton de copiar y, debajo, cada parametro del UTM con un nombre que se entiende (`desglose` lo arma el servidor). */
-export function BloqueDeLink({ url, desglose }: { url: string; desglose: { nombre: string; valor: string }[] }) {
+export function BloqueDeLink({ red, url, desglose }: { red: string | null; url: string; desglose: { nombre: string; valor: string }[] }) {
   return (
     <div className="space-y-2">
       <p className="break-all rounded-lg border bg-muted/40 p-2 font-mono text-xs">{url}</p>
@@ -126,7 +126,7 @@ export function BloqueDeLink({ url, desglose }: { url: string; desglose: { nombr
           </div>
         ))}
       </dl>
-      <Button type="button" size="sm" variant="outline" onClick={() => copiar(url)}>Copiar link</Button>
+      <Button type="button" size="sm" variant="outline" aria-label={red ? `Copiar link de ${red}` : undefined} onClick={() => copiar(url)}>Copiar link</Button>
     </div>
   );
 }

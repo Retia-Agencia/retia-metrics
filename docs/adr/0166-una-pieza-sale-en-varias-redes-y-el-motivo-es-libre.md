@@ -12,11 +12,14 @@ se vuelve a ofrecer; escribir libre rompería esa regla si no se separa.
 ## Decisión
 
 1. **La pieza es una y sus redes son filas:** `pieza_redes` (pieza, red, link de lo publicado en esa red), única por pieza y red. Toda pieza no
-   permanente tiene al menos una.
+   permanente tiene al menos una: la base no puede exigirlo entre dos tablas, lo exige `guardarRedes`, que es quien las escribe.
 2. **Un link por red, con el mismo código.** Cambia `utm_source`; `utm_content` sigue siendo el código de la pieza, así que el emparejador no
    cambia. Resultados suma por pieza y puede abrir por red.
 3. **La pieza se publica una vez:** `publicada_en` sigue siendo un hecho de la pieza. El link de cada red puede llegar después.
-4. **El link fijo del creador no cambia:** sigue siendo de una red, o de ninguna.
+4. **El link fijo del creador no cambia:** sigue siendo de una red, o de ninguna, y sigue en `piezas.red`, sin filas en `pieza_redes`. Que no se
+   repita lo garantiza el índice único `piezas_permanente_idx` (creador y red, con «sin red» como un valor más), y un índice no cruza
+   dos tablas: mover la red dejaría esa regla solo en el código. Una pieza normal tiene `piezas.red` nula. Qué redes tiene una pieza, de cualquiera
+   de las dos clases, lo responde solo `lib/media/redes-de-pieza.ts`.
 5. **El motivo es texto, y aparte se dice si se vuelve a ofrecer:** `motivo_no_grabado` pasa a texto y nace `volver_a_proponer`. Lo que hoy decide
    `falto_tiempo` lo decide esa marca; el texto solo se lee.
 
@@ -28,6 +31,10 @@ se vuelve a ofrecer; escribir libre rompería esa regla si no se separa.
 
 ## Consecuencias
 
-- `piezas.red` y `piezas.publicada_url` se retiran en dos tiempos: primero el código vivo lee `pieza_redes`, después el `DROP`.
+- Solo se retira `piezas.publicada_url`; `piezas.red` queda para el link fijo (punto 4). Va en dos tiempos, porque mientras se despliega el código
+  anterior todavía escribe la red en `piezas`:
+  1. Migraciones 0221 y 0222, antes del código: nace `pieza_redes` con lo que había, y se quita `piezas_red_o_permanente`, que exigía lo contrario.
+  2. Con el código nuevo vivo: pasar a `pieza_redes` lo que se haya creado en medio, dejar `red` nula en toda pieza no permanente (también las anuladas),
+     agregar el CHECK de que `red` solo existe en una permanente y borrar `publicada_url`.
 - Tocan la red o el link publicado: `link-de-pieza`, `cargar-agenda`, `cargar-inicio`, `cargar-resultados`, `lista-de-piezas`, `grabaciones`, `publicacion-de-pieza` y el MCP.
 - En producción no hay piezas vigentes (29-dic): no se convierte historia, salvo los links fijos, que no cambian.

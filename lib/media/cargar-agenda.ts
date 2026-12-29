@@ -9,6 +9,7 @@ import { leerCuentasDeEdicion } from "./cargar-edicion";
 import { personasActivas } from "./equipo";
 import { leerParrilla } from "./normas";
 import { tiposDePieza } from "./piezas";
+import { redesDeLaPieza } from "./redes-de-pieza";
 import { leerReglas } from "./reglas-de-parrilla";
 import type { FiltroDeCreadores } from "./tipos-de-parrilla";
 
@@ -20,7 +21,7 @@ const COLUMNAS_DE_AGENDA = {
   creadorId: piezas.creadorId,
   programId: piezas.programId,
   tipoId: piezas.tipoId,
-  red: piezas.red,
+  redes: redesDeLaPieza,
   codigo: piezas.codigo,
   cta: piezas.cta,
   permanente: piezas.permanente,
@@ -33,7 +34,6 @@ const COLUMNAS_DE_AGENDA = {
   editadaEn: piezas.editadaEn,
   aprobadaEn: piezas.aprobadaEn,
   publicadaEn: piezas.publicadaEn,
-  publicadaUrl: piezas.publicadaUrl,
 };
 
 const movida = alias(piezas, "movida");

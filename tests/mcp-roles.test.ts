@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { creadores, miembrosPrograma, mcpTokens, oauthCodigos, piezas, programs, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
+import { creadores, miembrosPrograma, mcpTokens, oauthCodigos, programs, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
 import { consumirCodigoYEmitirParOauth } from "@/lib/oauth/emision";
@@ -8,6 +8,7 @@ import { ejecutarHerramienta, herramientasPara, HERRAMIENTAS } from "@/lib/mcp/h
 import { contenidoDeMediaMcp } from "@/lib/mcp/herramientas/media";
 import { revocarConexionOauthAdministrada, revocarConexionOauthPropia } from "@/lib/oauth/conexiones";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { piezaEnRedes } from "./helpers/pieza-en-redes";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
 const estado = vi.hoisted(() => ({ db: null as Db | null }));
@@ -147,10 +148,10 @@ describe("MCP por rol y alcance", () => {
       { nombre: "Creadora B", slug: "creadora-b", programId: programaB },
     ]).returning();
     const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel de prueba", parteUtm: "reel_de_prueba", clase: "se_edita" }).returning();
-    await db.insert(piezas).values([deA, deB].map((creador, i) => ({
+    for (const [i, creador] of [deA, deB].entries()) await piezaEnRedes(db, {
       codigo: `pieza-mcp-${i}`, nombre: `Pieza ${creador.nombre}`, creadorId: creador.id, programId: creador.programId,
-      tipoId: tipo.id, red: "instagram",
-    })));
+      tipoId: tipo.id,
+    }, ["instagram", "tiktok"]);
     const gerente = actores.find((item) => item.rol === "gerente" && !item.limitado)!;
     const { estructurado } = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", pagina: 1, tamano_de_pagina: 15 });
     const salida = contenidoDeMediaMcp.salida.parse(estructurado) as { piezas: Array<{ nombre: string }>; creadores: Array<{ nombre: string }> };

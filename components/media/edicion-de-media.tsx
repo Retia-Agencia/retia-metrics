@@ -8,7 +8,7 @@ import { aprobarAccion, enviarAEditorAccion, intercambiarEnColaAccion, pedirCorr
 import { fecha, num } from "@/lib/format";
 import { anclaPorAprobar } from "@/lib/media/pestanas";
 import type { EdicionVista, PiezaEnEdicion } from "@/lib/media/tipos-de-edicion";
-import { DialogoDeMedia, EnlaceExterno, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
+import { DialogoDeMedia, EnlaceExterno, ErrorDeAccion, Etiqueta, campoTexto, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { Bloque, FormularioDeEntrega, Vacio } from "./piezas-para-editar";
 
 /** Media › Edición (ticket 580): por aprobar, por enviar y la cola de cada editor. */
@@ -57,12 +57,16 @@ function FilaPorAprobar({ pieza }: { pieza: PorRevisar }) {
 
 function PedirCorreccion({ pieza, onCerrar }: { pieza: PorRevisar; onCerrar: () => void }) {
   const { pendiente, error, correr } = useAccionDeMedia();
+  const [nota, setNota] = useState("");
   return (
-    <DialogoDeMedia titulo="¿Pedir corrección?" descripcion={`«${pieza.nombre}» vuelve a la cola de ${pieza.editor}. Escribe los comentarios en Frame.`} onCerrar={onCerrar}>
+    <DialogoDeMedia titulo="¿Pedir corrección?" descripcion={`«${pieza.nombre}» vuelve a la cola de ${pieza.editor}.`} onCerrar={onCerrar}>
+      <Etiqueta texto="Qué hay que corregir (opcional)" ayuda="Le llega al editor. Los comentarios sobre el video van en Frame.">
+        <textarea className={`${campoTexto} min-h-24`} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} />
+      </Etiqueta>
       <ErrorDeAccion error={error} />
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCerrar}>Volver</Button>
-        <Button type="button" disabled={pendiente} onClick={() => correr(() => pedirCorreccionAccion(pieza.id), "Devuelto al editor", onCerrar)}>
+        <Button type="button" disabled={pendiente} onClick={() => correr(() => pedirCorreccionAccion(pieza.id, nota), "Devuelto al editor", onCerrar)}>
           Pedir corrección
         </Button>
       </DialogFooter>

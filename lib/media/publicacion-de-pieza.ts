@@ -14,6 +14,8 @@ import { deSusCreadores, escribir, idDePieza, tomarPiezas, type Pieza } from "./
 import { espaciosDelDia } from "./espacios-del-dia";
 import { leerParrilla } from "./normas";
 import { enlaceOpcional, tiposDePieza, validar, type ActorDeMedia } from "./piezas";
+import { REDES_DE_CONTENIDO } from "./redes";
+import { guardarLinksPublicados, quitarLinksPublicados } from "./redes-de-pieza";
 
 /**
  * Lo que una persona decide sobre cuándo sale una pieza (ticket 326): moverla a un espacio, devolverla a la fila, «Ya
@@ -25,7 +27,11 @@ const esquemaDestino = z.object({ espacioId: z.string().uuid("Elige el espacio."
 export type Destino = z.input<typeof esquemaDestino>;
 
 const esquemaPublicacion = z.object({
-  url: enlaceOpcional,
+  /** El link del video en cada red que ya lo tenga. Uno vacío se ignora: puede llegar después. */
+  links: z
+    .array(z.object({ red: z.enum(REDES_DE_CONTENIDO, { error: "Elige una red de la lista." }), url: enlaceOpcional }))
+    .refine((links) => new Set(links.map(({ red }) => red)).size === links.length, "Una red llegó dos veces. Recarga la página.")
+    .default([]),
   /** Sin día, el que ya tenía la pieza; hoy, si no tenía o si no ha llegado. */
   dia: dia.optional(),
   /** Nulo: se publicó ese día fuera de sus espacios. Sin decirlo, el que ya tenía si el día no cambia. */
@@ -100,21 +106,23 @@ export async function pasarAlProximoEspacio(actor: ActorDeMedia, piezaId: string
   });
 }
 
+const enBitacora = (actor: ActorDeMedia, pieza: Pieza) => ({ actorId: actor.id, piezaId: pieza.id, etiqueta: `pieza ${pieza.codigo}` });
+
 function exigirSinPublicar(pieza: Pieza): void {
   if (pieza.publicadaEn) throw new ErrorDeApp(`«${pieza.nombre}» ya se publicó: no se mueve.`, 422);
 }
 
-/** «Ya publiqué»: el momento, el día y el espacio en que salió, y el link del video si ya lo hay. En una ya publicada solo cambia el link. */
+/** «Ya publiqué»: el momento, el día y el espacio en que salió, y los links del video que ya haya. En una ya publicada solo cambian los links. */
 export async function marcarPublicada(actor: ActorDeMedia, piezaId: string, entrada: EntradaPublicacion, db: Db = dbDeLaApp): Promise<boolean> {
   const id = validar(idDePieza, piezaId);
-  const { url, ...cuando } = validar(esquemaPublicacion, entrada);
+  const { links, ...cuando } = validar(esquemaPublicacion, entrada);
   const hoy = hoyEnBogota();
   if (cuando.dia && cuando.dia > hoy) throw new ErrorDeApp("Ese día todavía no llega: no se puede marcar como publicada.", 422);
   return enUnEspacio(db, async (tx) => {
     const destino = cuando.dia && cuando.espacioId ? { dia: cuando.dia, espacioId: cuando.espacioId } : null;
     const [pieza, otra] = destino ? await tomarConLaDelDestino(tx, actor, id, destino) : await tomarPiezas(tx, [id], await deSusCreadores(tx, actor));
-    const link = url ? { publicadaUrl: url } : {};
-    if (pieza.publicadaEn) return url ? escribir(tx, actor, pieza, link) : false;
+    const cambioDeLinks = await guardarLinksPublicados(tx, enBitacora(actor, pieza), links.flatMap(({ red, url }) => (url ? [{ red, url }] : [])));
+    if (pieza.publicadaEn) return cambioDeLinks;
     // Un espacio cerrado después de ponerla ahí no impide contar que ahí salió.
     if (destino && !estaEn(pieza, destino)) {
       await exigirEspacioAbierto(tx, pieza, destino);
@@ -123,7 +131,7 @@ export async function marcarPublicada(actor: ActorDeMedia, piezaId: string, entr
     const suDia = pieza.fechaPublicacion && pieza.fechaPublicacion <= hoy ? pieza.fechaPublicacion : hoy;
     const fechaPublicacion = cuando.dia ?? suDia;
     const espacioId = cuando.espacioId === undefined && fechaPublicacion === pieza.fechaPublicacion ? pieza.espacioId : destino?.espacioId ?? null;
-    return escribir(tx, actor, pieza, { publicadaEn: new Date(), fechaPublicacion, espacioId, ...link });
+    return escribir(tx, actor, pieza, { publicadaEn: new Date(), fechaPublicacion, espacioId });
   });
 }
 
@@ -135,6 +143,8 @@ export async function quitarPublicada(actor: ActorDeMedia, piezaId: string, db: 
     if (!pieza.publicadaEn) return false;
     const clase = (await tiposDePieza(tx)).find((tipo) => tipo.id === pieza.tipoId)!.clase;
     const vuelveALaFila = !pieza.espacioId && puedeEsperarEnLaFila({ ...pieza, publicadaEn: null }, clase);
+    await quitarLinksPublicados(tx, enBitacora(actor, pieza));
+    // `publicadaUrl` ya no se usa, pero su CHECK sigue en la base hasta que se borre la columna.
     return escribir(tx, actor, pieza, { publicadaEn: null, publicadaUrl: null, ...(vuelveALaFila ? { fechaPublicacion: null } : {}) });
   });
 }

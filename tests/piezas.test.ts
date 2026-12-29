@@ -15,14 +15,15 @@ import {
   anularPieza,
   editarPieza,
   generarCodigoDePieza,
-  linkDeLaPieza,
+  linksDeLaPieza,
   piezasDelCreador,
   type ActorDeMedia,
 } from "@/lib/media/piezas";
 import { marcarPublicada } from "@/lib/media/publicacion-de-pieza";
-import { campanaDePieza, linkDePieza } from "@/lib/atribucion/link-de-pieza";
+import { campanaDePieza, linksDePieza } from "@/lib/atribucion/link-de-pieza";
 import { resolverCanal, UTM_MEDIUM_CONTENIDO, UTM_SOURCE_CREADOR } from "@/lib/atribucion/canal";
 import { emparejar, ARBOL_VACIO, type PiezasDelPrograma } from "@/lib/atribucion/emparejar";
+import type { RedDeContenido } from "@/lib/media/redes";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { crearLeadDePrueba, FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -94,7 +95,7 @@ const entrada = (o: Partial<Parameters<typeof crearPieza>[1]> = {}) => ({
   nombre: "Reel de prueba",
   creadorId: creadorConPrograma,
   tipoId,
-  red: "instagram" as const,
+  redes: ["instagram" as RedDeContenido],
   fechaPublicacion: "2026-10-30",
   ...o,
 });
@@ -102,7 +103,7 @@ const entrada = (o: Partial<Parameters<typeof crearPieza>[1]> = {}) => ({
 const edicion = (o: Partial<Parameters<typeof editarPieza>[2]> = {}) => ({
   nombre: "Reel de prueba",
   tipoId,
-  red: "instagram" as const,
+  redes: ["instagram" as RedDeContenido],
   cta: null,
   copy: null,
   fechaPublicacion: "2026-10-30",
@@ -120,7 +121,7 @@ describe("316: crear y editar piezas", () => {
     expect(p.codigo).toMatch(/^[2-9bcdfghjkmnpqrstvwxyz]{8}$/);
     expect(p.creadaPor).toBe(media.id);
     const log = await db.select().from(changeLog).where(and(eq(changeLog.tabla, "piezas"), eq(changeLog.registroId, id)));
-    expect(log.map((l) => l.campo)).toEqual(expect.arrayContaining(["red", "codigo", "creadorId"]));
+    expect(log.map((l) => l.campo)).toEqual(expect.arrayContaining(["codigo", "creadorId"]));
     expect(log.every((l) => l.userId === media.id && l.origen === "app")).toBe(true);
   });
 
@@ -138,7 +139,7 @@ describe("316: crear y editar piezas", () => {
     await expect(crearPieza(media, entrada({ fechaPublicacion: null }))).resolves.toBeTruthy();
     await expect(crearPieza(media, entrada({ permanente: true }))).rejects.toMatchObject({ status: 400 });
     await expect(
-      db.insert(piezas).values({ nombre: "Reel", creadorId: creadorConPrograma, tipoId, red: "instagram", codigo: "zzzzzzzz", permanente: true, fechaPublicacion: "2026-10-30" }),
+      db.insert(piezas).values({ nombre: "Reel", creadorId: creadorConPrograma, tipoId, codigo: "zzzzzzzz", permanente: true, fechaPublicacion: "2026-10-30" }),
     ).rejects.toThrow();
   });
 
@@ -157,17 +158,34 @@ describe("316: crear y editar piezas", () => {
 
   it("marcar publicada es idempotente y editar no cambia creador ni programa", async () => {
     const id = await crearPieza(media, entrada());
-    expect(await marcarPublicada(media, id, { url: null })).toBe(true);
-    expect(await marcarPublicada(media, id, { url: null })).toBe(false);
-    expect(await marcarPublicada(media, id, { url: "https://example.com/video" })).toBe(true);
-    expect(await marcarPublicada(media, id, { url: "https://example.com/video" })).toBe(false);
-    await expect(marcarPublicada(media, id, { url: "javascript:alert(1)" })).rejects.toMatchObject({ status: 400 });
-    expect(await editarPieza(media, id, edicion({ red: "tiktok", fechaPublicacion: "2026-10-31" }))).toBe(true);
-    expect(await editarPieza(media, id, edicion({ red: "tiktok", fechaPublicacion: "2026-10-31" }))).toBe(false);
+    expect(await marcarPublicada(media, id, {})).toBe(true);
+    expect(await marcarPublicada(media, id, {})).toBe(false);
+    expect(await marcarPublicada(media, id, { links: [{ red: "instagram", url: "https://example.com/video" }] })).toBe(true);
+    expect(await marcarPublicada(media, id, { links: [{ red: "instagram", url: "https://example.com/video" }] })).toBe(false);
+    await expect(marcarPublicada(media, id, { links: [{ red: "instagram", url: "javascript:alert(1)" }] })).rejects.toMatchObject({ status: 400 });
+    expect(await editarPieza(media, id, edicion({ redes: ["tiktok"], fechaPublicacion: "2026-10-31" }))).toBe(true);
+    expect(await editarPieza(media, id, edicion({ redes: ["tiktok"], fechaPublicacion: "2026-10-31" }))).toBe(false);
     const [p] = await db.select().from(piezas).where(eq(piezas.id, id));
     expect(p.programId).toBe(programA);
     expect(p.creadorId).toBe(creadorConPrograma);
-    expect(p.red).toBe("tiktok");
+  });
+
+  // Falla si una pieza queda sin redes (la base no lo impide), si quitar una red se lleva su link publicado, o si cambiarlas no deja rastro.
+  it("las redes: al menos una, se agregan y se quitan con rastro, y la que ya tiene video no se quita", async () => {
+    const redesDe = async () => (await piezasDelCreador(media, creadorConPrograma)).map((pieza) => pieza.redes);
+    await expect(crearPieza(media, entrada({ redes: [] }))).rejects.toMatchObject({ status: 400 });
+    const id = await crearPieza(media, entrada({ redes: ["tiktok", "instagram", "tiktok"] }));
+    expect(await redesDe()).toEqual([[{ red: "instagram", publicadaUrl: null }, { red: "tiktok", publicadaUrl: null }]]);
+    await expect(editarPieza(media, id, edicion({ redes: [] }))).rejects.toMatchObject({ status: 400 });
+    expect(await editarPieza(media, id, edicion({ redes: ["linkedin", "tiktok"] }))).toBe(true);
+    expect(await editarPieza(media, id, edicion({ redes: ["tiktok", "linkedin"] }))).toBe(false);
+    const url = "https://example.com/video";
+    await expect(marcarPublicada(media, id, { links: [{ red: "instagram", url }] })).rejects.toMatchObject({ status: 422 });
+    await marcarPublicada(media, id, { links: [{ red: "tiktok", url }] });
+    await expect(editarPieza(media, id, edicion({ redes: ["linkedin"] }))).rejects.toMatchObject({ status: 422 });
+    expect(await redesDe()).toEqual([[{ red: "tiktok", publicadaUrl: url }, { red: "linkedin", publicadaUrl: null }]]);
+    const borradas = await db.select().from(changeLog).where(and(eq(changeLog.tabla, "pieza_redes"), eq(changeLog.campo, "borrado")));
+    expect(borradas).toMatchObject([{ valorAnterior: "instagram", userId: media.id }]);
   });
 
   it("anular deja quien y por que, no borra, y la pieza deja de listarse y de editarse", async () => {
@@ -247,7 +265,7 @@ describe("317: el link de la pieza", () => {
 
   it("🩸 el link cae en Orgánico y el emparejador reconoce la pieza del link que el generador acaba de producir", async () => {
     const id = await crearPieza(media, entrada());
-    const link = await linkDeLaPieza(media, id);
+    const [{ url: link }] = await linksDeLaPieza(media, id);
     const url = new URL(link);
     expect(url.origin + url.pathname).toBe("https://form.typeform.com/to/aaa");
     const q = (k: string) => url.searchParams.get(k);
@@ -273,17 +291,25 @@ describe("317: el link de la pieza", () => {
     expect(traza.avisos).toEqual([]);
   });
 
+  // Falla si dos redes comparten origen, o si cada una lleva su código: el emparejador dejaría de juntarlas en la misma pieza.
+  it("una pieza en dos redes tiene un link por red, con el mismo código", async () => {
+    const id = await crearPieza(media, entrada({ redes: ["tiktok", "instagram"] }));
+    const [{ codigo }] = await db.select().from(piezas).where(eq(piezas.id, id));
+    const links = (await linksDeLaPieza(media, id)).map(({ red, url }) => [red, new URL(url).searchParams.get("utm_source"), new URL(url).searchParams.get("utm_content")]);
+    expect(links).toEqual([["instagram", "instagram", codigo], ["tiktok", "tiktok", codigo]]);
+  });
+
   // Falla si el link vuelve a armarse con el nombre del tipo: renombrarlo cambiaría links ya publicados.
   it("renombrar el tipo no cambia el link", async () => {
     const id = await crearPieza(media, entrada());
-    const antes = await linkDeLaPieza(media, id);
+    const antes = await linksDeLaPieza(media, id);
     await db.update(tiposPieza).set({ nombre: "Video corto" }).where(eq(tiposPieza.id, tipoId));
-    expect(await linkDeLaPieza(media, id)).toBe(antes);
+    expect(await linksDeLaPieza(media, id)).toEqual(antes);
   });
 
   it("el link fijo sin red usa source=creador y su codigo resuelve a la pieza", async () => {
     const id = await crearLinkFijoDeCreador(media, { creadorId: creadorConPrograma, tipoId, red: null });
-    const link = await linkDePieza(db, id);
+    const [{ url: link }] = await linksDePieza(db, id);
     const url = new URL(link);
     expect(url.searchParams.get("utm_source")).toBe(UTM_SOURCE_CREADOR);
     expect(url.searchParams.get("utm_medium")).toBe(UTM_MEDIUM_CONTENIDO);
@@ -304,16 +330,16 @@ describe("317: el link de la pieza", () => {
 
   it("pieza de un creador sin programa: sin link y con el porque (422)", async () => {
     const id = await crearPieza(media, entrada({ creadorId: creadorSinPrograma }));
-    await expect(linkDeLaPieza(media, id)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("no tiene programa") });
+    await expect(linksDeLaPieza(media, id)).rejects.toMatchObject({ status: 422, message: expect.stringContaining("no tiene programa") });
   });
 
   it("programa sin fuente principal y pieza anulada: 422", async () => {
     const id = await crearPieza(media, entrada());
     await db.update(sources).set({ principal: false }).where(eq(sources.programId, programA));
-    await expect(linkDePieza(db, id)).rejects.toMatchObject({ status: 422 });
+    await expect(linksDePieza(db, id)).rejects.toMatchObject({ status: 422 });
     await db.update(sources).set({ principal: true }).where(eq(sources.programId, programA));
     await anularPieza(media, id, "x");
-    await expect(linkDePieza(db, id)).rejects.toMatchObject({ status: 422 });
+    await expect(linksDePieza(db, id)).rejects.toMatchObject({ status: 422 });
   });
 });
 
@@ -374,7 +400,7 @@ describe("316: crear y editar creadores con la reja de media", () => {
     const vieja = await crearLinkFijoDeCreador(media, { creadorId: creadorSinPrograma, tipoId, red: "instagram" });
     const [v0] = await db.select().from(piezas).where(eq(piezas.id, vieja));
     expect(v0.programId).toBeNull();
-    await expect(linkDePieza(db, vieja)).rejects.toMatchObject({ status: 422 });
+    await expect(linksDePieza(db, vieja)).rejects.toMatchObject({ status: 422 });
 
     await editarCreador(media, creadorSinPrograma, { nombre: "Cliente Sin Programa", slug: "sinprog", programId: programA });
 
@@ -387,7 +413,7 @@ describe("316: crear y editar creadores con la reja de media", () => {
     expect(nueva.codigo).not.toBe(anulada.codigo);
     expect(nueva.anuladoEn).toBeNull();
     // El link fijo existe desde ese dia y lleva el codigo nuevo.
-    const link = await linkDePieza(db, nueva.id);
+    const [{ url: link }] = await linksDePieza(db, nueva.id);
     expect(new URL(link).searchParams.get("utm_content")).toBe(nueva.codigo);
     const log = await db.select().from(changeLog).where(and(eq(changeLog.tabla, "piezas"), eq(changeLog.registroId, vieja)));
     expect(log.some((l) => l.campo === "motivoAnulacion" && l.valorNuevo === MOTIVO_CAMBIO_DE_PROGRAMA)).toBe(true);
@@ -467,14 +493,14 @@ describe("333: Media › Resultados", () => {
 
   async function publicar(o: Parameters<typeof entrada>[0] = {}) {
     const id = await crearPieza(media, entrada(o));
-    await marcarPublicada(media, id, { url: null });
+    await marcarPublicada(media, id, {});
     return (await db.select().from(piezas).where(eq(piezas.id, id)))[0];
   }
 
-  async function envio(programId: string, codigo: string, leadId: string) {
+  async function envio(programId: string, codigo: string, leadId: string, red = "instagram") {
     const [fila] = await db.insert(submissions).values({
       leadId, sourceId: await fuenteDe(programId), token: crypto.randomUUID(), fechaEnvio: new Date("2026-11-02T12:00:00-05:00"),
-      utmSource: "instagram", utmMedium: UTM_MEDIUM_CONTENIDO, utmContent: codigo,
+      utmSource: red, utmMedium: UTM_MEDIUM_CONTENIDO, utmContent: codigo,
     }).returning();
     return fila.id;
   }
@@ -490,15 +516,15 @@ describe("333: Media › Resultados", () => {
     })));
   }
 
-  // Falla si la persona que llena dos veces vale dos, si el código de una pieza suma lo que entró a otro programa, o si
-  // cuentan la cita cancelada o el deal anulado.
+  // Falla si la persona que llena dos veces vale dos, si el código de una pieza suma lo que entró a otro programa, si cuentan
+  // la cita cancelada o el deal anulado, o si una pieza en dos redes sale dos veces.
   it("cada pieza cuenta sus personas, citas y ventas, solo de su programa y sin lo anulado", async () => {
-    const pieza = await publicar();
+    const pieza = await publicar({ redes: ["instagram", "tiktok"] });
     const ana = await crearLeadDePrueba(db, { programId: programA });
     const luis = await crearLeadDePrueba(db, { programId: programA });
     const deOtroPrograma = await crearLeadDePrueba(db, { programId: programB });
     await dealVendido(await envio(programA, pieza.codigo, ana.id), ana.id);
-    await envio(programA, pieza.codigo.toUpperCase(), ana.id);
+    await envio(programA, pieza.codigo.toUpperCase(), ana.id, "tiktok");
     await dealVendido(await envio(programA, pieza.codigo, luis.id), luis.id, new Date());
     await envio(programB, pieza.codigo, deOtroPrograma.id);
 

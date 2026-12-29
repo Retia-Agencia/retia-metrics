@@ -34,6 +34,7 @@ export function GuionYCrudo({ pieza }: { pieza: PiezaParaEditar }) {
   const tramo = pieza.crudo ? textoDelTramo(pieza.crudo.desdeSeg, pieza.crudo.hastaSeg) : null;
   return (
     <div className="space-y-2">
+      {pieza.notaDeCorreccion ? <p className="max-w-prose rounded-lg bg-tono-alerta-suave p-3 text-sm break-words whitespace-pre-wrap text-tono-alerta">Corregir: {pieza.notaDeCorreccion}</p> : null}
       {pieza.guion ? (
         <details>
           <summary className="cursor-pointer rounded-lg py-1 text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">

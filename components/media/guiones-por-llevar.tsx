@@ -28,7 +28,7 @@ export function GuionesPorLlevar({ grabacionId, creador, libres }: { grabacionId
     setMarcados(nuevos);
   };
   return (
-    <Bloque titulo="Sumar guiones" descripcion={`Los que ${creador} todavía no ha grabado. Primero, los que faltaron por tiempo.`}>
+    <Bloque titulo="Sumar guiones" descripcion={`Los que ${creador} todavía no ha grabado. Primero, los que se quedaron sin grabar.`}>
       {libres.length === 0 ? (
         <Vacio>No hay guiones libres de {creador}. Escribe uno nuevo.</Vacio>
       ) : (
@@ -43,7 +43,7 @@ export function GuionesPorLlevar({ grabacionId, creador, libres }: { grabacionId
                 <label className="flex items-center gap-2 px-3 py-2 text-sm">
                   <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={marcados.has(guion.id)} onChange={(e) => marcar([guion.id], e.target.checked)} />
                   <span className="min-w-0 flex-1 break-words">{guion.titulo}</span>
-                  {guion.faltoTiempo ? <Badge variant="alerta">Faltó tiempo</Badge> : null}
+                  {guion.motivo ? <Badge variant="alerta" className="max-w-full"><span className="truncate" title={guion.motivo}>No se grabó: {guion.motivo}</span></Badge> : null}
                 </label>
               </li>
             ))}

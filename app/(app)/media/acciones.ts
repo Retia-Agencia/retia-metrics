@@ -14,7 +14,7 @@ import {
   crearLinkFijoDeCreador,
   anularPieza,
   editarPieza,
-  linkDeLaPieza,
+  linksDeLaPieza,
   type ActorDeMedia,
   type EdicionPieza,
   type EntradaLinkFijo,
@@ -23,6 +23,7 @@ import {
 import { marcarPublicada, quitarPublicada, salioAyer, type EntradaPublicacion } from "@/lib/media/publicacion-de-pieza";
 import { desglosarLink } from "@/lib/atribucion/parametros-de-contenido";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
+import type { LinkConDesglose } from "@/lib/media/tipos-de-vista";
 
 /**
  * Server actions de la pagina de media (tickets 316 y 317, ADR 0107). La barrera de rol es de
@@ -33,10 +34,10 @@ import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
  */
 
 /**
- * `link` y `sinLink` solo los llena crear una pieza: el link con su UTM, armado por el servidor
- * (`linkDeLaPieza`, nunca a mano), o el porque no hay (creador sin programa, sin fuente principal).
+ * `links` y `sinLink` solo los llena crear una pieza: un link con su UTM por red, armado por el servidor
+ * (`linksDeLaPieza`, nunca a mano), o el porque no hay (creador sin programa, sin fuente principal).
  */
-export type ResultadoAccion = { ok: true; link?: string; desglose?: { nombre: string; valor: string }[]; sinLink?: string } | { ok: false; error: string };
+export type ResultadoAccion = { ok: true; links?: LinkConDesglose[]; sinLink?: string } | { ok: false; error: string };
 
 function aResultado(error: unknown): ResultadoAccion {
   if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
@@ -78,8 +79,8 @@ export async function crearPiezaAccion(entrada: EntradaPieza): Promise<Resultado
     revalidatePath("/media");
     // La pieza ya existe: si el link no se puede armar (422), se dice por que y no se deshace nada.
     try {
-      const link = await linkDeLaPieza(actor, id, db);
-      return { ok: true, link, desglose: desglosarLink(link, REDES_DE_CONTENIDO) };
+      const links = await linksDeLaPieza(actor, id, db);
+      return { ok: true, links: links.map((link) => ({ ...link, desglose: desglosarLink(link.url, REDES_DE_CONTENIDO) })) };
     } catch (error) {
       if (error instanceof ErrorDeApp) return { ok: true, sinLink: error.message };
       throw error;

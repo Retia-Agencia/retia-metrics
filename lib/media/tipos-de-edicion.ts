@@ -9,6 +9,8 @@ export interface PiezaParaEditar {
   crudo: { url: string; desdeSeg: number | null; hastaSeg: number | null } | null;
   /** El link de Frame. En una pieza que volvió por corrección es el de la entrega anterior. */
   editadoUrl: string | null;
+  /** Lo que se pidió en la última corrección. */
+  notaDeCorreccion: string | null;
 }
 
 export interface MiColaVista {
