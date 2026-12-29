@@ -19,6 +19,9 @@ alimenta esa respuesta: **cuándo hay que grabar sí o sí, y con quién.**
 Retia Metrics pasa a ser **la app de Retia** (Mani, 24-dic), con dos módulos: **Comercial** (el CRM de hoy) y **Media**, que
 absorbe el cockpit completo.
 
+> **29-dic, cómo se ve:** Mani recorrió Media en producción y pidió un solo recorrido, con menos pestañas y menos texto. La nueva maqueta es
+> [`media-simple.html`](../bocetos/media-simple.html) y se construye en el [588](../tasks/588-media-mas-simple.md). El ciclo de abajo no cambia; una pieza puede salir en varias redes ([ADR 0166](../adr/0166-una-pieza-sale-en-varias-redes-y-el-motivo-es-libre.md)).
+
 ## 2. El ciclo
 
 | Paso | Estado que deja | Quién | El hecho que lo prueba |
@@ -110,7 +113,7 @@ puede ser dos piezas: el cruce por transcripción no puede suponer uno a uno.
 **¿Se puede cruzar un crudo gigante con sus guiones? Sí**, porque no hace falta bajarlo: se lee solo el audio, se transcribe y se
 compara con los guiones, que ya están escritos. Con material sintético acertó 12 de 12, y en un crudo real de Drive la lectura del
 audio funcionó con el 2,7 % del archivo. Falta contar aciertos con los guiones de esa grabación
-([582](../_archivo/tasks/582-cruce-del-crudo-por-transcripcion.md), descartado el 25-dic: el crudo se asigna a mano en el 579).
+([582](../tasks/582-cruce-del-crudo-por-transcripcion.md)): volvió el 29-dic y se mide primero.
 
 ## 8. Lo que falta que digan
 

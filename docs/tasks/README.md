@@ -78,5 +78,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 580 | [Edición: repartir, entregar y aprobar, con accesos limitados](./580-edicion-y-accesos-limitados.md) |
 | 581 | [Las dos saludes: cuándo hay que grabar sí o sí](./581-las-dos-saludes.md) |
 | 586 | [La app se entera sola de lo que pasa en Frame](./586-conexion-con-frame.md) |
+| 588 | [Media más simple: un solo recorrido](./588-media-mas-simple.md) |
+| 582 | [El crudo se cruza solo con sus guiones](./582-cruce-del-crudo-por-transcripcion.md) |
 
 Orden de media, en dos carriles: [`plan-de-ataque.md`](../media/plan-de-ataque.md).
