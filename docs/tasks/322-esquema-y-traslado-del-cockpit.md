@@ -39,8 +39,9 @@ status: en main  # 8-dic (decisión de Mani): se mantiene la línea del cockpit
   El contenido se comparó campo por campo, sin diferencias. Deshacer dejó las tablas como estaban; en `change_log` queda el rastro de los
   creadores creados y borrados.
 - **29-dic (`colecciones` corrido en producción, con el sí de Mani; [#418](https://github.com/Retia-Agencia/retia-metrics/pull/418)):** 5 creadores nuevos y 2 reutilizados, 21 colecciones, 1.311 videos, 1.142 guiones limpios
-  y 549 fichas, sin omitir ninguna fila. Un ensayo posterior no traería nada nuevo, y el de deshacer pasa. Falta ponerles programa a los
-  5 creadores y creador a las 21 colecciones, y repetirlo el día que media deje el cockpit.
+  y 549 fichas, sin omitir ninguna fila. Un ensayo posterior no traería nada nuevo, y el de deshacer pasa. Entraron activos aunque en el cockpit
+  casi todos estaban apagados: Juan Pablo Vieira quedó en Tactical Investor y los otros cuatro, desactivados (Mani). Falta ponerle creador a
+  las 21 colecciones, y repetirlo el día que media deje el cockpit.
 
 ## Cómo se comporta el bloque `colecciones`
 
