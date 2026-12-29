@@ -44,8 +44,8 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 
 ## PR abiertos
 
-El #418 (traslado de colecciones, 322), el #419 (Resultados, 333; lo ve Daniel Tovar antes) y el #412 (Dependabot). El #411 (325, primera
-parte) entró el 28-dic. La rama del #376, cerrado, se conserva: guarda el PDF de muestra del 585.
+El #419 (Resultados, 333; lo ve Daniel Tovar antes) y el #412 (Dependabot). Las colecciones del cockpit ya están en producción (29-dic): falta
+el programa de 5 creadores y el creador de cada colección. La rama del #376, cerrado, se conserva: guarda el PDF de muestra del 585.
 
 **La parrilla está en producción desde el 24-dic** (#405 y #406, con las migraciones 0214 y 0215; a Daniel Tovar le gustó). Para que muestre algo,
 media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la

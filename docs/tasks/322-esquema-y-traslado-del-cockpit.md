@@ -25,7 +25,7 @@ status: en main  # 8-dic (decisión de Mani): se mantiene la línea del cockpit
 - **24-dic (Mani):** el cockpit completo entra a la app, en Media › Guiones. El traslado espera a esas pantallas (324 y 325), después de la pieza, la edición y la parrilla: [`docs/media/norte.md`](../media/norte.md) §9.
 
 - **24-dic (mapa del cockpit):** el traslado se parte por bloques y corre con cada pantalla. Qué corregir está abajo.
-- **28-dic (bloque `colecciones`):** listo y ensayado en local; **en producción no se ha corrido**. Lleva creadores, colecciones, sus videos,
+- **28-dic (bloque `colecciones`):** listo y ensayado en local. Lleva creadores, colecciones, sus videos,
   guiones limpios y la ficha de cada video. No necesita migración.
 
 | Ensayo del 28-dic | Cockpit | CRM local | Segunda corrida |
@@ -38,6 +38,9 @@ status: en main  # 8-dic (decisión de Mani): se mantiene la línea del cockpit
 
   El contenido se comparó campo por campo, sin diferencias. Deshacer dejó las tablas como estaban; en `change_log` queda el rastro de los
   creadores creados y borrados.
+- **29-dic (`colecciones` corrido en producción, con el sí de Mani; [#418](https://github.com/Retia-Agencia/retia-metrics/pull/418)):** 5 creadores nuevos y 2 reutilizados, 21 colecciones, 1.311 videos, 1.142 guiones limpios
+  y 549 fichas, sin omitir ninguna fila. Un ensayo posterior no traería nada nuevo, y el de deshacer pasa. Falta ponerles programa a los
+  5 creadores y creador a las 21 colecciones, y repetirlo el día que media deje el cockpit.
 
 ## Cómo se comporta el bloque `colecciones`
 
