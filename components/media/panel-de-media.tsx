@@ -4,14 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { crearCreadorAccion } from "@/app/(app)/media/acciones";
 import { fecha } from "@/lib/format";
 import { hrefDeParrilla } from "@/lib/media/pestanas";
 import { BadgeDeEstado } from "./estado-de-pieza";
-import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { FichaDePieza } from "./ficha-de-pieza";
+import { FormularioDeCreador } from "./formulario-de-creador";
 import { FormularioDePieza } from "./formulario-de-pieza";
 import type { OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
 import type { ReactNode } from "react";
@@ -105,36 +102,5 @@ export function PanelDeMedia({
       {abierto?.tipo === "pieza" ? <FormularioDePieza opciones={opciones} onCerrar={cerrar} /> : null}
       {pieza ? <FichaDePieza key={pieza.id} pieza={pieza} opciones={opciones} onCerrar={cerrar} /> : null}
     </div>
-  );
-}
-
-function FormularioDeCreador({ opciones, onCerrar }: { opciones: OpcionesDeMedia; onCerrar: () => void }) {
-  const { pendiente, error, correr } = useAccionDeMedia();
-  const [c, setC] = useState({ nombre: "", programId: opciones.programaInicial });
-  return (
-    <DialogoDeMedia titulo="Nuevo creador" descripcion="La persona que publica contenido. Su programa decide a qué formulario llegan sus links." onCerrar={onCerrar}>
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          correr(() => crearCreadorAccion({ nombre: c.nombre, programId: c.programId || null }), "Creador creado", onCerrar);
-        }}
-      >
-        <Etiqueta texto="Nombre">
-          <Input value={c.nombre} onChange={(e) => setC({ ...c, nombre: e.target.value })} required />
-        </Etiqueta>
-        <Etiqueta texto="Programa" ayuda="Sin programa el creador se planea, pero sus piezas no tienen link ni miden ventas.">
-          <select className={campoSelect} required={!opciones.conSinPrograma} value={c.programId} onChange={(e) => setC({ ...c, programId: e.target.value })}>
-            {opciones.conSinPrograma ? <option value="">Sin programa</option> : <option value="" disabled>Elige un programa</option>}
-            {opciones.programas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-          </select>
-        </Etiqueta>
-        <ErrorDeAccion error={error} />
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onCerrar}>Cancelar</Button>
-          <Button type="submit" disabled={pendiente}>Crear creador</Button>
-        </DialogFooter>
-      </form>
-    </DialogoDeMedia>
   );
 }

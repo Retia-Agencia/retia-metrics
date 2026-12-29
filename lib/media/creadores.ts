@@ -55,6 +55,17 @@ export function conNumeroSiHaceFalta(base: string, separador: string, usados: Re
   return libre;
 }
 
+/**
+ * Dos creadores no comparten nombre: sería la misma persona dos veces, con sus piezas repartidas. No distingue mayúsculas, tildes ni
+ * espacios. Mira a todos, también a los que quien pregunta no ve. Dos altas a la vez chocan en el índice único del slug.
+ */
+async function exigirNombreLibre(db: Db, nombre: string, salvo?: string): Promise<void> {
+  const clave = sanearUtm(nombre);
+  const filas = await db.select({ id: creadores.id, nombre: creadores.nombre, activo: creadores.activo }).from(creadores);
+  const otro = filas.find((fila) => fila.id !== salvo && sanearUtm(fila.nombre) === clave);
+  if (otro) throw new ErrorDeApp(otro.activo ? "Ya hay un creador con ese nombre." : "Ya hay un creador con ese nombre, desactivado. Actívalo en vez de crear otro.", 409);
+}
+
 export type EntradaNuevoCreador = Omit<EntradaCreador, "slug"> & { slug?: string };
 
 export async function crearCreador(actor: ActorDeMedia, entrada: EntradaNuevoCreador, db: Db = dbDeLaApp) {
@@ -63,15 +74,25 @@ export async function crearCreador(actor: ActorDeMedia, entrada: EntradaNuevoCre
   const datos = await normalizando(async () => esquemaCreador.parse({ ...entrada, slug }));
   if (datos.programId) await exigirProgramaEnAlcance(db, actor, datos.programId, MENSAJE_FUERA_DE_ALCANCE);
   else await exigirAccesoAlCreador(db, actor, { programId: null });
+  await exigirNombreLibre(db, datos.nombre);
   return normalizando(() => catalogoDeCreadores(db).crear(actor.id, datos));
 }
 
-export async function editarCreador(actor: ActorDeMedia, id: string, entrada: EntradaCreador, db: Db = dbDeLaApp) {
+/** Lo que no viene se queda como estaba: el slug ya viaja en links publicados. */
+export type CambiosDeCreador = Pick<EntradaCreador, "nombre" | "programId"> & Partial<EntradaCreador>;
+
+async function creadorEnAlcance(db: Db, actor: ActorDeMedia, creadorId: string) {
   exigirQueTrabajaContenido(actor);
-  const datos = await normalizando(async () => esquemaCreador.parse(entrada));
-  const [actual] = await db.select().from(creadores).where(eq(creadores.id, id));
-  if (!actual) throw new ErrorDeApp("No existe el creador.", 404);
-  await exigirAccesoAlCreador(db, actor, actual);
+  const [creador] = await db.select().from(creadores).where(eq(creadores.id, validar(z.uuid("No existe el creador."), creadorId)));
+  if (!creador) throw new ErrorDeApp("No existe el creador.", 404);
+  await exigirAccesoAlCreador(db, actor, creador);
+  return creador;
+}
+
+export async function editarCreador(actor: ActorDeMedia, id: string, entrada: CambiosDeCreador, db: Db = dbDeLaApp) {
+  const actual = await creadorEnAlcance(db, actor, id);
+  const datos = await normalizando(async () => esquemaCreador.parse({ ...entrada, slug: entrada.slug ?? actual.slug, cuentas: entrada.cuentas ?? actual.cuentas }));
+  if (sanearUtm(datos.nombre) !== sanearUtm(actual.nombre)) await exigirNombreLibre(db, datos.nombre, id);
   if (datos.programId) await exigirProgramaEnAlcance(db, actor, datos.programId, MENSAJE_FUERA_DE_ALCANCE);
   else await exigirAccesoAlCreador(db, actor, { programId: null });
 
@@ -103,6 +124,13 @@ export async function editarCreador(actor: ActorDeMedia, id: string, entrada: En
       return editado;
     }),
   );
+}
+
+/** Desactivado sale de Inicio, de la parrilla y de los formularios. Sus piezas y sus links publicados siguen contando. */
+export async function activarCreador(actor: ActorDeMedia, id: string, activo: boolean, db: Db = dbDeLaApp): Promise<void> {
+  const creador = await creadorEnAlcance(db, actor, id);
+  const catalogo = catalogoDeCreadores(db);
+  await (validar(z.boolean(), activo) ? catalogo.reactivar(actor.id, creador.id) : catalogo.desactivar(actor.id, creador.id));
 }
 
 /** Quién de media lleva al creador; nulo, nadie. */

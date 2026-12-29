@@ -7,7 +7,7 @@ import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
-import { crearCreador, editarCreador, type EntradaNuevoCreador } from "@/lib/media/creadores";
+import { activarCreador, crearCreador, editarCreador, type CambiosDeCreador, type EntradaNuevoCreador } from "@/lib/media/creadores";
 import { guardarGuionDePieza, type EntradaGuion } from "@/lib/media/guion-de-pieza";
 import {
   crearPieza,
@@ -23,7 +23,6 @@ import {
 import { marcarPublicada, quitarPublicada, salioAyer, type EntradaPublicacion } from "@/lib/media/publicacion-de-pieza";
 import { desglosarLink } from "@/lib/atribucion/parametros-de-contenido";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
-import type { EntradaCreador } from "@/lib/catalogo/creadores";
 
 /**
  * Server actions de la pagina de media (tickets 316 y 317, ADR 0107). La barrera de rol es de
@@ -65,8 +64,11 @@ async function ejecutar(fn: (actor: ActorDeMedia) => Promise<unknown>): Promise<
 export async function crearCreadorAccion(entrada: EntradaNuevoCreador): Promise<ResultadoAccion> {
   return ejecutar((a) => crearCreador(a, entrada, db));
 }
-export async function editarCreadorAccion(id: string, entrada: EntradaCreador): Promise<ResultadoAccion> {
+export async function editarCreadorAccion(id: string, entrada: CambiosDeCreador): Promise<ResultadoAccion> {
   return ejecutar((a) => editarCreador(a, id, entrada, db));
+}
+export async function activarCreadorAccion(id: string, activo: boolean): Promise<ResultadoAccion> {
+  return ejecutar((a) => activarCreador(a, id, activo, db));
 }
 export async function crearPiezaAccion(entrada: EntradaPieza): Promise<ResultadoAccion> {
   try {
