@@ -24,6 +24,9 @@ status: en curso  # 25-dic: lo tomó Alejandro; ya no espera al 324
 
 - **25-dic, primera parte (sin migración):** Media › Guiones abre en Por grabar y suma Colecciones. Falta la segunda: el perfil de
   limpieza por creador, que pide migración (avisar antes a Mani), y limpiar con IA.
+- **28-dic, la primera parte en main** ([#411](https://github.com/Retia-Agencia/retia-metrics/pull/411)): Daniel Tovar vio las pantallas y dio el sí (lo confirmó Mani). Pasar videos a
+  guiones y verlos disponibles en una grabación se probó en local. Sin probar: «Transcribir los que faltan». Colecciones nace vacía
+  hasta correr el traslado del [322](./322-esquema-y-traslado-del-cockpit.md).
 
 ## Lo que media hace en el cockpit
 
