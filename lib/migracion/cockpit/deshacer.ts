@@ -4,7 +4,9 @@ import { creadores as moldeCreadores } from "@/lib/catalogo/creadores";
 import {
   calificaciones,
   candidatos,
+  changeLog,
   colecciones,
+  coleccionesVideos,
   descartes,
   guionesLimpios,
   referentes,
@@ -18,7 +20,8 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esViolacionForanea } from "@/lib/db/errores";
-import { BLOQUES, type Bloque } from "./tipos";
+import { ErrorDeApp } from "@/lib/errors";
+import { BLOQUES, HUELLA_DE_REUTILIZADOS, type Bloque } from "./tipos";
 
 /**
  * La reversa del traslado del cockpit (ticket 322; molde de `migracion:deshacer`): borra lo que
@@ -27,11 +30,9 @@ import { BLOQUES, type Bloque } from "./tipos";
  *
  * - Se niega, sin borrar nada, si algo creado DESPUES apunta a lo trasladado (la FK `restrict`
  *   de la base lo dice) o si un creador trasladado ya se uso: ahi es historia del negocio.
- * - Las puentes y los videos de coleccion caen con su padre (`on delete cascade`). Un video que
- *   alguien sumo a una coleccion trasladada cae con ella: la reversa es para hacerla enseguida.
- * - Con bloque solo se borra lo de ese bloque.
- * - Se niega si el CRM metió videos en una tanda trasladada o volvió a procesar una transcripción:
- *   borrar ahí perdería trabajo del CRM.
+ * - Las puentes y los videos de coleccion caen con su padre (`on delete cascade`).
+ * - Con bloque solo se borra, y solo se revisa, lo de ese bloque.
+ * - Se niega si el CRM ya trabajó sobre lo trasladado (`USO_EN_EL_CRM`): borrar ahí perdería ese trabajo.
  * - Corre dentro de la transaccion del llamador, que la deshace en el ensayo.
  */
 
@@ -57,8 +58,15 @@ export type ResultadoReversaCockpit =
 
 class Negado extends Error {}
 
+/**
+ * Une la fila con su huella solo si se tocó después: la huella lleva la fecha de la última escritura del traslado, y una fecha
+ * posterior en la fila es del CRM. Cada lectura nombra su tabla (ADR 0026).
+ */
+const tocadaDespues = (nombre: string, id: PgColumn, fecha: PgColumn) =>
+  and(eq(trasladoCockpit.tabla, nombre), eq(trasladoCockpit.filaId, id), sql`${fecha} > ${trasladoCockpit.createdAt}`);
+
 /** Trabajo del CRM sobre tandas y transcripciones trasladadas, que ninguna FK frena. */
-async function usoEnElCrm(tx: Db): Promise<string | null> {
+async function usoDeTranscribir(tx: Db): Promise<string | null> {
   const [suelta] = await tx
     .select({ id: transcripciones.id })
     .from(transcripciones)
@@ -68,22 +76,71 @@ async function usoEnElCrm(tx: Db): Promise<string | null> {
     )
     .limit(1);
   if (suelta) return "una tanda trasladada ya tiene videos pegados en el CRM";
-  // La huella lleva la fecha de la última escritura del traslado: un procesado posterior es del CRM.
   const [retrabajada] = await tx
     .select({ id: transcripciones.id })
     .from(transcripciones)
-    .innerJoin(
-      trasladoCockpit,
-      and(eq(trasladoCockpit.tabla, "transcripciones"), eq(trasladoCockpit.filaId, transcripciones.id)),
-    )
-    .where(sql`${transcripciones.procesadaEn} > ${trasladoCockpit.createdAt}`)
+    .innerJoin(trasladoCockpit, tocadaDespues("transcripciones", transcripciones.id, transcripciones.procesadaEn))
     .limit(1);
   return retrabajada ? "una transcripción trasladada se volvió a procesar en el CRM" : null;
 }
 
+/** Trabajo del CRM sobre creadores, colecciones, guiones limpios y fichas trasladados. */
+async function usoDeColecciones(tx: Db): Promise<string | null> {
+  const [cambiada] = await tx
+    .select({ id: colecciones.id })
+    .from(colecciones)
+    .innerJoin(trasladoCockpit, tocadaDespues("colecciones", colecciones.id, colecciones.updatedAt))
+    .limit(1);
+  if (cambiada) return "una colección trasladada ya se cambió en el CRM";
+  const [agregado] = await tx
+    .select({ id: trasladoCockpit.id })
+    .from(coleccionesVideos)
+    .innerJoin(trasladoCockpit, and(eq(trasladoCockpit.tabla, "colecciones"), eq(trasladoCockpit.filaId, coleccionesVideos.coleccionId)))
+    .where(
+      sql`not exists (select 1 from ${trasladoCockpit} h where h.tabla = 'colecciones_videos'
+        and h.ref_cockpit = ${trasladoCockpit}.ref_cockpit || ':' || ${coleccionesVideos.red} || ':' || ${coleccionesVideos.externalId})`,
+    )
+    .limit(1);
+  if (agregado) return "una colección trasladada ya tiene videos agregados en el CRM";
+  const [relimpiado] = await tx
+    .select({ id: guionesLimpios.id })
+    .from(guionesLimpios)
+    .innerJoin(trasladoCockpit, tocadaDespues("guiones_limpios", guionesLimpios.id, guionesLimpios.updatedAt))
+    .limit(1);
+  if (relimpiado) return "un guion limpio trasladado ya se cambió en el CRM";
+  const [actualizada] = await tx
+    .select({ id: videosReferentes.id })
+    .from(videosReferentes)
+    .innerJoin(trasladoCockpit, tocadaDespues("videos_referentes", videosReferentes.id, videosReferentes.traidoEn))
+    .limit(1);
+  if (actualizada) return "la ficha de un video trasladado ya se actualizó en el CRM";
+  const [editado] = await tx
+    .select({ id: changeLog.id })
+    .from(changeLog)
+    .innerJoin(trasladoCockpit, and(eq(trasladoCockpit.tabla, "creadores"), eq(trasladoCockpit.filaId, changeLog.registroId)))
+    .where(and(eq(changeLog.tabla, "creadores"), sql`${changeLog.detectadoEn} > ${trasladoCockpit.createdAt}`))
+    .limit(1);
+  if (editado) return "un creador trasladado ya se editó en el CRM";
+  // Al borrar su creador, un guion limpio del CRM quedaría sin él y sin aviso (`on delete set null`).
+  const [ajeno] = await tx
+    .select({ id: guionesLimpios.id })
+    .from(guionesLimpios)
+    .innerJoin(trasladoCockpit, and(eq(trasladoCockpit.tabla, "creadores"), eq(trasladoCockpit.filaId, guionesLimpios.creadorId)))
+    .where(sql`not exists (select 1 from ${trasladoCockpit} h where h.tabla = 'guiones_limpios' and h.fila_id = ${guionesLimpios}.id)`)
+    .limit(1);
+  return ajeno ? "un creador trasladado ya tiene guiones limpios del CRM" : null;
+}
+
+const USO_EN_EL_CRM: Record<Bloque, (tx: Db) => Promise<string | null>> = {
+  transcribir: usoDeTranscribir,
+  colecciones: usoDeColecciones,
+};
+
 export async function deshacerCockpit(tx: Db, actorId: string, bloque?: Bloque): Promise<ResultadoReversaCockpit> {
-  const uso = await usoEnElCrm(tx);
-  if (uso) return { estado: "negado", motivo: uso };
+  for (const revisar of bloque ? [USO_EN_EL_CRM[bloque]] : Object.values(USO_EN_EL_CRM)) {
+    const uso = await revisar(tx);
+    if (uso) return { estado: "negado", motivo: uso };
+  }
   const delBloque: string[] | null = bloque ? Object.values(BLOQUES[bloque]) : null;
   const pasos = delBloque ? ORDEN.filter((p) => delBloque.includes(p.nombre)) : ORDEN;
   const borrado: Record<string, number> = {};
@@ -103,17 +160,21 @@ export async function deshacerCockpit(tx: Db, actorId: string, bloque?: Bloque):
 
     // Los creadores salen por el molde: si ya se usaron (una pieza, un candidato nuevo), se niega.
     const molde = moldeCreadores(tx);
-    if (!delBloque) borrado.creadores = 0;
-    for (const id of delBloque ? [] : idsDe("creadores")) {
+    const conCreadores = !delBloque || delBloque.includes("creadores");
+    if (conCreadores) borrado.creadores = 0;
+    for (const id of conCreadores ? idsDe("creadores") : []) {
+      if (!(await molde.leer(id))) continue; // ya lo borraron en el CRM
       const r = await molde.borrarSiNoSeUso(actorId, id);
       if (!r.borrado) throw new Negado(`un creador trasladado ya tiene ${r.referencias} referencia(s) nuevas`);
       borrado.creadores += 1;
     }
 
-    await tx.delete(trasladoCockpit).where(delBloque ? inArray(trasladoCockpit.tabla, delBloque) : sql`true`);
+    const deLaHuella = delBloque && conCreadores ? [...delBloque, HUELLA_DE_REUTILIZADOS] : delBloque;
+    await tx.delete(trasladoCockpit).where(deLaHuella ? inArray(trasladoCockpit.tabla, deLaHuella) : sql`true`);
   } catch (e) {
     if (e instanceof Negado) return { estado: "negado", motivo: e.message };
-    if (esViolacionForanea(e)) {
+    // El molde de creadores convierte la violación de la FK en un `ErrorDeApp`.
+    if (esViolacionForanea(e) || e instanceof ErrorDeApp) {
       return { estado: "negado", motivo: "algo creado despues del traslado apunta a lo trasladado" };
     }
     throw e;

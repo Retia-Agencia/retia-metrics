@@ -31,8 +31,18 @@ export type TablaDelCockpit = (typeof TABLAS_DEL_COCKPIT)[number];
  */
 export const BLOQUES = {
   transcribir: { tandas: "tandas", transcripciones: "transcripciones", grabados: "videos_grabados" },
+  colecciones: {
+    voces: "creadores",
+    guiones_limpios: "guiones_limpios",
+    colecciones: "colecciones",
+    colecciones_videos: "colecciones_videos",
+    videos_meta: "videos_referentes",
+  },
 } as const satisfies Record<string, Partial<Record<TablaDelCockpit, string>>>;
 export type Bloque = keyof typeof BLOQUES;
+
+/** En la huella, los creadores que ya estaban en el CRM y se usaron para una voz. El deshacer borra la huella, no al creador. */
+export const HUELLA_DE_REUTILIZADOS = "creadores_reutilizados";
 
 export interface ExtraccionCockpit {
   /** El `client_id` del cockpit que se extrajo (un tenant, nunca varios). */
