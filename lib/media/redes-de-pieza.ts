@@ -1,9 +1,10 @@
-import { asc, eq, exists, getTableColumns, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, exists, getTableColumns, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
 import { changeLog, piezaRedes, piezas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
+import { vigente } from "@/lib/queries/vigente";
 import { REDES_DE_CONTENIDO, type RedDeContenido } from "./redes";
 
 /**
@@ -38,9 +39,9 @@ const { red: _red, publicadaUrl: _publicadaUrl, ...columnas } = getTableColumns(
 /** Todas las columnas de la pieza, con sus redes en vez de las dos columnas que ya no las dicen. */
 export const COLUMNAS_DE_PIEZA = { ...columnas, redes: redesDeLaPieza };
 
-/** Las piezas que salen en esa red, solas o con otras. No mira links fijos. */
+/** Las piezas vigentes que salen en esa red, solas o con otras. No mira links fijos. */
 export const saleEnLaRed = (db: Db, red: string) =>
-  exists(db.select({ uno: sql`1` }).from(piezaRedes).where(sql`${piezaRedes.piezaId} = ${piezas.id} and ${piezaRedes.red} = ${red}`));
+  exists(db.select({ uno: sql`1` }).from(piezaRedes).where(and(eq(piezaRedes.piezaId, piezas.id), eq(piezaRedes.red, red), vigente(piezas))));
 
 export const esquemaRedes = z
   .array(z.enum(REDES_DE_CONTENIDO, { error: "Elige una red de la lista." }), { error: "Elige al menos una red." })
@@ -67,7 +68,7 @@ export async function guardarRedes(tx: Db, destino: Destino, redes: readonly Red
   const sobran = actuales.filter((fila) => !redes.some((red) => red === fila.red));
   const faltan = redes.filter((red) => !actuales.some((fila) => fila.red === red));
   const publicada = sobran.find((fila) => fila.publicadaUrl !== null);
-  if (publicada) throw new ErrorDeApp(`Ya guardaste el link del video en ${publicada.red}: esa red no se puede quitar.`, 422);
+  if (publicada) throw new ErrorDeApp(`Ya guardaste el link del video en ${publicada.red}: borra primero ese link para quitar la red.`, 422);
   for (const fila of sobran) {
     await tx.insert(changeLog).values({
       tabla: "pieza_redes", registroId: fila.id, etiqueta: `${destino.etiqueta} · ${fila.red}`, campo: "borrado", valorAnterior: fila.red, valorNuevo: null, origen: "app", userId: destino.actorId,
@@ -78,8 +79,8 @@ export async function guardarRedes(tx: Db, destino: Destino, redes: readonly Red
   return sobran.length + faltan.length > 0;
 }
 
-/** El link de lo publicado en cada red que llega. Las que no llegan conservan el suyo. */
-export async function guardarLinksPublicados(tx: Db, destino: Destino, links: readonly { red: RedDeContenido; url: string }[]): Promise<boolean> {
+/** El link de lo publicado en cada red que llega; nulo lo borra. Las que no llegan conservan el suyo. */
+export async function guardarLinksPublicados(tx: Db, destino: Destino, links: readonly { red: RedDeContenido; url: string | null }[]): Promise<boolean> {
   if (links.length === 0) return false;
   const actuales = await filasDe(tx, destino.piezaId);
   let cambio = false;

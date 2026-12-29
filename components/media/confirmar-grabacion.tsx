@@ -109,7 +109,7 @@ export function ConfirmarGrabacion({ grabacion }: { grabacion: Pick<GrabacionVis
                     <p className="max-w-prose pt-2 text-sm leading-relaxed break-words whitespace-pre-wrap">{guion.texto}</p>
                   </details>
                   {guion.pieza || (guion.motivo && !borradores[guion.id]) ? (
-                    <Resultado guion={guion} onCambiar={() => cambiar(guion.id, {})} />
+                    <Resultado guion={guion} onCambiar={() => cambiar(guion.id, { motivo: guion.motivo ?? "", volverAProponer: guion.volverAProponer })} />
                   ) : (
                     <Decidir
                       guion={guion}

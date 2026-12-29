@@ -36,7 +36,7 @@ function Videos({ piezas, enRevision = false }: { piezas: PiezaParaEditar[]; enR
             <p className="text-sm text-muted-foreground">{p.creador}</p>
           </div>
           {!enRevision && p.editadoUrl ? (
-            <p className="rounded-lg bg-tono-alerta-suave p-3 text-sm text-tono-alerta">Volvió para corrección. Los comentarios están en Frame.</p>
+            <p className="rounded-lg bg-tono-alerta-suave p-3 text-sm break-words whitespace-pre-wrap text-tono-alerta">{p.notaDeCorreccion ? `Corregir: ${p.notaDeCorreccion}` : "Volvió para corrección. Los comentarios están en Frame."}</p>
           ) : null}
           <GuionYCrudo pieza={p} />
           <FormularioDeEntrega pieza={p} {...(enRevision ? { boton: "Cambiar link", aviso: "Link guardado" } : {})} />

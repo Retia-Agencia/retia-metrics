@@ -27,7 +27,7 @@ const esquemaDestino = z.object({ espacioId: z.string().uuid("Elige el espacio."
 export type Destino = z.input<typeof esquemaDestino>;
 
 const esquemaPublicacion = z.object({
-  /** El link del video en cada red que ya lo tenga. Uno vacío se ignora: puede llegar después. */
+  /** El link del video en cada red. Vacío: esa red no tiene, y si tenía se borra. Una red que no llega conserva el suyo. */
   links: z
     .array(z.object({ red: z.enum(REDES_DE_CONTENIDO, { error: "Elige una red de la lista." }), url: enlaceOpcional }))
     .refine((links) => new Set(links.map(({ red }) => red)).size === links.length, "Una red llegó dos veces. Recarga la página.")
@@ -121,7 +121,7 @@ export async function marcarPublicada(actor: ActorDeMedia, piezaId: string, entr
   return enUnEspacio(db, async (tx) => {
     const destino = cuando.dia && cuando.espacioId ? { dia: cuando.dia, espacioId: cuando.espacioId } : null;
     const [pieza, otra] = destino ? await tomarConLaDelDestino(tx, actor, id, destino) : await tomarPiezas(tx, [id], await deSusCreadores(tx, actor));
-    const cambioDeLinks = await guardarLinksPublicados(tx, enBitacora(actor, pieza), links.flatMap(({ red, url }) => (url ? [{ red, url }] : [])));
+    const cambioDeLinks = await guardarLinksPublicados(tx, enBitacora(actor, pieza), links);
     if (pieza.publicadaEn) return cambioDeLinks;
     // Un espacio cerrado después de ponerla ahí no impide contar que ahí salió.
     if (destino && !estaEn(pieza, destino)) {

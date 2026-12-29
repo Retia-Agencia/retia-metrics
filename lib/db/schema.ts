@@ -2237,7 +2237,7 @@ export const piezas = pgTable(
     notaDeCorreccion: text("nota_de_correccion"),
     copy: text("copy"),
     publicadaEn: timestamp("publicada_en", { withTimezone: true }),
-    /** Sin uso desde el ADR 0166: el link de cada red vive en `pieza_redes`. Se borra en el segundo tiempo. */
+    /** Sin uso desde el ADR 0166: el link de cada red vive en `pieza_redes`. Se borra en el último paso de ese ADR. */
     publicadaUrl: text("publicada_url"),
     creadaPor: uuid("creada_por").references(() => users.id, { onDelete: "restrict" }),
     anuladoEn: timestamp("anulado_en", { withTimezone: true }),

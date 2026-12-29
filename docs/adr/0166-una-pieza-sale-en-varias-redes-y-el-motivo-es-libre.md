@@ -31,10 +31,12 @@ se vuelve a ofrecer; escribir libre rompería esa regla si no se separa.
 
 ## Consecuencias
 
-- Solo se retira `piezas.publicada_url`; `piezas.red` queda para el link fijo (punto 4). Va en dos tiempos, porque mientras se despliega el código
+- Solo se retira `piezas.publicada_url`; `piezas.red` queda para el link fijo (punto 4). Va por pasos, porque mientras se despliega el código
   anterior todavía escribe la red en `piezas`:
   1. Migraciones 0221 y 0222, antes del código: nace `pieza_redes` con lo que había, y se quita `piezas_red_o_permanente`, que exigía lo contrario.
-  2. Con el código nuevo vivo: pasar a `pieza_redes` lo que se haya creado en medio, dejar `red` nula en toda pieza no permanente (también las anuladas),
+  2. Apenas viva el código nuevo, corregir lo que el anterior escribió en medio: en `guiones`, `falto_tiempo` pasa a «Faltó tiempo», y `no_gusto` a «No gustó» con
+     `volver_a_proponer` en falso (si no, se volvería a ofrecer); en `pieza_redes`, las piezas normales sin fila, la red que haya cambiado y el link que quedó solo en `piezas`.
+  3. Después, en otra migración: dejar `red` nula en toda pieza no permanente (también las anuladas),
      agregar el CHECK de que `red` solo existe en una permanente y borrar `publicada_url`.
 - Tocan la red o el link publicado: `link-de-pieza`, `cargar-agenda`, `cargar-inicio`, `cargar-resultados`, `lista-de-piezas`, `grabaciones`, `publicacion-de-pieza` y el MCP.
 - En producción no hay piezas vigentes (29-dic): no se convierte historia, salvo los links fijos, que no cambian.

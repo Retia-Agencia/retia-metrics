@@ -1,5 +1,5 @@
 -- ADR 0166 (588 B): una pieza sale en varias redes, y el motivo de no grabar es texto libre. No borra ninguna columna:
--- `piezas.publicada_url` se retira en el segundo tiempo, y `piezas.red` queda solo para el link fijo.
+-- `piezas.publicada_url` se retira después, en otra migración, y `piezas.red` queda solo para el link fijo.
 SET lock_timeout = '5s';--> statement-breakpoint
 CREATE TABLE "pieza_redes" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

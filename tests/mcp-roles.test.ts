@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { creadores, miembrosPrograma, mcpTokens, oauthCodigos, programs, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
+import { creadores, miembrosPrograma, mcpTokens, oauthCodigos, programs, sources, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
 import { consumirCodigoYEmitirParOauth } from "@/lib/oauth/emision";
@@ -141,21 +141,24 @@ describe("MCP por rol y alcance", () => {
     expect(nombresConEscritura("gerente")).toEqual(expect.arrayContaining(["preparar_accion", "confirmar_cambio"]));
   });
 
-  // Falla si la herramienta pierde el filtro de programa: quien no tiene alcance limitado ve creadores de todos los programas.
+  // Falla si la herramienta pierde el filtro de programa (quien no tiene alcance limitado ve creadores de todos los programas), o si
+  // una pieza en dos redes sale dos veces o con el link de una red en la otra.
   it("contenido_de_media trae solo los creadores y piezas del programa pedido", async () => {
     const [deA, deB] = await db.insert(creadores).values([
       { nombre: "Creadora A", slug: "creadora-a", programId: programaA },
       { nombre: "Creadora B", slug: "creadora-b", programId: programaB },
     ]).returning();
     const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel de prueba", parteUtm: "reel_de_prueba", clase: "se_edita" }).returning();
+    await db.insert(sources).values({ programId: programaA, nombre: "Principal", tipo: "webhook", proveedor: "typeform", activo: true, principal: true, urlPublica: "https://form.typeform.com/to/prueba" });
     for (const [i, creador] of [deA, deB].entries()) await piezaEnRedes(db, {
       codigo: `pieza-mcp-${i}`, nombre: `Pieza ${creador.nombre}`, creadorId: creador.id, programId: creador.programId,
-      tipoId: tipo.id,
+      tipoId: tipo.id, fechaPublicacion: "2026-11-05",
     }, ["instagram", "tiktok"]);
     const gerente = actores.find((item) => item.rol === "gerente" && !item.limitado)!;
     const { estructurado } = await ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", pagina: 1, tamano_de_pagina: 15 });
-    const salida = contenidoDeMediaMcp.salida.parse(estructurado) as { piezas: Array<{ nombre: string }>; creadores: Array<{ nombre: string }> };
+    const salida = contenidoDeMediaMcp.salida.parse(estructurado) as { piezas: Array<{ nombre: string; redes: Array<{ red: string; link_de_seguimiento: string | null }> }>; creadores: Array<{ nombre: string }> };
     expect(salida.piezas.map((pieza) => pieza.nombre)).toEqual(["Pieza Creadora A"]);
+    expect(salida.piezas[0].redes.map(({ red, link_de_seguimiento }) => [red, new URL(link_de_seguimiento!).searchParams.get("utm_source")])).toEqual([["instagram", "instagram"], ["tiktok", "tiktok"]]);
     expect(salida.creadores.map((creador) => creador.nombre)).toEqual(["Creadora A"]);
     // Un creador de otro programa no filtra a «todo» en silencio: falla, y sus opciones no lo nombran.
     const ajeno = ejecutarHerramienta(contenidoDeMediaMcp, contexto(gerente), { programa: "visible-a", creador: "Creadora B", pagina: 1, tamano_de_pagina: 15 });

@@ -170,7 +170,7 @@ describe("316: crear y editar piezas", () => {
     expect(p.creadorId).toBe(creadorConPrograma);
   });
 
-  // Falla si una pieza queda sin redes (la base no lo impide), si quitar una red se lleva su link publicado, o si cambiarlas no deja rastro.
+  // Falla si una pieza queda sin redes (la base no lo impide), si quitar una red se lleva su link publicado, si un link equivocado no se puede borrar, o si cambiarlas no deja rastro.
   it("las redes: al menos una, se agregan y se quitan con rastro, y la que ya tiene video no se quita", async () => {
     const redesDe = async () => (await piezasDelCreador(media, creadorConPrograma)).map((pieza) => pieza.redes);
     await expect(crearPieza(media, entrada({ redes: [] }))).rejects.toMatchObject({ status: 400 });
@@ -184,6 +184,8 @@ describe("316: crear y editar piezas", () => {
     await marcarPublicada(media, id, { links: [{ red: "tiktok", url }] });
     await expect(editarPieza(media, id, edicion({ redes: ["linkedin"] }))).rejects.toMatchObject({ status: 422 });
     expect(await redesDe()).toEqual([[{ red: "tiktok", publicadaUrl: url }, { red: "linkedin", publicadaUrl: null }]]);
+    await marcarPublicada(media, id, { links: [{ red: "tiktok", url: "" }] });
+    expect((await redesDe())[0][0]).toEqual({ red: "tiktok", publicadaUrl: null });
     const borradas = await db.select().from(changeLog).where(and(eq(changeLog.tabla, "pieza_redes"), eq(changeLog.campo, "borrado")));
     expect(borradas).toMatchObject([{ valorAnterior: "instagram", userId: media.id }]);
   });
