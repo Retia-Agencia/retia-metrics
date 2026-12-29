@@ -45,7 +45,7 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 ## PR abiertos
 
 El #419 (Resultados, 333; lo ve Daniel Tovar antes) y el #412 (Dependabot). Las colecciones del cockpit ya están en producción (29-dic): falta
-ponerle creador a cada una; cuatro creadores que venían de allá quedaron desactivados. La rama del #376, cerrado, se conserva: guarda el PDF de muestra del 585.
+creador en 11 de las 21 (preguntarle a media); cuatro creadores que venían de allá quedaron desactivados. La rama del #376, cerrado, se conserva: guarda el PDF de muestra del 585.
 
 **La parrilla está en producción desde el 24-dic** (#405 y #406, con las migraciones 0214 y 0215; a Daniel Tovar le gustó). Para que muestre algo,
 media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la
