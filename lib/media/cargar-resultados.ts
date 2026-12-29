@@ -6,9 +6,9 @@ import { ultimoDiaDelMes } from "@/lib/dias-habiles";
 import { resultadosDePiezas, type ResultadoDePieza } from "@/lib/queries/resultados-de-pieza";
 import { vigente } from "@/lib/queries/vigente";
 import { elegirCreadores, opcionesDelFiltro } from "./cargar-agenda";
-import { mesPedido } from "./cargar-parrilla";
 import { condicionDeEstado } from "./estado-de-pieza";
-import { creadoresVisibles, tiposDePieza } from "./piezas";
+import { MES } from "./lista-de-piezas";
+import { creadoresVisibles, programasQueLimitan, tiposDePieza } from "./piezas";
 import type { FiltroDeCreadores } from "./tipos-de-parrilla";
 
 /** Media › Resultados (ticket 333): lo publicado en un mes y lo que trajo cada pieza. */
@@ -44,13 +44,16 @@ export interface ResultadosVista {
 }
 
 export async function cargarResultados(db: Db, { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string }): Promise<ResultadosVista> {
-  const mes = mesPedido(pedido.mes, hoy);
+  const mes = pedido.mes && MES.test(pedido.mes) ? pedido.mes : hoy.slice(0, 7);
   const orden = ORDENES_DE_RESULTADOS.find(({ value }) => value === pedido.orden)?.value ?? "leads";
   // También los inactivos: lo que ya publicaron sigue trayendo gente.
-  const creadores = await creadoresVisibles({ id: userId, rol }, db);
+  const actor = { id: userId, rol };
+  const creadores = await creadoresVisibles(actor, db);
+  // La pieza conserva el programa en que nació aunque su creador se mude: sus cifras son de ese programa.
+  const alcance = await programasQueLimitan(actor, db);
   const { elegidos, propio } = elegirCreadores(creadores, pedido, userId);
   const ids = elegidos.map(({ id }) => id);
-  const publicadas = and(inArray(piezas.creadorId, ids), eq(piezas.permanente, false), isNotNull(piezas.fechaPublicacion), condicionDeEstado("publicado"));
+  const publicadas = and(inArray(piezas.creadorId, ids), alcance ? inArray(piezas.programId, [...alcance]) : undefined, eq(piezas.permanente, false), isNotNull(piezas.fechaPublicacion), condicionDeEstado("publicado"));
   const [filas, tipos, filtro] = await Promise.all([
     db.select({
       id: piezas.id, nombre: piezas.nombre, codigo: piezas.codigo, creadorId: piezas.creadorId, programId: piezas.programId,

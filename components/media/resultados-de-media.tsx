@@ -33,7 +33,7 @@ export function ResultadosDeMedia({ piezas, mes, ultimoMes }: { piezas: PiezaCon
         <p>
           Se cuenta todo lo que trajo la pieza hasta hoy, aunque haya llegado en otro mes: por eso no es la cifra del Hub, que mira un periodo. Quien llegó sin usar el link de la pieza no aparece aquí.
         </p>
-        {piezas.some(({ trajo }) => trajo === null) ? <p>«—» es una pieza sin link propio, porque su creador no tiene programa: no se puede medir.</p> : null}
+        {piezas.some(({ trajo }) => trajo === null) ? <p>«—» es una pieza sin link propio, porque se creó cuando su creador no tenía programa: no se puede medir.</p> : null}
       </div>
     </Bloque>
   );

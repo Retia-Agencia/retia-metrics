@@ -514,6 +514,16 @@ describe("333: Media › Resultados", () => {
     expect(filas.map(({ id, trajo }) => [id, trajo])).toEqual([[enCero.id, { leads: 0, citas: 0, ventas: 0 }], [sinPrograma.id, null]]);
   });
 
+  // Falla si el alcance se mira en el programa de hoy del creador: al mudarse, quien está limitado al nuevo vería cifras del viejo.
+  it("quien está limitado a un programa no ve lo que el creador publicó para otro", async () => {
+    await publicar();
+    await editarCreador(media, creadorConPrograma, { nombre: "Ana", slug: "ana", programId: programB });
+    const vista = await cargarResultados(db, { userId: mediaAcotado.id, rol: "media", pedido: { mes: "2026-10" }, hoy: "2026-11-15" });
+    expect(vista.piezas).toEqual([]);
+    expect(vista.ultimoMes).toBeNull();
+    expect((await resultados()).piezas).toHaveLength(1);
+  });
+
   // Falla si una sin publicar entra al mes, o si un mes vacío no dice dónde está lo último.
   it("el mes es el de publicación y uno vacío señala el último con piezas", async () => {
     await crearPieza(media, entrada({ fechaPublicacion: "2026-11-10" }));

@@ -102,6 +102,7 @@ export const SEGMENTOS_DE_RUTA = new Set([
   "proyeccion-roas",
   "recursos",
   "reporte",
+  "resultados",
   "retencion",
   "revocar",
   "salud",

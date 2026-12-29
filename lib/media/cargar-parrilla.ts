@@ -19,11 +19,6 @@ function diaPedido(dia: string | undefined, hoy: string): string {
   return dia && DIA.test(dia) && Math.abs(diasEntre(hoy, dia)) <= DIAS_QUE_SE_VEN ? dia : hoy;
 }
 
-/** El mes de la URL ('AAAA-MM'), o el de hoy si no viene o no sirve. */
-export function mesPedido(mes: string | undefined, hoy: string): string {
-  return diaPedido(MES.test(mes ?? "") ? `${mes}-01` : undefined, hoy).slice(0, 7);
-}
-
 async function creadoresPedidos(db: Db, { userId, rol, pedido }: Entrada) {
   const activos = (await creadoresVisibles({ id: userId, rol }, db)).filter((creador) => creador.activo);
   return { activos, ...elegirCreadores(activos, pedido, userId) };
@@ -69,7 +64,7 @@ export async function cargarSemana(db: Db, entrada: Entrada): Promise<SemanaVist
 
 export async function cargarMes(db: Db, entrada: Entrada): Promise<MesVista> {
   const { hoy, pedido } = entrada;
-  const mes = mesPedido(pedido.mes, hoy);
+  const mes = diaPedido(MES.test(pedido.mes ?? "") ? `${pedido.mes}-01` : undefined, hoy).slice(0, 7);
   const [desde, hasta] = [`${mes}-01`, ultimoDiaDelMes(mes)];
   const { activos, elegidos, propio } = await creadoresPedidos(db, entrada);
   const [{ agendas, tipos }, filtro] = await Promise.all([leerAgendas(db, elegidos, { desde, hasta, hoy }), opcionesDelFiltro(db, activos, propio)]);
