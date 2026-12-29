@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   accionDeVolver,
+  cierreDejaElHistorialIgual,
   destinoDeVolver,
   enlaceConVuelta,
   etiquetaDeOrigen,
@@ -8,17 +9,29 @@ import {
   origenValido,
 } from "@/lib/navegacion/volver";
 
+const APP = "https://crm.retia.test";
+const paso = (ruta: string) => ({ key: ruta, url: new URL(ruta, APP).href });
+
 describe("accionDeVolver", () => {
-  it("retrocede cuando la entrada anterior pertenece a esta app", () => {
-    expect(accionDeVolver("https://crm.retia.test/p/x/leads?q=ana", "https://crm.retia.test", "/p/x/leads"))
-      .toEqual({ tipo: "atras" });
+  // Falla si «Volver» cae en lo que se abrió dentro de la misma pantalla, como el video de una colección.
+  it("va a la última pantalla distinta, saltando los pasos de esta misma", () => {
+    const pasos = ["/leads?q=ana", "/colecciones/1", "/colecciones/1?video=a"].map(paso);
+    expect(accionDeVolver(pasos, `${APP}/colecciones/1`, "/colecciones")).toEqual({ tipo: "atras", key: "/leads?q=ana" });
   });
 
-  it("usa el fallback sin entrada anterior o cuando viene de otro origen", () => {
-    expect(accionDeVolver(null, "https://crm.retia.test", "/p/x/leads"))
-      .toEqual({ tipo: "destino", href: "/p/x/leads" });
-    expect(accionDeVolver("https://externo.test/", "https://crm.retia.test", "/p/x/leads"))
-      .toEqual({ tipo: "destino", href: "/p/x/leads" });
+  it("usa el enlace si se llegó directo o si lo anterior es de otro sitio", () => {
+    expect(accionDeVolver([paso("/colecciones/1?video=a")], `${APP}/colecciones/1`, "/colecciones")).toEqual({ tipo: "destino", href: "/colecciones" });
+    expect(accionDeVolver([{ key: "x", url: "https://externo.test/" }], `${APP}/colecciones/1`, "/colecciones")).toEqual({ tipo: "destino", href: "/colecciones" });
+  });
+});
+
+describe("cierreDejaElHistorialIgual", () => {
+  // Falla si cerrar un video al que se llegó por enlace directo retrocede y saca a la persona de la colección.
+  it("solo retrocede si el paso anterior es la pantalla sin la ficha", () => {
+    const cerrado = "/colecciones/1";
+    expect(cierreDejaElHistorialIgual([paso(cerrado)], `${APP}/colecciones/1?video=a`, cerrado)).toBe(true);
+    expect(cierreDejaElHistorialIgual([paso("/colecciones")], `${APP}/colecciones/1?video=a`, cerrado)).toBe(false);
+    expect(cierreDejaElHistorialIgual([], `${APP}/colecciones/1?video=a`, cerrado)).toBe(false);
   });
 });
 

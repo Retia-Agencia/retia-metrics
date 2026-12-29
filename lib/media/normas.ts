@@ -14,10 +14,10 @@ import {
   tiposPieza,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { diaDeLaSemana } from "@/lib/dias-habiles";
+import { diaDeLaSemana, sumarDias } from "@/lib/dias-habiles";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
-import { normaVigente, tramosDesde, type CambioDeUnDia, type Norma } from "./espacios-del-dia";
+import { loQueVuelveSin, normaVigente, tramosDesde, type CambioDeUnDia, type Norma } from "./espacios-del-dia";
 import { creadorActivo, tiposDePieza, validar, type ActorDeMedia } from "./piezas";
 import { DIAS, ponerCadaSemana, porHora, type Semana } from "./semana";
 
@@ -242,6 +242,28 @@ export async function guardarNorma(actor: ActorDeMedia, entrada: EntradaNorma, d
     // Al moverla, los días que deja libres vuelven a la que tapaba.
     if (cambiada) await exigirTipos(tx, tiposPorVenir([...normas.filter((n) => n !== cambiada), norma], hoyEnBogota()), DESTAPA_UNO_DESACTIVADO);
     await escribirNorma(tx, { actor, creador, nombreDeTipo }, norma, cambiada);
+  });
+}
+
+/**
+ * Mover una que ya venía rigiendo: lo que pasó no se toca. Desde hoy hasta la víspera se pone lo que ella tapaba, y al terminar vuelve sola.
+ */
+export async function retomarNorma(actor: ActorDeMedia, normaId: string, desde: string, db: Db = dbDeLaApp): Promise<void> {
+  const buscada = validar(id, normaId);
+  const dia = validar(z.iso.date("Elige desde qué día rige."), desde);
+  const hoy = hoyEnBogota();
+  if (dia <= hoy) throw new ErrorDeApp("Escoge un día después de hoy: esa semana ya está rigiendo.", 422);
+  await enTransaccion(db, async (tx) => {
+    const [fila] = await tx.select({ creadorId: parrillaNormas.creadorId }).from(parrillaNormas).where(eq(parrillaNormas.id, buscada));
+    if (!fila) throw new ErrorDeApp("Esa semana ya no está. Recarga la página.", 404);
+    const creador = await tomarCreador(tx, actor, fila.creadorId);
+    const normas = (await leerNormas(tx, [fila.creadorId])).get(fila.creadorId) ?? [];
+    const norma = normas.find((n) => n.id === buscada);
+    if (!norma || norma.desde >= hoy) throw new ErrorDeApp("Esa semana cambió. Recarga la página.", 409);
+    if (norma.hasta && dia > norma.hasta) throw new ErrorDeApp("Esa semana termina antes de ese día.", 422);
+    const mientras = loQueVuelveSin(normas, norma, hoy, sumarDias(dia, -1));
+    const contexto = { actor, creador, nombreDeTipo: await exigirTipos(tx, mientras.flatMap(({ espacios }) => tiposDe(espacios)), DESTAPA_UNO_DESACTIVADO) };
+    for (const tramo of mientras) await escribirNorma(tx, contexto, tramo);
   });
 }
 

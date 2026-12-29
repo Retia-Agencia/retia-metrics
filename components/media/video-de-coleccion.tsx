@@ -1,24 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import type { VideoAbierto } from "@/lib/media/cargar-colecciones";
 import { hrefDeColeccion } from "@/lib/media/pestanas";
+import { useCerrarFicha } from "@/lib/navegacion/historial";
 import { copiar, DialogoDeMedia, EnlaceExterno } from "./dialogo-de-media";
 import { linkCorto } from "./estado-de-transcripcion";
 import { BadgesDeVideo } from "./estado-de-video";
 
 /** Un video abierto: su guion limpio y, si se quiere comparar, lo que dice el original. */
 export function VideoDeLaColeccion({ coleccionId, video }: { coleccionId: string; video: VideoAbierto }) {
-  const router = useRouter();
+  const cerrarFicha = useCerrarFicha();
   const [cerrado, setCerrado] = useState(false);
   const [original, setOriginal] = useState(false);
   // Se quita de una vez: la dirección sin el video tarda lo que tarde el servidor.
   if (cerrado) return null;
   const cerrar = () => {
     setCerrado(true);
-    router.push(hrefDeColeccion(coleccionId), { scroll: false });
+    cerrarFicha(hrefDeColeccion(coleccionId));
   };
   const hayDos = video.limpio !== null && video.crudo !== null;
   const texto = original ? video.crudo : (video.limpio ?? video.crudo);

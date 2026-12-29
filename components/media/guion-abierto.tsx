@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { corregirGuionAccion, quitarGuionAccion } from "@/app/(app)/media/guiones/acciones";
 import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
@@ -9,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { fecha } from "@/lib/format";
 import type { GuionAbierto as Guion } from "@/lib/media/guiones-por-grabar";
 import { hrefDePorGrabar, type PedidoDePorGrabar } from "@/lib/media/pestanas";
+import { useCerrarFicha } from "@/lib/navegacion/historial";
 import { campoTexto, copiar, DialogoDeMedia, EnlaceExterno, ErrorDeAccion, Etiqueta, useAccionDeMedia } from "./dialogo-de-media";
 import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
 
@@ -16,7 +16,7 @@ const deDedo = "min-h-11 sm:min-h-8";
 
 /** Un guion por grabar: leerlo, corregirlo o quitarlo. */
 export function GuionAbierto({ guion, pedido }: { guion: Guion; pedido: PedidoDePorGrabar }) {
-  const router = useRouter();
+  const cerrarFicha = useCerrarFicha();
   const { pendiente, error, correr } = useAccionDeMedia();
   const [cerrado, setCerrado] = useState(false);
   const [modo, setModo] = useState<"leer" | "corregir" | "quitar">("leer");
@@ -25,7 +25,7 @@ export function GuionAbierto({ guion, pedido }: { guion: Guion; pedido: PedidoDe
   if (cerrado) return null;
   const cerrar = () => {
     setCerrado(true);
-    router.push(hrefDePorGrabar({ ...pedido, guion: undefined }), { scroll: false });
+    cerrarFicha(hrefDePorGrabar({ ...pedido, guion: undefined }));
   };
   if (modo === "corregir") {
     return (

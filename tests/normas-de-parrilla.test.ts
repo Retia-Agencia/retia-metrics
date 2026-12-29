@@ -152,6 +152,20 @@ describe("guardar normas", () => {
     expect((await mover(movida.id, enDias(20), null)).ok).toBe(false);
   });
 
+  // Falla si mover una semana que ya rige cambia lo que pasó, tapa una temporada más nueva o no la deja volver.
+  it("mover una que ya venía rigiendo deja hasta la víspera lo que ella tapaba, y luego sigue", async () => {
+    await yaPuesta(enDias(-30), enDias(3), venta);
+    await yaPuesta(enDias(-2), null, organico);
+    await yaPuesta(enDias(5), enDias(5), organico);
+    const deAntes = (await parrilla()).normas.find((norma) => norma.desde === enDias(-2))!;
+    const { retomarNormaAccion } = await acciones();
+    expect(await retomarNormaAccion(deAntes.id, enDias(7))).toEqual({ ok: true });
+
+    const esperado = { [-1]: [organico], 0: [venta], 3: [venta], 4: [], 5: [organico], 6: [], 7: [organico], 30: [organico] };
+    for (const [n, tipos] of Object.entries(esperado)) expect(await tiposDel(enDias(Number(n))), `en ${n} días`).toEqual(tipos);
+    expect((await retomarNormaAccion(deAntes.id, hoy)).ok).toBe(false);
+  });
+
   // Falla si desactivar solo mira la semana de hoy, o si quitar una semana destapa otra que pide un tipo ya desactivado.
   it("ningún espacio por venir queda pidiendo un tipo desactivado", async () => {
     await yaPuesta(enDias(-1), null, organico);
