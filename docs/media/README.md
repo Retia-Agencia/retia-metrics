@@ -28,6 +28,8 @@ conecta: lo que vende en las llamadas alimenta las historias, y cada historia se
 
 **Versiones publicadas (privadas; se comparten desde el menú Share):**
 
+- **Rediseño por aprobar (29-dic):** [Media más simple](https://claude.ai/artifact/HXZ7jiLivQnkteYdfSsfpn), la maqueta que sale del recorrido de Mani en
+  producción. Fuente: [`docs/bocetos/media-simple.html`](../bocetos/media-simple.html).
 - Deck: [Media Ops para gerencia](https://claude.ai/artifact/9ieUYcs5pmH9FpvqSeBazP)
 - Documento detallado para el daily: [Media Ops: centralización de la operación de contenido](https://claude.ai/artifact/YAFyMJVmocGkebZnXwsN4K).
   Es una versión resumida de `extraccion.md`, por eso no se copia aquí: si cambian, manda `extraccion.md`.
