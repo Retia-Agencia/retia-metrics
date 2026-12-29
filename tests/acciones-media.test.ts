@@ -73,14 +73,22 @@ describe("las acciones de media", () => {
     expect(await db.select().from(changeLog)).toEqual([]);
   });
 
-  it("el slug del creador sale del nombre solo, y un nombre repetido recibe un numero", async () => {
+  // Falla si la misma persona queda dos veces por una tilde o una mayúscula, o si corregirla le cambia el slug que ya viaja en sus links.
+  it("el slug sale del nombre, un nombre repetido no entra y corregir al creador lo conserva", async () => {
     const a = await acciones();
     auth.mockResolvedValue(sesion("media", ids.media));
     expect(await a.crearCreadorAccion({ nombre: "Milena Morales", programId: programA })).toEqual({ ok: true });
-    expect(await a.crearCreadorAccion({ nombre: "Milena  Morales", programId: programA })).toEqual({ ok: true });
+    expect((await a.crearCreadorAccion({ nombre: "milena  MORALES", programId: programB })).ok).toBe(false);
     expect(await a.crearCreadorAccion({ nombre: "Ñandú Álvarez", programId: programA })).toEqual({ ok: true });
     const slugs = (await db.select({ slug: creadores.slug }).from(creadores)).map((c) => c.slug).sort();
-    expect(slugs).toEqual(["milena-morales", "milena-morales-2", "nandu-alvarez"]);
+    expect(slugs).toEqual(["milena-morales", "nandu-alvarez"]);
+    const [milena] = await db.select().from(creadores).where(eq(creadores.slug, "milena-morales"));
+    await db.update(creadores).set({ cuentas: { instagram: "@milena" } }).where(eq(creadores.id, milena.id));
+    expect((await a.editarCreadorAccion(milena.id, { nombre: "Nandu Alvarez", programId: programA })).ok).toBe(false);
+    expect(await a.editarCreadorAccion(milena.id, { nombre: "Milena M.", programId: programB })).toEqual({ ok: true });
+    expect(await a.activarCreadorAccion(milena.id, false)).toEqual({ ok: true });
+    const [despues] = await db.select().from(creadores).where(eq(creadores.id, milena.id));
+    expect(despues).toMatchObject({ nombre: "Milena M.", slug: "milena-morales", cuentas: { instagram: "@milena" }, programId: programB, activo: false });
     expect((await a.crearCreadorAccion({ nombre: "!!!", programId: programA })).ok).toBe(false);
   });
 

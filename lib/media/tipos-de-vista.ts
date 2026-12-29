@@ -67,6 +67,7 @@ export interface OpcionesDeMedia {
 export interface CreadorConLinksVista {
   id: string;
   nombre: string;
+  programId: string | null;
   programa: string | null;
   activo: boolean;
   links: {

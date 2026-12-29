@@ -44,8 +44,8 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 
 ## PR abiertos
 
-El #411 (325, primera parte, de Alejandro) y el #412 (dependencias, de Dependabot). Ninguno se revisó el 28-dic. La rama del
-#376, cerrado, se conserva: guarda el PDF de muestra del 585.
+El #419 (Resultados, 333; lo ve Daniel Tovar antes) y el #412 (Dependabot). Las colecciones del cockpit ya están en producción (29-dic): falta
+creador en 11 de las 21 (preguntarle a media); cuatro creadores que venían de allá quedaron desactivados. La rama del #376, cerrado, se conserva: guarda el PDF de muestra del 585.
 
 **La parrilla está en producción desde el 24-dic** (#405 y #406, con las migraciones 0214 y 0215; a Daniel Tovar le gustó). Para que muestre algo,
 media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la
@@ -137,7 +137,7 @@ el del repo, que tiene secretos reales). Tokens del MCP por usuario sembrado: cr
 
 - Con el panel oculto las gráficas se quedan en gris: el navegador no pinta cuadros. Basta un hover o abrir el panel; no es un error.
 - Dos `dev:local` a la vez se sacan la sesión, porque comparten las cookies de `localhost`. El segundo va en otro puerto y por un
-  subdominio: `npm run dev:local -- -p 3576` y `http://otro.localhost:3576`.
+  subdominio: `PORT=3576 npm run dev:local` (el script ignora `-p`) y `http://otro.localhost:3576`.
 
 ## Reglas de trabajo que se olvidan
 
