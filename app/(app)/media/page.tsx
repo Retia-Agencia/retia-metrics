@@ -17,7 +17,6 @@ import { ESTADOS } from "@/components/media/estado-de-pieza";
 import { PageShell } from "@/components/page-shell";
 import { Paginas } from "@/components/media/paginas";
 import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
-import { PESTANAS_DE_MEDIA } from "@/lib/media/pestanas";
 import { PanelDeMedia } from "@/components/media/panel-de-media";
 import { PanelDeCreadores } from "@/components/media/panel-de-creadores";
 import { InfoUtmDeMedia } from "@/components/media/info-utm";
@@ -117,12 +116,8 @@ export default async function MediaPage({
           </>
         ) : tab === "links" ? (
           <PanelDeCreadores creadores={creadoresConLinks} opciones={opciones} />
-        ) : tab === "info" ? (
-          <InfoUtmDeMedia medio={UTM_MEDIUM_CONTENIDO} redes={REDES_DE_CONTENIDO} />
         ) : (
-          <p className="max-w-prose rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-            {PESTANAS_DE_MEDIA.find((p) => p.id === tab)?.vacia}
-          </p>
+          <InfoUtmDeMedia medio={UTM_MEDIUM_CONTENIDO} redes={REDES_DE_CONTENIDO} />
         )}
       </div>
     </PageShell>

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { changeLog, creadores as tablaCreadores, guiones, leads, piezas, programs, sources, submissions, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
+import { calls, changeLog, creadores as tablaCreadores, dealEtapaHistorial, deals, guiones, leads, piezas, programs, sources, submissions, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { creadores, tiposDePieza } from "@/lib/catalogo/creadores";
 import { crearTipo } from "@/lib/media/catalogo-de-tipos";
@@ -8,6 +8,7 @@ import { crearCreador, editarCreador, MOTIVO_CAMBIO_DE_PROGRAMA } from "@/lib/me
 import { guardarGuionDePieza } from "@/lib/media/guion-de-pieza";
 import { origenDelPrograma } from "@/lib/queries/origen";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
+import { cargarResultados } from "@/lib/media/cargar-resultados";
 import {
   crearPieza,
   crearLinkFijoDeCreador,
@@ -24,7 +25,8 @@ import { resolverCanal, UTM_MEDIUM_CONTENIDO, UTM_SOURCE_CREADOR } from "@/lib/a
 import { emparejar, ARBOL_VACIO, type PiezasDelPrograma } from "@/lib/atribucion/emparejar";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
-import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { crearLeadDePrueba, FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
+import { duenoDePrueba } from "./helpers/dueno-de-prueba";
 
 /**
  * Tickets 316 a 318 (ADR 0107, 0108, 0110): el creador, la pieza minima, su link y el
@@ -457,4 +459,76 @@ describe("318: Hub › Origen cuenta aparte el contenido con codigo desconocido"
     const c = await creadores(db).crear(media.id, { nombre: "Bea", slug: "bea", programId: programB });
     return crearPieza(media, entrada({ creadorId: c.id as string }));
   }
+});
+
+describe("333: Media › Resultados", () => {
+  const fuenteDe = async (programId: string) => (await db.select({ id: sources.id }).from(sources).where(eq(sources.programId, programId)))[0].id;
+  const resultados = (pedido: Record<string, string> = {}) => cargarResultados(db, { userId: media.id, rol: "media", pedido: { mes: "2026-10", ...pedido }, hoy: "2026-11-15" });
+
+  async function publicar(o: Parameters<typeof entrada>[0] = {}) {
+    const id = await crearPieza(media, entrada(o));
+    await marcarPublicada(media, id, { url: null });
+    return (await db.select().from(piezas).where(eq(piezas.id, id)))[0];
+  }
+
+  async function envio(programId: string, codigo: string, leadId: string) {
+    const [fila] = await db.insert(submissions).values({
+      leadId, sourceId: await fuenteDe(programId), token: crypto.randomUUID(), fechaEnvio: new Date("2026-11-02T12:00:00-05:00"),
+      utmSource: "instagram", utmMedium: UTM_MEDIUM_CONTENIDO, utmContent: codigo,
+    }).returning();
+    return fila.id;
+  }
+
+  async function dealVendido(submissionOrigenId: string, leadId: string, anuladoEn: Date | null = null) {
+    const [deal] = await db.insert(deals).values({
+      programId: programA, leadId, submissionOrigenId, ownerUserId: await duenoDePrueba(db, programA), etapa: "ganado_parcial",
+      ...(anuladoEn ? { anuladoEn, anuladoPor: media.id, motivoAnulacion: "prueba" } : {}),
+    }).returning();
+    await db.insert(dealEtapaHistorial).values({ dealId: deal.id, de: "atendido", a: "ganado_parcial", fecha: new Date("2026-11-05T12:00:00-05:00") });
+    await db.insert(calls).values((["show", "cancelada"] as const).map((resultado) => ({
+      programId: programA, dealId: deal.id, resultado, fechaAgenda: new Date("2026-11-04T12:00:00-05:00"),
+    })));
+  }
+
+  // Falla si la persona que llena dos veces vale dos, si el código de una pieza suma lo que entró a otro programa, o si
+  // cuentan la cita cancelada o el deal anulado.
+  it("cada pieza cuenta sus personas, citas y ventas, solo de su programa y sin lo anulado", async () => {
+    const pieza = await publicar();
+    const ana = await crearLeadDePrueba(db, { programId: programA });
+    const luis = await crearLeadDePrueba(db, { programId: programA });
+    const deOtroPrograma = await crearLeadDePrueba(db, { programId: programB });
+    await dealVendido(await envio(programA, pieza.codigo, ana.id), ana.id);
+    await envio(programA, pieza.codigo.toUpperCase(), ana.id);
+    await dealVendido(await envio(programA, pieza.codigo, luis.id), luis.id, new Date());
+    await envio(programB, pieza.codigo, deOtroPrograma.id);
+
+    const { piezas: filas } = await resultados();
+    expect(filas.map(({ id, trajo }) => ({ id, trajo }))).toEqual([{ id: pieza.id, trajo: { leads: 2, citas: 1, ventas: 1 } }]);
+  });
+
+  // Falla si una pieza que no se puede medir sale en cero, o si gana puesto sobre una que sí se midió.
+  it("sin programa no hay resultado, y va después de una que no trajo a nadie", async () => {
+    const sinPrograma = await publicar({ creadorId: creadorSinPrograma, fechaPublicacion: "2026-10-31" });
+    const enCero = await publicar();
+    const { piezas: filas } = await resultados();
+    expect(filas.map(({ id, trajo }) => [id, trajo])).toEqual([[enCero.id, { leads: 0, citas: 0, ventas: 0 }], [sinPrograma.id, null]]);
+  });
+
+  // Falla si el alcance se mira en el programa de hoy del creador: al mudarse, quien está limitado al nuevo vería cifras del viejo.
+  it("quien está limitado a un programa no ve lo que el creador publicó para otro", async () => {
+    await publicar();
+    await editarCreador(media, creadorConPrograma, { nombre: "Ana", slug: "ana", programId: programB });
+    const vista = await cargarResultados(db, { userId: mediaAcotado.id, rol: "media", pedido: { mes: "2026-10" }, hoy: "2026-11-15" });
+    expect(vista.piezas).toEqual([]);
+    expect(vista.ultimoMes).toBeNull();
+    expect((await resultados()).piezas).toHaveLength(1);
+  });
+
+  // Falla si una sin publicar entra al mes, o si un mes vacío no dice dónde está lo último.
+  it("el mes es el de publicación y uno vacío señala el último con piezas", async () => {
+    await crearPieza(media, entrada({ fechaPublicacion: "2026-11-10" }));
+    expect((await resultados({ mes: "2026-11" })).ultimoMes).toBeNull();
+    await publicar();
+    expect(await resultados({ mes: "2026-11" })).toMatchObject({ piezas: [], ultimoMes: "2026-10" });
+  });
 });

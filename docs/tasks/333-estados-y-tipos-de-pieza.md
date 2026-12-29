@@ -58,6 +58,9 @@ La migración entra sola, primero: es el piso común de los dos carriles ([plan]
 - **24-dic, la pantalla, en main** ([#390](https://github.com/Retia-Agencia/retia-metrics/pull/390), que absorbe el #385): carpetas, ficha, filtros por estado, mes y «Atrasada»,
   alta sin fecha y el link con la parte del UTM del tipo. Recorrida en local con datos inventados; se unió con el sí de Mani. El PR 375 toca los mismos
   archivos (`page.tsx`, `cargar-datos.ts`, `link-de-pieza.ts`): le toca resolver el choque.
+- **28-dic, Resultados, en PR borrador** ([#419](https://github.com/Retia-Agencia/retia-metrics/pull/419)): `/media/resultados`, una fila por pieza publicada en el mes con sus leads, citas y ventas; el nombre abre el
+  video. Reemplaza la pestaña vacía Insights y sale Banco (338, descartado). Falta que Daniel Tovar la vea para unirlo, y que media
+  confirme que el mes se cierra por fecha de publicación.
 
 ## Done cuando
 
@@ -66,4 +69,4 @@ La migración entra sola, primero: es el piso común de los dos carriles ([plan]
 - [x] La lista y la insignia dan el mismo estado para las mismas filas (`tests/lista-de-piezas.test.ts`, CI verde en el #390).
 - [x] «Descartada» no aparece en ninguna pantalla, en el MCP ni en la guía de media (#384, 24-dic; se buscó en el código de media,
       pauta y MCP, y en `docs/manuales`, donde media aún no tiene guía: lo que queda es de otros objetos).
-- [ ] Desde Resultados se abre el video publicado. Esa pantalla no existe todavía; hoy se abre desde la ficha.
+- [ ] Desde Resultados se abre el video publicado. La pantalla está en el #419, sin unir; en main se abre desde la ficha.

@@ -1,6 +1,6 @@
-import { notInArray, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, eq, inArray, notInArray, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import { MEDIOS_PAGOS } from "@/lib/atribucion/canal";
+import { MEDIOS_PAGOS, UTM_MEDIUM_CONTENIDO } from "@/lib/atribucion/canal";
 import { submissions } from "@/lib/db/schema";
 
 type ColumnaTexto = PgColumn | SQL;
@@ -43,9 +43,21 @@ export function categoriaUtmSql() {
  * ausente tambien es desconocido. `utm_content` cae a `respuestas` como en `utmsDelEnvio`.
  */
 export function piezaDesconocidaSql(codigosVivos: SQLWrapper) {
-  const medio = normalizarSql(submissions.utmMedium);
-  const contenido = normalizarSql(sql<string>`coalesce(${submissions.utmContent}, ${submissions.respuestas}->>'utm_content')`);
+  const { medio, contenido } = medioYCodigoDePieza();
   return sql<boolean>`(${medio} = 'contenido' and (${contenido} is null or ${notInArray(contenido, codigosVivos as never)}))`;
+}
+
+/** Los envíos que traen el código de alguna de estas piezas. Solo acota la lectura: a cuál pertenecen lo decide `emparejar`. */
+export function traeCodigoDePiezaSql(codigos: readonly string[]) {
+  const { medio, contenido } = medioYCodigoDePieza();
+  return and(eq(medio, UTM_MEDIUM_CONTENIDO), inArray(contenido, codigos.map((codigo) => codigo.toLowerCase())));
+}
+
+function medioYCodigoDePieza() {
+  return {
+    medio: normalizarSql(submissions.utmMedium),
+    contenido: normalizarSql(sql<string>`coalesce(${submissions.utmContent}, ${submissions.respuestas}->>'utm_content')`),
+  };
 }
 
 /** Gemela SQL de `normalizarUtm`: blancos y macros sin expandir son ausencia. */

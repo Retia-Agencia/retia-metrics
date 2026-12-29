@@ -1,4 +1,4 @@
-import { and, between, eq, sql } from "drizzle-orm";
+import { and, between, eq, inArray, sql } from "drizzle-orm";
 import { cohorts, definicionCitas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
@@ -149,4 +149,13 @@ async function leerLista<D extends DimensionCita = DimensionCita>(
   consulta = aplicarPagina(consulta, opciones.pagina);
   const [filas, total] = await Promise.all([consulta, totalDeConsulta(db, construir())]);
   return { filas, total };
+}
+
+/** Cuántas Citas tiene cada uno de estos deals en toda su vida, sin periodo. Un deal sin citas no sale. */
+export async function citasPorDeal(db: Db, opciones: { programIds: readonly string[]; dealIds: readonly string[] }): Promise<Map<string, number>> {
+  if (opciones.dealIds.length === 0) return new Map();
+  const filas = await db.select({ dealId: definicionCitas.idDelDeal, citas: medidaDeCitas }).from(definicionCitas)
+    .where(and(inArray(definicionCitas.programaId, [...opciones.programIds]), inArray(definicionCitas.idDelDeal, [...opciones.dealIds])))
+    .groupBy(definicionCitas.idDelDeal);
+  return new Map(filas.flatMap(({ dealId, citas }) => (dealId ? [[dealId, citas] as const] : [])));
 }
