@@ -31,6 +31,7 @@ const COBERTURA_DECLARADA = {
 
   "app/(app)/media/acciones.ts#crearCreadorAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
   "app/(app)/media/acciones.ts#editarCreadorAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
+  "app/(app)/media/acciones.ts#activarCreadorAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/acciones.ts#crearPiezaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
   "app/(app)/media/acciones.ts#crearLinkFijoAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
   "app/(app)/media/acciones.ts#editarPiezaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },

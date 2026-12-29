@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { crearLinkFijoAccion } from "@/app/(app)/media/acciones";
+import { activarCreadorAccion, crearLinkFijoAccion } from "@/app/(app)/media/acciones";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, copiar, useAccionDeMedia } from "./dialogo-de-media";
+import { FormularioDeCreador } from "./formulario-de-creador";
 import type { CreadorConLinksVista, OpcionesDeMedia } from "@/lib/media/tipos-de-vista";
 
 const SIN_RED = "__sin_red__";
@@ -15,8 +17,10 @@ function copiarSiExiste(link: CreadorConLinksVista["links"][number]["link"]) {
 
 /** Los links fijos viven con su creador; los links y sus errores llegan resueltos del servidor. */
 export function PanelDeCreadores({ creadores, opciones }: { creadores: CreadorConLinksVista[]; opciones: OpcionesDeMedia }) {
-  const [creadorId, setCreadorId] = useState<string | null>(null);
-  const creador = creadores.find((c) => c.id === creadorId);
+  const [abierto, setAbierto] = useState<{ id: string; para: "link" | "editar" | "desactivar" } | null>(null);
+  const { pendiente, error, correr } = useAccionDeMedia();
+  const creador = creadores.find((c) => c.id === abierto?.id);
+  const cerrar = () => setAbierto(null);
 
   if (creadores.length === 0) {
     return <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">No hay creadores en este programa.</p>;
@@ -29,12 +33,23 @@ export function PanelDeCreadores({ creadores, opciones }: { creadores: CreadorCo
           <li key={c.id} className="space-y-3 px-4 py-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="font-medium">{c.nombre}</p>
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                  {c.nombre}
+                  {c.activo ? null : <Badge variant="neutro">Desactivado</Badge>}
+                </p>
                 <p className="text-sm text-muted-foreground">{c.programa ?? "Sin programa"}</p>
               </div>
-              <Button type="button" size="sm" onClick={() => setCreadorId(c.id)} disabled={!c.activo || opciones.tipos.length === 0}>
-                Agregar link fijo
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {c.activo ? (
+                  <>
+                    <Button type="button" className="min-h-11 sm:min-h-8" onClick={() => setAbierto({ id: c.id, para: "link" })} disabled={opciones.tipos.length === 0}>Agregar link fijo</Button>
+                    <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" aria-label={`Editar a ${c.nombre}`} onClick={() => setAbierto({ id: c.id, para: "editar" })}>Editar</Button>
+                    <Button type="button" variant="ghost" className="min-h-11 sm:min-h-8" aria-label={`Desactivar a ${c.nombre}`} onClick={() => setAbierto({ id: c.id, para: "desactivar" })}>Desactivar</Button>
+                  </>
+                ) : (
+                  <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={pendiente} aria-label={`Activar a ${c.nombre}`} onClick={() => correr(() => activarCreadorAccion(c.id, true), "Creador activado")}>Activar</Button>
+                )}
+              </div>
             </div>
             {c.links.length === 0 ? (
               <p className="text-sm text-muted-foreground">Aún no tiene links fijos.</p>
@@ -58,7 +73,17 @@ export function PanelDeCreadores({ creadores, opciones }: { creadores: CreadorCo
           </li>
         ))}
       </ul>
-      {creador ? <FormularioDeLinkFijo creador={creador} opciones={opciones} onCerrar={() => setCreadorId(null)} /> : null}
+      {creador && abierto?.para === "link" ? <FormularioDeLinkFijo creador={creador} opciones={opciones} onCerrar={cerrar} /> : null}
+      {creador && abierto?.para === "editar" ? <FormularioDeCreador creador={creador} opciones={opciones} onCerrar={cerrar} /> : null}
+      {creador && abierto?.para === "desactivar" ? (
+        <DialogoDeMedia titulo={`¿Desactivar a ${creador.nombre}?`} descripcion="Sale de Inicio, de la parrilla y de los formularios. Sus piezas y sus links publicados siguen contando, y puedes activarlo otra vez." onCerrar={cerrar}>
+          <ErrorDeAccion error={error} />
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={cerrar}>Volver</Button>
+            <Button type="button" variant="destructive" disabled={pendiente} onClick={() => correr(() => activarCreadorAccion(creador.id, false), "Creador desactivado", cerrar)}>Desactivar</Button>
+          </DialogFooter>
+        </DialogoDeMedia>
+      ) : null}
     </div>
   );
 }

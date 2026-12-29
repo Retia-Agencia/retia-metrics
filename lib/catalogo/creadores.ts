@@ -38,7 +38,7 @@ export function creadores(db?: Db) {
       esquema: esquemaCreador as unknown as z.ZodType<EntradaCreador>,
       etiqueta: (fila) => String(fila.nombre),
       nombreEntidad: "un creador",
-      mensajeDuplicado: "Ya existe un creador con ese slug.",
+      mensajeDuplicado: "Ya hay un creador con ese nombre.",
       dependientes: [{ tabla: piezas, columna: piezas.creadorId }],
     },
     db,

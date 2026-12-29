@@ -60,7 +60,7 @@ export async function cargarDatosDeMedia(db: Db, entrada: { userId: string; rol:
     };
   }));
   const creadoresConLinks: CreadorConLinksVista[] = await Promise.all(lista.map(async (creador) => ({
-    id: creador.id, nombre: creador.nombre,
+    id: creador.id, nombre: creador.nombre, programId: creador.programId,
     programa: creador.programId ? (nombreDePrograma.get(creador.programId) ?? "otro programa") : null,
     activo: creador.activo,
     links: await Promise.all(linksFijos.filter((pieza) => pieza.creadorId === creador.id).map(async (pieza) => ({ id: pieza.id, red: pieza.red, link: await resolverLink(pieza) }))),
