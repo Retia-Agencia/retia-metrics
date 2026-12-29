@@ -27,7 +27,7 @@ const entrada = (cohorteN: number, inicio: string, cierre: string): EntradaSku =
   nombre: "Virtual",
   cohorteN,
   precioListaUsd: "797.00",
-  comisionPorcentaje: 10,
+  pagaComision: true,
   cuentaComoCupo: true,
   fechaInicioVentas: inicio,
   fechaCierreVentas: cierre,

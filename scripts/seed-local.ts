@@ -21,6 +21,7 @@ import {
   rotarSecretoDeFuente,
 } from "../lib/catalogo/fuentes";
 import { crearUsuario } from "../lib/catalogo/usuarios";
+import { fijarReglaDeComision } from "../lib/comision/fijar-regla";
 import { motivos } from "../lib/catalogo/motivos";
 import { ingerirEntradas } from "../lib/ingesta/ingerir";
 import type { EntradaEnvio } from "../lib/ingesta/envio";
@@ -586,7 +587,7 @@ export async function sembrarLocal(): Promise<void> {
     nombre: "Programa virtual",
     cohorteN: 1,
     precioListaUsd: "797.00",
-    comisionPorcentaje: 10,
+    pagaComision: true,
     cuentaComoCupo: true,
     predeterminado: false,
     metaCupos: 30,
@@ -601,7 +602,7 @@ export async function sembrarLocal(): Promise<void> {
     nombre: "Programa virtual",
     cohorteN: 1,
     precioListaUsd: "1500.00",
-    comisionPorcentaje: 10,
+    pagaComision: true,
     cuentaComoCupo: true,
     predeterminado: false,
     metaCupos: 50,
@@ -671,6 +672,18 @@ export async function sembrarLocal(): Promise<void> {
     closerId: "mani-local",
     programas: [prog1.id],
   });
+
+  // Una regla de cada modalidad (ADR 0165).
+  console.log("[seed:local] Fijando la comisión de los closers...");
+  for (const regla of [
+    { programId: prog1.id, userId: closer1.id, porcentaje: 10, fijoMensual: null, fijoMoneda: null },
+    { programId: prog2.id, userId: closer1.id, porcentaje: 8, fijoMensual: 300, fijoMoneda: "USD" as const },
+    { programId: prog1.id, userId: closer2.id, porcentaje: null, fijoMensual: 1_000_000, fijoMoneda: "COP" as const },
+    { programId: prog2.id, userId: closer2.id, porcentaje: 8, fijoMensual: null, fijoMoneda: null },
+    { programId: prog1.id, userId: closerMani.id, porcentaje: 10, fijoMensual: null, fijoMoneda: null },
+  ]) {
+    await fijarReglaDeComision(db, actor, { ...regla, desdeMes: "2026-09", confirmaMesesCerrados: true });
+  }
 
   // El paid trafficker (ADR 0052): el humo de la UI (ADR 0083) entra con él.
   const paidTrafficker = await crearUsuario(db, actor, {

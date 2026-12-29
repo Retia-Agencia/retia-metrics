@@ -318,8 +318,7 @@ formulario (✅ ADR 0069; QD-3):
     congelado en la venta (ADR 0065, primera enmienda). Sin cohorte con precio no se puede vender.
   - un abono vigente **con comprobante**;
   - el área declarada.
-  - La comisión se congela al entrar a venta por primera vez: el porcentaje del programa ese día (10,04% en
-    ComunicArte, 6,67% en Tactical; QD-5).
+  - La comisión no se fija al vender: cada abono paga el porcentaje del closer en el mes en que entra (ADR 0165).
 - **Ganado Pago Parcial también tiene:** la fecha límite de pago (ADR 0053). 🔴 La **próxima fecha de
   pago** que pidió Dani (GC-14) y la lista de cartera por fecha esperan la QM-3 y la charla con los closers
   (GC-17); ticket 144.
@@ -428,7 +427,7 @@ solo Lead Quality y Lead Value, que llegan con el envío (✅ QD-10).
 | Agendado | + una llamada vigente con fecha |
 | Atendido | + la llamada más reciente con resultado de "ocurrió" · el link de Grain (si falta: "atendido sin Grain") · cómo terminó (si falta: el "no value") |
 | Compromiso Verbal | + fecha límite de pago · área declarada |
-| Ganado Pago Parcial | + valor vendido > 0 (vía descuento) · abono vigente con comprobante · porcentaje de comisión congelado · fecha límite (🔴 y próxima fecha de pago, QM-3) |
+| Ganado Pago Parcial | + valor vendido > 0 (vía descuento) · abono vigente con comprobante · fecha límite (🔴 y próxima fecha de pago, QM-3) |
 | Ganado Pagado Completo | + saldo en cero |
 | Cierre perdido | motivo de pérdida |
 

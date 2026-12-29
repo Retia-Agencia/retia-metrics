@@ -265,7 +265,6 @@ export async function pasarAlSkuQueVende(
           precioListaUsd: destino.sku.precioListaUsd,
           valorVendidoUsd: precioPactado ? linea.valorVendidoUsd : destino.sku.precioListaUsd,
           // Un abono anulado pudo dejar congelado el % del SKU anterior.
-          comisionPorcentaje: null,
         },
       );
       cambios.push(`${sku.codigo} (${ciclo}) → ${destino.sku.codigo} (${destino.ciclo})`);
@@ -316,10 +315,10 @@ export async function crearLineaSinClasificar(tx: Db, entrada: {
     const id = crypto.randomUUID();
     [sku] = await tx.insert(skus).values({
       id, programId: entrada.deal.programId, nombre: "Sin clasificar", slug: "sin_clasificar",
-      cohortId: entrada.cohortId, codigo, precioListaUsd: "0", cuentaComoCupo: false, comisionPorcentaje: "0",
+      cohortId: entrada.cohortId, codigo, precioListaUsd: "0", cuentaComoCupo: false, pagaComision: false,
     }).onConflictDoNothing().returning();
     if (sku) {
-      const valores = { programId: entrada.deal.programId, nombre: "Sin clasificar", slug: "sin_clasificar", cohortId: entrada.cohortId, codigo, precioListaUsd: "0", cuentaComoCupo: "false", comisionPorcentaje: "0" };
+      const valores = { programId: entrada.deal.programId, nombre: "Sin clasificar", slug: "sin_clasificar", cohortId: entrada.cohortId, codigo, precioListaUsd: "0", cuentaComoCupo: "false", pagaComision: "false" };
       await tx.insert(changeLog).values(Object.entries(valores).map(([campo, valor]) => ({
         tabla: "skus", registroId: id, etiqueta: codigo, campo,
         valorAnterior: null, valorNuevo: valor, origen: entrada.origen ?? "app", userId: entrada.actorId,

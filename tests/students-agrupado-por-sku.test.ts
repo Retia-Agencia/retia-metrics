@@ -37,9 +37,9 @@ beforeEach(async () => {
   const [cohorte] = await insertarCiclosDePrueba(db, { programId, codigo: "C3", metaCupos: 10, fechaInicioVentas: "2026-11-01", fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01" });
   cohortC3 = cohorte.id;
   const filas = await db.insert(skus).values([
-    { programId, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "VIRTUAL-C3", precioListaUsd: "1000", cuentaComoCupo: true, comisionPorcentaje: "10" },
-    { programId, nombre: "Uno a uno", slug: "uno-a-uno", cohortId: cohorte.id, codigo: "UNO-C3", precioListaUsd: "200", comisionPorcentaje: "5" },
-    { programId, nombre: "Intensivo", slug: "intensivo", cohortId: cohorte.id, codigo: "INT-C3", precioListaUsd: "300", comisionPorcentaje: "5" },
+    { programId, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "VIRTUAL-C3", precioListaUsd: "1000", cuentaComoCupo: true },
+    { programId, nombre: "Uno a uno", slug: "uno-a-uno", cohortId: cohorte.id, codigo: "UNO-C3", precioListaUsd: "200" },
+    { programId, nombre: "Intensivo", slug: "intensivo", cohortId: cohorte.id, codigo: "INT-C3", precioListaUsd: "300" },
   ]).returning();
   [skuVirtual, skuUnoAUno, skuIntensivo] = filas.map((f) => f.id);
 }, 60_000);
@@ -110,7 +110,7 @@ describe("Students agrupado por nombre de SKU (462 paso 4)", () => {
     });
     const [skuC4] = await db.insert(skus).values({
       programId, nombre: "Uno a uno", slug: "uno-a-uno", cohortId: c4.id,
-      codigo: "UNO-C4", precioListaUsd: "200", comisionPorcentaje: "5",
+      codigo: "UNO-C4", precioListaUsd: "200",
     }).returning();
     const dealId = await dealDeStudent();
     const virtual = await linea(dealId, skuVirtual, "1000");

@@ -30,16 +30,26 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 - **Límites conocidos:** `scripts/cargar-enlaces-pago.ts` crea sin SKU y falla si esa oferta ya tiene uno vivo; configurar el reparto de Calendly
   recorre los eventos de toda la organización y no se midió contra el tope de 60 s.
 
+## Comisión por closer y avisos de citas (28-dic): en producción
+
+- **Comisión (ADR 0165; #414, #416 y #417; migraciones 0218 a 0220 aplicadas):** una regla por closer y programa, sobre lo recaudado.
+  Gerencia la cambia en Programa › Programa › Equipo (guardado probado en producción; los pasos están en el grupo de Tech). Todos arrancaron
+  con el % de su programa: **antes de liquidar diciembre, confirmar que gerencia puso el fijo y el % de cada uno.**
+- Una regla no se borra desde la pantalla: se corrige o se deja en 0 %. Reasignar un deal mueve también su comisión de meses anteriores.
+  Pauta ve el total, sin detalle (561). No se puede volver a un despliegue anterior al #414: sus columnas ya no existen.
+- **Citas sin resultado (587; #413 y #415):** los dos avisos de Juanito están encendidos. El de gerencia sale de lunes a viernes a las 9:00 y
+  cuenta desde el 1-dic. **Primer envío: 29-dic; confirmar que llegó.** Si no, `docs/operations.md` §3.4 y los logs `[CitasSinResultado]`.
+- **Esperan a otros:** si el recordatorio de cobranza va también al cliente, y dos correcciones de datos (Daniel Tovar); las fechas límite de
+  pago que faltan (los closers); Hotmart (acceso a la cuenta).
+
 ## PR abiertos
 
-Ninguno. El #373 y el #323 (dependencias, Vercel Functions 4) entraron el 25-dic.
+El #411 (325, primera parte, de Alejandro) y el #412 (dependencias, de Dependabot). Ninguno se revisó el 28-dic. La rama del
+#376, cerrado, se conserva: guarda el PDF de muestra del 585.
 
 **La parrilla está en producción desde el 24-dic** (#405 y #406, con las migraciones 0214 y 0215; a Daniel Tovar le gustó). Para que muestre algo,
 media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la
 misma transacción, `drizzle-kit migrate` con otra config sobre una copia de `drizzle/` con el journal recortado.
-
-Mani tomó el 24-dic lo de Alejandro, que no tiene nada sin subir. Desde el 25-dic Alejandro hace el 325, con el sí de Mani. Los PR 375 y 376 están cerrados. La rama del 376 se conserva:
-guarda el PDF de muestra del 585. La del 375 se borró el 25-dic (`95e9994b`).
 
 ## Contexto que no está en el código
 
@@ -53,8 +63,7 @@ guarda el PDF de muestra del 585. La del 375 se borró el 25-dic (`95e9994b`).
   pida destino por programa para los deals abiertos (otra persona o sin dueño) y liste las citas futuras; el cobro de ventas con
   saldo va en una segunda entrega. Hacerlo antes de que salga un closer con deals abiertos.
 - Los recorridos con cuentas ajenas no se hacen: se usa `dev:local` con el usuario sembrado del mismo rol.
-- La alerta de Health de Comunícate con Confianza se deja sonar (Mani, 8-dic).
-- **Cerrado, no volver a preguntar:** TRM del 3 y 8-sep (cargada, `tasas_cambio` empieza el 27-ago), `test:humo` (Mani decidió no correrlo)
+- **Cerrado, no volver a preguntar:** la alerta de Health de Comunícate con Confianza se deja sonar, TRM del 3 y 8-sep (cargada, `tasas_cambio` empieza el 27-ago), `test:humo` (Mani decidió no correrlo)
   y el aviso a Daniel Tovar sobre los meses cerrados (456) y la comparación del ROAS.
 - **«Opera como closer» (ADR 0154, 9-dic):** revisado para todos los roles, con su tabla en el ADR. Juanjo Gaitán es Customer Success
   con la marca: entra por Students y el nombre abre la persona. Los avisos de pendientes por WhatsApp salen también para quien
@@ -66,7 +75,7 @@ guarda el PDF de muestra del 585. La del 375 se borró el 25-dic (`95e9994b`).
 
 | Frente | Dónde está | Qué sigue |
 |---|---|---|
-| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Y la parrilla: la pantalla de espacios y normas (334), la semana y el mes (326) y la salud de publicación (581). Sigue: dónde cambiar las tres reglas de la parrilla, terminar el 584 (la pantalla está en producción; los datos del cockpit entraron el 24-dic y ya transcribe; falta que el equipo deje el cockpit y repetir el traslado ese día, #407) y el resto del cockpit (325, 323, 327). El 325 lo hace Alejandro; la D3 ya está decidida |
+| Media, el ciclo completo | [plan de ataque](../media/plan-de-ataque.md), [norte](../media/norte.md) y [fuentes](../media/fuentes.md) | En main: el piso común, la pieza y sus estados (333), repartir y aprobar (580), grabaciones, crudos y el rol audiovisual (579), la salud de edición en Media › Inicio (581), y del 334 las tablas de normas y la cuenta de espacios por día (#383). Y la parrilla: la pantalla de espacios y normas (334), la semana y el mes (326) y la salud de publicación (581). Sigue: terminar el 584 (la pantalla está en producción; los datos del cockpit entraron el 24-dic y ya transcribe; falta que el equipo deje el cockpit y repetir el traslado ese día, #407) y el resto del cockpit (325, 323, 327). El 325 lo hace Alejandro; la D3 ya está decidida |
 | Limpieza del repo | [índice de la auditoría](../auditoria-2026-12-09/00-indice.md) | Los scripts de una sola vez (S-12) salieron el 24-dic (#394). Sigue el paso 14, sin tocar media ni `lib/sheets`. Antes del 12, leer "Cómo se cerraron los pasos 8, 9 y 10" (aviso sobre Drive); el 13 va de último |
 | Gráficas del Hub | [plan](../graficas/plan.md), tickets [576](../_archivo/tasks/576-graficas-entrada-citas-y-deals.md) y [577](../_archivo/tasks/577-graficas-plata-y-closers.md) | Las cuatro olas en main, aprobadas por Mani el 17-dic (#363, #364) y cuadradas con producción en solo lectura. Queda: el uso a los 30 días (criterio 4 del plan); lo mide Mani en la segunda semana de enero, antes de salir, y decide retirar o justificar. Las preguntas del grupo de cierre quedaron cerradas el 17-dic (#366, ADR 0162) |
 | Pushes al lead | [plan](../pushes/plan.md), tickets [570](../tasks/570-pushes-numero-y-plantillas.md) a [573](../tasks/573-juanito-avisa-y-suelta-los-pushes.md) | El 570 está en main; nada se envía todavía. La conexión con Kapso se hizo con su documentación y un Kapso falso: falta probarla con un número real. Antes de usarla: el bucket `comprobantes` de Supabase admite 16 MB y `video/mp4` (a mano), y el formulario de entrada pide permiso para escribir por WhatsApp. Para encender faltan: nombre visible del número, pushes confirmados por gerencia, correo de cada closer para Kapso, quién paga los mensajes y quién recibe este frente cuando salga Mani |
@@ -79,9 +88,9 @@ razón está en el `status:` de cada uno) y quedan 34. Las novedades de Calendly
 
 | Grupo | Tickets | Qué falta |
 |---|---|---|
-| Terminar: media en uso | 322, 326, 333, 334, 336, 579, 580, 581, 584 | Está construido y vacío. Que media cargue sus normas, crear al primer editor, pasar del cockpit al CRM y repetir el traslado. Código: dónde cambiar las tres reglas de la parrilla (334) y abrir el video desde Resultados (333) |
+| Terminar: media en uso | 322, 326, 333, 334, 336, 579, 580, 581, 584 | Está construido y vacío. Que media cargue sus normas, crear al primer editor, pasar del cockpit al CRM y repetir el traslado. Código: abrir el video desde Resultados (333) |
 | Terminar: confirmar | 082, 294, 418, 509, 541, 551, 553, 555 | Un paso de una persona o una medida en cada uno; no llevan código |
-| Terminar: decisiones de Mani | sin ticket | Repo público o privado; enlaces de pago solo para gerencia; botón de prueba de Meta CAPI; traspaso al desactivar a un closer |
+| Terminar: decisiones de Mani | sin ticket | Repo público o privado; botón de prueba de Meta CAPI; traspaso al desactivar a un closer |
 | Se entrega sin construir: pushes | 570 a 573 y la tanda G del 547 | Dueño del frente, número de Kapso y quién paga a Meta |
 | Se entrega sin construir: cockpit | 325, 323, 327 | El 325 lo tomó Alejandro el 25-dic; si no alcanza, se entrega así. El 323 no arranca sin decidir dónde se ven los candidatos |
 | Se entrega sin construir: MCP y velocidad | 526 (fases 2 y 3), 538, 548 | Nada roto: son mejoras |
@@ -99,26 +108,22 @@ razón está en el `status:` de cada uno) y quedan 34. Las novedades de Calendly
 | Sin fecha | Mani pregunta al equipo qué quiere ver en Recursos | decisión 7 |
 | 10-ene | Uso a 30 días del aviso de agenda nueva | ticket 553 |
 | 12-ene | Uso a 30 días de lo que agregó el 551 (`mcp_llamadas` no distingue la variante: decidir cómo medirlo) | ticket 551 |
-| Enero | Entrega del CRM | |
 
 ## Vistos al probar el MCP, sin ticket (14-dic)
 
-- Reasignar un deal a la misma dueña cuenta como aplicable; volver a anular un abono anulado dice «Esto ya se deshizo»; la línea de una cortesía conserva su valor con el deal en 0.
+- Reasignar un deal a la misma dueña cuenta como aplicable; volver a anular un abono anulado dice «Esto ya se deshizo»; la línea de
+  una cortesía conserva su valor con el deal en 0.
 - Deshacer `marcar_show` devuelve la llamada a agendada pero el deal sigue en Atendido (el sistema movió la etapa).
 
-## Banco de pruebas local de media
-
-Base `retia_media_recorrido` en el mismo Docker, con la 0214 y la 0215 y datos inventados: `npm run dev:local` desde el worktree de la
-rama, con `LOCAL_DATABASE_URL` hacia ella y el usuario `media@retia.local`. Sirve para el siguiente cambio de media; se puede borrar.
-
-## Banco de pruebas local del MCP
+## Bancos de pruebas locales: MCP y media
 
 Postgres local en Docker (`retia-metrics-db-local`, puerto 54329), base `retia_local` migrada a main. Por rama: clonar la base
 (`CREATE DATABASE x TEMPLATE retia_local`), un worktree con `node_modules` copiado con `cp -cR` y un `.env.local` solo local (nunca
 el del repo, que tiene secretos reales). Tokens del MCP por usuario sembrado: crear una fila en `mcp_tokens` con el hash del token.
-`mcp_lectura_login` necesita `ALTER ROLE ... LOGIN PASSWORD` local para `consultar_datos`.
+`mcp_lectura_login` necesita `ALTER ROLE ... LOGIN PASSWORD` local para `consultar_datos`. Media usa la base `retia_media_recorrido`
+(datos inventados, hasta la 0215) con `media@retia.local` y `LOCAL_DATABASE_URL` hacia ella.
 
-## Sueltos sin ticket
+## Sueltos sin ticket (reproducir antes de arreglar)
 
 - `A-195`, `A-196` y `A-197` en [`docs/anotaciones.md`](../anotaciones.md).
 - «Tuvieron show» de Pauta no marca "parcial" (`lib/pauta/cifras-del-embudo-comercial.ts`).
@@ -127,8 +132,6 @@ el del repo, que tiene secretos reales). Tokens del MCP por usuario sembrado: cr
   proxy manda la petición a `/login`.
 - Un programa ajeno muestra la pantalla de 404 pero responde HTTP 200.
 - `docs/pruebas-operacion-comercial.md` está desactualizado.
-
-Salen de las entradas del 8 y 9-dic; antes de arreglar uno, reproducirlo.
 
 ## Al probar gráficas en el navegador
 
@@ -143,6 +146,5 @@ Salen de las entradas del 8 y 9-dic; antes de arreglar uno, reproducirlo.
 - La sesión padre mergea solo con el CI verde **del último commit** del PR.
 - Si main ya usó el número de una migración de la rama, se renumera a la siguiente libre (journal y snapshot) antes de mergear;
   si ya corrió en producción con el número viejo, tiene que ser idempotente, porque vuelve a correr con el nuevo (pasó con la 0186).
-- Codex revisa los cambios no triviales en segundo plano y nunca bloquea.
 - Después de un cambio de esquema en el MCP, los clientes abiertos se reconectan una vez (`docs/mcp.md` §5).
 - El índice de la auditoría, este archivo y `docs/tasks/README.md` los escribe una sola sesión a la vez.

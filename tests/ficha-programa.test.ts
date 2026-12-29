@@ -289,7 +289,7 @@ describe("forjar la escritura desde un closer con membresía", () => {
       nombre: "Programa virtual",
       cohorteN: 2,
       precioListaUsd: "797",
-      comisionPorcentaje: 10,
+      pagaComision: true,
       cuentaComoCupo: true,
       metaCupos: 5,
       fechaInicioVentas: "2026-12-01",

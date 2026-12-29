@@ -139,9 +139,16 @@ export const salidaDeResumen = z.object({
   }).strict().describe("Cifras de norte disponibles directamente en VistaDelDashboard, sin recalcularlas."),
   cifras_derivadas: z.object({
     comision: z.object({
-      total_usd: z.number().describe("Comisión total de las ventas del periodo, en USD."),
-      ventas_sin_comision: z.number().int().describe("Ventas cuya comisión no se puede calcular."),
-    }).strict().describe("Comisión calculada por la vista del Hub."),
+      total_usd: numeroNulo("Comisión por pagar de lo que entró a caja en el periodo: variable más fijo en USD"),
+      detalle: z.object({
+        variable_usd: numeroNulo("La parte variable: lo recaudado por el porcentaje de cada closer, en USD"),
+        fijo_usd: z.number().describe("Fijos mensuales causados en el periodo, en USD. Cero con cohorte, SKU o canal elegidos: el fijo no se reparte."),
+        fijo_cop: z.number().describe("Fijos mensuales causados en el periodo, en COP. No están en total_usd ni se convierten."),
+        recaudado_sin_regla_usd: z.number().describe("Recaudado de closers sin regla de comisión para ese mes: no suma comisión hasta que gerencia la fije."),
+        recaudado_sin_dueno_usd: z.number().describe("Recaudado de deals sin dueño: no le paga a nadie."),
+        lineas_en_otra_moneda: z.number().int().describe("Líneas cobradas en otra moneda: no se convierten ni suman."),
+      }).strict().nullable().describe("De qué se compone el total. null si tu rol no audita la comisión del equipo."),
+    }).strict().describe("La comisión del equipo, la misma de Hub, Dinero."),
     descuento: z.object({
       promedio_usd: numeroNulo("Descuento promedio por venta, en USD"),
       promedio_porcentaje: numeroNulo("Descuento promedio como porcentaje"),
@@ -217,6 +224,8 @@ export const salidaDeResumen = z.object({
 
 type ProgramaDeResumen = { nombre: string; slug: string };
 type ExtrasDeResumen = {
+  /** Sin esta capacidad la respuesta trae solo el total de la comisión, no sus partes. */
+  auditaComision: boolean;
   /** El día de hoy en Bogotá: de él sale el mes en curso al que pertenecen las metas (D-8). */
   hoy: string;
   pauta: readonly FilaPautaSemanal[];
@@ -317,7 +326,17 @@ export function aSalidaDeResumen(vista: VistaDelDashboard, elDia: CifrasDelDia, 
       },
     },
     cifras_derivadas: {
-      comision: { total_usd: vista.comision.totalUsd, ventas_sin_comision: vista.comision.ventasSinComision },
+      comision: {
+        total_usd: vista.comision.totalUsd,
+        detalle: extras.auditaComision ? {
+          variable_usd: vista.comision.variableUsd,
+          fijo_usd: vista.comision.fijoUsd,
+          fijo_cop: vista.comision.fijoCop,
+          recaudado_sin_regla_usd: vista.comision.sinReglaUsd,
+          recaudado_sin_dueno_usd: vista.comision.sinDuenoUsd,
+          lineas_en_otra_moneda: vista.comision.lineasEnOtraMoneda,
+        } : null,
+      },
       descuento: { promedio_usd: vista.descuento.promedioUsd, promedio_porcentaje: vista.descuento.promedioPct, ventas: vista.descuento.ventas },
       leads: {
         total: vista.leads.leads, objetivo_por_dia: vista.leads.metaLeadsDia, objetivo_del_rango: vista.leads.metaDelRango,

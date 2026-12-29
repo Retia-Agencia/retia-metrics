@@ -112,8 +112,7 @@ export function porClaveDeDeal(claveCloser: string | null | undefined) {
  *
  * 🩸 Contar cualquier fila del historial que llegue a Ganado Pago Parcial o Ganado Pagado Completo dentro del rango
  * (como se hacia hasta el 29-sep) cuenta la MISMA venta en dos periodos: un deal que pasa a
- * Abonado en septiembre y a Completo en octubre salia como cierre en los dos meses, y la
- * comision (ticket 062) se habria pagado dos veces. Sin error y con cifras creibles.
+ * Abonado en septiembre y a Completo en octubre salia como cierre en los dos meses. Sin error y con cifras creibles.
  */
 function diaDeEtapaDeVenta() {
   return diaEnBogota(sql`min(${dealEtapaHistorial.fecha})`);
@@ -428,7 +427,8 @@ export type TipoDeMovimientoDeCaja = "abono" | "devolucion";
  * devoluciones vigentes con fecha en el periodo, estas con monto NEGATIVO. Una devolución resta en SU fecha: la caja
  * del mes del pago no cambia. Es la única definición de caja: la cifra (`cajaRecaudada`), su reparto por closer y por
  * origen, la serie diaria y la lista detrás de la cifra leen esta subconsulta, así que la suma de la lista cuadra con
- * la cifra. Ventas y comisión no la leen: una devolución total ya saca la venta por Cierre Perdido (decisión del 19-dic).
+ * la cifra. La comisión se paga sobre estos mismos movimientos (ADR 0165). Ventas no la lee: una devolución total ya saca
+ * la venta por Cierre Perdido.
  *
  * Una sola ida a la base: es una subconsulta (`union all`) que cada lector agrupa. Sus columnas llevan el prefijo `caja_`
  * porque drizzle las nombra sin la tabla: `id` o `fecha` chocarían con las de `deals` o `users` en un join. Nunca suma monedas distintas:
@@ -439,6 +439,7 @@ export function movimientosDeCaja(alcance: Alcance, db: Db) {
     tipo: sql<TipoDeMovimientoDeCaja>`'abono'::text`.as("caja_tipo"),
     id: sql<string>`${abonos.id}`.as("caja_id"),
     dealId: sql<string>`${abonos.dealId}`.as("caja_deal_id"),
+    lineaId: sql<string>`${abonos.lineaId}`.as("caja_linea_id"),
     fecha: sql<string>`${abonos.fecha}`.as("caja_fecha"),
     moneda: sql<string>`${abonos.moneda}`.as("caja_moneda"),
     monto: sql<string>`${abonos.monto}`.as("caja_monto"),
@@ -450,6 +451,7 @@ export function movimientosDeCaja(alcance: Alcance, db: Db) {
     tipo: sql<TipoDeMovimientoDeCaja>`'devolucion'::text`.as("caja_tipo"),
     id: sql<string>`${devoluciones.id}`.as("caja_id"),
     dealId: sql<string>`${devoluciones.dealId}`.as("caja_deal_id"),
+    lineaId: sql<string>`${devoluciones.lineaId}`.as("caja_linea_id"),
     fecha: sql<string>`${devoluciones.fecha}`.as("caja_fecha"),
     moneda: sql<string>`${devoluciones.moneda}`.as("caja_moneda"),
     monto: sql<string>`-${devoluciones.monto}`.as("caja_monto"),

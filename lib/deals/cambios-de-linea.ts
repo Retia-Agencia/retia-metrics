@@ -9,12 +9,11 @@ import { saldosDeLineas } from "@/lib/queries/saldo";
 import { usd } from "@/lib/format";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { anularAbonoVigente, LINEA_CON_DEVOLUCIONES } from "./abonos";
-import { congelarComisionDeLineas } from "./comision-de-linea";
 import { recalcularEtapaTrasAnularAbono } from "./etapa-por-abonos";
 import { asignarLinea, insertarLinea, lineaVigente, recalcularDealPorLineas, type Actor, type FilaDeal } from "./lineas";
 import { reajustarFechaLimiteAlInicio } from "./pago";
 
-// Piso más alto del núcleo de dinero: coordina líneas, abonos, comisión y etapa; nadie de ese núcleo lo importa.
+// Piso más alto del núcleo de dinero: coordina líneas, abonos y etapa; nadie de ese núcleo lo importa.
 
 export async function actualizarVentaTrasCambiarLineas(tx: Db, dealId: string, actor: Actor): Promise<boolean> {
   const [conteo] = await tx.select({ total: sql<number>`count(*)::int` }).from(abonos)
@@ -24,7 +23,6 @@ export async function actualizarVentaTrasCambiarLineas(tx: Db, dealId: string, a
   const [deal] = await tx.select().from(deals)
     .where(and(eq(deals.id, dealId), incluyendoAnulados(deals)));
   if (!deal) throw new ErrorDeApp("No existe el deal.", 404);
-  await congelarComisionDeLineas(tx, dealId, actor);
   await recalcularEtapaTrasAnularAbono(tx, deal, actor);
   return true;
 }

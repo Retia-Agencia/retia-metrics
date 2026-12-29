@@ -2,6 +2,7 @@ import { z } from "zod";
 import { trabajaLeads } from "@/lib/auth/roles";
 import { hoyEnBogota, monto, num } from "@/lib/format";
 import { enlaceDeMisMetricas } from "@/lib/mcp/enlaces";
+import { comisionEnUnaFrase } from "@/lib/mcp/salidas/comision";
 import { cargarDatosDeMetricas } from "@/lib/mi-espacio/datos-metricas";
 import type { CifrasDePeriodo } from "@/lib/queries/mi-espacio-metricas";
 import { salidaDeMisCifras } from "@/lib/mcp/salidas/mis-cifras";
@@ -37,7 +38,14 @@ function cifras(valor: CifrasDePeriodo) {
     ventas: { valor: valor.cierres, unidad: "ventas" as const },
     pendientes_de_resultado: { valor: valor.pendientesDeResultado, unidad: "personas" as const },
     caja_recaudada: valor.caja,
-    comision: { total: valor.comisionUsd, moneda: "USD" as const },
+    comision: {
+      total: valor.comision.totalUsd,
+      moneda: "USD" as const,
+      variable: valor.comision.variableUsd,
+      fijo: valor.comision.fijoUsd,
+      fijo_cop: valor.comision.fijoCop,
+      recaudado_sin_regla: valor.comision.sinReglaUsd,
+    },
     tasas: {
       asistencia: razon(valor.razonShow),
       asistencia_sin_confirmar: razon(valor.razonShowSinConfirmar),
@@ -87,7 +95,7 @@ export const misCifrasMcp: Herramienta<typeof entrada, typeof salidaDeMisCifras>
         `Programa: ${programa.nombre}`,
         `Periodo: ${vista.periodo.a.desde} a ${vista.periodo.a.hasta} (Bogotá)`,
         `Ventas: ${num(vista.a.cierres)} · citas: ${num(vista.a.agendas)} · realizadas: ${num(vista.a.shows)}`,
-        `${nombreLargo("entro_a_caja")}: ${caja} · comisión: ${monto(vista.a.comisionUsd, "USD")}`,
+        `${nombreLargo("entro_a_caja")}: ${caja} · comisión: ${comisionEnUnaFrase(vista.a.comision)}`,
         enlace,
       ].join("\n"),
       estructurado,

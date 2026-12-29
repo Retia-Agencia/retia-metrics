@@ -45,8 +45,8 @@ beforeEach(async () => {
     fechaCierreVentas: "2026-11-30", fechaInicioClases: "2026-12-01",
   });
   [skuVirtual, skuUnoAUno] = (await db.insert(skus).values([
-    { programId, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "VIRTUAL-C3", precioListaUsd: "1000", cuentaComoCupo: true, comisionPorcentaje: "10" },
-    { programId, nombre: "Uno a uno", slug: "uno-a-uno", cohortId: cohorte.id, codigo: "UNO-C3", precioListaUsd: "200", comisionPorcentaje: "5" },
+    { programId, nombre: "Virtual", slug: "virtual", cohortId: cohorte.id, codigo: "VIRTUAL-C3", precioListaUsd: "1000", cuentaComoCupo: true },
+    { programId, nombre: "Uno a uno", slug: "uno-a-uno", cohortId: cohorte.id, codigo: "UNO-C3", precioListaUsd: "200" },
   ]).returning()).map((s) => s.id);
   programaVisiblePorSlug.mockImplementation(async (_u: string, _r: string, slug: string) =>
     slug === "visible" ? { id: programId, slug: "visible", nombre: "Visible" } : null);

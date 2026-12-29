@@ -4,7 +4,7 @@ import { reservaDeLlamada } from "@/lib/calendly/colgar-llamada";
 import { agendadaSql } from "@/lib/deals/resultados-de-llamada";
 import { calls, changeLog, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { rutaDePrograma } from "@/lib/nav";
+import { enlaceDeDeal } from "@/lib/nav";
 import { vigente } from "@/lib/queries/vigente";
 import type { RespuestaAgendasNuevas } from "./contrato";
 import { textoDeAgendaNueva } from "./texto";
@@ -89,9 +89,7 @@ export async function agendasNuevas(
         fechaAgenda: fila.fechaAgenda as Date,
         closer: fila.closerLlamada ?? fila.closerDeal,
         reagendo: fila.reagendo === true,
-        enlace: fila.dealId
-          ? `${e.origen}${rutaDePrograma(encodeURIComponent(fila.slug), "deals")}/${fila.dealId}`
-          : null,
+        enlace: fila.dealId ? enlaceDeDeal(e.origen, fila.slug, fila.dealId) : null,
       }),
     })),
   };

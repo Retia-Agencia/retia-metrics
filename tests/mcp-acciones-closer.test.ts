@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { calls, changeLog, dealActividades, dealEtapaHistorial, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
+import { calls, changeLog, dealActividades, dealEtapaHistorial, deals, leads, miembrosPrograma, programs, reglasComision, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { emitirTokenPersonal } from "@/lib/mcp/token";
@@ -205,9 +205,10 @@ describe("mis cifras", () => {
     expect((await pedir({ comparar: "anterior" })).comparacion).toMatchObject({ cifras: { ventas: { unidad: "ventas" } } });
   });
 
-  // Falla si un closer recibe por `comision_por_linea` las ventas de otro, o si deja de ver las suyas.
-  it("comision_por_linea le da al closer solo sus ventas, y a paid trafficker ninguna", async () => {
-    await skuVirtualDePrueba(db, (await insertarCiclosDePrueba(db, { programId, codigo: "C1", metaCupos: 10 }))[0].id, "1000", "10");
+  // Falla si un closer recibe por `comision_por_linea` la comisión de otro, o si deja de ver la suya.
+  it("comision_por_linea le da al closer solo la suya, y a paid trafficker ninguna", async () => {
+    await skuVirtualDePrueba(db, (await insertarCiclosDePrueba(db, { programId, codigo: "C1", metaCupos: 10 }))[0].id);
+    await db.insert(reglasComision).values([closerId, otroCloserId].map((userId) => ({ programId, userId, vigenteDesde: "2026-01-01", porcentaje: "10" })));
     const propio = await nuevoDeal(closerId, "ganado_parcial");
     const ajeno = await nuevoDeal(otroCloserId, "ganado_parcial");
     for (const deal of [propio, ajeno]) {
@@ -215,8 +216,8 @@ describe("mis cifras", () => {
       await abonoDePrueba(db, { dealId: deal.id, programId, fecha: hoyEnBogota(), monto: "500", comprobanteUrl: "https://drive.google.com/abono" });
     }
     const pedido = { name: "comision_por_linea", arguments: { programa: "acciones-closer", periodo: "hoy" } };
-    const suya = contenido(await post(pedido)) as { total_de_ventas: number; closers: Array<{ id_del_usuario: string; deals: Array<{ id_del_deal: string; lineas: unknown[] }> }> };
-    expect(suya.total_de_ventas).toBe(1);
+    const suya = contenido(await post(pedido)) as { total_de_deals: number; closers: Array<{ id_del_usuario: string; deals: Array<{ id_del_deal: string; lineas: unknown[] }> }> };
+    expect(suya.total_de_deals).toBe(1);
     expect(suya.closers.map((closer) => closer.id_del_usuario)).toEqual([closerId]);
     expect(suya.closers[0].deals).toEqual([expect.objectContaining({ id_del_deal: propio.id, lineas: [expect.objectContaining({ porcentaje_de_comision: 10 })] })]);
 

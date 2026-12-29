@@ -1,6 +1,6 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calls, dealEtapaHistorial, deals, leads, programs, users } from "@/lib/db/schema";
+import { calls, dealEtapaHistorial, deals, leads, programs, reglasComision, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { armarVistaDelDashboard } from "@/lib/queries/vista-dashboard";
 import { comisionesPorCloser } from "@/lib/queries/comision";
@@ -33,6 +33,7 @@ describe("read model de Mis métricas", () => {
       nombre: "Programa A",
     }).returning();
     const [closer] = await db.insert(users).values({ email: "ana@retia.co", rol: "closer", closerId: "Ana" }).returning();
+    await db.insert(reglasComision).values({ programId: programa.id, userId: closer.id, vigenteDesde: "2026-01-01", porcentaje: "10" });
     const [lead] = await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: programa.id, emailNormalizado: "lead@retia.co" }).returning();
     const [deal] = await db.insert(deals).values({
       programId: programa.id,
@@ -70,7 +71,8 @@ describe("read model de Mis métricas", () => {
       caja: dashboard.caja,
       noShows: 1,
     });
-    expect(miEspacio.a.comisionUsd).toBe(comisiones.find((c) => c.userId === closer.id)?.comisionUsd);
+    expect(comisiones).toMatchObject([{ userId: closer.id, totalUsd: 25 }]);
+    expect(comisiones[0]).toMatchObject(miEspacio.a.comision);
     for (const detalle of Object.values(miEspacio.detalles)) {
       expect(detalle.href).toContain("/p/programa-a/hub/lista?");
       expect(detalle.href).toMatch(/closer=[a-f0-9]{64}/);
@@ -113,6 +115,7 @@ describe("ticket 167: el closer se identifica por users.id", () => {
     // El closer no tiene el texto `closer_id`: antes del 167 esto reventaba Mi espacio
     // y el filtro del dashboard devolvia vacio.
     const [closer] = await db.insert(users).values({ email: "sinid@retia.co", rol: "closer", closerId: null }).returning();
+    await db.insert(reglasComision).values({ programId: programa.id, userId: closer.id, vigenteDesde: "2026-01-01", porcentaje: "10" });
     const deal = await sembrarDealVendido(programa.id, closer.id);
     // Su llamada y su abono se registran por FK (ticket 167), sin texto.
     await db.insert(calls).values({
@@ -137,9 +140,9 @@ describe("ticket 167: el closer se identifica por users.id", () => {
       db,
     );
     expect(miEspacio.a).toMatchObject({ agendas: 1, shows: 1, cierres: 1, caja: [{ moneda: "USD", total: 250 }] });
-    expect(miEspacio.a.comisionUsd).toBe(100); // 1000 * 10%
-    // Falla si la lista que abre la comisión no es la de las ventas que la suman.
-    expect(miEspacio.ventasDeLaComision).toEqual([expect.objectContaining({ dealId: deal.id, comisionUsd: 100 })]);
+    expect(miEspacio.a.comision.totalUsd).toBe(25); // 250 recaudados × 10 %
+    // Falla si la lista que abre la comisión no es la de los deals que la suman.
+    expect(miEspacio.dealsDeLaComision).toEqual([expect.objectContaining({ dealId: deal.id, comisionUsd: 25 })]);
   });
 
   it("(b) un closer CON closer_id y un abono historico sin FK cuenta igual que antes", async () => {

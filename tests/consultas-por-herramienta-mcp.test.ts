@@ -145,17 +145,18 @@ afterAll(async () => {
 /**
  * El tope de cada pedido, medido tras el 528 (antes: resumen 158 a 162 con 69 a 79 idénticas, students 21, cartera 17, hechos por
  * SKU 7 + uno por SKU). Ficha, tablero y cifras propias entraron ya medidas, sin cambio de código: el tope fija su costo de hoy.
+ * +1 en `resumen_del_hub` y `mis_cifras` (ADR 0165): las reglas de comisión del programa. Lo recaudado reemplaza a la lista de cierres.
  */
 const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; entrada: (sembrado: Sembrado) => Record<string, unknown> }> = {
-  resumen_del_hub: { herramienta: "resumen_del_hub", tope: 77, entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
+  resumen_del_hub: { herramienta: "resumen_del_hub", tope: 78, entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
   // Desde marzo: 37 semanas de pauta semanal en una lectura, no una por semana.
-  "resumen_del_hub desde marzo": { herramienta: "resumen_del_hub", tope: 81, entrada: ({ slug }) => ({ programa: slug, periodo: "custom", desde: "2026-03-01", hasta: HOY }) },
+  "resumen_del_hub desde marzo": { herramienta: "resumen_del_hub", tope: 82, entrada: ({ slug }) => ({ programa: slug, periodo: "custom", desde: "2026-03-01", hasta: HOY }) },
   // Falla si los filtros de la barra del Hub (cohorte, SKU, closer) vuelven a abrir lecturas por cada uno (H-MET-26: 100 consultas).
   "resumen_del_hub con cohorte, SKU y closer": {
-    herramienta: "resumen_del_hub", tope: 82,
+    herramienta: "resumen_del_hub", tope: 83,
     entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes", cohorte: "H-1", nombre_del_sku: "Programa virtual", closer: "Closer 1" }),
   },
-  "resumen_del_hub como closer": { herramienta: "resumen_del_hub", tope: 76, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
+  "resumen_del_hub como closer": { herramienta: "resumen_del_hub", tope: 77, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
   students: { herramienta: "students", tope: 13, entrada: ({ slug }) => ({ programa: slug }) },
   cartera_vencida: { herramienta: "cartera_vencida", tope: 9, entrada: ({ slug }) => ({ programa: slug }) },
   bandeja: { herramienta: "bandeja", tope: 23, entrada: ({ slug }) => ({ programa: slug }) },
@@ -171,7 +172,7 @@ const PEDIDOS: Record<string, { herramienta: string; tope: number; rol?: Rol; en
   "tablero_de_deals página 2": { herramienta: "tablero_de_deals", tope: 23, entrada: ({ slug }) => ({ programa: slug, tamano_de_pagina: 1, pagina: 2 }) },
   // Medida del 550 punto 10: lo que cuesta hoy, para que una vuelta nueva por canal o anuncio falle.
   origen_del_programa: { herramienta: "origen_del_programa", tope: 11, entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
-  mis_cifras: { herramienta: "mis_cifras", tope: 40, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
+  mis_cifras: { herramienta: "mis_cifras", tope: 41, rol: "closer", entrada: ({ slug }) => ({ programa: slug, periodo: "este_mes" }) },
 };
 
 type Medicion = { consultas: number; identicas: string[] };

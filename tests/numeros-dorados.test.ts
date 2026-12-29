@@ -97,7 +97,7 @@ interface EsperadoHub {
   caja: Array<{ moneda: string; total: number }>;
   contratadoUsd: number;
   sinValorVendido: number;
-  comision: { totalUsd: number; ventasSinComision: number };
+  comision: { totalUsd: number | null; sinDuenoUsd: number; lineasEnOtraMoneda: number };
   cortesias: number;
   porCohorte: Array<[codigo: string | null, ventas: number, contratadoUsd: number, recaudado: number]>;
   /** closerId (null = sin dueño) y cierres. */
@@ -109,7 +109,8 @@ interface EsperadoHub {
  *  - vendido = valor vendido de toda línea vendida (con abonos en otra moneda también); recaudado = todos sus abonos vigentes.
  *  - caja = abonos vigentes con fecha en el rango, por moneda, de ventas o no: el
  *    abono de a3 (Cierre Perdido) SIGUE contando; el anulado de a1 (77) y el de a9 (999) no.
- *  - comisión = 10 % del valor vendido de cada venta con valor.
+ *  - comisión = 10 % de la caja en USD de los deals de Ana (también el abono de a3, perdido); la línea sin clasificar de a2 no
+ *    paga, a6 no tiene dueño y b1 se cobró en pesos: esos dos salen aparte.
  */
 const HUB: Record<Programa, Record<Periodo, EsperadoHub>> = {
   A: {
@@ -117,8 +118,7 @@ const HUB: Record<Programa, Record<Periodo, EsperadoHub>> = {
     mesCerrado: {
       cierres: 4, dinero: { vendido: 4000, recaudado: 2800, porCobrar: 1200, ventas: 4, sinSaldoCalculable: 0 },
       caja: [{ moneda: "USD", total: 3000 }], contratadoUsd: 4000, sinValorVendido: 0,
-      // La comisión de las ventas de octubre conserva todas sus líneas; la adicional paga 0 %.
-      comision: { totalUsd: 400, ventasSinComision: 0 }, cortesias: 0,
+      comision: { totalUsd: 300, sinDuenoUsd: 0, lineasEnOtraMoneda: 0 }, cortesias: 0,
       // C2 excluye la línea de USD 120 cuyo día propio es noviembre.
       porCohorte: [["C1", 1, 1000, 1000], ["C2", 3, 3000, 1800]], comparativo: [["Ana", 4]],
     },
@@ -126,7 +126,8 @@ const HUB: Record<Programa, Record<Periodo, EsperadoHub>> = {
     mesEnCurso: {
       cierres: 3, dinero: { vendido: 3120, recaudado: 1070, porCobrar: 2050, ventas: 4, sinSaldoCalculable: 0 },
       caja: [{ moneda: "USD", total: 1070 }], contratadoUsd: 3120, sinValorVendido: 0,
-      comision: { totalUsd: 300, ventasSinComision: 0 }, cortesias: 1,
+      // a5 700 y a7 150.
+      comision: { totalUsd: 85, sinDuenoUsd: 100, lineasEnOtraMoneda: 0 }, cortesias: 1,
       // C2 incluye la línea de USD 120 de a2, aunque ese deal se vendió en octubre.
       porCohorte: [["C2", 1, 1120, 220], ["C3", 2, 2000, 850]], comparativo: [["Ana", 2], [null, 1]],
     },
@@ -134,7 +135,8 @@ const HUB: Record<Programa, Record<Periodo, EsperadoHub>> = {
     custom14: {
       cierres: 4, dinero: { vendido: 4120, recaudado: 1370, porCobrar: 2750, ventas: 5, sinSaldoCalculable: 0 },
       caja: [{ moneda: "USD", total: 1770 }], contratadoUsd: 4120, sinValorVendido: 0,
-      comision: { totalUsd: 400, ventasSinComision: 0 }, cortesias: 1,
+      // a2 400, a4 300, a5 700 y a7 150.
+      comision: { totalUsd: 155, sinDuenoUsd: 100, lineasEnOtraMoneda: 0 }, cortesias: 1,
       porCohorte: [["C2", 2, 2120, 520], ["C3", 2, 2000, 850]], comparativo: [["Ana", 3], [null, 1]],
     },
   },
@@ -144,19 +146,19 @@ const HUB: Record<Programa, Record<Periodo, EsperadoHub>> = {
     mesCerrado: {
       cierres: 1, dinero: { vendido: 1500, recaudado: 0, porCobrar: 0, ventas: 0, sinSaldoCalculable: 1 },
       caja: [{ moneda: "COP", total: 2_000_000 }], contratadoUsd: 1500, sinValorVendido: 0,
-      comision: { totalUsd: 150, ventasSinComision: 0 }, cortesias: 0,
+      comision: { totalUsd: null, sinDuenoUsd: 0, lineasEnOtraMoneda: 1 }, cortesias: 0,
       porCohorte: [["B1", 1, 1500, 0]], comparativo: [["Ana", 1]],
     },
     mesEnCurso: {
       cierres: 2, dinero: { vendido: 3000, recaudado: 1800, porCobrar: 1200, ventas: 2, sinSaldoCalculable: 0 },
       caja: [{ moneda: "USD", total: 1800 }], contratadoUsd: 3000, sinValorVendido: 0,
-      comision: { totalUsd: 300, ventasSinComision: 0 }, cortesias: 0,
+      comision: { totalUsd: 180, sinDuenoUsd: 0, lineasEnOtraMoneda: 0 }, cortesias: 0,
       porCohorte: [["B1", 2, 3000, 1800]], comparativo: [["Ana", 2]],
     },
     custom14: {
       cierres: 2, dinero: { vendido: 3000, recaudado: 1800, porCobrar: 1200, ventas: 2, sinSaldoCalculable: 0 },
       caja: [{ moneda: "USD", total: 1800 }], contratadoUsd: 3000, sinValorVendido: 0,
-      comision: { totalUsd: 300, ventasSinComision: 0 }, cortesias: 0,
+      comision: { totalUsd: 180, sinDuenoUsd: 0, lineasEnOtraMoneda: 0 }, cortesias: 0,
       porCohorte: [["B1", 2, 3000, 1800]], comparativo: [["Ana", 2]],
     },
   },
@@ -173,7 +175,7 @@ describe("Hub Comercial y Dinero", () => {
     expect(vista.caja).toEqual(esperado.caja);
     expect(vista.contratadoUsd).toBe(esperado.contratadoUsd);
     expect(vista.sinValorVendido).toBe(esperado.sinValorVendido);
-    expect(vista.comision).toEqual(esperado.comision);
+    expect(vista.comision).toMatchObject(esperado.comision);
     expect(vista.cortesias).toBe(esperado.cortesias);
     expect(vista.ventasPorCohorte.map((c) => [c.codigo, c.ventas, c.contratadoUsd, c.dinero.recaudado])).toEqual(esperado.porCohorte);
     expect(vista.comparativo.map((c) => [c.closerId, c.cierres])).toEqual(esperado.comparativo);

@@ -115,7 +115,7 @@ const skuValido = (programa = programId, cohorteN = 1) => ({
   nombre: "Programa virtual",
   cohorteN,
   precioListaUsd: "797.00",
-  comisionPorcentaje: 10,
+  pagaComision: true,
   cuentaComoCupo: true,
   fechaInicioVentas: "2026-08-11",
   fechaCierreVentas: "2026-08-11",

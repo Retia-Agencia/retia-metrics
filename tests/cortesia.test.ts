@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { marcarCortesia } from "@/lib/deals/cortesia";
 import { moverEtapa } from "@/lib/deals/mover-etapa";
 import { propiedadesQueLeFaltan } from "@/lib/deals/requisitos";
-import { abonos, calls, changeLog, deals, leads, programs, users } from "@/lib/db/schema";
+import { abonos, calls, changeLog, deals, leads, programs, reglasComision, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { hoyEnBogota } from "@/lib/format";
 import { comisionesPorCloser } from "@/lib/queries/comision";
@@ -132,10 +132,12 @@ describe("cortesías en estudiantes y métricas", () => {
     await marcarCortesia(db, comoGerente(), { dealId: cortesia.id });
     await db.insert(calls).values({ programId, dealId: normal.id, fechaLlamada: new Date(), resultado: "show" });
 
+    await db.insert(reglasComision).values({ programId, userId: closer, vigenteDesde: "2026-01-01", porcentaje: "10" });
+
     const embudo = await embudoDelRango({ programId, rango }, db);
     expect(embudo).toMatchObject({ cierres: 1, razonCierre: { valor: 1 } });
     expect(await comisionesPorCloser({ programId, rango }, db)).toEqual([
-      expect.objectContaining({ closerId: "Ana", comisionUsd: 100, ventasSinComision: 0 }),
+      expect.objectContaining({ closerId: "Ana", totalUsd: 100, deals: [expect.objectContaining({ dealId: normal.id })] }),
     ]);
     expect((await estudiantesDe(db, programId)).map((e) => e.dealId).sort()).toEqual([normal.id, cortesia.id].sort());
     expect(await contarCortesias({ programId, rango }, db)).toBe(1);

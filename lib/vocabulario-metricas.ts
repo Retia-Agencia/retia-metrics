@@ -54,7 +54,7 @@ export const VOCABULARIO: Record<ClaveDeMetrica, EntradaDeVocabulario> = {
   por_cobrar: { corto: "Por cobrar", largo: "Por cobrar de lo vendido", definicion: "Lo vendido menos lo recaudado en las ventas elegidas; un sobrepago no resta deuda a otra venta." },
   cupos_con_caja: { corto: "Ventas con caja", largo: "Ventas con al menos un abono", definicion: "Ventas con al menos un abono vigente en el periodo; cada una cuenta una vez, el día de su primer abono del periodo, aunque abone varias veces." },
   entro_a_caja: { corto: "Entró a caja", largo: "Entró a caja", definicion: "Abonos vigentes con fecha en el periodo, de cualquier venta, menos las devoluciones vigentes con fecha en el periodo; por moneda y sin convertir." },
-  comision: { corto: "Comisión", largo: "Comisión del closer", definicion: "Porcentaje pactado sobre lo vendido." },
+  comision: { corto: "Comisión", largo: "Comisión del closer", definicion: "Lo recaudado en el periodo por el porcentaje del closer, más su fijo mensual." },
   meta: { corto: "Objetivo", largo: "Objetivo de la cohorte", definicion: "Cupos que la empresa quiere vender en la cohorte." },
   esperado_a_hoy: { corto: "Esperado a hoy", largo: "Esperado a hoy", definicion: "Cupos que el objetivo pedía haber vendido a esta fecha." },
   faltan: { corto: "Faltan", largo: "Cupos que faltan", definicion: "Objetivo menos cupos vendidos de la cohorte." },

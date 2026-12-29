@@ -113,6 +113,7 @@ const COBERTURA_DECLARADA = {
 
   "app/(app)/acciones-calendly.ts#eventosDeMembresiaAccion": { clase: "lectura", herramienta: "estado_de_integraciones" },
   "app/(app)/acciones-calendly.ts#asignarEventoDeMembresiaAccion": { clase: "expuesta", accion: "asignar_evento_de_calendly" },
+  "app/(app)/p/[programa]/programa/acciones-comision.ts#fijarReglaDeComisionAccion": { clase: "expuesta", accion: "fijar_comision_de_closer" },
   "app/(app)/p/[programa]/programa/acciones-umbrales.ts#guardarUmbralAccion": { clase: "expuesta", accion: "guardar_umbral" },
 
   "app/(app)/p/[programa]/programa/acciones-pushes.ts#guardarPushAccion": { clase: "fuera", razon: "Los pushes se arman en la app, con su vista previa; escribirlos por el MCP queda para el ticket 547." },
@@ -269,8 +270,7 @@ export const COBERTURA_MCP: Readonly<Record<string, CoberturaDeServerAction>> = 
  */
 export const ACCIONES_SIN_PAR_EN_LA_APP = {
   anular_llamada: "La app solo anula una llamada al deshacer su registro; no tiene server action propia.",
-  // 535: las server actions de estas tres no tenían pantalla que las llamara y se borraron; el MCP usa su función de lib/.
-  corregir_comision: "Corrección que la app no tiene y el MCP sí, solo gerencia (ADR 0119 punto 3, ticket 546).",
+  // 535: las server actions de estas dos no tenían pantalla que las llamara y se borraron; el MCP usa su función de lib/.
   crear_persona: "La app crea la persona al crear el deal a mano; la acción suelta no tenía pantalla (535).",
   marcar_link_enviado: "La app no tiene botón para marcar el link enviado; la acción no tenía pantalla (535).",
   marcar_novedad_vista: "La app marca vistas las novedades de Calendly al abrir el deal, sin acción propia (537).",
@@ -290,7 +290,7 @@ export const CONCEPTOS_SIN_LISTA_EN_EL_MCP = {
   llevamos: "Cifra de resumen_del_hub: es el acumulado del periodo; sus filas son las de skus_vendidos con cupo ocupa.",
   recaudado: "Cifra de resumen_del_hub: acompaña a las ventas elegidas y no tiene filas distintas.",
   por_cobrar: "Cifra de resumen_del_hub: es vendido menos recaudado para las mismas ventas.",
-  comision: "Cifra de resumen_del_hub: es un porcentaje sobre lo vendido, no una población aparte.",
+  comision: "Cifra de resumen_del_hub: es un porcentaje de lo recaudado más el fijo; sus líneas salen en comision_por_linea.",
   citas_del_dia: "Cifra de resumen_del_hub: son las citas de hoy.",
   show_sin_confirmar: "Cifra de resumen_del_hub: es una tasa del grupo de citas y comparte sus filas.",
   cita_a_venta: "Cifra de resumen_del_hub: es una tasa del grupo de citas y comparte sus filas.",

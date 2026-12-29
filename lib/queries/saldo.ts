@@ -55,7 +55,6 @@ export interface SaldoDeLinea {
   cicloCodigo: string;
   precioListaUsd: number;
   precio: number;
-  comisionPorcentaje: string | null;
   moneda: string | null;
   /** Neto: abonos vigentes menos devoluciones vigentes de la línea. */
   abonado: number;
@@ -215,7 +214,6 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
       skuNombre: skus.nombre, skuCodigo: skus.codigo, cicloId: cohorts.id,
       cicloCodigo: cohorts.codigo, precioListaUsd: dealLineas.precioListaUsd,
       precio: dealLineas.valorVendidoUsd,
-      comisionPorcentaje: dealLineas.comisionPorcentaje,
       etapa: deals.etapa, cortesia: deals.cortesia, cuentaComoCupo: skus.cuentaComoCupo,
     }).from(dealLineas)
       .innerJoin(deals, and(eq(deals.id, dealLineas.dealId), vigente(deals)))
@@ -258,7 +256,7 @@ export async function saldosDeLineas(db: Db, dealIds: readonly string[]): Promis
       lineaId: linea.lineaId, dealId: linea.dealId, skuId: linea.skuId, skuSlug: linea.skuSlug,
       skuNombre: linea.skuNombre, skuCodigo: linea.skuCodigo, cicloId: linea.cicloId,
       cicloCodigo: linea.cicloCodigo, precioListaUsd: Number(linea.precioListaUsd),
-      precio, comisionPorcentaje: linea.comisionPorcentaje,
+      precio,
       moneda: "USD", abonosVigentes,
       ...dineroDeLinea(precio, {
         abonadoUsd: suyas.reduce((total, s) => total + Number(s.total), 0),

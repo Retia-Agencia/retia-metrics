@@ -1,5 +1,5 @@
 import type { PgTable } from "drizzle-orm/pg-core";
-import { deals, dealLineas, calls, abonos, dealActividades } from "@/lib/db/schema";
+import { deals, type dealLineas, calls, abonos, dealActividades } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeDeal } from "@/lib/deals/permiso";
 import { editarConRastro, type Contexto } from "@/lib/crm/rastro";
@@ -219,14 +219,13 @@ const registroAbonos = {
   registradoPorUserId: identidad, closerId: sistema, origen: identidad, referenciaExterna: identidad,
   nota: restaurar(abonos, "abonos", "nota"),
   anuladoEn: anulacion, anuladoPor: anulacion, motivoAnulacion: anulacion,
-  huellaMigracion: sistema, comisionSoltada: sistema, createdAt: identidad,
+  huellaMigracion: sistema, createdAt: identidad,
 } satisfies Record<keyof typeof abonos.$inferSelect, ReglaDeCampo>;
 
 const registroLineas = {
   id: identidad, dealId: identidad, programId: identidad, skuId: identidad,
   precioListaUsd: sistema, valorVendidoUsd: sistema,
-  // Solo la corrección de gerencia (de un % a otro): congelarlo (de nada a un valor) lo hace el sistema y `razonDinamica` lo rechaza.
-  comisionPorcentaje: restaurar(dealLineas, "deal_lineas", "comisionPorcentaje"), asignadaPor: identidad,
+  asignadaPor: identidad,
   asignadaEn: identidad, anuladaEn: anulacion, anuladaPor: anulacion,
 } satisfies Record<keyof typeof dealLineas.$inferSelect, ReglaDeCampo>;
 
@@ -256,11 +255,12 @@ const camposRetiradosDeDeals = {
 
 export const REGISTRO = {
   deals: { ...registroDeals, ...camposRetiradosDeDeals },
-  deal_lineas: registroLineas,
+  // ADR 0165: la línea ya no guarda un %. Los eventos viejos que lo congelaron o lo soltaron siguen deshaciéndose sin él.
+  deal_lineas: { ...registroLineas, comisionPorcentaje: { no: "La comisión ya no vive en la línea: la fija la regla del closer.", omitirEnGrupo: true } },
   // Asignar una cita suelta escribe `cohortId`, que ya no es columna: sin su regla no se podría deshacer la asignación.
   calls: { ...registroCalls, cohortId: sistema },
   // `comprobante_repetido` es un aviso confirmado, no una columna: sin su regla no se podría deshacer el comprobante que lo trae.
-  abonos: { ...registroAbonos, comprobante_repetido: sistema },
+  abonos: { ...registroAbonos, comprobante_repetido: sistema, comisionSoltada: sistema },
   deal_actividades: registroActividades,
 } as const;
 
