@@ -111,8 +111,7 @@ export async function exigirAccesoAlCreador(
   if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
   const mensaje = "No puedes gestionar contenido de un programa fuera de tu alcance.";
   if (creador.programId) return exigirProgramaEnAlcance(db, actor, creador.programId, mensaje);
-  if (esAccesoTotal(actor.rol) || !tieneAlcanceConfigurable(actor.rol)) return;
-  if ((await programasDelAlcance(actor.id, db)).size > 0) {
+  if ((await programasQueLimitan(actor, db)) !== null) {
     throw new ErrorDeApp("Un creador sin programa lo ve solo quien no tiene el alcance limitado.", 403);
   }
 }
@@ -350,14 +349,20 @@ export async function linkDeLaPieza(actor: ActorDeMedia, id: string, db: Db = db
   return linkDePieza(db, id);
 }
 
+/** Los programas a los que está limitado, o null si ve todo, también lo que no tiene programa (ADR 0107 punto 3). */
+export async function programasQueLimitan(actor: ActorDeMedia, db: Db = dbDeLaApp): Promise<ReadonlySet<string> | null> {
+  if (esAccesoTotal(actor.rol) || !tieneAlcanceConfigurable(actor.rol)) return null;
+  const alcance = await programasDelAlcance(actor.id, db);
+  return alcance.size > 0 ? alcance : null;
+}
+
 /** Los creadores que el actor ve: sin alcance limitado todos; con filas, solo los de esos programas. */
 export async function creadoresVisibles(actor: ActorDeMedia, db: Db = dbDeLaApp) {
   if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
   const todos = await unaVezPorSolicitud(db, claveDe("creadoresDeMedia"), async () =>
     db.select().from(creadores).orderBy(asc(creadores.nombre)));
-  if (esAccesoTotal(actor.rol) || !tieneAlcanceConfigurable(actor.rol)) return todos;
-  const alcance = await programasDelAlcance(actor.id, db);
-  if (alcance.size === 0) return todos;
+  const alcance = await programasQueLimitan(actor, db);
+  if (alcance === null) return todos;
   return todos.filter((c) => c.programId !== null && alcance.has(c.programId));
 }
 
@@ -387,6 +392,5 @@ export async function linksFijosVisibles(
 
 /** ¿Ve este actor a los creadores sin programa? Solo quien no tiene el alcance limitado (ADR 0107 punto 3). */
 export async function veCreadoresSinPrograma(actor: ActorDeMedia, db: Db = dbDeLaApp): Promise<boolean> {
-  if (esAccesoTotal(actor.rol) || !tieneAlcanceConfigurable(actor.rol)) return true;
-  return (await programasDelAlcance(actor.id, db)).size === 0;
+  return (await programasQueLimitan(actor, db)) === null;
 }
