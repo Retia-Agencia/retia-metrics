@@ -607,7 +607,8 @@ consultar_datos(sql) ── validarSoloSelect (solo da mejores errores) ──�
   `tests/mcp-lectura-vistas.test.ts` lo compara con las columnas reales, y cada vista con su módulo de `lib/queries/hechos`.
 - **Una vista por tabla** en el esquema `mcp_tablas`, con el nombre de la tabla. La regla de cada una es el campo `lectura` de
   `lib/crm/columnas.ts` y el SQL lo genera `lib/queries/mcp-lectura/tablas.ts`: sin columnas secretas, con el equipo comercial nulo
-  para quien no lo ve, y sin las tablas de `lectura: "nadie"` (tokens y OAuth). Trae lo anulado con su `anulado_en`.
+  para quien no lo ve, y sin las tablas de `lectura: "nadie"` (tokens, OAuth, `cruces_de_crudo` y `tramos_oidos`: estas dos traen lo que se habló
+  con la cámara prendida, también lo que no era para grabar). Trae lo anulado con su `anulado_en`.
 - **Capacidades** (`capacidadesDeLectura`, `lib/auth/lectura.ts`): el servidor las deriva del rol, «Opera como closer» y el alcance
   limitado, y la base las guarda en `mcp_lectura.alcance`, una fila por programa. Quien opera solo por «Opera como closer» abre la
   operación, la ficha del lead y Leads en los programas que opera (`operativosEntre`), no en todo su alcance. Las tablas de

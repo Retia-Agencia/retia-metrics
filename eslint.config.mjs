@@ -485,6 +485,7 @@ const REGLAS_DE_ARQUITECTURA = [
       "lib/sheets/**",
       "lib/migracion/**",
       "lib/archivos/espejo-drive.ts",
+      "lib/media/carpeta-del-crudo.ts",
       "lib/catalogo/fuentes.ts",
       "lib/queries/conciliacion-sheets.ts",
       "components/admin/fuentes-admin.tsx",

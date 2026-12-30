@@ -41,6 +41,10 @@
     {
       "path": "/api/cron/transcripciones",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/cruces",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

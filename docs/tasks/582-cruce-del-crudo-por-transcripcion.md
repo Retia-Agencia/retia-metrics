@@ -31,7 +31,7 @@ medida_de_uso: "marcas automáticas que media deja sin corregir"
 | Cortar un minuto sin recodificar | Leyó 319 MB, casi lo que pesa el corte (306 MB), en medio segundo |
 | 12 guiones contra un audio de 3 min 38 s: 3 sin grabar, 1 con un intento fallido, 2 con palabras cambiadas, 2 con igual cuerpo y distinto final | 12 de 12 bien clasificados; inicio y fin con 0,5 s de error máximo |
 
-Programas y datos: [`docs/media/prueba-del-cruce/`](../media/prueba-del-cruce/). Se borran al construir esto.
+Los programas de esa prueba se borraron el 30-dic, al construir el motor; el audio inventado quedó en `tests/fixtures/crudo-inventado.json`.
 
 ## Lo que trae una grabación real (Drive de audiovisual, 12-dic)
 
@@ -63,7 +63,7 @@ aciertos contra el documento de ese día están en la sección siguiente.
 - **Falsos positivos:** ninguno en los 15 archivos, con esos umbrales. El audio inventado sigue en 12 de 12, con 1 s de error máximo.
 - **Repeticiones:** un mismo guion se intentó en cuatro archivos y con otras palabras. Con el último intento como guion, encontró los
   otros tres.
-- **Buscar solo por la pregunta o la primera frase** ([`preguntas.py`](../media/prueba-del-cruce/preguntas.py)): coincidió con 11
+- **Buscar solo por la pregunta o la primera frase** (30-dic: no entró al motor): coincidió con 11
   textos y 1 era correcto; uno falso empató en puntaje (0,83). Sirve si coinciden dos frases del mismo guion o si la lista es corta: con
   las tres preguntas de una toma, sacadas de ese mismo audio, encontró sus 8 lecturas.
 - **La transcripción se salta pedazos:** 66 s con sonido y sin texto en cinco archivos, y un bloque de 26 s con voz al empezar un
@@ -107,6 +107,46 @@ las ocho tomas revisadas dos tramos distintos dieron el mismo desfase (entre −
 **Qué hace falta para que sirva:** que los guiones de la grabación estén en la app antes de grabar, con su número, y las preguntas y los
 anuncios como tipos propios. Con esa lista corta el cruce solo escoge entre 30 o 40 textos.
 
+## El motor (30-dic)
+
+Sin pantalla y apagado hasta que Mani apruebe el servicio que transcribe. Mani, 30-dic: «Motor ya. Construyo la transcripción y el
+cruce; la pantalla espera a Grabaciones».
+
+| Pieza | Qué hace |
+|---|---|
+| `lib/media/audio-del-crudo.ts` | Lee el índice del video y saca un tramo de audio sin bajar el video. Solo audio sin comprimir de 16 bits |
+| `lib/media/carpeta-del-crudo.ts` | La carpeta de Drive, con la cuenta de servicio y a un ritmo que su cuota aguanta |
+| `lib/media/oyente.ts` | La única puerta al servicio que transcribe |
+| `lib/media/cruzar-guiones.ts` | El cruce, puro |
+| `lib/media/cola-de-cruces.ts` | El trabajo en segundo plano: oye, guarda lo pagado y cruza |
+| `lib/media/cruce-de-crudo.ts` | `pedirCruce` y `leerCruces`, lo que usa la pantalla |
+
+**Prueba de necesidad.** Dos tablas y un cron, para lo que pide el encabezado de este ticket:
+
+- `cruces_de_crudo`: el trabajo y su propuesta, uno por crudo. Sin ella no hay segundo plano. No cabe en `crudos`, que es un hecho que
+  anota audiovisual.
+- `tramos_oidos`: lo que se pagó. Va aparte porque pertenece al video y no al crudo: el mismo video en otra carpeta, o el cruce repetido, no
+  se paga otra vez.
+- La cola del 584 no se extendió: allá cada fila es un video con un paso pago; aquí un trabajo son decenas de tramos y termina en un cruce.
+- Medida de uso: `select estado, count(*) from cruces_de_crudo group by 1`, y cuántos minutos de la propuesta coinciden con los de las piezas.
+
+**Lo que se comprobó.** El cruce da las mismas tomas, segundos y parecidos que el programa de la prueba: 27 de 27 con la grabación real, en
+1,3 s en vez de 25. El audio de un tramo real es igual al de `ffmpeg` (correlación 0,9998). Cinco minutos de audio son 606 pedidos y 37 s a
+Drive, 4,6 s de procesador y 200 MB de memoria, desde un computador. Pedir tres tramos a la vez tardó 185 s: Drive da
+su máximo con 12 lecturas, y con más se pone lento. Por eso se oye un tramo a la vez.
+
+**Decisiones de este PR**
+
+- El audio no se guarda en ningún lado; lo que se dijo, sí. Como incluye la charla entre tomas, ninguna de las dos tablas se lee por SQL en el
+  MCP.
+- Cada paso paga una sola cosa y la guarda: un tramo, o un hueco que se vuelve a oír. Si dos crudos distintos con el mismo video se oyen en el
+  mismo momento, ese tramo sí se paga dos veces; con un solo cron cada cinco minutos no debería pasar.
+- Un crudo es una sola cámara. Si el link trae carpetas adentro y ningún video, lo dice y no oye nada: dos cámaras serían pagar dos veces.
+- Un guion de menos de 20 palabras no se busca y sale como `muy_corto`: tan corto coincide por azar.
+- Lo que se dijo sin guion sale con su texto y su minuto, si pasa de 20 palabras.
+
+**Falta:** el servicio y su llave, medirlo en Vercel, alinear la segunda cámara por sonido y la pantalla.
+
 ## Lo que se sabe
 
 - Drive deja bajar solo un rango de un archivo ([Drive, «Partial download»](https://developers.google.com/workspace/drive/api/guides/manage-downloads)).
@@ -125,7 +165,7 @@ anuncios como tipos propios. Con esa lista corta el cruce solo escoge entre 30 o
 - [x] Las cámaras no arrancan a la vez: alinearlas por sonido antes de dar los minutos (29-dic, 8 tomas).
 - [x] Cuánto tarda y cuánto cuesta (29-dic).
 - [x] Cuántos guiones encuentra de los que se llevaron ese día: 27 de 27 (29-dic).
-- [ ] Volver a oír los huecos de la transcripción, dentro del programa.
+- [x] Volver a oír los huecos de la transcripción, dentro del programa (30-dic, con un servicio de mentira).
 - [ ] Repetirlo con otra grabación, sin tocar los umbrales.
 
 ## Done cuando

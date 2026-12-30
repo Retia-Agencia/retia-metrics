@@ -285,6 +285,12 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
 - **La cola de transcribir links** (`/api/cron/transcripciones`, cada 5 minutos en `vercel.json`) recoge los videos que no alcanzaron a
   salir al pegarlos o que esperan otro intento. Con la cola vacía hace una consulta. Si se detiene, Media › Guiones dice por qué (llave,
   pago o cupo del mes); nada se pierde y sigue sola al arreglarlo.
+- **Los cruces de crudos con sus guiones** (`/api/cron/cruces`, cada 5 minutos en `vercel.json`; ticket 582). **Apagados hasta que Mani
+  apruebe el servicio que transcribe:** sin él, `oyenteDeLaApp` es nulo, el cron no consulta nada y pedir un cruce responde que no está.
+  Encendido, oye los videos del Drive de audiovisual por tramos de cinco minutos y guarda cada tramo apenas lo paga: si la función muere,
+  la siguiente sigue ahí. Para volver a pagar un video a propósito se borran sus filas de `tramos_oidos`. En qué va cada uno:
+  `select estado, motivo, intentos, reclamado_en from cruces_de_crudo order by pedido_en desc`. Con la cuenta de servicio lee la carpeta
+  compartida como lector; un permiso que falte sale en el motivo.
 - Si una migración no es aditiva, hay una ventana en que código y esquema no se entienden: migrar y
   desplegar seguidos.
 

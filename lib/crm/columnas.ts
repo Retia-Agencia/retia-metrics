@@ -894,6 +894,25 @@ const COLUMNAS = {
       id: fija(RAZON.identidad), grabacionId: porHacer(548), url: porHacer(548), subidoPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
     },
   },
+  // Las dos traen lo que se habló con la cámara prendida, también lo que no era para grabar: nadie las lee por SQL.
+  crucesDeCrudo: {
+    filas: "programa",
+    lectura: "nadie",
+    columnas: {
+      id: fija(RAZON.identidad), crudoId: fija(RAZON.une), url: fija(RAZON.identidad), pedidoPor: fija(RAZON.autoria), pedidoEn: fija(RAZON.automatica),
+      estado: fija(RAZON.calculada), motivo: fija(RAZON.calculada), reclamadoEn: fija(RAZON.automatica), intentos: fija(RAZON.registro),
+      archivos: fija(RAZON.deAfuera), propuesta: fija(RAZON.calculada), terminadoEn: fija(RAZON.automatica),
+    },
+  },
+  tramosOidos: {
+    filas: "global",
+    lectura: "nadie",
+    columnas: {
+      id: fija(RAZON.identidad), huella: fija(RAZON.identidad), desdeSeg: fija(RAZON.identidad), palabras: fija(RAZON.deAfuera), huecosPorOir: fija(RAZON.calculada),
+      huecos: fija(RAZON.calculada),
+      servicio: fija(RAZON.registro), costoUsd: fija(RAZON.deAfuera), createdAt: fija(RAZON.automatica),
+    },
+  },
   guiones: {
     filas: "programa",
     lectura: "contenido",
