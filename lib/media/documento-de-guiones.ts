@@ -6,7 +6,7 @@ import { enTransaccion } from "@/lib/db/en-transaccion";
 import { creadores, guiones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
-import { exigirMedia, ponerEnGrabacion, siguientePuesto, tomarGrabacion, tomarLibres } from "./grabaciones";
+import { anotarGuion, enSuOrden, exigirMedia, ponerEnGrabacion, siguientePuesto, tomarGrabacion, tomarLibres } from "./grabaciones";
 import { esquemaGuion } from "./guion-de-pieza";
 import { siguePorGrabar } from "./guiones-por-grabar";
 import { buscarRepetido, claveDelTexto, videoDeReferencia, type GuionExistente } from "./guiones-repetidos";
@@ -23,8 +23,17 @@ const esquemaDocumento = z.object({
   origen: esquemaGuion.shape.origen,
   /** En el orden del documento: ese es su puesto en la grabación. */
   guiones: z.array(z.discriminatedUnion("yaEstaba", [
-    /** Uno que ya estaba por grabar: se lleva en vez de copiarlo. */
-    z.object({ yaEstaba: z.literal(true), id: z.uuid("No encontramos ese guion."), clase: esquemaGuion.shape.clase, notas }),
+    /** Uno que ya estaba por grabar se lleva en vez de copiarlo. Si ya está en la grabación, solo recibe las notas. */
+    z.object({
+      yaEstaba: z.literal(true),
+      id: z.uuid("No encontramos ese guion."),
+      clase: esquemaGuion.shape.clase,
+      notas,
+      /** Las que tenía en esta grabación cuando la persona revisó. */
+      notasVistas: z.string().nullable(),
+      /** Al revisar ya estaba en esta grabación: no se lleva, solo se anota. */
+      soloNotas: z.boolean(),
+    }),
     z.object({
       yaEstaba: z.literal(false),
       titulo: nombreDeLaPieza,
@@ -42,15 +51,17 @@ export type EntradaDocumento = z.input<typeof esquemaDocumento>;
 
 async function existentes(db: Db, grabacionId: string, creadorId: string): Promise<GuionExistente[]> {
   const filas = await db
-    .select({ id: guiones.id, titulo: guiones.titulo, clase: guiones.clase, texto: guiones.texto, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado, red: guiones.videoRed, externalId: guiones.videoExternalId })
+    .select({ id: guiones.id, titulo: guiones.titulo, clase: guiones.clase, texto: guiones.texto, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado, red: guiones.videoRed, externalId: guiones.videoExternalId, notas: guiones.notasDelCrudo })
     .from(guiones)
-    .where(or(eq(guiones.grabacionId, grabacionId), siguePorGrabar(db, [creadorId])));
-  return filas.map(({ id, titulo, clase, texto, grabacionId: suya, motivo, red, externalId }) => ({
+    .where(or(eq(guiones.grabacionId, grabacionId), siguePorGrabar(db, [creadorId])))
+    .orderBy(...enSuOrden);
+  return filas.map(({ id, titulo, clase, texto, grabacionId: suya, motivo, red, externalId, notas }) => ({
     id,
     titulo,
     clase,
     clave: claveDelTexto(texto),
     video: red && externalId ? claveDeVideo({ red, externalId }) : null,
+    notas: suya === grabacionId ? notas : null,
     donde: suya === grabacionId ? "aqui" : suya === null || motivo !== null ? "libre" : "otra_grabacion",
   }));
 }
@@ -85,10 +96,16 @@ export async function guardarDocumento(actor: ActorDeMedia, grabacionId: string,
       }
     });
     // Dos del documento pueden ser el mismo que ya estaba: vale el primero.
-    const llevar = new Map(enOrden.filter((guion) => guion.yaEstaba).reverse().map((guion) => [guion.id, guion]));
-    for (const guion of await tomarLibres(tx, grabacion, [...llevar.keys()])) {
-      const { puesto, clase, notas: notasDelCrudo } = llevar.get(guion.id)!;
+    const deAntes = new Map(enOrden.filter((guion) => guion.yaEstaba).reverse().map((guion) => [guion.id, guion]));
+    const { faltan, yaEstan: aqui } = await tomarLibres(tx, grabacion, [...deAntes.keys()]);
+    for (const guion of faltan) {
+      const { puesto, clase, notas: notasDelCrudo, soloNotas } = deAntes.get(guion.id)!;
+      if (soloNotas) throw new ErrorDeApp(`«${guion.titulo}» ya no está en esta grabación. Míralo antes de guardar.`, 422);
       await ponerEnGrabacion(tx, actor, id, guion, { puesto, clase, notasDelCrudo });
+    }
+    for (const guion of aqui) {
+      const { notas: nuevas, notasVistas: vistas } = deAntes.get(guion.id)!;
+      await anotarGuion(tx, actor, guion, { notas: nuevas, vistas });
     }
     // «Por grabar» los ordena por la hora en que se crearon, y dentro de una transacción la base les pondría la misma a todos.
     const ahora = Date.now();

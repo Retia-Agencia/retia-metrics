@@ -7,21 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { num } from "@/lib/format";
 import type { EntradaDocumento } from "@/lib/media/documento-de-guiones";
-import { buscarRepetido, videoDeReferencia, type GuionExistente, type Repetido } from "@/lib/media/guiones-repetidos";
-import { claveDeVideo, leerLinks } from "@/lib/media/links-de-video";
+import { videoDeReferencia, type GuionExistente, type Repetido } from "@/lib/media/guiones-repetidos";
+import { leerLinks } from "@/lib/media/links-de-video";
 import { noSeGrabo } from "@/lib/media/notas-de-guion";
 import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
+import { aceptoCambiarlas, decisionDe, notasDe, otrasNotas, revisar, seAnota, seLleva, type Bloque, type Decision, type EnRevision } from "@/lib/media/revision-de-documento";
 import { pareceVarios, partirBloque, separarDocumento, unirBloques, type BloqueDeDocumento } from "@/lib/media/separar-documento";
 import { cn } from "@/lib/utils";
 import { EscogerClase } from "./clase-de-guion";
 import { campoSelect, campoTexto, ErrorDeAccion, Etiqueta, useAccionDeMedia } from "./dialogo-de-media";
 import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
-
-/** Qué hacer con uno que ya está escrito: dejar el que está o agregar este también. */
-type Decision = "el_que_esta" | "este_tambien";
-type Bloque = BloqueDeDocumento & { id: string; decision?: Decision; /** La persona dijo qué es. */ claseElegida?: boolean };
-type EnRevision = Bloque & { repetido: Repetido | null; /** Entre los que van. */ numero: number };
 
 const EN_QUE: Record<Repetido["por"], (titulo: string) => string> = {
   texto: (titulo) => `: «${titulo}»`,
@@ -32,14 +28,15 @@ const EN_QUE: Record<Repetido["por"], (titulo: string) => string> = {
 /** Un link corto no dice cuál es el video: se avisa, para que la persona pegue el largo. */
 const linkQueNoSirve = (notas: readonly string[]) => (videoDeReferencia(notas) ? undefined : leerLinks(notas.join("\n")).rechazados[0]?.razon);
 
-const claveDelVideo = (notas: readonly string[]) => {
-  const link = videoDeReferencia(notas);
-  return link && claveDeVideo(link);
-};
-const paraComparar = ({ titulo, texto, notas }: BloqueDeDocumento) => ({ titulo, texto, video: claveDelVideo(notas) });
+/** Del que ya está, sin el link que ya tiene en su video. */
+const lasNotas = (bloque: EnRevision) => (bloque.suyo ? notasDe(bloque).split("\n") : bloque.notas).join(" · ");
 
-/** Las notas sin la del link que ya queda en el video del guion. Si hay otro link, ese sí queda. */
-const sinSuVideo = (notas: readonly string[]) => notas.filter((nota) => claveDelVideo([nota]) === null || claveDelVideo([nota]) !== claveDelVideo(notas));
+function rotuloDeLasNotas(bloque: EnRevision): string {
+  if (bloque.fuera || decisionDe(bloque) !== "el_que_esta" || seLleva(bloque)) return "Notas";
+  if (bloque.suyo?.donde !== "aqui") return "Notas (no se guardan)";
+  if (otrasNotas(bloque) !== null) return "Notas de este documento";
+  return seAnota(bloque) ? "Notas que se le agregan" : "Notas que ya tiene";
+}
 
 const conId = (bloque: BloqueDeDocumento): Bloque => ({ ...bloque, id: crypto.randomUUID() });
 const cuantos = (n: number) => `${num(n)} ${n === 1 ? "guion" : "guiones"}`;
@@ -52,9 +49,6 @@ const DONDE: Record<Repetido["donde"], { aviso: string; dejar: string }> = {
   libre: { aviso: "Ya está por grabar", dejar: "Llevar el que ya está" },
   otra_grabacion: { aviso: "Ya va en otra grabación", dejar: "No agregarlo" },
 };
-
-/** Con el mismo texto no se pierde nada al dejar el que está. Si solo coincide el título, decide la persona. */
-const decisionDe = ({ repetido, decision }: EnRevision) => (repetido ? decision ?? (repetido.por === "texto" ? "el_que_esta" : undefined) : "este_tambien");
 
 function problemaDe(bloque: EnRevision): string | null {
   if (decisionDe(bloque) === undefined) return "Elige qué hacer con este.";
@@ -104,19 +98,11 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
   const [saliendo, setSaliendo] = useState(false);
   const lista = useRef<HTMLOListElement>(null);
 
-  const revisados = bloques.reduce<EnRevision[]>((antes, bloque) => {
-    const dentroAntes = antes.filter((otro) => !otro.fuera);
-    // Contra uno que no se va a agregar no hay repetido: se perderían los dos.
-    const van = dentroAntes.filter((otro) => decisionDe(otro) !== "el_que_esta");
-    const este = { ...bloque, repetido: bloque.fuera ? null : buscarRepetido(paraComparar(bloque), existentes, van.map(paraComparar)), numero: dentroAntes.length + 1 };
-    // Si el documento no dice qué es, vale lo que ya se sabía del que está.
-    const laQueTenia = !este.claseElegida && este.clase === "guion" && decisionDe(este) === "el_que_esta" ? existentes.find((otro) => otro.id === este.repetido?.id)?.clase : undefined;
-    return [...antes, { ...este, clase: laQueTenia ?? este.clase }];
-  }, []);
+  const revisados = revisar(bloques, existentes);
   const dentro = revisados.filter((bloque) => !bloque.fuera);
   const nuevos = dentro.filter((bloque) => decisionDe(bloque) === "este_tambien");
-  const seLleva = (bloque: EnRevision) => (decisionDe(bloque) === "el_que_esta" && bloque.repetido?.donde === "libre" ? bloque.repetido.id : null);
-  const total = nuevos.length + new Set(dentro.map(seLleva).filter(Boolean)).size;
+  const llegan = nuevos.length + dentro.filter(seLleva).length;
+  const total = llegan + dentro.filter(seAnota).length;
   const fuera = revisados.length - dentro.length;
   // El texto del día va sin título de sección; lo que sigue (stories, fotos) se puede dejar por fuera de una vez.
   const secciones = [...new Set(revisados.map((bloque) => bloque.seccion))].filter(Boolean).map((nombre) => {
@@ -131,14 +117,14 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
 
   const unir = (i: number) => {
     const [arriba, abajo] = [bloques[i - 1], bloques[i]];
-    setBloques([...bloques.slice(0, i - 1), { ...arriba, ...unirBloques(arriba, abajo), decision: undefined }, ...bloques.slice(i + 1)]);
+    setBloques([...bloques.slice(0, i - 1), { ...arriba, ...unirBloques(arriba, abajo), decision: undefined, cambiarNotas: undefined }, ...bloques.slice(i + 1)]);
     enfocar(arriba.id);
   };
   const separar = (i: number, donde: number) => {
     const partes = partirBloque(bloques[i], donde);
     if (!partes) return false;
     const segundo = conId(partes[1]);
-    setBloques([...bloques.slice(0, i), { ...bloques[i], ...partes[0], decision: undefined }, segundo, ...bloques.slice(i + 1)]);
+    setBloques([...bloques.slice(0, i), { ...bloques[i], ...partes[0], decision: undefined, cambiarNotas: undefined }, segundo, ...bloques.slice(i + 1)]);
     setAbierto(segundo.id);
     enfocar(segundo.id);
     return true;
@@ -147,11 +133,10 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
     const resultado = await guardarDocumentoAccion(grabacionId, {
       origen,
       guiones: dentro.flatMap((bloque): EntradaDocumento["guiones"] => {
-        const id = seLleva(bloque);
-        if (id) return [{ yaEstaba: true, id, clase: bloque.clase, notas: bloque.notas.join("\n") }];
+        if (bloque.suyo && (seLleva(bloque) || seAnota(bloque))) return [{ yaEstaba: true, id: bloque.suyo.id, clase: bloque.clase, notas: notasDe(bloque), notasVistas: bloque.suyo.notas, soloNotas: !seLleva(bloque) }];
         if (decisionDe(bloque) !== "este_tambien") return [];
         const { titulo, texto, clase, repetido } = bloque;
-        return [{ yaEstaba: false, titulo, texto, clase, notas: sinSuVideo(bloque.notas).join("\n"), video: videoDeReferencia(bloque.notas)?.url ?? null, aunqueSeRepita: repetido !== null }];
+        return [{ yaEstaba: false, titulo, texto, clase, notas: notasDe(bloque), video: videoDeReferencia(bloque.notas)?.url ?? null, aunqueSeRepita: repetido !== null }];
       }),
     });
     if (!resultado.ok) {
@@ -169,7 +154,7 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
       lista={total > 0 && conProblema.length === 0}
       accion={accion}
       onCerrar={() => setSaliendo(true)}
-      onEnviar={() => accion.correr(guardar, "Guiones agregados", onCerrar)}
+      onEnviar={() => accion.correr(guardar, llegan > 0 ? "Guiones agregados" : "Notas guardadas", onCerrar)}
     >
       <div className="flex min-h-8 flex-wrap items-center gap-x-1 text-sm" aria-live="polite">
         <span className="font-medium">{cuantos(dentro.length)}</span>
@@ -203,7 +188,16 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
                 onSeparar={(donde) => separar(i, donde)}
               />
             )}
-            {bloque.notas.length > 0 ? <p className="text-xs break-all text-muted-foreground">{decisionDe(bloque) === "el_que_esta" && !seLleva(bloque) ? "Notas (no se guardan)" : "Notas"}: {bloque.notas.join(" · ")}</p> : null}
+            {lasNotas(bloque) !== "" ? <p className="text-xs break-all text-muted-foreground">{rotuloDeLasNotas(bloque)}: {lasNotas(bloque)}</p> : null}
+            {otrasNotas(bloque) !== null ? (
+              <div className="text-sm">
+                <p className="break-all text-tono-alerta">Ya tiene otras notas: {otrasNotas(bloque)?.split("\n").join(" · ")}</p>
+                <label className="flex min-h-11 items-center gap-2 sm:min-h-8">
+                  <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={aceptoCambiarlas(bloque)} onChange={(e) => cambiar(bloque.id, { cambiarNotas: e.target.checked && bloque.suyo ? { id: bloque.suyo.id, notas: bloque.suyo.notas } : undefined })} />
+                  Cambiarlas por las de este documento
+                </label>
+              </div>
+            ) : null}
             {linkQueNoSirve(bloque.notas) ? <p className="text-sm text-tono-alerta">Con ese link no sabemos cuál es el video: queda solo como nota. {linkQueNoSirve(bloque.notas)}</p> : null}
             {bloque.saltados.length > 0 ? <p className="text-sm text-tono-alerta">No vimos el {bloque.saltados.join(", ")}. ¿Quedó dentro del de arriba?</p> : null}
             <div className="flex flex-wrap gap-2">

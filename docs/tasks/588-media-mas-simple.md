@@ -109,7 +109,8 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
     textos de menos de 20 palabras): pide una regla propia, en otro PR. Las notas se muestran a media y nunca marcan nada solas: en el documento real había tres mal.
   - Si hay que volver al código anterior después de usarlo, enseguida se dejan vacíos `puesto` y `notas_del_crudo` en toda la tabla: ese código no los limpia,
     así que anular daría error y un guion podría llegar a otra grabación con las notas viejas.
-  - **Por decidir:** pegar otra vez el documento, ya con los minutos, no agrega las notas a los guiones que ya están en la grabación. La pantalla lo dice.
+  - Pegar otra vez el documento, ya con los minutos, agrega las notas a los guiones que ya están en la grabación y no les cambia nada más. Si uno ya tiene
+    otras, se ven las dos y solo se cambian si la persona lo marca (`anotarGuion`).
 
 ## Supuestos
 
