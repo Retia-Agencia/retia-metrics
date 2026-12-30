@@ -27,8 +27,8 @@ export function pasoDeGrabacion({ crudos, guiones }: { crudos: number; guiones: 
   return crudos === 0 ? "crudo" : "cruce";
 }
 
-/** En el orden en que piden trabajo de media. */
-export const ESTADOS_DE_GRABACION = ["por_confirmar", "falta_carpeta", "agendada", "confirmada"] as const;
+/** En el orden en que avanza una grabación. */
+export const ESTADOS_DE_GRABACION = ["agendada", "falta_carpeta", "por_confirmar", "confirmada"] as const;
 export type EstadoDeGrabacion = (typeof ESTADOS_DE_GRABACION)[number];
 
 export function estadoDeGrabacion(

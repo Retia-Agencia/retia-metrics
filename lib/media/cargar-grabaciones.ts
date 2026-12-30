@@ -7,7 +7,7 @@ import { vigente } from "@/lib/queries/vigente";
 import { POR_EDITAR, leerCuentasDeEdicion } from "./cargar-edicion";
 import { editoresActivos } from "./editores";
 import { personasActivas } from "./equipo";
-import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, pasoDeGrabacion, type GuionPorConfirmar } from "./estado-de-grabacion";
+import { estaPendiente, estadoDeGrabacion, pasoDeGrabacion, type GuionPorConfirmar } from "./estado-de-grabacion";
 import { estadoDePieza } from "./estado-de-pieza";
 import { guionesConPieza } from "./grabaciones";
 import { contarGuionesLibres, guionesLibres } from "./guiones-por-grabar";
@@ -75,11 +75,8 @@ export async function cargarGrabaciones(
     };
   });
   return {
-    grabaciones: lista.sort((a, b) => {
-      const porEstado = ESTADOS_DE_GRABACION.indexOf(a.estado) - ESTADOS_DE_GRABACION.indexOf(b.estado);
-      // Las agendadas, de la más cercana a la más lejana; las demás, la más reciente primero.
-      return porEstado || (a.estado === "agendada" ? a.fecha.localeCompare(b.fecha) : b.fecha.localeCompare(a.fecha));
-    }),
+    // Las agendadas, de la más cercana a la más lejana; las demás, la más reciente primero.
+    grabaciones: [...lista.filter((g) => g.estado === "agendada").reverse(), ...lista.filter((g) => g.estado !== "agendada")],
     hayMas: filas.length > mostradas.length,
     creadores: visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre })),
     audiovisuales,

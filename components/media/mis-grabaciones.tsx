@@ -20,7 +20,12 @@ export function MisGrabaciones({ vista: { faltaCarpeta, proximas, entregadas }, 
       </Grupo>
       <Grupo titulo="Próximas" grabaciones={proximas.filter((grabacion) => grabacion.fecha > hoy)} />
       <Grupo titulo="Últimas entregadas" grabaciones={entregadas}>
-        {({ id, crudos }) => <ListaDeCrudos grabacionId={id} crudos={crudos} />}
+        {({ id, creador, fecha: dia, crudos }) => (
+          <div className="flex flex-wrap items-center gap-2">
+            <ListaDeCrudos grabacionId={id} crudos={crudos} />
+            <BotonDeCrudo grabacionId={id} de={`${creador}, ${fecha(dia)}`} />
+          </div>
+        )}
       </Grupo>
     </div>
   );

@@ -92,6 +92,22 @@ describe("confirmar una grabación", () => {
     expect(lista).toMatchObject([{ guiones: 14, grabados: 11, estado: "confirmada" }]);
   });
 
+  // Falla si las piezas nacen sin llegar al editor, si le llegan en otro orden, o si repetir la confirmación las vuelve a enviar.
+  it("con editor, las piezas nacen en su cola en el orden de los guiones y una sola vez", async () => {
+    const a = await acciones();
+    const g = await grabacionCon(3);
+    const [editor] = await db.insert(users).values({ email: "editor@retia.test", rol: "editor", nombre: "Editor" }).returning();
+    entrarComo("media");
+    const decisiones = g.guiones.map((guion) => seGrabo(guion.id, g.crudoId));
+    expect(await a.confirmarGrabacionAccion(g.id, decisiones, editor.id)).toEqual({ ok: true });
+    const enCola = () => db.select({ guionId: piezas.guionId, editorId: piezas.editorId, enviadaEn: piezas.enviadaEn, orden: piezas.ordenEnCola }).from(piezas).orderBy(asc(piezas.ordenEnCola));
+    const antes = await enCola();
+    expect(antes.map((pieza) => pieza.guionId)).toEqual(g.guiones.map((guion) => guion.id));
+    for (const pieza of antes) expect(pieza).toMatchObject({ editorId: editor.id, enviadaEn: expect.any(Date) });
+    expect(await a.confirmarGrabacionAccion(g.id, decisiones, editor.id)).toEqual({ ok: true });
+    expect(await enCola()).toEqual(antes);
+  });
+
   // Falla si el número de la pestaña no cruza cada grabación con sus guiones: la confirmada seguiría contando.
   it("la pestaña cuenta solo las que esperan a media", async () => {
     await grabacionCon(2);
@@ -138,6 +154,20 @@ describe("hasta cuándo alcanza una grabación", () => {
 });
 
 describe("el crudo y la grabación", () => {
+  // Falla si se agenda dejando los guiones por fuera, o si queda una grabación a medias cuando uno ya no está libre.
+  it("se agenda con sus guiones o no se agenda", async () => {
+    const a = await acciones();
+    const ocupada = await grabacionCon(1);
+    const [libre] = await db.insert(guiones).values({ creadorId, titulo: "Libre", texto: "Texto", origen: "cockpit", creadoPor: ids.media }).returning();
+    entrarComo("media");
+    const agendar = (guionIds: string[]) => a.agendarGrabacionAccion({ creadorId, fecha: FECHA, audiovisualId: null, guionIds });
+    expect((await agendar([libre.id, ocupada.guiones[0].id])).ok).toBe(false);
+    expect(await db.select().from(grabaciones)).toHaveLength(1);
+    const agendada = await agendar([libre.id]);
+    if (!agendada.ok || !agendada.id) throw new Error("No se agendó.");
+    expect((await detalle(agendada.id)).guiones.map((guion) => guion.id)).toEqual([libre.id]);
+  });
+
   // Falla si el link se corrige solo en la grabación: el editor seguiría abriendo la carpeta equivocada.
   it("corregir el link llega a las piezas vigentes que lo tenían y a ninguna otra", async () => {
     const a = await acciones();
@@ -188,6 +218,7 @@ describe("audiovisual", () => {
     expect(await a.quitarCrudoAccion(ajena.id, ajena.crudoId)).toEqual(noExiste);
     // Las de media le niegan el paso hasta en la suya.
     const deMedia = [
+      await a.guionesParaAgendarAccion(creadorId),
       await a.agendarGrabacionAccion({ creadorId, fecha: FECHA, audiovisualId: ids.audiovisual }),
       await a.cambiarGrabacionAccion(suya.id, { fecha: HOY, audiovisualId: ids.otro }),
       await a.anularGrabacionAccion(suya.id, "Porque sí"),

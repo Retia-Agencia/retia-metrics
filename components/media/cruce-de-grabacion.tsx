@@ -120,7 +120,7 @@ function FilaDelCruce({ guion, marca, crudos, onCambiar, onLeer }: { guion: Guio
         </label>
         <button type="button" onClick={onLeer} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
           <Miniatura texto={guion.texto.slice(0, 160)} className="w-10 rounded-md [&>span]:text-[0.5rem]" />
-          <span className="min-w-0 flex-1 text-sm font-medium break-words"><span className="cifra">{guion.numero}.</span> {guion.titulo}</span>
+          <span className="min-w-0 flex-1 text-sm font-medium break-words">{guion.numero}. {guion.titulo}</span>
         </button>
         {marca.seGrabo ? (
           <div className="flex shrink-0 items-center gap-1">

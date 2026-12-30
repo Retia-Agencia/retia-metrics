@@ -5,9 +5,12 @@ import { esRolValido, trabajaContenido } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import { hoyEnBogota } from "@/lib/format";
 import { cargarGrabaciones } from "@/lib/media/cargar-grabaciones";
-import { BarraDeLista } from "@/components/filtros/barra-de-lista";
-import { AgendarGrabacion } from "@/components/media/datos-de-grabacion";
-import { ListaDeGrabaciones } from "@/components/media/lista-de-grabaciones";
+import { hrefDeGrabaciones } from "@/lib/media/pestanas";
+import { PantallaFija } from "@/components/layout/pantalla-fija";
+import { ColumnasDeGrabaciones } from "@/components/media/columnas-de-grabaciones";
+import { AgendarGrabacion, GuionesSinFecha } from "@/components/media/datos-de-grabacion";
+import { Vacio } from "@/components/media/piezas-para-editar";
+import { ChipsDeCreadores } from "@/components/media/tablero";
 import { Pestanas } from "@/app/(app)/media/pestanas";
 import { PageShell } from "@/components/page-shell";
 
@@ -23,21 +26,21 @@ export default async function GrabacionesDeMediaPage({
 
   const pedido = (await searchParams) ?? {};
   const vista = await cargarGrabaciones(db, { userId: session.user.id, rol, pedido, hoy: hoyEnBogota() });
+  const { creadores, audiovisuales, creadorId, sinFecha, grabaciones } = vista;
 
   return (
-    <PageShell titulo="Media" descripcion="Qué se llevó a cada grabación, qué se grabó y qué crudo le toca a cada video.">
-      <div className="space-y-6">
-        <Pestanas tab="grabaciones" actor={{ id: session.user.id, rol }} />
-        <BarraDeLista
-          total={vista.grabaciones.length}
-          sustantivo={{ singular: "grabación", plural: "grabaciones" }}
-          filtros={[
-            { tipo: "select", nombre: "creador", etiqueta: "Creador", todos: "Todos los creadores", opciones: vista.creadores.map((c) => ({ value: c.id, label: c.nombre })) },
-          ]}
-          acciones={<AgendarGrabacion creadores={vista.creadores} audiovisuales={vista.audiovisuales} creadorId={vista.creadorId} />}
-        />
-        <ListaDeGrabaciones grabaciones={vista.grabaciones} hayMas={vista.hayMas} />
-      </div>
+    <PageShell titulo="Media" fija>
+      <PantallaFija>
+        <div className="shrink-0 space-y-4">
+          <Pestanas tab="grabaciones" actor={{ id: session.user.id, rol }} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <ChipsDeCreadores creadores={creadores} creadorId={creadorId} hrefDe={hrefDeGrabaciones} />
+            <AgendarGrabacion creadores={creadores} audiovisuales={audiovisuales} creadorId={creadorId} />
+          </div>
+          <GuionesSinFecha sinFecha={sinFecha} creadores={creadores} audiovisuales={audiovisuales} />
+        </div>
+        {grabaciones.length === 0 ? <Vacio>Todavía no hay grabaciones.</Vacio> : <ColumnasDeGrabaciones grabaciones={grabaciones} hayMas={vista.hayMas} />}
+      </PantallaFija>
     </PageShell>
   );
 }

@@ -64,6 +64,11 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   paso Cruce es marcar qué se grabó, con todo marcado por defecto y sin pedir minutos (quedan opcionales, detrás de un botón).
 - Al confirmar se escoge editor, tipo y redes, y las piezas **nacen ya enviadas**. También se puede confirmar sin enviar.
 - La vista de audiovisual, con la acción «+ Crudo».
+- **Avance (29-dic):** construida. `/media/grabaciones` usa la columna compartida (`components/layout/columna-con-scroll.tsx`) y lleva las 100 más recientes;
+  la página de la grabación está en `components/media/guiones-de-grabacion.tsx` y `cruce-de-grabacion.tsx`. Se agenda con los guiones de una vez.
+- El tipo, las redes y el editor son uno para toda la grabación; lo distinto se cambia en el panel de cada video. «En edición» también guarda las que ya
+  se publicaron: los estados no cambian.
+- **Falta:** que Daniel Tovar vea las pantallas.
 
 ### D · Edición (después de A)
 - Columnas: Por enviar, una por editor (Ahora, Hoy, Después y su cupo), Por aprobar. «Ahora» es el primero de la cola, no un estado.
