@@ -117,7 +117,7 @@ describe("la lista de piezas", () => {
     await pieza({ creadorId: creadorA, guionId: guion.id });
     await pieza({ creadorId: creadorA, guionId: guion.id, anuladoEn: new Date(), motivoAnulacion: "x" });
     const leer = async () => (await piezasDeMedia(db, [creadorA], filtroDePiezasDesdeUrl({}), HOY, 1)).filas.map((p) => p.guion);
-    expect(await leer()).toEqual([{ texto: "t", origen: "cockpit", compartido: false }]);
+    expect(await leer()).toEqual([{ texto: "t", clase: "guion", origen: "cockpit", compartido: false }]);
     await pieza({ creadorId: creadorA, guionId: guion.id });
     expect((await leer()).map((g) => g?.compartido)).toEqual([true, true]);
   });

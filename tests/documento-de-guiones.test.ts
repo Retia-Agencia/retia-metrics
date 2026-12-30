@@ -28,7 +28,7 @@ const entrarComo = (rol: "media" | "audiovisual" | "editor") => auth.mockResolve
 const acciones = () => import("@/app/(app)/media/grabaciones/acciones-documento");
 const titulosDeLaGrabacion = async () => (await cargarGrabacion(db, { userId: mediaId, rol: "media", grabacionId, hoy: "2026-12-20" }))!.guiones.map((guion) => guion.titulo);
 const nuevo = (titulo: string, texto = `Texto de ${titulo}`, aunqueSeRepita = false) => ({ yaEstaba: false as const, titulo, texto, clase: "guion" as ClaseDeGuion, notas: "", video: null as string | null, aunqueSeRepita });
-const queYaEstaba = (id: string, notas = "", clase: ClaseDeGuion = "guion") => ({ yaEstaba: true as const, id, clase, notas });
+const queYaEstaba = (id: string, notas = "", clase: ClaseDeGuion = "guion") => ({ yaEstaba: true as const, id, clase, notas, notasVistas: null as string | null, soloNotas: false });
 const libre = async (titulo: string, texto: string) => (await db.insert(guiones).values({ creadorId, titulo, texto, origen: "cockpit", creadoPor: mediaId }).returning())[0].id;
 
 beforeAll(async () => {
@@ -77,6 +77,28 @@ describe("guardar el documento de guiones", () => {
     expect(await (await acciones()).guardarDocumentoAccion(grabacionId, { origen: "cockpit", guiones: guion })).toEqual({ ok: true });
     const { guiones: llevados } = (await cargarGrabacion(db, { userId: mediaId, rol: "media", grabacionId, hoy: "2026-12-20" }))!;
     expect(llevados.map(({ titulo, clase, notas }) => [titulo, clase, notas])).toEqual([["Uno", "guion", "C0001 - 0:10"], ["La pausa", "anuncio", "C0002 - 0:20"], ["¿Y tú?", "pregunta", null]]);
+  });
+
+  // Falla si volver a pegar el documento no trae los minutos, si pisa unas notas que la persona no vio, o si mueve o cambia de tipo al guion.
+  it("al que ya está en la grabación solo le agrega las notas, y no pisa otras sin que se vean", async () => {
+    const { guardarDocumentoAccion, guionesParaCompararAccion } = await acciones();
+    await guardarDocumentoAccion(grabacionId, { origen: "cockpit", guiones: [nuevo("Uno"), nuevo("Dos")] });
+    const [{ id }] = await db.select({ id: guiones.id }).from(guiones).where(eq(guiones.titulo, "Uno"));
+    const anotar = (notas: string, notasVistas: string | null) => guardarDocumentoAccion(grabacionId, { origen: "cockpit", guiones: [{ ...queYaEstaba(id, notas, "anuncio"), notasVistas, soloNotas: true }] });
+    const comoQueda = async () => (await db.select({ clase: guiones.clase, puesto: guiones.puesto, notas: guiones.notasDelCrudo }).from(guiones).where(eq(guiones.id, id)))[0];
+
+    expect(await anotar("C0001 - 0:10", null)).toEqual({ ok: true });
+    expect(await comoQueda()).toEqual({ clase: "guion", puesto: 1, notas: "C0001 - 0:10" });
+    expect(await guionesParaCompararAccion(grabacionId)).toMatchObject({ ok: true, existentes: expect.arrayContaining([expect.objectContaining({ id, notas: "C0001 - 0:10" })]) });
+
+    expect((await anotar("C0009 - 1:00", null)).ok).toBe(false);
+    expect((await comoQueda()).notas).toBe("C0001 - 0:10");
+    expect(await anotar("C0009 - 1:00", "C0001 - 0:10")).toEqual({ ok: true });
+    expect((await comoQueda()).notas).toBe("C0009 - 1:00");
+
+    // Otra persona lo sacó mientras se revisaba: anotarlo no lo trae de vuelta.
+    await db.update(guiones).set({ grabacionId: null, puesto: null, notasDelCrudo: null }).where(eq(guiones.id, id));
+    expect((await anotar("C0009 - 1:00", null)).ok).toBe(false);
   });
 
   // Falla si el video de referencia no queda en su columna, o si otro guion del mismo video entra sin avisar.

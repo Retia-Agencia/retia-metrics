@@ -197,16 +197,16 @@ export async function llevarGuiones(actor: ActorDeMedia, grabacionId: string, gu
   exigirMedia(actor);
   await enTransaccion(db, async (tx) => {
     const grabacion = await tomarGrabacion(tx, actor, id);
-    const elegidos = await tomarLibres(tx, grabacion, ids);
+    const { faltan: elegidos } = await tomarLibres(tx, grabacion, ids);
     const desde = await siguientePuesto(tx, id);
     const porEdad = elegidos.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
     for (const [i, guion] of porEdad.entries()) await ponerEnGrabacion(tx, actor, id, guion, { puesto: desde + i, notasDelCrudo: null });
   });
 }
 
-/** Los pedidos que no están ya en la grabación, bloqueados. Falla si alguno no es del creador o ya no está libre. */
-export async function tomarLibres(tx: Db, { id, creadorId }: Pick<Grabacion, "id" | "creadorId">, ids: readonly string[]): Promise<Guion[]> {
-  if (ids.length === 0) return [];
+/** Los pedidos, bloqueados: los que faltan por llevar y los que ya están en la grabación. Falla si alguno no es del creador o ya no está libre. */
+export async function tomarLibres(tx: Db, { id, creadorId }: Pick<Grabacion, "id" | "creadorId">, ids: readonly string[]): Promise<{ faltan: Guion[]; yaEstan: Guion[] }> {
+  if (ids.length === 0) return { faltan: [], yaEstan: [] };
   const elegidos = await tx
     .select()
     .from(guiones)
@@ -218,12 +218,19 @@ export async function tomarLibres(tx: Db, { id, creadorId }: Pick<Grabacion, "id
   const faltan = elegidos.filter((guion) => guion.grabacionId !== id);
   const ocupado = faltan.find((guion) => !quedoLibre({ ...guion, motivo: guion.motivoNoGrabado, tienePieza: conPieza.has(guion.id) }));
   if (ocupado) throw new ErrorDeApp(`«${ocupado.titulo}» ya no está libre. Recarga la página.`, 422);
-  return faltan;
+  return { faltan, yaEstan: elegidos.filter((guion) => guion.grabacionId === id) };
 }
 
 /** La única forma de cambiar un guion de grabación: el puesto, las notas y el motivo eran de la otra y no pasan a esta. */
 export async function ponerEnGrabacion(tx: Db, actor: ActorDeMedia, grabacionId: string, guion: Guion, lugar: { puesto: number; notasDelCrudo: string | null; clase?: Guion["clase"] }): Promise<void> {
   await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { grabacionId, ...lugar, ...SIN_MOTIVO });
+}
+
+/** Le pone notas a uno que ya está en la grabación. `vistas` son las que tenía al revisar: si otra persona las cambió, no se pisan. */
+export async function anotarGuion(tx: Db, actor: ActorDeMedia, guion: Guion, { notas, vistas }: { notas: string | null; vistas: string | null }): Promise<void> {
+  if (notas === null || notas === guion.notasDelCrudo) return;
+  if (guion.notasDelCrudo !== vistas) throw new ErrorDeApp(`«${guion.titulo}» ya tiene otras notas. Míralas antes de guardar.`, 422);
+  await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { notasDelCrudo: notas });
 }
 
 function exigirLinkNuevo(existentes: readonly { url: string }[], url: string): void {

@@ -88,6 +88,26 @@ describe("separar el documento de guiones", () => {
     expect(partirBloque(bloque, 0)).toBeNull();
     expect(partirBloque(bloque, bloque.texto.length)).toBeNull();
   });
+
+  // Falla si al unir y volver a separar un guion queda con el número en el título («6. Las manos») o con las notas de otro.
+  it("al separar los que se unieron, cada uno recupera su título y sus notas", () => {
+    const [ojos, manos, voz] = separarDocumento("5. Los ojos C0001 - 0:10\nMira al frente.\n\n6. Las manos C0002 - 0:20\nMuéstralas.\n\n7. La voz C0003 - 0:30\nHabla más bajo.");
+    const partir = (bloque: BloqueDeDocumento, aqui: string) => partirBloque(bloque, bloque.texto.indexOf(aqui))!;
+    for (const juntos of [unirBloques(unirBloques(ojos, manos), voz), unirBloques(ojos, unirBloques(manos, voz))]) {
+      const [primero, resto] = partir(juntos, "6.");
+      expect([primero, ...partir(resto, "7.")]).toEqual([ojos, manos, voz]);
+      const [conDos, ultimo] = partir(juntos, "7.");
+      expect([...partir(conDos, "6."), ultimo]).toEqual([ojos, manos, voz]);
+      // Cortado por otra parte, lo que sigue también se lleva sus notas.
+      expect(partir(juntos, "Muéstralas")[1].notas).toEqual(["C0003 - 0:30"]);
+    }
+  });
+
+  // Falla si separar por un punto de una lista saca del guion algo que se dice.
+  it("una lista no es un encabezado", () => {
+    const [bloque] = separarDocumento("Tres pasos:\n1. Respira\n2. Mira\n3. Suelta los hombros\nY ahora graba.");
+    expect(partirBloque(bloque, bloque.texto.indexOf("3."))?.[1].texto).toBe("3. Suelta los hombros\nY ahora graba.");
+  });
 });
 
 /** La forma en que el equipo escribe el día, con textos inventados. */
@@ -157,7 +177,7 @@ describe("el documento del día con las notas del equipo", () => {
 });
 
 describe("un guion que ya está escrito", () => {
-  const existente = (id: string, titulo: string, texto: string, donde: GuionExistente["donde"], video: string | null = null): GuionExistente => ({ id, titulo, donde, clase: "guion", clave: claveDelTexto(texto), video });
+  const existente = (id: string, titulo: string, texto: string, donde: GuionExistente["donde"], video: string | null = null): GuionExistente => ({ id, titulo, donde, clase: "guion", clave: claveDelTexto(texto), video, notas: null });
   const guion = (titulo: string, texto: string, video: string | null = null) => ({ titulo, texto, video });
 
   // Falla si un cambio de tildes o signos lo deja pasar como nuevo, o si uno que solo comparte el título se toma por el mismo.

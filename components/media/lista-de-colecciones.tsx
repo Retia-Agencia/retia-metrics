@@ -3,37 +3,34 @@ import { Badge } from "@/components/ui/badge";
 import { num } from "@/lib/format";
 import type { ColeccionEnLista } from "@/lib/media/cargar-colecciones";
 import { hrefDeColeccion } from "@/lib/media/pestanas";
+import { InicialDe } from "./persona";
 import { Vacio } from "./piezas-para-editar";
+import { Miniatura } from "./tarjeta-de-video";
 
 /** De la que se movió de última a la más quieta. */
-export function ListaDeColecciones({ colecciones, hayMas, filtrada }: { colecciones: ColeccionEnLista[]; hayMas: boolean; filtrada: boolean }) {
-  if (colecciones.length === 0) return <Vacio>{filtrada ? "Ninguna colección cumple con ese filtro." : "Todavía no hay colecciones. Crea la primera y pégale los links de los videos."}</Vacio>;
+export function ListaDeColecciones({ colecciones, filtrada }: { colecciones: ColeccionEnLista[]; filtrada: boolean }) {
+  if (colecciones.length === 0) return <Vacio>{filtrada ? "Ninguna colección cumple con ese filtro." : "Todavía no hay colecciones."}</Vacio>;
   return (
-    <>
-      <ul className="divide-y rounded-xl bg-card px-2 shadow-tarjeta">
-        {colecciones.map((coleccion) => (
-          <li key={coleccion.id} className="py-1">
-            <Enlace
-              precarga="al-pasar"
-              href={hrefDeColeccion(coleccion.id)}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg p-2 transition-colors duration-150 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <span className="min-w-0">
-                <span className="block font-medium break-words">{coleccion.nombre}</span>
-                <span className="block text-sm text-muted-foreground">{cuantos(coleccion)}</span>
-              </span>
-              {coleccion.creador ? <span className="text-sm">{coleccion.creador}</span> : <Badge variant="alerta">Sin creador</Badge>}
-            </Enlace>
-          </li>
-        ))}
-      </ul>
-      {hayMas ? <p className="text-sm text-muted-foreground">Se muestran las {num(colecciones.length)} más recientes. Busca por nombre para ver las demás.</p> : null}
-    </>
+    <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]">
+      {colecciones.map(({ id, nombre, creador, videos, portada }) => (
+        <li key={id}>
+          <Enlace
+            precarga="al-pasar"
+            href={hrefDeColeccion(id)}
+            className="grid h-full content-start gap-3 rounded-xl bg-card p-3 shadow-tarjeta outline-none transition-shadow duration-150 hover:ring-2 hover:ring-marca/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <span className="grid grid-cols-3 gap-1.5">
+              {/* El orden es fijo y ninguna se mueve: el lugar sirve de clave. */}
+              {[0, 1, 2].map((lugar) => <Miniatura key={lugar} url={portada[lugar]?.miniaturaUrl} texto={portada[lugar]?.comienzo} className="w-full" />)}
+            </span>
+            <span className="font-medium break-words">{nombre}</span>
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+              {creador ? <span className="flex min-w-0 items-center gap-1.5"><InicialDe nombre={creador} />{creador}</span> : <Badge variant="alerta">Sin creador</Badge>}
+              <span>{videos === 1 ? "1 video" : `${num(videos)} videos`}</span>
+            </span>
+          </Enlace>
+        </li>
+      ))}
+    </ul>
   );
-}
-
-function cuantos({ videos, conGuion }: ColeccionEnLista): string {
-  if (videos === 0) return "Sin videos";
-  const total = `${num(videos)} ${videos === 1 ? "video" : "videos"}`;
-  return conGuion === videos ? `${total}, ${videos === 1 ? "con guion" : "todos con guion"}` : `${total}, ${num(conGuion)} con guion`;
 }

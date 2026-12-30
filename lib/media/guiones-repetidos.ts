@@ -14,6 +14,8 @@ export interface GuionExistente {
   clave: string;
   /** El video de referencia, por `claveDeVideo`. */
   video: string | null;
+  /** Las que tiene en esta grabación. Nulo en los demás: las suyas son de otra y no pasan a esta. */
+  notas: string | null;
 }
 export interface Repetido {
   donde: DondeEsta | "documento";
