@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Rol } from "@/lib/auth/roles";
 import { colecciones, coleccionesVideos, creadores, guiones, guionesLimpios, transcripciones, videosGrabados, videosReferentes } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -72,23 +72,21 @@ const activos = (filas: Awaited<ReturnType<typeof creadoresVisibles>>): Opcion[]
 async function portadasDe(db: Db, ids: string[]): Promise<Map<string, PortadaDeVideo[]>> {
   if (ids.length === 0) return new Map();
   const primeros = db
-    .select({
-      coleccionId: coleccionesVideos.coleccionId,
-      red: coleccionesVideos.red,
-      externalId: coleccionesVideos.externalId,
-      lugar: sql<number>`row_number() over (partition by ${coleccionesVideos.coleccionId} order by ${coleccionesVideos.agregadoEn}, ${coleccionesVideos.red}, ${coleccionesVideos.externalId})`.mapWith(Number).as("lugar"),
-    })
+    .select({ red: coleccionesVideos.red, externalId: coleccionesVideos.externalId, agregadoEn: coleccionesVideos.agregadoEn })
     .from(coleccionesVideos)
-    .where(inArray(coleccionesVideos.coleccionId, ids))
+    .where(eq(coleccionesVideos.coleccionId, colecciones.id))
+    .orderBy(asc(coleccionesVideos.agregadoEn), asc(coleccionesVideos.red), asc(coleccionesVideos.externalId))
+    .limit(VIDEOS_EN_LA_PORTADA)
     .as("primeros");
   const filas = await db
-    .select({ coleccionId: primeros.coleccionId, miniaturaUrl: videosReferentes.miniaturaUrl, comienzo: comienzoDelGuion })
-    .from(primeros)
+    .select({ coleccionId: colecciones.id, miniaturaUrl: videosReferentes.miniaturaUrl, comienzo: comienzoDelGuion })
+    .from(colecciones)
+    .innerJoinLateral(primeros, sql`true`)
     .leftJoin(videosReferentes, and(eq(videosReferentes.red, primeros.red), eq(videosReferentes.externalId, primeros.externalId)))
     .leftJoin(guionesLimpios, and(eq(guionesLimpios.red, primeros.red), eq(guionesLimpios.externalId, primeros.externalId)))
     .leftJoin(transcripciones, and(eq(transcripciones.red, primeros.red), eq(transcripciones.externalId, primeros.externalId)))
-    .where(lte(primeros.lugar, VIDEOS_EN_LA_PORTADA))
-    .orderBy(asc(primeros.coleccionId), asc(primeros.lugar));
+    .where(inArray(colecciones.id, ids))
+    .orderBy(asc(colecciones.id), asc(primeros.agregadoEn), asc(primeros.red), asc(primeros.externalId));
   const portadas = new Map<string, PortadaDeVideo[]>();
   for (const { coleccionId, miniaturaUrl, comienzo } of filas) {
     portadas.set(coleccionId, [...(portadas.get(coleccionId) ?? []), { miniaturaUrl: miniaturaQueSeVe(miniaturaUrl), comienzo: comienzo && recortar(comienzo, LETRAS_DEL_COMIENZO) }]);

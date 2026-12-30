@@ -12,20 +12,20 @@ import { VentanaDeFormulario } from "./ventana-de-formulario";
 
 /** A qué grabación van estos guiones, todos de un mismo creador. Sin ninguna agendada, lo que sigue es agendarla. */
 export function LlevarAGrabacion({ guiones, proximas, onCerrar, alLlevar }: {
-  guiones: readonly Pick<GuionPorGrabar, "id" | "creadorId" | "creador">[];
+  guiones: readonly Pick<GuionPorGrabar, "id" | "creadorId" | "creador" | "faltoEn">[];
   proximas: GrabacionProxima[];
   onCerrar: () => void;
   alLlevar: () => void;
 }) {
   const accion = useAccionDeMedia();
   const { creadorId, creador } = guiones[0]!;
-  const suyas = proximas.filter((grabacion) => grabacion.creadorId === creadorId);
+  const suyas = proximas.filter((grabacion) => grabacion.creadorId === creadorId && !guiones.some((guion) => guion.faltoEn === grabacion.id));
   const [grabacionId, setGrabacionId] = useState(suyas[0]?.id);
   const agendar = <Button variant={suyas.length === 0 ? "default" : "ghost"} className="min-h-11 sm:min-h-9" nativeButton={false} render={<Enlace precarga="al-pasar" href={hrefDeGrabaciones(creadorId)} />}>{suyas.length === 0 ? "Agendar" : "Agendar otra"}</Button>;
   if (!grabacionId) {
     return (
       <DialogoDeMedia titulo="Llevar a grabar" onCerrar={onCerrar}>
-        <p className="text-sm">{creador} no tiene grabaciones agendadas.</p>
+        <p className="text-sm">{creador} no tiene otra grabación agendada.</p>
         {agendar}
       </DialogoDeMedia>
     );

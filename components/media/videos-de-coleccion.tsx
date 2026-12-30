@@ -23,6 +23,7 @@ import { VideoDeLaColeccion } from "./video-de-coleccion";
 const comoElegidos = (videos: readonly VideoDeColeccion[]) => videos.map(({ red, externalId }) => ({ red, externalId }));
 const sePuedePasar = (video: VideoDeColeccion) => sirveComoGuion(video.estado) && !video.enGuiones;
 const claveDe = (video: VideoDeColeccion) => video.clave;
+const seEscoge = (video: VideoDeColeccion) => !video.enGuiones;
 
 /** Los videos de una colección: se escogen y se pasan a guiones. El que ya es guion no se escoge, se abre. */
 export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) {
@@ -30,7 +31,7 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
   const { pendiente, error, correr } = useAccionDeMedia();
   const router = useRouter();
   const [asignando, setAsignando] = useState(false);
-  const { escogidas, agregar, quitar, soltar, opcion } = useEscogidas(claveDe);
+  const { escogidas, agregar, quitar, soltar, opcion } = useEscogidas({ aLaVista: videos, claveDe, seEscoge });
   const porPasar = escogidas.filter(sePuedePasar);
   const listos = videos.filter((video) => sePuedePasar(video) && !video.grabado);
   const enEstaPagina = (video?: string) => hrefDeColeccion(id, { video, pagina: pagina > 1 ? String(pagina) : undefined });
@@ -80,7 +81,7 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
                   texto={video.comienzo}
                   distintivo={<BadgeDeVideo {...video} />}
                   pie={[video.referente, video.vistas === null ? null : `${num(video.vistas)} vistas`].filter(Boolean).join(" · ")}
-                  {...(video.enGuiones ? { href: enEstaPagina(video.clave) } : opcion(video))}
+                  {...(seEscoge(video) ? opcion(video) : { href: enEstaPagina(video.clave) })}
                 />
               </li>
             ))}

@@ -11,9 +11,13 @@ export function RejillaDeCartas({ children }: { children: ReactNode }) {
   return <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">{children}</ul>;
 }
 
-/** Lo escogido, en orden. Guarda la carta entera y no solo su id: al cambiar de página, las de la anterior ya no están en la pantalla. */
-export function useEscogidas<T>(claveDe: (carta: T) => string) {
-  const [escogidas, setEscogidas] = useState<readonly T[]>([]);
+/**
+ * Lo escogido, en orden. Guarda la carta entera y no solo su id: al cambiar de página, las de la anterior ya no están en la
+ * pantalla. De las que sí están (`aLaVista`) vale la de ahora: la que ya no se puede escoger se suelta sola.
+ */
+export function useEscogidas<T>({ aLaVista, claveDe, seEscoge }: { aLaVista: readonly T[]; claveDe: (carta: T) => string; seEscoge: (carta: T) => boolean }) {
+  const [guardadas, setEscogidas] = useState<readonly T[]>([]);
+  const escogidas = guardadas.map((carta) => aLaVista.find((otra) => claveDe(otra) === claveDe(carta)) ?? carta).filter(seEscoge);
   const lugarDe = (clave: string) => escogidas.findIndex((carta) => claveDe(carta) === clave);
   const agregar = (cartas: readonly T[]) =>
     setEscogidas((antes) => [...antes, ...cartas.filter((carta) => !antes.some((otra) => claveDe(otra) === claveDe(carta)))]);

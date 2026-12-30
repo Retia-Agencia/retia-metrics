@@ -16,13 +16,14 @@ import { InicialDe } from "./persona";
 import { TarjetaDeVideo } from "./tarjeta-de-video";
 
 const claveDe = (guion: GuionPorGrabar) => guion.id;
+const seEscoge = (guion: GuionPorGrabar) => guion.grabacion === null;
 
 /** Los guiones por grabar: se escogen y se llevan a una grabación. El que ya va en una no se escoge, se abre. */
 export function ListaPorGrabar({ vista, pedido }: { vista: PorGrabarVista; pedido: PedidoDePorGrabar }) {
   const { guiones, total, pagina, paginas, proximas, abierto } = vista;
   const router = useRouter();
   const [llevando, setLlevando] = useState(false);
-  const { escogidas, quitar, soltar, opcion } = useEscogidas(claveDe);
+  const { escogidas, quitar, soltar, opcion } = useEscogidas({ aLaVista: guiones, claveDe, seEscoge });
   const deUnoSolo = escogidas.every((guion) => guion.creadorId === escogidas[0]!.creadorId);
   if (total === 0) {
     return (
@@ -43,8 +44,13 @@ export function ListaPorGrabar({ vista, pedido }: { vista: PorGrabarVista; pedid
               miniaturaUrl={guion.miniaturaUrl}
               texto={guion.comienzo}
               distintivo={guion.grabacion ? <Badge variant="info">{fechaCorta(guion.grabacion.fecha)}<span className="sr-only">: ya va en esa grabación</span></Badge> : guion.motivo ? <Badge variant="alerta">No se grabó</Badge> : undefined}
-              pie={<span className="flex min-w-0 items-center gap-1.5"><InicialDe nombre={guion.creador} /><span className="min-w-0 truncate">{guion.creador}</span></span>}
-              {...(guion.grabacion ? { href: hrefDePorGrabar({ ...pedido, guion: guion.id }) } : opcion(guion))}
+              pie={
+                <span className="grid min-w-0 gap-1">
+                  {guion.motivo ? <span className="line-clamp-2 break-words">{guion.motivo}</span> : null}
+                  <span className="flex min-w-0 items-center gap-1.5"><InicialDe nombre={guion.creador} /><span className="min-w-0 truncate">{guion.creador}</span></span>
+                </span>
+              }
+              {...(seEscoge(guion) ? opcion(guion) : { href: hrefDePorGrabar({ ...pedido, guion: guion.id }) })}
             />
           </li>
         ))}

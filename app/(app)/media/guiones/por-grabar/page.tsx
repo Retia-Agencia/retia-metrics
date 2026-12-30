@@ -32,7 +32,7 @@ export default async function PorGrabarPage({ searchParams }: { searchParams?: P
           sustantivo={{ singular: "guion", plural: "guiones" }}
           filtros={[{ tipo: "select", nombre: "creador", etiqueta: "Creador", todos: "Todos los creadores", opciones: vista.creadores.map((c) => ({ value: c.id, label: c.nombre })) }]}
         />
-        <ListaPorGrabar vista={vista} pedido={pedido} />
+        <ListaPorGrabar key={creador ?? "todos"} vista={vista} pedido={pedido} />
       </div>
     </PageShell>
   );

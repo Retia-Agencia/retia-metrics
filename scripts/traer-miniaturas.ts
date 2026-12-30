@@ -50,8 +50,10 @@ function direccionesDe(fila: Fila, origen: string) {
 async function dondeEsta(fila: Fila, origen: string): Promise<{ de: "copia" | "original"; url: string } | null> {
   const direcciones = direccionesDe(fila, origen);
   for (const de of ["copia", "original"] as const) {
-    const respuesta = await pedir(direcciones[de], { method: "HEAD" }).catch(() => null);
-    if (respuesta?.ok) return { de, url: direcciones[de] };
+    const { ok, status } = await pedir(direcciones[de], { method: "HEAD" });
+    if (ok) return { de, url: direcciones[de] };
+    // Una caída o un freno no es una imagen perdida: se cuenta como error y se repite.
+    if (status === 429 || status >= 500) throw new Error(`preguntar por la imagen: respondió ${status}`);
   }
   return null;
 }
@@ -103,10 +105,10 @@ async function main() {
   const destino = aplicar ? almacenDeMiniaturas(base!, clave!) : null;
   await destino?.crearSiFalta();
   await porLotes(filas, async (fila) => {
-    const encontrada = await dondeEsta(fila, origen);
-    donde[encontrada?.de ?? "ninguna"] += 1;
-    if (!encontrada || (!destino && pesos.cuantas >= MUESTRA)) return;
     try {
+      const encontrada = await dondeEsta(fila, origen);
+      donde[encontrada?.de ?? "ninguna"] += 1;
+      if (!encontrada || (!destino && pesos.cuantas >= MUESTRA)) return;
       const { antes, imagen } = await achicada(encontrada.url);
       pesos.cuantas += 1;
       pesos.antes += antes;

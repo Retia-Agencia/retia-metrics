@@ -34,6 +34,8 @@ export type GuionPorGrabar = {
   comienzo: string;
   /** Por qué no se grabó la vez pasada. */
   motivo: string | null;
+  /** La grabación en que se quedó sin grabar: a esa no se puede volver a llevar. */
+  faltoEn: string | null;
   grabacion: { id: string; fecha: string } | null;
 };
 export type GuionAbierto = GuionPorGrabar & { texto: string; videoUrl: string | null };
@@ -72,7 +74,6 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido, hoy }: { us
     grabacionId: guiones.grabacionId,
     fecha: grabaciones.fecha,
   };
-  const suGrabacion = and(eq(grabaciones.id, guiones.grabacionId), vigente(grabaciones));
   const suFicha = and(eq(videosReferentes.red, guiones.videoRed), eq(videosReferentes.externalId, guiones.videoExternalId));
   const abiertoId = idDeGuion.safeParse(pedido.guion).data;
   const [[{ total }], proximas, [abierto]] = await Promise.all([
@@ -84,14 +85,14 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido, hoy }: { us
       .orderBy(asc(grabaciones.fecha), asc(grabaciones.id))
       .limit(GRABACIONES_PARA_LLEVAR),
     abiertoId
-      ? db.select({ ...campos, texto: guiones.texto, videoUrl: guiones.videoUrl }).from(guiones).leftJoin(grabaciones, suGrabacion).leftJoin(videosReferentes, suFicha).where(and(porGrabar, eq(guiones.id, abiertoId)))
+      ? db.select({ ...campos, texto: guiones.texto, videoUrl: guiones.videoUrl }).from(guiones).leftJoin(grabaciones, and(eq(grabaciones.id, guiones.grabacionId), vigente(grabaciones))).leftJoin(videosReferentes, suFicha).where(and(porGrabar, eq(guiones.id, abiertoId)))
       : [],
   ]);
   const { pagina, paginas, desde } = paginaDeCartas(total, pedido.pagina);
   const filas = await db
     .select(campos)
     .from(guiones)
-    .leftJoin(grabaciones, suGrabacion)
+    .leftJoin(grabaciones, and(eq(grabaciones.id, guiones.grabacionId), vigente(grabaciones)))
     .leftJoin(videosReferentes, suFicha)
     .where(porGrabar)
     .orderBy(sql`case when ${guiones.motivoNoGrabado} is not null then 0 when ${grabaciones.id} is null then 1 else 2 end`, desc(guiones.createdAt), asc(guiones.id))
@@ -104,6 +105,7 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido, hoy }: { us
     miniaturaUrl: miniaturaQueSeVe(fila.miniaturaUrl),
     comienzo: recortar(fila.comienzo, LETRAS_DEL_COMIENZO),
     // El que no se grabó sigue atado a la grabación en que se quedó: no va para ninguna.
+    faltoEn: fila.motivo === null ? null : grabacionId,
     grabacion: fila.motivo === null && grabacionId && fecha ? { id: grabacionId, fecha } : null,
   });
   return {
