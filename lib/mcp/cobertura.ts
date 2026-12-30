@@ -83,6 +83,8 @@ const COBERTURA_DECLARADA = {
   "app/(app)/media/grabaciones/acciones.ts#cambiarGrabacionAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/grabaciones/acciones.ts#anularGrabacionAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/grabaciones/acciones.ts#agregarGuionAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
+  "app/(app)/media/grabaciones/acciones-documento.ts#guionesParaCompararAccion": { clase: "lectura", herramienta: null, razon: "Es el paso previo a guardar el documento de guiones, que no se hace por MCP." },
+  "app/(app)/media/grabaciones/acciones-documento.ts#guardarDocumentoAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/grabaciones/acciones.ts#llevarGuionesAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/grabaciones/acciones.ts#confirmarGrabacionAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/grabaciones/acciones.ts#pegarCrudoAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
