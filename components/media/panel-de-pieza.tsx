@@ -101,7 +101,7 @@ export function PanelDePieza({ pieza, editores, tipos, hoy, hrefAlCerrar }: { pi
     >
       <Datos pieza={pieza} abrir={setVentana} />
 
-      {ventana === "enviar" ? <EnviarAEditor piezaId={pieza.id} editorActualId={pieza.editor?.id} editores={editores} onCerrar={cerrarVentana} /> : null}
+      {ventana === "enviar" ? <EnviarAEditor piezaId={pieza.id} editorActualId={pieza.editorId} editores={editores} onCerrar={cerrarVentana} /> : null}
       {ventana === "entregar" ? <EntregarVideo pieza={pieza} onCerrar={cerrarVentana} /> : null}
       {ventana === "corregir" ? <PedirCorreccion piezaId={pieza.id} onCerrar={cerrarVentana} /> : null}
       {ventana === "publicar" ? <PublicarPieza pieza={pieza} lugar={lugar?.dia === hoy && lugar.espacioId ? { dia: hoy, espacioId: lugar.espacioId } : undefined} onCerrar={cerrarVentana} /> : null}
@@ -151,7 +151,7 @@ function Datos({ pieza, abrir }: { pieza: PiezaAbierta; abrir: (ventana: Ventana
           <EnElCrudo crudo={crudo} />
         </RenglonDePanel>
       ) : null}
-      {pieza.editadoUrl ? <RenglonDePanel titulo="Editado"><EnlaceExterno href={pieza.editadoUrl}>Abrir en Frame</EnlaceExterno></RenglonDePanel> : null}
+      {pieza.editadoUrl ? <RenglonDePanel titulo="Editado"><EnlaceExterno href={pieza.editadoUrl}>Ver el video</EnlaceExterno></RenglonDePanel> : null}
       {conLink ? (
         <RenglonDePanel titulo="Link para la publicación">
           {link.ok ? (

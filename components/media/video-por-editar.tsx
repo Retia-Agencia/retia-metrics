@@ -93,7 +93,7 @@ export function PanelDeMiVideo({ video, hrefAlCerrar }: { video: NonNullable<MiC
         <Button type="button" className={cn(BOTON, "w-full sm:w-auto")} onClick={() => setEntregando(true)}>{entregado ? "Cambiar el link" : "Entregar"}</Button>
       )}
     >
-      {entregado && video.editadoUrl ? <RenglonDePanel titulo="Editado"><EnlaceExterno href={video.editadoUrl}>Abrir en Frame</EnlaceExterno></RenglonDePanel> : null}
+      {entregado && video.editadoUrl ? <RenglonDePanel titulo="Editado"><EnlaceExterno href={video.editadoUrl}>Ver el video</EnlaceExterno></RenglonDePanel> : null}
       {video.crudo ? (
         <RenglonDePanel titulo="Crudo">
           <EnElCrudo crudo={video.crudo} />

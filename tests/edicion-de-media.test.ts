@@ -145,6 +145,20 @@ describe("los pasos de una pieza", () => {
     expect([(await leer(otra.id)).ordenEnCola, (await leer(una.id)).ordenEnCola]).toEqual([8, 9]);
   });
 
+  // Falla si un envío deja de mirar de qué cola salió la pieza: dos personas envían lo mismo a editores distintos, a las dos les sale
+  // «Videos enviados» y el segundo le quita el trabajo al primero sin que nadie se entere.
+  it("dos envíos del mismo video a editores distintos: gana el primero, y cambiarlo exige decir de qué cola sale", async () => {
+    const a = await acciones();
+    const { id } = await pieza();
+    entrarComo("media");
+    const enviar = (editorId: string, desdeEditorId?: string) => a.enviarAEditorAccion({ piezaIds: [id], editorId, desdeEditorId });
+    expect(await enviar(ids.editor)).toEqual({ ok: true });
+    expect((await enviar(ids.otro)).ok).toBe(false);
+    expect((await leer(id)).editorId).toBe(ids.editor);
+    expect(await enviar(ids.otro, ids.editor)).toEqual({ ok: true });
+    expect((await leer(id)).editorId).toBe(ids.otro);
+  });
+
   // Falla si la corrección deja la aprobación o la entrega puestas (la pieza no volvería a la cola), si pierde su puesto o si la nota no le llega al editor.
   it("pedir corrección vacía entrega y aprobación, conserva editor, puesto y link, y le lleva la nota al editor", async () => {
     const a = await acciones();
