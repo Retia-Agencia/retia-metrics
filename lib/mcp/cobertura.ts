@@ -70,6 +70,7 @@ const COBERTURA_DECLARADA = {
   "app/(app)/media/parrilla/acciones.ts#editarTipoAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/parrilla/acciones.ts#activarTipoAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/parrilla/acciones.ts#borrarTipoAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
+  "app/(app)/media/edicion/acciones.ts#masVideosDeEdicionAccion": { clase: "lectura", herramienta: "contenido_de_media" },
   "app/(app)/media/edicion/acciones.ts#enviarAEditorAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/edicion/acciones.ts#intercambiarEnColaAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/edicion/acciones.ts#entregarAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },

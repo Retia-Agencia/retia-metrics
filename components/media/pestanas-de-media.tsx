@@ -3,6 +3,7 @@ import { Enlace } from "@/components/enlace";
 import { num } from "@/lib/format";
 import { PESTANAS_DE_MEDIA, RUTA_DE_AJUSTES, type PestanaDeMedia } from "@/lib/media/pestanas";
 import { cn } from "@/lib/utils";
+import { FilaDePestanas } from "./fila-de-pestanas";
 
 /**
  * Las seis pestañas de Media, con número donde hay algo por hacer, y el botón de Ajustes. En una pantalla angosta las pestañas
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils";
 export function PestanasDeMedia({ tab, porHacer = {} }: { tab: PestanaDeMedia | "ajustes"; porHacer?: Partial<Record<PestanaDeMedia, number>> }) {
   return (
     <div className="flex items-center gap-2 border-b pb-2">
-      <nav aria-label="Secciones de media" className="-ml-1 flex min-w-0 flex-1 gap-1 overflow-x-auto p-1">
+      <FilaDePestanas activa={tab}>
         {PESTANAS_DE_MEDIA.map(({ id, etiqueta, href }) => {
           const cuantos = porHacer[id] ?? 0;
           return (
@@ -35,7 +36,7 @@ export function PestanasDeMedia({ tab, porHacer = {} }: { tab: PestanaDeMedia | 
             </Enlace>
           );
         })}
-      </nav>
+      </FilaDePestanas>
       <Enlace
         precarga="al-pasar"
         href={RUTA_DE_AJUSTES}
