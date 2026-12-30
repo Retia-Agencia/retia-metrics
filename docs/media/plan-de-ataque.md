@@ -6,7 +6,7 @@
 > **24-dic, tarde:** Alejandro queda por fuera y Mani toma los dos carriles («tomemos todo lo suyo»). El A está en main hasta el 581. Del B, el
 > 334 y el 326 están en main desde el 24-dic (#405 y #406); del cockpit, la pantalla del 584 también (#408); ya transcribe con los servicios reales; falta que el equipo deje el cockpit y repetir el traslado (#407) ese día. Siguen 325, 323 y 327.
 >
-> **29-dic:** el 582 vuelve y se mide primero. Las pantallas se rehacen en el [588](../tasks/588-media-mas-simple.md), por entregas: la base y los datos primero.
+> **29-dic:** el 582 vuelve y se mide primero. Las pantallas se rehacen en el [588](../tasks/588-media-mas-simple.md), por entregas: la base y los datos están en producción; el avance se lleva en ese ticket.
 >
 > **25-dic:** Mani descartó 324, 582 y 583. Alejandro hace el 325, con el sí de Mani y la D3 decidida. Las reglas de «Para no chocar» valen entre sesiones.
 
