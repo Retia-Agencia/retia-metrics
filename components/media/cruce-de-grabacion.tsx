@@ -75,8 +75,9 @@ export function CruceDeGrabacion({
   const cambiar = (fila: Fila, marca: Marca) => {
     const { id } = fila.guion;
     setMarcas((antes) => ({ ...antes, [id]: marca }));
-    // Al desmarcar salen campos debajo de la fila: sin esto quedan tapados por la barra de abajo.
-    if (marca.que !== "se_grabo" && marca.que !== fila.marca.que) requestAnimationFrame(() => lista.current?.querySelector(`[data-guion="${id}"]`)?.scrollIntoView({ block: "nearest" }));
+    // Al desmarcar o abrir los minutos salen campos debajo de la fila: sin esto quedan tapados por la barra de abajo.
+    const salenCampos = (marca.que !== "se_grabo" && marca.que !== fila.marca.que) || (marca.conMinutos && !fila.marca.conMinutos);
+    if (salenCampos) requestAnimationFrame(() => lista.current?.querySelector(`[data-guion="${id}"]`)?.scrollIntoView({ block: "nearest" }));
   };
   const cuantas = (que: Marca["que"], lista: readonly Fila[] = filas) => lista.filter(({ marca }) => marca.que === que).length;
   const grabados = cuantas("se_grabo");
