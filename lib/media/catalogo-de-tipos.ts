@@ -7,7 +7,8 @@ import { tiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import { conNumeroSiHaceFalta, exigirQueTrabajaContenido } from "./creadores";
+import { conNumeroSiHaceFalta } from "./creadores";
+import { exigirQueTrabajaContenido } from "./equipo";
 import { creadoresQuePiden } from "./normas";
 import { creadoresVisibles, tiposDePieza, type ActorDeMedia } from "./piezas";
 

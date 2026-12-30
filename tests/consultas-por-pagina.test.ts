@@ -9,19 +9,27 @@ import type { ProgramaVisible } from "@/lib/auth/alcance";
 import {
   calls,
   changeLog,
+  colecciones,
+  coleccionesVideos,
   creadores,
+  crudos,
   cuentasPublicitarias,
+  dealEtapaHistorial,
   deals,
   gastoPauta,
+  grabaciones,
+  guiones,
   leads,
   miembrosPrograma,
   oauthClientes,
   pautaObjetos,
   programs,
   sources,
+  submissions,
   tiposPieza,
   users,
 } from "@/lib/db/schema";
+import { UTM_MEDIUM_CONTENIDO } from "@/lib/atribucion/canal";
 import { medir, type ResumenDeCosto } from "@/lib/db/medidor";
 import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Db } from "@/lib/db/tipos";
@@ -40,6 +48,7 @@ import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
 import { cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
 import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones } from "@/lib/media/cargar-grabaciones";
 import { cargarInicio } from "@/lib/media/cargar-inicio";
+import { cargarPieza } from "@/lib/media/cargar-pieza";
 import { cargarTablero } from "@/lib/media/cargar-tablero";
 import { cargarSemana } from "@/lib/media/cargar-parrilla";
 import { cargarResultados } from "@/lib/media/cargar-resultados";
@@ -210,9 +219,9 @@ const PAGINAS = {
   "/media/resultados": { pagina: "app/(app)/media/resultados/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db, s) => cargarResultados(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, piezas del mes, encargados y el último mes con piezas. Con piezas, en vez del último mes lee envíos, citas y ventas: una lectura de cada uno.
   "/media/guiones/transcribir": { pagina: "app/(app)/media/guiones/transcribir/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db) => cargarTranscripciones(db, {}) }, // Cuántas tandas, la cola y la página de tandas; con tandas suma su conteo.
   "/media/guiones/colecciones": { pagina: "app/(app)/media/guiones/colecciones/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarColecciones(db, { userId: s.closerId, rol: "developer", pedido: {} }) }, // Creadores, cuántas colecciones y su página; con colecciones suma sus portadas.
-  "/media/guiones/colecciones/[id]": { pagina: "app/(app)/media/guiones/colecciones/[id]/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarColeccion(db, { userId: s.closerId, rol: "developer", coleccionId: s.dealId, pedido: {} }) }, // Solo mide la que no existe; con ella, sus videos y el abierto.
+  "/media/guiones/colecciones/[id]": { pagina: "app/(app)/media/guiones/colecciones/[id]/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarColeccion(db, { userId: s.closerId, rol: "developer", coleccionId: s.dealId, pedido: {} }) }, // Solo mide la que no existe; con filas, abajo en «las fichas de Media».
   "/media/guiones/por-grabar": { pagina: "app/(app)/media/guiones/por-grabar/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db, s) => cargarPorGrabar(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, cuántos guiones, su página y las grabaciones a las que se pueden llevar.
-  "/media/grabaciones/[id]": { pagina: "app/(app)/media/grabaciones/[id]/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarGrabacion(db, { userId: s.closerId, rol: "developer", grabacionId: s.dealId, hoy: HOY }) }, // Solo mide la que no existe: creadores y grabación.
+  "/media/grabaciones/[id]": { pagina: "app/(app)/media/grabaciones/[id]/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarGrabacion(db, { userId: s.closerId, rol: "developer", grabacionId: s.dealId, hoy: HOY }) }, // Solo mide la que no existe: creadores y grabación. Con filas, abajo en «las fichas de Media».
   "/grabaciones": { pagina: "app/(app)/grabaciones/page.tsx", tope: 1, escalaConProgramas: false, cargar: (db, s) => cargarMisGrabaciones(db, { userId: s.closerId, hoy: HOY }) }, // Las suyas.
   "/nerd-stats/bitacora": { pagina: "app/(app)/nerd-stats/bitacora/page.tsx", tope: 6, escalaConProgramas: false, cargar: (db) => cargarDatosDeBitacora(db, { busqueda: {} }) },
   "/nerd-stats": { pagina: "app/(app)/nerd-stats/page.tsx", tope: 16, escalaConProgramas: false, cargar: (db) => cargarDatosDeNerdStats(db) },
@@ -615,6 +624,60 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
     const medida = await medirPagina(nombre, pagina, sembrado);
     expect(medida.cuales, nombre).toEqual([]);
     expect(medida.costo.identicas).toBe(0);
+  });
+});
+
+// Falla si una ficha de Media lee dos veces lo mismo, o pregunta una vez por guion, por video o por venta. En `PAGINAS` las fichas se
+// miden con un id que no existe y paran en la primera lectura: aquí van con filas. El tope es exacto, como allá.
+describe("consultas por pagina: las fichas de Media con filas", () => {
+  async function sembrarFichas(cuantos: number) {
+    const sembrado = await prepararEscenario(1);
+    const { db } = base;
+    const programId = sembrado.programas[0]!.id;
+    const deA = Array.from({ length: cuantos }, (_, n) => n);
+    const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel fichas", parteUtm: "reel_fichas", clase: "se_edita" }).returning();
+    const [creador] = await db.insert(creadores).values({ nombre: "Creadora fichas", slug: "creadora-fichas", programId }).returning();
+    const creadorId = creador!.id;
+    const dePieza = { tipoId: tipo!.id, creadorId, programId };
+
+    const [grabacion] = await db.insert(grabaciones).values({ creadorId, fecha: "2026-11-10" }).returning();
+    const [crudo] = await db.insert(crudos).values({ grabacionId: grabacion!.id, url: "https://example.com/crudo", subidoPor: sembrado.closerId }).returning();
+    const llevados = await db.insert(guiones).values(deA.map((n) => ({ creadorId, grabacionId: grabacion!.id, titulo: `Guion ${n}`, texto: "Texto", origen: "instagram" as const }))).returning();
+    for (const [n, guion] of llevados.entries()) await piezaEnRedes(db, { ...dePieza, nombre: `Grabada ${n}`, codigo: `fch0000${n}`, guionId: guion.id, crudoUrl: crudo!.url });
+
+    const [coleccion] = await db.insert(colecciones).values({ nombre: "Colección fichas", creadorId }).returning();
+    await db.insert(coleccionesVideos).values(deA.map((n) => ({ coleccionId: coleccion!.id, red: "instagram", externalId: `video-${n}`, url: `https://example.com/video-${n}` })));
+
+    const publicada = await piezaEnRedes(db, { ...dePieza, nombre: "Publicada", codigo: "fchpub01", fechaPublicacion: "2026-11-05", publicadaEn: new Date("2026-11-05T12:00:00-05:00") });
+    const [fuente] = await db.select({ id: sources.id }).from(sources).where(eq(sources.programId, programId)).limit(1);
+    const personas = await db.insert(leads).values(deA.map((n) => ({ programId, emailNormalizado: `ficha-${n}@paginas.test`, fechaPrimeraAplicacion: new Date("2026-11-06T12:00:00-05:00") }))).returning();
+    for (const persona of personas) {
+      const [envio] = await db.insert(submissions).values({
+        leadId: persona.id, sourceId: fuente!.id, token: `ficha-${persona.id}`, fechaEnvio: new Date("2026-11-06T12:00:00-05:00"),
+        utmSource: "instagram", utmMedium: UTM_MEDIUM_CONTENIDO, utmContent: publicada.codigo,
+      }).returning();
+      const [vendido] = await db.insert(deals).values({ programId, leadId: persona.id, submissionOrigenId: envio!.id, ownerUserId: sembrado.closerId, etapa: "ganado_parcial" }).returning();
+      await db.insert(dealEtapaHistorial).values({ dealId: vendido!.id, de: "atendido", a: "ganado_parcial", fecha: new Date("2026-11-07T12:00:00-05:00") });
+    }
+    return { ...sembrado, grabacionId: grabacion!.id, coleccionId: coleccion!.id, piezaId: publicada.id };
+  }
+  type Fichas = Awaited<ReturnType<typeof sembrarFichas>>;
+  const quien = (s: Fichas) => ({ userId: s.closerId, rol: "developer" as const });
+
+  const FICHAS = [
+    ["la grabación", 12, async (db: Db, s: Fichas, n: number) => expect((await cargarGrabacion(db, { ...quien(s), grabacionId: s.grabacionId, hoy: HOY }))?.guiones).toHaveLength(n)],
+    ["la colección", 4, async (db: Db, s: Fichas, n: number) => expect((await cargarColeccion(db, { ...quien(s), coleccionId: s.coleccionId, pedido: {} }))?.videos).toHaveLength(n)],
+    ["el panel de una pieza publicada", 9, async (db: Db, s: Fichas, n: number) => expect((await cargarPieza(db, { ...quien(s), piezaId: s.piezaId, hoy: HOY }))?.pieza.trajo).toEqual({ leads: n, citas: 0, ventas: n })],
+  ] as const;
+
+  it.each([1, 4])("con %i de cada cosa, cada ficha cuesta lo mismo y no repite nada", async (n) => {
+    const sembrado = await sembrarFichas(n);
+    const fallas = [];
+    for (const [nombre, tope, cargar] of FICHAS) {
+      const medida = await medirPagina(nombre, { pagina: "ficha", tope, escalaConProgramas: false, cargar: (db) => cargar(db, sembrado, n) }, sembrado);
+      fallas.push(...medida.fallas.map((falla) => `${nombre}: ${falla}`));
+    }
+    expect(fallas).toEqual([]);
   });
 });
 

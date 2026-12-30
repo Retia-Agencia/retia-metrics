@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { programasDelAlcance } from "@/lib/auth/alcance";
-import { esAccesoTotal, tieneAlcanceConfigurable, trabajaContenido, type Rol } from "@/lib/auth/roles";
+import { esAccesoTotal, tieneAlcanceConfigurable, type Rol } from "@/lib/auth/roles";
 import { linksDePieza, type LinkDeRed } from "@/lib/atribucion/link-de-pieza";
 import { exigirProgramaEnAlcance } from "@/lib/catalogo/acceso-programa";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
@@ -16,6 +16,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { hoyEnBogota } from "@/lib/format";
+import { exigirQueTrabajaContenido } from "./equipo";
 import { REDES_DE_CONTENIDO, type RedDeContenido } from "./redes";
 import { COLUMNAS_DE_PIEZA, esquemaRedes, guardarRedes } from "./redes-de-pieza";
 
@@ -109,7 +110,7 @@ export async function exigirAccesoAlCreador(
   actor: ActorDeMedia,
   creador: { programId: string | null },
 ): Promise<void> {
-  if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
+  exigirQueTrabajaContenido(actor);
   const mensaje = "No puedes gestionar contenido de un programa fuera de tu alcance.";
   if (creador.programId) return exigirProgramaEnAlcance(db, actor, creador.programId, mensaje);
   if ((await programasQueLimitan(actor, db)) !== null) {
@@ -348,17 +349,6 @@ export async function anularPieza(
   });
 }
 
-/** Las piezas vivas de un creador al que el actor accede, la mas reciente primero. */
-export async function piezasDelCreador(actor: ActorDeMedia, creadorId: string, db: Db = dbDeLaApp) {
-  const creador = await leerCreador(db, creadorId);
-  await exigirAccesoAlCreador(db, actor, creador);
-  const filas = await db
-    .select(COLUMNAS_DE_PIEZA)
-    .from(piezas)
-    .where(and(eq(piezas.creadorId, creadorId), vigente(piezas)));
-  return filas.sort((a, b) => (b.fechaPublicacion ?? hoyEnBogota()).localeCompare(a.fechaPublicacion ?? hoyEnBogota()));
-}
-
 /** Los links para copiar de una pieza, uno por red, con el acceso verificado. Sin programa: 422 con el porque. */
 export async function linksDeLaPieza(actor: ActorDeMedia, id: string, db: Db = dbDeLaApp): Promise<LinkDeRed[]> {
   await piezaAccesible(db, actor, id);
@@ -374,7 +364,7 @@ export async function programasQueLimitan(actor: ActorDeMedia, db: Db = dbDeLaAp
 
 /** Los creadores que el actor ve: sin alcance limitado todos; con filas, solo los de esos programas. */
 export async function creadoresVisibles(actor: ActorDeMedia, db: Db = dbDeLaApp) {
-  if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
+  exigirQueTrabajaContenido(actor);
   const todos = await unaVezPorSolicitud(db, claveDe("creadoresDeMedia"), async () =>
     db.select().from(creadores).orderBy(asc(creadores.nombre)));
   const alcance = await programasQueLimitan(actor, db);
