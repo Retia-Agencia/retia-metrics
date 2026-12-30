@@ -7,9 +7,9 @@ import { resultadosDePiezas, type ResultadoDePieza } from "@/lib/queries/resulta
 import { vigente } from "@/lib/queries/vigente";
 import { elegirCreadores, opcionesDelFiltro } from "./cargar-agenda";
 import { condicionDeEstado } from "./estado-de-pieza";
+import { inicioDelGuion } from "./inicio-del-guion";
 import { MES } from "./lista-de-piezas";
-import { creadoresVisibles, programasQueLimitan, tiposDePieza } from "./piezas";
-import { redesDeLaPieza, type RedDePieza } from "./redes-de-pieza";
+import { creadoresVisibles, programasQueLimitan } from "./piezas";
 import type { FiltroDeCreadores } from "./tipos-de-parrilla";
 
 /** Media › Resultados (ticket 333): lo publicado en un mes y lo que trajo cada pieza. */
@@ -25,13 +25,9 @@ export type OrdenDeResultados = (typeof ORDENES_DE_RESULTADOS)[number]["value"];
 export interface PiezaConResultado {
   id: string;
   nombre: string;
-  creadorId: string;
-  creador: string;
-  tipo: string;
-  dia: string;
-  /** Cada red con el link de lo publicado ahí. Lo que trajo es de la pieza: la suma de todas. */
-  redes: RedDePieza[];
-  /** Nulo: su creador no tiene programa, así que no hay link que medir. */
+  /** Cómo empieza su guion: hace de miniatura. */
+  inicio: string | null;
+  /** La suma de todas las redes en que salió. Nulo: su creador no tiene programa, así que no hay link que medir. */
   trajo: ResultadoDePieza | null;
 }
 
@@ -56,25 +52,20 @@ export async function cargarResultados(db: Db, { userId, rol, pedido, hoy }: { u
   const { elegidos, propio } = elegirCreadores(creadores, pedido, userId);
   const ids = elegidos.map(({ id }) => id);
   const publicadas = and(inArray(piezas.creadorId, ids), alcance ? inArray(piezas.programId, [...alcance]) : undefined, eq(piezas.permanente, false), isNotNull(piezas.fechaPublicacion), condicionDeEstado("publicado"));
-  const [filas, tipos, filtro] = await Promise.all([
+  const [filas, filtro] = await Promise.all([
     db.select({
       id: piezas.id, nombre: piezas.nombre, codigo: piezas.codigo, creadorId: piezas.creadorId, programId: piezas.programId,
-      tipoId: piezas.tipoId, dia: piezas.fechaPublicacion, redes: redesDeLaPieza,
+      inicio: inicioDelGuion,
     }).from(piezas)
       .where(and(publicadas, vigente(piezas), between(piezas.fechaPublicacion, `${mes}-01`, ultimoDiaDelMes(mes))))
       .orderBy(desc(piezas.fechaPublicacion), piezas.nombre, piezas.id),
-    tiposDePieza(db),
     opcionesDelFiltro(db, creadores, propio),
   ]);
   const [trajo, ultimo] = await Promise.all([
     resultadosDePiezas(db, filas),
     filas.length > 0 ? [] : db.select({ dia: max(piezas.fechaPublicacion) }).from(piezas).where(and(publicadas, vigente(piezas))),
   ]);
-  const nombreDe = new Map(creadores.map(({ id, nombre }) => [id, nombre]));
-  const tipoDe = new Map(tipos.map(({ id, nombre }) => [id, nombre]));
-  const vistas = filas.map(({ id, nombre, creadorId, tipoId, dia, redes }): PiezaConResultado => ({
-    id, nombre, creadorId, creador: nombreDe.get(creadorId)!, tipo: tipoDe.get(tipoId)!, dia: dia!, redes, trajo: trajo.get(id) ?? null,
-  }));
+  const vistas = filas.map(({ id, nombre, inicio }): PiezaConResultado => ({ id, nombre, inicio, trajo: trajo.get(id) ?? null }));
   return {
     mes,
     orden,
