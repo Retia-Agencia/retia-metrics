@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { LayoutGrid, Plus } from "lucide-react";
 import { crearProgramaInactivoAccion } from "@/app/(app)/p/[programa]/programa/acciones-programa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,12 +21,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tooltip } from "@/components/ui/tooltip";
+import { inicialesDe } from "@/lib/format";
 import {
   RUTA_HUB_TODOS,
   VALOR_PROGRAMA_TODOS,
   rutaAlCambiarDePrograma,
 } from "@/lib/nav";
 import { slugDesdeNombre } from "@/lib/programas/slug";
+import { cn } from "@/lib/utils";
 
 type Programa = { slug: string; nombre: string };
 
@@ -44,6 +47,7 @@ export function ProgramSwitcher({
   puedeCrear,
   ofreceTodos: puedeVerTodos = true,
   rutasOfrecidas,
+  colapsado,
 }: {
   programas: readonly Programa[];
   inactivos: readonly Programa[];
@@ -57,6 +61,8 @@ export function ProgramSwitcher({
    * el destino la ofrece (la operación, solo donde la persona opera).
    */
   rutasOfrecidas?: (slug: string, activo: boolean) => readonly string[];
+  /** El menú está en solo íconos: el programa se ve por sus iniciales. */
+  colapsado: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -75,12 +81,14 @@ export function ProgramSwitcher({
     ...programas.map((p) => ({ value: p.slug, label: p.nombre })),
     ...inactivos.map((p) => ({ value: p.slug, label: `${p.nombre} (inactivo)` })),
   ];
+  const elegido = items.find((item) => item.value === seleccionado)?.label;
+  const nombre = [...programas, ...inactivos].find((p) => p.slug === seleccionado)?.nombre;
   const slugsInactivos = new Set(inactivos.map((programa) => programa.slug));
 
   if (items.length === 0 && !puedeCrear) return null;
 
   return (
-    <div className="space-y-2">
+    <div className={cn("flex items-center gap-1.5", colapsado && "md:flex-col")}>
       {items.length > 0 ? (
         <Select
           value={seleccionado}
@@ -96,21 +104,29 @@ export function ProgramSwitcher({
             );
           }}
         >
-          <SelectTrigger className="w-full" aria-label="Programa">
-            <SelectValue placeholder="Selecciona un programa" />
-          </SelectTrigger>
-          <SelectContent>
-            {ofreceTodos ? (
-              <SelectItem value={VALOR_PROGRAMA_TODOS}>Todos los programas</SelectItem>
-            ) : null}
-            {programas.map((p) => (
-              <SelectItem key={p.slug} value={p.slug}>
-                {p.nombre}
-              </SelectItem>
-            ))}
-            {inactivos.map((p) => (
-              <SelectItem key={p.slug} value={p.slug}>
-                {p.nombre} (inactivo)
+          <Tooltip texto={elegido ?? "Programa"} disabled={!colapsado}>
+            <SelectTrigger
+              aria-label="Programa"
+              className={cn(
+                "min-w-0 flex-1 font-medium",
+                colapsado && "md:w-full md:flex-none md:justify-center md:px-0 md:[&>svg:last-child]:hidden",
+              )}
+            >
+              <SelectValue
+                placeholder="Selecciona un programa"
+                className={cn("block! min-w-0 truncate", colapsado && "md:sr-only")}
+              />
+              {colapsado ? (
+                <span aria-hidden className="hidden text-xs font-semibold md:block">
+                  {seleccionado === VALOR_PROGRAMA_TODOS ? <LayoutGrid /> : inicialesDe(nombre ?? "") || "?"}
+                </span>
+              ) : null}
+            </SelectTrigger>
+          </Tooltip>
+          <SelectContent align="start" alignItemWithTrigger={false} className="w-auto max-w-72 min-w-(--anchor-width) p-1">
+            {items.map((item) => (
+              <SelectItem key={item.value} value={item.value} className="py-1.5">
+                <span className="max-w-56 whitespace-normal">{item.label}</span>
               </SelectItem>
             ))}
           </SelectContent>
@@ -119,10 +135,20 @@ export function ProgramSwitcher({
 
       {puedeCrear ? (
         <Dialog open={abierto} onOpenChange={setAbierto}>
-          <DialogTrigger render={<Button size="sm" variant="outline" className="w-full" />}>
-            <Plus />
-            Nuevo programa
-          </DialogTrigger>
+          <Tooltip texto="Nuevo programa">
+            <DialogTrigger
+              render={
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Nuevo programa"
+                  className={cn(colapsado && "md:w-full")}
+                />
+              }
+            >
+              <Plus />
+            </DialogTrigger>
+          </Tooltip>
           <DialogContent>
             <DialogTitle>Nuevo programa</DialogTitle>
             <DialogDescription>

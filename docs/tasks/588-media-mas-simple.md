@@ -100,13 +100,10 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   pide y la carta muestra el comienzo del guion.
 - **Sin título ni imagen, la carta no repite el texto (30-dic).** 763 de los 1.311 videos no tienen título: abajo queda solo el referente y las vistas. En las listas
   sale el título y se quita la miniatura, donde ese texto no se alcanza a leer (`repiteElComienzo` en `lib/media/guion-de-video.ts`).
-- **Falta, con aprobación de Mani: traer las miniaturas** (`scripts/traer-miniaturas.ts`, ensayo por defecto). Cubre como mucho 552 de 1.311 videos (42 %): el
-  cockpit solo copió las que alguien vio antes de que vencieran, y el número real lo da el ensayo.
-  - **Dónde:** bucket privado `miniaturas` en nuestro Supabase, a 360 px de ancho, con una dirección firmada por diez años en `videos_referentes.miniatura_url`. Sin
-    migración: la columna ya existe. Quien tenga el link ve la imagen, y si se rota la llave que firma hay que volver a firmar.
-  - **Costo estimado, que el ensayo mide:** 15 a 25 KB por imagen, 8 a 14 MB en total y unos 0,5 MB la primera vez que alguien abre una página; después las guarda el navegador. El
-    plan da 250 GB al mes, compartidos con el cockpit.
-  - **Al correrlo:** se borran el script y lo que quede sin uso de `lib/archivos/miniaturas.ts`, con su fila en `docs/operations.md` §13.
+- **Miniaturas traídas el 30-dic:** 470, de 1.311 videos. Otras 71 vencieron antes de que alguien las viera en el cockpit y no se pueden recuperar; esos videos, como los
+  que nunca tuvieron, muestran el comienzo del guion.
+  - **Dónde:** bucket privado `miniaturas` en nuestro Supabase, a 360 px de ancho (16 KB cada una, 7,5 MB en total), con una dirección firmada por diez años en
+    `videos_referentes.miniatura_url`. Quien tenga el link ve la imagen, y si se rota la llave que firma hay que volver a firmar.
 
 ### F · Guiones en bloque (con C)
 - En la grabación, «+ Guiones» y luego «Pegar documento»: se pega el texto del día, la app lo separa y la persona revisa antes de guardar
@@ -146,7 +143,6 @@ Todo lo construible está en producción (PR 425 a 454) y recorrido de punta a p
 
 - Que gerencia cree los editores y ponga editor y horario a los creadores: sin eso, Edición y Parrilla están vacías.
 - La llave de Groq en Vercel, para que aparezca «Buscar en el audio» ([582](./582-cruce-del-crudo-por-transcripcion.md)). Sin ella, lo grabado se marca a mano.
-- Las miniaturas del cockpit, con aprobación de Mani.
 - Sin probar: Safari en iPhone y el cruce completo en producción con Drive y Groq reales.
 
 ## Done cuando

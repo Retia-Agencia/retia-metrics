@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { programaDeRuta } from "@/lib/nav";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { EVENTO_NOTIFICACIONES } from "@/lib/mi-espacio/aviso-notificaciones";
 
 /**
@@ -18,7 +19,7 @@ import { EVENTO_NOTIFICACIONES } from "@/lib/mi-espacio/aviso-notificaciones";
  *
  * Con 0 no se pinta nada; más de 99 dice "99+". Tono de acento del sistema Tinta.
  */
-export function NumeroSinVer({ programaDeRespaldo }: { programaDeRespaldo: string | null }) {
+export function NumeroSinVer({ programaDeRespaldo, className }: { programaDeRespaldo: string | null; className?: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [total, setTotal] = useState(0);
@@ -72,7 +73,7 @@ export function NumeroSinVer({ programaDeRespaldo }: { programaDeRespaldo: strin
   if (total <= 0) return null;
 
   return (
-    <Badge variant="default" className="cifra ml-auto" aria-label={`${total} notificaciones sin ver`}>
+    <Badge variant="default" className={cn("cifra ml-auto", className)} aria-label={`${total} notificaciones sin ver`}>
       {total > 99 ? "99+" : total}
     </Badge>
   );

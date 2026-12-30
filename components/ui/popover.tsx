@@ -24,15 +24,18 @@ function PopoverContent({
   align = "start",
   side = "bottom",
   sideOffset = 6,
+  anchor,
   ...props
 }: PopoverPrimitive.Popup.Props & {
   align?: PopoverPrimitive.Positioner.Props["align"]
   side?: PopoverPrimitive.Positioner.Props["side"]
   sideOffset?: PopoverPrimitive.Positioner.Props["sideOffset"]
+  /** Contra que se ubica cuando no hay `PopoverTrigger`. */
+  anchor?: PopoverPrimitive.Positioner.Props["anchor"]
 }) {
   return (
     <PopoverPrimitive.Portal>
-      <PopoverPrimitive.Positioner align={align} side={side} sideOffset={sideOffset} className="z-50">
+      <PopoverPrimitive.Positioner anchor={anchor} align={align} side={side} sideOffset={sideOffset} className="z-50">
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
