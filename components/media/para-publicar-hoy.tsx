@@ -3,12 +3,13 @@
 import { useState, type ReactNode } from "react";
 import { Enlace } from "@/components/enlace";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { marcarPublicadaAccion, salioAyerAccion } from "@/app/(app)/media/acciones";
 import { pasarAlProximoEspacioAccion } from "@/app/(app)/media/parrilla/acciones";
 import { fechaCorta, horaSuelta } from "@/lib/format";
 import { nombreDeRed } from "@/lib/media/redes";
 import type { ParaPublicar, PiezaParaPublicar, RenglonDeHoy } from "@/lib/media/tipos-de-parrilla";
+import { cn } from "@/lib/utils";
 import { EnlaceExterno, ErrorDeAccion, copiar, useAccionDeMedia } from "./dialogo-de-media";
 import { ESTADOS_DE_ESPACIO, FALTA } from "./estado-de-espacio";
 import { LinksDelVideo } from "./formularios-de-ficha";
@@ -67,10 +68,19 @@ function Fila({ titulo, inicio, detalle, href, estado, error = null, children }:
   );
 }
 
-function NoSalio({ pieza, href, alPublicar }: { pieza: PiezaParaPublicar; href: string; alPublicar: (pieza: PiezaSinLink) => void }) {
+function NoSalio({ pieza, href, alPublicar }: { pieza: ParaPublicar["atrasadas"][number]; href: string; alPublicar: (pieza: PiezaSinLink) => void }) {
   const { pendiente, error, correr } = useAccionDeMedia();
+  const detalle = `Era para el ${fechaCorta(pieza.dia)} · ${pieza.creador}`;
+  // Sin grabar no pudo publicarse, y sin su día no entra a la fila: se perdería de vista.
+  if (pieza.falta === "grabacion") {
+    return (
+      <Fila titulo={pieza.nombre} inicio={pieza.inicio} href={href} detalle={detalle} estado={<Badge variant="peligro">{FALTA.grabacion}</Badge>}>
+        <Enlace precarga="nunca" scroll={false} href={href} aria-label={`Abrir: ${pieza.nombre}`} className={cn(buttonVariants({ variant: "outline" }), BOTON)}>Abrir</Enlace>
+      </Fila>
+    );
+  }
   return (
-    <Fila titulo={pieza.nombre} inicio={pieza.inicio} href={href} detalle={`Era para el ${fechaCorta(pieza.dia)} · ${pieza.creador}`} error={error}>
+    <Fila titulo={pieza.nombre} inicio={pieza.inicio} href={href} detalle={detalle} error={error}>
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"

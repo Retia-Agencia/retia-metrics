@@ -1,9 +1,9 @@
-import { and, eq, isNotNull, isNull, lt, type SQL } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { piezas } from "@/lib/db/schema";
 
 /**
  * UNA respuesta a "¿en qué estado está esta pieza?" (ADR 0164): no se guarda ni se escoge, sale de sus hechos. La insignia
- * (`estadoDePieza`, en memoria) y el filtro de la lista (`condicionDeEstado`, en SQL) leen la misma tabla de hechos, y
+ * (`estadoDePieza`, en memoria), el filtro de la lista (`condicionDeEstado`) y las columnas del Tablero (`estadoDePiezaSql`) leen la misma tabla de hechos, y
  * `tests/lista-de-piezas.test.ts` las compara contra las mismas filas. «Atrasada» no es un estado: es una alerta aparte.
  */
 export const ESTADOS_DE_PIEZA = ["grabado", "enviado", "editado", "aprobado", "publicado"] as const;
@@ -43,6 +43,11 @@ export function pasosCumplidos(hechos: HechosDePieza): EstadoDePieza[] {
 export function condicionDeEstado(estado: EstadoDePieza): SQL | undefined {
   const posicion = HECHOS.findIndex(([candidato]) => candidato === estado);
   return and(isNotNull(piezas[HECHOS[posicion][1]]), ...HECHOS.slice(0, posicion).map(([, hecho]) => isNull(piezas[hecho])));
+}
+
+/** `estadoDePieza` en SQL, para agrupar y paginar en la base. Con más de una tabla en la consulta: sola, drizzle no nombra la tabla. */
+export function estadoDePiezaSql(): SQL<EstadoDePieza | null> {
+  return sql`case ${sql.join(HECHOS.map(([estado, hecho]) => sql`when ${isNotNull(piezas[hecho])} then ${sql.raw(`'${estado}'`)}`), sql` `)} end`;
 }
 
 /** Alerta: su fecha ya pasó, no está publicada y no es permanente. `hoy` es el de Bogotá (`hoyEnBogota()`). */
