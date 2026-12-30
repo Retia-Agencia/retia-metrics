@@ -3,7 +3,6 @@ import { paginaConRol } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { esRolValido, trabajaContenido } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
-import { hoyEnBogota } from "@/lib/format";
 import { cargarEdicion } from "@/lib/media/cargar-edicion";
 import { BarraDeLista } from "@/components/filtros/barra-de-lista";
 import { Colas, PorAprobar, PorEnviar } from "@/components/media/edicion-de-media";
@@ -21,8 +20,7 @@ export default async function EdicionDeMediaPage({
   if (!esRolValido(rol) || !trabajaContenido(rol)) notFound();
 
   const pedido = (await searchParams) ?? {};
-  const hoy = hoyEnBogota();
-  const vista = await cargarEdicion(db, { userId: session.user.id, rol, pedido, hoy });
+  const vista = await cargarEdicion(db, { userId: session.user.id, rol, pedido });
   const total = vista.porAprobar.length + vista.porEnviar.length + vista.colas.reduce((suma, cola) => suma + cola.piezas.length, 0);
 
   return (

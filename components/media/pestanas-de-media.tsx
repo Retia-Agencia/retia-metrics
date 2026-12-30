@@ -27,7 +27,7 @@ export function PestanasDeMedia({ tab, porHacer = {} }: { tab: PestanaDeMedia | 
             >
               {etiqueta}
               {cuantos > 0 ? (
-                <span className="cifra grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-primary-foreground">
+                <span className="cifra relative grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-primary-foreground">
                   {num(cuantos)}
                   <span className="sr-only"> por hacer</span>
                 </span>

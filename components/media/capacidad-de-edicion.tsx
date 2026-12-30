@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { guardarCapacidadAccion } from "@/app/(app)/media/edicion/acciones";
 import { DIAS } from "@/lib/media/semana";
-import type { CapacidadVista, EdicionVista } from "@/lib/media/tipos-de-edicion";
+import type { AjustesVista } from "@/lib/media/cargar-ajustes";
+import type { CapacidadVista } from "@/lib/media/tipos-de-edicion";
 import { Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { Bloque, Vacio } from "./piezas-para-editar";
 import { ReglaDeCapacidad } from "./regla-de-capacidad";
@@ -18,7 +19,7 @@ export function CuantoEditaCadaQuien({
   editores,
   creadores,
   hoy,
-}: Pick<EdicionVista, "capacidades" | "editores" | "creadores"> & { hoy: string }) {
+}: Pick<AjustesVista, "capacidades" | "editores"> & { creadores: AjustesVista["activos"]; hoy: string }) {
   const [abierta, setAbierta] = useState<CapacidadVista | "nueva" | null>(null);
   return (
     <div id="editores" className="scroll-mt-20">
@@ -68,8 +69,8 @@ function FormularioDeCapacidad({
   onCerrar,
 }: {
   fila: CapacidadVista | null;
-  editores: EdicionVista["editores"];
-  creadores: EdicionVista["creadores"];
+  editores: AjustesVista["editores"];
+  creadores: AjustesVista["activos"];
   hoy: string;
   onCerrar: () => void;
 }) {

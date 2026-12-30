@@ -44,7 +44,6 @@ export interface EdicionVista {
   /** Una por editor con algo en la cola, en el orden en que las va a editar. */
   colas: { editorId: string; editor: string; piezas: PiezaEnEdicion[] }[];
   porAprobar: (PiezaEnEdicion & { editor: string })[];
-  capacidades: CapacidadVista[];
   /** Los usuarios activos con rol editor. */
   editores: { id: string; nombre: string }[];
   /** Los creadores activos que ve quien mira. */

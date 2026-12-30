@@ -14,7 +14,7 @@ const VISTAS = [
 export function HoyOTablero({ vista, hoy, children }: { vista: (typeof VISTAS)[number]["id"]; hoy: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <h2 className="text-xl font-semibold tracking-tight">{diaDe(hoy).largo} {fechaCorta(hoy)}</h2>
+      <h2 className="text-xl font-semibold tracking-tight first-letter:uppercase">{diaDe(hoy).largo} {fechaCorta(hoy)}</h2>
       <nav aria-label="Vista" className="flex gap-1 rounded-lg bg-muted p-1">
         {VISTAS.map(({ id, etiqueta, href }) => (
           <Enlace
@@ -31,7 +31,7 @@ export function HoyOTablero({ vista, hoy, children }: { vista: (typeof VISTAS)[n
           </Enlace>
         ))}
       </nav>
-      {children ? <div className="flex flex-1 flex-wrap items-center justify-end gap-2">{children}</div> : null}
+      {children ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1 sm:justify-end">{children}</div> : null}
     </div>
   );
 }

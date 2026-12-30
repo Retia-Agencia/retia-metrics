@@ -21,8 +21,8 @@ export const NOMBRE_DE_ORIGEN: Record<OrigenDeGuion, string> = {
   idea_del_creador: "Idea del creador",
 };
 
-/** Marcar que ya salió y, en una pieza publicada, agregar o cambiar el link del video en cada red. */
-export function PublicarPieza({ pieza, espacioId, onCerrar }: { pieza: Pick<PiezaVista, "id" | "redes" | "estado">; espacioId?: string; onCerrar: () => void }) {
+/** Marcar que ya salió (en `lugar`, si le tocaba hoy) y, en una pieza publicada, agregar o cambiar el link del video en cada red. */
+export function PublicarPieza({ pieza, lugar, onCerrar }: { pieza: Pick<PiezaVista, "id" | "redes" | "estado">; lugar?: { dia: string; espacioId: string }; onCerrar: () => void }) {
   const accion = useAccionDeMedia();
   const [links, setLinks] = useState(() => pieza.redes.map(({ red, publicadaUrl }) => ({ red, url: publicadaUrl ?? "" })));
   const publicada = pieza.estado === "publicado";
@@ -33,7 +33,7 @@ export function PublicarPieza({ pieza, espacioId, onCerrar }: { pieza: Pick<Piez
       boton={publicada ? "Guardar" : "Ya salió"}
       accion={accion}
       onCerrar={onCerrar}
-      onEnviar={() => accion.correr(() => marcarPublicadaAccion(pieza.id, { links, ...(espacioId ? { espacioId } : {}) }), publicada ? "Links guardados" : "Publicado", onCerrar)}
+      onEnviar={() => accion.correr(() => marcarPublicadaAccion(pieza.id, { links, ...lugar }), publicada ? "Links guardados" : "Publicado", onCerrar)}
     >
       <LinksDelVideo links={links} onCambiar={setLinks} />
     </VentanaDeFormulario>

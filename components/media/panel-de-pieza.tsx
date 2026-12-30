@@ -58,7 +58,7 @@ export function PanelDePieza({ pieza, editores, tipos, hoy, hrefAlCerrar }: { pi
             <div className="min-w-0 flex-1 space-y-2 text-sm">
               <p className="text-base leading-snug font-semibold break-words">{pieza.nombre}</p>
               <p className="flex flex-wrap gap-x-3 gap-y-1"><Persona nombre={pieza.creador} />{pieza.editor ? <Persona nombre={pieza.editor.nombre} className="text-muted-foreground" /> : null}</p>
-              <p className="text-muted-foreground">
+              <p className="text-muted-foreground first-letter:uppercase">
                 {dia ? `${diaDe(dia).largo} ${fechaCorta(dia)}${lugar?.hora && !publicada ? `, ${horaSuelta(lugar.hora)}` : ""}` : "Sin día"}
               </p>
               {pieza.atrasada ? <Badge variant="peligro">Atrasada</Badge> : null}
@@ -106,7 +106,7 @@ export function PanelDePieza({ pieza, editores, tipos, hoy, hrefAlCerrar }: { pi
         </DialogoDeMedia>
       ) : null}
       {ventana === "corregir" ? <Corregir pieza={pieza} onCerrar={cerrarVentana} /> : null}
-      {ventana === "publicar" ? <PublicarPieza pieza={pieza} espacioId={lugar?.dia === hoy ? (lugar.espacioId ?? undefined) : undefined} onCerrar={cerrarVentana} /> : null}
+      {ventana === "publicar" ? <PublicarPieza pieza={pieza} lugar={lugar?.dia === hoy && lugar.espacioId ? { dia: hoy, espacioId: lugar.espacioId } : undefined} onCerrar={cerrarVentana} /> : null}
       {ventana === "mover" ? <Mover pieza={pieza} onCerrar={cerrarVentana} /> : null}
       {ventana === "guion" ? <GuionDePieza pieza={pieza} onCerrar={cerrarVentana} /> : null}
       {ventana === "anular" ? <AnularPieza pieza={pieza} onCerrar={cerrarVentana} onAnulada={cerrar} /> : null}
@@ -133,7 +133,8 @@ function Datos({ pieza, abrir }: { pieza: PiezaAbierta; abrir: (ventana: Ventana
   const editar = (texto: string, queCosa: string, ventana: Ventana) => (
     <Button type="button" size="sm" variant="ghost" className="min-h-11 sm:min-h-8" aria-label={`${texto} ${queCosa}`} onClick={() => abrir(ventana)}>{texto}</Button>
   );
-  const conLink = estado === "aprobado" || publicada || pieza.lugar?.dia !== undefined;
+  // Se copia al publicar: antes de aprobarla no le sirve a nadie, salvo en lo que no pasa por un editor.
+  const conLink = estado === "aprobado" || publicada || pieza.clase !== "se_edita";
   return (
     <>
       {publicada && trajo ? (
@@ -183,15 +184,18 @@ function Datos({ pieza, abrir }: { pieza: PiezaAbierta; abrir: (ventana: Ventana
   );
 }
 
-const LARGO = 280;
+/** Lo que cabe sin plegar en un celular. */
+const RENGLONES = 4;
+const LETRAS_POR_RENGLON = 40;
 
 /** Un texto largo empieza plegado: los demás datos quedan a la vista. */
 function Plegado({ texto }: { texto: string }): ReactNode {
   const [abierto, setAbierto] = useState(false);
+  const renglones = texto.split("\n").reduce((suma, linea) => suma + Math.max(Math.ceil(linea.length / LETRAS_POR_RENGLON), 1), 0);
   return (
     <div className="text-sm">
       <p className={abierto ? "break-words whitespace-pre-wrap" : "line-clamp-4 break-words whitespace-pre-wrap"}>{texto}</p>
-      {texto.length > LARGO ? <Button type="button" size="sm" variant="link" className="min-h-11 px-0 sm:min-h-8" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>{abierto ? "Ver menos" : "Ver todo"}</Button> : null}
+      {renglones > RENGLONES ? <Button type="button" size="sm" variant="link" className="min-h-11 px-0 sm:min-h-8" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>{abierto ? "Ver menos" : "Ver todo"}</Button> : null}
     </div>
   );
 }

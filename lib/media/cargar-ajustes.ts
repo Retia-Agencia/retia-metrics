@@ -29,3 +29,4 @@ export async function cargarAjustes(db: Db, { userId, rol, hoy }: { userId: stri
     opciones: opcionesDeMedia(base),
   };
 }
+export type AjustesVista = Awaited<ReturnType<typeof cargarAjustes>>;

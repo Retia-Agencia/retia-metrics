@@ -41,7 +41,6 @@ const EXCEPCIONES: Record<string, string> = {
   "app/(app)/ajustes/salud/page.tsx:utm_": "tabla de plantillas de URL: solo se pinta si `veDetalleTecnico(rol)` (developer); el vocabulario de la URL es su dominio",
   "app/(app)/ajustes/salud/page.tsx:ad_id": "tabla de plantillas de URL: solo se pinta si `veDetalleTecnico(rol)` (developer); el vocabulario de la URL es su dominio",
   "app/(app)/ajustes/salud/page.tsx:ADR": "tabla de plantillas de URL: solo se pinta si `veDetalleTecnico(rol)` (developer); cita la plantilla oficial",
-  "components/media/formulario-de-pieza.tsx:utm_": "el equipo de media arma links con UTM: `utm_source`, `utm_medium`, `utm_campaign` y `utm_content` son su vocabulario real, no jerga",
 };
 
 function hallazgosDelRepo(): string[] {

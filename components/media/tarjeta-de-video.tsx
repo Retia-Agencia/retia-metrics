@@ -27,7 +27,8 @@ type Destino = { href: string; alAbrir?: never } | { alAbrir: () => void; href?:
 
 /**
  * La tarjeta de un video en cualquier pantalla de Media. `carta`: la imagen manda, para escoger entre muchos (con
- * `seleccionada` y `numero` si se escogen varios). `fila`: imagen pequeña y texto al lado, para columnas y listas.
+ * `seleccionada` y `numero` si se escogen varios). `fila`: imagen pequeña y texto al lado, para listas. `mini`: sin imagen, para
+ * columnas angostas.
  */
 export function TarjetaDeVideo({
   titulo,
@@ -45,8 +46,8 @@ export function TarjetaDeVideo({
   miniaturaUrl?: string | null;
   /** Cómo empieza el guion: es lo que se ve cuando no hay imagen. */
   texto?: string | null;
-  tamano?: "carta" | "fila";
-  /** Un `Badge` sobre la imagen (en `fila`, bajo el título). */
+  tamano?: "carta" | "fila" | "mini";
+  /** Un `Badge` sobre la imagen o, sin una grande, bajo el título. */
   distintivo?: ReactNode;
   /** Creador, tipo, fecha: una línea. */
   pie?: ReactNode;
@@ -70,7 +71,7 @@ export function TarjetaDeVideo({
     </>
   ) : (
     <>
-      <Miniatura url={miniaturaUrl} texto={texto} className="w-12 rounded-md [&>span]:text-[0.5rem]" />
+      {tamano === "fila" ? <Miniatura url={miniaturaUrl} texto={texto} className="w-12 rounded-md [&>span]:text-[0.5rem]" /> : null}
       <span className="min-w-0 flex-1 space-y-1">
         <span className="line-clamp-2 text-sm leading-snug font-medium break-words">{titulo}</span>
         {pie ? <span className="block text-xs text-muted-foreground">{pie}</span> : null}

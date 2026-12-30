@@ -49,7 +49,7 @@ const BOTON = "min-h-11 sm:min-h-8";
 function Fila({ titulo, inicio, detalle, href, estado, error = null, children }: { titulo: string; inicio?: string | null; detalle: string; href?: string; estado?: ReactNode; error?: string | null; children?: ReactNode }) {
   return (
     <li className="flex gap-3 py-3 first:pt-0 last:pb-0">
-      <Miniatura texto={inicio} className={href ? "w-12 rounded-md [&>span]:text-[0.5rem]" : "w-12 rounded-md bg-muted"} />
+      <Miniatura texto={inicio} className={href ? "w-12 self-start rounded-md [&>span]:text-[0.5rem]" : "w-12 self-start rounded-md bg-muted"} />
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

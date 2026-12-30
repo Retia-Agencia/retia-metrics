@@ -8,7 +8,6 @@ import { medianocheDeBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
 import { ESTADOS_DE_PIEZA, estaAtrasada, estadoDePieza, type EstadoDePieza } from "./estado-de-pieza";
 import { siguePorGrabar } from "./guiones-por-grabar";
-import { inicioDeTexto } from "./inicio-del-guion";
 import { condicionesDePiezas, filtroDePiezasDesdeUrl } from "./lista-de-piezas";
 import { SIN_PROGRAMA } from "./pestanas";
 import { creadoresVisibles, tiposDePieza } from "./piezas";
@@ -29,7 +28,6 @@ export interface TarjetaDelTablero {
   /** Un guion abre en Por grabar; una pieza, en su panel. */
   clase: "guion" | "pieza";
   titulo: string;
-  inicio: string | null;
   creadorId: string;
   creador: string;
   tipo: string | null;
@@ -58,7 +56,7 @@ export async function cargarTablero(db: Db, { userId, rol, pedido, hoy }: { user
   const [filas, porGrabar, [{ n: cuantosPorGrabar }], tipos] = await Promise.all([
     db
       .select({
-        id: piezas.id, titulo: piezas.nombre, creadorId: piezas.creadorId, creador: creadores.nombre, tipo: tiposPieza.nombre, inicio: inicioDeTexto,
+        id: piezas.id, titulo: piezas.nombre, creadorId: piezas.creadorId, creador: creadores.nombre, tipo: tiposPieza.nombre,
         crudoUrl: piezas.crudoUrl, enviadaEn: piezas.enviadaEn, editadaEn: piezas.editadaEn, aprobadaEn: piezas.aprobadaEn, publicadaEn: piezas.publicadaEn,
         permanente: piezas.permanente, fechaPublicacion: piezas.fechaPublicacion, notaDeCorreccion: piezas.notaDeCorreccion,
       })
@@ -71,7 +69,7 @@ export async function cargarTablero(db: Db, { userId, rol, pedido, hoy }: { user
       .orderBy(desc(piezas.publicadaEn), sql`${piezas.fechaPublicacion} asc nulls last`, asc(piezas.createdAt), asc(piezas.id)),
     conGuiones
       ? db
-        .select({ id: guiones.id, titulo: guiones.titulo, creadorId: guiones.creadorId, creador: creadores.nombre, inicio: inicioDeTexto })
+        .select({ id: guiones.id, titulo: guiones.titulo, creadorId: guiones.creadorId, creador: creadores.nombre })
         .from(guiones)
         .innerJoin(creadores, eq(creadores.id, guiones.creadorId))
         .where(queGuiones)
@@ -86,7 +84,7 @@ export async function cargarTablero(db: Db, { userId, rol, pedido, hoy }: { user
   for (const fila of filas) {
     const estado: EstadoDePieza | null = estadoDePieza(fila);
     tarjetas.get(estado ?? "guionado")!.push({
-      id: fila.id, clase: "pieza", titulo: fila.titulo, inicio: fila.inicio, creadorId: fila.creadorId, creador: fila.creador, tipo: fila.tipo,
+      id: fila.id, clase: "pieza", titulo: fila.titulo, creadorId: fila.creadorId, creador: fila.creador, tipo: fila.tipo,
       atrasada: estaAtrasada(fila, hoy), porCorregir: estado === "enviado" && fila.notaDeCorreccion !== null,
     });
   }

@@ -5,8 +5,9 @@ import { capacidadesDeEdicion, changeLog, creadores, piezaRedes, piezas, program
 import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
+import { cargarAjustes } from "@/lib/media/cargar-ajustes";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
-import { POR_EDITAR, cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
+import { POR_EDITAR, cargarMiCola } from "@/lib/media/cargar-edicion";
 import { cargarInicio } from "@/lib/media/cargar-inicio";
 import { cargarMes, cargarSemana } from "@/lib/media/cargar-parrilla";
 import { estadoDePieza } from "@/lib/media/estado-de-pieza";
@@ -184,7 +185,7 @@ describe("la capacidad y la cola", () => {
     expect(await guardar(2, hoy)).toEqual({ ok: true });
     expect(await guardar(5, sumarDias(hoy, 1))).toEqual({ ok: true });
     expect((await guardar(9, sumarDias(hoy, -1))).ok).toBe(false);
-    const { capacidades } = await cargarEdicion(db, { userId: ids.media, rol: "media", pedido: {}, hoy });
+    const { capacidades } = await cargarAjustes(db, { userId: ids.media, rol: "media", hoy });
     expect(capacidades).toMatchObject([{ editorId: ids.editor, hoy: { videosPorDia: 2, rigeDesde: hoy }, cambios: [{ videosPorDia: 5, rigeDesde: sumarDias(hoy, 1) }] }]);
   });
 
@@ -202,8 +203,8 @@ describe("la capacidad y la cola", () => {
   });
 });
 
-describe("Inicio", () => {
-  // Falla si Inicio cuenta como material lo que Edición no reparte, si gasta otra vez el cupo de hoy o si cuenta con quien ya no edita: la fecha de grabar saldría corrida.
+describe("Hoy", () => {
+  // Falla si Hoy cuenta como material lo que Edición no reparte, si gasta otra vez el cupo de hoy o si cuenta con quien ya no edita: la fecha de grabar saldría corrida.
   it("cuenta lo que espera a un editor, descuenta lo entregado hoy y solo cuenta con editores activos", async () => {
     const hoy = hoyEnBogota();
     const manana = sumarDias(hoy, 1);

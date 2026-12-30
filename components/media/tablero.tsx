@@ -20,7 +20,7 @@ export function Tablero({ columnas, soloRecientes, pedido }: Pick<TableroVista, 
             {id === "publicado" && soloRecientes ? <span className="ml-auto text-xs font-normal text-muted-foreground">{DIAS_DE_PUBLICADO} días</span> : null}
           </h2>
           {tarjetas.length > 0 ? (
-            <ul className={cn("grid gap-2", sola && "sm:grid-cols-2 lg:grid-cols-3")}>
+            <ul className={cn("grid grid-cols-[minmax(0,1fr)] gap-2", sola && "sm:grid-cols-2 lg:grid-cols-3")}>
               {tarjetas.map((tarjeta) => <li key={tarjeta.id}><Tarjeta tarjeta={tarjeta} pedido={pedido} /></li>)}
             </ul>
           ) : null}
@@ -36,14 +36,13 @@ export function Tablero({ columnas, soloRecientes, pedido }: Pick<TableroVista, 
   );
 }
 
-function Tarjeta({ tarjeta: { id, clase, titulo, inicio, creadorId, creador, tipo, atrasada, porCorregir }, pedido }: { tarjeta: TarjetaDelTablero; pedido: PedidoDeTablero }) {
+function Tarjeta({ tarjeta: { id, clase, titulo, creadorId, creador, tipo, atrasada, porCorregir }, pedido }: { tarjeta: TarjetaDelTablero; pedido: PedidoDeTablero }) {
   return (
     <TarjetaDeVideo
-      tamano="fila"
+      tamano="mini"
       titulo={titulo}
-      texto={inicio}
       href={clase === "guion" ? hrefDePorGrabar({ creador: creadorId, guion: id }) : hrefDeTablero({ ...pedido, pieza: id })}
-      pie={<span className="flex items-center gap-1.5"><InicialDe nombre={creador} /><span className="min-w-0 truncate">{creador}{tipo ? `, ${tipo}` : ""}</span></span>}
+      pie={<span className="flex items-center gap-1.5"><InicialDe nombre={creador} /><span className="min-w-0 truncate">{tipo ? <><span className="sr-only">{creador}, </span>{tipo}</> : creador}</span></span>}
       distintivo={porCorregir ? <Badge variant="alerta">Corregir</Badge> : atrasada ? <Badge variant="peligro">Atrasada</Badge> : undefined}
     />
   );

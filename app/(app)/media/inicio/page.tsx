@@ -44,7 +44,7 @@ export default async function HoyDeMediaPage({
       <div className="space-y-5">
         <Pestanas tab="hoy" actor={actor} />
         <HoyOTablero vista="hoy" hoy={hoy}>{filtro.creadores.length > 1 ? <FiltroDeCreadores {...filtro} /> : null}</HoyOTablero>
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(280px,1fr)]">
+        <div className="grid items-start gap-5 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1.55fr)_minmax(280px,1fr)]">
           <div className="space-y-5">
             <LoMasUrgente fila={creadores[0]} hoy={hoy} />
             <Pendientes porEnviar={porEnviar} porAprobar={porAprobar} porPublicar={deHoy.filter(({ estado }) => estado === "aprobada").length + atrasadas.length} />

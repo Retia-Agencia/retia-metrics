@@ -118,7 +118,7 @@ export function capacidadesDeLaVista(
 
 export async function cargarEdicion(
   db: Db,
-  { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string },
+  { userId, rol, pedido }: { userId: string; rol: Rol; pedido: Record<string, string | undefined> },
 ): Promise<EdicionVista> {
   const visibles = await creadoresVisibles({ id: userId, rol }, db);
   const activos = visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre }));
@@ -126,7 +126,7 @@ export async function cargarEdicion(
   const mirados = creadorId ? visibles.filter((creador) => creador.id === creadorId) : visibles;
   const ids = mirados.map((creador) => creador.id);
 
-  const [editores, filas, filasDeCapacidad] = await Promise.all([
+  const [editores, filas] = await Promise.all([
     editoresActivos(db),
     db
       .select({
@@ -149,7 +149,6 @@ export async function cargarEdicion(
         or(POR_EDITAR, condicionDeEstado("editado")),
       ))
       .orderBy(...ORDEN_DE_LA_COLA),
-    leerCapacidades(db, inArray(capacidadesDeEdicion.creadorId, ids)),
   ]);
 
   const colas = new Map<string, EdicionVista["colas"][number]>();
@@ -176,7 +175,6 @@ export async function cargarEdicion(
     colas: [...colas.values()].sort((a, b) => a.editor.localeCompare(b.editor, "es")),
     // Primero la que lleva más tiempo esperando.
     porAprobar: porAprobar.sort((a, b) => Number(a.editadaEn) - Number(b.editadaEn)).map(({ pieza }) => pieza),
-    capacidades: capacidadesDeLaVista(filasDeCapacidad, editores, mirados, hoy),
     editores,
     creadores: activos,
     creadorId,

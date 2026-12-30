@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { creadores, grabaciones, guiones, piezas, programs, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ESTADOS_DE_PIEZA, estaAtrasada, estadoDePieza } from "@/lib/media/estado-de-pieza";
-import { carpetasDeMedia, filtroDePiezasDesdeUrl, hayFiltroActivo, piezasDeMedia, PIEZAS_POR_PAGINA } from "@/lib/media/lista-de-piezas";
+import { filtroDePiezasDesdeUrl, piezasDeMedia, PIEZAS_POR_PAGINA } from "@/lib/media/lista-de-piezas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { piezaEnRedes } from "./helpers/pieza-en-redes";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -10,7 +10,7 @@ import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 /**
  * Ticket 321: la lista de piezas filtra, ordena y pagina en SQL. Lo que un bug aqui hace no es
  * fallar: es mostrar una pieza de otro programa o contar mal. El estado se decide en dos
- * lugares (la insignia y el filtro) y los dos tienen que dar lo mismo. Las carpetas (333) cuentan sobre las mismas filas.
+ * lugares (la insignia y el filtro) y los dos tienen que dar lo mismo.
  */
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -64,9 +64,6 @@ describe("filtro desde la URL", () => {
     expect(f).toMatchObject({ estado: null, creadorId: null, tipoId: null, red: null, q: "hola", orden: "creada:desc" });
     const raro = filtroDePiezasDesdeUrl({ alerta: "otra", mes: "2026-13", grabacion: "x" });
     expect(raro).toMatchObject({ atrasada: false, mes: null, grabacion: null });
-    expect(hayFiltroActivo(raro)).toBe(false);
-    expect(hayFiltroActivo(f)).toBe(true);
-    expect(hayFiltroActivo(filtroDePiezasDesdeUrl({}))).toBe(false);
   });
 });
 
@@ -99,27 +96,13 @@ describe("la lista de piezas", () => {
     expect((await piezasDeMedia(db, [creadorA], filtroDePiezasDesdeUrl({ mes: "2026-10" }), HOY, 1)).total).toBe(3);
   });
 
-  it("las carpetas no cuentan piezas ajenas, anuladas ni permanentes, y agrupan por grabación", async () => {
+  // Falla si el filtro por grabación cuenta las sueltas, o al revés.
+  it("filtra por grabación, y «sin» son las que no salieron de ninguna", async () => {
     const [g] = await db.insert(grabaciones).values({ creadorId: creadorA, fecha: "2026-10-20" }).returning();
     const [guion] = await db.insert(guiones).values({ creadorId: creadorA, titulo: "G", texto: "t", origen: "cockpit", grabacionId: g.id }).returning();
-    await pieza({ creadorId: creadorA, guionId: guion.id, fechaPublicacion: "2026-10-01" });
+    await pieza({ creadorId: creadorA, guionId: guion.id });
     await pieza({ creadorId: creadorA, guionId: guion.id, publicadaEn: new Date() });
     await pieza({ creadorId: creadorA });
-    await pieza({ creadorId: creadorA, anuladoEn: new Date(), motivoAnulacion: "x" });
-    await pieza({ creadorId: creadorA, permanente: true, fechaPublicacion: null });
-    await pieza({ creadorId: ajeno });
-    const lista = [{ id: creadorA, nombre: "Ana" }, { id: creadorB, nombre: "Beto" }];
-    const carpetas = (q: Record<string, string>) => carpetasDeMedia(db, lista, filtroDePiezasDesdeUrl(q), HOY);
-
-    expect(await carpetas({})).toEqual([{ id: creadorA, creador: "Ana", fecha: null, total: 3, publicadas: 1, atrasadas: 1 }]);
-    expect(await carpetas({ creador: creadorA })).toEqual([
-      { id: g.id, creador: null, fecha: "2026-10-20", total: 2, publicadas: 1, atrasadas: 1 },
-      { id: "sin", creador: null, fecha: null, total: 1, publicadas: 0, atrasadas: 0 },
-    ]);
-    // Con otro filtro, o sin ninguna grabación, va la lista.
-    expect(await carpetas({ red: "instagram" })).toBeNull();
-    await pieza({ creadorId: creadorB });
-    expect(await carpetas({ creador: creadorB })).toBeNull();
     expect((await piezasDeMedia(db, [creadorA], filtroDePiezasDesdeUrl({ grabacion: g.id }), HOY, 1)).total).toBe(2);
     expect((await piezasDeMedia(db, [creadorA], filtroDePiezasDesdeUrl({ grabacion: "sin" }), HOY, 1)).total).toBe(1);
   });
@@ -165,7 +148,7 @@ describe("la lista de piezas", () => {
     expect(await cuenta({ q: "_" })).toBe(0);
   });
 
-  // Falla si las redes se unen a la pieza: una de dos redes saldría dos veces y el total, la página y la carpeta contarían de más.
+  // Falla si las redes se unen a la pieza: una de dos redes saldría dos veces y el total, y la página contarían de más.
   it("una pieza en dos redes es una fila y vale una, y sale al filtrar por cualquiera de las dos", async () => {
     const { id } = await pieza({ creadorId: creadorA }, ["tiktok", "instagram"]);
     await pieza({ creadorId: creadorA }, ["linkedin"]);
@@ -174,7 +157,6 @@ describe("la lista de piezas", () => {
     expect([todas.total, todas.filas.length]).toEqual([2, 2]);
     expect(todas.filas.find((fila) => fila.id === id)?.redes).toEqual([{ red: "instagram", publicadaUrl: null }, { red: "tiktok", publicadaUrl: null }]);
     for (const red of ["instagram", "tiktok"]) expect(await cargar({ red })).toMatchObject({ total: 1, filas: [{ id }] });
-    expect(await carpetasDeMedia(db, [{ id: creadorA, nombre: "Ana" }, { id: creadorB, nombre: "Beto" }], filtroDePiezasDesdeUrl({}), HOY)).toMatchObject([{ total: 2 }]);
   });
 
   it("ordena por creador, nombre y fecha (las sin fecha al final)", async () => {

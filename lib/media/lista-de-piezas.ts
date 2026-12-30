@@ -73,11 +73,6 @@ export function filtroDePiezasDesdeUrl(parametros: Parametros): FiltroDePiezas {
   };
 }
 
-export function hayFiltroActivo(f: FiltroDePiezas): boolean {
-  return f.piezaId !== null || f.estado !== null || f.atrasada || f.mes !== null || f.creadorId !== null || f.grabacion !== null
-    || f.tipoId !== null || f.red !== null || f.q !== "";
-}
-
 function ordenSql(orden: OrdenDePiezas): SQL[] {
   const desempate = [desc(piezas.createdAt), asc(piezas.id)];
   switch (orden) {
