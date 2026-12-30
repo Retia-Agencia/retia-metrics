@@ -110,7 +110,7 @@ it("un guion que ya se grabó sale de la lista y no se corrige ni se quita desde
   const a = await acciones();
   const [grabado, libre] = await db.insert(guiones).values(["Grabado", "Libre"].map((titulo) => ({ creadorId: ana, titulo, texto: "Texto", origen: "cockpit" as const }))).returning();
   const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel", parteUtm: "reel", clase: "se_edita" }).returning();
-  await db.insert(piezas).values({ creadorId: ana, tipoId: tipo.id, nombre: "Grabado", codigo: "abc123", red: "instagram", guionId: grabado.id });
+  await db.insert(piezas).values({ creadorId: ana, tipoId: tipo.id, nombre: "Grabado", codigo: "abc123", guionId: grabado.id });
 
   const { guiones: porGrabar } = await cargarPorGrabar(db, { ...quien(), pedido: {}, hoy: "2026-12-29" });
   expect(porGrabar.map((g) => g.id)).toEqual([libre.id]);
