@@ -9,7 +9,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { anotarGuion, enSuOrden, exigirMedia, ponerEnGrabacion, siguientePuesto, tomarGrabacion, tomarLibres } from "./grabaciones";
 import { esquemaGuion } from "./guion-de-pieza";
 import { siguePorGrabar } from "./guiones-por-grabar";
-import { buscarRepetido, claveDelTexto, videoDeReferencia, type GuionExistente } from "./guiones-repetidos";
+import { buscarRepetido, claveDelTexto, claveDelTextoSql, videoDeReferencia, type GuionExistente } from "./guiones-repetidos";
 import { claveDeVideo } from "./links-de-video";
 import { nombreDeLaPieza, validar, type ActorDeMedia } from "./piezas";
 
@@ -51,15 +51,15 @@ export type EntradaDocumento = z.input<typeof esquemaDocumento>;
 
 async function existentes(db: Db, grabacionId: string, creadorId: string): Promise<GuionExistente[]> {
   const filas = await db
-    .select({ id: guiones.id, titulo: guiones.titulo, clase: guiones.clase, texto: guiones.texto, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado, red: guiones.videoRed, externalId: guiones.videoExternalId, notas: guiones.notasDelCrudo })
+    .select({ id: guiones.id, titulo: guiones.titulo, clase: guiones.clase, clave: claveDelTextoSql(guiones.texto), grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado, red: guiones.videoRed, externalId: guiones.videoExternalId, notas: guiones.notasDelCrudo })
     .from(guiones)
     .where(or(eq(guiones.grabacionId, grabacionId), siguePorGrabar(db, [creadorId])))
     .orderBy(...enSuOrden);
-  return filas.map(({ id, titulo, clase, texto, grabacionId: suya, motivo, red, externalId, notas }) => ({
+  return filas.map(({ id, titulo, clase, clave, grabacionId: suya, motivo, red, externalId, notas }) => ({
     id,
     titulo,
     clase,
-    clave: claveDelTexto(texto),
+    clave,
     video: red && externalId ? claveDeVideo({ red, externalId }) : null,
     notas: suya === grabacionId ? notas : null,
     donde: suya === grabacionId ? "aqui" : suya === null || motivo !== null ? "libre" : "otra_grabacion",
@@ -88,7 +88,7 @@ export async function guardarDocumento(actor: ActorDeMedia, grabacionId: string,
     const enOrden = pedidos.map((guion, i) => ({ ...guion, puesto: desde + i }));
     const conVideo = enOrden.filter((guion) => !guion.yaEstaba).map((guion) => {
       const link = guion.video === null ? null : videoDeReferencia([guion.video]);
-      return { ...guion, link, video: link && claveDeVideo(link) };
+      return { ...guion, link, clave: claveDelTexto(guion.texto), video: link && claveDeVideo(link) };
     });
     conVideo.forEach((guion, i) => {
       if (!guion.aunqueSeRepita && buscarRepetido(guion, yaEstan, conVideo.slice(0, i))) {

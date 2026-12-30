@@ -128,7 +128,7 @@ function FilaDelCruce({ guion, marca, crudos, onCambiar, onLeer }: { guion: Guio
           <input type="checkbox" className="size-5 accent-primary disabled:opacity-50" checked={marca.seGrabo} disabled={crudos.length === 0} onChange={(e) => onCambiar({ seGrabo: e.target.checked })} />
         </label>
         <button type="button" onClick={onLeer} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
-          <Miniatura texto={guion.texto.slice(0, 160)} className="w-10 rounded-md [&>span]:text-[0.5rem]" />
+          <Miniatura texto={guion.comienzo} className="w-10 rounded-md [&>span]:text-[0.5rem]" />
           <span className="min-w-0 flex-1 space-y-1 text-sm break-words">
             <span className="block font-medium">{guion.numero}. {guion.titulo}</span>
             <DistintivoDeClase clase={guion.clase} />

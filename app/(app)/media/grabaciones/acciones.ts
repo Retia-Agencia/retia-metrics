@@ -7,7 +7,7 @@ import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
-import { cargarMasConfirmadas } from "@/lib/media/cargar-grabaciones";
+import { cargarMasConfirmadas, cargarTextoDeGuion } from "@/lib/media/cargar-grabaciones";
 import {
   agendarGrabacion,
   agregarGuion,
@@ -76,6 +76,11 @@ export async function guionesParaAgendarAccion(creadorId: string): Promise<{ ok:
 export async function masGrabacionesConfirmadasAccion(creador: string | undefined, offset: number): Promise<{ ok: true; tarjetas: GrabacionEnLista[]; siguienteOffset: number; hayMas: boolean; extra: undefined } | { ok: false; error: string }> {
   const resultado = await conRol(DE_MEDIA, ({ id, rol }) => cargarMasConfirmadas(db, { userId: id, rol, creador, offset, hoy: hoyEnBogota() }));
   return resultado.ok ? { ok: true, ...resultado.valor, extra: undefined } : resultado;
+}
+/** Un guion entero: se pide al abrirlo, no con la pantalla. */
+export async function textoDeGuionAccion(guionId: string): Promise<{ ok: true; texto: string } | { ok: false; error: string }> {
+  const resultado = await conRol(DE_MEDIA, ({ id, rol }) => cargarTextoDeGuion(db, { userId: id, rol, guionId }));
+  return resultado.ok ? { ok: true, texto: resultado.valor } : resultado;
 }
 export async function cambiarGrabacionAccion(id: string, entrada: CambiosDeGrabacion): Promise<ResultadoDeGrabacion> {
   return ejecutar(DE_MEDIA, (actor) => cambiarGrabacion(actor, id, entrada, db));

@@ -55,6 +55,9 @@ export type PorGrabarVista = {
   abierto: GuionAbierto | null;
 };
 
+/** Cómo empieza el guion, sin traerlo entero. Con una letra de más: así `recortar` sabe si sigue. */
+export const comienzoDelTexto = sql<string>`left(${guiones.texto}, ${sql.raw(String(LETRAS_DEL_COMIENZO + 1))})`;
+
 export const suPieza = (db: Db) => db.select({ uno: sql`1` }).from(piezas).where(and(eq(piezas.guionId, guiones.id), vigente(piezas)));
 
 /** El que no se grabó sigue por grabar, salvo que se haya apagado «volver a proponer». */
@@ -102,7 +105,7 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido, hoy }: { us
     clase: guiones.clase,
     origen: guiones.origen,
     miniaturaUrl: videosReferentes.miniaturaUrl,
-    comienzo: sql<string>`left(${guiones.texto}, ${sql.raw(String(LETRAS_DEL_COMIENZO + 1))})`,
+    comienzo: comienzoDelTexto,
     motivo: guiones.motivoNoGrabado,
     grabacionId: guiones.grabacionId,
     fecha: grabaciones.fecha,

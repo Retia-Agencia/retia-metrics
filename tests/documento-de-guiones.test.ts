@@ -4,6 +4,7 @@ import { changeLog, creadores, grabaciones, guiones, users } from "@/lib/db/sche
 import type { Db } from "@/lib/db/tipos";
 import type { ClaseDeGuion } from "@/lib/media/clases-de-guion";
 import { cargarGrabacion } from "@/lib/media/cargar-grabaciones";
+import { claveDelTexto } from "@/lib/media/guiones-repetidos";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 
 /** Guardar el documento de guiones de un día, por sus server actions: la petición se forja y la base dice qué cambió. */
@@ -68,6 +69,15 @@ describe("guardar el documento de guiones", () => {
     expect((await guardarDocumentoAccion(grabacionId, { origen: "cockpit", guiones: [nuevo("Uno")] })).ok).toBe(false);
     expect(await guardarDocumentoAccion(grabacionId, { origen: "cockpit", guiones: [nuevo("Uno", undefined, true)] })).toEqual({ ok: true });
     expect(await titulosDeLaGrabacion()).toHaveLength(3);
+  });
+
+  // Falla si la base y el navegador resumen distinto un mismo texto: el repetido entraría como nuevo.
+  it("la huella que saca la base es la misma que saca la ventana", async () => {
+    // 55, 56 y 64 letras: donde el resumen pasa a otro bloque.
+    const textos = ["¿QUÉ  ÑAME, güera?", "pin\u0303a y cafe\u0301", "1\uFE0F\u20E3 Hola 😀 «uno»\u00A0dos", "Straße Ø ª ½ İK", ...[55, 56, 64, 5000].map((largo) => "a".repeat(largo))];
+    for (const texto of textos) await libre("Uno", texto);
+    const resultado = await (await acciones()).guionesParaCompararAccion(grabacionId);
+    expect(resultado.ok && resultado.existentes.map(({ clave }) => clave).sort()).toEqual(textos.map(claveDelTexto).sort());
   });
 
   // Falla si lo que dice el documento de cada guion se pierde al guardar, o si una nota queda en otro.
