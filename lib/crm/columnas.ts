@@ -622,7 +622,7 @@ const COLUMNAS = {
       motivoAnulacion: porHacer(548), createdAt: fija(RAZON.automatica),
       guionId: porHacer(548), crudoUrl: DIRECTA, crudoVideoId: DIRECTA, crudoVideoNombre: DIRECTA, crudoDesdeSeg: DIRECTA, crudoHastaSeg: DIRECTA,
       editorId: porHacer(548), enviadaEn: porHacer(548), enviadaPor: fija(RAZON.autoria), editadoUrl: porHacer(548), editadaEn: porHacer(548),
-      editadaPor: fija(RAZON.autoria), aprobadaEn: porHacer(548), aprobadaPor: fija(RAZON.autoria), copy: DIRECTA, publicadaUrl: SIN_USO,
+      editadaPor: fija(RAZON.autoria), aprobadaEn: porHacer(548), aprobadaPor: fija(RAZON.autoria), copy: DIRECTA,
       ordenEnCola: porHacer(548), notaDeCorreccion: porHacer(548),
     },
   },

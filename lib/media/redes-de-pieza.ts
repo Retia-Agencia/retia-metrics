@@ -35,8 +35,8 @@ end`;
  */
 export const redesDeLaPieza: SQL<RedDePieza[]> = sql`${respuesta}`.mapWith(enOrden);
 
-const { red: _red, publicadaUrl: _publicadaUrl, ...columnas } = getTableColumns(piezas);
-/** Todas las columnas de la pieza, con sus redes en vez de las dos columnas que ya no las dicen. */
+const { red: _red, ...columnas } = getTableColumns(piezas);
+/** Todas las columnas de la pieza, con sus redes en vez de `red`, que solo dice la de un link fijo. */
 export const COLUMNAS_DE_PIEZA = { ...columnas, redes: redesDeLaPieza };
 
 /** Las piezas vigentes que salen en esa red, solas o con otras. No mira links fijos. */
