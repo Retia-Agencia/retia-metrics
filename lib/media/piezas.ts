@@ -312,9 +312,10 @@ export async function editarPieza(actor: ActorDeMedia, id: string, entrada: Edic
         tipoId: datos.tipoId,
         cta: datos.cta || null,
         copy: datos.copy || null,
-        // El espacio es de un día y de una clase de contenido: si cambia cualquiera de los dos, deja de ser el suyo.
+        // El espacio es de un día y de una clase de contenido: si cambia cualquiera de los dos, deja de ser el suyo. Una publicada que
+        // solo corrige su tipo lo conserva: es donde salió.
         ...(cambiaDeDia ? { fechaPublicacion } : {}),
-        ...(cambiaDeDia || cambiaDeClase ? { espacioId: null } : {}),
+        ...(cambiaDeDia || (cambiaDeClase && !pieza.publicadaEn) ? { espacioId: null } : {}),
         crudoUrl: datos.crudoUrl,
         crudoDesdeSeg: desde,
         crudoHastaSeg: hasta,
@@ -385,7 +386,7 @@ export async function creadoresVisibles(actor: ActorDeMedia, db: Db = dbDeLaApp)
  * Qué se ve con el filtro `?creador=`: ese creador, o todos si no viene o no lo ve. Uno desactivado también se puede pedir, porque
  * sus videos y grabaciones salen en «Todos».
  */
-export function creadoresPedidos(visibles: readonly { id: string; nombre: string; activo: boolean }[], pedido: string | null | undefined) {
+export function filtroDeCreador(visibles: readonly { id: string; nombre: string; activo: boolean }[], pedido: string | null | undefined) {
   const creadorId = visibles.find(({ id }) => id === pedido)?.id ?? null;
   const opciones = (cuales: typeof visibles) => cuales.map(({ id, nombre }) => ({ id, nombre }));
   return {

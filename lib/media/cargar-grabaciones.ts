@@ -12,7 +12,7 @@ import { estadoDePieza } from "./estado-de-pieza";
 import { enSuOrden, guionesConPieza } from "./grabaciones";
 import { contarGuionesLibres, guionesLibres, suPieza } from "./guiones-por-grabar";
 import { llegadaDelCrudo } from "./llegada-del-crudo";
-import { creadoresPedidos, creadoresVisibles } from "./piezas";
+import { filtroDeCreador, creadoresVisibles } from "./piezas";
 import { leerReglas } from "./reglas-de-parrilla";
 import { saludDeEdicion } from "./salud-de-edicion";
 import type { AlcanceDeGrabacion, CrudoVista, GrabacionEnLista, GrabacionesVista, GrabacionVista, MiGrabacion, MisGrabacionesVista } from "./tipos-de-grabacion";
@@ -82,7 +82,7 @@ export async function cargarGrabaciones(
   db: Db,
   { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string },
 ): Promise<GrabacionesVista> {
-  const { activos, enFiltro, creadorId, ids } = creadoresPedidos(await creadoresVisibles({ id: userId, rol }, db), pedido.creador);
+  const { activos, enFiltro, creadorId, ids } = filtroDeCreador(await creadoresVisibles({ id: userId, rol }, db), pedido.creador);
   const [abiertas, confirmadas, audiovisuales, libres] = await Promise.all([
     filasDeGrabaciones(db, ids, not(confirmada(db))).limit(GRABACIONES_ABIERTAS),
     filasDeGrabaciones(db, ids, confirmada(db)).limit(CONFIRMADAS_POR_PAGINA),
@@ -112,7 +112,7 @@ export async function cargarMasConfirmadas(
   { userId, rol, creador, offset, hoy }: { userId: string; rol: Rol; creador?: string; offset: number; hoy: string },
 ): Promise<{ tarjetas: GrabacionEnLista[]; siguienteOffset: number; hayMas: boolean }> {
   const desde = z.number().int().min(0).max(100_000).catch(0).parse(offset);
-  const { ids } = creadoresPedidos(await creadoresVisibles({ id: userId, rol }, db), creador);
+  const { ids } = filtroDeCreador(await creadoresVisibles({ id: userId, rol }, db), creador);
   const filas = await filasDeGrabaciones(db, ids, confirmada(db)).limit(CONFIRMADAS_POR_PAGINA).offset(desde);
   const siguienteOffset = desde + filas.length;
   return { tarjetas: await enLista(db, filas, hoy), siguienteOffset, hayMas: siguienteOffset < (filas[0]?.total ?? 0) };

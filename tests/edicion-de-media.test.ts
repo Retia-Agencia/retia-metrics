@@ -435,6 +435,10 @@ describe("la parrilla", () => {
     await db.update(tiposPieza).set({ activo: true });
     await pasarA(carrusel.id);
     expect(await puestaEn(id)).toEqual({ espacioId: null, dia: manana });
+    // Ya publicada, corregir el tipo no borra en qué espacio salió.
+    await db.update(piezas).set({ espacioId: enLaTarde(manana).espacioId, publicadaEn: new Date() }).where(eq(piezas.id, id));
+    await pasarA(otroReel.id);
+    expect(await puestaEn(id)).toEqual(enLaTarde(manana));
   });
 
   // Falla si el cierre cuenta solo lo que salió en un espacio, o si suma anuladas o piezas de otro mes.

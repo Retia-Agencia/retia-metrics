@@ -9,7 +9,7 @@ import { capacidadesVigentes, colaConVecinos, porCreador, turnosDeLaCola, videos
 import { editoresActivos } from "./editores";
 import { condicionDeEstado, estadoDePieza, type HechosDePieza } from "./estado-de-pieza";
 import { inicioDelGuion } from "./inicio-del-guion";
-import { creadoresPedidos, creadoresVisibles } from "./piezas";
+import { filtroDeCreador, creadoresVisibles } from "./piezas";
 import { POR_APROBAR, POR_ENVIAR } from "./tipos-de-edicion";
 import type { CapacidadVista, ColumnaDeEdicion, EdicionVista, MiColaVista, PasoDelEditor, PiezaParaEditar, RenglonDeMiCola, TarjetaDeEdicion } from "./tipos-de-edicion";
 
@@ -199,7 +199,7 @@ export async function masDeEdicion(db: Db, { clave, offset, hoy, ...entrada }: E
 }
 
 async function queSeVe(db: Db, { userId, rol, pedido }: Omit<EntradaDeEdicion, "hoy">) {
-  return creadoresPedidos(await creadoresVisibles({ id: userId, rol }, db), pedido.creador);
+  return filtroDeCreador(await creadoresVisibles({ id: userId, rol }, db), pedido.creador);
 }
 
 const COLUMNAS_DE_EDICION = {

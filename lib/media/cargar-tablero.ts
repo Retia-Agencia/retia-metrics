@@ -10,7 +10,7 @@ import { ESTADOS_DE_PIEZA, condicionDeAtrasada, estadoDePiezaSql } from "./estad
 import { siguePorGrabar } from "./guiones-por-grabar";
 import { condicionesDePiezas, filtroDePiezasDesdeUrl } from "./lista-de-piezas";
 import { SIN_PROGRAMA } from "./pestanas";
-import { creadoresPedidos, creadoresVisibles, tiposDePieza } from "./piezas";
+import { filtroDeCreador, creadoresVisibles, tiposDePieza } from "./piezas";
 
 /** Media › Hoy › Tablero (ticket 588): cada video en su columna. */
 
@@ -47,7 +47,7 @@ function vistaDelTablero(visibles: Awaited<ReturnType<typeof creadoresVisibles>>
     : visibles;
   const leido = filtroDePiezasDesdeUrl(pedido);
   // `pieza` abre el panel: no filtra el tablero.
-  const { creadorId, ...creadores } = creadoresPedidos(lista, leido.creadorId);
+  const { creadorId, ...creadores } = filtroDeCreador(lista, leido.creadorId);
   const filtro = { ...leido, piezaId: null, creadorId };
   return { ...creadores, filtro, buscaEnElPasado: Boolean(filtro.mes || filtro.grabacion || filtro.q) };
 }

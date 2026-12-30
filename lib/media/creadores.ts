@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { exigirProgramaEnAlcance } from "@/lib/catalogo/acceso-programa";
 import { creadores as catalogoDeCreadores, esquemaCreador, type EntradaCreador } from "@/lib/catalogo/creadores";
@@ -104,7 +104,9 @@ export async function editarCreador(actor: ActorDeMedia, id: string, entrada: Ca
     const permanentes = await tx
       .select({ id: piezas.id, codigo: piezas.codigo, tipoId: piezas.tipoId, redes: redesDeLaPieza })
       .from(piezas)
-      .where(and(eq(piezas.creadorId, id), eq(piezas.permanente, true), vigente(piezas)));
+      .where(and(eq(piezas.creadorId, id), eq(piezas.permanente, true), vigente(piezas)))
+      .orderBy(asc(piezas.id))
+      .for("no key update", { of: piezas });
     for (const vieja of permanentes) {
       await editarConRastro(
         { db: tx, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta: `pieza ${vieja.codigo}` },
