@@ -46,8 +46,8 @@ Programas y datos: [`docs/media/prueba-del-cruce/`](../media/prueba-del-cruce/).
 ## Lo que se midió con esa grabación (29-dic)
 
 Una cámara: 15 archivos, 93 minutos, 36 videos distintos contados al leer la transcripción. Se comparó contra los 1.514 textos del CRM
-(1.142 guiones limpios y 372 transcripciones sin limpiar), entre ellos los 148 de las cuatro colecciones de la creadora. **No hay
-porcentaje de aciertos:** falta el documento de ese día, y sin él no se sabe qué debía encontrar.
+(1.142 guiones limpios y 372 transcripciones sin limpiar), entre ellos los 148 de las cuatro colecciones de la creadora. Los
+aciertos contra el documento de ese día están en la sección siguiente.
 
 | Tipo de video | Videos | Con su texto en el CRM | Qué se vio |
 |---|---|---|---|
@@ -55,7 +55,7 @@ porcentaje de aciertos:** falta el documento de ese día, y sin él no se sabe q
 | Pregunta con respuesta libre o a dos voces | 4 | 0 | El cuerpo no está escrito en ningún lado: solo se puede buscar la pregunta |
 | Anuncio | 5 | 0 | Su texto no vive en el cockpit |
 
-- **El cuello es el guion, no el cruce.** 35 de los 36 no están en el CRM. Se comprobó con otro método, palabras raras compartidas sin
+- **El cuello es el guion, no el cruce.** El texto de 35 de los 36 no aparece en el CRM. Se comprobó con otro método, palabras raras compartidas sin
   orden: el acierto da 0,27 y ningún otro pasa de 0,14. El único que está ni siquiera es de sus colecciones.
 - **La primera versión se perdió ese único guion.** Leyeron un recorte con otras palabras, y se medía solo qué parte del escrito se
   dijo. Ahora mide también qué parte de lo dicho sale del guion. Los umbrales se ajustaron con este mismo caso: falta probarlos con otra
@@ -77,6 +77,33 @@ porcentaje de aciertos:** falta el documento de ese día, y sin él no se sabe q
 | Cruzar contra 1.514 textos | Hasta 3 min por archivo; contra una lista corta, menos de 1 s |
 | Transcribir con un servicio pago | Unos 0,31 USD, **estimado** con la tarifa de abajo |
 
+## Aciertos contra el documento de ese día (29-dic)
+
+El documento trae 31 guiones: 29 con texto, 1 sin guion y 1 que solo nombra una escena. Lo que anotó el equipo a mano: 10 con archivo y
+minuto, 12 solo con archivo, 4 «no se grabó» y 5 sin nada. Los minutos son de la otra cámara: se alinearon las dos por sonido, y en
+las ocho tomas revisadas dos tramos distintos dieron el mismo desfase (entre −11,6 y +1,2 s).
+
+| Medida | Contra la lista del día |
+|---|---|
+| Guiones con texto que sí se grabaron | 27 |
+| Encontrados | 27: 26 «grabado» y 1 «dudoso», porque la toma se corta a mitad del guion |
+| Perdidos | 0 |
+| Marcados de más | 0. Los 2 con texto que no se grabaron salieron como no grabados |
+| Inicio, contra los 10 minutos anotados | 7 a menos de 5 s. Los otros: 7, 10 y 26 s |
+
+- **Contra todo el CRM más la lista del día** (1.543 textos) da lo mismo. **Contra el CRM sin la lista, encuentra 1 de 27.**
+- **Tres anotaciones a mano estaban mal,** comprobado leyendo: un «no se grabó» que sí se grabó completo al cuarto intento, y dos
+  guiones anotados en el archivo siguiente al suyo.
+- **Los inicios malos son de la transcripción:** los de 10 y 26 s caen donde se saltó voz o corrió la hora, y volver a oír ese pedazo da
+  el inicio correcto. El de 7 s no es error: el equipo anotó un arranque fallido y el cruce marcó el siguiente.
+- **Umbrales:** no se tocaron para esta medida. Se habían ajustado con el audio de esta misma grabación; la versión anterior a ese
+  ajuste también da 27 de 27, con los mismos inicios.
+- **Lo que no cubre:** el guion que solo nombra una escena, el video fuera de guion, las preguntas y los anuncios. Los textos de
+  stories del documento (se leyeron 10, el último cortado) no coincidieron con ninguna toma.
+- **Links de referencia:** de los 31, por su id, 1 está en una colección (de otro creador) y 3 están transcritos. Dos de esos tres
+  siguen en inglés, y por eso el cruce por texto no los vio.
+- **Alcance:** una creadora, un día y una cámara. Falta repetirlo con otra grabación.
+
 **Qué hace falta para que sirva:** que los guiones de la grabación estén en la app antes de grabar, con su número, y las preguntas y los
 anuncios como tipos propios. Con esa lista corta el cruce solo escoge entre 30 o 40 textos.
 
@@ -94,10 +121,12 @@ anuncios como tipos propios. Con esa lista corta el cruce solo escoge entre 30 o
 ## Antes de construir: una grabación real
 
 - [x] Acceso de lectura a una carpeta de audiovisual y el formato de sus cámaras (24-dic).
-- [ ] Los guiones de esa grabación, con los que no se grabaron marcados.
-- [ ] Las cámaras no arrancan a la vez: alinearlas por sonido antes de dar los minutos.
+- [x] Los guiones de esa grabación, con los que no se grabaron marcados (29-dic).
+- [x] Las cámaras no arrancan a la vez: alinearlas por sonido antes de dar los minutos (29-dic, 8 tomas).
 - [x] Cuánto tarda y cuánto cuesta (29-dic).
-- [ ] Cuántos guiones encuentra de los que se llevaron ese día.
+- [x] Cuántos guiones encuentra de los que se llevaron ese día: 27 de 27 (29-dic).
+- [ ] Volver a oír los huecos de la transcripción, dentro del programa.
+- [ ] Repetirlo con otra grabación, sin tocar los umbrales.
 
 ## Done cuando
 
