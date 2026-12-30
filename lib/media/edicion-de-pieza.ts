@@ -24,6 +24,8 @@ export const idDePieza = z.string().uuid("No encontramos esa pieza.");
 const esquemaEnvio = z.object({
   piezaIds: z.array(idDePieza).min(1, "Elige al menos una pieza.").max(100, "Envía máximo 100 piezas a la vez.").transform((ids) => [...new Set(ids)]),
   editorId: z.string().uuid("Elige a quién se la envías."),
+  /** En la cola de quién la veía quien envía. Sin decirlo, en la de nadie. */
+  desdeEditorId: z.string().uuid().nullish(),
 });
 export type EntradaEnvio = z.input<typeof esquemaEnvio>;
 
@@ -64,7 +66,7 @@ export function escribir(tx: Db, actor: ActorDeMedia, pieza: Pieza, valores: Par
 
 /** Pone las piezas al final de la cola de un editor, en el orden en que llegan. Todas o ninguna. */
 export async function enviarAEditor(actor: ActorDeMedia, entrada: EntradaEnvio, db: Db = dbDeLaApp): Promise<void> {
-  const { piezaIds, editorId } = validar(esquemaEnvio, entrada);
+  const { piezaIds, editorId, desdeEditorId = null } = validar(esquemaEnvio, entrada);
   await enTransaccion(db, async (tx) => {
     const esSuya = await deSusCreadores(tx, actor);
     const editor = await tomarEditorActivo(tx, editorId);
@@ -73,6 +75,7 @@ export async function enviarAEditor(actor: ActorDeMedia, entrada: EntradaEnvio, 
     for (const pieza of pedidas) {
       const estado = exigirEstado(pieza, ["grabado", "enviado"]);
       if (estado === "enviado" && pieza.editorId === editorId) throw new ErrorDeApp(`«${pieza.nombre}» ya está en la cola de ${editor.nombre}.`, 422);
+      if ((estado === "enviado" ? pieza.editorId : null) !== desdeEditorId) throw new ErrorDeApp(`Otra persona ya movió «${pieza.nombre}» de cola. Recarga la página.`, 409);
       if (!seEditan.some((tipo) => tipo.id === pieza.tipoId)) throw new ErrorDeApp(`«${pieza.nombre}» es de un tipo que no pasa por edición.`, 422);
     }
     // Cuentan todas las suyas, también las entregadas y las anuladas: si una vuelve, su puesto sigue siendo solo de ella.

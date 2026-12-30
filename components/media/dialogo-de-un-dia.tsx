@@ -10,6 +10,7 @@ import type { CreadorConParrilla, TipoVista } from "@/lib/media/cargar-normas";
 import { espaciosDelDia, type EspacioDelDia } from "@/lib/media/espacios-del-dia";
 import { diaDe } from "@/lib/media/semana";
 import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
+import { nombreDeTipo } from "./tinte-de-tipo";
 
 const CERRADO = "";
 
@@ -37,7 +38,6 @@ export function DialogoDeUnDia({
   const delDia = dia ? espaciosDelDia(dia, creador.parrilla) : [];
   const esNuevo = espacio.id === nuevo.id;
   const seOfrecen = tipos.filter((tipo) => tipo.activo || tipo.id === delDia.find((e) => e.id === espacio.id)?.tipoId);
-  const nombreDe = (tipoId: string) => tipos.find((tipo) => tipo.id === tipoId)?.nombre ?? "Tipo borrado";
 
   return (
     <DialogoDeMedia titulo={`Cambiar un día de ${creador.nombre}`} onCerrar={onCerrar}>
@@ -70,7 +70,7 @@ export function DialogoDeUnDia({
         <Etiqueta texto="Espacio">
           <select className={campoSelect} value={espacio.id} onChange={(e) => setEspacio(delDia.find((suyo) => suyo.id === e.target.value) ?? nuevo)}>
             <option value={nuevo.id}>Abrir uno nuevo</option>
-            {delDia.map((suyo) => <option key={suyo.id} value={suyo.id}>{suyo.nombre}, {horaSuelta(suyo.hora)}: {nombreDe(suyo.tipoId)}</option>)}
+            {delDia.map((suyo) => <option key={suyo.id} value={suyo.id}>{suyo.nombre}, {horaSuelta(suyo.hora)}: {nombreDeTipo(tipos, suyo.tipoId)}</option>)}
           </select>
         </Etiqueta>
         <div className="grid gap-3 sm:grid-cols-2">

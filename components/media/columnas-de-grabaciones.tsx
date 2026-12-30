@@ -1,7 +1,7 @@
 "use client";
 
 import { Enlace } from "@/components/enlace";
-import { CLASES_DE_TABLERO, ColumnaConScroll } from "@/components/layout/columna-con-scroll";
+import { CLASES_DE_TABLERO, ColumnaConScroll, useAbrirEnColumna } from "@/components/layout/columna-con-scroll";
 import { useColumnasPaginadas } from "@/components/layout/use-columnas-paginadas";
 import { masGrabacionesConfirmadasAccion } from "@/app/(app)/media/grabaciones/acciones";
 import { fecha, num } from "@/lib/format";
@@ -14,7 +14,7 @@ import { Persona } from "./persona";
 const COLUMNAS: Record<EstadoDeGrabacion, string> = {
   agendada: "Por grabar",
   falta_carpeta: "Falta el crudo",
-  por_confirmar: "Revisar cruce",
+  por_confirmar: "Revisar qué se grabó",
   confirmada: "En edición",
 };
 const idDe = (grabacion: GrabacionEnLista) => grabacion.id;
@@ -29,8 +29,12 @@ export function ColumnasDeGrabaciones({ columnas, creadorId }: Pick<GrabacionesV
     traer: (_clave, offset) => masGrabacionesConfirmadasAccion(creadorId ?? undefined, offset),
     alFallar: "No se pudieron traer más grabaciones.",
   });
+  // Lo que falta por hacer va primero; si no hay, la primera que tenga algo.
+  const conGrabaciones = columnas.filter(({ cantidad }) => cantidad > 0);
+  const primera = conGrabaciones.find(({ clave }) => clave === "falta_carpeta" || clave === "por_confirmar") ?? conGrabaciones[0];
+  const tablero = useAbrirEnColumna(primera ? columnas.indexOf(primera) : -1, creadorId);
   return (
-    <div role="group" aria-label="Grabaciones" className={cn(CLASES_DE_TABLERO, "h-[70dvh] flex-none md:h-auto md:flex-1")}>
+    <div ref={tablero} role="group" aria-label="Grabaciones" className={cn(CLASES_DE_TABLERO, "h-[70dvh] flex-none md:h-auto md:flex-1")}>
       {columnas.map((columna) => (
         <ColumnaConScroll
           key={columna.clave}

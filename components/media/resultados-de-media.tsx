@@ -37,7 +37,8 @@ export function ResultadosDeMedia({ piezas, ultimoMes }: { piezas: (PiezaConResu
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] sm:gap-4">
         {piezas.map(({ id, nombre, inicio, trajo, href }) => (
           <li key={id} className="grid">
-            <TarjetaDeVideo titulo={nombre} texto={inicio ?? nombre} href={href} className="grid-rows-[auto_1fr_auto]" pie={<LoQueTrajo trajo={trajo} />} />
+            {/* Las cifras van siempre en la última fila: así quedan a la misma altura aunque una carta no repita su título. */}
+            <TarjetaDeVideo titulo={nombre} texto={inicio ?? nombre} href={href} className="grid-rows-[auto_1fr_auto] *:last:row-start-3" pie={<LoQueTrajo trajo={trajo} />} />
           </li>
         ))}
       </ul>

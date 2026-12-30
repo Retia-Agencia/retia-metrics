@@ -46,6 +46,10 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   desde una colección lleva a Colecciones aunque se haya abierto un video (abrir y cerrar no deja pasos en el historial).
 - **En producción (29-dic, #423 y #425):** los dos errores y la base, con el visto bueno de Daniel Tovar. Hoy vive en `/media/inicio`, el Tablero en `/media` y Ajustes en
   `/media/ajustes`; los enlaces viejos de Piezas siguen filtrando el Tablero, y `?tab=` lleva a donde quedó cada pestaña.
+- **Arreglos de Hoy (30-dic):** el botón principal de cada video sale de `loQueSigue` (`lib/media/estado-de-pieza.ts`): sin aprobar es «Aprobar», y publicar queda al lado porque a veces
+  ya salió. «Por publicar» cuenta los que tienen «Publicar» de principal y baja a la lista. «Hasta dónde alcanza» ya no repite en una frase lo que dicen las barras.
+  Lo más urgente es primero revisar lo ya grabado (con crudo y sin confirmar), aunque el cruce esté apagado; es la misma lectura del número de la pestaña.
+  Un espacio dice lo mismo en Hoy y en la Parrilla (`textoDeEspacio`), y el Tablero abre en el celular en la primera columna con algo.
 - **El Tablero carga como Deals** (pedido de Mani, 29-dic): cada columna tiene su scroll y pide más al bajar; la página no crece. La cuenta y el corte
   los hace la base. En «No salió», un video sin grabar dice «Falta grabar» y se abre, sin los botones de publicar.
 - **Lo que comparten C, D y E**, en `components/media/`: `tarjeta-de-video.tsx`, `lista-con-crear.tsx`, `campo-de-redes.tsx`, `ventana-de-formulario.tsx`,
@@ -58,13 +62,14 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - Varias redes por pieza y motivo libre, según el [ADR 0166](../adr/0166-una-pieza-sale-en-varias-redes-y-el-motivo-es-libre.md). Migración, `lib/`, MCP y su doc. La pantalla de hoy sigue funcionando.
 - **En producción (29-dic, PR 424):** migraciones 0221 y 0222 aplicadas antes del código, con la nota de «Corregir» que pide D. La consulta del paso 2 del ADR 0166 dio 0 en
   todo, así que no se corrió ningún arreglo.
-- **Paso 3 del ADR 0166, cerrado** con las migraciones 0229 y 0230: `piezas.red` es solo del link fijo, con su CHECK, y `publicada_url` se borró.
+- **Paso 3 del ADR 0166, cerrado** (PR 442 y 444, migraciones 0229 y 0230): `piezas.red` es solo del link fijo, con su CHECK, y `publicada_url` se borró 12 horas después de que
+  el código dejó de nombrarla, cuando Vercel ya no servía una versión anterior.
 - Para las pantallas nuevas: `lib/media/redes-de-pieza.ts` responde en qué redes sale una pieza, y `linksDePieza` da el link de cada una.
 
 ### C · Grabaciones (después de A y B)
-- Cuatro columnas: Por grabar, Falta el crudo, Revisar cruce, En edición; arriba, los guiones sin fecha.
-- La grabación es una página con cuatro pasos: Guiones, Crudo, Cruce, Edición. Mientras no exista el cruce automático ([582](./582-cruce-del-crudo-por-transcripcion.md)), el
-  paso Cruce es marcar qué se grabó, con todo marcado por defecto y sin pedir minutos (quedan opcionales, detrás de un botón).
+- Cuatro columnas: Por grabar, Falta el crudo, Revisar qué se grabó, En edición; arriba, los guiones sin fecha.
+- La grabación es una página con cuatro pasos: Guiones, Crudo, Qué se grabó, Edición. Mientras no exista el cruce automático ([582](./582-cruce-del-crudo-por-transcripcion.md)), el
+  paso «Qué se grabó» es marcar qué se grabó, con todo marcado por defecto y sin pedir minutos (quedan opcionales, detrás de un botón).
 - Al confirmar se escoge editor, tipo y redes, y las piezas **nacen ya enviadas**. También se puede confirmar sin enviar.
 - La vista de audiovisual, con la acción «+ Crudo».
 - **Avance (29-dic):** construida. `/media/grabaciones` usa la columna compartida (`components/layout/columna-con-scroll.tsx`) y «En edición» llega por páginas de 20;
@@ -135,9 +140,18 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - El editor nunca ve la parrilla ni los resultados; audiovisual sigue sin ver los guiones.
 - «Volver a proponer» viene encendido: lo que no se grabó se vuelve a ofrecer, salvo que alguien lo apague.
 
+## Estado (30-dic-2026)
+
+Todo lo construible está en producción (PR 425 a 454) y recorrido de punta a punta con datos inventados, por rol y como alguien nuevo. Lo que falta no es código de pantallas:
+
+- Que gerencia cree los editores y ponga editor y horario a los creadores: sin eso, Edición y Parrilla están vacías.
+- La llave de Groq en Vercel, para que aparezca «Buscar en el audio» ([582](./582-cruce-del-crudo-por-transcripcion.md)). Sin ella, lo grabado se marca a mano.
+- Las miniaturas del cockpit, con aprobación de Mani.
+- Sin probar: Safari en iPhone y el cruce completo en producción con Drive y Groq reales.
+
 ## Done cuando
 
 - [ ] Majo o Dani llevan un video de una colección a Publicado sin preguntar qué sigue.
 - [ ] Un editor y audiovisual hacen lo suyo desde el celular sin ayuda.
-- [ ] Ninguna pantalla de Media tiene un formulario abierto al entrar.
+- [x] Ninguna pantalla de Media tiene un formulario abierto al entrar (comprobado en producción el 30-dic, las 13 direcciones).
 - [x] Los dos errores del recorrido no se repiten (prueba o recorrido anotado en su PR).

@@ -2,6 +2,7 @@ import { and, asc, countDistinct, desc, eq, exists, inArray, isNull, not, notExi
 import { z } from "zod";
 import { subeCrudos, type Rol } from "@/lib/auth/roles";
 import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
+import { claveDe, unaVezPorSolicitud } from "@/lib/db/por-solicitud";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
@@ -123,10 +124,12 @@ export async function cargarMasConfirmadas(
   return { tarjetas: await enLista(db, filas, hoy), siguienteOffset, hayMas: siguienteOffset < (filas[0]?.total ?? 0) };
 }
 
-/** Cuántas del tablero esperan a media: por confirmar o sin carpeta. Con la misma regla y el mismo tope que `cargarGrabaciones`. */
-export async function contarGrabaciones(db: Db, creadorIds: readonly string[], hoy: string): Promise<number> {
+/** Las del tablero que esperan a media: por confirmar o sin carpeta, la más reciente primero. Con la misma regla y el mismo tope que `cargarGrabaciones`. */
+export const grabacionesPorHacer = (db: Db, creadorIds: readonly string[], hoy: string) => unaVezPorSolicitud(db, claveDe("grabacionesPorHacer", creadorIds, hoy), async () => {
   const filas = await db
     .select({
+      id: grabaciones.id,
+      creadorId: grabaciones.creadorId,
       fecha: grabaciones.fecha,
       crudos: countDistinct(crudos.id),
       guiones: sql<GuionPorConfirmar[]>`coalesce(jsonb_agg(distinct jsonb_build_object(
@@ -141,8 +144,10 @@ export async function contarGrabaciones(db: Db, creadorIds: readonly string[], h
     .groupBy(grabaciones.id)
     .orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt), desc(grabaciones.id))
     .limit(GRABACIONES_ABIERTAS);
-  return filas.filter((fila) => ["por_confirmar", "falta_carpeta"].includes(estadoDeGrabacion(fila, hoy))).length;
-}
+  return filas
+    .map((fila) => ({ id: fila.id, creadorId: fila.creadorId, fecha: fila.fecha, estado: estadoDeGrabacion(fila, hoy) }))
+    .filter(({ estado }) => estado === "por_confirmar" || estado === "falta_carpeta");
+});
 
 /** Los que siguen por confirmar llegan los días hábiles de la regla después de grabar, u hoy si ese día ya pasó. */
 function alcanceDeGrabacion(
@@ -180,7 +185,7 @@ export async function cargarGrabacion(
   if (!fila || !creador) return null;
 
   const disponible = oyenteDeLaApp() !== null;
-  const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta }], reglas, cruces] = await Promise.all([
+  const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta, susEditores }], reglas, cruces] = await Promise.all([
     db
       .select({
         id: guiones.id, titulo: guiones.titulo, comienzo: comienzoDelTexto, clase: guiones.clase, notas: guiones.notasDelCrudo,
@@ -243,6 +248,7 @@ export async function cargarGrabacion(
     audiovisuales,
     tipos: tipos.filter((tipo) => tipo.activo && tipo.clase === "se_edita").map(({ id, nombre }) => ({ id, nombre })),
     editores,
+    susEditores,
   };
 }
 

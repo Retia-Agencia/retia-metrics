@@ -3,7 +3,7 @@
  * calculado: el link ya armado y el estado ya decidido; ninguna regla vive en el cliente.
  */
 import type { LinkDeRed } from "@/lib/atribucion/link-de-pieza";
-import type { EstadoDePieza } from "@/lib/media/estado-de-pieza";
+import type { EstadoDePieza, LoQueSigue } from "@/lib/media/estado-de-pieza";
 import type { ClaseDeGuion } from "./clases-de-guion";
 import type { CrudoDePieza } from "./crudo-de-pieza";
 import type { OrigenDeGuion } from "@/lib/media/origenes-de-guion";
@@ -15,7 +15,6 @@ export interface PiezaVista {
   id: string;
   nombre: string;
   creador: string;
-  programa: string | null;
   tipoId: string;
   tipo: string;
   /** En qué redes sale y el link de lo publicado en cada una. */
@@ -25,8 +24,6 @@ export interface PiezaVista {
   fecha: string | null;
   /** Nulo: todavía no tiene ningún hecho (ADR 0164). */
   estado: EstadoDePieza | null;
-  /** Los pasos que sí pasaron, en cualquier orden: una pieza publicada puede no haber pasado por edición. */
-  cumplidos: EstadoDePieza[];
   /** Alerta aparte del estado: su fecha pasó y no está publicada. */
   atrasada: boolean;
   /** `compartido`: otra pieza vigente usa este guion, y editarlo la cambia también. */
@@ -57,12 +54,18 @@ export interface LugarDePieza {
 export interface PiezaAbierta extends PiezaVista {
   creadorId: string;
   clase: ClaseDeContenido;
+  /** De quién es la cola en que está, aunque ya no sea editor activo; `editor` es nulo en ese caso. */
+  editorId: string | null;
   editor: { id: string; nombre: string } | null;
+  /** Quiénes le editan a su creador: ver `quienesEditan`. Vacío si ya se publicó. */
+  susEditores: string[];
   /** Lo que se pidió en la última corrección, mientras no se vuelva a entregar. */
   notaDeCorreccion: string | null;
   lugar: LugarDePieza | null;
   /** Lo que trajo; nulo si no se publicó o no se puede medir. */
   trajo: ResultadoDePieza | null;
+  /** Su botón principal. Nulo: ya se publicó. */
+  sigue: LoQueSigue | null;
 }
 
 export interface CreadorConLinksVista {

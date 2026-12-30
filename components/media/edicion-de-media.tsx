@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CLASES_DE_TABLERO, ColumnaConScroll } from "@/components/layout/columna-con-scroll";
+import { CLASES_DE_TABLERO, ColumnaConScroll, useAbrirEnColumna } from "@/components/layout/columna-con-scroll";
 import { useColumnasPaginadas } from "@/components/layout/use-columnas-paginadas";
 import { aprobarAccion, intercambiarEnColaAccion, masVideosDeEdicionAccion } from "@/app/(app)/media/edicion/acciones";
 import { fechaCorta, num } from "@/lib/format";
@@ -20,12 +20,12 @@ import { EntregarVideo, EnviarAEditor, EnviarVarios, PedirCorreccion } from "./v
 
 /** Media › Edición (tickets 580 y 588): por enviar, la cola de cada editor y por aprobar, de izquierda a derecha. */
 
-type Editores = EdicionVista["editores"];
+type Editores = Pick<EdicionVista, "editores" | "susEditores">;
 
 const idDe = ({ id }: TarjetaDeEdicion) => id;
 const BOTON = "min-h-11 sm:min-h-8";
 
-export function ColumnasDeEdicion({ columnas, editores, creadorId }: Pick<EdicionVista, "columnas" | "editores" | "creadorId">) {
+export function ColumnasDeEdicion({ columnas, editores, susEditores, creadorId }: Pick<EdicionVista, "columnas" | "creadorId"> & Editores) {
   const [enviando, setEnviando] = useState(false);
   const paginas = useColumnasPaginadas({
     columnas,
@@ -36,9 +36,13 @@ export function ColumnasDeEdicion({ columnas, editores, creadorId }: Pick<Edicio
     alFallar: "Se perdió la conexión y no llegaron más videos.",
   });
   const href = (id: string) => hrefDeEdicion(creadorId ?? undefined, id);
+  // Lo que le toca a media va primero; si no hay, la primera que tenga algo.
+  const conVideos = columnas.filter(({ cantidad }) => cantidad > 0);
+  const primera = conVideos.find(({ clave }) => clave === POR_ENVIAR || clave === POR_APROBAR) ?? conVideos[0];
+  const tablero = useAbrirEnColumna(primera ? columnas.indexOf(primera) : -1, creadorId);
 
   return (
-    <div role="group" aria-label="Edición" className={cn(CLASES_DE_TABLERO, "h-[calc(100dvh-13rem)] min-h-96 md:h-auto md:min-h-0")}>
+    <div ref={tablero} role="group" aria-label="Edición" className={cn(CLASES_DE_TABLERO, "h-[calc(100dvh-13rem)] min-h-96 md:h-auto md:min-h-0")}>
       {columnas.map((columna) => {
         const pagina = paginas.de(columna);
         const comun = { ...pagina, idDe, nombre: columna.titulo, altoEstimado: 88, className: "bg-muted/60 lg:w-auto lg:min-w-60 lg:flex-1" };
@@ -52,7 +56,7 @@ export function ColumnasDeEdicion({ columnas, editores, creadorId }: Pick<Edicio
                   {columna.cantidad > 0 ? <Button type="button" size="sm" className={BOTON} onClick={() => setEnviando(true)}>Enviar</Button> : null}
                 </Encabezado>
               }
-              pie={enviando ? <EnviarVarios videos={pagina.tarjetas} total={columna.cantidad} editores={editores} onCerrar={() => setEnviando(false)} /> : null}
+              pie={enviando ? <EnviarVarios videos={pagina.tarjetas} total={columna.cantidad} editores={editores} susEditores={susEditores} onCerrar={() => setEnviando(false)} /> : null}
               renderTarjeta={(video) => <Tarjeta video={video} href={href(video.id)} />}
             />
           );
@@ -66,7 +70,7 @@ export function ColumnasDeEdicion({ columnas, editores, creadorId }: Pick<Edicio
             {...comun}
             className={cn(comun.className, "border-t-4 border-marca")}
             encabezado={<Encabezado columna={columna} persona>{columna.cupo ? <Cupo cupo={columna.cupo} /> : null}</Encabezado>}
-            renderTarjeta={(video) => <EnCola video={video} href={href(video.id)} editores={editores} />}
+            renderTarjeta={(video) => <EnCola video={video} href={href(video.id)} editores={editores} susEditores={susEditores} />}
           />
         );
       })}
@@ -117,7 +121,7 @@ function Tarjeta({ video: { nombre, creador, tipo, fecha, porCorregir, editor },
 
 const TURNOS: Record<TurnoEnCola, string> = { ahora: "Ahora", hoy: "Hoy", despues: "Después" };
 
-function EnCola({ video, href, editores }: { video: TarjetaDeEdicion; href: string; editores: Editores }) {
+function EnCola({ video, href, editores, susEditores }: { video: TarjetaDeEdicion; href: string } & Editores) {
   const { pendiente, error, correr } = useAccionDeMedia();
   const [ventana, setVentana] = useState<"cambiar" | "entregar" | null>(null);
   const { puesto, nombre } = video;
@@ -144,7 +148,7 @@ function EnCola({ video, href, editores }: { video: TarjetaDeEdicion; href: stri
         </div>
       </div>
       <ErrorDeAccion error={error} />
-      {ventana === "cambiar" ? <EnviarAEditor piezaId={video.id} editorActualId={video.editor?.id} editores={editores} onCerrar={cerrar} /> : null}
+      {ventana === "cambiar" ? <EnviarAEditor piezaIds={[video.id]} creador={{ nombre: video.creador, susEditores: susEditores[video.creadorId] ?? [] }} editorActualId={video.editor?.id} editores={editores} onCerrar={cerrar} /> : null}
       {ventana === "entregar" ? <EntregarVideo pieza={video} onCerrar={cerrar} /> : null}
     </div>
   );

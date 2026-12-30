@@ -1,7 +1,7 @@
 /** Lo que el servidor le entrega a la parrilla y a «Para publicar hoy» (ticket 326): solo lo que se pinta. */
 import type { LinkDeRed } from "@/lib/atribucion/link-de-pieza";
 import type { EstadoDeEspacio, LoQueFalta } from "./agenda-de-creador";
-import type { EstadoDePieza } from "./estado-de-pieza";
+import type { EstadoDePieza, LoQueSigue } from "./estado-de-pieza";
 import type { RedDePieza } from "./redes-de-pieza";
 import type { ClaseDeContenido } from "./semana";
 
@@ -95,11 +95,12 @@ export interface PiezaParaPublicar {
   /** Cómo empieza su guion: hace de miniatura. */
   inicio: string | null;
   creador: string;
-  tipo: string;
   redes: RedDePieza[];
   editadoUrl: string | null;
   dia: string;
   espacioId: string | null;
+  /** Su botón principal. Nulo: ya se publicó. */
+  sigue: LoQueSigue | null;
 }
 
 /** Lo que toca hoy, por hora. */
@@ -111,11 +112,13 @@ export interface RenglonDeHoy {
   tipo: string;
   estado: EstadoDeEspacio;
   falta: LoQueFalta | null;
-  pieza: (PiezaParaPublicar & { paso: EstadoDePieza | null; link: { ok: true; links: LinkDeRed[] } | { ok: false; motivo: string } }) | null;
+  pieza: (PiezaParaPublicar & { link: { ok: true; links: LinkDeRed[] } | { ok: false; motivo: string } }) | null;
 }
 
 export interface ParaPublicar {
   /** Puestas a mano en un día que ya pasó, la más vieja primero. */
-  atrasadas: (PiezaParaPublicar & Pick<PiezaEnParrilla, "vuelveALaFila"> & { falta: LoQueFalta | null })[];
+  atrasadas: (PiezaParaPublicar & Pick<PiezaEnParrilla, "vuelveALaFila">)[];
   hoy: RenglonDeHoy[];
+  /** De las dos listas, las que solo les falta salir. */
+  porPublicar: number;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capacidadesVigentes, colaConVecinos, loQueTocaHoy } from "@/lib/media/capacidad-de-edicion";
+import { capacidadesVigentes, colaConVecinos, loQueTocaHoy, quienesEditan } from "@/lib/media/capacidad-de-edicion";
 
 const LUNES = "2026-12-21";
 const DOMINGO = "2026-12-20";
@@ -42,5 +42,22 @@ describe("lo que toca hoy", () => {
     const [ana1, beto1, ana2] = [["1", "ana"], ["2", "beto"], ["3", "ana"]].map(([id, creadorId]) => ({ id, creadorId }));
     const vecinos = colaConVecinos({ ahora: ana1, hoy: [beto1], despues: [ana2] }).map(({ pieza, subeCon, bajaCon }) => [pieza.id, subeCon, bajaCon]);
     expect(vecinos).toEqual([["1", null, "2"], ["2", "1", null], ["3", "1", null]]);
+  });
+});
+
+describe("quiénes le editan a un creador", () => {
+  // Falla si se propone a quien ya no le edita, o si va primero el que saca más al día aunque su cola lo deje libre después.
+  it("primero el que tiene cupo antes, según su cola y lo que ya entregó hoy; quien ya no le edita no sale", () => {
+    const capacidades = [
+      regla(3, "2026-12-01"),
+      regla(1, "2026-12-01", { editorId: "e2" }),
+      regla(2, "2026-12-01", { editorId: "e3" }), regla(0, "2026-12-10", { editorId: "e3" }),
+      regla(5, "2026-12-28", { editorId: "e4" }),
+    ];
+    const orden = (enCola: Record<string, number>, entregadas: Record<string, number> = {}) =>
+      quienesEditan({ capacidades, enCola: new Map(Object.entries(enCola)), entregadasHoy: new Map(Object.entries(entregadas)), hoy: LUNES });
+    expect(orden({})).toEqual(["e1", "e2", "e4"]);
+    expect(orden({ e1: 3 })).toEqual(["e2", "e1", "e4"]);
+    expect(orden({ e1: 2 }, { e1: 1 })).toEqual(["e2", "e1", "e4"]);
   });
 });

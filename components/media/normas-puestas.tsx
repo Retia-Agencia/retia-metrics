@@ -11,6 +11,7 @@ import { tramosDesde } from "@/lib/media/espacios-del-dia";
 import type { NormaGuardada } from "@/lib/media/normas";
 import { cuantosPorTipo, diaDe, type Semana } from "@/lib/media/semana";
 import { DialogoDeMedia, ErrorDeAccion, useAccionDeMedia } from "./dialogo-de-media";
+import { nombreDeTipo } from "./tinte-de-tipo";
 
 /** Qué horario rige y cuáles vienen, por fechas, y los días que se cambiaron sueltos. Sin nada puesto no ocupa espacio. */
 export function NormasPuestas({ creador, tipos, hoy, alEditar }: { creador: CreadorConParrilla; tipos: TipoVista[]; hoy: string; alEditar: (norma: NormaGuardada) => void }) {
@@ -18,11 +19,10 @@ export function NormasPuestas({ creador, tipos, hoy, alEditar }: { creador: Crea
   const { pendiente, error, correr } = useAccionDeMedia();
   const [porQuitar, setPorQuitar] = useState<NormaGuardada | null>(null);
   const tramos = tramosDesde(normas, hoy);
-  const nombreDe = (tipoId: string) => tipos.find((tipo) => tipo.id === tipoId)?.nombre ?? "Tipo borrado";
 
   function resumen(semana: Semana | undefined): string {
     const cuenta = [...cuantosPorTipo(semana ?? [])];
-    return cuenta.length === 0 ? "No se publica nada." : `Por semana: ${cuenta.map(([tipoId, n]) => `${num(n)} de ${nombreDe(tipoId)}`).join(", ")}.`;
+    return cuenta.length === 0 ? "No se publica nada." : `Por semana: ${cuenta.map(([tipoId, n]) => `${num(n)} de ${nombreDeTipo(tipos, tipoId)}`).join(", ")}.`;
   }
 
   // Con un solo horario que ya viene rigiendo no hay nada que cambiar ni quitar: es el de la rejilla.
@@ -62,7 +62,7 @@ export function NormasPuestas({ creador, tipos, hoy, alEditar }: { creador: Crea
             {cambios.map((cambio) => (
               <li key={cambio.id} className="flex items-center justify-between gap-3 py-1 text-sm">
                 <p className="min-w-0 break-words first-letter:uppercase">
-                  {diaDe(cambio.fecha).largo} {fecha(cambio.fecha)}, {horaSuelta(cambio.espacio.hora)}: {cambio.tipoId ? nombreDe(cambio.tipoId) : "cerrado"}
+                  {diaDe(cambio.fecha).largo} {fecha(cambio.fecha)}, {horaSuelta(cambio.espacio.hora)}: {cambio.tipoId ? nombreDeTipo(tipos, cambio.tipoId) : "cerrado"}
                 </p>
                 <Button
                   type="button"

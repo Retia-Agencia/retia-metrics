@@ -9,6 +9,7 @@ import { guardarGuionDePieza } from "@/lib/media/guion-de-pieza";
 import { origenDelPrograma } from "@/lib/queries/origen";
 import { listaDeMetrica } from "@/lib/queries/metricas-con-filas";
 import { cargarResultados } from "@/lib/media/cargar-resultados";
+import { CARTAS_POR_PAGINA } from "@/lib/media/pagina-de-cartas";
 import {
   crearPieza,
   crearLinkFijoDeCreador,
@@ -584,6 +585,17 @@ describe("333: Media › Resultados", () => {
     const enCero = await publicar();
     const { piezas: filas } = await resultados();
     expect(filas.map(({ id, trajo }) => [id, trajo])).toEqual([[enCero.id, { leads: 0, citas: 0, ventas: 0 }], [sinPrograma.id, null]]);
+  });
+
+  // Falla si se ordena dentro de la página y no en el mes entero: la que más trajo, que es la más vieja, quedaría en la última.
+  it("la página corta el mes ya ordenado", async () => {
+    const vieja = await publicar({ fechaPublicacion: "2026-10-01" });
+    for (let i = 0; i < CARTAS_POR_PAGINA; i++) await publicar({ fechaPublicacion: "2026-10-20" });
+    await envio(programA, vieja.codigo, (await crearLeadDePrueba(db, { programId: programA })).id);
+    const primera = await resultados();
+    const segunda = await resultados({ pagina: "2" });
+    expect(primera.piezas[0].id).toBe(vieja.id);
+    expect([primera.piezas.length, segunda.piezas.length, segunda.paginas]).toEqual([CARTAS_POR_PAGINA, 1, 2]);
   });
 
   // Falla si el alcance se mira en el programa de hoy del creador: al mudarse, quien está limitado al nuevo vería cifras del viejo.

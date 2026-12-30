@@ -37,6 +37,6 @@ se vuelve a ofrecer; escribir libre rompería esa regla si no se separa.
   2. Apenas viva el código nuevo, corregir lo que el anterior escribió en medio: en `guiones`, `falto_tiempo` pasa a «Faltó tiempo», y `no_gusto` a «No gustó» con
      `volver_a_proponer` en falso (si no, se volvería a ofrecer); en `pieza_redes`, las piezas normales sin fila, la red que haya cambiado y el link que quedó solo en `piezas`.
   3. Con las migraciones 0229 y 0230: `mcp_tablas` sin `publicada_url`, `red` nula en toda pieza no permanente (también las anuladas), el CHECK
-     `piezas_red_solo_permanente` y `publicada_url` borrada. La 0230 espera a que no quede vivo ningún deploy que nombre la columna.
+     `piezas_red_solo_permanente` y `publicada_url` borrada. La 0230 esperó a que no quedara vivo ningún deploy que nombrara la columna.
 - Tocan la red o el link publicado: `link-de-pieza`, `cargar-agenda`, `cargar-inicio`, `cargar-resultados`, `lista-de-piezas`, `grabaciones`, `publicacion-de-pieza` y el MCP.
 - En producción no hay piezas vigentes (29-dic): no se convierte historia, salvo los links fijos, que no cambian.

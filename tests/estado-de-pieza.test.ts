@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estaAtrasada, estadoDePieza, pasosCumplidos, type HechosDePieza } from "@/lib/media/estado-de-pieza";
+import { estaAtrasada, estadoDePieza, type HechosDePieza } from "@/lib/media/estado-de-pieza";
 
 const AHORA = new Date("2026-01-15T12:00:00Z");
 const SIN_HECHOS: HechosDePieza = { crudoUrl: null, enviadaEn: null, editadaEn: null, aprobadaEn: null, publicadaEn: null };
@@ -19,9 +19,7 @@ describe("el estado de la pieza sale de sus hechos", () => {
   });
 
   it("una pieza publicada sin pasar por edición está publicada", () => {
-    const publicada = { ...SIN_HECHOS, publicadaEn: AHORA };
-    expect(estadoDePieza(publicada)).toBe("publicado");
-    expect(pasosCumplidos(publicada)).toEqual(["publicado"]); // no se le inventan los pasos que no pasaron
+    expect(estadoDePieza({ ...SIN_HECHOS, publicadaEn: AHORA })).toBe("publicado");
   });
 
   it("sin ningún hecho no tiene estado", () => {

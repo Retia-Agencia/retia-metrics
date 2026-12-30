@@ -1,7 +1,7 @@
 "use client";
 
 import { masDelTableroAccion } from "@/app/(app)/media/acciones";
-import { CLASES_DE_TABLERO, ColumnaConScroll } from "@/components/layout/columna-con-scroll";
+import { CLASES_DE_TABLERO, ColumnaConScroll, useAbrirEnColumna } from "@/components/layout/columna-con-scroll";
 import { useColumnasPaginadas } from "@/components/layout/use-columnas-paginadas";
 import { Badge } from "@/components/ui/badge";
 import { num } from "@/lib/format";
@@ -28,9 +28,11 @@ export function Tablero({ columnas, diasDePublicado, pedido }: Pick<TableroVista
     traer: (columna, offset) => masDelTableroAccion({ pedido, columna, offset }),
   });
   const sola = columnas.length === 1;
+  // Sin la pieza: abrirla o cerrarla no mueve el tablero.
+  const tablero = useAbrirEnColumna(columnas.findIndex(({ cantidad }) => cantidad > 0), hrefDeTablero({ ...pedido, pieza: undefined }));
   return (
     // En el celular la pantalla no tiene alto fijo: lo que queda debajo del encabezado y los filtros.
-    <div role="group" aria-label="Tablero" className={cn(CLASES_DE_TABLERO, "max-md:h-[calc(100dvh-26rem)] max-md:min-h-72 max-md:flex-none")}>
+    <div ref={tablero} role="group" aria-label="Tablero" className={cn(CLASES_DE_TABLERO, "max-md:h-[calc(100dvh-26rem)] max-md:min-h-72 max-md:flex-none")}>
       {columnas.map((columna) => (
         <ColumnaConScroll
           key={columna.clave}

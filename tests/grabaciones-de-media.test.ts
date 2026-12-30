@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { asc, eq, inArray } from "drizzle-orm";
 import { capacidadesDeEdicion, changeLog, creadores, crudos, grabaciones, guiones, piezaRedes, piezas, programs, tiposPieza, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones, contarGrabaciones } from "@/lib/media/cargar-grabaciones";
+import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones, grabacionesPorHacer } from "@/lib/media/cargar-grabaciones";
 import { cargarPorGrabar } from "@/lib/media/guiones-por-grabar";
 import type { DecisionDeGuion } from "@/lib/media/grabaciones";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -134,10 +134,10 @@ describe("confirmar una grabación", () => {
 
   // Falla si el número de la pestaña no cruza cada grabación con sus guiones: la confirmada seguiría contando.
   it("la pestaña cuenta solo las que esperan a media", async () => {
-    await grabacionCon(2);
+    const espera = await grabacionCon(2);
     const { guiones: [guion] } = await grabacionCon(1);
     await db.update(guiones).set({ motivoNoGrabado: "Sin tiempo" }).where(eq(guiones.id, guion.id));
-    expect(await contarGrabaciones(db, [creadorId], HOY)).toBe(1);
+    expect(await grabacionesPorHacer(db, [creadorId], HOY)).toMatchObject([{ id: espera.id, creadorId, estado: "por_confirmar" }]);
   });
 
   // Falla si la base y `estaConfirmada` no coinciden (una se perdería o saldría en dos columnas) o si las páginas repiten o se saltan una del mismo día.
@@ -227,14 +227,17 @@ describe("hasta cuándo alcanza una grabación", () => {
 });
 
 describe("el crudo y la grabación", () => {
-  // Falla si se agenda dejando los guiones por fuera, o si queda una grabación a medias cuando uno ya no está libre.
+  // Falla si se agenda dejando los guiones por fuera, o si queda una grabación a medias cuando uno ya no está libre o es de otro creador.
   it("se agenda con sus guiones o no se agenda", async () => {
     const a = await acciones();
     const ocupada = await grabacionCon(1);
     const [libre] = await db.insert(guiones).values({ creadorId, titulo: "Libre", texto: "Texto", origen: "cockpit", creadoPor: ids.media }).returning();
     entrarComo("media");
     const agendar = (guionIds: string[]) => a.agendarGrabacionAccion({ creadorId, fecha: FECHA, audiovisualId: null, guionIds });
+    const [beto] = await db.insert(creadores).values({ nombre: "Beto", slug: "beto" }).returning();
+    const [ajeno] = await db.insert(guiones).values({ creadorId: beto.id, titulo: "Ajeno", texto: "Texto", origen: "cockpit", creadoPor: ids.media }).returning();
     expect((await agendar([libre.id, ocupada.guiones[0].id])).ok).toBe(false);
+    expect((await agendar([libre.id, ajeno.id])).ok).toBe(false);
     expect(await db.select().from(grabaciones)).toHaveLength(1);
     const agendada = await agendar([libre.id]);
     if (!agendada.ok || !agendada.id) throw new Error("No se agendó.");

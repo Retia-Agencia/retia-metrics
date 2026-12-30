@@ -145,6 +145,20 @@ describe("los pasos de una pieza", () => {
     expect([(await leer(otra.id)).ordenEnCola, (await leer(una.id)).ordenEnCola]).toEqual([8, 9]);
   });
 
+  // Falla si un envío deja de mirar de qué cola salió la pieza: dos personas envían lo mismo a editores distintos, a las dos les sale
+  // «Videos enviados» y el segundo le quita el trabajo al primero sin que nadie se entere.
+  it("dos envíos del mismo video a editores distintos: gana el primero, y cambiarlo exige decir de qué cola sale", async () => {
+    const a = await acciones();
+    const { id } = await pieza();
+    entrarComo("media");
+    const enviar = (editorId: string, desdeEditorId?: string) => a.enviarAEditorAccion({ piezaIds: [id], editorId, desdeEditorId });
+    expect(await enviar(ids.editor)).toEqual({ ok: true });
+    expect((await enviar(ids.otro)).ok).toBe(false);
+    expect((await leer(id)).editorId).toBe(ids.editor);
+    expect(await enviar(ids.otro, ids.editor)).toEqual({ ok: true });
+    expect((await leer(id)).editorId).toBe(ids.otro);
+  });
+
   // Falla si la corrección deja la aprobación o la entrega puestas (la pieza no volvería a la cola), si pierde su puesto o si la nota no le llega al editor.
   it("pedir corrección vacía entrega y aprobación, conserva editor, puesto y link, y le lleva la nota al editor", async () => {
     const a = await acciones();
@@ -275,9 +289,9 @@ describe("Hoy", () => {
     await pieza({ permanente: true });
     await pieza({ anuladoEn: new Date() });
 
-    expect(await cargarInicio(db, { userId: ids.media, rol: "media", pedido: {}, hoy })).toMatchObject({ creadores: [
-      { creador: "Ana", porEditar: 2, entregadasHoy: 1, capacidades: [{ editorId: ids.editor }], edicion: { trabajoHasta: manana, primerDiaSinMaterial: manana } },
-    ] });
+    // Quedan 2: hoy cabe 1 de los 2 del cupo, porque ya entregó otro, y mañana queda 1 para 2.
+    const { creadores: [ana] } = await cargarInicio(db, { userId: ids.media, rol: "media", pedido: {}, hoy });
+    expect(ana.tiras.slice(0, 3).map(({ edicion }) => edicion)).toEqual(["lleno", "medio", "vacio"]);
   });
 });
 
@@ -392,6 +406,17 @@ describe("la parrilla", () => {
     expect(await publicar(id, { links: [{ red: "tiktok", url: FRAME }] })).toEqual({ ok: true });
     expect(await leer(id)).toMatchObject({ espacioId: TARDE, fechaPublicacion: hoy });
     expect(await videosDe(id)).toEqual({ instagram: null, tiktok: FRAME });
+  });
+
+  // Falla si «Por publicar» cuenta un video sin grabar o sin aprobar, o si a uno sin aprobar se le ofrece publicarlo antes que aprobarlo.
+  it("«Por publicar» cuenta solo lo que ya puede salir, de hoy o de antes", async () => {
+    const aprobada = () => ({ ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
+    const ayer = sumarDias(hoy, -1);
+    for (const hechos of [{ crudoUrl: null }, entregada(), aprobada()]) await pieza({ ...hechos, fechaPublicacion: ayer });
+    for (const hechos of [entregada(), aprobada(), { ...aprobada(), publicadaEn: new Date() }]) await pieza({ ...hechos, fechaPublicacion: hoy });
+    const { paraPublicar } = await cargarInicio(db, { userId: ids.media, rol: "media", pedido: {}, hoy });
+    expect(paraPublicar.atrasadas.map(({ sigue }) => sigue).sort()).toEqual(["aprobar", "grabar", "publicar"]);
+    expect(paraPublicar.porPublicar).toBe(2);
   });
 
   // Falla si «Ya publiqué» no tiene vuelta atrás, si al deshacer pierde su día (un carrusel sin día no sale en la parrilla) o si la deshace quien no lleva a ese creador.

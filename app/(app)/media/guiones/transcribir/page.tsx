@@ -29,11 +29,10 @@ export default async function TranscribirPage({ searchParams }: { searchParams?:
   const vista = await cargarTranscripciones(db, pedido);
 
   return (
-    <PageShell titulo="Media" descripcion="Pega el link de un video y recibe su guion en español.">
+    <PageShell titulo="Media">
       <div className="space-y-6">
         <Pestanas tab="colecciones" actor={{ id: session.user.id, rol }} />
         <VistasDeGuiones vista="transcribir" />
-        <PegarLinks pedido={pedido} />
         {vista.avisoDeLaCola ? (
           <p role="status" className="rounded-lg bg-tono-alerta-suave p-3 text-sm">
             {vista.avisoDeLaCola} Los videos en cola no se pierden: siguen solos cuando se resuelva.
@@ -43,6 +42,7 @@ export default async function TranscribirPage({ searchParams }: { searchParams?:
           total={vista.total}
           sustantivo={{ singular: "tanda", plural: "tandas" }}
           filtros={[{ tipo: "select", nombre: "ver", etiqueta: "Ver", todos: "Todas las tandas", opciones: [{ value: "fallos", label: "Solo lo que falló" }] }]}
+          acciones={<PegarLinks pedido={pedido} />}
         />
         <TandasDeLinks vista={vista} pedido={pedido} />
         <Paginas pagina={vista.pagina} paginas={vista.paginas} hrefDe={(n) => hrefDeTranscribir({ ver, pagina: String(n) })} />

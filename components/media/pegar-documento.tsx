@@ -11,7 +11,7 @@ import type { EntradaDocumento } from "@/lib/media/documento-de-guiones";
 import { videoDeReferencia, type GuionExistente, type Repetido } from "@/lib/media/guiones-repetidos";
 import { leerLinks } from "@/lib/media/links-de-video";
 import { noSeGrabo } from "@/lib/media/notas-de-guion";
-import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
+import { ORIGEN_INICIAL, ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
 import { aceptoCambiarlas, decisionDe, notasDe, otrasNotas, revisar, seAnota, seLleva, type Bloque, type Decision, type EnRevision } from "@/lib/media/revision-de-documento";
 import { pareceVarios, partirBloque, separarDocumento, unirBloques, type BloqueDeDocumento } from "@/lib/media/separar-documento";
 import { cn } from "@/lib/utils";
@@ -59,8 +59,8 @@ function problemaDe(bloque: EnRevision): string | null {
   return bloque.texto.trim().length > TEXTO_MAXIMO ? "Pasa de 20.000 caracteres. Sepáralo." : null;
 }
 
-type Pegado = { texto: string; origen: OrigenDeGuion | "" };
-export const DOCUMENTO_VACIO: Pegado = { texto: "", origen: "" };
+type Pegado = { texto: string; origen: OrigenDeGuion };
+export const DOCUMENTO_VACIO: Pegado = { texto: "", origen: ORIGEN_INICIAL };
 
 /** Pegar el documento de guiones de un día, revisar cómo quedó separado y guardarlos todos en la grabación. */
 export function PegarDocumento({ grabacionId, pegado, onCambiar, onEscribir, onCerrar }: {
@@ -89,8 +89,7 @@ export function PegarDocumento({ grabacionId, pegado, onCambiar, onEscribir, onC
           <textarea className={`${campoTexto} h-[40dvh] min-h-40`} value={texto} onChange={(e) => onCambiar({ ...pegado, texto: e.target.value })} required autoFocus />
         </Etiqueta>
         <Etiqueta texto="De dónde salieron">
-          <select className={`${campoSelect} h-11 sm:h-9`} value={origen} onChange={(e) => onCambiar({ ...pegado, origen: e.target.value as OrigenDeGuion | "" })} required>
-            <option value="">Elegir</option>
+          <select className={`${campoSelect} h-11 sm:h-9`} value={origen} onChange={(e) => onCambiar({ ...pegado, origen: e.target.value as OrigenDeGuion })}>
             {ORIGENES_DE_GUION.map((o) => <option key={o} value={o}>{NOMBRE_DE_ORIGEN[o]}</option>)}
           </select>
         </Etiqueta>
@@ -98,7 +97,7 @@ export function PegarDocumento({ grabacionId, pegado, onCambiar, onEscribir, onC
       </VentanaDeFormulario>
     );
   }
-  return <Revisar grabacionId={grabacionId} origen={origen as OrigenDeGuion} inicial={revision.bloques} contra={revision.existentes} onCerrar={onCerrar} />;
+  return <Revisar grabacionId={grabacionId} origen={origen} inicial={revision.bloques} contra={revision.existentes} onCerrar={onCerrar} />;
 }
 
 function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacionId: string; origen: OrigenDeGuion; inicial: Bloque[]; contra: GuionExistente[]; onCerrar: () => void }) {

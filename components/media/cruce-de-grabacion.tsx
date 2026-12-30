@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +25,7 @@ import { PanelDeGuion } from "./panel-de-guion";
 import { Miniatura } from "./tarjeta-de-video";
 import { TomasDelGuion } from "./tomas-del-guion";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
+import { CampoDeEditor, editorPropuesto, type CreadorDelEnvio } from "./ventanas-de-edicion";
 
 type GuionPorMarcar = GuionLlevado & { numero: number; /** El de la pieza del guion de antes, si ya la tiene. */ crudoAnterior: string | null };
 
@@ -43,13 +44,15 @@ function escribioMinutos({ toma, desde, hasta }: Marca) {
   return toma ? desde !== aMinutos(toma.desdeSeg) || hasta !== aMinutos(toma.hastaSeg) : desde !== "" || hasta !== "";
 }
 
-/** El paso Cruce: qué se grabó y qué no. Nada se guarda hasta confirmar. */
+/** El paso «Qué se grabó». Nada se guarda hasta confirmar. */
 export function CruceDeGrabacion({
   grabacionId,
   guiones,
   crudos,
   tipos,
+  creador,
   editores,
+  susEditores,
   busqueda,
   hallazgos,
   onListo,
@@ -60,7 +63,7 @@ export function CruceDeGrabacion({
   /** Nulo mientras no haya una propuesta. */
   hallazgos: ReadonlyMap<string, Hallazgo> | null;
   onListo: () => void;
-} & Pick<GrabacionVista, "tipos" | "editores" | "busqueda">) {
+} & Pick<GrabacionVista, "tipos" | "creador" | "editores" | "susEditores" | "busqueda">) {
   const accion = useAccionDeMedia();
   const [marcas, setMarcas] = useState<Record<string, Marca>>({});
   // Lo que se va a mandar, como estaba al abrir la ventana: un refresco no lo cambia por debajo.
@@ -68,7 +71,13 @@ export function CruceDeGrabacion({
   const [leyendoId, setLeyendoId] = useState<string | null>(null);
 
   const filas = filasDelCruce(guiones, crudos, marcas, hallazgos);
-  const cambiar = ({ guion }: Fila, marca: Marca) => setMarcas((antes) => ({ ...antes, [guion.id]: marca }));
+  const lista = useRef<HTMLOListElement>(null);
+  const cambiar = (fila: Fila, marca: Marca) => {
+    const { id } = fila.guion;
+    setMarcas((antes) => ({ ...antes, [id]: marca }));
+    // Al desmarcar salen campos debajo de la fila: sin esto quedan tapados por la barra de abajo.
+    if (marca.que !== "se_grabo" && marca.que !== fila.marca.que) requestAnimationFrame(() => lista.current?.querySelector(`[data-guion="${id}"]`)?.scrollIntoView({ block: "nearest" }));
+  };
   const cuantas = (que: Marca["que"], lista: readonly Fila[] = filas) => lista.filter(({ marca }) => marca.que === que).length;
   const grabados = cuantas("se_grabo");
   const sinDecidir = cuantas("sin_decidir");
@@ -121,7 +130,7 @@ export function CruceDeGrabacion({
             {cortos.length === 1 ? "Marcar el corto" : `Marcar los ${num(cortos.length)} cortos`}
           </Button>
         ) : null}
-        <ol className="divide-y rounded-xl bg-card px-3 shadow-tarjeta">
+        <ol ref={lista} className="divide-y rounded-xl bg-card px-3 shadow-tarjeta">
           {filas.map((fila) => (
             <FilaDeGuion key={fila.guion.id} fila={fila} crudos={crudos} onMarcar={(marca) => cambiar(fila, marca)} onLeer={() => setLeyendoId(fila.guion.id)} />
           ))}
@@ -133,7 +142,7 @@ export function CruceDeGrabacion({
         </div>
       </form>
       {porConfirmar ? (
-        <Confirmar cuantos={cuantas("se_grabo", porConfirmar)} tipos={tipos} editores={editores} accion={accion} onEnviar={(piezas) => confirmar(porConfirmar, piezas)} onCerrar={() => setPorConfirmar(null)} />
+        <Confirmar cuantos={cuantas("se_grabo", porConfirmar)} tipos={tipos} creador={{ nombre: creador, susEditores }} editores={editores} accion={accion} onEnviar={(piezas) => confirmar(porConfirmar, piezas)} onCerrar={() => setPorConfirmar(null)} />
       ) : null}
       {leyendo ? (
         <PanelDeGuion
@@ -170,7 +179,7 @@ function FilaDeGuion({ fila: { guion, hallazgo, propia, marca }, crudos, onMarca
     seGrabo && conMinutos ? null : `${marca.desde} a ${marca.hasta}`,
   ].filter(Boolean).join(" · ") : null;
   return (
-    <li className="space-y-3 py-3">
+    <li data-guion={guion.id} className="scroll-mt-16 scroll-mb-28 space-y-3 py-3">
       <div className={cn("flex items-center gap-2", crudos.length > 1 && "flex-wrap sm:flex-nowrap")}>
         <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
           <span className="sr-only">Se grabó: {guion.titulo}</span>
@@ -218,7 +227,7 @@ function FilaDeGuion({ fila: { guion, hallazgo, propia, marca }, crudos, onMarca
             <>
               <div className="min-w-0 flex-1 basis-56">
                 <Etiqueta texto="Por qué no se grabó">
-                  <Input className="h-11 sm:h-9" value={marca.motivo} onChange={(e) => cambiar({ motivo: e.target.value })} maxLength={300} required />
+                  <Input className="h-11 scroll-my-40 sm:h-9" value={marca.motivo} onChange={(e) => cambiar({ motivo: e.target.value })} maxLength={300} required />
                 </Etiqueta>
               </div>
               <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
@@ -241,19 +250,21 @@ function FilaDeGuion({ fila: { guion, hallazgo, propia, marca }, crudos, onMarca
 function Confirmar({
   cuantos,
   tipos,
+  creador,
   editores,
   accion,
   onEnviar,
   onCerrar,
 }: {
   cuantos: number;
+  creador: CreadorDelEnvio;
   accion: Pick<ReturnType<typeof useAccionDeMedia>, "pendiente" | "error">;
   onEnviar: (piezas: { tipoId: string; redes: RedDeContenido[]; editorId: string | null }) => void;
   onCerrar: () => void;
 } & Pick<GrabacionVista, "tipos" | "editores">) {
   const [tipoId, setTipoId] = useState(tipos.length === 1 ? tipos[0].id : "");
   const [redes, setRedes] = useState<RedDeContenido[]>([]);
-  const [editorId, setEditorId] = useState(editores.length === 1 ? editores[0].id : null);
+  const [editorId, setEditorId] = useState(() => editorPropuesto(editores, creador));
   const [enviar, setEnviar] = useState(editores.length > 0);
   return (
     <VentanaDeFormulario
@@ -268,7 +279,7 @@ function Confirmar({
       <CampoDeRedes valor={redes} onCambiar={setRedes} />
       {editores.length > 0 ? (
         <>
-          {enviar ? <ListaConCrear etiqueta="Editor" valor={editorId} opciones={editores} onCambiar={setEditorId} /> : null}
+          {enviar ? <CampoDeEditor editores={editores} creador={creador} valor={editorId} onCambiar={setEditorId} /> : null}
           <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
             <input type="checkbox" className="size-4 accent-primary" checked={!enviar} onChange={(e) => setEnviar(!e.target.checked)} />
             Confirmar sin enviar

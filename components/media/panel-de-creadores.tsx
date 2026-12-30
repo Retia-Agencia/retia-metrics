@@ -7,19 +7,25 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fechaCorta, num } from "@/lib/format";
 import type { AjustesVista } from "@/lib/media/cargar-ajustes";
+import { hrefDeAjustes } from "@/lib/media/pestanas";
 import type { CapacidadVista } from "@/lib/media/tipos-de-edicion";
+import { useCerrarFicha } from "@/lib/navegacion/historial";
 import { Desactivados } from "./desactivados";
 import { InicialDe } from "./persona";
 import { Bloque, Vacio } from "./piezas-para-editar";
 import { VentanaDeCreador } from "./ventana-de-creador";
 
-/** Cada creador con quién le edita y cuántos videos al día; el lápiz abre todo lo suyo (ticket 588). */
-export function PanelDeCreadores({ creadores, capacidades, editores, opciones, hoy }: Pick<AjustesVista, "creadores" | "capacidades" | "editores" | "opciones"> & { hoy: string }) {
-  const [abierto, setAbierto] = useState<string | "nuevo" | null>(null);
+/** Cada creador con quién le edita y cuántos videos al día; el lápiz abre todo lo suyo (ticket 588). `pedido` es el que llega abierto en la dirección. */
+export function PanelDeCreadores({ pedido, creadores, capacidades, editores, opciones, hoy }: Pick<AjustesVista, "creadores" | "capacidades" | "editores" | "opciones"> & { pedido?: string; hoy: string }) {
+  const [abierto, setAbierto] = useState<string | "nuevo" | null>(pedido ?? null);
   const activos = creadores.filter(({ activo }) => activo);
   const creador = activos.find(({ id }) => id === abierto);
   const suyas = (creadorId: string) => capacidades.filter((capacidad) => capacidad.creadorId === creadorId);
-  const cerrar = () => setAbierto(null);
+  const cerrarFicha = useCerrarFicha();
+  const cerrar = () => {
+    setAbierto(null);
+    if (pedido) cerrarFicha(hrefDeAjustes());
+  };
 
   return (
     <div id="creadores" className="scroll-mt-20">

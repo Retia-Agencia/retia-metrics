@@ -77,7 +77,7 @@ async function yaNoSirve(db: Db, reclamo: Reclamo): Promise<string | null> {
     .innerJoin(grabaciones, eq(grabaciones.id, crudos.grabacionId))
     .where(and(eq(crudos.id, reclamo.crudoId), vigente(grabaciones)));
   if (!crudo) return "La grabación se anuló.";
-  return crudo.url === reclamo.url ? null : "El link del crudo cambió. Vuelve a pedir el cruce.";
+  return crudo.url === reclamo.url ? null : "El link del crudo cambió. Vuelve a buscar en el audio.";
 }
 
 /** Deja de leer al pasar la hora: un Drive lento no puede llevarse la función sin que el cruce lo anote. */
@@ -288,7 +288,7 @@ export async function avanzarCruces(
       const motivo = inaccesible ? error.message : "Algo falló al cruzar esta grabación.";
       if (inaccesible || reclamo.intentos >= MAX_INTENTOS) await fallar(db, reclamo, motivo);
       // Sin soltar el reclamo, el siguiente intento espera a que venza.
-      else await guardar(db, reclamo, { motivo });
+      else await guardar(db, reclamo, { motivo: "Algo falló. Se vuelve a intentar solo." });
     }
   }
   return { listos };
