@@ -144,5 +144,5 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 
 - [ ] Majo o Dani llevan un video de una colección a Publicado sin preguntar qué sigue.
 - [ ] Un editor y audiovisual hacen lo suyo desde el celular sin ayuda.
-- [ ] Ninguna pantalla de Media tiene un formulario abierto al entrar.
+- [x] Ninguna pantalla de Media tiene un formulario abierto al entrar (comprobado en producción el 30-dic, las 13 direcciones).
 - [x] Los dos errores del recorrido no se repiten (prueba o recorrido anotado en su PR).
