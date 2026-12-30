@@ -222,11 +222,11 @@ describe("316: crear y editar piezas", () => {
   it("el guion: se crea y enlaza la primera vez y después se edita el mismo, también para quien lo comparte", async () => {
     const id = await crearPieza(media, entrada());
     const otra = await crearPieza(media, entrada());
-    await expect(guardarGuionDePieza(mediaAcotado, id, { texto: "t", origen: "cockpit" })).rejects.toMatchObject({ status: 403 });
-    await guardarGuionDePieza(media, id, { texto: "uno", origen: "cockpit" });
+    await expect(guardarGuionDePieza(mediaAcotado, id, { texto: "t", clase: "guion", origen: "cockpit" })).rejects.toMatchObject({ status: 403 });
+    await guardarGuionDePieza(media, id, { texto: "uno", clase: "guion", origen: "cockpit" });
     const [{ guionId }] = await db.select().from(piezas).where(eq(piezas.id, id));
     await db.update(piezas).set({ guionId }).where(eq(piezas.id, otra));
-    await guardarGuionDePieza(media, otra, { texto: "dos", origen: "instagram" });
+    await guardarGuionDePieza(media, otra, { texto: "dos", clase: "guion", origen: "instagram" });
     const todos = await db.select().from(guiones);
     expect(todos).toMatchObject([{ id: guionId, titulo: "Reel de prueba", texto: "dos", origen: "instagram" }]);
     const log = await db.select().from(changeLog).where(and(eq(changeLog.tabla, "guiones"), eq(changeLog.campo, "texto")));

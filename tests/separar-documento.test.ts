@@ -157,7 +157,7 @@ describe("el documento del día con las notas del equipo", () => {
 });
 
 describe("un guion que ya está escrito", () => {
-  const existente = (id: string, titulo: string, texto: string, donde: GuionExistente["donde"], video: string | null = null): GuionExistente => ({ id, titulo, donde, clave: claveDelTexto(texto), video });
+  const existente = (id: string, titulo: string, texto: string, donde: GuionExistente["donde"], video: string | null = null): GuionExistente => ({ id, titulo, donde, clase: "guion", clave: claveDelTexto(texto), video });
   const guion = (titulo: string, texto: string, video: string | null = null) => ({ titulo, texto, video });
 
   // Falla si un cambio de tildes o signos lo deja pasar como nuevo, o si uno que solo comparte el título se toma por el mismo.

@@ -7,12 +7,14 @@ import { guiones, piezas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
+import { CLASES_DE_GUION } from "./clases-de-guion";
 import { ORIGENES_DE_GUION } from "./origenes-de-guion";
 import { piezaEditable, validar, type ActorDeMedia } from "./piezas";
 
 export const esquemaGuion = z.object({
   texto: z.string().trim().min(1, "Escribe el guion.").max(20_000, "Máximo 20.000 caracteres."),
   origen: z.enum(ORIGENES_DE_GUION, { error: "Escoge de dónde salió el guion." }),
+  clase: z.enum(CLASES_DE_GUION, { error: "Escoge si es guion, pregunta o anuncio." }),
 });
 export type EntradaGuion = z.input<typeof esquemaGuion>;
 

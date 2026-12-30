@@ -900,7 +900,7 @@ const COLUMNAS = {
     columnas: {
       id: fija(RAZON.identidad), creadorId: fija(RAZON.une), titulo: porHacer(548), texto: porHacer(548), origen: porHacer(548),
       videoRed: fija(RAZON.identidad), videoExternalId: fija(RAZON.identidad), videoUrl: fija(RAZON.identidad), grabacionId: porHacer(548), motivoNoGrabado: SIN_USO,
-      volverAProponer: SIN_USO,
+      volverAProponer: SIN_USO, clase: porHacer(548), puesto: porHacer(548), notasDelCrudo: porHacer(548),
       creadoPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
     },
   },

@@ -8,6 +8,7 @@ import { changeLog, grabaciones, guiones, piezas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import type { ClaseDeGuion } from "./clases-de-guion";
 import { esquemaGuion } from "./guion-de-pieza";
 import type { OrigenDeGuion } from "./origenes-de-guion";
 import type { PedidoDePorGrabar } from "./pestanas";
@@ -18,11 +19,11 @@ import { creadoresVisibles, nombreDeLaPieza, validar, type ActorDeMedia } from "
 
 const GUIONES_POR_LISTA = 500;
 
-const esquemaCambios = esquemaGuion.pick({ texto: true }).extend({ titulo: nombreDeLaPieza });
+const esquemaCambios = esquemaGuion.pick({ texto: true, clase: true }).extend({ titulo: nombreDeLaPieza });
 export type CambiosDeGuion = z.input<typeof esquemaCambios>;
 const idDeGuion = z.uuid("No encontramos ese guion.");
 
-export type GuionPorGrabar = { id: string; titulo: string; origen: OrigenDeGuion; /** Por qué no se grabó la vez pasada. */ motivo: string | null; grabacion: { id: string; fecha: string } | null };
+export type GuionPorGrabar = { id: string; titulo: string; clase: ClaseDeGuion; origen: OrigenDeGuion; /** Por qué no se grabó la vez pasada. */ motivo: string | null; grabacion: { id: string; fecha: string } | null };
 export type GuionAbierto = GuionPorGrabar & { creador: string; texto: string; videoUrl: string | null };
 export type PorGrabarVista = {
   porCreador: { id: string; nombre: string; guiones: GuionPorGrabar[] }[];
@@ -74,7 +75,7 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido }: { userId:
   const opciones = visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre }));
   const porGrabar = siguePorGrabar(db, deQuien.map((creador) => creador.id));
   const campos = {
-    id: guiones.id, creadorId: guiones.creadorId, titulo: guiones.titulo, origen: guiones.origen, motivo: guiones.motivoNoGrabado, grabacionId: guiones.grabacionId, fecha: grabaciones.fecha,
+    id: guiones.id, creadorId: guiones.creadorId, titulo: guiones.titulo, clase: guiones.clase, origen: guiones.origen, motivo: guiones.motivoNoGrabado, grabacionId: guiones.grabacionId, fecha: grabaciones.fecha,
   };
   const abiertoId = idDeGuion.safeParse(pedido.guion).data;
   const [filas, [abierto]] = await Promise.all([
@@ -86,7 +87,7 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido }: { userId:
   const mostradas = filas.slice(0, GUIONES_POR_LISTA);
   const enVista = (fila: (typeof filas)[number]): GuionPorGrabar => {
     // El que no se grabó sigue atado a la grabación en que se quedó: no va para ninguna.
-    return { id: fila.id, titulo: fila.titulo, origen: fila.origen, motivo: fila.motivo, grabacion: fila.motivo === null && fila.grabacionId && fila.fecha ? { id: fila.grabacionId, fecha: fila.fecha } : null };
+    return { id: fila.id, titulo: fila.titulo, clase: fila.clase, origen: fila.origen, motivo: fila.motivo, grabacion: fila.motivo === null && fila.grabacionId && fila.fecha ? { id: fila.grabacionId, fecha: fila.fecha } : null };
   };
   return {
     porCreador: deQuien.flatMap(({ id, nombre }) => {

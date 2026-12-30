@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import { subeCrudos, trabajaContenido } from "@/lib/auth/roles";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
@@ -78,6 +78,18 @@ export type DecisionDeGuion = z.input<typeof esquemaDecision>;
 /** Un guion del que ya no se dice por qué no se grabó: la marca vuelve a su valor de siempre. */
 const SIN_MOTIVO = { motivoNoGrabado: null, volverAProponer: true };
 
+/**
+ * El orden de los guiones de una grabación. Los que no tienen puesto son de antes de que se guardara y van primero, por la hora
+ * en que se crearon. El número que ve la persona es el lugar en esta lista.
+ */
+export const enSuOrden = [sql`${guiones.puesto} asc nulls first`, asc(guiones.createdAt), asc(guiones.id)];
+
+/** Al final de la lista. Solo con la grabación ya bloqueada por `tomarGrabacion`: así dos personas no reciben el mismo. */
+export async function siguientePuesto(tx: Db, grabacionId: string): Promise<number> {
+  const [{ ultimo }] = await tx.select({ ultimo: max(guiones.puesto) }).from(guiones).where(eq(guiones.grabacionId, grabacionId));
+  return (ultimo ?? 0) + 1;
+}
+
 const nombreEnBitacora = (creador: string, dia: string) => `grabación de ${creador} del ${fechaLegible(dia)}`;
 
 /**
@@ -156,7 +168,7 @@ export async function anularGrabacion(actor: ActorDeMedia, grabacionId: string, 
       throw new ErrorDeApp("De esta grabación ya salieron piezas: no se anula.", 422);
     }
     for (const guion of llevados.filter((g) => g.motivoNoGrabado === null)) {
-      await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { grabacionId: null });
+      await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { grabacionId: null, puesto: null, notasDelCrudo: null });
     }
     await editarConRastro(deGrabacion(tx, actor, grabacion.etiqueta), id, { anuladoEn: new Date(), anuladoPor: actor.id, motivoAnulacion });
   });
@@ -168,33 +180,44 @@ export async function agregarGuion(actor: ActorDeMedia, grabacionId: string, ent
   exigirMedia(actor);
   await enTransaccion(db, async (tx) => {
     const { creadorId } = await tomarGrabacion(tx, actor, id);
-    await crearConRastro(deGuion(tx, actor, datos.titulo), { ...datos, creadorId, grabacionId: id, creadoPor: actor.id });
+    await crearConRastro(deGuion(tx, actor, datos.titulo), { ...datos, creadorId, grabacionId: id, puesto: await siguientePuesto(tx, id), creadoPor: actor.id });
   });
 }
 
-/** Pasa guiones libres del mismo creador a la grabación. Todos o ninguno. */
+/** Pasa guiones libres del mismo creador a la grabación, al final y del más viejo al más nuevo. Todos o ninguno. */
 export async function llevarGuiones(actor: ActorDeMedia, grabacionId: string, guionIds: string[], db: Db = dbDeLaApp): Promise<void> {
   const id = validar(idDeGrabacion, grabacionId);
   const ids = validar(guionesElegidos, guionIds);
   exigirMedia(actor);
   await enTransaccion(db, async (tx) => {
-    const { creadorId } = await tomarGrabacion(tx, actor, id);
-    const elegidos = await tx
-      .select()
-      .from(guiones)
-      .where(and(inArray(guiones.id, ids), eq(guiones.creadorId, creadorId)))
-      .orderBy(asc(guiones.id))
-      .for("no key update");
-    if (elegidos.length !== ids.length) throw new ErrorDeApp("No encontramos uno de esos guiones. Recarga la página.", 404);
-    const conPieza = await guionesConPieza(tx, ids);
-    for (const guion of elegidos) {
-      if (guion.grabacionId === id) continue;
-      if (!quedoLibre({ ...guion, motivo: guion.motivoNoGrabado, tienePieza: conPieza.has(guion.id) })) {
-        throw new ErrorDeApp(`«${guion.titulo}» ya no está libre. Recarga la página.`, 422);
-      }
-      await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { grabacionId: id, ...SIN_MOTIVO });
-    }
+    const grabacion = await tomarGrabacion(tx, actor, id);
+    const elegidos = await tomarLibres(tx, grabacion, ids);
+    const desde = await siguientePuesto(tx, id);
+    const porEdad = elegidos.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
+    for (const [i, guion] of porEdad.entries()) await ponerEnGrabacion(tx, actor, id, guion, { puesto: desde + i, notasDelCrudo: null });
   });
+}
+
+/** Los pedidos que no están ya en la grabación, bloqueados. Falla si alguno no es del creador o ya no está libre. */
+export async function tomarLibres(tx: Db, { id, creadorId }: Pick<Grabacion, "id" | "creadorId">, ids: readonly string[]): Promise<Guion[]> {
+  if (ids.length === 0) return [];
+  const elegidos = await tx
+    .select()
+    .from(guiones)
+    .where(and(inArray(guiones.id, [...ids]), eq(guiones.creadorId, creadorId)))
+    .orderBy(asc(guiones.id))
+    .for("no key update");
+  if (elegidos.length !== ids.length) throw new ErrorDeApp("No encontramos uno de esos guiones. Recarga la página.", 404);
+  const conPieza = await guionesConPieza(tx, ids);
+  const faltan = elegidos.filter((guion) => guion.grabacionId !== id);
+  const ocupado = faltan.find((guion) => !quedoLibre({ ...guion, motivo: guion.motivoNoGrabado, tienePieza: conPieza.has(guion.id) }));
+  if (ocupado) throw new ErrorDeApp(`«${ocupado.titulo}» ya no está libre. Recarga la página.`, 422);
+  return faltan;
+}
+
+/** La única forma de cambiar un guion de grabación: el puesto, las notas y el motivo eran de la otra y no pasan a esta. */
+export async function ponerEnGrabacion(tx: Db, actor: ActorDeMedia, grabacionId: string, guion: Guion, lugar: { puesto: number; notasDelCrudo: string | null; clase?: Guion["clase"] }): Promise<void> {
+  await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { grabacionId, ...lugar, ...SIN_MOTIVO });
 }
 
 function exigirLinkNuevo(existentes: readonly { url: string }[], url: string): void {

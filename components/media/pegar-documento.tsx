@@ -6,19 +6,21 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { num } from "@/lib/format";
+import type { EntradaDocumento } from "@/lib/media/documento-de-guiones";
 import { buscarRepetido, videoDeReferencia, type GuionExistente, type Repetido } from "@/lib/media/guiones-repetidos";
 import { claveDeVideo, leerLinks } from "@/lib/media/links-de-video";
 import { noSeGrabo } from "@/lib/media/notas-de-guion";
 import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
-import { pareceVarios, partirBloque, separarDocumento, unirBloques, type BloqueDeDocumento, type ClaseDeBloque } from "@/lib/media/separar-documento";
+import { pareceVarios, partirBloque, separarDocumento, unirBloques, type BloqueDeDocumento } from "@/lib/media/separar-documento";
 import { cn } from "@/lib/utils";
+import { EscogerClase } from "./clase-de-guion";
 import { campoSelect, campoTexto, ErrorDeAccion, Etiqueta, useAccionDeMedia } from "./dialogo-de-media";
 import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 
 /** Qué hacer con uno que ya está escrito: dejar el que está o agregar este también. */
 type Decision = "el_que_esta" | "este_tambien";
-type Bloque = BloqueDeDocumento & { id: string; decision?: Decision };
+type Bloque = BloqueDeDocumento & { id: string; decision?: Decision; /** La persona dijo qué es. */ claseElegida?: boolean };
 type EnRevision = Bloque & { repetido: Repetido | null; /** Entre los que van. */ numero: number };
 
 const EN_QUE: Record<Repetido["por"], (titulo: string) => string> = {
@@ -26,20 +28,24 @@ const EN_QUE: Record<Repetido["por"], (titulo: string) => string> = {
   video: (titulo) => `, con el mismo video de referencia: «${titulo}»`,
   titulo: () => ", con ese título y otro texto",
 };
-const paraComparar = ({ titulo, texto, notas }: BloqueDeDocumento) => {
-  const link = videoDeReferencia(notas);
-  return { titulo, texto, video: link && claveDeVideo(link) };
-};
 
 /** Un link corto no dice cuál es el video: se avisa, para que la persona pegue el largo. */
 const linkQueNoSirve = (notas: readonly string[]) => (videoDeReferencia(notas) ? undefined : leerLinks(notas.join("\n")).rechazados[0]?.razon);
+
+const claveDelVideo = (notas: readonly string[]) => {
+  const link = videoDeReferencia(notas);
+  return link && claveDeVideo(link);
+};
+const paraComparar = ({ titulo, texto, notas }: BloqueDeDocumento) => ({ titulo, texto, video: claveDelVideo(notas) });
+
+/** Las notas sin la del link que ya queda en el video del guion. Si hay otro link, ese sí queda. */
+const sinSuVideo = (notas: readonly string[]) => notas.filter((nota) => claveDelVideo([nota]) === null || claveDelVideo([nota]) !== claveDelVideo(notas));
 
 const conId = (bloque: BloqueDeDocumento): Bloque => ({ ...bloque, id: crypto.randomUUID() });
 const cuantos = (n: number) => `${num(n)} ${n === 1 ? "guion" : "guiones"}`;
 const TEXTO_MAXIMO = 20_000;
 const boton = "min-h-11 sm:min-h-8";
 
-const NOMBRE_DE_CLASE: Record<Exclude<ClaseDeBloque, "guion">, string> = { pregunta: "Pregunta", anuncio: "Anuncio" };
 const DONDE: Record<Repetido["donde"], { aviso: string; dejar: string }> = {
   aqui: { aviso: "Ya está en esta grabación", dejar: "No repetirlo" },
   documento: { aviso: "Está dos veces en el documento", dejar: "No repetirlo" },
@@ -102,12 +108,15 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
     const dentroAntes = antes.filter((otro) => !otro.fuera);
     // Contra uno que no se va a agregar no hay repetido: se perderían los dos.
     const van = dentroAntes.filter((otro) => decisionDe(otro) !== "el_que_esta");
-    return [...antes, { ...bloque, repetido: bloque.fuera ? null : buscarRepetido(paraComparar(bloque), existentes, van.map(paraComparar)), numero: dentroAntes.length + 1 }];
+    const este = { ...bloque, repetido: bloque.fuera ? null : buscarRepetido(paraComparar(bloque), existentes, van.map(paraComparar)), numero: dentroAntes.length + 1 };
+    // Si el documento no dice qué es, vale lo que ya se sabía del que está.
+    const laQueTenia = !este.claseElegida && este.clase === "guion" && decisionDe(este) === "el_que_esta" ? existentes.find((otro) => otro.id === este.repetido?.id)?.clase : undefined;
+    return [...antes, { ...este, clase: laQueTenia ?? este.clase }];
   }, []);
   const dentro = revisados.filter((bloque) => !bloque.fuera);
   const nuevos = dentro.filter((bloque) => decisionDe(bloque) === "este_tambien");
-  const llevar = dentro.flatMap((bloque) => (decisionDe(bloque) === "el_que_esta" && bloque.repetido?.donde === "libre" && bloque.repetido.id ? [bloque.repetido.id] : []));
-  const total = nuevos.length + new Set(llevar).size;
+  const seLleva = (bloque: EnRevision) => (decisionDe(bloque) === "el_que_esta" && bloque.repetido?.donde === "libre" ? bloque.repetido.id : null);
+  const total = nuevos.length + new Set(dentro.map(seLleva).filter(Boolean)).size;
   const fuera = revisados.length - dentro.length;
   // El texto del día va sin título de sección; lo que sigue (stories, fotos) se puede dejar por fuera de una vez.
   const secciones = [...new Set(revisados.map((bloque) => bloque.seccion))].filter(Boolean).map((nombre) => {
@@ -137,8 +146,13 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
   const guardar = async () => {
     const resultado = await guardarDocumentoAccion(grabacionId, {
       origen,
-      nuevos: nuevos.map((bloque) => ({ titulo: bloque.titulo, texto: bloque.texto, video: videoDeReferencia(bloque.notas)?.url ?? null, aunqueSeRepita: bloque.repetido !== null })),
-      llevar,
+      guiones: dentro.flatMap((bloque): EntradaDocumento["guiones"] => {
+        const id = seLleva(bloque);
+        if (id) return [{ yaEstaba: true, id, clase: bloque.clase, notas: bloque.notas.join("\n") }];
+        if (decisionDe(bloque) !== "este_tambien") return [];
+        const { titulo, texto, clase, repetido } = bloque;
+        return [{ yaEstaba: false, titulo, texto, clase, notas: sinSuVideo(bloque.notas).join("\n"), video: videoDeReferencia(bloque.notas)?.url ?? null, aunqueSeRepita: repetido !== null }];
+      }),
     });
     if (!resultado.ok) {
       // Otra persona pudo escribir uno igual mientras tanto: así se ve cuál.
@@ -189,8 +203,8 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
                 onSeparar={(donde) => separar(i, donde)}
               />
             )}
-            {bloque.notas.length > 0 ? <p className="text-xs break-all text-muted-foreground">No va en el guion: {bloque.notas.join(" · ")}</p> : null}
-            {linkQueNoSirve(bloque.notas) ? <p className="text-sm text-tono-alerta">El link de referencia no se va a guardar. {linkQueNoSirve(bloque.notas)}</p> : null}
+            {bloque.notas.length > 0 ? <p className="text-xs break-all text-muted-foreground">{decisionDe(bloque) === "el_que_esta" && !seLleva(bloque) ? "Notas (no se guardan)" : "Notas"}: {bloque.notas.join(" · ")}</p> : null}
+            {linkQueNoSirve(bloque.notas) ? <p className="text-sm text-tono-alerta">Con ese link no sabemos cuál es el video: queda solo como nota. {linkQueNoSirve(bloque.notas)}</p> : null}
             {bloque.saltados.length > 0 ? <p className="text-sm text-tono-alerta">No vimos el {bloque.saltados.join(", ")}. ¿Quedó dentro del de arriba?</p> : null}
             <div className="flex flex-wrap gap-2">
               {bloque.fuera ? (
@@ -245,7 +259,8 @@ function GuionEnRevision({ bloque, variosJuntos, abierto, onCambiar, onSeparar }
           onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
         />
         {noSeGrabo(bloque.notas) ? <Badge variant="alerta">No se grabó</Badge> : null}
-        {clase === "guion" ? null : <Badge variant="info">{NOMBRE_DE_CLASE[clase]}</Badge>}
+        {/* Del que no se va a guardar no se escoge nada. */}
+        {decisionDe(bloque) === "el_que_esta" && repetido?.donde !== "libre" ? null : <EscogerClase className="w-auto shrink-0" etiqueta={`Qué es ${bloque.titulo}`} valor={clase} onCambiar={(nueva) => onCambiar({ clase: nueva, claseElegida: true })} />}
       </div>
       {abierto ? (
         <div className="space-y-2">

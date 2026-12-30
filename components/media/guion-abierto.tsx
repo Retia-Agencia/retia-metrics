@@ -9,6 +9,7 @@ import { fecha } from "@/lib/format";
 import type { GuionAbierto as Guion } from "@/lib/media/guiones-por-grabar";
 import { hrefDePorGrabar, type PedidoDePorGrabar } from "@/lib/media/pestanas";
 import { useCerrarFicha } from "@/lib/navegacion/historial";
+import { DistintivoDeClase, EscogerClase } from "./clase-de-guion";
 import { campoTexto, copiar, DialogoDeMedia, EnlaceExterno, ErrorDeAccion, Etiqueta, useAccionDeMedia } from "./dialogo-de-media";
 import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
 
@@ -20,7 +21,7 @@ export function GuionAbierto({ guion, pedido }: { guion: Guion; pedido: PedidoDe
   const { pendiente, error, correr } = useAccionDeMedia();
   const [cerrado, setCerrado] = useState(false);
   const [modo, setModo] = useState<"leer" | "corregir" | "quitar">("leer");
-  const [f, setF] = useState({ titulo: guion.titulo, texto: guion.texto });
+  const [f, setF] = useState({ titulo: guion.titulo, texto: guion.texto, clase: guion.clase });
   // Se quita de una vez: la dirección sin el guion tarda lo que tarde el servidor.
   if (cerrado) return null;
   const cerrar = () => {
@@ -43,10 +44,13 @@ export function GuionAbierto({ guion, pedido }: { guion: Guion; pedido: PedidoDe
           <Etiqueta texto="Guion">
             <textarea className={`${campoTexto} min-h-72`} value={f.texto} onChange={(e) => setF({ ...f, texto: e.target.value })} maxLength={20_000} required />
           </Etiqueta>
+          <Etiqueta texto="Qué es">
+            <EscogerClase valor={f.clase} onCambiar={(clase) => setF({ ...f, clase })} />
+          </Etiqueta>
           <ErrorDeAccion error={error} />
           <div className="flex flex-wrap gap-2">
             <Button type="submit" className={deDedo} disabled={pendiente}>Guardar</Button>
-            <Button type="button" variant="ghost" className={deDedo} onClick={() => { setF({ titulo: guion.titulo, texto: guion.texto }); setModo("leer"); }}>Volver sin guardar</Button>
+            <Button type="button" variant="ghost" className={deDedo} onClick={() => { setF({ titulo: guion.titulo, texto: guion.texto, clase: guion.clase }); setModo("leer"); }}>Volver sin guardar</Button>
           </div>
         </form>
       </DialogoDeMedia>
@@ -54,6 +58,7 @@ export function GuionAbierto({ guion, pedido }: { guion: Guion; pedido: PedidoDe
   }
   return (
     <DialogoDeMedia titulo={guion.titulo} descripcion={guion.videoUrl ? guion.creador : `${guion.creador}. De ${NOMBRE_DE_ORIGEN[guion.origen]}.`} onCerrar={cerrar}>
+      <DistintivoDeClase clase={guion.clase} />
       {guion.grabacion ? (
         <p className="text-sm"><Enlace precarga="al-pasar" className="text-marca-texto underline-offset-4 hover:underline" href={`/media/grabaciones/${guion.grabacion.id}`}>Se graba el {fecha(guion.grabacion.fecha)}</Enlace></p>
       ) : null}
