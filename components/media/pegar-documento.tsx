@@ -59,8 +59,9 @@ function problemaDe(bloque: EnRevision): string | null {
   return bloque.texto.trim().length > TEXTO_MAXIMO ? "Pasa de 20.000 caracteres. Sepáralo." : null;
 }
 
-type Pegado = { texto: string; origen: OrigenDeGuion | "" };
-export const DOCUMENTO_VACIO: Pegado = { texto: "", origen: "" };
+type Pegado = { texto: string; origen: OrigenDeGuion };
+/** El documento lo escribe el equipo: ninguno de los otros dos orígenes sería cierto sin que la persona lo diga. */
+export const DOCUMENTO_VACIO: Pegado = { texto: "", origen: "idea_del_creador" };
 
 /** Pegar el documento de guiones de un día, revisar cómo quedó separado y guardarlos todos en la grabación. */
 export function PegarDocumento({ grabacionId, pegado, onCambiar, onEscribir, onCerrar }: {
@@ -89,8 +90,7 @@ export function PegarDocumento({ grabacionId, pegado, onCambiar, onEscribir, onC
           <textarea className={`${campoTexto} h-[40dvh] min-h-40`} value={texto} onChange={(e) => onCambiar({ ...pegado, texto: e.target.value })} required autoFocus />
         </Etiqueta>
         <Etiqueta texto="De dónde salieron">
-          <select className={`${campoSelect} h-11 sm:h-9`} value={origen} onChange={(e) => onCambiar({ ...pegado, origen: e.target.value as OrigenDeGuion | "" })} required>
-            <option value="">Elegir</option>
+          <select className={`${campoSelect} h-11 sm:h-9`} value={origen} onChange={(e) => onCambiar({ ...pegado, origen: e.target.value as OrigenDeGuion })}>
             {ORIGENES_DE_GUION.map((o) => <option key={o} value={o}>{NOMBRE_DE_ORIGEN[o]}</option>)}
           </select>
         </Etiqueta>
@@ -98,7 +98,7 @@ export function PegarDocumento({ grabacionId, pegado, onCambiar, onEscribir, onC
       </VentanaDeFormulario>
     );
   }
-  return <Revisar grabacionId={grabacionId} origen={origen as OrigenDeGuion} inicial={revision.bloques} contra={revision.existentes} onCerrar={onCerrar} />;
+  return <Revisar grabacionId={grabacionId} origen={origen} inicial={revision.bloques} contra={revision.existentes} onCerrar={onCerrar} />;
 }
 
 function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacionId: string; origen: OrigenDeGuion; inicial: Bloque[]; contra: GuionExistente[]; onCerrar: () => void }) {

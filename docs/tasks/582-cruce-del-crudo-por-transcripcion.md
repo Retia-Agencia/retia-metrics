@@ -173,7 +173,7 @@ su máximo con 12 lecturas, y con más se pone lento. Por eso se oye un tramo a 
 
 ## La pantalla
 
-En el paso Cruce de la grabación, media o gerencia piden «Buscar en el audio», uno por crudo. El motor propone y la persona confirma.
+En el paso «Qué se grabó» de la grabación, media o gerencia piden «Buscar en el audio», uno por crudo. El motor propone y la persona confirma.
 
 - Lo encontrado llega marcado con su video y sus minutos. Dudoso, corto, no apareció y sin buscar quedan sin decidir y no se envían. Sin
   propuesta, la lista es la de siempre: todo marcado.
