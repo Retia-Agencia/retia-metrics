@@ -9,7 +9,7 @@ import { capacidadesVigentes, colaConVecinos, porCreador, turnosDeLaCola, videos
 import { editoresActivos } from "./editores";
 import { condicionDeEstado, estadoDePieza, type HechosDePieza } from "./estado-de-pieza";
 import { inicioDelGuion } from "./inicio-del-guion";
-import { creadoresVisibles } from "./piezas";
+import { creadoresPedidos, creadoresVisibles } from "./piezas";
 import { POR_APROBAR, POR_ENVIAR } from "./tipos-de-edicion";
 import type { CapacidadVista, ColumnaDeEdicion, EdicionVista, MiColaVista, PasoDelEditor, PiezaParaEditar, RenglonDeMiCola, TarjetaDeEdicion } from "./tipos-de-edicion";
 
@@ -159,7 +159,7 @@ interface EntradaDeEdicion {
 }
 
 export async function cargarEdicion(db: Db, { userId, rol, pedido, hoy }: EntradaDeEdicion): Promise<EdicionVista> {
-  const { activos, creadorId, ids } = await queSeVe(db, { userId, rol, pedido });
+  const { enFiltro, creadorId, ids } = await queSeVe(db, { userId, rol, pedido });
   const [editores, porEnviar, colas, porAprobar] = await Promise.all([
     editoresActivos(db),
     leerPagina(db, POR_ENVIAR, ids, 0),
@@ -180,7 +180,7 @@ export async function cargarEdicion(db: Db, { userId, rol, pedido, hoy }: Entrad
       { clave: POR_APROBAR, titulo: "Por aprobar", cupo: null, ...porAprobar },
     ],
     editores,
-    creadores: activos,
+    creadores: enFiltro,
     creadorId,
   };
 }
@@ -199,10 +199,7 @@ export async function masDeEdicion(db: Db, { clave, offset, hoy, ...entrada }: E
 }
 
 async function queSeVe(db: Db, { userId, rol, pedido }: Omit<EntradaDeEdicion, "hoy">) {
-  const visibles = await creadoresVisibles({ id: userId, rol }, db);
-  const activos = visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre }));
-  const creadorId = activos.find((creador) => creador.id === pedido.creador)?.id ?? null;
-  return { activos, creadorId, ids: creadorId ? [creadorId] : visibles.map((creador) => creador.id) };
+  return creadoresPedidos(await creadoresVisibles({ id: userId, rol }, db), pedido.creador);
 }
 
 const COLUMNAS_DE_EDICION = {

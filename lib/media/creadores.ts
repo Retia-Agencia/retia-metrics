@@ -33,8 +33,6 @@ export const MOTIVO_CAMBIO_DE_PROGRAMA = "El creador cambió de programa.";
 
 const MENSAJE_FUERA_DE_ALCANCE = "No puedes gestionar creadores de un programa fuera de tu alcance.";
 
-type Transaccional = { transaction: <T>(fn: (tx: Db) => Promise<T>) => Promise<T> };
-
 export function exigirQueTrabajaContenido(actor: ActorDeMedia): void {
   if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
 }
@@ -82,49 +80,48 @@ export async function crearCreador(actor: ActorDeMedia, entrada: EntradaNuevoCre
 /** Lo que no viene se queda como estaba: el slug ya viaja en links publicados. */
 export type CambiosDeCreador = Pick<EntradaCreador, "nombre" | "programId"> & Partial<EntradaCreador>;
 
-async function creadorEnAlcance(db: Db, actor: ActorDeMedia, creadorId: string) {
+async function creadorEnAlcance(db: Db, actor: ActorDeMedia, creadorId: string, { conBloqueo = false } = {}) {
   exigirQueTrabajaContenido(actor);
-  const [creador] = await db.select().from(creadores).where(eq(creadores.id, validar(z.uuid("No existe el creador."), creadorId)));
+  const consulta = db.select().from(creadores).where(eq(creadores.id, validar(z.uuid("No existe el creador."), creadorId)));
+  const [creador] = await (conBloqueo ? consulta.for("no key update") : consulta);
   if (!creador) throw new ErrorDeApp("No existe el creador.", 404);
   await exigirAccesoAlCreador(db, actor, creador);
   return creador;
 }
 
 export async function editarCreador(actor: ActorDeMedia, id: string, entrada: CambiosDeCreador, db: Db = dbDeLaApp) {
-  const actual = await creadorEnAlcance(db, actor, id);
-  const datos = await normalizando(async () => esquemaCreador.parse({ ...entrada, slug: entrada.slug ?? actual.slug, cuentas: entrada.cuentas ?? actual.cuentas }));
-  if (sanearUtm(datos.nombre) !== sanearUtm(actual.nombre)) await exigirNombreLibre(db, datos.nombre, id);
-  if (datos.programId) await exigirProgramaEnAlcance(db, actor, datos.programId, MENSAJE_FUERA_DE_ALCANCE);
-  else await exigirAccesoAlCreador(db, actor, { programId: null });
+  return normalizando(() => enTransaccion(db, async (tx) => {
+    // Con bloqueo: el programa del que sale se compara con el que tiene ahora, y los links fijos se mudan una sola vez.
+    const actual = await creadorEnAlcance(tx, actor, id, { conBloqueo: true });
+    const datos = esquemaCreador.parse({ ...entrada, slug: entrada.slug ?? actual.slug, cuentas: entrada.cuentas ?? actual.cuentas });
+    if (sanearUtm(datos.nombre) !== sanearUtm(actual.nombre)) await exigirNombreLibre(tx, datos.nombre, id);
+    if (datos.programId) await exigirProgramaEnAlcance(tx, actor, datos.programId, MENSAJE_FUERA_DE_ALCANCE);
+    else await exigirAccesoAlCreador(tx, actor, { programId: null });
 
-  const cambiaDePrograma = (actual.programId ?? null) !== (datos.programId ?? null);
-  return normalizando(() =>
-    (db as unknown as Transaccional).transaction(async (tx) => {
-      const editado = await catalogoDeCreadores(tx).editar(actor.id, id, datos);
-      if (!cambiaDePrograma) return editado;
+    const editado = await catalogoDeCreadores(tx).editar(actor.id, id, datos);
+    if ((actual.programId ?? null) === (datos.programId ?? null)) return editado;
 
-      const permanentes = await tx
-        .select({ id: piezas.id, codigo: piezas.codigo, tipoId: piezas.tipoId, redes: redesDeLaPieza })
-        .from(piezas)
-        .where(and(eq(piezas.creadorId, id), eq(piezas.permanente, true), vigente(piezas)));
-      for (const vieja of permanentes) {
-        await editarConRastro(
-          { db: tx, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta: `pieza ${vieja.codigo}` },
-          vieja.id,
-          { anuladoEn: new Date(), anuladoPor: actor.id, motivoAnulacion: MOTIVO_CAMBIO_DE_PROGRAMA },
+    const permanentes = await tx
+      .select({ id: piezas.id, codigo: piezas.codigo, tipoId: piezas.tipoId, redes: redesDeLaPieza })
+      .from(piezas)
+      .where(and(eq(piezas.creadorId, id), eq(piezas.permanente, true), vigente(piezas)));
+    for (const vieja of permanentes) {
+      await editarConRastro(
+        { db: tx, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta: `pieza ${vieja.codigo}` },
+        vieja.id,
+        { anuladoEn: new Date(), anuladoPor: actor.id, motivoAnulacion: MOTIVO_CAMBIO_DE_PROGRAMA },
+      );
+      // Sin programa nuevo no hay link: el creador queda con su pipeline y sin permanente.
+      if (datos.programId) {
+        await crearLinkFijoDeCreador(
+          actor,
+          { creadorId: id, tipoId: vieja.tipoId, red: vieja.redes[0]?.red ?? null },
+          tx,
         );
-        // Sin programa nuevo no hay link: el creador queda con su pipeline y sin permanente.
-        if (datos.programId) {
-          await crearLinkFijoDeCreador(
-            actor,
-            { creadorId: id, tipoId: vieja.tipoId, red: vieja.redes[0]?.red ?? null },
-            tx,
-          );
-        }
       }
-      return editado;
-    }),
-  );
+    }
+    return editado;
+  }));
 }
 
 /** Desactivado sale de Hoy, de la parrilla y de los formularios. Sus piezas y sus links publicados siguen contando. */

@@ -121,6 +121,16 @@ describe("confirmar una grabación", () => {
     expect(await enCola()).toEqual(antes);
   });
 
+  // Falla si desactivar a alguien deja sus grabaciones sin poder cerrarse, o si se le puede agendar otra.
+  it("con el creador desactivado se cierra lo agendado y no se agenda nada nuevo", async () => {
+    const a = await acciones();
+    const g = await grabacionCon(1);
+    entrarComo("media");
+    await db.update(creadores).set({ activo: false });
+    expect((await a.agendarGrabacionAccion({ creadorId, fecha: FECHA, audiovisualId: null })).ok).toBe(false);
+    expect(await a.confirmarGrabacionAccion(g.id, [seGrabo(g.guiones[0].id, g.crudoId)])).toEqual({ ok: true, creadas: 1 });
+  });
+
   // Falla si el número de la pestaña no cruza cada grabación con sus guiones: la confirmada seguiría contando.
   it("la pestaña cuenta solo las que esperan a media", async () => {
     await grabacionCon(2);
