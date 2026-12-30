@@ -345,7 +345,7 @@ describe("la parrilla", () => {
 
   // Falla si a un video sin grabar se le puede quitar el día: no entra a la fila y desaparece de la parrilla.
   it("un video sin grabar no se pasa al próximo espacio, y la parrilla no lo ofrece", async () => {
-    const [grabado, sinGrabar] = [await pieza(enLaTarde(hoy)), await pieza({ ...enLaTarde(manana), crudoUrl: null })];
+    const [grabado, sinGrabar] = [await pieza({ espacioId: TARDE, fechaPublicacion: hoy }), await pieza({ espacioId: TARDE, fechaPublicacion: manana, crudoUrl: null })];
     const { filas: [{ dias }] } = await cargarSemana(db, { userId: ids.media, rol: "media", pedido: { semana: manana, mover: sinGrabar.id }, hoy });
     expect(dias.flatMap(({ espacios }) => espacios).find((espacio) => espacio.pieza?.id === sinGrabar.id)?.pieza?.vuelveALaFila).toBe(false);
     expect((await (await parrilla()).pasarAlProximoEspacioAccion(sinGrabar.id)).ok).toBe(false);

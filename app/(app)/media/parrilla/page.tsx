@@ -56,8 +56,7 @@ export default async function ParrillaPage({
 const filtroDe = ({ creador, encargado }: Entrada["pedido"]): PedidoDeParrilla => ({ creador, encargado });
 
 /** De quién, qué periodo y el horario: lo único que va arriba. */
-function Cabecera({ vista, periodo, quienes: { creadores, viendo, hayMios }, filtro, flechas }: { vista: VistaDeParrilla; periodo: PedidoDeParrilla; quienes: QuienesSeVen; filtro: PedidoDeParrilla; flechas: ReactNode }) {
-  const horario = creadores.find(({ id }) => id === viendo) ?? creadores[0];
+function Cabecera({ vista, periodo, quienes: { creadores, viendo, primero, hayMios }, filtro, flechas }: { vista: VistaDeParrilla; periodo: PedidoDeParrilla; quienes: QuienesSeVen; filtro: PedidoDeParrilla; flechas: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <ChipsDeCreadores
@@ -69,8 +68,8 @@ function Cabecera({ vista, periodo, quienes: { creadores, viendo, hayMios }, fil
       <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
         {flechas}
         <VistasDeParrilla vista={vista} filtro={filtro} />
-        {horario ? (
-          <Button variant="outline" className="min-h-11 sm:min-h-9" nativeButton={false} render={<Enlace precarga="nunca" scroll={false} href={hrefDeParrilla("semana", { ...filtro, semana: periodo.semana, horario: horario.id })} />}>
+        {primero ? (
+          <Button variant="outline" className="min-h-11 sm:min-h-9" nativeButton={false} render={<Enlace precarga="nunca" scroll={false} href={hrefDeParrilla("semana", { ...filtro, semana: periodo.semana, horario: primero })} />}>
             <CalendarDays aria-hidden /> Horario
           </Button>
         ) : null}

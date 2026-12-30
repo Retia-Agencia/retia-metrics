@@ -18,6 +18,8 @@ export interface QuienesSeVen {
   creadores: { id: string; nombre: string }[];
   /** El id de uno, o cuáles. `otros`: los de otra persona, por un enlace guardado. */
   viendo: "todos" | "mios" | "otros" | (string & {});
+  /** El primero de los que se ven. */
+  primero: string | null;
   /** Quien entra lleva a algunos, pero no a todos. */
   hayMios: boolean;
 }
@@ -48,9 +50,10 @@ export interface EspacioVista {
 export interface FilaDeSemana {
   creadorId: string;
   creador: string;
+  /** Tiene uno que rige o que viene. */
   conHorario: boolean;
   /** De lunes a domingo. */
-  dias: { dia: string; espacios: EspacioVista[]; sinEspacio: PiezaEnParrilla[] }[];
+  dias: { dia: string; espacios: EspacioVista[]; sinEspacio: (PiezaEnParrilla & Pick<EspacioVista, "estado" | "falta">)[] }[];
 }
 
 export interface SemanaVista {

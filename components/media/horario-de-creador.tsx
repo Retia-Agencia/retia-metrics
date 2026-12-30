@@ -79,6 +79,8 @@ export function HorarioDeCreador({ creador, creadores, tipos, personas, hoy, ped
   const conLoSuyoElLunes = pasarAlLunes(semana, esDelCreador);
   const verFin = conFin || hasta !== "";
 
+  const otroPunto = borrador !== null || abierta !== undefined || desde !== hoy || hastaEscogida !== null;
+
   const cerrar = () => cerrarFicha(hrefDeParrilla("semana", pedido));
 
   function moverDesde(dia: string) {
@@ -164,9 +166,11 @@ export function HorarioDeCreador({ creador, creadores, tipos, personas, hoy, ped
             {mientras.length === 0 ? "" : mientras.some(({ espacios }) => espacios.length > 0) ? " Mientras tanto vuelve el anterior." : enMedio ? ` Mientras tanto solo rige el que empieza el ${fecha(enMedio.desde)}.` : " Mientras tanto no se publica nada."}
           </p>
         ) : null}
+        {!cambio && base && base !== laDeHoy ? <p className="text-sm text-muted-foreground">Este es el horario que empieza el {fecha(base.desde)}. Cambia algo para aplicarlo.</p> : null}
         {vuelveLaMisma ? <p className="text-sm text-muted-foreground">Este horario ya venía puesto y sigue después de esa fecha. Para que pare, pon otro desde el día siguiente.</p> : null}
         {cambio && siguiente ? <p className="text-sm text-muted-foreground">El {fecha(siguiente.desde)} empieza otro que ya estaba puesto y toma su lugar.</p> : null}
         <ErrorDeAccion error={error} />
+        {otroPunto ? <Button type="button" variant="ghost" className={deDedo} disabled={pendiente} onClick={() => { partirDe(null); setConFin(false); }}>{cambio ? "Descartar cambios" : "Volver al de hoy"}</Button> : null}
       </form>
 
       <NormasPuestas

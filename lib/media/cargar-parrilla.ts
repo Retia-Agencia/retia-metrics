@@ -1,7 +1,7 @@
 import type { Rol } from "@/lib/auth/roles";
 import type { Db } from "@/lib/db/tipos";
 import { diasDelRango, diasEntre, lunesDe, sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
-import { puedeEsperarEnLaFila } from "./agenda-de-creador";
+import { comoVaSinEspacio, puedeEsperarEnLaFila } from "./agenda-de-creador";
 import { elegirCreadores, leerAgendas, type AgendaLeida } from "./cargar-agenda";
 import { espaciosDelDia } from "./espacios-del-dia";
 import { estadoDePieza } from "./estado-de-pieza";
@@ -23,7 +23,8 @@ function diaPedido(dia: string | undefined, hoy: string): string {
 }
 
 async function creadoresPedidos(db: Db, { userId, rol, pedido }: Entrada): Promise<{ elegidos: Awaited<ReturnType<typeof creadoresVisibles>>; quienes: QuienesSeVen }> {
-  const activos = (await creadoresVisibles({ id: userId, rol }, db)).filter((creador) => creador.activo);
+  // El panel también abre los videos de uno desactivado: para mover uno hay que ver su semana.
+  const activos = (await creadoresVisibles({ id: userId, rol }, db)).filter((creador) => creador.activo || (pedido.mover && creador.id === pedido.creador));
   const { elegidos, propio } = elegirCreadores(activos, pedido, userId);
   const esMio = ({ encargadoId }: (typeof activos)[number]) => encargadoId === userId;
   const uno = elegidos.find(({ id }) => id === pedido.creador);
@@ -32,6 +33,7 @@ async function creadoresPedidos(db: Db, { userId, rol, pedido }: Entrada): Promi
     quienes: {
       creadores: activos.map(({ id, nombre }) => ({ id, nombre })),
       viendo: uno?.id ?? (elegidos.length === activos.length ? "todos" : elegidos.every(esMio) ? "mios" : "otros"),
+      primero: elegidos[0]?.id ?? null,
       hayMios: propio !== null && !activos.every(esMio),
     },
   };
@@ -55,14 +57,14 @@ export async function cargarSemana(db: Db, entrada: Entrada): Promise<SemanaVist
     filas: agendas.filter(({ creador }) => !movida || creador.id === movida.creadorId).map(({ creador, agenda, parrilla }) => ({
       creadorId: creador.id,
       creador: creador.nombre,
-      conHorario: parrilla.normas.length + parrilla.cambios.length > 0,
+      conHorario: parrilla.normas.some(({ hasta, espacios }) => espacios.length > 0 && (hasta === null || hasta >= hoy)),
       dias: agenda.dias.map(({ dia, espacios, sinEspacio }) => ({
         dia,
         espacios: espacios.map(({ id, hora, tipoId, estado, falta, espera, pieza }) => ({
           id, hora, tipo: tipoDe.get(tipoId)!.nombre, clase: tipoDe.get(tipoId)!.clase, estado, falta,
           espera: espera && enParrilla(espera), pieza: pieza && enParrilla(pieza),
         })),
-        sinEspacio: sinEspacio.map(enParrilla),
+        sinEspacio: sinEspacio.map((pieza) => ({ ...enParrilla(pieza), ...comoVaSinEspacio(pieza, tipoDe.get(pieza.tipoId)!.clase) })),
       })),
     })),
     moviendo: movida ? { ...enParrilla(movida), conDia: movida.fechaPublicacion !== null } : null,

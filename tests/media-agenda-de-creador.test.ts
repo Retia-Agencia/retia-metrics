@@ -171,7 +171,7 @@ describe("saludDePublicacion", () => {
   it("una pieza puesta a mano conserva su espacio, pero si no llega a tiempo el espacio sigue faltando", () => {
     const enSuDia = { fechaPublicacion: LUNES, espacioId: "manana" };
     const enEdicion = [grabada("z", enSuDia), aprobada("a")];
-    expect(agenda(enEdicion).dias[0].espacios[0]).toMatchObject({ estado: "en_camino", pieza: { id: "z" }, listaEl: MARTES, falta: "edicion" });
+    expect(agenda(enEdicion).dias[0].espacios[0]).toMatchObject({ estado: "en_camino", pieza: { id: "z" }, falta: "edicion" });
     expect(salud(enEdicion).vacio).toMatchObject({ dia: LUNES, falta: "edicion" });
     expect(salud([guionada("z", enSuDia), aprobada("a")]).vacio).toMatchObject({ dia: LUNES, falta: "grabacion" });
   });

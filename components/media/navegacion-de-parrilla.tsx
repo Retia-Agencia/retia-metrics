@@ -15,7 +15,7 @@ export function VistasDeParrilla({ vista, filtro }: { vista: VistaDeParrilla; fi
           href={hrefDeParrilla(id, filtro)}
           aria-current={id === vista ? "page" : undefined}
           className={cn(
-            "inline-flex min-h-9 items-center rounded-md px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-7",
+            "inline-flex min-h-11 items-center rounded-md px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-7",
             id === vista ? "bg-card font-medium shadow-tarjeta" : "text-muted-foreground hover:text-foreground",
           )}
         >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { TriangleAlert } from "lucide-react";
 import { Enlace } from "@/components/enlace";
@@ -68,11 +68,11 @@ export function SemanaDeParrilla({ filas, moviendo, hoy, pedido }: Pick<SemanaVi
                         alEscoger={() => correr(() => moverAEspacioAccion(moviendo!.id, { espacioId: espacio.id, dia }), "Video movido", () => router.replace(hrefDeParrilla("semana", pedido), { scroll: false }))}
                       />
                     ) : espacio.pieza ? (
-                      <Lleno key={espacio.id} espacio={espacio} pieza={espacio.pieza} dia={dia} moviendo={moviendo} pedido={pedido} />
+                      <Lleno key={espacio.id} hora={espacio.hora} estado={espacio.estado} falta={espacio.falta} pieza={espacio.pieza} dia={dia} moviendo={moviendo} pedido={pedido} />
                     ) : (
                       <Vacio key={espacio.id} espacio={espacio} dia={dia} creadorId={fila.creadorId} inerte={moviendo !== null} pedido={pedido} />
                     ))}
-                    {sinEspacio.map((pieza) => <Lleno key={pieza.id} espacio={null} pieza={pieza} dia={dia} moviendo={moviendo} pedido={pedido} />)}
+                    {sinEspacio.map((pieza) => <Lleno key={pieza.id} hora={null} estado={pieza.estado} falta={pieza.paso ? null : pieza.falta} pieza={pieza} dia={dia} moviendo={moviendo} pedido={pedido} />)}
                     {espacios.length + sinEspacio.length === 0 ? <p className={cn(HUECO, GRIS)}>Libre</p> : null}
                   </>
                 )}
@@ -94,7 +94,7 @@ function Dias({ dias, hoy, children }: { dias: Dia[]; hoy: string; children: (di
   useLayoutEffect(() => {
     const deHoy = marco.current?.querySelector<HTMLElement>('[aria-current="date"]');
     // Solo la fila: `scrollIntoView` movería también la página.
-    if (marco.current) marco.current.scrollLeft = deHoy ? deHoy.offsetLeft - marco.current.offsetLeft : 0;
+    if (marco.current) marco.current.scrollLeft = deHoy?.offsetLeft ?? 0;
   }, [lunes]);
   return (
     <div ref={marco} className="relative -mx-1 grid snap-x snap-proximity grid-cols-[repeat(7,42vw)] gap-2 overflow-x-auto p-1 pb-2 sm:grid-cols-[repeat(7,minmax(7.375rem,1fr))]">
@@ -112,16 +112,15 @@ function Dias({ dias, hoy, children }: { dias: Dia[]; hoy: string; children: (di
 
 const cuando = (dia: string, hora: string | null) => `${diaDe(dia).largo} ${fechaCorta(dia)}, ${hora ? horaSuelta(hora) : "sin hora"}`;
 
-/** Con video: abre su panel. `espacio` nulo: tiene ese día, pero ninguno de sus espacios. */
-function Lleno({ espacio, pieza, dia, moviendo, pedido }: { espacio: EspacioVista | null; pieza: PiezaEnParrilla; dia: string; moviendo: SemanaVista["moviendo"]; pedido: PedidoDeParrilla }) {
-  const falta = espacio?.falta ?? null;
-  const texto = falta ? FALTA[falta] : pieza.paso ? ETAPAS[pieza.paso] : ESTADOS_DE_ESPACIO.por_disenar.texto;
-  const tono = falta ? "text-tono-peligro" : pieza.paso === "publicado" ? "text-tono-exito" : pieza.paso === "aprobado" ? "text-marca-texto" : "text-tono-alerta";
+/** Con video: abre su panel. `hora` nula: tiene ese día, pero ninguno de sus espacios. */
+function Lleno({ hora, estado, falta, pieza, dia, moviendo, pedido }: Pick<EspacioVista, "estado" | "falta"> & { hora: string | null; pieza: PiezaEnParrilla; dia: string; moviendo: SemanaVista["moviendo"]; pedido: PedidoDeParrilla }) {
+  const texto = falta ? FALTA[falta] : pieza.paso ? ETAPAS[pieza.paso] : ESTADOS_DE_ESPACIO[estado].texto;
+  const tono = falta ? "text-tono-peligro" : pieza.paso === "publicado" ? "text-tono-exito" : pieza.paso === "aprobado" ? "text-marca-texto" : estado === "lo_sube_el_creador" ? GRIS : "text-tono-alerta";
   const contenido = (
     <>
       <Miniatura url={pieza.miniaturaUrl} texto={pieza.nombre} className="aspect-square w-full rounded-md [&>span]:text-xs [&>span]:font-medium" />
       <span className="flex flex-wrap items-baseline justify-between gap-x-1 px-0.5 pt-1.5">
-        <span className={cn("tabular-nums", GRIS)}>{espacio ? horaSuelta(espacio.hora) : "Sin hora"}</span>
+        <span className={cn("tabular-nums", GRIS)}>{hora ? horaSuelta(hora) : "Sin hora"}</span>
         <span className={cn("font-medium", tono)}>{falta ? <TriangleAlert aria-hidden className="mr-0.5 inline size-3 align-[-0.1em]" /> : null}{texto}</span>
       </span>
     </>
@@ -135,7 +134,7 @@ function Lleno({ espacio, pieza, dia, moviendo, pedido }: { espacio: EspacioVist
       precarga="nunca"
       scroll={false}
       href={hrefDeParrilla("semana", { ...pedido, pieza: pieza.id })}
-      aria-label={`${pieza.nombre}: ${texto}. ${cuando(dia, espacio?.hora ?? null)}`}
+      aria-label={`${pieza.nombre}: ${texto}. ${cuando(dia, hora)}`}
       title={pieza.nombre}
       className={cn(CAJA, FOCO, "bg-card shadow-tarjeta transition-shadow duration-150 hover:ring-2 hover:ring-marca/40")}
     >
@@ -176,11 +175,14 @@ function Aqui({ espacio: { hora, pieza }, dia, pendiente, alEscoger }: { espacio
 export function MoviendoVideo({ video, hrefAlTerminar }: { video: NonNullable<SemanaVista["moviendo"]>; hrefAlTerminar: string }) {
   const router = useRouter();
   const { pendiente, error, correr } = useAccionDeMedia();
+  const titulo = useRef<HTMLHeadingElement>(null);
+  // Se llega desde el panel, que ya se cerró: sin esto el foco se pierde y un lector no dice que hay que escoger.
+  useEffect(() => titulo.current?.focus(), []);
   const terminar = () => router.replace(hrefAlTerminar, { scroll: false });
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-1 min-w-0 text-lg font-semibold break-words">Elige dónde va «{video.nombre}»</h2>
+        <h2 ref={titulo} tabIndex={-1} className="mr-1 min-w-0 outline-none text-lg font-semibold break-words">Elige dónde va «{video.nombre}»</h2>
         {video.conDia && video.vuelveALaFila ? (
           <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={pendiente} onClick={() => correr(() => pasarAlProximoEspacioAccion(video.id), "Pasa a su próximo espacio", terminar)}>Pasar al próximo espacio</Button>
         ) : null}

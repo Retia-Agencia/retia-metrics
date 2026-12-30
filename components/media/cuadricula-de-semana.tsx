@@ -20,7 +20,7 @@ export function CuadriculaDeSemana({ semana, tipos, alCambiar }: { semana: Seman
       <table className="w-full min-w-[34rem] table-fixed border-separate border-spacing-1">
         <thead>
           <tr>
-            <th scope="col" className="sticky left-0 z-10 w-32 bg-card sm:w-40 text-left text-xs font-medium text-muted-foreground">Hora</th>
+            <th scope="col" className="sticky left-0 z-10 w-36 bg-card sm:w-40 text-left text-xs font-medium text-muted-foreground">Hora</th>
             {DIAS.map((dia) => <th key={dia.valor} scope="col" className="text-xs font-medium text-muted-foreground"><span aria-hidden>{dia.corto}</span><span className="sr-only">{dia.largo}</span></th>)}
           </tr>
         </thead>
@@ -32,7 +32,7 @@ export function CuadriculaDeSemana({ semana, tipos, alCambiar }: { semana: Seman
                 <th scope="row" className="sticky left-0 z-10 bg-card font-normal">
                   <span className="flex items-center">
                     <Input type="time" aria-label={`Cambiar ${cual}`} className="h-11 min-w-0 px-1.5 max-sm:[&::-webkit-calendar-picker-indicator]:hidden sm:px-2" value={espacio.hora} onChange={(e) => alCambiar(semana.map((uno) => (uno.id === espacio.id ? { ...uno, hora: e.target.value } : uno)))} />
-                    <Button type="button" variant="ghost" className="h-11 w-9 shrink-0 sm:w-11" aria-label={`Quitar ${cual}, ${espacio.hora}`} onClick={() => alCambiar(semana.filter((uno) => uno.id !== espacio.id))}>
+                    <Button type="button" variant="ghost" className="size-11 shrink-0" aria-label={`Quitar ${cual}, ${espacio.hora}`} onClick={() => alCambiar(semana.filter((uno) => uno.id !== espacio.id))}>
                       <X aria-hidden />
                     </Button>
                   </span>
