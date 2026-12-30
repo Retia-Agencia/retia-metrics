@@ -24,7 +24,7 @@ const GRABACIONES_PARA_LLEVAR = 100;
 
 const esquemaCambios = esquemaGuion.pick({ texto: true, clase: true }).extend({ titulo: nombreDeLaPieza });
 export type CambiosDeGuion = z.input<typeof esquemaCambios>;
-const idDeGuion = z.uuid("No encontramos ese guion.");
+export const idDeGuion = z.uuid("No encontramos ese guion.");
 
 export type GuionPorGrabar = {
   id: string;

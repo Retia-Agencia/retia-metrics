@@ -2,9 +2,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
 /** El círculo con la inicial de un creador o un editor. Siempre va junto a su nombre escrito. */
-export function InicialDe({ nombre, className }: { nombre: string; className?: string }) {
+export function InicialDe({ nombre }: { nombre: string }) {
   return (
-    <Avatar size="sm" aria-hidden className={className}>
+    <Avatar size="sm" aria-hidden>
       <AvatarFallback className="bg-marca-suave font-medium text-marca-texto">{nombre.trim().charAt(0).toUpperCase()}</AvatarFallback>
     </Avatar>
   );

@@ -7,6 +7,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
 import { tramosDe } from "./cola-de-cruces";
 import type { GuionCruzado } from "./cruzar-guiones";
+import { idDeCrudo } from "./grabaciones";
 import { enMarcha, enSegundos } from "./hallazgos-del-cruce";
 import { oyenteDeLaApp, type Oyente } from "./oyente";
 import { creadoresVisibles, validar, type ActorDeMedia } from "./piezas";
@@ -27,8 +28,6 @@ export type CruceDeCrudo = {
   /** La última que hubo: mientras se repite la búsqueda sigue siendo la anterior. */
   propuesta: { guiones: GuionCruzado[]; videos: { id: string; nombre: string }[] } | null;
 };
-
-const idDeCrudo = z.string().uuid("Elige el crudo.");
 
 /** Una toma como la recibió la pantalla, en segundos enteros. */
 const esquemaToma = z.object({ videoId: z.string(), desdeSeg: z.number(), hastaSeg: z.number() });

@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 /** La tarjeta con título y el aviso de «no hay nada» de las pantallas de Media. */
 
-export function Bloque({ titulo, descripcion, children }: { titulo: string; descripcion?: string; children: ReactNode }) {
+export function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>
           <h2>{titulo}</h2>
         </CardTitle>
-        {descripcion ? <CardDescription>{descripcion}</CardDescription> : null}
       </CardHeader>
       <CardContent className="space-y-3">{children}</CardContent>
     </Card>
