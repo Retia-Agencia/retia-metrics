@@ -84,11 +84,14 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   (corregir el título, unir, separar por el cursor, descartar). Se guardan todos o ninguno, con rastro.
 - Separa por reglas, sin IA: `lib/media/separar-documento.ts`. Si no reconoce la estructura, o caben dos lecturas, deja un solo bloque. Lo que
   queda por fuera se muestra.
+- Sigue la forma en que el equipo escribe el día: manda la cuenta del documento, no las listas de adentro; un número que falta se avisa; y
+  las secciones (stories, fotos) se dejan por fuera de una vez. El archivo del crudo, «(No se grabó)» y el link de referencia no entran al texto:
+  se ven al revisar (`lib/media/notas-de-guion.ts`). El link queda en `video_red`, `video_external_id` y `video_url`.
 - Un guion que ya está en la grabación, en otra o en «por grabar» de ese creador se avisa: `lib/media/guiones-repetidos.ts` compara el texto
-  completo y el título. No reconoce uno con el texto editado.
+  completo, el video de referencia y el título. No reconoce uno con el texto editado.
 - **Falta:** conectar el botón en `components/media/sumar-guiones.tsx`, que llega con C (PR 427).
 - **Por decidir (pide migración):** guardar si es guion, pregunta o anuncio, porque hoy solo se ve al revisar; y guardar el puesto en la grabación,
-  porque un guion que ya existía sale antes que los nuevos.
+  porque un guion que ya existía sale antes que los nuevos. Tampoco se guardan las notas del crudo, que servirían al cruce del 582.
 
 ## Supuestos
 
