@@ -67,9 +67,9 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - Para las pantallas nuevas: `lib/media/redes-de-pieza.ts` responde en qué redes sale una pieza, y `linksDePieza` da el link de cada una.
 
 ### C · Grabaciones (después de A y B)
-- Cuatro columnas: Por grabar, Falta el crudo, Revisar cruce, En edición; arriba, los guiones sin fecha.
-- La grabación es una página con cuatro pasos: Guiones, Crudo, Cruce, Edición. Mientras no exista el cruce automático ([582](./582-cruce-del-crudo-por-transcripcion.md)), el
-  paso Cruce es marcar qué se grabó, con todo marcado por defecto y sin pedir minutos (quedan opcionales, detrás de un botón).
+- Cuatro columnas: Por grabar, Falta el crudo, Revisar qué se grabó, En edición; arriba, los guiones sin fecha.
+- La grabación es una página con cuatro pasos: Guiones, Crudo, Qué se grabó, Edición. Mientras no exista el cruce automático ([582](./582-cruce-del-crudo-por-transcripcion.md)), el
+  paso «Qué se grabó» es marcar qué se grabó, con todo marcado por defecto y sin pedir minutos (quedan opcionales, detrás de un botón).
 - Al confirmar se escoge editor, tipo y redes, y las piezas **nacen ya enviadas**. También se puede confirmar sin enviar.
 - La vista de audiovisual, con la acción «+ Crudo».
 - **Avance (29-dic):** construida. `/media/grabaciones` usa la columna compartida (`components/layout/columna-con-scroll.tsx`) y «En edición» llega por páginas de 20;
