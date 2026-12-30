@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CLASES_DE_TABLERO, ColumnaConScroll } from "@/components/layout/columna-con-scroll";
+import { CLASES_DE_TABLERO, ColumnaConScroll, useAbrirEnColumna } from "@/components/layout/columna-con-scroll";
 import { useColumnasPaginadas } from "@/components/layout/use-columnas-paginadas";
 import { aprobarAccion, intercambiarEnColaAccion, masVideosDeEdicionAccion } from "@/app/(app)/media/edicion/acciones";
 import { fechaCorta, num } from "@/lib/format";
@@ -36,9 +36,13 @@ export function ColumnasDeEdicion({ columnas, editores, creadorId }: Pick<Edicio
     alFallar: "Se perdió la conexión y no llegaron más videos.",
   });
   const href = (id: string) => hrefDeEdicion(creadorId ?? undefined, id);
+  // Lo que le toca a media va primero; si no hay, la primera que tenga algo.
+  const conVideos = columnas.filter(({ cantidad }) => cantidad > 0);
+  const primera = conVideos.find(({ clave }) => clave === POR_ENVIAR || clave === POR_APROBAR) ?? conVideos[0];
+  const tablero = useAbrirEnColumna(primera ? columnas.indexOf(primera) : -1, creadorId);
 
   return (
-    <div role="group" aria-label="Edición" className={cn(CLASES_DE_TABLERO, "h-[calc(100dvh-13rem)] min-h-96 md:h-auto md:min-h-0")}>
+    <div ref={tablero} role="group" aria-label="Edición" className={cn(CLASES_DE_TABLERO, "h-[calc(100dvh-13rem)] min-h-96 md:h-auto md:min-h-0")}>
       {columnas.map((columna) => {
         const pagina = paginas.de(columna);
         const comun = { ...pagina, idDe, nombre: columna.titulo, altoEstimado: 88, className: "bg-muted/60 lg:w-auto lg:min-w-60 lg:flex-1" };
