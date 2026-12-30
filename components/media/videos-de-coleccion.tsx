@@ -21,6 +21,7 @@ import { TarjetaDeVideo } from "./tarjeta-de-video";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 import { VideoDeLaColeccion } from "./video-de-coleccion";
 
+const EN_COLA = "En cola. Puedes cerrar esta pantalla.";
 const comoElegidos = (videos: readonly VideoDeColeccion[]) => videos.map(({ red, externalId }) => ({ red, externalId }));
 const sePuedePasar = (video: VideoDeColeccion) => sirveComoGuion(video.estado) && !video.enGuiones;
 const claveDe = (video: VideoDeColeccion) => video.clave;
@@ -29,8 +30,7 @@ const seEscoge = (video: VideoDeColeccion) => !video.enGuiones;
 /** Los videos de una colección: se escogen y se pasan a guiones. El que ya es guion no se escoge, se abre. */
 export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) {
   const { id, creador, videos, total, pagina, paginas, sinTranscribir, abierto } = coleccion;
-  const accion = useAccionDeMedia();
-  const { pendiente, error, correr } = accion;
+  const { pendiente, error, correr } = useAccionDeMedia();
   const router = useRouter();
   const [ventana, setVentana] = useState<"creador" | "transcribir" | null>(null);
   const cerrarVentana = () => setVentana(null);
@@ -46,7 +46,6 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
       });
       despues();
     });
-  const transcribir = () => correr(() => transcribirColeccionAccion(id), "En cola. Puedes cerrar esta pantalla.", cerrarVentana);
   const sacar = (cuales: readonly VideoDeColeccion[], despues: () => void) =>
     correr(() => quitarVideosAccion(id, comoElegidos(cuales)), cuales.length === 1 ? "Video quitado de la colección" : "Videos quitados de la colección", despues);
 
@@ -64,7 +63,7 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
             <p className="text-sm text-muted-foreground">{total === 1 ? "1 video" : `${num(total)} videos`}</p>
             <div className="flex flex-wrap gap-2">
               {sinTranscribir > 0 ? (
-                <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={pendiente} onClick={sinTranscribir === 1 ? transcribir : () => setVentana("transcribir")}>
+                <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={pendiente} onClick={() => (sinTranscribir === 1 ? correr(() => transcribirColeccionAccion(id), EN_COLA) : setVentana("transcribir"))}>
                   Transcribir {num(sinTranscribir)}
                 </Button>
               ) : null}
@@ -115,9 +114,21 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
         />
       ) : null}
       {ventana === "creador" ? <VentanaDeColeccion coleccion={coleccion} creadores={coleccion.creadores} onCerrar={cerrarVentana} /> : null}
-      {ventana === "transcribir" ? (
-        <VentanaDeFormulario titulo={`Transcribir ${num(sinTranscribir)} videos`} descripcion="Cada video se cobra." boton="Transcribir" accion={accion} onEnviar={transcribir} onCerrar={cerrarVentana} />
-      ) : null}
+      {ventana === "transcribir" ? <VentanaDeTranscribir coleccionId={id} cuantos={sinTranscribir} onCerrar={cerrarVentana} /> : null}
     </div>
+  );
+}
+
+function VentanaDeTranscribir({ coleccionId, cuantos, onCerrar }: { coleccionId: string; cuantos: number; onCerrar: () => void }) {
+  const accion = useAccionDeMedia();
+  return (
+    <VentanaDeFormulario
+      titulo={`Transcribir ${num(cuantos)} videos`}
+      descripcion="Cada video se cobra."
+      boton="Transcribir"
+      accion={accion}
+      onEnviar={() => accion.correr(() => transcribirColeccionAccion(coleccionId), EN_COLA, onCerrar)}
+      onCerrar={onCerrar}
+    />
   );
 }

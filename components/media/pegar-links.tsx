@@ -8,41 +8,64 @@ import { Button } from "@/components/ui/button";
 import { num } from "@/lib/format";
 import { hrefDeTranscribir, type PedidoDeTranscribir } from "@/lib/media/pestanas";
 import type { Revision } from "@/lib/media/tandas-de-links";
+import { cn } from "@/lib/utils";
 import { campoTexto, Etiqueta, EnlaceExterno, useAccionDeMedia } from "./dialogo-de-media";
 import { linkCorto } from "./estado-de-transcripcion";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 
 export function PegarLinks({ pedido }: { pedido: PedidoDeTranscribir }) {
   const [abierta, setAbierta] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [revision, setRevision] = useState<Revision | null>(null);
+  const cambiar = (nuevo: string) => {
+    setTexto(nuevo);
+    setRevision(null);
+  };
+  const cerrar = () => {
+    setAbierta(false);
+    cambiar("");
+  };
   return (
     <>
       <Button type="button" className="min-h-11 sm:min-h-8" onClick={() => setAbierta(true)}><Plus aria-hidden />Links</Button>
-      {abierta ? <VentanaDeLinks pedido={pedido} onCerrar={() => setAbierta(false)} /> : null}
+      {/* Mientras se lee un guion se quita de en medio; al cerrarlo vuelve con lo revisado. */}
+      {abierta && !pedido.guion ? <VentanaDeLinks pedido={pedido} texto={texto} onCambiar={cambiar} revision={revision} onRevisar={setRevision} onCerrar={cerrar} /> : null}
     </>
   );
 }
 
 /** Primero dice en qué va cada link; después transcribe solo los nuevos. */
-function VentanaDeLinks({ pedido, onCerrar }: { pedido: PedidoDeTranscribir; onCerrar: () => void }) {
+function VentanaDeLinks({
+  pedido,
+  texto,
+  onCambiar,
+  revision,
+  onRevisar,
+  onCerrar,
+}: {
+  pedido: PedidoDeTranscribir;
+  texto: string;
+  onCambiar: (texto: string) => void;
+  revision: Revision | null;
+  onRevisar: (revision: Revision) => void;
+  onCerrar: () => void;
+}) {
   const accion = useAccionDeMedia();
   const { pendiente, correr } = accion;
-  const [texto, setTexto] = useState("");
-  const [revision, setRevision] = useState<Revision | null>(null);
   const nuevos = revision?.nuevos.length ?? 0;
 
-  const revisar = () => correr(() => revisarLinksAccion(texto), null, (r) => setRevision(r.revision));
+  const revisar = () => correr(() => revisarLinksAccion(texto), null, (r) => onRevisar(r.revision));
   const transcribir = () => correr(() => transcribirLinksAccion(texto), "En cola. Puedes cerrar esta pantalla.", onCerrar);
 
   return (
-    <VentanaDeFormulario titulo="Links" boton={nuevos > 0 ? `Transcribir ${num(nuevos)}` : "Revisar"} accion={accion} onEnviar={nuevos > 0 ? transcribir : revisar} onCerrar={onCerrar}>
+    <VentanaDeFormulario titulo="Links" boton={nuevos > 0 ? `Transcribir ${num(nuevos)}` : pendiente ? "Revisando…" : "Revisar"} accion={accion} onEnviar={nuevos > 0 ? transcribir : revisar} onCerrar={onCerrar}>
       <Etiqueta texto="Instagram o TikTok, uno o varios">
         <textarea
-          className={`${campoTexto} min-h-32 text-base sm:text-sm`}
+          className={cn(campoTexto, "min-h-32 text-base sm:text-sm")}
           value={texto}
-          onChange={(e) => {
-            setTexto(e.target.value);
-            setRevision(null);
-          }}
+          onChange={(e) => onCambiar(e.target.value)}
+          // Lo que se transcribe tiene que ser lo mismo que se revisó.
+          readOnly={pendiente}
           required
           autoFocus
         />
@@ -56,7 +79,7 @@ function VentanaDeLinks({ pedido, onCerrar }: { pedido: PedidoDeTranscribir; onC
             <Grupo titulo="Ya transcritos" cuantos={revision.transcritos.length}>
               {revision.transcritos.map((link) => (
                 <Fila key={link.id} url={link.url}>
-                  <LeerElGuion pedido={pedido} onCerrar={onCerrar} id={link.id} />
+                  <LeerElGuion pedido={pedido} id={link.id} />
                 </Fila>
               ))}
             </Grupo>
@@ -81,7 +104,7 @@ function VentanaDeLinks({ pedido, onCerrar }: { pedido: PedidoDeTranscribir; onC
               ))}
             </Grupo>
             <Grupo titulo="Ya grabados" cuantos={revision.grabados.length}>
-              {revision.grabados.map((link) => <Fila key={link.url} url={link.url}>{link.guionId ? <LeerElGuion pedido={pedido} onCerrar={onCerrar} id={link.guionId} /> : null}</Fila>)}
+              {revision.grabados.map((link) => <Fila key={link.url} url={link.url}>{link.guionId ? <LeerElGuion pedido={pedido} id={link.guionId} /> : null}</Fila>)}
             </Grupo>
             <Grupo titulo="No se pueden leer" cuantos={revision.rechazados.length}>
               {revision.rechazados.map((link) => (
@@ -98,14 +121,14 @@ function VentanaDeLinks({ pedido, onCerrar }: { pedido: PedidoDeTranscribir; onC
   );
 }
 
-function LeerElGuion({ pedido, id, onCerrar }: { pedido: PedidoDeTranscribir; id: string; onCerrar: () => void }) {
+function LeerElGuion({ pedido, id }: { pedido: PedidoDeTranscribir; id: string }) {
   return (
     <Button
       size="sm"
       variant="outline"
       className="min-h-11 sm:min-h-7"
       nativeButton={false}
-      render={<Enlace precarga="nunca" scroll={false} href={hrefDeTranscribir({ ...pedido, guion: id })} onNavigate={onCerrar} />}
+      render={<Enlace precarga="nunca" scroll={false} href={hrefDeTranscribir({ ...pedido, guion: id })} />}
     >
       Leer el guion
     </Button>
