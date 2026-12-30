@@ -20,6 +20,9 @@ export function estadoDelVideo({ limpio, transcripcion }: LoQueHayDelVideo): Est
 
 export const sirveComoGuion = (estado: EstadoDelVideo) => estado === "limpio" || estado === "listo";
 
+/** Lo que cabe en una carta sin imagen. */
+export const LETRAS_DEL_COMIENZO = 160;
+
 /** Corta en un espacio y marca el corte, para que ninguna palabra quede a medias. */
 export function recortar(texto: string, largo: number): string {
   if (texto.length <= largo) return texto;

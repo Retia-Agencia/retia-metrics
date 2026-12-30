@@ -79,6 +79,19 @@ it("con un video sin traducir no pasa ninguno", async () => {
   expect(await db.select().from(guiones)).toEqual([]);
 });
 
+// Falla si pasar de página repite un video y se salta otro (los de un mismo pegado entran con la misma hora), o si el link a un video de otra página no lo abre.
+it("una colección larga se recorre completa por páginas y abre un video aunque esté en otra", async () => {
+  const todos = Array.from({ length: 30 }, (_, i) => String(i + 1));
+  const id = await coleccionCon("Larga", ana, todos);
+  const leer = async (pedido: Parameters<typeof cargarColeccion>[1]["pedido"]) => (await cargarColeccion(db, { ...quien(), coleccionId: id, pedido }))!;
+  const [primera, segunda] = [await leer({}), await leer({ pagina: "2" })];
+  const vistos = [...primera.videos, ...segunda.videos].map((v) => v.externalId);
+  expect(vistos).toHaveLength(todos.length);
+  expect(new Set(vistos)).toEqual(new Set(todos));
+  const lejano = segunda.videos[0]!;
+  expect((await leer({ video: lejano.clave })).abierto?.externalId).toBe(lejano.externalId);
+});
+
 // Falla si se cruza la frontera de programa, o si lo que no tiene creador desaparece para media (D3).
 it("media con un solo programa ve lo suyo y lo que no tiene creador, y no puede tocar lo de otro programa", async () => {
   const a = await acciones();
@@ -87,7 +100,7 @@ it("media con un solo programa ve lo suyo y lo que no tiene creador, y no puede 
   const ajena = await coleccionCon("De Beto", beto, ["1"]);
   const { colecciones: lista } = await cargarColecciones(db, { ...quien(), pedido: {} });
   expect(lista.map((c) => c.nombre).sort()).toEqual(["De Ana", "De nadie"]);
-  expect(await cargarColeccion(db, { ...quien(), coleccionId: ajena })).toBeNull();
+  expect(await cargarColeccion(db, { ...quien(), coleccionId: ajena, pedido: {} })).toBeNull();
   expect((await a.quitarVideosAccion(ajena, [video("1")])).ok).toBe(false);
   expect(await db.select().from(coleccionesVideos).where(eq(coleccionesVideos.coleccionId, ajena))).toHaveLength(1);
 });
@@ -99,9 +112,9 @@ it("un guion que ya se grabó sale de la lista y no se corrige ni se quita desde
   const [tipo] = await db.insert(tiposPieza).values({ nombre: "Reel", parteUtm: "reel", clase: "se_edita" }).returning();
   await db.insert(piezas).values({ creadorId: ana, tipoId: tipo.id, nombre: "Grabado", codigo: "abc123", red: "instagram", guionId: grabado.id });
 
-  const { porCreador } = await cargarPorGrabar(db, { ...quien(), pedido: {} });
-  expect(porCreador.flatMap((c) => c.guiones.map((g) => g.id))).toEqual([libre.id]);
-  expect((await a.corregirGuionAccion(grabado.id, { titulo: "Otro", texto: "Otro" })).ok).toBe(false);
+  const { guiones: porGrabar } = await cargarPorGrabar(db, { ...quien(), pedido: {}, hoy: "2026-12-29" });
+  expect(porGrabar.map((g) => g.id)).toEqual([libre.id]);
+  expect((await a.corregirGuionAccion(grabado.id, { titulo: "Otro", texto: "Otro", clase: "guion" })).ok).toBe(false);
   expect((await a.quitarGuionAccion(grabado.id)).ok).toBe(false);
   expect(await a.quitarGuionAccion(libre.id)).toEqual({ ok: true });
   expect((await db.select().from(guiones)).map((g) => g.texto)).toEqual(["Texto"]);

@@ -119,7 +119,7 @@ function Lleno({ espacio, pieza, dia, moviendo, pedido }: { espacio: EspacioVist
   const tono = falta ? "text-tono-peligro" : pieza.paso === "publicado" ? "text-tono-exito" : pieza.paso === "aprobado" ? "text-marca-texto" : "text-tono-alerta";
   const contenido = (
     <>
-      <Miniatura texto={pieza.nombre} className="aspect-square w-full rounded-md [&>span]:text-xs [&>span]:font-medium" />
+      <Miniatura url={pieza.miniaturaUrl} texto={pieza.nombre} className="aspect-square w-full rounded-md [&>span]:text-xs [&>span]:font-medium" />
       <span className="flex flex-wrap items-baseline justify-between gap-x-1 px-0.5 pt-1.5">
         <span className={cn("tabular-nums", GRIS)}>{espacio ? horaSuelta(espacio.hora) : "Sin hora"}</span>
         <span className={cn("font-medium", tono)}>{falta ? <TriangleAlert aria-hidden className="mr-0.5 inline size-3 align-[-0.1em]" /> : null}{texto}</span>

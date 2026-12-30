@@ -25,6 +25,7 @@ export interface QuienesSeVen {
 export interface PiezaEnParrilla {
   id: string;
   nombre: string;
+  miniaturaUrl: string | null;
   clase: ClaseDeContenido;
   /** Nulo: todavía no tiene ningún hecho. */
   paso: EstadoDePieza | null;

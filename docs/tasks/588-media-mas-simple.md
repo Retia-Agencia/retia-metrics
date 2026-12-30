@@ -90,6 +90,17 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   y se toca «Aquí»; reemplaza el arrastre y la lista de destinos. «Espacios y normas» es la ventana «Horario» (`?horario=`), y `?vista=normas` la sigue
   abriendo. Salieron el reparto por tipo (se hace tocando la rejilla) y el nombre de cada espacio (se reconoce por su hora).
   «Pasar al próximo espacio» ya no sale si el video quedaría sin día, y el servidor tampoco lo acepta.
+- **Colecciones y Por grabar están construidas (30-dic).** Cartas para escoger, de a 24 por página en la base; lo elegido se conserva al cambiar
+  de página y la barra de abajo tiene una sola acción principal: «Pasar a guion» o «Llevar a grabar».
+- **Una dirección de Instagram nunca se ve desde el CRM**, ni recién sacada: Instagram no la deja mostrar en otro sitio. `lib/media/miniatura.ts` no la
+  pide y la carta muestra el comienzo del guion.
+- **Falta, con aprobación de Mani: traer las miniaturas** (`scripts/traer-miniaturas.ts`, ensayo por defecto). Cubre como mucho 552 de 1.311 videos (42 %): el
+  cockpit solo copió las que alguien vio antes de que vencieran, y el número real lo da el ensayo.
+  - **Dónde:** bucket privado `miniaturas` en nuestro Supabase, a 360 px de ancho, con una dirección firmada por diez años en `videos_referentes.miniatura_url`. Sin
+    migración: la columna ya existe. Quien tenga el link ve la imagen, y si se rota la llave que firma hay que volver a firmar.
+  - **Costo estimado, que el ensayo mide:** 15 a 25 KB por imagen, 8 a 14 MB en total y unos 0,5 MB la primera vez que alguien abre una página; después las guarda el navegador. El
+    plan da 250 GB al mes, compartidos con el cockpit.
+  - **Al correrlo:** se borran el script y lo que quede sin uso de `lib/archivos/miniaturas.ts`, con su fila en `docs/operations.md` §13.
 
 ### F · Guiones en bloque (con C)
 - En la grabación, «+ Guiones» y luego «Pegar documento»: se pega el texto del día, la app lo separa y la persona revisa antes de guardar
@@ -101,9 +112,21 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   se ven al revisar (`lib/media/notas-de-guion.ts`). El link queda en `video_red`, `video_external_id` y `video_url`.
 - Un guion que ya está en la grabación, en otra o en «por grabar» de ese creador se avisa: `lib/media/guiones-repetidos.ts` compara el texto
   completo, el video de referencia y el título. No reconoce uno con el texto editado.
-- **Falta:** conectar el botón en `components/media/sumar-guiones.tsx`, que llega con C (PR 427).
-- **Por decidir (pide migración):** guardar si es guion, pregunta o anuncio, porque hoy solo se ve al revisar; y guardar el puesto en la grabación,
-  porque un guion que ya existía sale antes que los nuevos. Tampoco se guardan las notas del crudo, que servirían al cruce del 582.
+- Pegar es el camino principal, porque el equipo escribe el día en un documento: sin guiones libres, «+ Guiones» abre directo esa ventana, con
+  «Escribir uno» como segunda opción. Con guiones libres abre la de escoger, con las dos. Ir de una a otra no borra lo escrito.
+- **Qué es, puesto y notas (PR 430; migraciones 0224 y 0225, van antes que el código):** `clase` (guion, pregunta o anuncio) es del guion: la propone el separador, empieza en «Guion» y se
+  corrige al revisar, al escribirlo y al corregirlo. `puesto` y `notas_del_crudo` son de UNA grabación:
+  - Un guion solo cambia de grabación por `ponerEnGrabacion` (`lib/media/grabaciones.ts`), que le da puesto al final y cambia las notas. `anularGrabacion` los
+    borra en los que quedan libres; el que tiene motivo se queda en la anulada con los suyos. `quitarGuion` borra la fila, y solo de uno que nunca se llevó.
+  - La base no acepta puesto ni notas sin grabación, ni dos guiones con el mismo puesto en una. Que las notas sean de la grabación de ahora no lo puede ver un
+    CHECK: lo cuida esa función y su test.
+  - Los guiones de antes no tienen puesto: van primero, por hora de creación, y nada cambia de número. Lo que se suma va al final.
+  - En una pregunta, `texto` es solo la pregunta: la respuesta no está escrita. El cruce del 582 todavía no ubica preguntas (no busca
+    textos de menos de 20 palabras): pide una regla propia, en otro PR. Las notas se muestran a media y nunca marcan nada solas: en el documento real había tres mal.
+  - Si hay que volver al código anterior después de usarlo, enseguida se dejan vacíos `puesto` y `notas_del_crudo` en toda la tabla: ese código no los limpia,
+    así que anular daría error y un guion podría llegar a otra grabación con las notas viejas.
+  - Pegar otra vez el documento, ya con los minutos, agrega las notas a los guiones que ya están en la grabación y no les cambia nada más. Si uno ya tiene
+    otras, se ven las dos y solo se cambian si la persona lo marca (`anotarGuion`).
 
 ## Supuestos
 

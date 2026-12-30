@@ -9,7 +9,7 @@ import { editoresActivos } from "./editores";
 import { personasActivas } from "./equipo";
 import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, pasoDeGrabacion, type GuionPorConfirmar } from "./estado-de-grabacion";
 import { estadoDePieza } from "./estado-de-pieza";
-import { guionesConPieza } from "./grabaciones";
+import { enSuOrden, guionesConPieza } from "./grabaciones";
 import { contarGuionesLibres, guionesLibres, suPieza } from "./guiones-por-grabar";
 import { llegadaDelCrudo } from "./llegada-del-crudo";
 import { creadoresVisibles } from "./piezas";
@@ -181,7 +181,7 @@ export async function cargarGrabacion(
   if (!fila || !creador) return null;
 
   const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta }], reglas] = await Promise.all([
-    db.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(asc(guiones.createdAt), asc(guiones.id)),
+    db.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(...enSuOrden),
     guionesLibres(db, fila.creadorId, grabacionId),
     crudosPorGrabacion(db, [grabacionId]),
     personasActivas(db, subeCrudos),
@@ -211,6 +211,8 @@ export async function cargarGrabacion(
       id: guion.id,
       titulo: guion.titulo,
       texto: guion.texto,
+      clase: guion.clase,
+      notas: guion.notasDelCrudo,
       origen: guion.origen,
       motivo: guion.motivoNoGrabado,
       volverAProponer: guion.volverAProponer,

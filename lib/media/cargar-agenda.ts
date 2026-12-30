@@ -7,7 +7,7 @@ import { vigente } from "@/lib/queries/vigente";
 import { agendaDeCreador } from "./agenda-de-creador";
 import { leerCuentasDeEdicion } from "./cargar-edicion";
 import { personasActivas } from "./equipo";
-import { inicioDelGuion } from "./inicio-del-guion";
+import { inicioDelGuion, miniaturaDelGuion } from "./inicio-del-guion";
 import { leerParrilla } from "./normas";
 import { tiposDePieza } from "./piezas";
 import { redesDeLaPieza } from "./redes-de-pieza";
@@ -26,6 +26,7 @@ const COLUMNAS_DE_AGENDA = {
   codigo: piezas.codigo,
   cta: piezas.cta,
   inicio: inicioDelGuion,
+  miniaturaUrl: miniaturaDelGuion,
   permanente: piezas.permanente,
   fechaPublicacion: piezas.fechaPublicacion,
   espacioId: piezas.espacioId,

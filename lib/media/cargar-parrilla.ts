@@ -5,6 +5,7 @@ import { puedeEsperarEnLaFila } from "./agenda-de-creador";
 import { elegirCreadores, leerAgendas, type AgendaLeida } from "./cargar-agenda";
 import { espaciosDelDia } from "./espacios-del-dia";
 import { estadoDePieza } from "./estado-de-pieza";
+import { miniaturaQueSeVe } from "./miniatura";
 import { MES } from "./lista-de-piezas";
 import { creadoresVisibles } from "./piezas";
 import type { MesVista, PiezaEnParrilla, QuienesSeVen, SemanaVista } from "./tipos-de-parrilla";
@@ -44,7 +45,7 @@ export async function cargarSemana(db: Db, entrada: Entrada): Promise<SemanaVist
   const tipoDe = new Map(tipos.map((tipo) => [tipo.id, tipo]));
   const enParrilla = (pieza: AgendaLeida["piezas"][number]): PiezaEnParrilla => {
     const { clase } = tipoDe.get(pieza.tipoId)!;
-    return { id: pieza.id, nombre: pieza.nombre, clase, paso: estadoDePieza(pieza), vuelveALaFila: puedeEsperarEnLaFila(pieza, clase) };
+    return { id: pieza.id, nombre: pieza.nombre, miniaturaUrl: miniaturaQueSeVe(pieza.miniaturaUrl), clase, paso: estadoDePieza(pieza), vuelveALaFila: puedeEsperarEnLaFila(pieza, clase) };
   };
   const movida = agendas.flatMap(({ piezas }) => piezas).find(({ id, publicadaEn }) => id === pedido.mover && publicadaEn === null);
 

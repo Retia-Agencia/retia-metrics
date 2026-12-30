@@ -1,3 +1,4 @@
+import type { ClaseDeGuion } from "./clases-de-guion";
 import { apartarNotas, esReferencia, esSinTitulo, leerEncabezado, noHayGuion, traeNota } from "./notas-de-guion";
 
 /**
@@ -6,14 +7,13 @@ import { apartarNotas, esReferencia, esSinTitulo, leerEncabezado, noHayGuion, tr
  * texto se pierde: cada línea pegada queda en `encabezado`, en `texto` o en `notas` de algún bloque.
  */
 
-export type ClaseDeBloque = "guion" | "pregunta" | "anuncio";
 export interface BloqueDeDocumento {
   /** Lo que se quitó del texto para nombrarlo («Guion 3: El precio»). Vuelve al texto si el bloque se une con otro. */
   encabezado: string;
   titulo: string;
   texto: string;
-  /** Solo para reconocerlo al revisar: la base no la guarda. */
-  clase: ClaseDeBloque;
+  /** Lo que parece. Si no se reconoce, «guion»; la persona lo corrige al revisar. */
+  clase: ClaseDeGuion;
   /** No quedó en ningún guion: no se guarda, pero se muestra. */
   fuera: boolean;
   /** Lo que el equipo anotó y no se dice: archivo del crudo, «No se grabó», link de referencia. No va al texto. */
@@ -22,6 +22,16 @@ export interface BloqueDeDocumento {
   saltados: number[];
   /** Bajo qué título del documento venía: «Stories», «Anuncios». Vacío antes del primero. */
   seccion: string;
+  /** Los que se le unieron, en orden: para devolver a cada uno lo suyo si se vuelve a separar. */
+  unidos: Union[];
+}
+
+interface Union {
+  bloque: BloqueDeDocumento;
+  /** Lo que se puso en el texto antes del suyo. */
+  encabezado: string;
+  /** Cuántas notas había antes de las suyas. */
+  notasAntes: number;
 }
 
 const LARGO_DEL_TITULO = 80;
@@ -53,7 +63,7 @@ export function tituloDelTexto(texto: string): string {
   return `${corte.slice(0, corte.lastIndexOf(" ") > 0 ? corte.lastIndexOf(" ") : undefined)}…`;
 }
 
-const claseDe = (palabra: string): ClaseDeBloque | undefined => (/^a/i.test(palabra) ? "anuncio" : /^p/i.test(palabra) ? "pregunta" : undefined);
+const claseDe = (palabra: string): ClaseDeGuion | undefined => (/^a/i.test(palabra) ? "anuncio" : /^p/i.test(palabra) ? "pregunta" : undefined);
 
 /** Dónde empieza un bloque: su línea, lo que es solo marca y lo que venía al lado. */
 interface Marca {
@@ -62,14 +72,14 @@ interface Marca {
   resto: string;
   /** Lo del lado es un título, no algo que se dice. */
   esTitulo: boolean;
-  clase?: ClaseDeBloque;
+  clase?: ClaseDeGuion;
   notas?: string[];
   saltados?: number[];
 }
 
 const TODO: Marca = { linea: 0, marca: "", resto: "", esTitulo: false };
 
-function marcaDe(linea: number, original: string, resto: string, clase?: ClaseDeBloque): Marca {
+function marcaDe(linea: number, original: string, resto: string, clase?: ClaseDeGuion): Marca {
   const { titulo, sinTitulo, notas } = leerEncabezado(resto);
   return {
     linea,
@@ -193,7 +203,7 @@ function porTitulo(lineas: readonly string[]): Marca[] {
   return marcas.length > 1 && marcas[0].linea === primeraConTexto(lineas) ? marcas : [];
 }
 
-function porPregunta(lineas: readonly string[], seccion: ClaseDeBloque | undefined): Marca[] {
+function porPregunta(lineas: readonly string[], seccion: ClaseDeGuion | undefined): Marca[] {
   const conTexto = lineas.flatMap((linea, i) => (linea.trim() === "" ? [] : [{ linea, i }]));
   const preguntas = conTexto.filter(({ linea }) => esPregunta(linea));
   const alcanza = seccion === "pregunta" ? preguntas.length > 0 : preguntas.length > 1 && preguntas.length === conTexto.length;
@@ -202,7 +212,7 @@ function porPregunta(lineas: readonly string[], seccion: ClaseDeBloque | undefin
 
 const unirTextos = (...partes: string[]) => partes.filter((parte) => parte !== "").join("\n");
 
-function bloqueDe({ marca, resto, esTitulo, clase, notas = [], saltados = [] }: Marca, entero: string, seccion: ClaseDeBloque | undefined): BloqueDeDocumento {
+function bloqueDe({ marca, resto, esTitulo, clase, notas = [], saltados = [] }: Marca, entero: string, seccion: ClaseDeGuion | undefined): BloqueDeDocumento {
   const { texto: cuerpo, notas: delCuerpo } = apartarNotas(entero);
   // Un título que no cabe, o que no tiene nada debajo, es el texto.
   const alLado = esTitulo && cuerpo !== "" && resto !== "" && resto.length <= LARGO_DEL_TITULO;
@@ -222,10 +232,11 @@ function bloqueDe({ marca, resto, esTitulo, clase, notas = [], saltados = [] }: 
     notas: todas,
     saltados,
     seccion: "",
+    unidos: [],
   };
 }
 
-function separarTramo(lineas: readonly string[], seccion: ClaseDeBloque | undefined): BloqueDeDocumento[] | null {
+function separarTramo(lineas: readonly string[], seccion: ClaseDeGuion | undefined): BloqueDeDocumento[] | null {
   for (const marcas of [porForma(lineas), porPalabra(lineas), porSeparadora(lineas), porNumero(lineas), porPregunta(lineas, seccion), porTitulo(lineas)]) {
     if (marcas.length === 0) continue;
     const bloques = marcas.map((marca, i) => {
@@ -239,10 +250,10 @@ function separarTramo(lineas: readonly string[], seccion: ClaseDeBloque | undefi
 }
 
 /** Un tramo sin estructura que está al lado de otros que sí la tienen: queda por fuera y a la vista. */
-function conLoDeAfuera(lineas: readonly string[], seccion: ClaseDeBloque | undefined): BloqueDeDocumento[] {
+function conLoDeAfuera(lineas: readonly string[], seccion: ClaseDeGuion | undefined): BloqueDeDocumento[] {
   const texto = sinBordes(lineas);
   if (texto === "") return [];
-  return separarTramo(lineas, seccion) ?? [{ encabezado: "", titulo: tituloDelTexto(texto), texto, clase: seccion ?? "guion", fuera: true, notas: [], saltados: [], seccion: "" }];
+  return separarTramo(lineas, seccion) ?? [{ encabezado: "", titulo: tituloDelTexto(texto), texto, clase: seccion ?? "guion", fuera: true, notas: [], saltados: [], seccion: "", unidos: [] }];
 }
 
 export function separarDocumento(documento: string): BloqueDeDocumento[] {
@@ -276,14 +287,38 @@ export function separarDocumento(documento: string): BloqueDeDocumento[] {
 /** Dos bloques seguidos en uno: el encabezado del segundo vuelve al texto, salvo que solo diga «7. Sin título». */
 export function unirBloques(arriba: BloqueDeDocumento, abajo: BloqueDeDocumento): BloqueDeDocumento {
   const encabezado = /sin\s+t[ií]tulo$/i.test(abajo.encabezado) ? "" : abajo.encabezado;
-  return { ...arriba, texto: unirTextos(arriba.texto, encabezado, abajo.texto), notas: [...arriba.notas, ...abajo.notas], fuera: arriba.fuera && abajo.fuera };
+  const notasAntes = arriba.notas.length;
+  return {
+    ...arriba,
+    texto: unirTextos(arriba.texto, encabezado, abajo.texto),
+    notas: [...arriba.notas, ...abajo.notas],
+    fuera: arriba.fuera && abajo.fuera,
+    unidos: [...arriba.unidos, { bloque: abajo, encabezado, notasAntes }, ...correrNotas(abajo.unidos, notasAntes)],
+  };
 }
 
-/** Un bloque en dos, por donde quedó el cursor. Nulo si uno de los dos quedaría vacío. */
+const correrNotas = (unidos: readonly Union[], cuantas: number) => unidos.map((union) => ({ ...union, notasAntes: union.notasAntes + cuantas }));
+const comienzoDe = ({ bloque, encabezado }: Union) => unirTextos(encabezado, bloque.texto).split("\n")[0];
+
+/**
+ * Un bloque en dos, por donde quedó el cursor. Nulo si uno de los dos quedaría vacío. Si se había unido con otro, lo de ese vuelve
+ * con él: sus notas y, si el corte cae donde empezaba, también su título.
+ */
 export function partirBloque(bloque: BloqueDeDocumento, donde: number): [BloqueDeDocumento, BloqueDeDocumento] | null {
   const [arriba, abajo] = [bloque.texto.slice(0, donde).trim(), bloque.texto.slice(donde).trim()];
   if (arriba === "" || abajo === "") return null;
-  return [{ ...bloque, texto: arriba }, bloqueDe(TODO, abajo, bloque.clase === "pregunta" ? undefined : bloque.clase)];
+  const lineas = abajo.split("\n");
+  const i = bloque.unidos.findIndex((union) => lineas.includes(comienzoDe(union)));
+  if (i < 0) return [{ ...bloque, texto: arriba }, bloqueDe(TODO, abajo, bloque.clase === "pregunta" ? undefined : bloque.clase)];
+
+  const union = bloque.unidos[i];
+  const suyas = bloque.notas.slice(union.notasAntes);
+  const primero = { ...bloque, texto: arriba, notas: bloque.notas.slice(0, union.notasAntes), unidos: bloque.unidos.slice(0, i) };
+  if (lineas[0] === comienzoDe(union) && abajo.startsWith(union.encabezado)) {
+    return [primero, { ...union.bloque, texto: abajo.slice(union.encabezado.length).trim(), notas: suyas, fuera: false, unidos: correrNotas(bloque.unidos.slice(i + 1), -union.notasAntes) }];
+  }
+  const segundo = bloqueDe(TODO, abajo, bloque.clase === "pregunta" ? undefined : bloque.clase);
+  return [primero, { ...segundo, notas: [...segundo.notas, ...suyas], unidos: correrNotas(bloque.unidos.slice(i), segundo.notas.length - union.notasAntes) }];
 }
 
 /** Uno mucho más largo que los demás: puede traer varios guiones pegados. */

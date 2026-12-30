@@ -2207,6 +2207,7 @@ export const tramosOidos = pgTable(
 );
 
 export const origenDeGuionEnum = pgEnum("origen_de_guion", ["cockpit", "instagram", "idea_del_creador"]);
+export const claseDeGuionEnum = pgEnum("clase_de_guion", ["guion", "pregunta", "anuncio"]);
 
 /**
  * El guion que se lleva a grabar, uno por video (ADR 0164). Aparte de `guiones_limpios`, que se reescribe al rehacerlo:
@@ -2227,6 +2228,12 @@ export const guiones = pgTable(
     /** Por qué no se grabó, con las palabras de media. Solo se lee: si se vuelve a ofrecer lo dice `volver_a_proponer` (ADR 0166). */
     motivoNoGrabado: text("motivo_no_grabado"),
     volverAProponer: boolean("volver_a_proponer").notNull().default(true),
+    /** En una pregunta, `texto` es solo la pregunta: la respuesta no está escrita. */
+    clase: claseDeGuionEnum("clase").notNull().default("guion"),
+    /** Su lugar en ESTA grabación, no el número que se muestra. Vacío en los de antes de la columna: van primero, por hora de creación. */
+    puesto: integer("puesto"),
+    /** Lo que el equipo anotó de ESTA grabación («C0093 - 0:31»). Pista para leer: no decide nada, puede estar mal. */
+    notasDelCrudo: text("notas_del_crudo"),
     creadoPor: uuid("creado_por").references(() => users.id, { onDelete: "restrict" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2242,6 +2249,9 @@ export const guiones = pgTable(
     check("guiones_video_completo", sql`(${t.videoRed} IS NULL) = (${t.videoExternalId} IS NULL)`),
     check("guiones_motivo_con_grabacion", sql`${t.motivoNoGrabado} IS NULL OR ${t.grabacionId} IS NOT NULL`),
     check("guiones_motivo_con_texto", sql`length(trim(${t.motivoNoGrabado})) > 0`),
+    unique("guiones_grabacion_puesto_uq").on(t.grabacionId, t.puesto),
+    check("guiones_puesto_con_grabacion", sql`${t.puesto} IS NULL OR (${t.grabacionId} IS NOT NULL AND ${t.puesto} > 0)`),
+    check("guiones_notas_con_grabacion", sql`${t.notasDelCrudo} IS NULL OR (${t.grabacionId} IS NOT NULL AND length(trim(${t.notasDelCrudo})) > 0)`),
   ],
 );
 

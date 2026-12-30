@@ -40,14 +40,3 @@ export function FlechasDePeriodo({ que, titulo, anterior, siguiente, volver }: {
     </div>
   );
 }
-
-/** Anterior, el periodo de hoy y Siguiente. */
-export function PasarPeriodo({ actual, anterior, siguiente, deHoy }: { actual: string; anterior: string; siguiente: string; deHoy: string }) {
-  return (
-    <nav aria-label="Cambiar de periodo" className="flex gap-2">
-      {[["Anterior", anterior], [actual, deHoy], ["Siguiente", siguiente]].map(([texto, href]) => (
-        <Button key={texto} variant="outline" className="min-h-11 sm:min-h-8" nativeButton={false} render={<Enlace precarga="al-pasar" href={href} />}>{texto}</Button>
-      ))}
-    </nav>
-  );
-}
