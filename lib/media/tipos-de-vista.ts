@@ -57,6 +57,8 @@ export interface PiezaAbierta extends PiezaVista {
   /** De quién es la cola en que está, aunque ya no sea editor activo; `editor` es nulo en ese caso. */
   editorId: string | null;
   editor: { id: string; nombre: string } | null;
+  /** Quiénes le editan a su creador: ver `quienesEditan`. Vacío si ya se publicó. */
+  susEditores: string[];
   /** Lo que se pidió en la última corrección, mientras no se vuelva a entregar. */
   notaDeCorreccion: string | null;
   lugar: LugarDePieza | null;

@@ -107,6 +107,8 @@ export interface GrabacionVista {
   /** Los tipos que pasan por edición. */
   tipos: Opcion[];
   editores: Opcion[];
+  /** Quiénes le editan al creador: ver `quienesEditan`. */
+  susEditores: string[];
 }
 
 /** Todo lo que ve audiovisual de una grabación: ni guiones, ni piezas. */

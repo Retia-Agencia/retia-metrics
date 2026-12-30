@@ -26,7 +26,7 @@ export async function cargarPieza(db: Db, { userId, rol, piezaId, hoy }: { userI
   const publicada = fila.publicadaEn !== null;
   const [editores, agenda, trajo] = await Promise.all([
     editoresActivos(db),
-    publicada ? null : leerAgendas(db, [creador], { desde: hoy, hasta: sumarDias(hoy, DIAS_DE_PUBLICACION), hoy }).then(({ agendas }) => agendas[0].agenda),
+    publicada ? null : leerAgendas(db, [creador], { desde: hoy, hasta: sumarDias(hoy, DIAS_DE_PUBLICACION), hoy }).then(({ agendas }) => agendas[0]),
     publicada ? loQueTrajo() : null,
   ]);
   // La pieza conserva el programa en que nació: sus cifras son de ese, y quien no lo ve no las ve.
@@ -36,7 +36,7 @@ export async function cargarPieza(db: Db, { userId, rol, piezaId, hoy }: { userI
     return (await resultadosDePiezas(db, [fila])).get(fila.id) ?? null;
   }
 
-  const lugar = agenda && suLugar(agenda.dias, fila);
+  const lugar = agenda && suLugar(agenda.agenda.dias, fila);
   const pieza: PiezaAbierta = {
     // Con el día de hoy si le toca hoy: es el link que queda al publicarla.
     ...await aPiezaVista(base, fila, hoy, publicada ? undefined : lugar?.dia === hoy ? hoy : undefined),
@@ -44,6 +44,7 @@ export async function cargarPieza(db: Db, { userId, rol, piezaId, hoy }: { userI
     clase,
     editorId: fila.editorId,
     editor: editores.find(({ id }) => id === fila.editorId) ?? null,
+    susEditores: agenda?.susEditores ?? [],
     notaDeCorreccion: fila.editadaEn === null && !publicada ? fila.notaDeCorreccion : null,
     lugar,
     trajo,

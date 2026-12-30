@@ -185,7 +185,7 @@ export async function cargarGrabacion(
   if (!fila || !creador) return null;
 
   const disponible = oyenteDeLaApp() !== null;
-  const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta }], reglas, cruces] = await Promise.all([
+  const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta, susEditores }], reglas, cruces] = await Promise.all([
     db
       .select({
         id: guiones.id, titulo: guiones.titulo, comienzo: comienzoDelTexto, clase: guiones.clase, notas: guiones.notasDelCrudo,
@@ -248,6 +248,7 @@ export async function cargarGrabacion(
     audiovisuales,
     tipos: tipos.filter((tipo) => tipo.activo && tipo.clase === "se_edita").map(({ id, nombre }) => ({ id, nombre })),
     editores,
+    susEditores,
   };
 }
 

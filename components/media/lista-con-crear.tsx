@@ -8,6 +8,8 @@ import { ErrorDeAccion } from "./dialogo-de-media";
 export interface OpcionDeLista {
   id: string;
   nombre: string;
+  /** Lo que la distingue de las demás, en gris al lado del nombre. */
+  detalle?: string;
 }
 
 /** Lo que devuelve `alCrear`: la opción ya guardada, o por qué no se pudo. */
@@ -77,7 +79,13 @@ export function ListaConCrear({
         <Combobox.Label className="block text-xs font-medium text-muted-foreground">{etiqueta}</Combobox.Label>
         <Combobox.Trigger className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 text-left text-sm outline-none transition-colors duration-150 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 sm:min-h-9">
           <span className="min-w-0 truncate">
-            {creando ? "Creando…" : <Combobox.Value placeholder={<span className="text-muted-foreground">Elegir</span>} />}
+            {creando ? "Creando…" : (
+              <Combobox.Value>
+                {(opcion: OpcionDeLista | null) => (opcion
+                  ? <>{opcion.nombre}{opcion.detalle ? <span className="text-muted-foreground"> · {opcion.detalle}</span> : null}</>
+                  : <span className="text-muted-foreground">Elegir</span>)}
+              </Combobox.Value>
+            )}
           </span>
           <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </Combobox.Trigger>
@@ -102,7 +110,7 @@ export function ListaConCrear({
                       <span className="flex min-w-0 items-center gap-1.5 font-medium text-marca-texto"><Plus aria-hidden className="size-4 shrink-0" /><span className="break-words">Crear «{opcion.nombre}»</span></span>
                     ) : (
                       <>
-                        <span className="min-w-0 flex-1 break-words">{opcion.nombre}</span>
+                        <span className="min-w-0 flex-1 break-words">{opcion.nombre}{opcion.detalle ? <span className="block text-xs text-muted-foreground">{opcion.detalle}</span> : null}</span>
                         <Combobox.ItemIndicator><Check aria-hidden className="size-4" /></Combobox.ItemIndicator>
                       </>
                     )}
