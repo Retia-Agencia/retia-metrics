@@ -152,11 +152,23 @@ su máximo con 12 lecturas, y con más se pone lento. Por eso se oye un tramo a 
 - **Entrenamiento:** su contrato (4.2) no le deja entrenar con lo que se le manda, salvo permiso del cliente
   ([contrato](https://console.groq.com/docs/legal/services-agreement)). Los registros de hasta 30 días se apagan en Data Controls
   ([datos](https://console.groq.com/docs/your-data)); falta ver que la cuenta lo permita.
-- **El cupo base publicado** es de 30 min de audio por hora y 2 h por día ([límites](https://console.groq.com/docs/rate-limits)): una cámara tarda
-  más de 3 h y dos no caben en un día. El cupo real se ve en la cuenta.
+- **Probado con una sola toma real de 296 s** (30-dic, con la retención cero activada), contra la transcripción hecha en el computador:
+
+  | Medida | Resultado |
+  |---|---|
+  | Palabras iguales | 687 de 701; el resto, casi todo conteos, muletillas y variantes. Ninguna frase inventada ni repetida |
+  | Diferencia en la hora de cada palabra | Mediana 0,13 s; 95 % a menos de 0,45 s; la peor, 3,3 s, en un conteo |
+  | Cruce | Las mismas 5 tomas con el mismo estado. Inicios a 0,1 s, salvo uno a 0,8 s |
+  | Tiempo y costo | 7,2 s y 0,009 USD, calculado con la tarifa |
+  | Formato | `verbose_json` con `timestamp_granularities[]=word` trae la hora por palabra. No se probó `json` |
+
+- **El cupo de la cuenta,** según la respuesta: 1.800 s de audio por hora, que se recuperan de a poco, y 100 pedidos al día. Una cámara de 93 min
+  tarda unas 2 h. El tope publicado es de 2 h de audio al día ([límites](https://console.groq.com/docs/rate-limits)): dos cámaras no caben. El plan
+  Developer da más cupo, sin cifra publicada para este modelo, y abre los lotes ([Batch](https://console.groq.com/docs/batch)): mitad de precio,
+  no gastan ese cupo y tardan hasta 24 h o más. El motor no usa lotes todavía.
 - **Supadata, que ya se paga, no sirve aquí:** según su documentación da segmentos y no palabras, y solo recibe un link público.
 
-**Falta:** la llave, probarlo con una sola toma real (hora por palabra, costo y tiempo), medirlo en Vercel, alinear la segunda cámara por sonido y la pantalla.
+**Falta:** la llave en Vercel, medirlo allá, alinear la segunda cámara por sonido y la pantalla.
 
 ## Lo que se sabe
 
