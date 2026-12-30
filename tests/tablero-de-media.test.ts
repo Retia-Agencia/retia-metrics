@@ -57,7 +57,7 @@ describe("el tablero", () => {
     ]).returning();
     await pieza({ guionId: grabado.id, crudoUrl: CRUDO });
     await pieza();
-    await pieza({ crudoUrl: CRUDO, enviadaEn: instante, notaDeCorreccion: "Subtítulos" });
+    await pieza({ crudoUrl: CRUDO, enviadaEn: instante, enviadaPor: media, editorId: media, notaDeCorreccion: "Subtítulos" });
     await pieza({ publicadaEn: instante });
     await pieza({ publicadaEn: medianocheDeBogota(sumarDias(HOY, -31)) });
     await pieza({ anuladoEn: instante, motivoAnulacion: "x" });

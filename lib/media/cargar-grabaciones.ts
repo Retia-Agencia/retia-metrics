@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { subeCrudos, type Rol } from "@/lib/auth/roles";
 import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
@@ -84,18 +84,20 @@ export async function cargarGrabaciones(
 
 /** Cuántas de la lista esperan a media: por confirmar o sin carpeta. Con la misma regla y el mismo tope que `cargarGrabaciones`. */
 export async function contarGrabaciones(db: Db, creadorIds: readonly string[], hoy: string): Promise<number> {
-  const susCrudos = db.select({ n: count() }).from(crudos).where(eq(crudos.grabacionId, grabaciones.id));
   const filas = await db
     .select({
       fecha: grabaciones.fecha,
-      crudos: sql<number>`(${susCrudos})`.mapWith(Number),
-      guiones: sql<GuionPorConfirmar[]>`coalesce((
-        select json_agg(json_build_object('motivo', ${guiones.motivoNoGrabado}, 'tienePieza', exists(
-          select 1 from ${piezas} where ${piezas.guionId} = ${guiones.id} and ${vigente(piezas)})))
-        from ${guiones} where ${guiones.grabacionId} = ${grabaciones.id}), '[]'::json)`,
+      crudos: countDistinct(crudos.id),
+      guiones: sql<GuionPorConfirmar[]>`coalesce(jsonb_agg(distinct jsonb_build_object(
+        'id', ${guiones.id}, 'motivo', ${guiones.motivoNoGrabado}, 'tienePieza', ${piezas.id} is not null
+      )) filter (where ${guiones.id} is not null), '[]'::jsonb)`,
     })
     .from(grabaciones)
+    .leftJoin(crudos, eq(crudos.grabacionId, grabaciones.id))
+    .leftJoin(guiones, eq(guiones.grabacionId, grabaciones.id))
+    .leftJoin(piezas, and(eq(piezas.guionId, guiones.id), vigente(piezas)))
     .where(and(inArray(grabaciones.creadorId, [...creadorIds]), vigente(grabaciones)))
+    .groupBy(grabaciones.id)
     .orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt))
     .limit(GRABACIONES_POR_LISTA);
   return filas.filter((fila) => ["por_confirmar", "falta_carpeta"].includes(estadoDeGrabacion(fila, hoy))).length;

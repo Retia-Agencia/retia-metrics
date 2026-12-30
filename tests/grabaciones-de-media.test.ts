@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { asc, eq } from "drizzle-orm";
 import { capacidadesDeEdicion, changeLog, creadores, crudos, grabaciones, guiones, piezaRedes, piezas, programs, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones } from "@/lib/media/cargar-grabaciones";
+import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones, contarGrabaciones } from "@/lib/media/cargar-grabaciones";
 import { cargarPorGrabar } from "@/lib/media/guiones-por-grabar";
 import type { DecisionDeGuion } from "@/lib/media/grabaciones";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -90,6 +90,14 @@ describe("confirmar una grabación", () => {
     expect(vista.estado).toBe("confirmada");
     const { grabaciones: lista } = await cargarGrabaciones(db, { userId: ids.media, rol: "media", pedido: {}, hoy: HOY });
     expect(lista).toMatchObject([{ guiones: 14, grabados: 11, estado: "confirmada" }]);
+  });
+
+  // Falla si el número de la pestaña no cruza cada grabación con sus guiones: la confirmada seguiría contando.
+  it("la pestaña cuenta solo las que esperan a media", async () => {
+    await grabacionCon(2);
+    const { guiones: [guion] } = await grabacionCon(1);
+    await db.update(guiones).set({ motivoNoGrabado: "Sin tiempo" }).where(eq(guiones.id, guion.id));
+    expect(await contarGrabaciones(db, [creadorId], HOY)).toBe(1);
   });
 
   // Falla si se ofrece uno al que le apagaron «volver a proponer», si hay que encenderlo a mano, o si llevarlo le deja el motivo viejo (nacería confirmado).
