@@ -6,6 +6,8 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
 import { POR_EDITAR, leerCuentasDeEdicion } from "./cargar-edicion";
+import { leerCruces } from "./cruce-de-crudo";
+import { videoDePieza } from "./crudo-de-pieza";
 import { editoresActivos } from "./editores";
 import { personasActivas } from "./equipo";
 import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, pasoDeGrabacion, type GuionPorConfirmar } from "./estado-de-grabacion";
@@ -14,6 +16,7 @@ import { enSuOrden, guionesConPieza } from "./grabaciones";
 import { LETRAS_DEL_COMIENZO, recortar } from "./guion-de-video";
 import { comienzoDelTexto, contarGuionesLibres, guionesLibres, suPieza } from "./guiones-por-grabar";
 import { llegadaDelCrudo } from "./llegada-del-crudo";
+import { oyenteDeLaApp } from "./oyente";
 import { creadoresVisibles, filtroDeCreador, tiposDePieza } from "./piezas";
 import { leerReglas } from "./reglas-de-parrilla";
 import { saludDeEdicion } from "./salud-de-edicion";
@@ -176,7 +179,8 @@ export async function cargarGrabacion(
   const creador = visibles.find((c) => c.id === fila?.creadorId);
   if (!fila || !creador) return null;
 
-  const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta }], reglas] = await Promise.all([
+  const disponible = oyenteDeLaApp() !== null;
+  const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta }], reglas, cruces] = await Promise.all([
     db
       .select({
         id: guiones.id, titulo: guiones.titulo, comienzo: comienzoDelTexto, clase: guiones.clase, notas: guiones.notasDelCrudo,
@@ -192,11 +196,13 @@ export async function cargarGrabacion(
     tiposDePieza(db),
     leerCuentasDeEdicion(db, [creador], hoy),
     leerReglas(db),
+    disponible ? leerCruces(db, grabacionId) : [],
   ]);
   const idsDeGuion = llevados.map((guion) => guion.id);
   const susPiezas = idsDeGuion.length === 0 ? [] : await db
     .select({
       id: piezas.id, guionId: piezas.guionId, clase: tiposPieza.clase, desdeSeg: piezas.crudoDesdeSeg, hastaSeg: piezas.crudoHastaSeg,
+      crudoVideoId: piezas.crudoVideoId, crudoVideoNombre: piezas.crudoVideoNombre,
       crudoUrl: piezas.crudoUrl, enviadaEn: piezas.enviadaEn, editadaEn: piezas.editadaEn, aprobadaEn: piezas.aprobadaEn, publicadaEn: piezas.publicadaEn,
       porEditar: sql<boolean>`(${and(POR_EDITAR, eq(piezas.permanente, false))})`,
     })
@@ -213,7 +219,7 @@ export async function cargarGrabacion(
     return {
       ...guion,
       comienzo: recortar(guion.comienzo, LETRAS_DEL_COMIENZO),
-      pieza: pieza ? { id: pieza.id, estado, porEnviar: estado === "grabado" && pieza.clase === "se_edita", crudo: numero || null, desdeSeg: pieza.desdeSeg, hastaSeg: pieza.hastaSeg } : null,
+      pieza: pieza ? { id: pieza.id, estado, porEnviar: estado === "grabado" && pieza.clase === "se_edita", crudo: numero || null, video: videoDePieza(pieza), desdeSeg: pieza.desdeSeg, hastaSeg: pieza.hastaSeg } : null,
     };
   });
   const alcance = alcanceDeGrabacion({
@@ -230,6 +236,7 @@ export async function cargarGrabacion(
     audiovisual: fila.audiovisualId ? { id: fila.audiovisualId, nombre: fila.audiovisual ?? fila.correo ?? "Sin nombre" } : null,
     paso: pasoDeGrabacion({ crudos: susCrudos.length, guiones: guionesVista.map((g) => ({ motivo: g.motivo, tienePieza: g.pieza !== null })) }),
     crudos: susCrudos,
+    busqueda: { disponible, cruces },
     guiones: guionesVista,
     libres,
     alcance,

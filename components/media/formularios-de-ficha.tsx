@@ -9,7 +9,7 @@ import type { PiezaVista } from "@/lib/media/tipos-de-vista";
 import { EscogerClase } from "./clase-de-guion";
 import { CamposDePieza, estaCompleta } from "./campos-de-pieza";
 import { Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
-import { PATRON_DE_MINUTOS, aMinutos, aSegundos } from "./minutos";
+import { PATRON_DE_MINUTOS, aMinutos, aSegundos } from "@/lib/media/minutos";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 
 /** Los formularios que abre el panel de una pieza, cada uno en su ventana. */

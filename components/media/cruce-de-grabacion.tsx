@@ -3,42 +3,45 @@
 import { useState } from "react";
 import { Clock } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmarGrabacionAccion } from "@/app/(app)/media/grabaciones/acciones";
 import { num } from "@/lib/format";
 import type { DecisionDeGuion } from "@/lib/media/grabaciones";
+import { alCambiarDeCrudo, alMarcar, conToma, filasDelCruce, type FilaDelCruce, type Hallazgo, type Marca } from "@/lib/media/hallazgos-del-cruce";
+import { aMinutos, aSegundos } from "@/lib/media/minutos";
 import type { RedDeContenido } from "@/lib/media/redes";
 import type { CrudoVista, GrabacionVista, GuionLlevado } from "@/lib/media/tipos-de-grabacion";
+import { cn } from "@/lib/utils";
+import { BuscarEnElAudio } from "./buscar-en-el-audio";
 import { CampoDeRedes } from "./campo-de-redes";
 import { crearTipoDeVideo, estaCompleta } from "./campos-de-pieza";
 import { DistintivoDeClase } from "./clase-de-guion";
 import { ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { CampoDeMinutos } from "./formularios-de-ficha";
 import { ListaConCrear } from "./lista-con-crear";
-import { aSegundos } from "./minutos";
+import { PanelDeGuion } from "./panel-de-guion";
 import { Miniatura } from "./tarjeta-de-video";
+import { TomasDelGuion } from "./tomas-del-guion";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 
 type GuionPorMarcar = GuionLlevado & { numero: number; /** El de la pieza del guion de antes, si ya la tiene. */ crudoAnterior: string | null };
 
-interface Marca {
-  seGrabo: boolean;
-  /** Vacío: el mismo del anterior. */
-  crudoId: string;
-  conMinutos: boolean;
-  desde: string;
-  hasta: string;
-  motivo: string;
-  volverAProponer: boolean;
-  /** Todavía no se sabe: por ejemplo, falta un crudo por llegar. No se manda. */
-  despues: boolean;
-}
+type Fila = FilaDelCruce<GuionPorMarcar>;
 
-/** Sin tocar nada, todo se grabó. El que ya tenía motivo abre como estaba. */
-const marcaInicial = (guion: GuionLlevado): Marca => ({
-  seGrabo: guion.motivo === null, crudoId: "", conMinutos: false, desde: "", hasta: "", motivo: guion.motivo ?? "", volverAProponer: guion.volverAProponer, despues: false,
-});
+const DISTINTIVOS = {
+  encontrado: ["exito", "Encontrado"],
+  por_revisar: ["alerta", "Revisar"],
+  no_aparecio: ["neutro", "No apareció"],
+  corto: ["neutro", "Corto"],
+  sin_buscar: ["info", "Sin buscar"],
+} as const satisfies Record<Hallazgo["estado"], readonly [string, string]>;
+
+/** Escribir los minutos a mano los deja a la vista: lo que se manda es lo que se ve. */
+function escribioMinutos({ toma, desde, hasta }: Marca) {
+  return toma ? desde !== aMinutos(toma.desdeSeg) || hasta !== aMinutos(toma.hastaSeg) : desde !== "" || hasta !== "";
+}
 
 /** El paso Cruce: qué se grabó y qué no. Nada se guarda hasta confirmar. */
 export function CruceDeGrabacion({
@@ -47,43 +50,49 @@ export function CruceDeGrabacion({
   crudos,
   tipos,
   editores,
-  onLeer,
+  busqueda,
+  hallazgos,
   onListo,
 }: {
   grabacionId: string;
   guiones: GuionPorMarcar[];
   crudos: CrudoVista[];
-  onLeer: (guion: GuionLlevado) => void;
+  /** Nulo mientras no haya una propuesta. */
+  hallazgos: ReadonlyMap<string, Hallazgo> | null;
   onListo: () => void;
-} & Pick<GrabacionVista, "tipos" | "editores">) {
+} & Pick<GrabacionVista, "tipos" | "editores" | "busqueda">) {
   const accion = useAccionDeMedia();
   const [marcas, setMarcas] = useState<Record<string, Marca>>({});
-  const [confirmando, setConfirmando] = useState(false);
-  const cambiar = (guion: GuionLlevado, cambios: Partial<Marca>) => setMarcas((antes) => ({ ...antes, [guion.id]: { ...(antes[guion.id] ?? marcaInicial(guion)), ...cambios } }));
+  // Lo que se va a mandar, como estaba al abrir la ventana: un refresco no lo cambia por debajo.
+  const [porConfirmar, setPorConfirmar] = useState<Fila[] | null>(null);
+  const [leyendoId, setLeyendoId] = useState<string | null>(null);
 
-  // Se graba en orden: cada video hereda el crudo del anterior hasta que alguien escoge otro.
-  const filas: { guion: GuionPorMarcar; marca: Marca }[] = [];
-  let crudoId = crudos[0]?.id ?? "";
-  for (const guion of guiones) {
-    const marca = marcas[guion.id] ?? marcaInicial(guion);
-    crudoId = [marca.crudoId, guion.crudoAnterior].find((id) => crudos.some((crudo) => crudo.id === id)) ?? crudoId;
-    filas.push({ guion, marca: { ...marca, crudoId, seGrabo: marca.seGrabo && crudos.length > 0 } });
-  }
-  const grabados = filas.filter(({ marca }) => marca.seGrabo).length;
-  const decididos = filas.filter(({ marca }) => marca.seGrabo || !marca.despues).length;
+  const filas = filasDelCruce(guiones, crudos, marcas, hallazgos);
+  const cambiar = ({ guion }: Fila, marca: Marca) => setMarcas((antes) => ({ ...antes, [guion.id]: marca }));
+  const cuantas = (que: Marca["que"], lista: readonly Fila[] = filas) => lista.filter(({ marca }) => marca.que === que).length;
+  const grabados = cuantas("se_grabo");
+  const sinDecidir = cuantas("sin_decidir");
+  const cortos = filas.filter(({ hallazgo, marca }) => hallazgo?.estado === "corto" && marca.que === "sin_decidir");
+  const leyendo = filas.find(({ guion }) => guion.id === leyendoId);
+  const decidir = (marca: Marca) => {
+    if (leyendo) cambiar(leyendo, marca);
+    setLeyendoId(null);
+  };
+  const suToma = leyendo?.marca.toma ?? leyendo?.hallazgo?.tomas[0];
 
-  const confirmar = (piezas?: { tipoId: string; redes: RedDeContenido[]; editorId: string | null }) => {
-    const decisiones = filas.flatMap(({ guion, marca }): DecisionDeGuion[] => {
+  const confirmar = (lista: readonly Fila[], piezas?: { tipoId: string; redes: RedDeContenido[]; editorId: string | null }) => {
+    const decisiones = lista.flatMap(({ guion, marca }): DecisionDeGuion[] => {
       const deQuien = { guionId: guion.id, motivoVisto: guion.motivo };
-      if (!marca.seGrabo) return marca.despues ? [] : [{ ...deQuien, seGrabo: false, motivo: marca.motivo, volverAProponer: marca.volverAProponer }];
-      if (!piezas) return [];
-      return [{ ...deQuien, seGrabo: true, crudoId: marca.crudoId, desdeSeg: aSegundos(marca.desde), hastaSeg: aSegundos(marca.hasta), tipoId: piezas.tipoId, redes: piezas.redes }];
+      if (marca.que === "no_se_grabo") return [{ ...deQuien, seGrabo: false, motivo: marca.motivo, volverAProponer: marca.volverAProponer }];
+      if (marca.que !== "se_grabo" || !piezas) return [];
+      const video = marca.toma && { id: marca.toma.videoId, nombre: marca.toma.nombre, carpeta: marca.toma.carpeta };
+      return [{ ...deQuien, seGrabo: true, crudoId: marca.crudoId, video, desdeSeg: aSegundos(marca.desde), hastaSeg: aSegundos(marca.hasta), tipoId: piezas.tipoId, redes: piezas.redes }];
     });
     accion.correr(() => confirmarGrabacionAccion(grabacionId, decisiones, piezas?.editorId ?? null), null, ({ creadas }) => {
-      if (piezas && creadas < grabados) toast.warning("Otra persona ya había confirmado algunos. Revisa cómo quedaron.");
+      if (piezas && creadas < cuantas("se_grabo", lista)) toast.warning("Otra persona ya había confirmado algunos. Revisa cómo quedaron.");
       else toast.success(piezas?.editorId ? "Enviados a edición" : "Grabación confirmada");
-      setConfirmando(false);
-      setMarcas({});
+      setPorConfirmar(null);
+      setMarcas((antes) => Object.fromEntries(Object.entries(antes).filter(([, marca]) => marca.que === "despues")));
       onListo();
     });
   };
@@ -94,83 +103,132 @@ export function CruceDeGrabacion({
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (grabados > 0) setConfirmando(true);
-          else confirmar();
+          if (grabados > 0) setPorConfirmar(filas);
+          else confirmar(filas);
         }}
       >
+        <BuscarEnElAudio crudos={crudos} busqueda={busqueda} />
         <p className="text-sm text-muted-foreground">
-          Desmarca lo que no se grabó.{crudos.length > 1 ? " Al cambiar el crudo de un video, cambian los que siguen." : ""}
+          {hallazgos ? "Revisa lo que quedó sin marcar." : "Desmarca lo que no se grabó."}{crudos.length > 1 ? " Al cambiar el crudo de un video, cambian los que siguen." : ""}
         </p>
+        {cortos.length > 0 ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 sm:min-h-9"
+            onClick={() => setMarcas((antes) => ({ ...antes, ...Object.fromEntries(cortos.map(({ guion, propia, hallazgo }) => [guion.id, alMarcar(propia, hallazgo)])) }))}
+          >
+            {cortos.length === 1 ? "Marcar el corto" : `Marcar los ${num(cortos.length)} cortos`}
+          </Button>
+        ) : null}
         <ol className="divide-y rounded-xl bg-card px-3 shadow-tarjeta">
-          {filas.map(({ guion, marca }) => (
-            <FilaDelCruce key={guion.id} guion={guion} marca={marca} crudos={crudos} onCambiar={(cambios) => cambiar(guion, cambios)} onLeer={() => onLeer(guion)} />
+          {filas.map((fila) => (
+            <FilaDeGuion key={fila.guion.id} fila={fila} crudos={crudos} onMarcar={(marca) => cambiar(fila, marca)} onLeer={() => setLeyendoId(fila.guion.id)} />
           ))}
         </ol>
-        {confirmando ? null : <ErrorDeAccion error={accion.error} />}
+        {porConfirmar ? null : <ErrorDeAccion error={accion.error} />}
         <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-popover p-3 shadow-flotante ring-1 ring-foreground/10">
-          <p className="text-sm text-muted-foreground" aria-live="polite">{num(grabados)} de {num(filas.length)} {filas.length === 1 ? "grabado" : "grabados"}</p>
-          <Button type="submit" className="min-h-11 sm:min-h-9" disabled={accion.pendiente || decididos === 0}>{grabados > 0 ? `Enviar ${num(grabados)} a edición` : "Confirmar"}</Button>
+          <p className="text-sm text-muted-foreground" aria-live="polite">{num(grabados)} de {num(filas.length)} {filas.length === 1 ? "grabado" : "grabados"}{sinDecidir > 0 ? `, ${num(sinDecidir)} sin decidir` : ""}</p>
+          <Button type="submit" className="min-h-11 sm:min-h-9" disabled={accion.pendiente || grabados + cuantas("no_se_grabo") === 0}>{grabados > 0 ? `Enviar ${num(grabados)} a edición` : "Confirmar"}</Button>
         </div>
       </form>
-      {confirmando ? <Confirmar cuantos={grabados} tipos={tipos} editores={editores} accion={accion} onEnviar={confirmar} onCerrar={() => setConfirmando(false)} /> : null}
+      {porConfirmar ? (
+        <Confirmar cuantos={cuantas("se_grabo", porConfirmar)} tipos={tipos} editores={editores} accion={accion} onEnviar={(piezas) => confirmar(porConfirmar, piezas)} onCerrar={() => setPorConfirmar(null)} />
+      ) : null}
+      {leyendo ? (
+        <PanelDeGuion
+          guion={leyendo.guion}
+          onCerrar={() => setLeyendoId(null)}
+          acciones={suToma && (leyendo.marca.que === "sin_decidir" || !leyendo.marca.toma) ? (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" className="min-h-11 sm:min-h-9" onClick={() => decidir(alMarcar(conToma(leyendo.propia, suToma)))}>Es este</Button>
+              {leyendo.marca.que === "sin_decidir" ? (
+                <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={() => decidir({ ...leyendo.propia, que: "no_se_grabo" })}>No se grabó</Button>
+              ) : null}
+            </div>
+          ) : undefined}
+        >
+          {leyendo.hallazgo && suToma ? (
+            <TomasDelGuion guionId={leyendo.guion.id} hallazgo={leyendo.hallazgo} toma={suToma} escogida={leyendo.marca.toma} crudos={crudos} onEscoger={(toma) => cambiar(leyendo, conToma(leyendo.propia, toma))} />
+          ) : null}
+        </PanelDeGuion>
+      ) : null}
     </>
   );
 }
 
-function FilaDelCruce({ guion, marca, crudos, onCambiar, onLeer }: { guion: GuionPorMarcar; marca: Marca; crudos: CrudoVista[]; onCambiar: (cambios: Partial<Marca>) => void; onLeer: () => void }) {
-  // Con algo escrito no se esconden: lo que se manda es lo que se ve.
-  const conMinutos = marca.conMinutos || marca.desde !== "" || marca.hasta !== "";
+function FilaDeGuion({ fila: { guion, hallazgo, propia, marca }, crudos, onMarcar, onLeer }: { fila: Fila; crudos: CrudoVista[]; onMarcar: (marca: Marca) => void; onLeer: () => void }) {
+  const cambiar = (cambios: Partial<Marca>) => onMarcar({ ...propia, ...cambios });
+  const seGrabo = marca.que === "se_grabo";
+  const sinDecidir = marca.que === "sin_decidir";
+  const conMinutos = marca.conMinutos || escribioMinutos(marca);
+  const { toma } = marca;
+  const donde = toma && (seGrabo || sinDecidir) ? [
+    // Marcada, el crudo ya se ve en su lista.
+    sinDecidir && crudos.length > 1 ? `Crudo ${crudos.findIndex((crudo) => crudo.id === marca.crudoId) + 1}` : null,
+    toma.nombre,
+    seGrabo && conMinutos ? null : `${marca.desde} a ${marca.hasta}`,
+  ].filter(Boolean).join(" · ") : null;
   return (
     <li className="space-y-3 py-3">
-      <div className="flex items-center gap-2">
+      <div className={cn("flex items-center gap-2", crudos.length > 1 && "flex-wrap sm:flex-nowrap")}>
         <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
           <span className="sr-only">Se grabó: {guion.titulo}</span>
-          <input type="checkbox" className="size-5 accent-primary disabled:opacity-50" checked={marca.seGrabo} disabled={crudos.length === 0} onChange={(e) => onCambiar({ seGrabo: e.target.checked })} />
+          <input type="checkbox" className="size-5 accent-primary disabled:opacity-50" checked={seGrabo} disabled={crudos.length === 0} onChange={(e) => (e.target.checked ? onMarcar(alMarcar(propia, hallazgo)) : cambiar({ que: propia.alDesmarcar }))} />
         </label>
-        <button type="button" onClick={onLeer} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+        <button type="button" onClick={onLeer} className="flex min-w-0 flex-1 basis-56 items-center gap-3 rounded-lg text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
           <Miniatura texto={guion.comienzo} className="w-10 rounded-md [&>span]:text-[0.5rem]" />
           <span className="min-w-0 flex-1 space-y-1 text-sm break-words">
             <span className="block font-medium">{guion.numero}. {guion.titulo}</span>
-            <DistintivoDeClase clase={guion.clase} />
+            <span className="flex flex-wrap items-center gap-1 empty:hidden">
+              {hallazgo ? <Badge variant={DISTINTIVOS[hallazgo.estado][0]}>{DISTINTIVOS[hallazgo.estado][1]}</Badge> : null}
+              <DistintivoDeClase clase={guion.clase} />
+            </span>
+            {donde ? <span className="block text-xs text-muted-foreground tabular-nums">{donde}</span> : null}
             {guion.notas ? <span className="line-clamp-2 text-xs text-muted-foreground">Notas: {guion.notas}</span> : null}
           </span>
         </button>
-        {marca.seGrabo ? (
-          <div className="flex shrink-0 items-center gap-1">
+        {seGrabo ? (
+          <div className={cn("flex shrink-0 items-center gap-1", crudos.length > 1 && "basis-full pl-13 sm:basis-auto sm:pl-0")}>
             {crudos.length > 1 ? (
-              <select aria-label={`Crudo de ${guion.titulo}`} className={`${campoSelect} h-11 w-auto sm:h-9`} value={marca.crudoId} onChange={(e) => onCambiar({ crudoId: e.target.value })}>
+              <select aria-label={`Crudo de ${guion.titulo}`} className={`${campoSelect} h-11 w-auto sm:h-9`} value={marca.crudoId} onChange={(e) => onMarcar(alCambiarDeCrudo(propia, e.target.value, hallazgo))}>
                 {crudos.map((crudo, i) => <option key={crudo.id} value={crudo.id}>Crudo {i + 1}</option>)}
               </select>
             ) : null}
-            <Button type="button" variant="ghost" className="size-11 sm:size-9" aria-label={`Minutos de ${guion.titulo}`} title="Minutos" aria-expanded={conMinutos} onClick={() => onCambiar({ conMinutos: !marca.conMinutos })}>
+            <Button type="button" variant="ghost" className="size-11 sm:size-9" aria-label={`Minutos de ${guion.titulo}`} title="Minutos" aria-expanded={conMinutos} onClick={() => cambiar({ conMinutos: !marca.conMinutos })}>
               <Clock aria-hidden />
             </Button>
           </div>
         ) : null}
       </div>
-      {marca.seGrabo && conMinutos ? (
+      {seGrabo && conMinutos ? (
         <div className="grid grid-cols-2 gap-3 sm:max-w-xs sm:pl-13">
-          <CampoDeMinutos texto="Desde" valor={marca.desde} onCambiar={(desde) => onCambiar({ desde })} />
-          <CampoDeMinutos texto="Hasta" valor={marca.hasta} onCambiar={(hasta) => onCambiar({ hasta })} />
+          <CampoDeMinutos texto="Desde" valor={marca.desde} onCambiar={(desde) => cambiar({ desde })} />
+          <CampoDeMinutos texto="Hasta" valor={marca.hasta} onCambiar={(hasta) => cambiar({ hasta })} />
         </div>
       ) : null}
-      {marca.seGrabo ? null : (
+      {sinDecidir ? (
+        <div className="sm:pl-13">
+          <Button type="button" variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={() => cambiar({ que: "no_se_grabo" })}>No se grabó<span className="sr-only">: {guion.titulo}</span></Button>
+        </div>
+      ) : null}
+      {seGrabo || sinDecidir ? null : (
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2 sm:pl-13">
-          {marca.despues ? null : (
+          {marca.que === "despues" ? null : (
             <>
               <div className="min-w-0 flex-1 basis-56">
                 <Etiqueta texto="Por qué no se grabó">
-                  <Input className="h-11 sm:h-9" value={marca.motivo} onChange={(e) => onCambiar({ motivo: e.target.value })} maxLength={300} required />
+                  <Input className="h-11 sm:h-9" value={marca.motivo} onChange={(e) => cambiar({ motivo: e.target.value })} maxLength={300} required />
                 </Etiqueta>
               </div>
               <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
-                <input type="checkbox" className="size-4 accent-primary" checked={marca.volverAProponer} onChange={(e) => onCambiar({ volverAProponer: e.target.checked })} />
+                <input type="checkbox" className="size-4 accent-primary" checked={marca.volverAProponer} onChange={(e) => cambiar({ volverAProponer: e.target.checked })} />
                 Volver a proponer
               </label>
             </>
           )}
           <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
-            <input type="checkbox" className="size-4 accent-primary" checked={marca.despues} onChange={(e) => onCambiar({ despues: e.target.checked })} />
+            <input type="checkbox" className="size-4 accent-primary" checked={marca.que === "despues"} onChange={(e) => cambiar({ que: e.target.checked ? "despues" : "no_se_grabo" })} />
             Decidir después
           </label>
         </div>
