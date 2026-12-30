@@ -74,7 +74,7 @@ describe("cruzar guiones", () => {
 describe("lo que propone el cruce en la lista", () => {
   const CRUDOS = ["uno", "dos"].map((id) => ({ id, url: `https://example.com/${id}` }));
   const LISTA = ["a", "b", "c", "d"].map((id) => ({ id, motivo: null, volverAProponer: true, crudoAnterior: null }));
-  const toma = (desde: number) => ({ archivoId: "video", desde, hasta: desde + 30.2, parecido: 1, final: true });
+  const toma = (desde: number) => ({ archivoId: "video", desde, hasta: desde + 30.2, parecido: 1, final: 1 });
   const cruzado = (guionId: string, estado: GuionCruzado["estado"], desde?: number): GuionCruzado =>
     ({ guionId, estado, toma: desde === undefined ? null : toma(desde), otrasTomas: [], seParece: null });
   const cruceDe = (crudoId: string, guiones: GuionCruzado[]): CruceDeCrudo =>

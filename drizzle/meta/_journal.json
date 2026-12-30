@@ -1583,6 +1583,20 @@
       "when": 1798610512254,
       "tag": "0225_mcp_tablas_guiones",
       "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1798612306742,
+      "tag": "0226_pieza_video_del_crudo",
+      "breakpoints": true
+    },
+    {
+      "idx": 227,
+      "version": "7",
+      "when": 1798612314168,
+      "tag": "0227_mcp_tablas_video_del_crudo",
+      "breakpoints": true
     }
   ]
 }
