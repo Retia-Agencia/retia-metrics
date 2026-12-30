@@ -1,11 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/auth/guards";
-import { esRolValido, type Rol } from "@/lib/auth/roles";
-import { rolDeVista } from "@/lib/auth/vista";
+import type { Rol } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
-import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
 import { cargarMasConfirmadas } from "@/lib/media/cargar-grabaciones";
 import {
@@ -26,6 +23,7 @@ import {
 import { guionesParaAgendar } from "@/lib/media/guiones-por-grabar";
 import type { GrabacionEnLista, GuionLibre } from "@/lib/media/tipos-de-grabacion";
 import type { ActorDeMedia } from "@/lib/media/piezas";
+import { conRol, DE_MEDIA } from "./con-rol";
 
 /**
  * Agendar, llevar guiones, pegar crudos y confirmar. El rol se exige en cada acción y solo las de los crudos admiten a
@@ -34,22 +32,7 @@ import type { ActorDeMedia } from "@/lib/media/piezas";
 /** `id` solo lo llena agendar: la pantalla abre la grabación recién creada. */
 export type ResultadoDeGrabacion = { ok: true; id?: string } | { ok: false; error: string };
 
-const DE_MEDIA = ["media", "gerente"] as const satisfies readonly Rol[];
 const DE_CRUDOS = [...DE_MEDIA, "audiovisual"] as const satisfies readonly Rol[];
-
-/** Corre algo con el rol exigido y dice qué salió mal en palabras de la persona. No refresca nada. */
-async function conRol<T>(roles: readonly Rol[], fn: (actor: ActorDeMedia) => Promise<T>): Promise<{ ok: true; valor: T } | { ok: false; error: string }> {
-  try {
-    const session = await requireRole(...roles);
-    const rol = await rolDeVista(session);
-    if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    return { ok: true, valor: await fn({ id: session.user.id, rol }) };
-  } catch (error) {
-    if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
-    console.error("[grabaciones] error no controlado", error);
-    return { ok: false, error: "Error interno." };
-  }
-}
 
 async function ejecutar(roles: readonly Rol[], fn: (actor: ActorDeMedia) => Promise<unknown>): Promise<ResultadoDeGrabacion> {
   const resultado = await conRol(roles, fn);

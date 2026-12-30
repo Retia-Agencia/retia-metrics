@@ -5,6 +5,8 @@ import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } fr
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
 import { POR_EDITAR, leerCuentasDeEdicion } from "./cargar-edicion";
+import { leerCruces } from "./cruce-de-crudo";
+import { videoDePieza } from "./crudo-de-pieza";
 import { editoresActivos } from "./editores";
 import { personasActivas } from "./equipo";
 import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, pasoDeGrabacion, type GuionPorConfirmar } from "./estado-de-grabacion";
@@ -12,6 +14,7 @@ import { estadoDePieza } from "./estado-de-pieza";
 import { enSuOrden, guionesConPieza } from "./grabaciones";
 import { contarGuionesLibres, guionesLibres, suPieza } from "./guiones-por-grabar";
 import { llegadaDelCrudo } from "./llegada-del-crudo";
+import { oyenteDeLaApp } from "./oyente";
 import { creadoresVisibles } from "./piezas";
 import { leerReglas } from "./reglas-de-parrilla";
 import { saludDeEdicion } from "./salud-de-edicion";
@@ -180,7 +183,7 @@ export async function cargarGrabacion(
   const creador = visibles.find((c) => c.id === fila?.creadorId);
   if (!fila || !creador) return null;
 
-  const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta }], reglas] = await Promise.all([
+  const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta }], reglas, cruces] = await Promise.all([
     db.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(...enSuOrden),
     guionesLibres(db, fila.creadorId, grabacionId),
     crudosPorGrabacion(db, [grabacionId]),
@@ -189,11 +192,13 @@ export async function cargarGrabacion(
     db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita"))).orderBy(asc(tiposPieza.nombre)),
     leerCuentasDeEdicion(db, [creador], hoy),
     leerReglas(db),
+    leerCruces(db, grabacionId),
   ]);
   const idsDeGuion = llevados.map((guion) => guion.id);
   const susPiezas = idsDeGuion.length === 0 ? [] : await db
     .select({
       id: piezas.id, guionId: piezas.guionId, clase: tiposPieza.clase, desdeSeg: piezas.crudoDesdeSeg, hastaSeg: piezas.crudoHastaSeg,
+      crudoVideoId: piezas.crudoVideoId, crudoVideoNombre: piezas.crudoVideoNombre,
       crudoUrl: piezas.crudoUrl, enviadaEn: piezas.enviadaEn, editadaEn: piezas.editadaEn, aprobadaEn: piezas.aprobadaEn, publicadaEn: piezas.publicadaEn,
       porEditar: sql<boolean>`(${and(POR_EDITAR, eq(piezas.permanente, false))})`,
     })
@@ -216,7 +221,7 @@ export async function cargarGrabacion(
       origen: guion.origen,
       motivo: guion.motivoNoGrabado,
       volverAProponer: guion.volverAProponer,
-      pieza: pieza ? { id: pieza.id, estado, porEnviar: estado === "grabado" && pieza.clase === "se_edita", crudo: numero || null, desdeSeg: pieza.desdeSeg, hastaSeg: pieza.hastaSeg } : null,
+      pieza: pieza ? { id: pieza.id, estado, porEnviar: estado === "grabado" && pieza.clase === "se_edita", crudo: numero || null, video: videoDePieza(pieza), desdeSeg: pieza.desdeSeg, hastaSeg: pieza.hastaSeg } : null,
     };
   });
   const alcance = alcanceDeGrabacion({
@@ -233,6 +238,7 @@ export async function cargarGrabacion(
     audiovisual: fila.audiovisualId ? { id: fila.audiovisualId, nombre: fila.audiovisual ?? fila.correo ?? "Sin nombre" } : null,
     paso: pasoDeGrabacion({ crudos: susCrudos.length, guiones: guionesVista.map((g) => ({ motivo: g.motivo, tienePieza: g.pieza !== null })) }),
     crudos: susCrudos,
+    busqueda: { disponible: oyenteDeLaApp() !== null, cruces },
     guiones: guionesVista,
     libres,
     alcance,

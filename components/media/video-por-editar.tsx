@@ -4,11 +4,12 @@ import { useState } from "react";
 import { FileText, FolderOpen } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { hrefSeguro } from "@/lib/enlaces/guardados";
+import { dondeEstaEnElCrudo, linkDelCrudo } from "@/lib/media/crudo-de-pieza";
 import type { MiColaVista, PasoDelEditor, PiezaParaEditar } from "@/lib/media/tipos-de-edicion";
 import { useCerrarFicha } from "@/lib/navegacion/historial";
 import { cn } from "@/lib/utils";
 import { DialogoDeMedia, EnlaceExterno } from "./dialogo-de-media";
-import { textoDelTramo } from "./minutos";
+import { EnElCrudo } from "./en-el-crudo";
 import { PanelLateral, RenglonDePanel } from "./panel-lateral";
 import { Persona } from "./persona";
 import { Miniatura } from "./tarjeta-de-video";
@@ -32,12 +33,10 @@ function Correccion({ video }: { video: PiezaParaEditar }) {
 
 const Guion = ({ texto }: { texto: string }) => <p className="max-w-prose text-base leading-relaxed break-words whitespace-pre-wrap">{texto}</p>;
 
-const tramoDe = ({ crudo }: PiezaParaEditar) => (crudo ? textoDelTramo(crudo.desdeSeg, crudo.hastaSeg) : null);
-
 export function VideoDeAhora({ video }: { video: PiezaParaEditar }) {
   const [ventana, setVentana] = useState<"guion" | "entregar" | null>(null);
   const cerrar = () => setVentana(null);
-  const tramo = tramoDe(video);
+  const donde = video.crudo ? dondeEstaEnElCrudo(video.crudo) : null;
   return (
     <section aria-label="Ahora" className="space-y-4 rounded-xl bg-card p-4 shadow-tarjeta ring-2 ring-marca sm:p-6">
       <Correccion video={video} />
@@ -50,13 +49,13 @@ export function VideoDeAhora({ video }: { video: PiezaParaEditar }) {
         <div className="col-span-2 space-y-2 sm:col-span-1 sm:col-start-2">
           <div className="flex flex-wrap gap-2">
             {video.crudo ? (
-              <a href={hrefSeguro(video.crudo.url)} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), BOTON, "flex-1 sm:flex-none")}>
+              <a href={hrefSeguro(linkDelCrudo(video.crudo).href)} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), BOTON, "flex-1 sm:flex-none")}>
                 <FolderOpen aria-hidden />Crudo<span className="sr-only"> (se abre en otra pestaña)</span>
               </a>
             ) : null}
             {video.guion ? <Button type="button" variant="outline" className={cn(BOTON, "flex-1 sm:flex-none")} onClick={() => setVentana("guion")}><FileText aria-hidden />Guion</Button> : null}
           </div>
-          {tramo ? <p className="text-sm text-muted-foreground">{tramo}</p> : null}
+          {donde ? <p className="text-sm break-words text-muted-foreground">{donde}</p> : null}
         </div>
         <Button type="button" className={cn(BOTON, "col-span-2 sm:col-span-1 sm:col-start-2 sm:min-w-40 sm:justify-self-start")} onClick={() => setVentana("entregar")}>Entregar</Button>
       </div>
@@ -97,7 +96,7 @@ export function PanelDeMiVideo({ video, hrefAlCerrar }: { video: NonNullable<MiC
       {entregado && video.editadoUrl ? <RenglonDePanel titulo="Editado"><EnlaceExterno href={video.editadoUrl}>Abrir en Frame</EnlaceExterno></RenglonDePanel> : null}
       {video.crudo ? (
         <RenglonDePanel titulo="Crudo">
-          <p className="flex flex-wrap gap-x-3 text-sm"><EnlaceExterno href={video.crudo.url}>Abrir la carpeta</EnlaceExterno><span className="text-muted-foreground">{tramoDe(video)}</span></p>
+          <EnElCrudo crudo={video.crudo} />
         </RenglonDePanel>
       ) : null}
       {video.guion ? <RenglonDePanel titulo="Guion"><Guion texto={video.guion} /></RenglonDePanel> : null}

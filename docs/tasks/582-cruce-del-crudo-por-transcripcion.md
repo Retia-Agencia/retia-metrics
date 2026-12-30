@@ -109,7 +109,7 @@ anuncios como tipos propios. Con esa lista corta el cruce solo escoge entre 30 o
 
 ## El motor (30-dic)
 
-Sin pantalla y apagado mientras no esté `GROQ_API_KEY`. Mani, 30-dic: «Motor ya. Construyo la transcripción y el
+Apagado mientras no esté `GROQ_API_KEY`: sin ella la pantalla no muestra botones ni avance. Mani, 30-dic: «Motor ya. Construyo la transcripción y el
 cruce; la pantalla espera a Grabaciones».
 
 | Pieza | Qué hace |
@@ -119,7 +119,8 @@ cruce; la pantalla espera a Grabaciones».
 | `lib/media/oyente.ts` | La única puerta al servicio que transcribe |
 | `lib/media/cruzar-guiones.ts` | El cruce, puro |
 | `lib/media/cola-de-cruces.ts` | El trabajo en segundo plano: oye, guarda lo pagado y cruza |
-| `lib/media/cruce-de-crudo.ts` | `pedirCruce` y `leerCruces`, lo que usa la pantalla |
+| `lib/media/cruce-de-crudo.ts` | `pedirCruce`, `leerCruces` y `loQueSeOyo`, lo que usa la pantalla |
+| `lib/media/hallazgos-del-cruce.ts` | De las propuestas a la lista: un hallazgo por guion y cómo abre su fila. Puro |
 
 **Prueba de necesidad.** Dos tablas y un cron, para lo que pide el encabezado de este ticket:
 
@@ -168,7 +169,18 @@ su máximo con 12 lecturas, y con más se pone lento. Por eso se oye un tramo a 
   no gastan ese cupo y tardan hasta 24 h o más. El motor no usa lotes todavía.
 - **Supadata, que ya se paga, no sirve aquí:** según su documentación da segmentos y no palabras, y solo recibe un link público.
 
-**Falta:** la llave en Vercel, medirlo allá, alinear la segunda cámara por sonido y la pantalla.
+**Falta:** la llave en Vercel, medirlo allá y alinear la segunda cámara por sonido.
+
+## La pantalla
+
+En el paso Cruce de la grabación, media o gerencia piden «Buscar en el audio», uno por crudo. El motor propone y la persona confirma.
+
+- Lo encontrado llega marcado con su video y sus minutos. Dudoso, corto, no apareció y sin buscar quedan sin decidir y no se envían. Sin
+  propuesta, la lista es la de siempre: todo marcado.
+- La fila que la persona ya tocó no cambia cuando llega un resultado.
+- Repetir la búsqueda conserva la propuesta anterior hasta tener la nueva. Por eso la propuesta guarda también los videos que nombra.
+- Lo que se oyó se lee solo dentro de una toma propuesta: lo que se habló fuera de los guiones no se le muestra a nadie.
+- La pieza guarda en qué video quedó (`crudo_video_id` y `crudo_video_nombre`), y el editor lo abre directo. Si cambia la carpeta, se borra.
 
 ## Lo que se sabe
 

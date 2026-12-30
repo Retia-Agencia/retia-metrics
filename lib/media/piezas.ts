@@ -52,6 +52,9 @@ export const enlaceOpcional = z.string().trim().nullable().transform((v) => v ||
 /** Un momento del crudo, en segundos; el tope (99:59:59) evita desbordar la columna. */
 export const segundoDelCrudo = z.number().int("Los minutos del crudo se guardan en segundos enteros.").min(0, "Los minutos del crudo no pueden ser negativos.").max(359_999, "Los minutos del crudo son demasiado grandes.").nullable();
 
+/** El video es de una carpeta: con otra, deja de ser el suyo. */
+export const SIN_VIDEO = { crudoVideoId: null, crudoVideoNombre: null };
+
 /** Un solo esquema para el alta; la edicion reusa los mismos campos editables. */
 export const esquemaPieza = z
   .object({
@@ -176,7 +179,7 @@ type DatosDePieza = {
   cta: string | null;
   fechaPublicacion: string | null;
   /** Una pieza que sale de una grabación nace con su guion y su parte del crudo. */
-  deLaGrabacion?: { guionId: string; crudoUrl: string; crudoDesdeSeg: number | null; crudoHastaSeg: number | null };
+  deLaGrabacion?: { guionId: string; crudoUrl: string; crudoVideoId: string | null; crudoVideoNombre: string | null; crudoDesdeSeg: number | null; crudoHastaSeg: number | null };
   /** Un link fijo es de una red o de ninguna; las demás salen en una o varias (ADR 0166). */
 } & ({ permanente: true; red: RedDeContenido | null } | { permanente: false; redes: readonly RedDeContenido[] });
 
@@ -297,6 +300,7 @@ export async function editarPieza(actor: ActorDeMedia, id: string, entrada: Edic
         // El espacio es de un día: con otra fecha, o sin ella, deja de ser el suyo.
         ...(cambiaDeDia ? { fechaPublicacion, espacioId: null } : {}),
         crudoUrl: datos.crudoUrl,
+        ...(datos.crudoUrl === pieza.crudoUrl ? {} : SIN_VIDEO),
         crudoDesdeSeg: desde,
         crudoHastaSeg: hasta,
         permanente: false,

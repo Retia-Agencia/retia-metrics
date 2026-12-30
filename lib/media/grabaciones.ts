@@ -14,7 +14,7 @@ import { enviarAEditor } from "./edicion-de-pieza";
 import { tomarPersonaActiva } from "./equipo";
 import { quedoLibre } from "./estado-de-grabacion";
 import { esquemaGuion } from "./guion-de-pieza";
-import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, nombreDeLaPieza, segundoDelCrudo, validar, type ActorDeMedia } from "./piezas";
+import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, nombreDeLaPieza, segundoDelCrudo, SIN_VIDEO, validar, type ActorDeMedia } from "./piezas";
 import { esquemaRedes } from "./redes-de-pieza";
 
 /**
@@ -49,11 +49,17 @@ export type EntradaGuionNuevo = z.input<typeof esquemaGuionNuevo>;
 
 /** El motivo que tenía el guion en la pantalla de quien decide. Si ya es otro, alguien más lo marcó entre tanto. */
 const motivoVisto = z.string().nullable().default(null);
+const videoDelCrudo = z.object({
+  id: z.string().regex(/^[\w-]{10,200}$/, "Ese video no es de Drive. Recarga la página."),
+  nombre: z.string().min(1, "El video no tiene nombre.").max(300, "El nombre del video es demasiado largo."),
+});
 const esquemaDecision = z.discriminatedUnion("seGrabo", [
   z.object({
     seGrabo: z.literal(true),
     guionId: idDeGuion,
     crudoId: idDeCrudo,
+    /** En qué video de la carpeta quedó. No se comprueba contra el cruce: solo arma un link de Drive. */
+    video: videoDelCrudo.nullable().default(null),
     desdeSeg: segundoDelCrudo,
     hastaSeg: segundoDelCrudo,
     tipoId: z.string().uuid("Elige el tipo de pieza."),
@@ -250,16 +256,17 @@ async function tomarCrudo(tx: Db, actor: ActorDeMedia, grabacionId: string, crud
   return { grabacion, crudo, otros: todos.filter((c) => c.id !== crudoId), usan };
 }
 
-/** El link corregido llega también a las piezas que lo copiaron: el editor abre la carpeta buena. */
+/** El link corregido llega también a las piezas que lo copiaron: el editor abre la carpeta buena. El video era de la otra. */
 export async function corregirCrudo(actor: ActorDeMedia, grabacionId: string, crudoId: string, enlace: string, db: Db = dbDeLaApp): Promise<void> {
   const ids = validar(z.tuple([idDeGrabacion, idDeCrudo]), [grabacionId, crudoId]);
   const url = validar(enlaceDelCrudo, enlace);
   await enTransaccion(db, async (tx) => {
-    const { grabacion, otros, usan } = await tomarCrudo(tx, actor, ...ids);
+    const { grabacion, crudo, otros, usan } = await tomarCrudo(tx, actor, ...ids);
+    if (url === crudo.url) return;
     exigirLinkNuevo(otros, url);
     await editarConRastro(deCrudo(tx, actor, grabacion.etiqueta), crudoId, { url });
     for (const pieza of usan) {
-      await editarConRastro({ ...rastro(tx, actor, `pieza ${pieza.codigo}`), tabla: piezas, nombreTabla: "piezas" }, pieza.id, { crudoUrl: url });
+      await editarConRastro({ ...rastro(tx, actor, `pieza ${pieza.codigo}`), tabla: piezas, nombreTabla: "piezas" }, pieza.id, { crudoUrl: url, ...SIN_VIDEO });
     }
   });
 }
@@ -321,7 +328,7 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
         cta: null,
         fechaPublicacion: null,
         permanente: false,
-        deLaGrabacion: { guionId: guion.id, crudoUrl, crudoDesdeSeg: decision.desdeSeg, crudoHastaSeg: decision.hastaSeg },
+        deLaGrabacion: { guionId: guion.id, crudoUrl, crudoVideoId: decision.video?.id ?? null, crudoVideoNombre: decision.video?.nombre ?? null, crudoDesdeSeg: decision.desdeSeg, crudoHastaSeg: decision.hastaSeg },
       }));
     }
     if (editorId && nuevas.length > 0) await enviarAEditor(actor, { piezaIds: nuevas, editorId }, tx);

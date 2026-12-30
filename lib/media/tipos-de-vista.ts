@@ -5,6 +5,7 @@
 import type { LinkDeRed } from "@/lib/atribucion/link-de-pieza";
 import type { EstadoDePieza } from "@/lib/media/estado-de-pieza";
 import type { ClaseDeGuion } from "./clases-de-guion";
+import type { CrudoDePieza } from "./crudo-de-pieza";
 import type { OrigenDeGuion } from "@/lib/media/origenes-de-guion";
 import type { RedDePieza } from "@/lib/media/redes-de-pieza";
 import type { ClaseDeContenido } from "@/lib/media/semana";
@@ -31,7 +32,7 @@ export interface PiezaVista {
   atrasada: boolean;
   /** `compartido`: otra pieza vigente usa este guion, y editarlo la cambia también. */
   guion: { texto: string; clase: ClaseDeGuion; origen: OrigenDeGuion; compartido: boolean } | null;
-  crudo: { url: string; desdeSeg: number | null; hastaSeg: number | null } | null;
+  crudo: CrudoDePieza | null;
   editadoUrl: string | null;
   /** Un link ya armado por red, o el porque no hay ninguno. */
   link: { ok: true; links: LinkDeRed[] } | { ok: false; motivo: string };

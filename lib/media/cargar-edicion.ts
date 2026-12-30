@@ -6,6 +6,7 @@ import type { Db } from "@/lib/db/tipos";
 import { fechaDeInstanteEnBogota, medianocheDeBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
 import { capacidadesVigentes, colaConVecinos, porCreador, turnosDeLaCola, videosDelDia } from "./capacidad-de-edicion";
+import { crudoDePieza } from "./crudo-de-pieza";
 import { editoresActivos } from "./editores";
 import { condicionDeEstado, estadoDePieza, type HechosDePieza } from "./estado-de-pieza";
 import { inicioDelGuion } from "./inicio-del-guion";
@@ -34,6 +35,8 @@ const COLUMNAS_DE_TARJETA = {
 const COLUMNAS_PARA_EDITAR = {
   ...COLUMNAS_DE_TARJETA,
   guion: guiones.texto,
+  crudoVideoId: piezas.crudoVideoId,
+  crudoVideoNombre: piezas.crudoVideoNombre,
   crudoDesdeSeg: piezas.crudoDesdeSeg,
   crudoHastaSeg: piezas.crudoHastaSeg,
   notaDeCorreccion: piezas.notaDeCorreccion,
@@ -51,7 +54,7 @@ const entregadaEl = (dia: string) => (fila: { editadaEn: Date | null }) => fila.
 const ORDEN_DE_LA_COLA = [asc(piezas.ordenEnCola), asc(piezas.enviadaEn), asc(piezas.id)];
 
 type FilaDeTarjeta = HechosDePieza & Omit<RenglonDeMiCola, "porCorregir"> & { editadoUrl: string | null };
-type FilaParaEditar = FilaDeTarjeta & Omit<PiezaParaEditar, "crudo" | "porCorregir"> & { crudoDesdeSeg: number | null; crudoHastaSeg: number | null };
+type FilaParaEditar = FilaDeTarjeta & Omit<PiezaParaEditar, "crudo" | "porCorregir"> & Parameters<typeof crudoDePieza>[0];
 
 /** Volvió si está otra vez en la cola y conserva el link de su entrega. No se mira la nota: las correcciones de antes del 30-dic pueden no tenerla. */
 const aRenglon = (fila: FilaDeTarjeta): RenglonDeMiCola => ({
@@ -66,7 +69,7 @@ function aPiezaParaEditar(fila: FilaParaEditar): PiezaParaEditar {
   return {
     ...aRenglon(fila),
     guion: fila.guion,
-    crudo: fila.crudoUrl ? { url: fila.crudoUrl, desdeSeg: fila.crudoDesdeSeg, hastaSeg: fila.crudoHastaSeg } : null,
+    crudo: crudoDePieza(fila),
     editadoUrl: fila.editadoUrl,
     notaDeCorreccion: fila.notaDeCorreccion,
   };

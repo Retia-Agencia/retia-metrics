@@ -5,14 +5,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Enlace } from "@/components/enlace";
 import { num } from "@/lib/format";
+import { dondeEstaEnElCrudo } from "@/lib/media/crudo-de-pieza";
+import { hallazgosDelCruce } from "@/lib/media/hallazgos-del-cruce";
 import { hrefDeEdicion, hrefDeGrabacion } from "@/lib/media/pestanas";
 import type { GrabacionVista, GuionLlevado } from "@/lib/media/tipos-de-grabacion";
 import { DistintivoDeClase } from "./clase-de-guion";
 import { CruceDeGrabacion } from "./cruce-de-grabacion";
 import { EnviarGrabados } from "./enviar-grabados";
 import { ETAPAS } from "./estado-de-pieza";
-import { textoDelTramo } from "./minutos";
-import { PanelLateral } from "./panel-lateral";
+import { PanelDeGuion } from "./panel-de-guion";
 import { SumarGuiones } from "./sumar-guiones";
 import { TarjetaDeVideo } from "./tarjeta-de-video";
 
@@ -29,7 +30,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
   const porMarcar = numerados.filter(seMarca);
   const resueltos = numerados.filter((guion) => !seMarca(guion));
   const porEnviar = guiones.flatMap(({ pieza }) => (pieza?.porEnviar ? [pieza.id] : []));
-  const sePuedeMarcar = leyendo !== null && !leyendo.pieza && !seMarca(leyendo);
+  const sePuedeMarcar = leyendo !== null && !leyendo.pieza;
 
   return (
     <div className="space-y-5">
@@ -52,7 +53,8 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
           crudos={crudos}
           tipos={grabacion.tipos}
           editores={grabacion.editores}
-          onLeer={setLeyendo}
+          busqueda={grabacion.busqueda}
+          hallazgos={hallazgosDelCruce(guiones, grabacion.busqueda.cruces)}
           onListo={() => setReabiertos(new Set())}
         />
       ) : null}
@@ -76,9 +78,8 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
       ) : null}
 
       {leyendo ? (
-        <PanelLateral
-          titulo={leyendo.titulo}
-          cabecera={<DistintivoDeClase clase={leyendo.clase} />}
+        <PanelDeGuion
+          guion={leyendo}
           onCerrar={() => setLeyendo(null)}
           acciones={sePuedeMarcar ? (
             <Button
@@ -93,18 +94,15 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
               {leyendo.motivo === null ? "No se grabó" : "Cambiar lo que pasó"}
             </Button>
           ) : undefined}
-        >
-          <p className="max-w-prose text-sm leading-relaxed break-words whitespace-pre-wrap">{leyendo.texto}</p>
-          {leyendo.notas ? <p className="mt-4 text-sm break-words whitespace-pre-wrap text-muted-foreground">Notas del documento: {leyendo.notas}</p> : null}
-        </PanelLateral>
+        />
       ) : null}
     </div>
   );
 }
 
 /** En qué crudo y en qué minutos quedó. Con un solo crudo no hace falta decir cuál. */
-const dondeEsta = ({ crudo, desdeSeg, hastaSeg }: NonNullable<GuionLlevado["pieza"]>, cuantos: number) =>
-  [cuantos > 1 && crudo ? `Crudo ${crudo}` : null, textoDelTramo(desdeSeg, hastaSeg)].filter(Boolean).join(" · ") || undefined;
+const dondeEsta = (pieza: NonNullable<GuionLlevado["pieza"]>, cuantos: number) =>
+  [cuantos > 1 && pieza.crudo ? `Crudo ${pieza.crudo}` : null, dondeEstaEnElCrudo(pieza)].filter(Boolean).join(" · ") || undefined;
 
 function Resultado({ guion: { pieza, motivo, volverAProponer } }: { guion: GuionLlevado }) {
   if (pieza) return <Badge variant={pieza.estado === "aprobado" || pieza.estado === "publicado" ? "exito" : "info"}>{pieza.estado ? ETAPAS[pieza.estado] : "Sin crudo"}</Badge>;
