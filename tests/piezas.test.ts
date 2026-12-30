@@ -241,6 +241,23 @@ describe("316: crear y editar piezas", () => {
     await expect(crearPieza(media, entrada({ creadorId: creadorSinPrograma }))).resolves.toBeTruthy();
   });
 
+  // Falla si editar mira el programa en que nació la pieza y no el de su creador hoy: quien la ve no la podría corregir, o al revés.
+  it("quien ve al creador puede con sus piezas, también con las de antes de cambiar de programa", async () => {
+    const id = await crearPieza(media, entrada());
+    await editarCreador(media, creadorConPrograma, { nombre: "Ana", programId: programB });
+    expect(await editarPieza(mediaAcotado, id, edicion({ nombre: "Corregida" }))).toBe(true);
+    await editarCreador(media, creadorConPrograma, { nombre: "Ana", programId: programA });
+    await expect(anularPieza(mediaAcotado, id, "x")).rejects.toMatchObject({ status: 403 });
+  });
+
+  // Falla si dos personas que anulan a la vez se pisan: quedaría el motivo de la segunda sobre el de la primera.
+  it("dos anulan a la vez: vale la primera y la otra no escribe", async () => {
+    const id = await crearPieza(media, entrada());
+    expect((await Promise.all([anularPieza(media, id, "uno"), anularPieza(media, id, "dos")])).sort()).toEqual([false, true]);
+    const motivos = await db.select().from(changeLog).where(and(eq(changeLog.registroId, id), eq(changeLog.campo, "motivoAnulacion")));
+    expect(motivos).toHaveLength(1);
+  });
+
   it("un creador o tipo desactivado no recibe piezas nuevas", async () => {
     await creadores(db).desactivar(media.id, creadorConPrograma);
     await expect(crearPieza(media, entrada())).rejects.toMatchObject({ status: 422 });
@@ -433,6 +450,14 @@ describe("316: crear y editar creadores con la reja de media", () => {
     await editarCreador(media, creadorConPrograma, { nombre: "Ana", slug: "ana", programId: null });
     vivas = (await db.select().from(piezas).where(eq(piezas.creadorId, creadorConPrograma))).filter((p) => p.permanente && !p.anuladoEn);
     expect(vivas).toHaveLength(0);
+  });
+
+  // Falla si el programa de antes se lee fuera de la transacción: la segunda anularía el link recién creado y haría otro.
+  it("dos personas lo pasan al mismo programa a la vez: el link fijo se muda una sola vez", async () => {
+    await crearLinkFijoDeCreador(media, { creadorId: creadorConPrograma, tipoId, red: "instagram" });
+    const mudar = () => editarCreador(media, creadorConPrograma, { nombre: "Ana", programId: programB });
+    await Promise.all([mudar(), mudar()]);
+    expect(await db.select().from(piezas).where(eq(piezas.creadorId, creadorConPrograma))).toHaveLength(2);
   });
 
   it("editar sin cambiar de programa no toca las piezas", async () => {

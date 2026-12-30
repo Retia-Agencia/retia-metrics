@@ -98,7 +98,7 @@ function useGuionesLibres(creadorId: string): { guiones: GuionLibre[]; error: st
 function VentanaDeAgendar({ creadores, audiovisuales, creadorId: elegido, onCerrar }: ParaAgendar & { onCerrar: () => void }) {
   const accion = useAccionDeMedia();
   const router = useRouter();
-  const [creadorId, setCreadorId] = useState(elegido ?? (creadores.length === 1 ? creadores[0].id : ""));
+  const [creadorId, setCreadorId] = useState(() => (creadores.length === 1 ? creadores[0] : creadores.find(({ id }) => id === elegido))?.id ?? "");
   const [f, setF] = useState({ fecha: "", audiovisualId: audiovisuales.length === 1 ? audiovisuales[0].id : "" });
   // Van todos, salvo que alguien los cambie.
   const [marcados, setMarcados] = useState<ReadonlySet<string> | null>(null);

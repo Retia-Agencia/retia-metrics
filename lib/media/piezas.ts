@@ -117,29 +117,41 @@ export async function exigirAccesoAlCreador(
   }
 }
 
-async function leerCreador(db: Db, id: string) {
+export async function leerCreador(db: Db, id: string) {
   const [creador] = await db.select().from(creadores).where(eq(creadores.id, id));
   if (!creador) throw new ErrorDeApp("No existe el creador.", 404);
   return creador;
 }
 
-async function leerPieza(db: Db, id: string) {
+async function leerPieza(db: Db, id: string, conBloqueo: boolean) {
   // Incluye las anuladas: las acciones deciden que hacer con ellas (422, o no-op idempotente).
-  const [pieza] = await db.select().from(piezas).where(and(eq(piezas.id, id), incluyendoAnulados(piezas)));
+  const consulta = db.select().from(piezas).where(and(eq(piezas.id, id), incluyendoAnulados(piezas)));
+  const [pieza] = await (conBloqueo ? consulta.for("no key update") : consulta);
   if (!pieza) throw new ErrorDeApp("No existe la pieza.", 404);
   return pieza;
 }
 
-/** La pieza que se quiere tocar, con el acceso ya verificado contra el programa de su creador. */
-async function piezaAccesible(db: Db, actor: ActorDeMedia, id: string) {
-  const pieza = await leerPieza(db, id);
-  await exigirAccesoAlCreador(db, actor, { programId: pieza.programId });
+/**
+ * Qué piezas puede ver y tocar: las de los creadores que ve. Manda el programa que el creador tiene hoy, no aquel en que nació
+ * la pieza (ADR 0110). Quien no trabaja contenido recibe un 403.
+ */
+export async function deSusCreadores(db: Db, actor: ActorDeMedia): Promise<(pieza: { creadorId: string }) => boolean> {
+  const visibles = new Set((await creadoresVisibles(actor, db)).map((creador) => creador.id));
+  return (pieza) => visibles.has(pieza.creadorId);
+}
+
+/** Con bloqueo, solo dentro de una transacción: se decide con lo que hay ahora, no con lo que había mientras otra persona la cambiaba. */
+type ComoLeer = { conBloqueo?: boolean };
+
+async function piezaAccesible(db: Db, actor: ActorDeMedia, id: string, { conBloqueo = false }: ComoLeer = {}) {
+  const pieza = await leerPieza(db, id, conBloqueo);
+  if (!(await deSusCreadores(db, actor))(pieza)) throw new ErrorDeApp("No puedes gestionar piezas de un creador fuera de tu alcance.", 403);
   return pieza;
 }
 
 /** La pieza que se puede escribir a mano: viva y con fecha propia (el link fijo se gestiona desde Ajustes). */
-export async function piezaEditable(db: Db, actor: ActorDeMedia, id: string) {
-  const pieza = await piezaAccesible(db, actor, id);
+export async function piezaEditable(db: Db, actor: ActorDeMedia, id: string, como?: ComoLeer) {
+  const pieza = await piezaAccesible(db, actor, id, como);
   if (pieza.anuladoEn) throw new ErrorDeApp("La pieza está anulada y no se edita.", 422);
   if (pieza.permanente) throw new ErrorDeApp("Un link fijo se gestiona desde Ajustes.", 422);
   return pieza;
@@ -162,11 +174,15 @@ export async function creadorActivo(db: Db, actor: ActorDeMedia, creadorId: stri
   return creador;
 }
 
-async function creadorYTipoActivos(db: Db, actor: ActorDeMedia, creadorId: string, tipoId: string) {
-  const creador = await creadorActivo(db, actor, creadorId);
-  const [tipo] = await db.select({ activo: tiposPieza.activo }).from(tiposPieza).where(eq(tiposPieza.id, tipoId));
+async function exigirTipoActivo(db: Db, tipoId: string): Promise<void> {
+  const tipo = (await tiposDePieza(db)).find(({ id }) => id === tipoId);
   if (!tipo) throw new ErrorDeApp("No existe el tipo de pieza.", 404);
   if (!tipo.activo) throw new ErrorDeApp("El tipo de pieza está desactivado.", 422);
+}
+
+async function creadorYTipoActivos(db: Db, actor: ActorDeMedia, creadorId: string, tipoId: string) {
+  const creador = await creadorActivo(db, actor, creadorId);
+  await exigirTipoActivo(db, tipoId);
   return creador;
 }
 
@@ -269,9 +285,11 @@ export async function crearLinkFijoDeCreador(
 export async function editarPieza(actor: ActorDeMedia, id: string, entrada: EdicionPieza, db: Db = dbDeLaApp): Promise<boolean> {
   const { fechaPublicacion, ...datos } = validar(esquemaEdicionPieza, entrada);
   return enTransaccion(db, async (tx) => {
-    // Con bloqueo: se decide con lo que hay ahora, no con lo que había mientras otra persona la movía.
-    await tx.select({ id: piezas.id }).from(piezas).where(and(eq(piezas.id, id), incluyendoAnulados(piezas))).for("no key update");
-    const pieza = await piezaEditable(tx, actor, id);
+    const pieza = await piezaEditable(tx, actor, id, { conBloqueo: true });
+    // La que ya tenía un tipo desactivado lo conserva; lo que no se puede es pasarla a uno.
+    if (datos.tipoId !== pieza.tipoId) await exigirTipoActivo(tx, datos.tipoId);
+    const claseDe = new Map((await tiposDePieza(tx)).map((tipo) => [tipo.id, tipo.clase]));
+    const cambiaDeClase = claseDe.get(datos.tipoId) !== claseDe.get(pieza.tipoId);
     // Los CHECK de `piezas` sobre el crudo, dichos antes de llegar a la base. Quitar la carpeta se lleva sus minutos.
     const quitaElCrudo = pieza.crudoUrl !== null && datos.crudoUrl === null;
     if (quitaElCrudo && pieza.enviadaEn) throw new ErrorDeApp("La pieza ya se envió a un editor: puedes cambiar la carpeta del crudo, no quitarla.", 422);
@@ -294,8 +312,10 @@ export async function editarPieza(actor: ActorDeMedia, id: string, entrada: Edic
         tipoId: datos.tipoId,
         cta: datos.cta || null,
         copy: datos.copy || null,
-        // El espacio es de un día: con otra fecha, o sin ella, deja de ser el suyo.
-        ...(cambiaDeDia ? { fechaPublicacion, espacioId: null } : {}),
+        // El espacio es de un día y de una clase de contenido: si cambia cualquiera de los dos, deja de ser el suyo. Una publicada que
+        // solo corrige su tipo lo conserva: es donde salió.
+        ...(cambiaDeDia ? { fechaPublicacion } : {}),
+        ...(cambiaDeDia || (cambiaDeClase && !pieza.publicadaEn) ? { espacioId: null } : {}),
         crudoUrl: datos.crudoUrl,
         crudoDesdeSeg: desde,
         crudoHastaSeg: hasta,
@@ -317,13 +337,15 @@ export async function anularPieza(
   db: Db = dbDeLaApp,
 ): Promise<boolean> {
   const razon = validar(z.string().trim().min(1, "Cuéntanos por qué se anula.").max(300), motivo);
-  const pieza = await piezaAccesible(db, actor, id);
-  if (pieza.anuladoEn) return false;
-  return editarConRastro(
-    { db, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta: `pieza ${pieza.codigo}` },
-    id,
-    { anuladoEn: new Date(), anuladoPor: actor.id, motivoAnulacion: razon },
-  );
+  return enTransaccion(db, async (tx) => {
+    const pieza = await piezaAccesible(tx, actor, id, { conBloqueo: true });
+    if (pieza.anuladoEn) return false;
+    return editarConRastro(
+      { db: tx, tabla: piezas, nombreTabla: "piezas", actorId: actor.id, etiqueta: `pieza ${pieza.codigo}` },
+      id,
+      { anuladoEn: new Date(), anuladoPor: actor.id, motivoAnulacion: razon },
+    );
+  });
 }
 
 /** Las piezas vivas de un creador al que el actor accede, la mas reciente primero. */
@@ -358,6 +380,23 @@ export async function creadoresVisibles(actor: ActorDeMedia, db: Db = dbDeLaApp)
   const alcance = await programasQueLimitan(actor, db);
   if (alcance === null) return todos;
   return todos.filter((c) => c.programId !== null && alcance.has(c.programId));
+}
+
+/**
+ * Qué se ve con el filtro `?creador=`: ese creador, o todos si no viene o no lo ve. Uno desactivado también se puede pedir, porque
+ * sus videos y grabaciones salen en «Todos».
+ */
+export function filtroDeCreador(visibles: readonly { id: string; nombre: string; activo: boolean }[], pedido: string | null | undefined) {
+  const creadorId = visibles.find(({ id }) => id === pedido)?.id ?? null;
+  const opciones = (cuales: typeof visibles) => cuales.map(({ id, nombre }) => ({ id, nombre }));
+  return {
+    creadorId,
+    ids: creadorId ? [creadorId] : visibles.map(({ id }) => id),
+    /** A quién se le puede crear algo nuevo. */
+    activos: opciones(visibles.filter(({ activo }) => activo)),
+    /** Los del filtro: los activos y el pedido. */
+    enFiltro: opciones(visibles.filter(({ id, activo }) => activo || id === creadorId)),
+  };
 }
 
 /** El catálogo de tipos de pieza, activos o no: una pieza vieja conserva el suyo. */
