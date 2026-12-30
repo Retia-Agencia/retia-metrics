@@ -450,6 +450,7 @@ código está en git, en el commit anterior al que lo borró.
 
 | Fecha | Ticket | Commit que lo borró | Qué cambió |
 |---|---|---|---|
+| 30-dic-2026 | 588 | `10117bdd` | Copió a nuestro almacén las 470 miniaturas de Colecciones que el cockpit había guardado y cambió su dirección en `videos_referentes`. No cambió ningún otro dato |
 | 10-dic-2026 | ADR 0157 | `65e1f295` | Pasó al SKU que vende los deals abiertos y sin abonos de Comunicarte y Tactical Investor cuyo lead volvió después de que cerrara la C3. Cada uno quedó con su nota y su rastro en `change_log`; no cambió etapa ni precio |
 | 29-sep-2026 | 115 | `a4abdb93` | Guardó el envío de origen en los deals vivos que no lo tenían, con su rastro en `change_log` |
 | 30-oct-2026 | 351 | `a4abdb93` | Cargó el gasto de Meta de los primeros días de octubre que el cron nunca leyó, y la TRM de esas fechas |
