@@ -27,7 +27,7 @@ export function CampoDeRedes({ valor, onCambiar, etiqueta = "Redes", ayuda, desh
             onClick={() => alternar(red)}
             className={cn(
               "min-h-11 rounded-full border px-3 text-sm outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8",
-              valor.includes(red) ? "border-marca bg-marca-suave font-medium text-marca-texto" : "border-border text-muted-foreground hover:text-foreground",
+              valor.includes(red) ? "border-marca bg-marca-suave text-marca-texto" : "border-border text-muted-foreground hover:text-foreground",
             )}
           >
             {nombreDeRed(red)}

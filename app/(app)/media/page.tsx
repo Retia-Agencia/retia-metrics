@@ -40,10 +40,11 @@ export default async function MediaPage({
   const actor = { id: session.user.id, rol };
   const { columnas, creadores, creadorId, filtro, soloRecientes, tipos } = await cargarTablero(db, { userId: actor.id, rol, pedido, hoy });
 
-  const { pieza, creador, programa, mes, estado, grabacion, q } = pedido;
+  const { pieza, creador, programa, mes, estado, grabacion, tipo, red, alerta, q } = pedido;
   // Lo que se conserva al abrir y cerrar una pieza.
-  const vista = { creador, programa, mes, estado, grabacion, q };
+  const vista = { creador, programa, mes, estado, grabacion, tipo, red, alerta, q };
   const viendo = [
+    programa ? "un programa" : null,
     filtro.estado ? ETAPAS[filtro.estado] : null,
     filtro.mes ? nombreDelMes(filtro.mes) : null,
     filtro.grabacion ? "una grabación" : null,
@@ -58,11 +59,11 @@ export default async function MediaPage({
           <BuscadorUrl placeholder="Buscar un video" />
           <CrearPieza creadores={creadores} tipos={tipos} creadorId={creadorId} />
         </HoyOTablero>
-        <ChipsDeCreadores creadores={creadores} creadorId={creadorId} hrefDe={(id) => hrefDeTablero({ programa, mes, estado, q, creador: id })} />
+        <ChipsDeCreadores creadores={creadores} creadorId={creadorId} hrefDe={(id) => hrefDeTablero({ ...vista, grabacion: undefined, creador: id })} />
         {viendo.length > 0 ? (
           <p className="text-sm text-muted-foreground">
             Viendo solo: {viendo.join(", ")}.{" "}
-            <Enlace precarga="nunca" href={hrefDeTablero({ creador, programa })} className="text-marca-texto underline underline-offset-4">Ver todo</Enlace>
+            <Enlace precarga="nunca" href={hrefDeTablero({ creador })} className="text-marca-texto underline underline-offset-4">Ver todo</Enlace>
           </p>
         ) : null}
         <Tablero columnas={columnas} soloRecientes={soloRecientes} pedido={vista} />

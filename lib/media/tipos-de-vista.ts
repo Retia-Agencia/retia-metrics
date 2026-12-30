@@ -50,8 +50,8 @@ export interface LugarDePieza {
   dia: string;
   hora: string | null;
   espacioId: string | null;
-  /** La puso ahí una persona: se le puede quitar. */
-  aMano: boolean;
+  /** La puso ahí una persona, y al quitarla la parrilla le busca otro espacio. Falso si quedaría sin ninguno. */
+  vuelveALaFila: boolean;
 }
 
 /** Todo lo que muestra el panel de una pieza (ticket 588). */

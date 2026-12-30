@@ -262,7 +262,7 @@ function Mover({ pieza, onCerrar }: { pieza: PiezaAbierta; onCerrar: () => void 
           </select>
         </Etiqueta>
       )}
-      {pieza.lugar?.aMano ? (
+      {pieza.lugar?.vuelveALaFila ? (
         <Button type="button" variant="outline" className={BOTON} disabled={accion.pendiente} onClick={() => accion.correr(() => pasarAlProximoEspacioAccion(pieza.id), "Pasa a su próximo espacio", onCerrar)}>Pasar al próximo espacio</Button>
       ) : null}
     </VentanaDeFormulario>

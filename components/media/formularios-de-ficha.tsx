@@ -123,7 +123,7 @@ export function EditarPieza({ pieza, tipos: activos, enfocar, onCerrar }: { piez
         )
       }
     >
-      <CamposDePieza datos={f} onCambiar={(cambios) => setF({ ...f, ...cambios })} tipos={tipos} enfocarNombre={enfocar === "nombre"} />
+      <CamposDePieza datos={f} onCambiar={(cambios) => setF((antes) => ({ ...antes, ...cambios }))} tipos={tipos} enfocarNombre={enfocar === "nombre"} />
       <Etiqueta texto="Carpeta del crudo (opcional)">
         <Input type="url" placeholder="https://…" value={f.crudoUrl} onChange={(e) => setF({ ...f, crudoUrl: e.target.value })} autoFocus={enfocar === "crudo"} />
       </Etiqueta>

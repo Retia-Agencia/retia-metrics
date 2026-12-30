@@ -26,7 +26,7 @@ export function CrearPieza(listas: Listas) {
 
 function Formulario({ creadores, tipos, creadorId: escogido, onCerrar }: Listas & { onCerrar: () => void }) {
   const accion = useAccionDeMedia();
-  const [creadorId, setCreadorId] = useState(escogido ?? (creadores.length === 1 ? creadores[0].id : null));
+  const [creadorId, setCreadorId] = useState(() => (creadores.length === 1 ? creadores[0] : creadores.find(({ id }) => id === escogido))?.id ?? null);
   const [f, setF] = useState<DatosDePieza>({ nombre: "", tipoId: "", redes: [], fecha: "", cta: "" });
   const [links, setLinks] = useState<LinkDeRed[] | null>(null);
 
@@ -63,7 +63,7 @@ function Formulario({ creadores, tipos, creadorId: escogido, onCerrar }: Listas 
       }}
     >
       <ListaConCrear etiqueta="Creador" valor={creadorId} opciones={creadores} onCambiar={setCreadorId} />
-      <CamposDePieza datos={f} onCambiar={(cambios) => setF({ ...f, ...cambios })} tipos={tipos} />
+      <CamposDePieza datos={f} onCambiar={(cambios) => setF((antes) => ({ ...antes, ...cambios }))} tipos={tipos} />
     </VentanaDeFormulario>
   );
 }

@@ -69,6 +69,12 @@ describe("el tablero", () => {
     expect(columnas[2].tarjetas).toMatchObject([{ porCorregir: true }]);
   });
 
+  // Falla si un programa sin creadores se ignora: saldrían los videos de todos bajo un enlace que pide uno.
+  it("con un programa solo salen sus videos, aunque no tenga ninguno", async () => {
+    await pieza({ crudoUrl: CRUDO });
+    expect(await totales({ programa: "programa-sin-creadores" })).toMatchObject({ grabado: 0 });
+  });
+
   // Falla si un enlace viejo de Piezas deja de filtrar: el cierre del mes abriría otro número.
   it("los filtros de los enlaces viejos siguen valiendo", async () => {
     await db.insert(guiones).values({ creadorId: ana, titulo: "Sin grabar", texto: "t", origen: "cockpit" });

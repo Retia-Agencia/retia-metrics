@@ -2,12 +2,15 @@ import type { Rol } from "@/lib/auth/roles";
 import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { resultadosDePiezas } from "@/lib/queries/resultados-de-pieza";
+import { puedeEsperarEnLaFila } from "./agenda-de-creador";
 import { destinosDe, leerAgendas } from "./cargar-agenda";
 import { aPiezaVista, leerBaseDeMedia, opcionesDeMedia } from "./cargar-datos";
 import { DIAS_DE_PUBLICACION } from "./cargar-inicio";
 import { editoresActivos } from "./editores";
+import type { HechosDePieza } from "./estado-de-pieza";
 import { filtroDePiezasDesdeUrl, piezasDeMedia } from "./lista-de-piezas";
 import { programasQueLimitan } from "./piezas";
+import type { ClaseDeContenido } from "./semana";
 import type { LugarDePieza, PiezaAbierta } from "./tipos-de-vista";
 
 const DIAS_PARA_MOVER = 14;
@@ -37,7 +40,7 @@ export async function cargarPieza(db: Db, { userId, rol, piezaId, hoy }: { userI
     return (await resultadosDePiezas(db, [fila])).get(fila.id) ?? null;
   }
 
-  const lugar = agenda && suLugar(agenda.dias, fila);
+  const lugar = agenda && suLugar(agenda.dias, fila, clase);
   const pieza: PiezaAbierta = {
     // Con el día de hoy si le toca hoy: es el link que queda al publicarla.
     ...await aPiezaVista(base, fila, hoy, publicada ? undefined : lugar?.dia === hoy ? hoy : undefined),
@@ -54,11 +57,11 @@ export async function cargarPieza(db: Db, { userId, rol, piezaId, hoy }: { userI
 
 type Dias = Awaited<ReturnType<typeof leerAgendas>>["agendas"][number]["agenda"]["dias"];
 
-function suLugar(dias: Dias, { id, fechaPublicacion }: { id: string; fechaPublicacion: string | null }): LugarDePieza | null {
-  const aMano = fechaPublicacion !== null;
+function suLugar(dias: Dias, { id, fechaPublicacion, ...hechos }: HechosDePieza & { id: string; fechaPublicacion: string | null }, clase: ClaseDeContenido): LugarDePieza | null {
+  const vuelveALaFila = fechaPublicacion !== null && puedeEsperarEnLaFila(hechos, clase);
   for (const { dia, espacios } of dias) {
     const espacio = espacios.find(({ pieza }) => pieza?.id === id);
-    if (espacio) return { dia, hora: espacio.hora, espacioId: espacio.id, aMano };
+    if (espacio) return { dia, hora: espacio.hora, espacioId: espacio.id, vuelveALaFila };
   }
-  return fechaPublicacion ? { dia: fechaPublicacion, hora: null, espacioId: null, aMano } : null;
+  return fechaPublicacion ? { dia: fechaPublicacion, hora: null, espacioId: null, vuelveALaFila } : null;
 }

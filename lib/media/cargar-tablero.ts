@@ -18,7 +18,7 @@ import { creadoresVisibles, tiposDePieza } from "./piezas";
 export const COLUMNAS_DEL_TABLERO = ["guionado", ...ESTADOS_DE_PIEZA] as const;
 export type ColumnaDelTablero = (typeof COLUMNAS_DEL_TABLERO)[number];
 
-/** Más tarjetas no se leen de un vistazo. La cuenta de la columna sí es completa. */
+/** Más tarjetas no se leen de un vistazo. La cuenta de la columna es completa, y con `estado` salen todas. */
 export const TARJETAS_POR_COLUMNA = 30;
 /** Lo publicado antes vive en Resultados. */
 export const DIAS_DE_PUBLICADO = 30;
@@ -38,11 +38,9 @@ export interface TarjetaDelTablero {
 
 export async function cargarTablero(db: Db, { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string }) {
   const visibles = await creadoresVisibles({ id: userId, rol }, db);
-  const delPrograma = pedido.programa
+  const lista = pedido.programa
     ? visibles.filter((creador) => (pedido.programa === SIN_PROGRAMA ? creador.programId === null : creador.programId === pedido.programa))
     : visibles;
-  // Un programa que no ve se ignora, como un creador que no ve.
-  const lista = delPrograma.length > 0 ? delPrograma : visibles;
   const leido = filtroDePiezasDesdeUrl(pedido);
   // `pieza` abre el panel: no filtra el tablero.
   const filtro = { ...leido, piezaId: null, creadorId: lista.some(({ id }) => id === leido.creadorId) ? leido.creadorId : null };
@@ -95,7 +93,7 @@ export async function cargarTablero(db: Db, { userId, rol, pedido, hoy }: { user
   return {
     columnas: COLUMNAS_DEL_TABLERO.filter((columna) => !filtro.estado || columna === filtro.estado).map((columna) => {
       const suyas = tarjetas.get(columna)!;
-      return { id: columna, total: columna === "guionado" ? totalGuionado : suyas.length, tarjetas: suyas.slice(0, TARJETAS_POR_COLUMNA) };
+      return { id: columna, total: columna === "guionado" ? totalGuionado : suyas.length, tarjetas: filtro.estado ? suyas : suyas.slice(0, TARJETAS_POR_COLUMNA) };
     }),
     creadores: lista.filter(({ activo }) => activo).map(({ id, nombre }) => ({ id, nombre })),
     creadorId: filtro.creadorId,

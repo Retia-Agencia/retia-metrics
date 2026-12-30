@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Enlace } from "@/components/enlace";
 import { num } from "@/lib/format";
-import { DIAS_DE_PUBLICADO, TARJETAS_POR_COLUMNA, type TableroVista, type TarjetaDelTablero } from "@/lib/media/cargar-tablero";
+import { DIAS_DE_PUBLICADO, type TableroVista, type TarjetaDelTablero } from "@/lib/media/cargar-tablero";
 import { hrefDePorGrabar, hrefDeTablero, type PedidoDeTablero } from "@/lib/media/pestanas";
 import { cn } from "@/lib/utils";
 import { ETAPAS } from "./estado-de-pieza";
@@ -12,7 +12,7 @@ import { TarjetaDeVideo } from "./tarjeta-de-video";
 export function Tablero({ columnas, soloRecientes, pedido }: Pick<TableroVista, "columnas" | "soloRecientes"> & { pedido: PedidoDeTablero }) {
   const sola = columnas.length === 1;
   return (
-    <div role="group" aria-label="Tablero" className={cn("-mx-1 px-1 pb-2", !sola && "flex snap-x gap-3 overflow-x-auto xl:grid xl:grid-cols-6")}>
+    <div role="group" aria-label="Tablero" className={cn("-mx-1 px-1 pb-2", !sola && "relative flex snap-x gap-3 overflow-x-auto xl:grid xl:grid-cols-6")}>
       {columnas.map(({ id, total, tarjetas }) => (
         <section key={id} aria-label={ETAPAS[id]} className={cn("space-y-2 rounded-xl bg-muted/60 p-2", !sola && "w-[76vw] shrink-0 snap-start self-start sm:w-56 xl:w-auto xl:min-w-0")}>
           <h2 className="flex items-baseline gap-1.5 px-1 text-sm font-medium">
@@ -26,8 +26,10 @@ export function Tablero({ columnas, soloRecientes, pedido }: Pick<TableroVista, 
           ) : null}
           {total > tarjetas.length ? (
             <p className="px-1 text-xs text-muted-foreground">
-              Van las primeras {num(TARJETAS_POR_COLUMNA)}.{" "}
-              {id === "guionado" ? <Enlace precarga="nunca" href={hrefDePorGrabar({ creador: pedido.creador })} className="text-marca-texto underline underline-offset-4">Ver los guiones</Enlace> : "Busca o escoge un creador para ver el resto."}
+              Van {num(tarjetas.length)}.{" "}
+              <Enlace precarga="nunca" href={id === "guionado" ? hrefDePorGrabar({ creador: pedido.creador }) : hrefDeTablero({ ...pedido, estado: id })} className="text-marca-texto underline underline-offset-4">
+                {id === "guionado" ? "Ver los guiones" : "Ver todas"}
+              </Enlace>
             </p>
           ) : null}
         </section>

@@ -44,6 +44,11 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - Piezas compartidas para las demás entregas: tarjeta de video, lista con «crear», campo de redes, ventana y panel.
 - **Los dos errores:** cambiar solo «Rige desde» activa «Aplicar» y mueve la semana (`components/media/normas-del-creador.tsx`); y «Volver»
   desde una colección lleva a Colecciones aunque se haya abierto un video (abrir y cerrar no deja pasos en el historial).
+- **Avance (29-dic):** los dos errores están en `main`. La base está construida. Hoy vive en `/media/inicio`, el Tablero en `/media` y Ajustes en
+  `/media/ajustes`; los enlaces viejos de Piezas siguen filtrando el Tablero, y `?tab=` lleva a donde quedó cada pestaña.
+- **Lo que comparten C, D y E**, en `components/media/`: `tarjeta-de-video.tsx`, `lista-con-crear.tsx`, `campo-de-redes.tsx`, `ventana-de-formulario.tsx`,
+  `panel-lateral.tsx`, `menu-de-mas.tsx` y `persona.tsx`. El panel de una pieza se abre en cualquier pantalla con `app/(app)/media/pieza-abierta.tsx`.
+- **Falta:** que Daniel Tovar vea las pantallas.
 
 ### B · Los datos
 - Varias redes por pieza y motivo libre, según el [ADR 0166](../adr/0166-una-pieza-sale-en-varias-redes-y-el-motivo-es-libre.md). Migración, `lib/`, MCP y su doc. La pantalla de hoy sigue funcionando.
@@ -121,4 +126,4 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - [ ] Majo o Dani llevan un video de una colección a Publicado sin preguntar qué sigue.
 - [ ] Un editor y audiovisual hacen lo suyo desde el celular sin ayuda.
 - [ ] Ninguna pantalla de Media tiene un formulario abierto al entrar.
-- [ ] Los dos errores del recorrido no se repiten (prueba o recorrido anotado en su PR).
+- [x] Los dos errores del recorrido no se repiten (prueba o recorrido anotado en su PR).

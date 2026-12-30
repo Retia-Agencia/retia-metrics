@@ -9,7 +9,7 @@ import { pasarAlProximoEspacioAccion } from "@/app/(app)/media/parrilla/acciones
 import { fechaCorta, horaSuelta } from "@/lib/format";
 import { nombreDeRed } from "@/lib/media/redes";
 import type { ParaPublicar, PiezaParaPublicar, RenglonDeHoy } from "@/lib/media/tipos-de-parrilla";
-import { ErrorDeAccion, copiar, useAccionDeMedia } from "./dialogo-de-media";
+import { EnlaceExterno, ErrorDeAccion, copiar, useAccionDeMedia } from "./dialogo-de-media";
 import { ESTADOS_DE_ESPACIO, FALTA } from "./estado-de-espacio";
 import { LinksDelVideo } from "./formularios-de-ficha";
 import { Bloque } from "./piezas-para-editar";
@@ -110,7 +110,7 @@ function Renglon({ renglon, href, pedirLink }: { renglon: RenglonDeHoy; href?: s
           <Button type="button" variant="outline" className={BOTON} aria-label={`Agregar el link del video: ${pieza.nombre}`} onClick={() => pedirLink({ ...pieza, deHoy: true })}>Agregar el link del video</Button>
         )
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             className={BOTON}
@@ -120,6 +120,7 @@ function Renglon({ renglon, href, pedirLink }: { renglon: RenglonDeHoy; href?: s
           >
             Publicar
           </Button>
+          {pieza.editadoUrl ? <EnlaceExterno href={pieza.editadoUrl}>Video</EnlaceExterno> : null}
           {link.ok ? link.links.map(({ red, url }) => (
             <Button key={red} type="button" variant="ghost" className={BOTON} aria-label={`Copiar link${red ? ` de ${nombreDeRed(red)}` : ""}: ${pieza.nombre}`} onClick={() => copiar(url)}>{link.links.length > 1 && red ? `Link de ${nombreDeRed(red)}` : "Copiar link"}</Button>
           )) : null}
