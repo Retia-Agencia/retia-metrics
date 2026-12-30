@@ -54,6 +54,9 @@ describe("separar el documento de guiones", () => {
     ["números, con listas numeradas adentro", "1. Uno\nTres ideas:\n1. a\n2. b\n3. c\n2. Dos\nOtras tres:\n1. a\n2. b\n3. c\n3. Tres\ncuerpo tres", ["Uno", "Dos", "Tres"]],
     ["títulos en su propia línea", "El miedo\nTodos lo sentimos alguna vez, y se entrena.\n\nLa mirada\nMirar a los ojos cambia todo lo que dices.", ["El miedo", "La mirada"]],
     ["títulos, con una lista adentro", "El miedo\n\nTodos lo sentimos alguna vez, y se entrena:\n1. Respira\n2. Mira\n\nLa mirada\n\nMirar a los ojos cambia todo lo que dices.", ["El miedo", "La mirada"]],
+    ["números que siguen la cuenta de otra sección", "6. Seis\n1. a\n2. b\n7. Siete\n1. a\n2. b", ["Seis", "Siete"]],
+    ["«Sin título», con duraciones en una lista", "1. Sin título\nRespira así:\n1. Inhala ~4 s\n2. Exhala ~8 s\n2. Sin título\nOtro guion.", ["Respira así:", "Otro guion."]],
+    ["«Sin título», con un renglón que parece sección", "1. Sin título\nTe cuento.\nHistorias de terror\nque pasan en una tarima.\n2. Sin título\nOtro guion.", ["Te cuento.", "Otro guion."]],
     ["preguntas sueltas", "¿Por qué callas?\n\n¿Qué te frena?", ["¿Por qué callas?", "¿Qué te frena?"]],
   ])("separa por %s", (_, documento, titulos) => {
     expect(resumen(documento).map(({ titulo }) => titulo)).toEqual(titulos);

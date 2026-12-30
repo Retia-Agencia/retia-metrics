@@ -33,7 +33,7 @@ const CON_PALABRA = new RegExp(String.raw`^${ADORNO}(gui[oó]n|v[ií]deo|reel|an
 const TRAS_EL_NUMERO = /^[*_\s]*(?:$|[:.)|–—-]+|(?=[(\p{Lu}¿¡"«“]))(.*)$/u;
 const CON_NUMERO = new RegExp(String.raw`^${ADORNO}${NUMERO}(?:\uFE0F?\u20E3|\s*$|[.)](?!\d)|\s+[–—-]\s)(.*)$`);
 /** También «📸 FOTOS (cada una son 3 historias)». */
-const DE_SECCION = new RegExp(String.raw`^[^\p{L}\d]*(guiones|v[ií]deos|reels|anuncios|ads|preguntas|stories|historias|fotos)(?:\s+(?:con|de)\s+[\p{L}\s]{1,40})?\s*(?:\(.*)?[\s:*_]*$`, "iu");
+const DE_SECCION = new RegExp(String.raw`^[^\p{L}\d]*(guiones|v[ií]deos|reels|anuncios|ads|preguntas|stories|historias|fotos)(\s+(?:con|de)\s+[\p{L}\s]{1,40})?\s*(?:\(.*)?[\s:*_]*$`, "iu");
 const SEPARADORA = /^\s*(?:[-–—_*=~•·]\s*){3,}$/;
 
 const esPregunta = (linea: string) => /^[\s*_•-]*¿/.test(linea) || /\?[\s*_"”»]*$/.test(linea);
@@ -98,18 +98,19 @@ function porPalabra(lineas: readonly string[]): Marca[] {
  */
 function numerosDeGuion(numeros: readonly number[]): number[] {
   if (numeros.every((n, i) => i === 0 || n > numeros[i - 1])) return numeros.map((_, i) => i);
-  if (numeros[0] !== 1) return [];
+  // Una sección puede seguir la cuenta de la anterior.
+  const primero = numeros[0];
   let lecturas: { suyos: number[]; lista: number }[] = [{ suyos: [0], lista: 0 }];
   for (const [i, n] of numeros.entries()) {
     if (i === 0) continue;
     lecturas = lecturas.flatMap(({ suyos, lista }) => [
-      ...(n === suyos.length + 1 ? [{ suyos: [...suyos, i], lista: 0 }] : []),
+      ...(n === primero + suyos.length ? [{ suyos: [...suyos, i], lista: 0 }] : []),
       ...(n === 1 || (lista > 0 && n === lista + 1) ? [{ suyos, lista: n }] : []),
     ]);
     if (lecturas.length > 50) return [];
   }
   // Una lista tan larga como los guiones, y que no cierra, puede ser otra tanda de guiones.
-  return lecturas.length === 1 && lecturas[0].suyos.length > lecturas[0].lista ? lecturas[0].suyos : [];
+  return lecturas.length === 1 && (primero > 1 || lecturas[0].suyos.length > lecturas[0].lista) ? lecturas[0].suyos : [];
 }
 
 const lineasNumeradas = (lineas: readonly string[]) => lineas.flatMap((original, i) => {
@@ -247,8 +248,10 @@ function conLoDeAfuera(lineas: readonly string[], seccion: ClaseDeBloque | undef
 export function separarDocumento(documento: string): BloqueDeDocumento[] {
   const lineas = documento.replace(/\r\n?|\u2028|\u2029|\v/g, "\n").replace(/[\u200B\uFEFF]/g, "").replace(/\u00A0/g, " ").split("\n");
   const secciones = lineas.flatMap((linea, i) => {
-    const nombre = DE_SECCION.exec(linea)?.[1];
-    return nombre ? [{ i, titulo: linea.trim(), nombre: `${nombre[0].toUpperCase()}${nombre.slice(1).toLowerCase()}`, clase: claseDe(nombre) }] : [];
+    const [, nombre, detalle] = DE_SECCION.exec(linea) ?? [];
+    // «Historias de terror» puede ser algo que se dice: solo es sección si lo que sigue está numerado.
+    const debajo = lineas.slice(i + 1).find((otra) => otra.trim() !== "") ?? "";
+    return nombre && (!detalle || CON_NUMERO.test(debajo) || CON_PALABRA.test(debajo)) ? [{ i, titulo: linea.trim(), nombre: `${nombre[0].toUpperCase()}${nombre.slice(1).toLowerCase()}`, clase: claseDe(nombre) }] : [];
   });
   if (secciones.length === 0) {
     const texto = sinBordes(lineas);

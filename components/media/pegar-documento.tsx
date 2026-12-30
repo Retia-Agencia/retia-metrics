@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { num } from "@/lib/format";
 import { buscarRepetido, videoDeReferencia, type GuionExistente, type Repetido } from "@/lib/media/guiones-repetidos";
-import { claveDeVideo } from "@/lib/media/links-de-video";
+import { claveDeVideo, leerLinks } from "@/lib/media/links-de-video";
 import { noSeGrabo } from "@/lib/media/notas-de-guion";
 import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
 import { pareceVarios, partirBloque, separarDocumento, unirBloques, type BloqueDeDocumento, type ClaseDeBloque } from "@/lib/media/separar-documento";
@@ -30,6 +30,9 @@ const paraComparar = ({ titulo, texto, notas }: BloqueDeDocumento) => {
   const link = videoDeReferencia(notas);
   return { titulo, texto, video: link && claveDeVideo(link) };
 };
+
+/** Un link corto no dice cuál es el video: se avisa, para que la persona pegue el largo. */
+const linkQueNoSirve = (notas: readonly string[]) => (videoDeReferencia(notas) ? undefined : leerLinks(notas.join("\n")).rechazados[0]?.razon);
 
 const conId = (bloque: BloqueDeDocumento): Bloque => ({ ...bloque, id: crypto.randomUUID() });
 const cuantos = (n: number) => `${num(n)} ${n === 1 ? "guion" : "guiones"}`;
@@ -187,6 +190,7 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
               />
             )}
             {bloque.notas.length > 0 ? <p className="text-xs break-all text-muted-foreground">No va en el guion: {bloque.notas.join(" · ")}</p> : null}
+            {linkQueNoSirve(bloque.notas) ? <p className="text-sm text-tono-alerta">El link de referencia no se va a guardar. {linkQueNoSirve(bloque.notas)}</p> : null}
             {bloque.saltados.length > 0 ? <p className="text-sm text-tono-alerta">No vimos el {bloque.saltados.join(", ")}. ¿Quedó dentro del de arriba?</p> : null}
             <div className="flex flex-wrap gap-2">
               {bloque.fuera ? (

@@ -6,7 +6,7 @@
 const SIN_TITULO = /^[\s*_]*sin\s+t[ií]tulo/i;
 /** «C0093», y «CO101» con la letra O. Puede venir pegado a la palabra anterior. */
 const ARCHIVO = String.raw`(?:C[O0]\d{2,4}|C\d{4})(?!\d)`;
-const DESDE_LA_NOTA = new RegExp(String.raw`\(\s*[nN]o se grab[oó]|${ARCHIVO}|⏱|~\s*\d{1,3}\s*(?:s|seg|min)\b`, "u");
+const DESDE_LA_NOTA = new RegExp(String.raw`\(\s*[nN]o se grab[oó]|${ARCHIVO}|⏱`, "u");
 /** Una línea que solo ubica algo en el crudo: «CTA: C0093 - 3:55». La frase puede ser cualquiera, pero termina en el archivo. */
 const UBICA_EN_EL_CRUDO = new RegExp(String.raw`^.{0,90}?${ARCHIVO}(?:\s+[yY]\s+${ARCHIVO})?(?:\s*[-–—]\s*\d{1,2}:\d{2})?[\s*_.)]*$`);
 const SIN_GUION = /^[\s*_]*\(\s*no hay gui[oó]n\s*\)[\s*_.]*$/i;
