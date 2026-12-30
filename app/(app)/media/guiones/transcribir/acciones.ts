@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { empujarTranscripciones } from "@/lib/media/empujar-transcripciones";
+import { empujarTranscripciones } from "@/lib/media/empujar-colas";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 import type { Revision } from "@/lib/media/tandas-de-links";
 import { abandonarVideo, reintentarTanda, reintentarVideo, renombrarTanda, revisarLinks, transcribirLinks } from "@/lib/media/transcribir-links";

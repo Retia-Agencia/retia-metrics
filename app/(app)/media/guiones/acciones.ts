@@ -12,7 +12,7 @@ import {
   type EntradaColeccion,
   type VideoElegido,
 } from "@/lib/media/colecciones";
-import { empujarTranscripciones } from "@/lib/media/empujar-transcripciones";
+import { empujarTranscripciones } from "@/lib/media/empujar-colas";
 import { corregirGuion, quitarGuion, type CambiosDeGuion } from "@/lib/media/guiones-por-grabar";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 import { transcribirLinks } from "@/lib/media/transcribir-links";

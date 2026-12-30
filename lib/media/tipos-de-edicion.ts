@@ -1,4 +1,5 @@
 import type { CupoDeHoy, TurnoEnCola } from "./capacidad-de-edicion";
+import type { CrudoDePieza } from "./crudo-de-pieza";
 
 /** Lo que el servidor le entrega a Media › Edición y a la cola del editor (ticket 580). Todo llega calculado y en orden. */
 
@@ -15,7 +16,7 @@ export interface RenglonDeMiCola {
 /** De una pieza, solo lo que hace falta para editarla: es todo lo que un editor puede ver. */
 export interface PiezaParaEditar extends RenglonDeMiCola {
   guion: string | null;
-  crudo: { url: string; desdeSeg: number | null; hastaSeg: number | null } | null;
+  crudo: CrudoDePieza | null;
   /** El link de Frame. En una pieza que volvió por corrección es el de la entrega anterior. */
   editadoUrl: string | null;
   /** Lo que se pidió en la última corrección. */

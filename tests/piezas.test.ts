@@ -221,6 +221,19 @@ describe("316: crear y editar piezas", () => {
     expect([p.crudoUrl, p.crudoDesdeSeg, p.crudoHastaSeg]).toEqual([null, null, null]);
   });
 
+  // Falla si con otra carpeta la pieza sigue abriendo el video de la anterior, o si corregir solo los minutos lo pierde.
+  it("el video del crudo se queda al cambiar los minutos y se va con su carpeta", async () => {
+    const id = await crearPieza(media, entrada());
+    const crudoUrl = "https://example.com/crudo";
+    const video = async () => (await db.select({ id: piezas.crudoVideoId, nombre: piezas.crudoVideoNombre }).from(piezas).where(eq(piezas.id, id)))[0];
+    await editarPieza(media, id, edicion({ crudoUrl }));
+    await db.update(piezas).set({ crudoVideoId: "video-de-mentira", crudoVideoNombre: "C0001.MP4" }).where(eq(piezas.id, id));
+    await editarPieza(media, id, edicion({ crudoUrl, crudoDesdeSeg: 5, crudoHastaSeg: 9 }));
+    expect(await video()).toEqual({ id: "video-de-mentira", nombre: "C0001.MP4" });
+    await editarPieza(media, id, edicion({ crudoUrl: "https://example.com/otra", crudoDesdeSeg: 5, crudoHastaSeg: 9 }));
+    expect(await video()).toEqual({ id: null, nombre: null });
+  });
+
   // Falla si guardar el guion crea uno nuevo cada vez, o separa al que dos piezas comparten.
   it("el guion: se crea y enlaza la primera vez y después se edita el mismo, también para quien lo comparte", async () => {
     const id = await crearPieza(media, entrada());

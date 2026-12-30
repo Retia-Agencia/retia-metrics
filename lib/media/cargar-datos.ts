@@ -2,6 +2,7 @@ import type { Rol } from "@/lib/auth/roles";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { linksOMotivo, type PiezaConLink } from "@/lib/atribucion/link-de-pieza";
 import type { Db } from "@/lib/db/tipos";
+import { crudoDePieza } from "@/lib/media/crudo-de-pieza";
 import { estaAtrasada, estadoDePieza, pasosCumplidos } from "@/lib/media/estado-de-pieza";
 import { filtroDePiezasDesdeUrl, piezasDeMedia } from "@/lib/media/lista-de-piezas";
 import { creadoresVisibles, linksFijosVisibles, tiposDePieza, veCreadoresSinPrograma, type ActorDeMedia } from "@/lib/media/piezas";
@@ -34,7 +35,7 @@ export async function aPiezaVista(base: Base, pieza: Awaited<ReturnType<typeof p
     tipoId: pieza.tipoId, tipo: base.tipoDe.get(pieza.tipoId)?.nombre ?? "—", redes: pieza.redes, cta: pieza.cta, copy: pieza.copy,
     fecha: pieza.fechaPublicacion, estado: estadoDePieza(pieza), cumplidos: pasosCumplidos(pieza), atrasada: estaAtrasada(pieza, hoy),
     guion: pieza.guion,
-    crudo: pieza.crudoUrl ? { url: pieza.crudoUrl, desdeSeg: pieza.crudoDesdeSeg, hastaSeg: pieza.crudoHastaSeg } : null,
+    crudo: crudoDePieza(pieza),
     editadoUrl: pieza.editadoUrl,
     link: await base.resolverLinks({ ...pieza, fechaPublicacion: fechaDelLink }),
   };

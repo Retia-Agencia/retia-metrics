@@ -620,7 +620,7 @@ const COLUMNAS = {
       red: porHacer(548), cta: DIRECTA, fechaPublicacion: DIRECTA, espacioId: porHacer(548), permanente: porHacer(548), codigo: fija(RAZON.identidad),
       publicadaEn: porHacer(548), creadaPor: fija(RAZON.autoria), anuladoEn: porHacer(548), anuladoPor: porHacer(548),
       motivoAnulacion: porHacer(548), createdAt: fija(RAZON.automatica),
-      guionId: porHacer(548), crudoUrl: DIRECTA, crudoDesdeSeg: DIRECTA, crudoHastaSeg: DIRECTA,
+      guionId: porHacer(548), crudoUrl: DIRECTA, crudoVideoId: DIRECTA, crudoVideoNombre: DIRECTA, crudoDesdeSeg: DIRECTA, crudoHastaSeg: DIRECTA,
       editorId: porHacer(548), enviadaEn: porHacer(548), enviadaPor: fija(RAZON.autoria), editadoUrl: porHacer(548), editadaEn: porHacer(548),
       editadaPor: fija(RAZON.autoria), aprobadaEn: porHacer(548), aprobadaPor: fija(RAZON.autoria), copy: DIRECTA, publicadaUrl: SIN_USO,
       ordenEnCola: porHacer(548), notaDeCorreccion: porHacer(548),

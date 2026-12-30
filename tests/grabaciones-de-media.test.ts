@@ -29,6 +29,7 @@ let tipoId: string;
 const HOY = "2026-12-20";
 const FECHA = "2026-12-18";
 const CARPETA = "https://example.com/carpeta-1";
+const VIDEO = { id: "video-de-mentira", nombre: "C0001.MP4" };
 const CORREGIDA = "https://example.com/carpeta-buena";
 
 const entrarComo = (quien: keyof typeof ids) =>
@@ -240,21 +241,26 @@ describe("el crudo y la grabación", () => {
     expect((await detalle(agendada.id)).guiones.map((guion) => guion.id)).toEqual([libre.id]);
   });
 
-  // Falla si el link se corrige solo en la grabación: el editor seguiría abriendo la carpeta equivocada.
+  // Falla si el link se corrige solo en la grabación: el editor seguiría abriendo la carpeta equivocada, o el video que estaba en ella.
   it("corregir el link llega a las piezas vigentes que lo tenían y a ninguna otra", async () => {
     const a = await acciones();
-    const g = await grabacionCon(2);
+    const g = await grabacionCon(3);
     const ajena = await grabacionCon(1);
     entrarComo("media");
-    await a.confirmarGrabacionAccion(g.id, g.guiones.map((guion) => seGrabo(guion.id, g.crudoId)));
-    await a.confirmarGrabacionAccion(ajena.id, [seGrabo(ajena.guiones[0].id, ajena.crudoId)]);
+    const conVideo = (guionId: string, crudoId: string) => ({ ...seGrabo(guionId, crudoId), video: { ...VIDEO, carpeta: CARPETA } });
+    await a.confirmarGrabacionAccion(g.id, g.guiones.slice(0, 2).map((guion) => conVideo(guion.id, g.crudoId)));
+    await a.confirmarGrabacionAccion(ajena.id, [conVideo(ajena.guiones[0].id, ajena.crudoId)]);
+    expect((await detalle(g.id)).guiones[0].pieza).toMatchObject({ video: VIDEO });
     const [conOtroLink] = g.guiones;
     await db.update(piezas).set({ crudoUrl: "https://example.com/aparte" }).where(eq(piezas.guionId, conOtroLink.id));
     entrarComo("audiovisual");
     expect((await a.quitarCrudoAccion(g.id, g.crudoId)).ok).toBe(false);
     expect(await a.corregirCrudoAccion(g.id, g.crudoId, CORREGIDA)).toEqual({ ok: true });
-    const links = new Map((await db.select().from(piezas)).map((pieza) => [pieza.guionId, pieza.crudoUrl]));
-    expect([conOtroLink.id, g.guiones[1].id, ajena.guiones[0].id].map((id) => links.get(id))).toEqual(["https://example.com/aparte", CORREGIDA, CARPETA]);
+    // Quien tenía la pantalla abierta desde antes todavía manda el video de la otra carpeta.
+    entrarComo("media");
+    expect(await a.confirmarGrabacionAccion(g.id, [conVideo(g.guiones[2].id, g.crudoId)])).toEqual({ ok: true, creadas: 1 });
+    const links = new Map((await db.select().from(piezas)).map((pieza) => [pieza.guionId, [pieza.crudoUrl, pieza.crudoVideoId]]));
+    expect([conOtroLink.id, g.guiones[1].id, g.guiones[2].id, ajena.guiones[0].id].map((id) => links.get(id))).toEqual([["https://example.com/aparte", VIDEO.id], [CORREGIDA, null], [CORREGIDA, null], [CARPETA, VIDEO.id]]);
   });
 
   // Falla si la pantalla vuelve a cargar los guiones enteros, o si al abrir uno llega cortado.

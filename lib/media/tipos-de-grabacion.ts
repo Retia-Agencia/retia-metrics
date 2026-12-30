@@ -1,5 +1,7 @@
 import type { EstadoDeGrabacion, PasoDeGrabacion } from "./estado-de-grabacion";
 import type { EstadoDePieza } from "./estado-de-pieza";
+import type { CruceDeCrudo } from "./cruce-de-crudo";
+import type { CrudoDePieza } from "./crudo-de-pieza";
 import type { ClaseDeGuion } from "./clases-de-guion";
 import type { OrigenDeGuion } from "./origenes-de-guion";
 
@@ -66,7 +68,7 @@ export interface GuionLlevado {
   /** Si no se grabó: se ofrece en la siguiente grabación. */
   volverAProponer: boolean;
   /** Su pieza, si se grabó. `crudo` es el número del crudo, o nulo si el link se cambió a mano en la pieza. */
-  pieza: { id: string; estado: EstadoDePieza | null; porEnviar: boolean; crudo: number | null; desdeSeg: number | null; hastaSeg: number | null } | null;
+  pieza: { id: string; estado: EstadoDePieza | null; porEnviar: boolean; crudo: number | null } & Omit<CrudoDePieza, "url"> | null;
 }
 
 /** Hasta cuándo hay qué editar con lo de una grabación. */
@@ -91,6 +93,8 @@ export interface GrabacionVista {
   audiovisual: Opcion | null;
   paso: PasoDeGrabacion;
   crudos: CrudoVista[];
+  /** Buscar los guiones en el audio de los crudos. `disponible`: hay un servicio que transcriba. */
+  busqueda: { disponible: boolean; cruces: CruceDeCrudo[] };
   /** En el orden con que se nombran: el primero es el 1. */
   guiones: GuionLlevado[];
   libres: GuionLibre[];

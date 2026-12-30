@@ -14,7 +14,7 @@ import { enviarAEditor } from "./edicion-de-pieza";
 import { exigirQueTrabajaContenido, tomarPersonaActiva } from "./equipo";
 import { quedoLibre } from "./estado-de-grabacion";
 import { esquemaGuion } from "./guion-de-pieza";
-import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, leerCreador, nombreDeLaPieza, segundoDelCrudo, validar, type ActorDeMedia } from "./piezas";
+import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, leerCreador, nombreDeLaPieza, segundoDelCrudo, SIN_VIDEO, validar, type ActorDeMedia } from "./piezas";
 import { esquemaRedes } from "./redes-de-pieza";
 
 /**
@@ -49,11 +49,19 @@ export type EntradaGuionNuevo = z.input<typeof esquemaGuionNuevo>;
 
 /** El motivo que tenía el guion en la pantalla de quien decide. Si ya es otro, alguien más lo marcó entre tanto. */
 const motivoVisto = z.string().nullable().default(null);
+const videoDelCrudo = z.object({
+  id: z.string().regex(/^[\w-]{10,200}$/, "Ese video no es de Drive. Recarga la página."),
+  nombre: z.string().min(1, "El video no tiene nombre.").max(300, "El nombre del video es demasiado largo."),
+  /** El link del crudo en que se buscó. */
+  carpeta: z.string(),
+});
 const esquemaDecision = z.discriminatedUnion("seGrabo", [
   z.object({
     seGrabo: z.literal(true),
     guionId: idDeGuion,
     crudoId: idDeCrudo,
+    /** En qué video de la carpeta quedó. No se comprueba contra el cruce: solo arma un link de Drive. */
+    video: videoDelCrudo.nullable().default(null),
     desdeSeg: segundoDelCrudo,
     hastaSeg: segundoDelCrudo,
     tipoId: z.string().uuid("Elige el tipo de pieza."),
@@ -252,16 +260,17 @@ async function tomarCrudo(tx: Db, actor: ActorDeMedia, grabacionId: string, crud
   return { grabacion, crudo, otros: todos.filter((c) => c.id !== crudoId), usan };
 }
 
-/** El link corregido llega también a las piezas que lo copiaron: el editor abre la carpeta buena. */
+/** El link corregido llega también a las piezas que lo copiaron: el editor abre la carpeta buena. El video era de la otra. */
 export async function corregirCrudo(actor: ActorDeMedia, grabacionId: string, crudoId: string, enlace: string, db: Db = dbDeLaApp): Promise<void> {
   const ids = validar(z.tuple([idDeGrabacion, idDeCrudo]), [grabacionId, crudoId]);
   const url = validar(enlaceDelCrudo, enlace);
   await enTransaccion(db, async (tx) => {
-    const { grabacion, otros, usan } = await tomarCrudo(tx, actor, ...ids);
+    const { grabacion, crudo, otros, usan } = await tomarCrudo(tx, actor, ...ids);
+    if (url === crudo.url) return;
     exigirLinkNuevo(otros, url);
     await editarConRastro(deCrudo(tx, actor, grabacion.etiqueta), crudoId, { url });
     for (const pieza of usan) {
-      await editarConRastro({ ...rastro(tx, actor, `pieza ${pieza.codigo}`), tabla: piezas, nombreTabla: "piezas" }, pieza.id, { crudoUrl: url });
+      await editarConRastro({ ...rastro(tx, actor, `pieza ${pieza.codigo}`), tabla: piezas, nombreTabla: "piezas" }, pieza.id, { crudoUrl: url, ...SIN_VIDEO });
     }
   });
 }
@@ -315,6 +324,8 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
       if (!crudoUrl) throw new ErrorDeApp("Ese crudo ya no está en esta grabación. Recarga la página.", 422);
       if (!tipos.some((tipo) => tipo.id === decision.tipoId)) throw new ErrorDeApp("Elige un tipo de pieza activo que pase por edición.", 422);
       exigirTramoValido(decision.desdeSeg, decision.hastaSeg);
+      // Corrigieron el link con la pantalla abierta: ni el video ni sus minutos son de la carpeta nueva.
+      const { video, desdeSeg, hastaSeg } = decision.video && decision.video.carpeta !== crudoUrl ? { video: null, desdeSeg: null, hastaSeg: null } : decision;
       // Alguien pudo marcarlo antes como no grabado: ya se sabe que sí.
       await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, SIN_MOTIVO);
       nuevas.push(await crearPiezaConRastro(tx, actor, creador!, {
@@ -324,7 +335,7 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
         cta: null,
         fechaPublicacion: null,
         permanente: false,
-        deLaGrabacion: { guionId: guion.id, crudoUrl, crudoDesdeSeg: decision.desdeSeg, crudoHastaSeg: decision.hastaSeg },
+        deLaGrabacion: { guionId: guion.id, crudoUrl, crudoVideoId: video?.id ?? null, crudoVideoNombre: video?.nombre ?? null, crudoDesdeSeg: desdeSeg, crudoHastaSeg: hastaSeg },
       }));
     }
     if (editorId && nuevas.length > 0) await enviarAEditor(actor, { piezaIds: nuevas, editorId }, tx);

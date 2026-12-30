@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { Rol } from "../auth/roles";
 import { META_LEADS_DIA_POR_DEFECTO } from "../cohortes-por-defecto";
 import type { ArchivoDelCrudo } from "../media/carpeta-del-crudo";
-import type { Cruce, Palabra } from "../media/cruzar-guiones";
+import type { Propuesta, Palabra } from "../media/cruzar-guiones";
 import {
   pgEnum,
   pgTable,
@@ -2172,14 +2172,15 @@ export const crucesDeCrudo = pgTable(
     reclamadoEn: timestamp("reclamado_en", { withTimezone: true }),
     intentos: integer("intentos").notNull().default(0),
     archivos: jsonb("archivos").$type<ArchivoDelCrudo[]>(),
-    propuesta: jsonb("propuesta").$type<Cruce>(),
+    /** Al repetir la búsqueda, la anterior sigue aquí hasta tener la nueva. */
+    propuesta: jsonb("propuesta").$type<Propuesta>(),
     terminadoEn: timestamp("terminado_en", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("cruces_de_crudo_crudo_idx").on(t.crudoId),
     index("cruces_de_crudo_cola_idx").on(t.pedidoEn).where(sql`${t.estado} IN ('en_cola', 'oyendo', 'cruzando')`),
     check("cruces_de_crudo_estado_chk", sql`${t.estado} IN ('en_cola', 'oyendo', 'cruzando', 'listo', 'fallo')`),
-    check("cruces_de_crudo_listo_con_propuesta", sql`(${t.estado} = 'listo') = (${t.propuesta} IS NOT NULL)`),
+    check("cruces_de_crudo_listo_con_propuesta", sql`${t.estado} <> 'listo' OR ${t.propuesta} IS NOT NULL`),
     check("cruces_de_crudo_fallo_con_motivo", sql`${t.estado} <> 'fallo' OR ${t.motivo} IS NOT NULL`),
   ],
 );
@@ -2288,6 +2289,9 @@ export const piezas = pgTable(
     guionId: uuid("guion_id"),
     /** La carpeta del crudo en el Drive de audiovisual, y desde qué segundo hasta cuál está esta pieza. */
     crudoUrl: text("crudo_url"),
+    /** En qué video de esa carpeta quedó, si lo dijo el cruce. */
+    crudoVideoId: text("crudo_video_id"),
+    crudoVideoNombre: text("crudo_video_nombre"),
     crudoDesdeSeg: integer("crudo_desde_seg"),
     crudoHastaSeg: integer("crudo_hasta_seg"),
     editorId: uuid("editor_id").references(() => users.id, { onDelete: "restrict" }),
@@ -2342,6 +2346,10 @@ export const piezas = pgTable(
       "piezas_crudo_tramo",
       sql`(${t.crudoDesdeSeg} IS NULL OR (${t.crudoUrl} IS NOT NULL AND ${t.crudoDesdeSeg} >= 0))
           AND (${t.crudoHastaSeg} IS NULL OR (${t.crudoDesdeSeg} IS NOT NULL AND ${t.crudoHastaSeg} > ${t.crudoDesdeSeg}))`,
+    ),
+    check(
+      "piezas_crudo_video",
+      sql`(${t.crudoVideoId} IS NULL) = (${t.crudoVideoNombre} IS NULL) AND (${t.crudoVideoId} IS NULL OR ${t.crudoUrl} IS NOT NULL)`,
     ),
     check(
       "piezas_enviada_completa",

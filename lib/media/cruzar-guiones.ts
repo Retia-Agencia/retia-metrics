@@ -26,6 +26,9 @@ export type TramoSinGuion = { archivoId: string; desde: number; hasta: number; t
 
 export type Cruce = { guiones: GuionCruzado[]; sinGuion: TramoSinGuion[] };
 
+/** El cruce guardado, con los videos que nombra: al repetir la búsqueda, la lista de la carpeta se vuelve a leer. */
+export type Propuesta = Cruce & { videos: { id: string; nombre: string; huella: string }[] };
+
 /** Medidos con una grabación real (ticket 582): cambiarlos pide volver a medir. */
 const HUECO = 0.1;
 const CAMBIADA = -0.4;

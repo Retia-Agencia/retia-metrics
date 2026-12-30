@@ -17,7 +17,7 @@ import { BarraDePasos, ETAPAS } from "./estado-de-pieza";
 import { AnularPieza, EditarPieza, GuionDePieza, PublicarPieza, type CampoAEnfocar } from "./formularios-de-ficha";
 import type { OpcionDeLista } from "./lista-con-crear";
 import { MenuDeMas } from "./menu-de-mas";
-import { textoDelTramo } from "./minutos";
+import { EnElCrudo } from "./en-el-crudo";
 import { PanelLateral, RenglonDePanel } from "./panel-lateral";
 import { Persona } from "./persona";
 import { Miniatura } from "./tarjeta-de-video";
@@ -148,7 +148,7 @@ function Datos({ pieza, abrir }: { pieza: PiezaAbierta; abrir: (ventana: Ventana
       </RenglonDePanel>
       {crudo ? (
         <RenglonDePanel titulo="Crudo" accion={editar("Editar", "el crudo", { editar: "crudo" })}>
-          <p className="flex flex-wrap gap-x-3 text-sm"><EnlaceExterno href={crudo.url}>Abrir la carpeta</EnlaceExterno><span className="text-muted-foreground">{textoDelTramo(crudo.desdeSeg, crudo.hastaSeg)}</span></p>
+          <EnElCrudo crudo={crudo} />
         </RenglonDePanel>
       ) : null}
       {pieza.editadoUrl ? <RenglonDePanel titulo="Editado"><EnlaceExterno href={pieza.editadoUrl}>Abrir en Frame</EnlaceExterno></RenglonDePanel> : null}

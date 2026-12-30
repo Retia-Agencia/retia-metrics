@@ -15,6 +15,9 @@ import { GuionesDeGrabacion } from "@/components/media/guiones-de-grabacion";
 import { PasosDeGrabacion } from "@/components/media/pasos-de-grabacion";
 import { PageShell } from "@/components/page-shell";
 
+/** La búsqueda en el audio avanza después de responder, dentro del tiempo de esta página. */
+export const maxDuration = 300;
+
 /** Una grabación en sus cuatro pasos (ticket 588): Guiones, Crudo, Cruce y Edición. Una acción principal: la del paso que toca. */
 export default async function GrabacionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<Record<string, string | undefined>> }) {
   const session = await paginaConRol("media", "gerente");
