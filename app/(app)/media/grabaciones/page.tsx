@@ -10,7 +10,7 @@ import { PantallaFija } from "@/components/layout/pantalla-fija";
 import { ColumnasDeGrabaciones } from "@/components/media/columnas-de-grabaciones";
 import { AgendarGrabacion, GuionesSinFecha } from "@/components/media/datos-de-grabacion";
 import { Vacio } from "@/components/media/piezas-para-editar";
-import { ChipsDeCreadores } from "@/components/media/tablero";
+import { ChipsDeCreadores } from "@/components/media/chips-de-creadores";
 import { Pestanas } from "@/app/(app)/media/pestanas";
 import { PageShell } from "@/components/page-shell";
 
