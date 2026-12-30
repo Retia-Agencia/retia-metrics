@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -11,12 +11,31 @@ const ANTICIPO_DE_CARGA = 5;
 /** El espacio entre tarjetas (`gap-2`) y el margen de arriba y abajo de la lista (`p-1`), en px. */
 const SEPARACION_ENTRE_TARJETAS = 8;
 const MARGEN_DE_LA_LISTA = 4;
+/** Donde el tablero muestra una columna a la vez: el revés de `sm`. */
+const UNA_COLUMNA = "(max-width: 639px)";
 
 /**
  * El marco de un tablero: las columnas se desplazan de lado aquí dentro y la página no. Va en una pantalla `fija`, que le da el
  * alto; en el celular lo pone quien lo usa.
  */
 export const CLASES_DE_TABLERO = "flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto pb-4 sm:snap-none";
+
+/**
+ * El `ref` de un tablero que abre con la columna `indice` a la vista en el celular, donde cabe una sola y la primera puede venir
+ * vacía. Se mueve al abrir y cuando cambia `alCambiar` (el filtro), no cada vez que cambian las tarjetas. Con -1 se queda donde está.
+ */
+export function useAbrirEnColumna(indice: number, alCambiar: string | null) {
+  const tablero = useRef<HTMLDivElement>(null);
+  const abierto = useRef<string | null | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (abierto.current === alCambiar) return;
+    abierto.current = alCambiar;
+    const columna = tablero.current?.children[indice];
+    if (!tablero.current || !columna || !window.matchMedia(UNA_COLUMNA).matches) return;
+    tablero.current.scrollLeft += columna.getBoundingClientRect().left - tablero.current.getBoundingClientRect().left;
+  }, [indice, alCambiar]);
+  return tablero;
+}
 
 /**
  * Una columna de un tablero con su lista virtualizada: el encabezado y el pie quedan quietos, la lista tiene su propio scroll y

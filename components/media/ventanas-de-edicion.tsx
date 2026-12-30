@@ -12,7 +12,7 @@ import { VentanaDeFormulario } from "./ventana-de-formulario";
 /** Los formularios de los pasos de edición: los abren el panel de la pieza, Media › Edición y la pantalla del editor. */
 
 /** Enviar un video o, si ya está en la cola de alguien, pasarlo a otra. */
-export function EnviarAEditor({ piezaId, editorActualId, editores, onCerrar }: { piezaId: string; editorActualId?: string; editores: OpcionDeLista[]; onCerrar: () => void }) {
+export function EnviarAEditor({ piezaId, editorActualId, editores, onCerrar }: { piezaId: string; editorActualId?: string | null; editores: OpcionDeLista[]; onCerrar: () => void }) {
   const accion = useAccionDeMedia();
   const otros = editores.filter(({ id }) => id !== editorActualId);
   const [editorId, setEditorId] = useState(otros.length === 1 ? otros[0].id : null);
@@ -25,7 +25,7 @@ export function EnviarAEditor({ piezaId, editorActualId, editores, onCerrar }: {
       accion={accion}
       onCerrar={onCerrar}
       onEnviar={() => {
-        if (editorId) accion.correr(() => enviarAEditorAccion({ piezaIds: [piezaId], editorId }), "Video enviado", onCerrar);
+        if (editorId) accion.correr(() => enviarAEditorAccion({ piezaIds: [piezaId], editorId, desdeEditorId: editorActualId }), "Video enviado", onCerrar);
       }}
     >
       {otros.length > 0 ? <ListaConCrear etiqueta="Editor" valor={editorId} opciones={otros} onCambiar={setEditorId} /> : null}
@@ -108,7 +108,7 @@ export function PedirCorreccion({ piezaId, onCerrar }: { piezaId: string; onCerr
   const accion = useAccionDeMedia();
   const [nota, setNota] = useState("");
   return (
-    <VentanaDeFormulario titulo="Corregir" descripcion="Vuelve al editor." boton="Pedir corrección" lista={nota.trim() !== ""} accion={accion} onCerrar={onCerrar} onEnviar={() => accion.correr(() => pedirCorreccionAccion(piezaId, nota), "Devuelto al editor", onCerrar)}>
+    <VentanaDeFormulario titulo="Corregir" boton="Corregir" lista={nota.trim() !== ""} accion={accion} onCerrar={onCerrar} onEnviar={() => accion.correr(() => pedirCorreccionAccion(piezaId, nota), "Devuelto al editor", onCerrar)}>
       <Etiqueta texto="Qué cambiar">
         <textarea className={`${campoTexto} min-h-24`} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} required autoFocus />
       </Etiqueta>

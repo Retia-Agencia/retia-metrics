@@ -42,6 +42,7 @@ export async function cargarPieza(db: Db, { userId, rol, piezaId, hoy }: { userI
     ...await aPiezaVista(base, fila, hoy, publicada ? undefined : lugar?.dia === hoy ? hoy : undefined),
     creadorId: creador.id,
     clase,
+    editorId: fila.editorId,
     editor: editores.find(({ id }) => id === fila.editorId) ?? null,
     notaDeCorreccion: fila.editadaEn === null && !publicada ? fila.notaDeCorreccion : null,
     lugar,

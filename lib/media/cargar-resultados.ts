@@ -9,6 +9,7 @@ import { elegirCreadores, opcionesDelFiltro } from "./cargar-agenda";
 import { condicionDeEstado } from "./estado-de-pieza";
 import { inicioDelGuion } from "./inicio-del-guion";
 import { MES } from "./lista-de-piezas";
+import { CARTAS_POR_PAGINA, paginaDeCartas } from "./pagina-de-cartas";
 import { creadoresVisibles, programasQueLimitan } from "./piezas";
 import type { FiltroDeCreadores } from "./tipos-de-parrilla";
 
@@ -35,7 +36,10 @@ export interface ResultadosVista {
   /** 'AAAA-MM', por fecha de publicación. */
   mes: string;
   orden: OrdenDeResultados;
+  /** Las de la página pedida; el orden es el del mes entero. */
   piezas: PiezaConResultado[];
+  pagina: number;
+  paginas: number;
   /** Solo si el mes está vacío: el último con algo publicado por los mismos creadores. */
   ultimoMes: string | null;
   filtro: FiltroDeCreadores;
@@ -66,11 +70,15 @@ export async function cargarResultados(db: Db, { userId, rol, pedido, hoy }: { u
     filas.length > 0 ? [] : db.select({ dia: max(piezas.fechaPublicacion) }).from(piezas).where(and(publicadas, vigente(piezas))),
   ]);
   const vistas = filas.map(({ id, nombre, inicio }): PiezaConResultado => ({ id, nombre, inicio, trajo: trajo.get(id) ?? null }));
+  // Ya vienen de la más reciente a la más vieja, y eso desempata. Las que no se pueden medir van al final.
+  const enOrden = orden === "fecha" ? vistas : vistas.toSorted((a, b) => (b.trajo?.[orden] ?? -1) - (a.trajo?.[orden] ?? -1));
+  const { pagina, paginas, desde } = paginaDeCartas(enOrden.length, pedido.pagina);
   return {
     mes,
     orden,
-    // Ya vienen de la más reciente a la más vieja, y eso desempata. Las que no se pueden medir van al final.
-    piezas: orden === "fecha" ? vistas : vistas.toSorted((a, b) => (b.trajo?.[orden] ?? -1) - (a.trajo?.[orden] ?? -1)),
+    piezas: enOrden.slice(desde, desde + CARTAS_POR_PAGINA),
+    pagina,
+    paginas,
     ultimoMes: ultimo[0]?.dia?.slice(0, 7) ?? null,
     filtro,
   };

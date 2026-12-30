@@ -57,6 +57,8 @@ export interface LugarDePieza {
 export interface PiezaAbierta extends PiezaVista {
   creadorId: string;
   clase: ClaseDeContenido;
+  /** De quién es la cola en que está, aunque ya no sea editor activo; `editor` es nulo en ese caso. */
+  editorId: string | null;
   editor: { id: string; nombre: string } | null;
   /** Lo que se pidió en la última corrección, mientras no se vuelva a entregar. */
   notaDeCorreccion: string | null;

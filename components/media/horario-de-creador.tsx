@@ -59,7 +59,9 @@ export function HorarioDeCreador({ creador, creadores, tipos, personas, hoy, ped
   const hasta = hastaEscogida ?? hastaDeBase;
   const rige = base?.espacios ?? [];
   const semana = borrador ?? rige;
-  const cambianCasillas = comoSeGuarda(semana) !== comoSeGuarda(rige);
+  // Una hora nueva sin ningún día no publica nada: todavía no es un cambio que aplicar.
+  const porGuardar = semana.filter(({ id, tipoPorDia }) => Object.keys(tipoPorDia).length > 0 || rige.some((espacio) => espacio.id === id));
+  const cambianCasillas = comoSeGuarda(porGuardar) !== comoSeGuarda(rige);
   const cambianFechas = hasta !== hastaDeBase || (seCambia !== undefined && desde !== seCambia.desde);
   // Acortar una que venía de antes no sirve sin tocar casillas: al terminar la nueva, vuelve la misma.
   const vuelveLaMisma = !seCambia && !cambianCasillas && cambianFechas && hasta !== "" && normaVigente(normas, sumarDias(hasta, 1)) === base;
@@ -84,7 +86,7 @@ export function HorarioDeCreador({ creador, creadores, tipos, personas, hoy, ped
   const cerrar = () => cerrarFicha(hrefDeParrilla("semana", pedido));
 
   function moverDesde(dia: string) {
-    if (!cambianCasillas) setBorrador(null);
+    if (comoSeGuarda(semana) === comoSeGuarda(rige)) setBorrador(null);
     setDesde(dia);
   }
 
@@ -200,7 +202,7 @@ function PideContraEdita({ creador, semana, tipos, desde }: { creador: CreadorCo
   const noAlcanza = porEditar > editan;
   return (
     <p className={cn("text-sm", noAlcanza ? "font-medium text-tono-alerta" : "text-muted-foreground")}>
-      {num(salen)} por semana{salen === porEditar ? "" : `, ${num(porEditar)} por editar`} · se editan {num(editan)}
+      {num(salen)} por semana{porEditar === 0 || salen === porEditar ? "" : `, ${num(porEditar)} por editar`}{porEditar === 0 ? "" : ` · se editan ${num(editan)}`}
       {noAlcanza ? <>. <Enlace precarga="al-pasar" href={hrefDeAjustes("editores")} className={ENLACE}>Cambiar cuánto se edita</Enlace></> : null}
     </p>
   );
