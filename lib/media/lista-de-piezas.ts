@@ -135,6 +135,7 @@ export async function piezasDeMedia(
     .select({
       pieza: COLUMNAS_DE_PIEZA,
       texto: guiones.texto,
+      clase: guiones.clase,
       origen: guiones.origen,
       compartido: sql<boolean>`${exists(otraConElMismoGuion)}`,
     })
@@ -147,9 +148,9 @@ export async function piezasDeMedia(
     .limit(porPagina)
     .offset((actual - 1) * porPagina);
   return {
-    filas: filas.map(({ pieza, texto, origen, compartido }) => ({
+    filas: filas.map(({ pieza, texto, clase, origen, compartido }) => ({
       ...pieza,
-      guion: texto === null || origen === null ? null : { texto, origen, compartido },
+      guion: texto === null || clase === null || origen === null ? null : { texto, clase, origen, compartido },
     })),
     total,
     paginas,

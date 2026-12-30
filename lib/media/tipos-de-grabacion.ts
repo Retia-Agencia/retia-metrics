@@ -1,5 +1,6 @@
 import type { EstadoDeGrabacion, PasoDeGrabacion } from "./estado-de-grabacion";
 import type { EstadoDePieza } from "./estado-de-pieza";
+import type { ClaseDeGuion } from "./clases-de-guion";
 import type { OrigenDeGuion } from "./origenes-de-guion";
 
 /** Lo que el servidor le entrega a Media › Grabaciones y a la pantalla de audiovisual. Todo llega calculado y en orden. */
@@ -55,6 +56,9 @@ export interface GuionLlevado {
   id: string;
   titulo: string;
   texto: string;
+  clase: ClaseDeGuion;
+  /** Lo que el equipo anotó de esta grabación. Es una pista, no un hecho. */
+  notas: string | null;
   origen: OrigenDeGuion;
   /** Por qué no se grabó, en palabras de media. */
   motivo: string | null;

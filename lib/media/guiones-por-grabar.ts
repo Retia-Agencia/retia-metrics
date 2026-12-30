@@ -8,6 +8,7 @@ import { changeLog, grabaciones, guiones, piezas, videosReferentes } from "@/lib
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import type { ClaseDeGuion } from "./clases-de-guion";
 import { esquemaGuion } from "./guion-de-pieza";
 import { LETRAS_DEL_COMIENZO, recortar } from "./guion-de-video";
 import { miniaturaQueSeVe } from "./miniatura";
@@ -21,7 +22,7 @@ import { creadoresVisibles, nombreDeLaPieza, validar, type ActorDeMedia } from "
 
 const GRABACIONES_PARA_LLEVAR = 100;
 
-const esquemaCambios = esquemaGuion.pick({ texto: true }).extend({ titulo: nombreDeLaPieza });
+const esquemaCambios = esquemaGuion.pick({ texto: true, clase: true }).extend({ titulo: nombreDeLaPieza });
 export type CambiosDeGuion = z.input<typeof esquemaCambios>;
 const idDeGuion = z.uuid("No encontramos ese guion.");
 
@@ -30,6 +31,7 @@ export type GuionPorGrabar = {
   titulo: string;
   creadorId: string;
   creador: string;
+  clase: ClaseDeGuion;
   origen: OrigenDeGuion;
   miniaturaUrl: string | null;
   comienzo: string;
@@ -97,6 +99,7 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido, hoy }: { us
     id: guiones.id,
     creadorId: guiones.creadorId,
     titulo: guiones.titulo,
+    clase: guiones.clase,
     origen: guiones.origen,
     miniaturaUrl: videosReferentes.miniaturaUrl,
     comienzo: sql<string>`left(${guiones.texto}, ${sql.raw(String(LETRAS_DEL_COMIENZO + 1))})`,

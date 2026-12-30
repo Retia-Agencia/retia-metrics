@@ -175,6 +175,37 @@ describe("confirmar una grabación", () => {
   });
 });
 
+describe("el puesto y las notas son de una sola grabación", () => {
+  const anotar = (id: string, puesto: number) => db.update(guiones).set({ puesto, notasDelCrudo: "C0001 - 0:10" }).where(eq(guiones.id, id));
+  const comoQuedo = async (id: string) => (await db.select({ grabacionId: guiones.grabacionId, puesto: guiones.puesto, notas: guiones.notasDelCrudo }).from(guiones).where(eq(guiones.id, id)))[0];
+
+  // Falla si al pasar a otra grabación, o al anular la suya, un guion se lleva el minuto del crudo viejo; o si pierde el suyo el que se queda.
+  it("al llevarlo a otra se borran las viejas, y al anular solo las conserva el que se queda con su motivo", async () => {
+    const a = await acciones();
+    const g = await grabacionCon(3);
+    const siguiente = await grabacionCon(0);
+    for (const [i, guion] of g.guiones.entries()) await anotar(guion.id, i + 4);
+    entrarComo("media");
+    await a.confirmarGrabacionAccion(g.id, g.guiones.slice(0, 2).map((guion) => ({ seGrabo: false as const, guionId: guion.id, motivo: "Se fue la luz" })));
+    expect(await a.llevarGuionesAccion(siguiente.id, [g.guiones[0].id])).toEqual({ ok: true });
+    expect(await a.anularGrabacionAccion(g.id, "Se canceló")).toEqual({ ok: true });
+    expect(await comoQuedo(g.guiones[0].id)).toEqual({ grabacionId: siguiente.id, puesto: 1, notas: null });
+    expect(await comoQuedo(g.guiones[1].id)).toEqual({ grabacionId: g.id, puesto: 5, notas: "C0001 - 0:10" });
+    expect(await comoQuedo(g.guiones[2].id)).toEqual({ grabacionId: null, puesto: null, notas: null });
+  });
+
+  // Falla si uno que se suma se mete entre los que ya estaban y les cambia el número.
+  it("los de antes conservan su lugar y lo que se suma va al final", async () => {
+    const a = await acciones();
+    const g = await grabacionCon(2);
+    const [viejo] = await db.insert(guiones).values({ creadorId, titulo: "Viejo", texto: "Texto", origen: "cockpit", creadoPor: ids.media, createdAt: new Date("2026-01-01") }).returning();
+    entrarComo("media");
+    expect(await a.agregarGuionAccion(g.id, { titulo: "Nuevo", texto: "Texto", clase: "pregunta", origen: "cockpit" })).toEqual({ ok: true });
+    expect(await a.llevarGuionesAccion(g.id, [viejo.id])).toEqual({ ok: true });
+    expect((await detalle(g.id)).guiones.map((guion) => guion.titulo)).toEqual(["Guion 1", "Guion 2", "Nuevo", "Viejo"]);
+  });
+});
+
 describe("hasta cuándo alcanza una grabación", () => {
   // Falla si suma el que no se grabó o lo de otra grabación sin confirmar, si olvida lo que ya esperaba, o si inventa fecha sin capacidad.
   it("cuenta lo grabado y lo que falta por confirmar, más lo que ya esperaba edición", async () => {
@@ -264,7 +295,7 @@ describe("audiovisual", () => {
       await a.agendarGrabacionAccion({ creadorId, fecha: FECHA, audiovisualId: ids.audiovisual }),
       await a.cambiarGrabacionAccion(suya.id, { fecha: HOY, audiovisualId: ids.otro }),
       await a.anularGrabacionAccion(suya.id, "Porque sí"),
-      await a.agregarGuionAccion(suya.id, { titulo: "Uno", texto: "Texto", origen: "cockpit" }),
+      await a.agregarGuionAccion(suya.id, { titulo: "Uno", texto: "Texto", clase: "guion", origen: "cockpit" }),
       await a.llevarGuionesAccion(suya.id, [ajena.guiones[0].id]),
       await a.confirmarGrabacionAccion(suya.id, [seGrabo(suya.guiones[0].id, suya.crudoId)]),
     ];

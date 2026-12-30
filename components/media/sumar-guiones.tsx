@@ -6,15 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { agregarGuionAccion, llevarGuionesAccion } from "@/app/(app)/media/grabaciones/acciones";
 import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
+import type { ClaseDeGuion } from "@/lib/media/clases-de-guion";
 import type { GuionLibre } from "@/lib/media/tipos-de-grabacion";
 import { Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
+import { EscogerClase } from "./clase-de-guion";
 import { EscogerGuiones } from "./escoger-guiones";
 import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
 import { DOCUMENTO_VACIO, PegarDocumento } from "./pegar-documento";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 
-type GuionEscrito = { titulo: string; texto: string; origen: OrigenDeGuion | "" };
-const GUION_VACIO: GuionEscrito = { titulo: "", texto: "", origen: "" };
+type GuionEscrito = { titulo: string; texto: string; clase: ClaseDeGuion; origen: OrigenDeGuion | "" };
+const GUION_VACIO: GuionEscrito = { titulo: "", texto: "", clase: "guion", origen: "" };
 
 /** «+ Guiones»: se escogen de los libres del creador, se pega el documento del día o se escribe uno. Sin libres, abre de una vez el documento, que es como el equipo los escribe. */
 export function SumarGuiones({ grabacionId, libres, principal }: { grabacionId: string; libres: GuionLibre[]; /** Es lo que toca hacer en la pantalla. */ principal: boolean }) {
@@ -83,6 +85,9 @@ function Escribir({ grabacionId, escrito: f, onCambiar: setF, onDocumento, onCer
       </Etiqueta>
       <Etiqueta texto="Guion">
         <textarea className={`${campoTexto} min-h-48`} value={f.texto} onChange={(e) => setF({ ...f, texto: e.target.value })} maxLength={20_000} required />
+      </Etiqueta>
+      <Etiqueta texto="Qué es">
+        <EscogerClase valor={f.clase} onCambiar={(clase) => setF({ ...f, clase })} />
       </Etiqueta>
       <Etiqueta texto="De dónde salió">
         <select className={`${campoSelect} h-11 sm:h-9`} value={f.origen} onChange={(e) => setF({ ...f, origen: e.target.value as OrigenDeGuion | "" })} required>

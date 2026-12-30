@@ -9,6 +9,7 @@ import { fechaCorta } from "@/lib/format";
 import type { GuionPorGrabar, PorGrabarVista } from "@/lib/media/guiones-por-grabar";
 import { hrefDeColecciones, hrefDePorGrabar, type PedidoDePorGrabar } from "@/lib/media/pestanas";
 import { BarraDeEscogidas, RejillaDeCartas, useEscogidas } from "./cartas-para-escoger";
+import { DistintivoDeClase } from "./clase-de-guion";
 import { GuionAbierto } from "./guion-abierto";
 import { LlevarAGrabacion } from "./llevar-a-grabacion";
 import { Paginas } from "./paginas";
@@ -45,9 +46,10 @@ export function ListaPorGrabar({ vista, pedido }: { vista: PorGrabarVista; pedid
               texto={guion.comienzo}
               distintivo={guion.grabacion ? <Badge variant="info">{fechaCorta(guion.grabacion.fecha)}<span className="sr-only">: ya va en esa grabación</span></Badge> : guion.motivo ? <Badge variant="alerta">No se grabó</Badge> : undefined}
               pie={
-                <span className="grid min-w-0 gap-1">
+                <span className="grid min-w-0 justify-items-start gap-1">
+                  <DistintivoDeClase clase={guion.clase} />
                   {guion.motivo ? <span className="line-clamp-2 break-words">{guion.motivo}</span> : null}
-                  <span className="flex min-w-0 items-center gap-1.5"><InicialDe nombre={guion.creador} /><span className="min-w-0 truncate">{guion.creador}</span></span>
+                  <span className="flex max-w-full min-w-0 items-center gap-1.5"><InicialDe nombre={guion.creador} /><span className="min-w-0 truncate">{guion.creador}</span></span>
                 </span>
               }
               {...(seEscoge(guion) ? opcion(guion) : { href: hrefDePorGrabar({ ...pedido, guion: guion.id }) })}

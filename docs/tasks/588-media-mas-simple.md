@@ -110,8 +110,19 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   completo, el video de referencia y el título. No reconoce uno con el texto editado.
 - Pegar es el camino principal, porque el equipo escribe el día en un documento: sin guiones libres, «+ Guiones» abre directo esa ventana, con
   «Escribir uno» como segunda opción. Con guiones libres abre la de escoger, con las dos. Ir de una a otra no borra lo escrito.
-- **Por decidir (pide migración):** guardar si es guion, pregunta o anuncio, porque hoy solo se ve al revisar; y guardar el puesto en la grabación,
-  porque un guion que ya existía sale antes que los nuevos. Tampoco se guardan las notas del crudo, que servirían al cruce del 582.
+- **Qué es, puesto y notas (PR 430; migraciones 0224 y 0225, van antes que el código):** `clase` (guion, pregunta o anuncio) es del guion: la propone el separador, empieza en «Guion» y se
+  corrige al revisar, al escribirlo y al corregirlo. `puesto` y `notas_del_crudo` son de UNA grabación:
+  - Un guion solo cambia de grabación por `ponerEnGrabacion` (`lib/media/grabaciones.ts`), que le da puesto al final y cambia las notas. `anularGrabacion` los
+    borra en los que quedan libres; el que tiene motivo se queda en la anulada con los suyos. `quitarGuion` borra la fila, y solo de uno que nunca se llevó.
+  - La base no acepta puesto ni notas sin grabación, ni dos guiones con el mismo puesto en una. Que las notas sean de la grabación de ahora no lo puede ver un
+    CHECK: lo cuida esa función y su test.
+  - Los guiones de antes no tienen puesto: van primero, por hora de creación, y nada cambia de número. Lo que se suma va al final.
+  - En una pregunta, `texto` es solo la pregunta: la respuesta no está escrita. El cruce del 582 todavía no ubica preguntas (no busca
+    textos de menos de 20 palabras): pide una regla propia, en otro PR. Las notas se muestran a media y nunca marcan nada solas: en el documento real había tres mal.
+  - Si hay que volver al código anterior después de usarlo, enseguida se dejan vacíos `puesto` y `notas_del_crudo` en toda la tabla: ese código no los limpia,
+    así que anular daría error y un guion podría llegar a otra grabación con las notas viejas.
+  - Pegar otra vez el documento, ya con los minutos, agrega las notas a los guiones que ya están en la grabación y no les cambia nada más. Si uno ya tiene
+    otras, se ven las dos y solo se cambian si la persona lo marca (`anotarGuion`).
 
 ## Supuestos
 

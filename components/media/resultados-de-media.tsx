@@ -1,85 +1,62 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Enlace } from "@/components/enlace";
-import { fechaCorta, num } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { num } from "@/lib/format";
 import type { PiezaConResultado } from "@/lib/media/cargar-resultados";
-import { hrefDeFicha, hrefDeHoy } from "@/lib/media/pestanas";
-import { nombresDeRedes } from "@/lib/media/redes";
-import { nombreDelMes } from "@/lib/queries/metas";
-import { EnlaceExterno } from "./dialogo-de-media";
-import { Bloque, Vacio } from "./piezas-para-editar";
+import { TarjetaDeVideo } from "./tarjeta-de-video";
 
-const enlace = "text-marca-texto underline underline-offset-4";
-
-/** Una fila por pieza publicada en el mes. El nombre abre el video; si salió en varias redes, hay un enlace por red. */
-export function ResultadosDeMedia({ piezas, mes, ultimoMes }: { piezas: PiezaConResultado[]; mes: string; ultimoMes: { nombre: string; href: string } | null }) {
-  if (piezas.length === 0) return <SinPiezas mes={mes} ultimoMes={ultimoMes} />;
+/** El mes que se mira, con una flecha a cada lado. */
+export function MesDeResultados({ nombre, anterior, siguiente }: { nombre: string; anterior: string; siguiente: string }) {
+  const flecha = (texto: string, href: string, Icono: typeof ChevronLeft) => (
+    <Button variant="outline" size="icon" className="size-11 sm:size-9" nativeButton={false} render={<Enlace precarga="al-pasar" href={href} aria-label={texto} />}>
+      <Icono aria-hidden />
+    </Button>
+  );
   return (
-    <Bloque titulo={piezas.length === 1 ? "1 pieza publicada" : `${num(piezas.length)} piezas publicadas`}>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-xs text-muted-foreground">
-            <th scope="col" className="py-1 pr-2 font-medium">Pieza</th>
-            <th scope="col" className="py-1 pr-2 text-right font-medium">Leads</th>
-            <th scope="col" className="py-1 pr-2 text-right font-medium">Citas</th>
-            <th scope="col" className="py-1 text-right font-medium">Ventas</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y">
-          {piezas.map((pieza) => <Fila key={pieza.id} pieza={pieza} />)}
-        </tbody>
-      </table>
-      <div className="max-w-prose space-y-2 pt-2 text-xs text-muted-foreground">
-        <p>
-          «Leads» son las personas que llenaron el formulario desde el link de la pieza, una sola vez por correo. «Citas» y «Ventas» son las que salieron de esos formularios; una cita cancelada o reagendada no cuenta.
-        </p>
-        <p>
-          Se cuenta todo lo que trajo la pieza hasta hoy, aunque haya llegado en otro mes: por eso no es la cifra del Hub, que mira un periodo. Quien llegó sin usar el link de la pieza no aparece aquí.
-        </p>
-        {piezas.some(({ trajo }) => trajo === null) ? <p>«—» es una pieza sin link propio, porque se creó cuando su creador no tenía programa: no se puede medir.</p> : null}
-      </div>
-    </Bloque>
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="text-lg font-semibold first-letter:uppercase">{nombre}</h2>
+      <nav aria-label="Cambiar de mes" className="flex gap-2">
+        {flecha("Mes anterior", anterior, ChevronLeft)}
+        {flecha("Mes siguiente", siguiente, ChevronRight)}
+      </nav>
+    </div>
   );
 }
 
-function Fila({ pieza: { id, nombre, creadorId, creador, tipo, dia, redes, trajo } }: { pieza: PiezaConResultado }) {
-  const conVideo = redes.filter((red) => red.publicadaUrl);
-  const sinVideo = redes.filter((red) => !red.publicadaUrl);
-  return (
-    <tr className="align-top">
-      <th scope="row" className="py-2 pr-2 text-left font-medium break-words">
-        {conVideo.length === 1 ? <EnlaceExterno href={conVideo[0].publicadaUrl!}>{nombre}</EnlaceExterno> : nombre}
-        <span className="block text-xs font-normal text-muted-foreground">{creador} · {tipo} · {fechaCorta(dia)}</span>
-        {conVideo.length > 1 ? (
-          <span className="flex flex-wrap gap-x-3">{conVideo.map(({ red, publicadaUrl }) => <EnlaceExterno key={red} href={publicadaUrl!}>{red}</EnlaceExterno>)}</span>
-        ) : null}
-        {sinVideo.length === 0 ? null : (
-          <span className="block text-xs font-normal text-muted-foreground">
-            Falta el link del video{redes.length > 1 ? ` en ${nombresDeRedes(sinVideo)}` : ""}.{" "}
-            <Enlace precarga="al-pasar" href={hrefDeFicha(creadorId, id)} aria-label={`Agregar el link del video de ${nombre}`} className={enlace}>Agregarlo</Enlace>
-          </span>
-        )}
-      </th>
-      {[trajo?.leads, trajo?.citas, trajo?.ventas].map((cuantos, i) => (
-        <td key={i} className="py-2 pr-2 text-right tabular-nums last:pr-0">{cuantos === undefined ? "—" : num(cuantos)}</td>
-      ))}
-    </tr>
-  );
-}
-
-function SinPiezas({ mes, ultimoMes }: { mes: string; ultimoMes: { nombre: string; href: string } | null }) {
-  if (ultimoMes) {
+/** Una carta por pieza publicada en el mes; abre su panel, donde están los links de lo publicado. */
+export function ResultadosDeMedia({ piezas, ultimoMes }: { piezas: (PiezaConResultado & { href: string })[]; ultimoMes: { nombre: string; href: string } | null }) {
+  if (piezas.length === 0) {
     return (
-      <Vacio>
-        No hay piezas publicadas en {nombreDelMes(mes)}. <Enlace precarga="al-pasar" href={ultimoMes.href} className={enlace}>Ver {ultimoMes.nombre}</Enlace>, el último mes con publicaciones.
-      </Vacio>
+      <p className="text-sm text-muted-foreground">
+        {ultimoMes ? <>Nada publicado. <Enlace precarga="al-pasar" href={ultimoMes.href} className="text-marca-texto underline underline-offset-4">Ver {ultimoMes.nombre}</Enlace></> : "Todavía no hay videos publicados."}
+      </p>
     );
   }
   return (
-    <Bloque titulo="Todavía no hay piezas publicadas" descripcion="Ninguna de los creadores de esta vista. Para que una pieza aparezca aquí con lo que trajo:">
-      <ol className="max-w-prose list-decimal space-y-2 pl-5 text-sm">
-        <li>El día que la publiques, copia su link en <Enlace precarga="al-pasar" href={hrefDeHoy()} className={enlace}>Hoy</Enlace> y ponlo en la publicación. Cada lead que entre por ese link queda contado en la pieza.</li>
-        <li>Márcala con «Ya publiqué». Desde ese momento sale aquí, en el mes en que se publicó.</li>
-        <li>Pega el link del video publicado: el nombre de la pieza lo abre.</li>
-      </ol>
-    </Bloque>
+    <div className="space-y-3">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] sm:gap-4">
+        {piezas.map(({ id, nombre, inicio, trajo, href }) => (
+          <li key={id} className="grid">
+            <TarjetaDeVideo titulo={nombre} texto={inicio ?? nombre} href={href} className="grid-rows-[auto_1fr_auto]" pie={<LoQueTrajo trajo={trajo} />} />
+          </li>
+        ))}
+      </ul>
+      {/* Sin esto se lee como la cifra del mes, que es la del Hub. */}
+      <p className="text-xs text-muted-foreground">Cuenta lo que trajo cada video hasta hoy, no solo en el mes.</p>
+    </div>
+  );
+}
+
+/** «—» es una pieza sin link propio: no se puede medir, y eso no es cero. */
+function LoQueTrajo({ trajo }: Pick<PiezaConResultado, "trajo">) {
+  return (
+    <span className="grid grid-cols-[repeat(3,auto)] justify-start gap-x-3 sm:gap-x-6">
+      {([["leads", trajo?.leads], ["citas", trajo?.citas], ["ventas", trajo?.ventas]] as const).map(([que, cuantos]) => (
+        <span key={que} className="min-w-0">
+          <span className="cifra block text-base font-semibold text-foreground">{cuantos === undefined ? "—" : num(cuantos)}</span>{" "}
+          {que}
+        </span>
+      ))}
+    </span>
   );
 }

@@ -114,7 +114,7 @@ it("un guion que ya se grabó sale de la lista y no se corrige ni se quita desde
 
   const { guiones: porGrabar } = await cargarPorGrabar(db, { ...quien(), pedido: {}, hoy: "2026-12-29" });
   expect(porGrabar.map((g) => g.id)).toEqual([libre.id]);
-  expect((await a.corregirGuionAccion(grabado.id, { titulo: "Otro", texto: "Otro" })).ok).toBe(false);
+  expect((await a.corregirGuionAccion(grabado.id, { titulo: "Otro", texto: "Otro", clase: "guion" })).ok).toBe(false);
   expect((await a.quitarGuionAccion(grabado.id)).ok).toBe(false);
   expect(await a.quitarGuionAccion(libre.id)).toEqual({ ok: true });
   expect((await db.select().from(guiones)).map((g) => g.texto)).toEqual(["Texto"]);
