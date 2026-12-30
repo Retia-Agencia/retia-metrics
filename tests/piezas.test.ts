@@ -156,6 +156,7 @@ describe("316: crear y editar piezas", () => {
     await expect(editarPieza(media, conRedId, edicion())).rejects.toMatchObject({ status: 422 });
   });
 
+  // Falla si repetir la acción deja otro rastro, o si editar otra cosa de una pieza publicada se rechaza o le borra el link.
   it("marcar publicada es idempotente y editar no cambia creador ni programa", async () => {
     const id = await crearPieza(media, entrada());
     expect(await marcarPublicada(media, id, {})).toBe(true);
@@ -163,11 +164,13 @@ describe("316: crear y editar piezas", () => {
     expect(await marcarPublicada(media, id, { links: [{ red: "instagram", url: "https://example.com/video" }] })).toBe(true);
     expect(await marcarPublicada(media, id, { links: [{ red: "instagram", url: "https://example.com/video" }] })).toBe(false);
     await expect(marcarPublicada(media, id, { links: [{ red: "instagram", url: "javascript:alert(1)" }] })).rejects.toMatchObject({ status: 400 });
-    expect(await editarPieza(media, id, edicion({ redes: ["tiktok"], fechaPublicacion: "2026-10-31" }))).toBe(true);
-    expect(await editarPieza(media, id, edicion({ redes: ["tiktok"], fechaPublicacion: "2026-10-31" }))).toBe(false);
+    expect(await editarPieza(media, id, edicion({ fechaPublicacion: "2026-10-31" }))).toBe(true);
+    expect(await editarPieza(media, id, edicion({ fechaPublicacion: "2026-10-31" }))).toBe(false);
     const [p] = await db.select().from(piezas).where(eq(piezas.id, id));
     expect(p.programId).toBe(programA);
     expect(p.creadorId).toBe(creadorConPrograma);
+    expect(p.fechaPublicacion).toBe("2026-10-31");
+    expect((await piezasDelCreador(media, creadorConPrograma))[0].redes).toEqual([{ red: "instagram", publicadaUrl: "https://example.com/video" }]);
   });
 
   // Falla si una pieza queda sin redes (la base no lo impide), si quitar una red se lleva su link publicado, si un link equivocado no se puede borrar, o si cambiarlas no deja rastro.

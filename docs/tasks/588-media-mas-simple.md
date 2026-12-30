@@ -49,6 +49,48 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - Varias redes por pieza y motivo libre, según el [ADR 0166](../adr/0166-una-pieza-sale-en-varias-redes-y-el-motivo-es-libre.md). Migración, `lib/`, MCP y su doc. La pantalla de hoy sigue funcionando.
 - **Avance (29-dic):** construida, con la nota de «Corregir» que pide D. Migraciones 0221 y 0222: se aplican **antes** de desplegar.
 - **Faltan los pasos 2 y 3**, con el código nuevo ya vivo: los describe el ADR 0166 en Consecuencias. Hasta entonces `piezas.publicada_url` sigue en la base sin uso.
+- **Paso 2, ¿hizo falta?** Solo lectura, apenas viva el código nuevo. Si las filas 1 a 3 dan 0, no se corre nada. La fila 4 son piezas que cambiaron con los dos códigos: el
+  arreglo no las toca, se miran una por una.
+
+  ```sql
+  begin read only;
+  with fila as (
+    select f.*, p.red as red_vieja, p.publicada_url as url_vieja,
+      exists (select 1 from change_log c where c.tabla = 'piezas' and c.registro_id = p.id and c.campo in ('red', 'publicadaUrl') and c.detectado_en > f.created_at) as cambio_en_medio,
+      exists (select 1 from pieza_redes o left join change_log c on c.tabla = 'pieza_redes' and c.registro_id = o.id
+              where o.pieza_id = p.id and (o.id <> f.id or c.id is not null)) as ya_en_codigo_nuevo
+    from pieza_redes f join piezas p on p.id = f.pieza_id and not p.permanente
+  )
+  select '1. guiones con el motivo viejo' as que, count(*) from guiones where motivo_no_grabado in ('falto_tiempo', 'no_gusto')
+  union all select '2. piezas sin su red', count(*) from piezas p where not p.permanente and p.red is not null and not exists (select 1 from pieza_redes f where f.pieza_id = p.id)
+  union all select '3. red o link que cambió', count(*) from fila where cambio_en_medio and not ya_en_codigo_nuevo and (red, publicada_url) is distinct from (red_vieja, url_vieja)
+  union all select '4. revisar a mano', count(distinct pieza_id) from fila where cambio_en_medio and ya_en_codigo_nuevo
+  order by 1;
+  rollback;
+  ```
+
+- **Paso 2, el arreglo.** Se puede repetir sin efecto. No escribe en `change_log`: el cambio de la persona ya quedó ahí, en `piezas`.
+
+  ```sql
+  begin;
+  set local lock_timeout = '5s';
+  update guiones set
+    volver_a_proponer = motivo_no_grabado <> 'no_gusto',
+    motivo_no_grabado = case motivo_no_grabado when 'no_gusto' then 'No gustó' else 'Faltó tiempo' end
+  where motivo_no_grabado in ('falto_tiempo', 'no_gusto');
+  insert into pieza_redes (pieza_id, red, publicada_url)
+  select id, red, publicada_url from piezas p
+  where not permanente and red is not null and not exists (select 1 from pieza_redes f where f.pieza_id = p.id);
+  update pieza_redes f set red = p.red, publicada_url = p.publicada_url
+  from piezas p
+  where p.id = f.pieza_id and not p.permanente and p.red is not null
+    and (f.red, f.publicada_url) is distinct from (p.red, p.publicada_url)
+    and exists (select 1 from change_log c where c.tabla = 'piezas' and c.registro_id = p.id and c.campo in ('red', 'publicadaUrl') and c.detectado_en > f.created_at)
+    and not exists (select 1 from pieza_redes o left join change_log c on c.tabla = 'pieza_redes' and c.registro_id = o.id
+                    where o.pieza_id = p.id and (o.id <> f.id or c.id is not null));
+  commit;
+  ```
+
 - Para las pantallas nuevas: `lib/media/redes-de-pieza.ts` responde en qué redes sale una pieza, y `linksDePieza` da el link de cada una.
 
 ### C · Grabaciones (después de A y B)
