@@ -2347,6 +2347,7 @@ export const piezas = pgTable(
       .where(sql`${t.espacioId} IS NOT NULL AND ${t.anuladoEn} IS NULL`),
     check("piezas_espacio_con_fecha", sql`${t.espacioId} IS NULL OR ${t.fechaPublicacion} IS NOT NULL`),
     check("piezas_permanente_sin_fecha", sql`NOT ${t.permanente} OR ${t.fechaPublicacion} IS NULL`),
+    check("piezas_red_solo_permanente", sql`${t.permanente} OR ${t.red} IS NULL`),
     check(
       "piezas_crudo_tramo",
       sql`(${t.crudoDesdeSeg} IS NULL OR (${t.crudoUrl} IS NOT NULL AND ${t.crudoDesdeSeg} >= 0))
