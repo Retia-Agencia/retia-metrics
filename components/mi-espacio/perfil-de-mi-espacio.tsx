@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ETIQUETA_ROL, type Rol } from "@/lib/auth/roles";
+import { inicialesDe } from "@/lib/format";
 
 /**
  * El perfil de Mi espacio (ticket 172): nombre, foto y rol, todo de Google / la sesión y
@@ -20,19 +21,12 @@ export function PerfilDeMiEspacio({
   imagen: string | null;
   rol: Rol;
 }) {
-  const iniciales = nombre
-    .split(" ")
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
-
   return (
     <Card>
       <CardContent className="flex items-center gap-4 py-4">
         <Avatar className="size-12">
           {imagen ? <AvatarImage src={imagen} alt="" /> : null}
-          <AvatarFallback>{iniciales || "?"}</AvatarFallback>
+          <AvatarFallback>{inicialesDe(nombre) || "?"}</AvatarFallback>
         </Avatar>
         <div className="min-w-0">
           <p className="truncate text-base font-medium">{nombre}</p>

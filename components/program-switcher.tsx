@@ -82,6 +82,7 @@ export function ProgramSwitcher({
     ...inactivos.map((p) => ({ value: p.slug, label: `${p.nombre} (inactivo)` })),
   ];
   const elegido = items.find((item) => item.value === seleccionado)?.label;
+  const nombre = [...programas, ...inactivos].find((p) => p.slug === seleccionado)?.nombre;
   const slugsInactivos = new Set(inactivos.map((programa) => programa.slug));
 
   if (items.length === 0 && !puedeCrear) return null;
@@ -117,7 +118,7 @@ export function ProgramSwitcher({
               />
               {colapsado ? (
                 <span aria-hidden className="hidden text-xs font-semibold md:block">
-                  {seleccionado === VALOR_PROGRAMA_TODOS ? <LayoutGrid /> : inicialesDe(elegido ?? "") || "?"}
+                  {seleccionado === VALOR_PROGRAMA_TODOS ? <LayoutGrid /> : inicialesDe(nombre ?? "") || "?"}
                 </span>
               ) : null}
             </SelectTrigger>

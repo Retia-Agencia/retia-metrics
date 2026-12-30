@@ -16,7 +16,8 @@ export function AvisoMenuColapsable({ boton, alCerrar }: { boton: RefObject<HTML
       open
       // Un clic en otra parte de la pantalla no lo cierra: la persona pudo no haberlo visto.
       onOpenChange={(_, { reason }) => {
-        if (reason === "escape-key") alCerrar();
+        // En celular el botón no se ve y el aviso tampoco: ahí Escape no lo gasta.
+        if (reason === "escape-key" && boton.current?.offsetParent) alCerrar();
       }}
     >
       <PopoverContent
