@@ -7,9 +7,9 @@ import { creadores, guiones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { exigirQueTrabajaContenido } from "./equipo";
-import { anotarGuion, enSuOrden, ponerEnGrabacion, siguientePuesto, tomarGrabacion, tomarLibres } from "./grabaciones";
+import { anotarGuion, enSuOrden, idDeGrabacion, ponerEnGrabacion, siguientePuesto, tomarGrabacion, tomarLibres } from "./grabaciones";
 import { esquemaGuion } from "./guion-de-pieza";
-import { siguePorGrabar } from "./guiones-por-grabar";
+import { idDeGuion, siguePorGrabar } from "./guiones-por-grabar";
 import { buscarRepetido, claveDelTexto, claveDelTextoSql, videoDeReferencia, type GuionExistente } from "./guiones-repetidos";
 import { claveDeVideo } from "./links-de-video";
 import { nombreDeLaPieza, validar, type ActorDeMedia } from "./piezas";
@@ -17,7 +17,6 @@ import { nombreDeLaPieza, validar, type ActorDeMedia } from "./piezas";
 /** El documento de guiones de un día, ya separado y revisado, guardado de una vez en su grabación (ticket 588). */
 
 const MAXIMO = 200;
-const idDeGrabacion = z.uuid("No encontramos esa grabación.");
 /** Lo que el equipo anotó al lado. Vacío es que no hay. */
 const notas = z.string().trim().max(20_000, "Las notas de un guion pasan de 20.000 caracteres.").transform((texto) => texto || null);
 const esquemaDocumento = z.object({
@@ -27,7 +26,7 @@ const esquemaDocumento = z.object({
     /** Uno que ya estaba por grabar se lleva en vez de copiarlo. Si ya está en la grabación, solo recibe las notas. */
     z.object({
       yaEstaba: z.literal(true),
-      id: z.uuid("No encontramos ese guion."),
+      id: idDeGuion,
       clase: esquemaGuion.shape.clase,
       notas,
       /** Las que tenía en esta grabación cuando la persona revisó. */

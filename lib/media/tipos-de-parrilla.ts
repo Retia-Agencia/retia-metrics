@@ -95,7 +95,6 @@ export interface PiezaParaPublicar {
   /** Cómo empieza su guion: hace de miniatura. */
   inicio: string | null;
   creador: string;
-  tipo: string;
   redes: RedDePieza[];
   editadoUrl: string | null;
   dia: string;

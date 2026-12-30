@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, inArray, isNotNull, sql } from "drizzle-orm"
 import { tandas, transcripciones, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { esIdOpaco } from "@/lib/identificadores";
+import { LETRAS_DEL_COMIENZO } from "./guion-de-video";
 import type { PedidoDeTranscribir } from "./pestanas";
 import { nombreDeTanda, type ConteoDeTanda, type EstadoDeTranscripcion } from "./tandas-de-links";
 import { NECESITA_ATENCION } from "./transcribir-links";
@@ -9,7 +10,6 @@ import { NECESITA_ATENCION } from "./transcribir-links";
 /** Lo que lee Media › Guiones › Transcribir. Los guiones completos solo bajan de a uno, al abrirlos. */
 
 const TANDAS_POR_PAGINA = 20;
-const LETRAS_DEL_COMIENZO = 160;
 
 export type TandaVista = { id: string; titulo: string | null; nombre: string; autor: string | null; creada: Date; conteo: ConteoDeTanda };
 export type VideoVista = {

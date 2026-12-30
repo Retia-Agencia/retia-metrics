@@ -34,9 +34,6 @@ function conPedido(ruta: string, pedido: Record<string, string | undefined>): st
 export type PedidoDeTablero = Partial<Record<"creador" | "programa" | "mes" | "estado" | "grabacion" | "tipo" | "red" | "alerta" | "q" | "pieza", string>>;
 export const hrefDeTablero = (pedido: PedidoDeTablero = {}) => conPedido("/media", pedido);
 
-/** El Tablero de su creador con la pieza abierta. */
-export const hrefDeFicha = (creadorId: string, piezaId: string) => hrefDeTablero({ creador: creadorId, pieza: piezaId });
-
 /** `pieza` es la que está abierta en el panel. */
 export const hrefDeEdicion = (creador?: string, pieza?: string) => conPedido("/media/edicion", { creador, pieza });
 /** La pantalla del editor. `pieza` es la que está abierta en el panel. */

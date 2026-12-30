@@ -148,7 +148,7 @@ function EnCola({ video, href, editores }: { video: TarjetaDeEdicion; href: stri
         </div>
       </div>
       <ErrorDeAccion error={error} />
-      {ventana === "cambiar" ? <EnviarAEditor piezaId={video.id} editorActualId={video.editor?.id} editores={editores} onCerrar={cerrar} /> : null}
+      {ventana === "cambiar" ? <EnviarAEditor piezaIds={[video.id]} editorActualId={video.editor?.id} editores={editores} onCerrar={cerrar} /> : null}
       {ventana === "entregar" ? <EntregarVideo pieza={video} onCerrar={cerrar} /> : null}
     </div>
   );
