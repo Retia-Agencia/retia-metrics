@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { Rol } from "../auth/roles";
 import { META_LEADS_DIA_POR_DEFECTO } from "../cohortes-por-defecto";
+import type { ArchivoDelCrudo } from "../media/carpeta-del-crudo";
+import type { Cruce, Palabra } from "../media/cruzar-guiones";
 import {
   pgEnum,
   pgTable,
@@ -2145,6 +2147,63 @@ export const crudos = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique("crudos_grabacion_url_uq").on(t.grabacionId, t.url)],
+);
+
+export const ESTADOS_DE_CRUCE = ["en_cola", "oyendo", "cruzando", "listo", "fallo"] as const;
+
+/**
+ * El cruce de un crudo con los guiones de su grabación (ticket 582): el trabajo en segundo plano y su propuesta. Es solo una propuesta:
+ * lo que se grabó lo dicen las piezas, y eso lo confirma media. Se puede repetir sin costo mientras los videos sean los mismos: lo
+ * pagado vive en `tramos_oidos`.
+ */
+export const crucesDeCrudo = pgTable(
+  "cruces_de_crudo",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    crudoId: uuid("crudo_id").notNull().references(() => crudos.id, { onDelete: "cascade" }),
+    /** El link con que se pidió: si después lo corrigen, este cruce ya no es de ese crudo. */
+    url: text("url").notNull(),
+    pedidoPor: uuid("pedido_por").notNull().references(() => users.id, { onDelete: "restrict" }),
+    pedidoEn: timestamp("pedido_en", { withTimezone: true }).notNull().defaultNow(),
+    estado: text("estado", { enum: ESTADOS_DE_CRUCE }).notNull().default("en_cola"),
+    /** Por qué falló o qué está esperando, en palabras para media. */
+    motivo: text("motivo"),
+    /** Cuando un trabajador lo tomó. Solo quien conserva este mismo valor puede escribir. */
+    reclamadoEn: timestamp("reclamado_en", { withTimezone: true }),
+    intentos: integer("intentos").notNull().default(0),
+    archivos: jsonb("archivos").$type<ArchivoDelCrudo[]>(),
+    propuesta: jsonb("propuesta").$type<Cruce>(),
+    terminadoEn: timestamp("terminado_en", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("cruces_de_crudo_crudo_idx").on(t.crudoId),
+    index("cruces_de_crudo_cola_idx").on(t.pedidoEn).where(sql`${t.estado} IN ('en_cola', 'oyendo', 'cruzando')`),
+    check("cruces_de_crudo_estado_chk", sql`${t.estado} IN ('en_cola', 'oyendo', 'cruzando', 'listo', 'fallo')`),
+    check("cruces_de_crudo_listo_con_propuesta", sql`(${t.estado} = 'listo') = (${t.propuesta} IS NOT NULL)`),
+    check("cruces_de_crudo_fallo_con_motivo", sql`${t.estado} <> 'fallo' OR ${t.motivo} IS NOT NULL`),
+  ],
+);
+
+/**
+ * Lo que se dijo en un tramo de un video, con la hora de cada palabra. Es lo que se paga: se guarda apenas llega y no se vuelve a pedir.
+ * La llave es la huella del contenido, así que copiar el video a otra carpeta no lo vuelve a cobrar. El audio no se guarda.
+ */
+export const tramosOidos = pgTable(
+  "tramos_oidos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    huella: text("huella").notNull(),
+    desdeSeg: integer("desde_seg").notNull(),
+    palabras: jsonb("palabras").$type<Palabra[]>().notNull(),
+    /** Donde suena alguien y no hubo texto: falta volver a oírlo. */
+    huecosPorOir: jsonb("huecos_por_oir").$type<[desde: number, hasta: number][]>().notNull(),
+    /** Los que se volvieron a oír y tampoco dieron texto. */
+    huecos: jsonb("huecos").$type<[desde: number, hasta: number][]>().notNull(),
+    servicio: text("servicio").notNull(),
+    costoUsd: numeric("costo_usd").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("tramos_oidos_tramo_idx").on(t.huella, t.desdeSeg)],
 );
 
 export const origenDeGuionEnum = pgEnum("origen_de_guion", ["cockpit", "instagram", "idea_del_creador"]);
