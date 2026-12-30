@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { Session } from "next-auth";
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/guards";
+import { requireRole, requireRoleDeLectura } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
@@ -123,7 +123,7 @@ export async function masDelTableroAccion(
   entrada: z.input<typeof esquemaMasDelTablero>,
 ): Promise<{ ok: true; tarjetas: TarjetaDelTablero[]; siguienteOffset: number; hayMas: boolean; extra: undefined } | { ok: false; error: string }> {
   try {
-    const { id: userId, rol } = await actorDe(await requireRole("media", "gerente"));
+    const { id: userId, rol } = await actorDe(await requireRoleDeLectura("media", "gerente"));
     const pedido = esquemaMasDelTablero.safeParse(entrada);
     if (!pedido.success) throw new ErrorDeApp("No se pudieron traer más videos. Recarga la página.", 400);
     return { ok: true, extra: undefined, ...(await masDelTablero(db, { userId, rol, hoy: hoyEnBogota(), ...pedido.data })) };
