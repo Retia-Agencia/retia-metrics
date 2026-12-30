@@ -392,3 +392,14 @@ export function haceCuanto(d: Date | string | null | undefined): string {
   if (h < 24) return `hace ${h} h`;
   return `hace ${Math.round(h / 24)} d`;
 }
+
+/** Las iniciales de las dos primeras palabras, para un avatar o un espacio donde el nombre no cabe. */
+export function inicialesDe(nombre: string): string {
+  return nombre
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((palabra) => palabra[0])
+    .join("")
+    .toUpperCase();
+}

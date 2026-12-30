@@ -521,16 +521,16 @@ pantalla:** si una pantalla necesita algo que esto no cubre, se agrega aquí y e
 desde el 23-sep (elegido por Alejandro entre Pizarra, Tinta y Cabina); paleta de la agencia del mismo
 día (Daniel Tovar): blanco, negro y morado.
 
-**La idea:** el marco es tinta, el trabajo es la hoja. La barra lateral es negra en los dos temas; el
-contenido va sobre un gris muy claro y cada bloque es una hoja blanca. Es la estructura que el equipo
-conoce de HubSpot, a propósito.
+**La idea:** el marco enmarca, el trabajo es la hoja. La barra lateral sigue el tema claro u oscuro (Mani, 30-dic; antes
+era negra en los dos); en claro el contenido va sobre un gris muy claro y cada bloque es una hoja blanca. Es la
+estructura que el equipo conoce de HubSpot, a propósito.
 
 **Dónde vive:**
 
 | Pieza | Archivo |
 |---|---|
 | Tokens (color, sombra, radio, fuentes) | `app/globals.css` |
-| Marco (barra lateral) | `components/app-sidebar.tsx`, con `data-zona="marco"` |
+| Marco (barra lateral) | `components/app-sidebar.tsx` |
 | Hoja (encabezado + contenido) | `components/page-shell.tsx` |
 | Firma de la app | `components/marca.tsx` |
 | Tarjeta, botón, badge, select, menú | `components/ui/*` (shadcn sobre Base UI) |
@@ -544,6 +544,8 @@ La búsqueda, los filtros y el orden de una lista viven en UNA sola pieza, `Barr
 Las pestañas siempre usan `components/layout/pestanas.tsx`: la URL lleva `?seccion=` y conserva el resto de la query, el total opcional usa `cifra`, puede haber grupos con título y una sola pestaña activa entre todos, y `pestanaActiva` decide cuál es. Cada pestaña lleva una descripción de una línea que aparece como `title` (tooltip) de la pestaña, no como una línea de texto debajo de la barra (ticket 202): navegación y herramientas son dos filas distintas. Si cambia su id, se conserva una traducción desde el anterior para que los enlaces guardados y Volver sigan llegando.
 
 El selector de programa (ADR 0050) vive arriba de la barra, dentro del marco, y sigue la regla 7.
+Desde `md` la barra se contrae a solo íconos y la cookie `menu_colapsado` lo recuerda. Contraída, cada ícono dice su nombre
+con `components/ui/tooltip.tsx` y lo conserva como nombre accesible; por eso ninguna pestaña repite ícono (`icono` en `lib/nav.ts`).
 Al cambiar de programa conserva la pestaña de objeto y su `?seccion=` (ticket 204); suelta filtros,
 paginación e ids porque pertenecen al programa anterior.
 
@@ -567,8 +569,8 @@ paginación e ids porque pertenecen al programa anterior.
    `shadow-flotante`. Una lista dentro de una tarjeta se separa con `divide-y`, no con más tarjetas.
 6. **Radios:** `rounded-lg` (8 px) en controles y badges; `rounded-xl` (12 px) en tarjetas;
    `rounded-full` solo para píldoras y puntos.
-7. **Lo que vive dentro del marco no se estiliza aparte:** `data-zona="marco"` redefine los tokens. Lo
-   que se abre desde el marco sale en un portal con los tokens normales.
+7. **Lo que vive dentro del marco no se estiliza aparte:** usa los mismos tokens que el resto. Solo el fondo
+   (`sidebar`) es propio.
 8. **Claro y oscuro son el mismo sistema:** todo token existe en `:root` y en `.dark`; una pantalla nunca
    pregunta por el tema.
 9. **Movimiento: 150 ms y solo para estado** (`transition-colors duration-150`). Nada de animaciones de
@@ -656,7 +658,7 @@ tabla alternativa. El lienzo usa SVG y solo tokens de Tinta, que cambian con el 
 
 | Token | Claro | Oscuro | Para qué |
 |---|---|---|---|
-| `sidebar` | `#0a0a0a` | `#050505` | el marco |
+| `sidebar` | `#ffffff` | `#050505` | el fondo del marco |
 | `background` | `#f6f4f9` | `#0a0a0a` | fondo de trabajo |
 | `card` | `#ffffff` | `#141414` | la hoja |
 | `foreground` | `#0a0a0a` | `#ededed` | texto principal |
@@ -665,7 +667,6 @@ tabla alternativa. El lienzo usa SVG y solo tokens de Tinta, que cambian con el 
 | `primary` / `marca` | `#820ad1` | `#b57bff` | botón principal, selección, foco, firma |
 | `marca-texto` | `#820ad1` | `#c9a3ff` | texto morado legible |
 | `secondary` / `accent` | `#f3e8fc` | lila 14% | botón secundario, hover |
-| `sidebar-primary` | `#b57bff` | `#b57bff` | el lila del marco |
 
 Contraste: blanco sobre `#820ad1` da 7,2:1 y `#b57bff` sobre negro 6,8:1 (AA). El morado oscuro nunca va
 sobre negro ni el lila sobre blanco.

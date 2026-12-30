@@ -273,6 +273,14 @@ describe("navegacion por rol", () => {
     expect(rutasDe("closer")).toContain("/mi-espacio");
   });
 
+  // Recursos y Media compartían ícono (30-dic): con el menú en solo íconos no se distinguen.
+  it.each(ROLES)("ninguna pestaña de %s repite ícono", (rol) => {
+    for (const operaComoCloser of [false, true]) {
+      const iconos = navParaRol(sujeto(rol, operaComoCloser), PROGRAMA, false, true).map((i) => i.icono);
+      expect(new Set(iconos).size).toBe(iconos.length);
+    }
+  });
+
   it("el closer ya no ve Ajustes, Dashboard, Metas ni Programa (ticket 224, ADR 0082)", () => {
     const rutas = rutasDe("closer");
     expect(rutas).not.toContain("/ajustes");
