@@ -1,16 +1,18 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { creadores, grabaciones, guiones, piezas, programs, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { ESTADOS_DE_PIEZA, estaAtrasada, estadoDePieza } from "@/lib/media/estado-de-pieza";
+import { ESTADOS_DE_PIEZA, estaAtrasada, estadoDePieza, estadoDePiezaSql } from "@/lib/media/estado-de-pieza";
 import { filtroDePiezasDesdeUrl, piezasDeMedia, PIEZAS_POR_PAGINA } from "@/lib/media/lista-de-piezas";
+import { vigente } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { piezaEnRedes } from "./helpers/pieza-en-redes";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
 /**
  * Ticket 321: la lista de piezas filtra, ordena y pagina en SQL. Lo que un bug aqui hace no es
- * fallar: es mostrar una pieza de otro programa o contar mal. El estado se decide en dos
- * lugares (la insignia y el filtro) y los dos tienen que dar lo mismo.
+ * fallar: es mostrar una pieza de otro programa o contar mal. El estado se decide en tres
+ * lugares (la insignia, el filtro y las columnas del Tablero) y los tres tienen que dar lo mismo.
  */
 let db: Db;
 let cerrar: () => Promise<void>;
@@ -90,6 +92,8 @@ describe("la lista de piezas", () => {
       expect(r.filas.every((p) => estadoDePieza(p) === estado)).toBe(true);
     }
     expect(todas.filas.filter((p) => estadoDePieza(p) === null)).toHaveLength(4);
+    const enSql = await db.select({ pieza: piezas, estado: estadoDePiezaSql() }).from(piezas).innerJoin(creadores, eq(creadores.id, piezas.creadorId)).where(vigente(piezas));
+    expect(enSql.map(({ estado }) => estado)).toEqual(enSql.map(({ pieza }) => estadoDePieza(pieza)));
     const atrasadas = await piezasDeMedia(db, [creadorA], filtroDePiezasDesdeUrl({ alerta: "atrasada" }), HOY, 1);
     expect(atrasadas.filas.map((p) => p.nombre)).toEqual(["vieja"]);
     expect(todas.filas.filter((p) => estaAtrasada(p, HOY)).map((p) => p.nombre)).toEqual(["vieja"]);

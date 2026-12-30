@@ -103,7 +103,9 @@ async function loDeHoy(db: Db, agendas: AgendaLeida[], tipos: Awaited<ReturnType
   }));
   return {
     atrasadas: agendas
-      .flatMap(({ creador, agenda }) => agenda.atrasadas.map((pieza) => aPublicar(pieza, creador.nombre, pieza.fechaPublicacion!, pieza.espacioId)))
+      .flatMap(({ creador, agenda }) => agenda.atrasadas.map((pieza) => ({
+        ...aPublicar(pieza, creador.nombre, pieza.fechaPublicacion!, pieza.espacioId), falta: comoVaSinEspacio(pieza, tipoDe.get(pieza.tipoId)!.clase).falta,
+      })))
       .sort((a, b) => a.dia.localeCompare(b.dia)),
     hoy: renglones.sort((a, b) => (a.hora ?? "99").localeCompare(b.hora ?? "99") || a.creador.localeCompare(b.creador, "es")),
   };

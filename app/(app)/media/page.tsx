@@ -6,8 +6,10 @@ import { Enlace } from "@/components/enlace";
 import { BuscadorUrl } from "@/components/filtros/buscador-url";
 import { CrearPieza } from "@/components/media/crear-pieza";
 import { ETAPAS } from "@/components/media/estado-de-pieza";
+import { ChipsDeCreadores } from "@/components/media/chips-de-creadores";
 import { HoyOTablero } from "@/components/media/hoy-o-tablero";
-import { ChipsDeCreadores, Tablero } from "@/components/media/tablero";
+import { Tablero } from "@/components/media/tablero";
+import { PantallaFija } from "@/components/layout/pantalla-fija";
 import { PageShell } from "@/components/page-shell";
 import { paginaConRol } from "@/lib/auth/page-guards";
 import { esRolValido, trabajaContenido } from "@/lib/auth/roles";
@@ -38,7 +40,7 @@ export default async function MediaPage({
   if (pedido.tab && Object.hasOwn(PESTANAS_VIEJAS, pedido.tab)) redirect(PESTANAS_VIEJAS[pedido.tab]);
   const hoy = hoyEnBogota();
   const actor = { id: session.user.id, rol };
-  const { columnas, creadores, creadorId, filtro, soloRecientes, tipos } = await cargarTablero(db, { userId: actor.id, rol, pedido, hoy });
+  const { columnas, creadores, creadorId, filtro, diasDePublicado, tipos } = await cargarTablero(db, { userId: actor.id, rol, pedido, hoy });
 
   const { pieza, creador, programa, mes, estado, grabacion, tipo, red, alerta, q } = pedido;
   // Lo que se conserva al abrir y cerrar una pieza.
@@ -52,8 +54,8 @@ export default async function MediaPage({
   ].filter((texto) => texto !== null);
 
   return (
-    <PageShell titulo="Media">
-      <div className="space-y-5">
+    <PageShell titulo="Media" fija>
+      <PantallaFija>
         <Pestanas tab="hoy" actor={actor} />
         <HoyOTablero vista="tablero" hoy={hoy}>
           <BuscadorUrl placeholder="Buscar un video" />
@@ -66,11 +68,11 @@ export default async function MediaPage({
             <Enlace precarga="nunca" href={hrefDeTablero({ creador })} className="text-marca-texto underline underline-offset-4">Ver todo</Enlace>
           </p>
         ) : null}
-        <Tablero columnas={columnas} soloRecientes={soloRecientes} pedido={vista} />
+        <Tablero columnas={columnas} diasDePublicado={diasDePublicado} pedido={vista} />
         <Suspense>
           <PiezaAbierta piezaId={pieza} actor={actor} hoy={hoy} hrefAlCerrar={hrefDeTablero(vista)} />
         </Suspense>
-      </div>
+      </PantallaFija>
     </PageShell>
   );
 }

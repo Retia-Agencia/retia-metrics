@@ -1,12 +1,12 @@
-import { and, asc, count, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { Rol } from "@/lib/auth/roles";
 import { casaSinTildes } from "@/lib/busqueda-sin-tildes";
 import { creadores, guiones, piezas, tiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { medianocheDeBogota } from "@/lib/format";
-import { vigente } from "@/lib/queries/vigente";
-import { ESTADOS_DE_PIEZA, estaAtrasada, estadoDePieza, type EstadoDePieza } from "./estado-de-pieza";
+import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
+import { ESTADOS_DE_PIEZA, condicionDeAtrasada, estadoDePiezaSql } from "./estado-de-pieza";
 import { siguePorGrabar } from "./guiones-por-grabar";
 import { condicionesDePiezas, filtroDePiezasDesdeUrl } from "./lista-de-piezas";
 import { SIN_PROGRAMA } from "./pestanas";
@@ -18,8 +18,8 @@ import { creadoresVisibles, tiposDePieza } from "./piezas";
 export const COLUMNAS_DEL_TABLERO = ["guionado", ...ESTADOS_DE_PIEZA] as const;
 export type ColumnaDelTablero = (typeof COLUMNAS_DEL_TABLERO)[number];
 
-/** Más tarjetas no se leen de un vistazo. La cuenta de la columna es completa, y con `estado` salen todas. */
-export const TARJETAS_POR_COLUMNA = 30;
+/** Las que llegan de una columna por vez: la primera página y cada una que se pide al bajar. Llenan una pantalla con margen. */
+export const TARJETAS_POR_PAGINA = 30;
 /** Lo publicado antes vive en Resultados. */
 export const DIAS_DE_PUBLICADO = 30;
 
@@ -36,71 +36,123 @@ export interface TarjetaDelTablero {
   porCorregir: boolean;
 }
 
-export async function cargarTablero(db: Db, { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string }) {
-  const visibles = await creadoresVisibles({ id: userId, rol }, db);
+type Pedido = Record<string, string | undefined>;
+type Entrada = { userId: string; rol: Rol; pedido: Pedido; hoy: string };
+type Vista = ReturnType<typeof vistaDelTablero>;
+
+/** Qué se ve con ese pedido, dentro de los creadores que ve quien pregunta. */
+function vistaDelTablero(visibles: Awaited<ReturnType<typeof creadoresVisibles>>, pedido: Pedido) {
   const lista = pedido.programa
     ? visibles.filter((creador) => (pedido.programa === SIN_PROGRAMA ? creador.programId === null : creador.programId === pedido.programa))
     : visibles;
   const leido = filtroDePiezasDesdeUrl(pedido);
   // `pieza` abre el panel: no filtra el tablero.
   const filtro = { ...leido, piezaId: null, creadorId: lista.some(({ id }) => id === leido.creadorId) ? leido.creadorId : null };
-  const ids = filtro.creadorId ? [filtro.creadorId] : lista.map(({ id }) => id);
+  return { lista, filtro, ids: filtro.creadorId ? [filtro.creadorId] : lista.map(({ id }) => id), buscaEnElPasado: Boolean(filtro.mes || filtro.grabacion || filtro.q) };
+}
+
+/**
+ * Las tarjetas de cada columna desde `offset`, con cuántas tiene la columna entera. La columna, el orden, la cuenta y el corte los
+ * resuelve la base en una sola consulta: guiones y piezas son una sola lista, así Guionado pagina sin saltos ni repetidos.
+ *
+ * Límite conocido, el mismo de Deals: el offset cuenta sobre el orden de ahora. Si alguien mueve un video entre una página y la
+ * siguiente, una tarjeta puede saltarse hasta recargar.
+ */
+async function leerColumnas(db: Db, { filtro, ids, buscaEnElPasado }: Vista, hoy: string, { columna, offset = 0 }: { columna?: ColumnaDelTablero; offset?: number } = {}) {
   // Un guion sin grabar no tiene mes, red, tipo ni estado: con uno de esos filtros no sale.
   const conGuiones = !filtro.estado && !filtro.atrasada && !filtro.mes && !filtro.grabacion && !filtro.tipoId && !filtro.red;
-  const buscaEnElPasado = Boolean(filtro.mes || filtro.grabacion || filtro.q);
   const recientes = or(isNull(piezas.publicadaEn), gte(piezas.publicadaEn, medianocheDeBogota(sumarDias(hoy, -DIAS_DE_PUBLICADO))));
-  const queGuiones = and(siguePorGrabar(db, ids), filtro.q ? or(casaSinTildes(guiones.titulo, filtro.q), casaSinTildes(creadores.nombre, filtro.q)) : undefined);
+  const dePiezas = db
+    .select({
+      id: sql<string>`${piezas.id}`.as("id"),
+      clase: sql<TarjetaDelTablero["clase"]>`'pieza'`.as("clase"),
+      columna: sql<ColumnaDelTablero>`coalesce(${estadoDePiezaSql()}, 'guionado')`.as("columna"),
+      titulo: sql<string>`${piezas.nombre}`.as("titulo"),
+      creadorId: sql<string>`${piezas.creadorId}`.as("creador_id"),
+      creador: sql<string>`${creadores.nombre}`.as("creador"),
+      tipo: sql<string | null>`${tiposPieza.nombre}`.as("tipo"),
+      atrasada: sql<boolean>`coalesce(${condicionDeAtrasada(hoy)}, false)`.as("atrasada"),
+      conNota: sql<boolean>`${isNotNull(piezas.notaDeCorreccion)}`.as("con_nota"),
+      publicadaEn: sql`${piezas.publicadaEn}`.as("publicada_en"),
+      dia: sql`${piezas.fechaPublicacion}`.as("dia"),
+      creadaEn: sql`${piezas.createdAt}`.as("creada_en"),
+    })
+    .from(piezas)
+    .innerJoin(creadores, eq(creadores.id, piezas.creadorId))
+    .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
+    .leftJoin(guiones, eq(guiones.id, piezas.guionId))
+    .where(and(vigente(piezas), ...condicionesDePiezas(db, ids, filtro, hoy), buscaEnElPasado ? undefined : recientes));
+  const porGrabar = db
+    .select({
+      id: sql<string>`${guiones.id}`.as("id"),
+      clase: sql<TarjetaDelTablero["clase"]>`'guion'`.as("clase"),
+      columna: sql<ColumnaDelTablero>`'guionado'`.as("columna"),
+      titulo: sql<string>`${guiones.titulo}`.as("titulo"),
+      creadorId: sql<string>`${guiones.creadorId}`.as("creador_id"),
+      creador: sql<string>`${creadores.nombre}`.as("creador"),
+      tipo: sql<string | null>`null::text`.as("tipo"),
+      atrasada: sql<boolean>`false`.as("atrasada"),
+      conNota: sql<boolean>`false`.as("con_nota"),
+      publicadaEn: sql`null::timestamptz`.as("publicada_en"),
+      dia: sql`null::date`.as("dia"),
+      creadaEn: sql`${guiones.createdAt}`.as("creada_en"),
+    })
+    .from(guiones)
+    .innerJoin(creadores, eq(creadores.id, guiones.creadorId))
+    .where(conGuiones ? and(siguePorGrabar(db, ids), filtro.q ? or(casaSinTildes(guiones.titulo, filtro.q), casaSinTildes(creadores.nombre, filtro.q)) : undefined) : sql`false`);
+  const videos = dePiezas.unionAll(porGrabar).as("videos");
+  // Primero las piezas y después los guiones. Lo que sale antes, primero; lo publicado, de lo más reciente a lo más viejo.
+  const orden = sql`${videos.clase} desc, ${videos.publicadaEn} desc, ${videos.dia} asc nulls last, ${videos.creadaEn}, ${videos.id}`;
+  const numerados = db
+    .select({
+      id: videos.id, clase: videos.clase, columna: videos.columna, titulo: videos.titulo, creadorId: videos.creadorId, creador: videos.creador,
+      tipo: videos.tipo, atrasada: videos.atrasada, conNota: videos.conNota,
+      lugar: sql<number>`(row_number() over (partition by ${videos.columna} order by ${orden}))::int`.as("lugar"),
+      cantidad: sql<number>`(count(*) over (partition by ${videos.columna}))::int`.as("cantidad"),
+      huella: sql<string>`(sum(hashtext(concat_ws('|', ${videos.id}, ${videos.titulo}, ${videos.tipo}, ${videos.dia}, ${videos.conNota}))) over (partition by ${videos.columna}))::text`.as("huella"),
+    })
+    .from(videos)
+    .where(and(incluyendoAnulados(videos), columna ? eq(videos.columna, columna) : undefined))
+    .as("numerados");
+  const filas = await db.select().from(numerados)
+    .where(and(incluyendoAnulados(numerados), gt(numerados.lugar, offset), lte(numerados.lugar, offset + TARJETAS_POR_PAGINA)))
+    .orderBy(asc(numerados.lugar));
 
-  const [filas, porGrabar, [{ n: cuantosPorGrabar }], tipos] = await Promise.all([
-    db
-      .select({
-        id: piezas.id, titulo: piezas.nombre, creadorId: piezas.creadorId, creador: creadores.nombre, tipo: tiposPieza.nombre,
-        crudoUrl: piezas.crudoUrl, enviadaEn: piezas.enviadaEn, editadaEn: piezas.editadaEn, aprobadaEn: piezas.aprobadaEn, publicadaEn: piezas.publicadaEn,
-        permanente: piezas.permanente, fechaPublicacion: piezas.fechaPublicacion, notaDeCorreccion: piezas.notaDeCorreccion,
-      })
-      .from(piezas)
-      .innerJoin(creadores, eq(creadores.id, piezas.creadorId))
-      .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
-      .leftJoin(guiones, eq(guiones.id, piezas.guionId))
-      .where(and(vigente(piezas), ...condicionesDePiezas(db, ids, filtro, hoy), buscaEnElPasado ? undefined : recientes))
-      // Lo que sale antes, primero; lo publicado, de lo más reciente a lo más viejo.
-      .orderBy(desc(piezas.publicadaEn), sql`${piezas.fechaPublicacion} asc nulls last`, asc(piezas.createdAt), asc(piezas.id)),
-    conGuiones
-      ? db
-        .select({ id: guiones.id, titulo: guiones.titulo, creadorId: guiones.creadorId, creador: creadores.nombre })
-        .from(guiones)
-        .innerJoin(creadores, eq(creadores.id, guiones.creadorId))
-        .where(queGuiones)
-        .orderBy(asc(guiones.createdAt), asc(guiones.id))
-        .limit(TARJETAS_POR_COLUMNA)
-      : [],
-    conGuiones ? db.select({ n: count() }).from(guiones).innerJoin(creadores, eq(creadores.id, guiones.creadorId)).where(queGuiones) : [{ n: 0 }],
-    tiposDePieza(db),
-  ]);
+  return (clave: ColumnaDelTablero) => {
+    const suyas = filas.filter((fila) => fila.columna === clave);
+    return {
+      tarjetas: suyas.map(({ id, clase, titulo, creadorId, creador, tipo, atrasada, conNota }): TarjetaDelTablero => ({
+        id, clase, titulo, creadorId, creador, tipo, atrasada, porCorregir: clave === "enviado" && conNota,
+      })),
+      cantidad: suyas[0]?.cantidad ?? 0,
+      /** Cambia si cambia cualquier tarjeta de la columna, también una que no llegó en esta página. */
+      huella: suyas[0]?.huella ?? "",
+    };
+  };
+}
 
-  const tarjetas = new Map<ColumnaDelTablero, TarjetaDelTablero[]>(COLUMNAS_DEL_TABLERO.map((columna) => [columna, []]));
-  for (const fila of filas) {
-    const estado: EstadoDePieza | null = estadoDePieza(fila);
-    tarjetas.get(estado ?? "guionado")!.push({
-      id: fila.id, clase: "pieza", titulo: fila.titulo, creadorId: fila.creadorId, creador: fila.creador, tipo: fila.tipo,
-      atrasada: estaAtrasada(fila, hoy), porCorregir: estado === "enviado" && fila.notaDeCorreccion !== null,
-    });
-  }
-  const guionadas = tarjetas.get("guionado")!;
-  const totalGuionado = guionadas.length + cuantosPorGrabar;
-  guionadas.push(...porGrabar.map((guion): TarjetaDelTablero => ({ ...guion, clase: "guion", tipo: null, atrasada: false, porCorregir: false })));
+export async function cargarTablero(db: Db, { userId, rol, pedido, hoy }: Entrada) {
+  const vista = vistaDelTablero(await creadoresVisibles({ id: userId, rol }, db), pedido);
+  const { lista, filtro, buscaEnElPasado } = vista;
+  const [columnaDe, tipos] = await Promise.all([leerColumnas(db, vista, hoy), tiposDePieza(db)]);
 
   return {
-    columnas: COLUMNAS_DEL_TABLERO.filter((columna) => !filtro.estado || columna === filtro.estado).map((columna) => {
-      const suyas = tarjetas.get(columna)!;
-      return { id: columna, total: columna === "guionado" ? totalGuionado : suyas.length, tarjetas: filtro.estado ? suyas : suyas.slice(0, TARJETAS_POR_COLUMNA) };
-    }),
+    columnas: COLUMNAS_DEL_TABLERO.filter((columna) => !filtro.estado || columna === filtro.estado).map((clave) => ({ clave, ...columnaDe(clave) })),
     creadores: lista.filter(({ activo }) => activo).map(({ id, nombre }) => ({ id, nombre })),
     creadorId: filtro.creadorId,
     /** Lo que otra pantalla pidió ver y no tiene control propio aquí. */
     filtro: { mes: filtro.mes, estado: filtro.estado, grabacion: filtro.grabacion !== null, otros: filtro.atrasada || filtro.tipoId !== null || filtro.red !== null },
-    soloRecientes: !buscaEnElPasado,
+    /** Hasta cuántos días atrás llega Publicado; nulo, sin límite. */
+    diasDePublicado: buscaEnElPasado ? null : DIAS_DE_PUBLICADO,
     tipos: tipos.filter(({ activo }) => activo).map(({ id, nombre }) => ({ id, nombre })),
   };
 }
 export type TableroVista = Awaited<ReturnType<typeof cargarTablero>>;
+
+/** La página siguiente de UNA columna, con los mismos filtros, alcance y orden de `cargarTablero`. */
+export async function masDelTablero(db: Db, { userId, rol, pedido, hoy, columna, offset }: Entrada & { columna: ColumnaDelTablero; offset: number }) {
+  const vista = vistaDelTablero(await creadoresVisibles({ id: userId, rol }, db), pedido);
+  const { tarjetas, cantidad } = (await leerColumnas(db, vista, hoy, { columna, offset }))(columna);
+  const siguienteOffset = offset + tarjetas.length;
+  return { tarjetas, siguienteOffset, hayMas: siguienteOffset < cantidad };
+}
