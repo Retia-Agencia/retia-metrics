@@ -78,6 +78,17 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - Cartas con miniatura para escoger. De 1.311 videos en colecciones, 552 tienen dirección de miniatura y esas direcciones vencen: se
   traen las que el cockpit ya copió a su almacén, y las demás muestran la primera frase del guion.
 - Parrilla con miniaturas; el horario se cambia en ventana.
+- **Colecciones y Por grabar están construidas (30-dic).** Cartas para escoger, de a 24 por página en la base; lo elegido se conserva al cambiar
+  de página y la barra de abajo tiene una sola acción principal: «Pasar a guion» o «Llevar a grabar». La Parrilla va en otro PR.
+- **Una dirección de Instagram nunca se ve desde el CRM**, ni recién sacada: Instagram no la deja mostrar en otro sitio. `lib/media/miniatura.ts` no la
+  pide y la carta muestra el comienzo del guion.
+- **Falta, con aprobación de Mani: traer las miniaturas** (`scripts/traer-miniaturas.ts`, ensayo por defecto). Cubre como mucho 552 de 1.311 videos (42 %): el
+  cockpit solo copió las que alguien vio antes de que vencieran, y el número real lo da el ensayo.
+  - **Dónde:** bucket privado `miniaturas` en nuestro Supabase, a 360 px de ancho, con una dirección firmada por diez años en `videos_referentes.miniatura_url`. Sin
+    migración: la columna ya existe. Quien tenga el link ve la imagen, y si se rota la llave que firma hay que volver a firmar.
+  - **Costo estimado, que el ensayo mide:** 15 a 25 KB por imagen, 8 a 14 MB en total y unos 0,5 MB la primera vez que alguien abre una página; después las guarda el navegador. El
+    plan da 250 GB al mes, compartidos con el cockpit.
+  - **Al correrlo:** se borran el script y lo que quede sin uso de `lib/archivos/miniaturas.ts`, con su fila en `docs/operations.md` §13.
 
 ## Supuestos
 
