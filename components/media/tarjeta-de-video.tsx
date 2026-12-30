@@ -64,7 +64,8 @@ export function TarjetaDeVideo({
   const contenido = tamano === "carta" ? (
     <>
       <span className="relative block">
-        <Miniatura url={miniaturaUrl} texto={texto} className={cn("w-full", !miniaturaUrl && "[&>span]:text-sm")} />
+        {/* La franja de arriba queda siempre libre: ahí van el número y el distintivo, y al escoger la carta el texto no se mueve. */}
+        <Miniatura url={miniaturaUrl} texto={texto} className="w-full [&>span]:pt-10 [&>span]:text-xs" />
         {distintivo ? <span className="absolute top-2 right-2">{distintivo}</span> : null}
         {numero !== undefined ? (
           <span className="cifra absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{numero}</span>
