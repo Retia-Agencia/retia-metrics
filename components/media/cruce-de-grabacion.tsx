@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Clock } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmarGrabacionAccion } from "@/app/(app)/media/grabaciones/acciones";
@@ -18,7 +19,7 @@ import { aSegundos } from "./minutos";
 import { Miniatura } from "./tarjeta-de-video";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 
-type GuionPorMarcar = GuionLlevado & { numero: number };
+type GuionPorMarcar = GuionLlevado & { numero: number; /** El de la pieza del guion de antes, si ya la tiene. */ crudoAnterior: string | null };
 
 interface Marca {
   seGrabo: boolean;
@@ -29,11 +30,13 @@ interface Marca {
   hasta: string;
   motivo: string;
   volverAProponer: boolean;
+  /** Todavía no se sabe: por ejemplo, falta un crudo por llegar. No se manda. */
+  despues: boolean;
 }
 
 /** Sin tocar nada, todo se grabó. El que ya tenía motivo abre como estaba. */
 const marcaInicial = (guion: GuionLlevado): Marca => ({
-  seGrabo: guion.motivo === null, crudoId: "", conMinutos: false, desde: "", hasta: "", motivo: guion.motivo ?? "", volverAProponer: guion.volverAProponer,
+  seGrabo: guion.motivo === null, crudoId: "", conMinutos: false, desde: "", hasta: "", motivo: guion.motivo ?? "", volverAProponer: guion.volverAProponer, despues: false,
 });
 
 /** El paso Cruce: qué se grabó y qué no. Nada se guarda hasta confirmar. */
@@ -62,19 +65,22 @@ export function CruceDeGrabacion({
   let crudoId = crudos[0]?.id ?? "";
   for (const guion of guiones) {
     const marca = marcas[guion.id] ?? marcaInicial(guion);
-    if (crudos.some((crudo) => crudo.id === marca.crudoId)) crudoId = marca.crudoId;
-    filas.push({ guion, marca: { ...marca, crudoId } });
+    crudoId = [marca.crudoId, guion.crudoAnterior].find((id) => crudos.some((crudo) => crudo.id === id)) ?? crudoId;
+    filas.push({ guion, marca: { ...marca, crudoId, seGrabo: marca.seGrabo && crudos.length > 0 } });
   }
   const grabados = filas.filter(({ marca }) => marca.seGrabo).length;
+  const decididos = filas.filter(({ marca }) => marca.seGrabo || !marca.despues).length;
 
   const confirmar = (piezas?: { tipoId: string; redes: RedDeContenido[]; editorId: string | null }) => {
     const decisiones = filas.flatMap(({ guion, marca }): DecisionDeGuion[] => {
-      if (!marca.seGrabo) return [{ seGrabo: false, guionId: guion.id, motivo: marca.motivo, volverAProponer: marca.volverAProponer }];
+      const deQuien = { guionId: guion.id, motivoVisto: guion.motivo };
+      if (!marca.seGrabo) return marca.despues ? [] : [{ ...deQuien, seGrabo: false, motivo: marca.motivo, volverAProponer: marca.volverAProponer }];
       if (!piezas) return [];
-      const [desdeSeg, hastaSeg] = marca.conMinutos ? [aSegundos(marca.desde), aSegundos(marca.hasta)] : [null, null];
-      return [{ seGrabo: true, guionId: guion.id, crudoId: marca.crudoId, desdeSeg, hastaSeg, tipoId: piezas.tipoId, redes: piezas.redes }];
+      return [{ ...deQuien, seGrabo: true, crudoId: marca.crudoId, desdeSeg: aSegundos(marca.desde), hastaSeg: aSegundos(marca.hasta), tipoId: piezas.tipoId, redes: piezas.redes }];
     });
-    accion.correr(() => confirmarGrabacionAccion(grabacionId, decisiones, piezas?.editorId ?? null), piezas?.editorId ? "Enviados a edición" : "Grabación confirmada", () => {
+    accion.correr(() => confirmarGrabacionAccion(grabacionId, decisiones, piezas?.editorId ?? null), null, ({ creadas }) => {
+      if (piezas && creadas < grabados) toast.warning("Otra persona ya había confirmado algunos. Revisa cómo quedaron.");
+      else toast.success(piezas?.editorId ? "Enviados a edición" : "Grabación confirmada");
       setConfirmando(false);
       setMarcas({});
       onListo();
@@ -102,7 +108,7 @@ export function CruceDeGrabacion({
         {confirmando ? null : <ErrorDeAccion error={accion.error} />}
         <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-popover p-3 shadow-flotante ring-1 ring-foreground/10">
           <p className="text-sm text-muted-foreground" aria-live="polite">{num(grabados)} de {num(filas.length)} {filas.length === 1 ? "grabado" : "grabados"}</p>
-          <Button type="submit" className="min-h-11 sm:min-h-9" disabled={accion.pendiente}>{grabados > 0 ? `Enviar ${num(grabados)} a edición` : "Confirmar"}</Button>
+          <Button type="submit" className="min-h-11 sm:min-h-9" disabled={accion.pendiente || decididos === 0}>{grabados > 0 ? `Enviar ${num(grabados)} a edición` : "Confirmar"}</Button>
         </div>
       </form>
       {confirmando ? <Confirmar cuantos={grabados} tipos={tipos} editores={editores} accion={accion} onEnviar={confirmar} onCerrar={() => setConfirmando(false)} /> : null}
@@ -111,6 +117,8 @@ export function CruceDeGrabacion({
 }
 
 function FilaDelCruce({ guion, marca, crudos, onCambiar, onLeer }: { guion: GuionPorMarcar; marca: Marca; crudos: CrudoVista[]; onCambiar: (cambios: Partial<Marca>) => void; onLeer: () => void }) {
+  // Con algo escrito no se esconden: lo que se manda es lo que se ve.
+  const conMinutos = marca.conMinutos || marca.desde !== "" || marca.hasta !== "";
   return (
     <li className="space-y-3 py-3">
       <div className="flex items-center gap-2">
@@ -129,13 +137,13 @@ function FilaDelCruce({ guion, marca, crudos, onCambiar, onLeer }: { guion: Guio
                 {crudos.map((crudo, i) => <option key={crudo.id} value={crudo.id}>Crudo {i + 1}</option>)}
               </select>
             ) : null}
-            <Button type="button" variant="ghost" className="size-11 sm:size-9" aria-label={`Minutos de ${guion.titulo}`} title="Minutos" aria-expanded={marca.conMinutos} onClick={() => onCambiar({ conMinutos: !marca.conMinutos })}>
+            <Button type="button" variant="ghost" className="size-11 sm:size-9" aria-label={`Minutos de ${guion.titulo}`} title="Minutos" aria-expanded={conMinutos} onClick={() => onCambiar({ conMinutos: !marca.conMinutos })}>
               <Clock aria-hidden />
             </Button>
           </div>
         ) : null}
       </div>
-      {marca.seGrabo && marca.conMinutos ? (
+      {marca.seGrabo && conMinutos ? (
         <div className="grid grid-cols-2 gap-3 sm:max-w-xs sm:pl-13">
           <CampoDeMinutos texto="Desde" valor={marca.desde} onCambiar={(desde) => onCambiar({ desde })} />
           <CampoDeMinutos texto="Hasta" valor={marca.hasta} onCambiar={(hasta) => onCambiar({ hasta })} />
@@ -143,14 +151,22 @@ function FilaDelCruce({ guion, marca, crudos, onCambiar, onLeer }: { guion: Guio
       ) : null}
       {marca.seGrabo ? null : (
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2 sm:pl-13">
-          <div className="min-w-0 flex-1 basis-56">
-            <Etiqueta texto="Por qué no se grabó">
-              <Input className="h-11 sm:h-9" value={marca.motivo} onChange={(e) => onCambiar({ motivo: e.target.value })} maxLength={300} required />
-            </Etiqueta>
-          </div>
+          {marca.despues ? null : (
+            <>
+              <div className="min-w-0 flex-1 basis-56">
+                <Etiqueta texto="Por qué no se grabó">
+                  <Input className="h-11 sm:h-9" value={marca.motivo} onChange={(e) => onCambiar({ motivo: e.target.value })} maxLength={300} required />
+                </Etiqueta>
+              </div>
+              <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
+                <input type="checkbox" className="size-4 accent-primary" checked={marca.volverAProponer} onChange={(e) => onCambiar({ volverAProponer: e.target.checked })} />
+                Volver a proponer
+              </label>
+            </>
+          )}
           <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
-            <input type="checkbox" className="size-4 accent-primary" checked={marca.volverAProponer} onChange={(e) => onCambiar({ volverAProponer: e.target.checked })} />
-            Volver a proponer
+            <input type="checkbox" className="size-4 accent-primary" checked={marca.despues} onChange={(e) => onCambiar({ despues: e.target.checked })} />
+            Decidir después
           </label>
         </div>
       )}

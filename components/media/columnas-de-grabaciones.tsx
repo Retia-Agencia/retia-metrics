@@ -2,10 +2,12 @@
 
 import { Enlace } from "@/components/enlace";
 import { CLASES_DE_TABLERO, ColumnaConScroll } from "@/components/layout/columna-con-scroll";
+import { useColumnasPaginadas } from "@/components/layout/use-columnas-paginadas";
+import { masGrabacionesConfirmadasAccion } from "@/app/(app)/media/grabaciones/acciones";
 import { fecha, num } from "@/lib/format";
-import { ESTADOS_DE_GRABACION, type EstadoDeGrabacion } from "@/lib/media/estado-de-grabacion";
+import type { EstadoDeGrabacion } from "@/lib/media/estado-de-grabacion";
 import { hrefDeGrabacion } from "@/lib/media/pestanas";
-import type { GrabacionEnLista } from "@/lib/media/tipos-de-grabacion";
+import type { GrabacionEnLista, GrabacionesVista } from "@/lib/media/tipos-de-grabacion";
 import { cn } from "@/lib/utils";
 import { Persona } from "./persona";
 
@@ -15,32 +17,37 @@ const COLUMNAS: Record<EstadoDeGrabacion, string> = {
   por_confirmar: "Revisar cruce",
   confirmada: "En edición",
 };
+const idDe = (grabacion: GrabacionEnLista) => grabacion.id;
 const ALTO_ESTIMADO_DE_TARJETA = 92;
 
 /** Las grabaciones en sus cuatro columnas. En el celular se pasan de lado, una a la vez. */
-export function ColumnasDeGrabaciones({ grabaciones, hayMas }: { grabaciones: GrabacionEnLista[]; hayMas: boolean }) {
+export function ColumnasDeGrabaciones({ columnas, creadorId }: Pick<GrabacionesVista, "columnas" | "creadorId">) {
+  // Solo «En edición» llega por páginas: las demás traen todas las suyas y no piden más.
+  const paginas = useColumnasPaginadas({
+    columnas,
+    idDe,
+    traer: (_clave, offset) => masGrabacionesConfirmadasAccion(creadorId ?? undefined, offset),
+    alFallar: "No se pudieron traer más grabaciones.",
+  });
   return (
     <div role="group" aria-label="Grabaciones" className={cn(CLASES_DE_TABLERO, "h-[70dvh] flex-none md:h-auto md:flex-1")}>
-      {ESTADOS_DE_GRABACION.map((estado) => {
-        const suyas = grabaciones.filter((grabacion) => grabacion.estado === estado);
-        return (
-          <ColumnaConScroll
-            key={estado}
-            nombre={COLUMNAS[estado]}
-            encabezado={(
-              <h2 className="flex items-baseline gap-1.5 text-sm font-medium">
-                {COLUMNAS[estado]} <span className="cifra text-muted-foreground">{num(suyas.length)}</span>
-              </h2>
-            )}
-            tarjetas={suyas}
-            idDe={(grabacion) => grabacion.id}
-            altoEstimado={ALTO_ESTIMADO_DE_TARJETA}
-            renderTarjeta={(grabacion) => <Tarjeta grabacion={grabacion} />}
-            pie={estado === "confirmada" && hayMas ? <p className="px-1 pt-2 text-xs text-muted-foreground">El tablero lleva las {num(grabaciones.length)} grabaciones más recientes.</p> : null}
-            className="bg-muted/60 xl:w-auto xl:min-w-0 xl:flex-1"
-          />
-        );
-      })}
+      {columnas.map((columna) => (
+        <ColumnaConScroll
+          key={columna.clave}
+          {...paginas.de(columna)}
+          nombre={COLUMNAS[columna.clave]}
+          encabezado={(
+            <h2 className="flex items-baseline gap-1.5 text-sm font-medium">
+              {COLUMNAS[columna.clave]} <span className="cifra text-muted-foreground">{num(columna.cantidad)}</span>
+            </h2>
+          )}
+          idDe={idDe}
+          altoEstimado={ALTO_ESTIMADO_DE_TARJETA}
+          renderTarjeta={(grabacion) => <Tarjeta grabacion={grabacion} />}
+          textoDeCarga="Cargando más grabaciones…"
+          className="bg-muted/60 xl:w-auto xl:min-w-0 xl:flex-1"
+        />
+      ))}
     </div>
   );
 }

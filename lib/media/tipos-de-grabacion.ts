@@ -23,6 +23,13 @@ export interface GrabacionEnLista {
   grabados: number;
 }
 
+export interface ColumnaDeGrabaciones {
+  clave: EstadoDeGrabacion;
+  tarjetas: GrabacionEnLista[];
+  /** Cuántas hay en total, no solo las que llegaron. */
+  cantidad: number;
+}
+
 export interface GuionLibre {
   id: string;
   titulo: string;
@@ -31,9 +38,10 @@ export interface GuionLibre {
 }
 
 export interface GrabacionesVista {
-  grabaciones: GrabacionEnLista[];
-  /** Hay más de las que se muestran. */
-  hayMas: boolean;
+  /** Una por estado, en orden. «Confirmada» trae solo su primera página: es la que acumula historia. */
+  columnas: ColumnaDeGrabaciones[];
+  /** Hay más sin confirmar de las que caben en el tablero. */
+  hayMasAbiertas: boolean;
   creadores: Opcion[];
   audiovisuales: Opcion[];
   creadorId: string | null;

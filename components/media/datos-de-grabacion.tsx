@@ -67,7 +67,7 @@ export function GuionesSinFecha({ sinFecha, ...props }: Pick<GrabacionesVista, "
       <h2 className="text-sm font-semibold">{num(total)} {total === 1 ? "guion" : "guiones"} sin fecha</h2>
       <div className="flex flex-wrap gap-2">
         {sinFecha.map(({ id, nombre, guiones }) => (
-          <Button key={id} type="button" variant="outline" className="min-h-11 sm:min-h-9" aria-label={`Agendar ${num(guiones)} de ${nombre}`} onClick={() => setCreadorId(id)}>
+          <Button key={id} type="button" variant="outline" className="min-h-11 sm:min-h-9" aria-label={`${nombre} ${num(guiones)}: agendar`} onClick={() => setCreadorId(id)}>
             {nombre} <span className="cifra text-muted-foreground">{num(guiones)}</span>
           </Button>
         ))}

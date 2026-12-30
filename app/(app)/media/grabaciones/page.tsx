@@ -26,7 +26,7 @@ export default async function GrabacionesDeMediaPage({
 
   const pedido = (await searchParams) ?? {};
   const vista = await cargarGrabaciones(db, { userId: session.user.id, rol, pedido, hoy: hoyEnBogota() });
-  const { creadores, audiovisuales, creadorId, sinFecha, grabaciones } = vista;
+  const { creadores, audiovisuales, creadorId, sinFecha, columnas } = vista;
 
   return (
     <PageShell titulo="Media" fija>
@@ -39,7 +39,8 @@ export default async function GrabacionesDeMediaPage({
           </div>
           <GuionesSinFecha sinFecha={sinFecha} creadores={creadores} audiovisuales={audiovisuales} />
         </div>
-        {grabaciones.length === 0 ? <Vacio>Todavía no hay grabaciones.</Vacio> : <ColumnasDeGrabaciones grabaciones={grabaciones} hayMas={vista.hayMas} />}
+        {vista.hayMasAbiertas ? <p className="text-sm text-muted-foreground">Hay más grabaciones sin confirmar de las que caben aquí. Escoge un creador para ver las suyas.</p> : null}
+        {columnas.every(({ cantidad }) => cantidad === 0) ? <Vacio>Todavía no hay grabaciones.</Vacio> : <ColumnasDeGrabaciones columnas={columnas} creadorId={creadorId} />}
       </PantallaFija>
     </PageShell>
   );

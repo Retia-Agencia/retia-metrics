@@ -6,6 +6,8 @@ import { esRolValido, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
+import { hoyEnBogota } from "@/lib/format";
+import { cargarMasConfirmadas } from "@/lib/media/cargar-grabaciones";
 import {
   agendarGrabacion,
   agregarGuion,
@@ -22,7 +24,7 @@ import {
   type EntradaGuionNuevo,
 } from "@/lib/media/grabaciones";
 import { guionesParaAgendar } from "@/lib/media/guiones-por-grabar";
-import type { GuionLibre } from "@/lib/media/tipos-de-grabacion";
+import type { GrabacionEnLista, GuionLibre } from "@/lib/media/tipos-de-grabacion";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 
 /**
@@ -70,6 +72,11 @@ export async function guionesParaAgendarAccion(creadorId: string): Promise<{ ok:
   const resultado = await conRol(DE_MEDIA, (actor) => guionesParaAgendar(actor, creadorId, db));
   return resultado.ok ? { ok: true, guiones: resultado.valor } : resultado;
 }
+/** La página que sigue de «En edición», al bajar en su columna. */
+export async function masGrabacionesConfirmadasAccion(creador: string | undefined, offset: number): Promise<{ ok: true; tarjetas: GrabacionEnLista[]; siguienteOffset: number; hayMas: boolean; extra: undefined } | { ok: false; error: string }> {
+  const resultado = await conRol(DE_MEDIA, ({ id, rol }) => cargarMasConfirmadas(db, { userId: id, rol, creador, offset, hoy: hoyEnBogota() }));
+  return resultado.ok ? { ok: true, ...resultado.valor, extra: undefined } : resultado;
+}
 export async function cambiarGrabacionAccion(id: string, entrada: CambiosDeGrabacion): Promise<ResultadoDeGrabacion> {
   return ejecutar(DE_MEDIA, (actor) => cambiarGrabacion(actor, id, entrada, db));
 }
@@ -82,9 +89,13 @@ export async function agregarGuionAccion(id: string, entrada: EntradaGuionNuevo)
 export async function llevarGuionesAccion(id: string, guionIds: string[]): Promise<ResultadoDeGrabacion> {
   return ejecutar(DE_MEDIA, (actor) => llevarGuiones(actor, id, guionIds, db));
 }
-/** Con `editorId`, lo grabado queda de una vez en su cola. */
-export async function confirmarGrabacionAccion(id: string, decisiones: DecisionDeGuion[], editorId: string | null = null): Promise<ResultadoDeGrabacion> {
-  return ejecutar(DE_MEDIA, (actor) => confirmarGrabacion(actor, id, decisiones, editorId, db));
+/** Con `editorId`, lo grabado queda de una vez en su cola. `creadas`: cuántas piezas nacieron; las que ya existían no se tocan. */
+export async function confirmarGrabacionAccion(id: string, decisiones: DecisionDeGuion[], editorId: string | null = null): Promise<{ ok: true; creadas: number } | { ok: false; error: string }> {
+  let creadas = 0;
+  const resultado = await ejecutar(DE_MEDIA, async (actor) => {
+    creadas = await confirmarGrabacion(actor, id, decisiones, editorId, db);
+  });
+  return resultado.ok ? { ok: true, creadas } : resultado;
 }
 export async function pegarCrudoAccion(id: string, url: string): Promise<ResultadoDeGrabacion> {
   return ejecutar(DE_CRUDOS, (actor) => pegarCrudo(actor, id, url, db));

@@ -47,6 +47,8 @@ export type EntradaGrabacion = z.input<typeof esquemaGrabacion>;
 const esquemaGuionNuevo = esquemaGuion.extend({ titulo: nombreDeLaPieza });
 export type EntradaGuionNuevo = z.input<typeof esquemaGuionNuevo>;
 
+/** El motivo que tenía el guion en la pantalla de quien decide. Si ya es otro, alguien más lo marcó entre tanto. */
+const motivoVisto = z.string().nullable().default(null);
 const esquemaDecision = z.discriminatedUnion("seGrabo", [
   z.object({
     seGrabo: z.literal(true),
@@ -56,12 +58,14 @@ const esquemaDecision = z.discriminatedUnion("seGrabo", [
     hastaSeg: segundoDelCrudo,
     tipoId: z.string().uuid("Elige el tipo de pieza."),
     redes: esquemaRedes,
+    motivoVisto,
   }),
   z.object({
     seGrabo: z.literal(false),
     guionId: idDeGuion,
     motivo: z.string({ error: "Cuéntanos por qué no se grabó." }).trim().min(1, "Cuéntanos por qué no se grabó.").max(300, "Máximo 300 caracteres."),
     volverAProponer: z.boolean().default(true),
+    motivoVisto,
   }),
 ]);
 const esquemaDecisiones = z
@@ -252,12 +256,13 @@ export async function quitarCrudo(actor: ActorDeMedia, grabacionId: string, crud
 /**
  * Lo que pasó con cada guion. «Se grabó» crea su pieza; «no se grabó» guarda el motivo. Un guion que ya tiene pieza no crea
  * otra: repetir la confirmación no cambia nada. Con `editorId`, las piezas nacen ya en su cola, en el orden de los guiones. Todo o nada.
+ * Devuelve cuántas piezas creó: menos de las pedidas es que otra persona confirmó antes.
  */
-export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: string, entrada: DecisionDeGuion[], editorId: string | null = null, db: Db = dbDeLaApp): Promise<void> {
+export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: string, entrada: DecisionDeGuion[], editorId: string | null = null, db: Db = dbDeLaApp): Promise<number> {
   const id = validar(idDeGrabacion, grabacionId);
   const decisiones = validar(esquemaDecisiones, entrada);
   exigirMedia(actor);
-  await enTransaccion(db, async (tx) => {
+  return enTransaccion(db, async (tx) => {
     const grabacion = await tomarGrabacion(tx, actor, id);
     const llevados = new Map((await tomarGuionesDe(tx, id)).map((guion) => [guion.id, guion]));
     const conPieza = await guionesConPieza(tx, [...llevados.keys()]);
@@ -270,6 +275,10 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
       const guion = llevados.get(decision.guionId);
       if (!guion) throw new ErrorDeApp("Uno de los guiones ya no está en esta grabación. Recarga la página.", 422);
       const yaTiene = conPieza.has(guion.id);
+      const loQueQueda = decision.seGrabo ? null : decision.motivo;
+      if (guion.motivoNoGrabado !== null && guion.motivoNoGrabado !== decision.motivoVisto && guion.motivoNoGrabado !== loQueQueda) {
+        throw new ErrorDeApp(`Otra persona marcó que «${guion.titulo}» no se grabó. Recarga la página.`, 409);
+      }
       if (!decision.seGrabo) {
         if (yaTiene) throw new ErrorDeApp(`«${guion.titulo}» ya tiene su pieza. Si no se grabó, anula primero la pieza.`, 422);
         await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { motivoNoGrabado: decision.motivo, volverAProponer: decision.volverAProponer });
@@ -293,5 +302,6 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
       }));
     }
     if (editorId && nuevas.length > 0) await enviarAEditor(actor, { piezaIds: nuevas, editorId }, tx);
+    return nuevas.length;
   });
 }

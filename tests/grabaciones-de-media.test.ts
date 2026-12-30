@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { capacidadesDeEdicion, changeLog, creadores, crudos, grabaciones, guiones, piezaRedes, piezas, programs, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones, contarGrabaciones } from "@/lib/media/cargar-grabaciones";
@@ -78,8 +78,8 @@ describe("confirmar una grabación", () => {
     entrarComo("media");
     const decisiones: DecisionDeGuion[] = g.guiones.map((guion, i) =>
       i < 11 ? seGrabo(guion.id, g.crudoId) : { seGrabo: false, guionId: guion.id, motivo: `Motivo ${i + 1}` });
-    expect(await Promise.all([a.confirmarGrabacionAccion(g.id, decisiones), a.confirmarGrabacionAccion(g.id, decisiones)])).toEqual([{ ok: true }, { ok: true }]);
-    expect(await a.confirmarGrabacionAccion(g.id, decisiones)).toEqual({ ok: true });
+    expect(await Promise.all([a.confirmarGrabacionAccion(g.id, decisiones), a.confirmarGrabacionAccion(g.id, decisiones)])).toMatchObject([{ ok: true }, { ok: true }]);
+    expect(await a.confirmarGrabacionAccion(g.id, decisiones)).toEqual({ ok: true, creadas: 0 });
 
     const creadas = await db.select().from(piezas);
     expect(await db.select().from(piezaRedes)).toHaveLength(22);
@@ -88,8 +88,21 @@ describe("confirmar una grabación", () => {
     const vista = await detalle(g.id);
     expect(vista.guiones.slice(11).map((guion) => guion.motivo)).toEqual(["Motivo 12", "Motivo 13", "Motivo 14"]);
     expect(vista.paso).toBe("edicion");
-    const { grabaciones: lista } = await cargarGrabaciones(db, { userId: ids.media, rol: "media", pedido: {}, hoy: HOY });
-    expect(lista).toMatchObject([{ guiones: 14, grabados: 11, estado: "confirmada" }]);
+    const { columnas } = await cargarGrabaciones(db, { userId: ids.media, rol: "media", pedido: {}, hoy: HOY });
+    expect(columnas.map(({ clave, cantidad }) => [clave, cantidad])).toEqual([["agendada", 0], ["falta_carpeta", 0], ["por_confirmar", 0], ["confirmada", 1]]);
+    expect(columnas[3].tarjetas).toMatchObject([{ guiones: 14, grabados: 11, estado: "confirmada" }]);
+  });
+
+  // Falla si una pantalla sin recargar borra el motivo que otra persona acaba de anotar y manda a editar un video que no existe.
+  it("no pisa lo que otra persona marcó entre tanto; quien sí lo vio lo puede cambiar", async () => {
+    const a = await acciones();
+    const g = await grabacionCon(1);
+    const decision = seGrabo(g.guiones[0].id, g.crudoId);
+    entrarComo("media");
+    await a.confirmarGrabacionAccion(g.id, [{ seGrabo: false, guionId: g.guiones[0].id, motivo: "Se fue la luz" }]);
+    expect((await a.confirmarGrabacionAccion(g.id, [decision])).ok).toBe(false);
+    expect((await detalle(g.id)).guiones).toMatchObject([{ motivo: "Se fue la luz", pieza: null }]);
+    expect(await a.confirmarGrabacionAccion(g.id, [{ ...decision, motivoVisto: "Se fue la luz" }])).toEqual({ ok: true, creadas: 1 });
   });
 
   // Falla si las piezas nacen sin llegar al editor, si le llegan en otro orden, o si repetir la confirmación las vuelve a enviar.
@@ -99,12 +112,12 @@ describe("confirmar una grabación", () => {
     const [editor] = await db.insert(users).values({ email: "editor@retia.test", rol: "editor", nombre: "Editor" }).returning();
     entrarComo("media");
     const decisiones = g.guiones.map((guion) => seGrabo(guion.id, g.crudoId));
-    expect(await a.confirmarGrabacionAccion(g.id, decisiones, editor.id)).toEqual({ ok: true });
+    expect(await a.confirmarGrabacionAccion(g.id, decisiones, editor.id)).toEqual({ ok: true, creadas: 3 });
     const enCola = () => db.select({ guionId: piezas.guionId, editorId: piezas.editorId, enviadaEn: piezas.enviadaEn, orden: piezas.ordenEnCola }).from(piezas).orderBy(asc(piezas.ordenEnCola));
     const antes = await enCola();
     expect(antes.map((pieza) => pieza.guionId)).toEqual(g.guiones.map((guion) => guion.id));
     for (const pieza of antes) expect(pieza).toMatchObject({ editorId: editor.id, enviadaEn: expect.any(Date) });
-    expect(await a.confirmarGrabacionAccion(g.id, decisiones, editor.id)).toEqual({ ok: true });
+    expect(await a.confirmarGrabacionAccion(g.id, decisiones, editor.id)).toEqual({ ok: true, creadas: 0 });
     expect(await enCola()).toEqual(antes);
   });
 
@@ -114,6 +127,24 @@ describe("confirmar una grabación", () => {
     const { guiones: [guion] } = await grabacionCon(1);
     await db.update(guiones).set({ motivoNoGrabado: "Sin tiempo" }).where(eq(guiones.id, guion.id));
     expect(await contarGrabaciones(db, [creadorId], HOY)).toBe(1);
+  });
+
+  // Falla si la base y `estaConfirmada` no coinciden (una se perdería o saldría en dos columnas) o si las páginas repiten o se saltan una del mismo día.
+  it("«En edición» llega por páginas y entre todas están una sola vez", async () => {
+    const a = await acciones();
+    const abiertas = [await grabacionCon(0), await grabacionCon(2)];
+    await db.update(guiones).set({ motivoNoGrabado: "Sin tiempo" }).where(eq(guiones.id, abiertas[1].guiones[0].id));
+    const confirmadas = [];
+    for (let i = 0; i < 23; i++) confirmadas.push((await grabacionCon(1)).id);
+    await db.update(guiones).set({ motivoNoGrabado: "Sin tiempo" }).where(inArray(guiones.grabacionId, confirmadas));
+    entrarComo("media");
+    const { columnas } = await cargarGrabaciones(db, { userId: ids.media, rol: "media", pedido: {}, hoy: HOY });
+    expect(columnas[2].tarjetas.map(({ id }) => id).sort()).toEqual(abiertas.map(({ id }) => id).sort());
+    expect(columnas[3]).toMatchObject({ clave: "confirmada", cantidad: 23 });
+    const resto = await a.masGrabacionesConfirmadasAccion(undefined, columnas[3].tarjetas.length);
+    if (!resto.ok) throw new Error(resto.error);
+    expect(resto.hayMas).toBe(false);
+    expect([...columnas[3].tarjetas, ...resto.tarjetas].map(({ id }) => id).sort()).toEqual(confirmadas.sort());
   });
 
   // Falla si se ofrece uno al que le apagaron «volver a proponer», si hay que encenderlo a mano, o si llevarlo le deja el motivo viejo (nacería confirmado).
@@ -219,6 +250,7 @@ describe("audiovisual", () => {
     // Las de media le niegan el paso hasta en la suya.
     const deMedia = [
       await a.guionesParaAgendarAccion(creadorId),
+      await a.masGrabacionesConfirmadasAccion(creadorId, 0),
       await a.agendarGrabacionAccion({ creadorId, fecha: FECHA, audiovisualId: ids.audiovisual }),
       await a.cambiarGrabacionAccion(suya.id, { fecha: HOY, audiovisualId: ids.otro }),
       await a.anularGrabacionAccion(suya.id, "Porque sí"),

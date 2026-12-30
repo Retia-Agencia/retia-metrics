@@ -32,7 +32,7 @@ export type PorGrabarVista = {
   abierto: GuionAbierto | null;
 };
 
-const suPieza = (db: Db) => db.select({ uno: sql`1` }).from(piezas).where(and(eq(piezas.guionId, guiones.id), vigente(piezas)));
+export const suPieza = (db: Db) => db.select({ uno: sql`1` }).from(piezas).where(and(eq(piezas.guionId, guiones.id), vigente(piezas)));
 
 /** El que no se grabó sigue por grabar, salvo que se haya apagado «volver a proponer». */
 export const siguePorGrabar = (db: Db, creadorIds: string[]) =>

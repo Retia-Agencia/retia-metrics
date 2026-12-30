@@ -10,6 +10,7 @@ import type { GrabacionVista, GuionLlevado } from "@/lib/media/tipos-de-grabacio
 import { CruceDeGrabacion } from "./cruce-de-grabacion";
 import { EnviarGrabados } from "./enviar-grabados";
 import { ETAPAS } from "./estado-de-pieza";
+import { textoDelTramo } from "./minutos";
 import { PanelLateral } from "./panel-lateral";
 import { SumarGuiones } from "./sumar-guiones";
 import { TarjetaDeVideo } from "./tarjeta-de-video";
@@ -20,11 +21,14 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
   // Los que ya tenían motivo y se volvieron a abrir para cambiarlo.
   const [reabiertos, setReabiertos] = useState<ReadonlySet<string>>(new Set());
   const [leyendo, setLeyendo] = useState<GuionLlevado | null>(null);
-  const numerados = guiones.map((guion, i) => ({ ...guion, numero: i + 1 }));
-  const porMarcar = paso === "guiones" || paso === "crudo" ? [] : numerados.filter((guion) => !guion.pieza && (guion.motivo === null || reabiertos.has(guion.id)));
-  const resueltos = numerados.filter((guion) => !porMarcar.includes(guion));
+  const crudoDe = (guion?: GuionLlevado) => (guion?.pieza?.crudo ? crudos[guion.pieza.crudo - 1]?.id ?? null : null);
+  // Sin crudo todavía no se sabe qué se grabó: solo se marcan los que alguien abre.
+  const seMarca = (guion: GuionLlevado) => !guion.pieza && (reabiertos.has(guion.id) || (crudos.length > 0 && guion.motivo === null));
+  const numerados = guiones.map((guion, i) => ({ ...guion, numero: i + 1, crudoAnterior: crudoDe(guiones[i - 1]) }));
+  const porMarcar = numerados.filter(seMarca);
+  const resueltos = numerados.filter((guion) => !seMarca(guion));
   const porEnviar = guiones.flatMap(({ pieza }) => (pieza?.porEnviar ? [pieza.id] : []));
-  const sePuedeCambiar = leyendo !== null && !leyendo.pieza && leyendo.motivo !== null && !reabiertos.has(leyendo.id);
+  const sePuedeMarcar = leyendo !== null && !leyendo.pieza && !seMarca(leyendo);
 
   return (
     <div className="space-y-5">
@@ -61,6 +65,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
                 className="h-full"
                 titulo={`${guion.numero}. ${guion.titulo}`}
                 texto={guion.texto.slice(0, 160)}
+                pie={guion.pieza ? dondeEsta(guion.pieza, crudos.length) : undefined}
                 distintivo={<Resultado guion={guion} />}
                 {...(guion.pieza ? { href: hrefDeGrabacion(id, guion.pieza.id) } : { alAbrir: () => setLeyendo(guion) })}
               />
@@ -73,7 +78,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
         <PanelLateral
           titulo={leyendo.titulo}
           onCerrar={() => setLeyendo(null)}
-          acciones={sePuedeCambiar ? (
+          acciones={sePuedeMarcar ? (
             <Button
               type="button"
               variant="outline"
@@ -83,7 +88,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
                 setLeyendo(null);
               }}
             >
-              Cambiar lo que pasó
+              {leyendo.motivo === null ? "No se grabó" : "Cambiar lo que pasó"}
             </Button>
           ) : undefined}
         >
@@ -93,6 +98,10 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
     </div>
   );
 }
+
+/** En qué crudo y en qué minutos quedó. Con un solo crudo no hace falta decir cuál. */
+const dondeEsta = ({ crudo, desdeSeg, hastaSeg }: NonNullable<GuionLlevado["pieza"]>, cuantos: number) =>
+  [cuantos > 1 && crudo ? `Crudo ${crudo}` : null, textoDelTramo(desdeSeg, hastaSeg)].filter(Boolean).join(" · ") || undefined;
 
 function Resultado({ guion: { pieza, motivo, volverAProponer } }: { guion: GuionLlevado }) {
   if (pieza) return <Badge variant={pieza.estado === "aprobado" || pieza.estado === "publicado" ? "exito" : "info"}>{pieza.estado ? ETAPAS[pieza.estado] : "Sin crudo"}</Badge>;
