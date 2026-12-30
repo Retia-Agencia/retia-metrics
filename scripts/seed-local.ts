@@ -2,7 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import { existsSync, readFileSync } from "node:fs";
 import { parse } from "dotenv";
 import { db } from "../lib/db";
-import { deals, etapaDealEnum, integraciones, leads, plataformasPago, programs, submissions, users } from "../lib/db/schema";
+import { coleccionesVideos, deals, etapaDealEnum, integraciones, leads, plataformasPago, programs, submissions, transcripciones, users, videosReferentes } from "../lib/db/schema";
 import type { PendienteDeal } from "../lib/deals/etapas";
 import { actorDelScript } from "./actor";
 import { LOCAL_DB_URL, validarUrlLocal } from "./db-local-url";
@@ -20,7 +20,9 @@ import {
   marcarFuentePrincipal,
   rotarSecretoDeFuente,
 } from "../lib/catalogo/fuentes";
+import { creadores } from "../lib/catalogo/creadores";
 import { crearUsuario } from "../lib/catalogo/usuarios";
+import { crearColeccion } from "../lib/media/colecciones";
 import { fijarReglaDeComision } from "../lib/comision/fijar-regla";
 import { motivos } from "../lib/catalogo/motivos";
 import { ingerirEntradas } from "../lib/ingesta/ingerir";
@@ -481,6 +483,31 @@ async function sembrarVolumen(
   }
 }
 
+/** Una colección como las reales: más de la mitad de los videos no trae título, y casi ninguno una imagen que cargue. */
+async function sembrarColeccion(actor: { id: string; rol: "developer" }): Promise<void> {
+  const creador = await creadores(db).crear(actor.id, { nombre: "Creadora Local", slug: "creadora-local", cuentas: {}, programId: null });
+  const coleccionId = await crearColeccion(actor, { nombre: "Referentes locales", creadorId: creador.id }, db);
+  const imagen = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 5"><rect width="4" height="5" fill="#8a7bd8"/></svg>')}`;
+  const videos = Array.from({ length: 30 }, (_, i) => {
+    const externalId = `local${String(i + 1).padStart(4, "0")}`;
+    return { red: "instagram", externalId, url: `https://www.instagram.com/reel/${externalId}/`, n: i + 1 };
+  });
+  await db.insert(coleccionesVideos).values(videos.map(({ red, externalId, url, n }) => ({ coleccionId, red, externalId, url, agregadoEn: new Date(Date.now() + n) })));
+  await db.insert(videosReferentes).values(
+    videos.map(({ red, externalId, n }) => ({
+      red, externalId, fuente: "local", referente: `@referente.local${n % 4}`, vistas: n * 3700,
+      titulo: n % 5 < 2 ? `Título de ejemplo ${n}` : null,
+      miniaturaUrl: n % 6 === 0 ? imagen : null,
+    })),
+  );
+  await db.insert(transcripciones).values(
+    videos.filter(({ n }) => n % 10 !== 0).map(({ red, externalId, url, n }) => ({
+      red, externalId, url, estado: "listo" as const, origen: "coleccion", idioma: "es",
+      guion: `VOZ 1: Ejemplo ${n}. Antes de hablar en público, respira tres veces y mira a una sola persona. ${"Después cuenta una historia corta y deja una pausa. ".repeat(6)}`,
+    })),
+  );
+}
+
 export async function sembrarLocal(): Promise<void> {
   // 1. Guardia de seguridad: la base TIENE que ser local
   const urlDestino = process.env.DATABASE_URL ?? LOCAL_DB_URL;
@@ -713,6 +740,9 @@ export async function sembrarLocal(): Promise<void> {
     nombre: "Audiovisual Local",
     rol: "audiovisual",
   });
+
+  console.log("[seed:local] Creando una colección de videos...");
+  await sembrarColeccion(actor);
 
   // 10. Leads vía ingerirEntradas
   console.log("[seed:local] Ingiriendo leads por la puerta oficial (ingerirEntradas)...");

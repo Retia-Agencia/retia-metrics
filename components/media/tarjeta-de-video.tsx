@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Enlace } from "@/components/enlace";
+import { repiteElComienzo } from "@/lib/media/guion-de-video";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,7 +22,7 @@ export function Miniatura({ url, texto, className }: { url?: string | null; text
         // eslint-disable-next-line @next/next/no-img-element -- viene de Instagram, TikTok o del almacén: optimizarla exigiría abrir la lista de dominios.
         <img ref={revisar} src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFallo(url)} className="absolute inset-0 size-full object-cover" />
       ) : (
-        <span className="absolute inset-0 overflow-hidden p-[8%] text-[0.625rem] leading-tight break-words text-marca-texto">{texto}</span>
+        <span data-sin-imagen className="absolute inset-0 overflow-hidden p-[8%] text-[0.625rem] leading-tight break-words text-marca-texto">{texto}</span>
       )}
     </span>
   );
@@ -36,6 +37,7 @@ type Destino = { href: string; alAbrir?: never } | { alAbrir: () => void; href?:
  */
 export function TarjetaDeVideo({
   titulo,
+  orden,
   miniaturaUrl,
   texto,
   tamano = "carta",
@@ -47,6 +49,8 @@ export function TarjetaDeVideo({
   ...destino
 }: {
   titulo: string;
+  /** Su lugar en la lista, delante del título. */
+  orden?: number;
   miniaturaUrl?: string | null;
   /** Cómo empieza el guion: es lo que se ve cuando no hay imagen. */
   texto?: string | null;
@@ -61,6 +65,8 @@ export function TarjetaDeVideo({
   numero?: number;
   className?: string;
 } & Destino) {
+  const repetido = repiteElComienzo(titulo, texto);
+  const nombre = orden === undefined ? titulo : `${orden}. ${titulo}`;
   const contenido = tamano === "carta" ? (
     <>
       <span className="relative block">
@@ -71,21 +77,23 @@ export function TarjetaDeVideo({
           <span className="cifra absolute top-2 left-2 grid size-7 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">{numero}</span>
         ) : null}
       </span>
-      <span className="line-clamp-2 text-sm font-medium break-words">{titulo}</span>
+      {/* Sin imagen, el comienzo ya se lee arriba: abajo queda solo como nombre de la carta para el lector de pantalla. */}
+      <span className={cn("line-clamp-2 text-sm font-medium break-words", repetido && "group-has-[[data-sin-imagen]]/tarjeta:sr-only")}>{nombre}</span>
       {pie ? <span className="block text-xs text-muted-foreground">{pie}</span> : null}
     </>
   ) : (
     <>
-      {tamano === "fila" ? <Miniatura url={miniaturaUrl} texto={texto} className="w-12 rounded-md [&>span]:text-[0.5rem]" /> : null}
+      {/* En la miniatura de una fila el texto no se alcanza a leer: si repite el título, la que sobra es ella. */}
+      {tamano === "fila" && (miniaturaUrl || !repetido) ? <Miniatura url={miniaturaUrl} texto={texto} className="w-12 rounded-md [&>span]:text-[0.5rem]" /> : null}
       <span className="min-w-0 flex-1 space-y-1">
-        <span className="line-clamp-2 text-sm leading-snug font-medium break-words">{titulo}</span>
+        <span className="line-clamp-2 text-sm leading-snug font-medium break-words">{nombre}</span>
         {pie ? <span className="block text-xs text-muted-foreground">{pie}</span> : null}
         {distintivo ? <span className="block">{distintivo}</span> : null}
       </span>
     </>
   );
   const clases = cn(
-    "w-full rounded-xl bg-card p-2 text-left shadow-tarjeta outline-none transition-shadow duration-150 hover:ring-2 hover:ring-marca/40 focus-visible:ring-3 focus-visible:ring-ring/50",
+    "group/tarjeta w-full rounded-xl bg-card p-2 text-left shadow-tarjeta outline-none transition-shadow duration-150 hover:ring-2 hover:ring-marca/40 focus-visible:ring-3 focus-visible:ring-ring/50",
     tamano === "carta" ? "grid content-start gap-2" : "flex items-start gap-2.5",
     seleccionada && "ring-2 ring-marca hover:ring-marca",
     className,

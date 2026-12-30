@@ -90,6 +90,8 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   de página y la barra de abajo tiene una sola acción principal: «Pasar a guion» o «Llevar a grabar». La Parrilla va en otro PR.
 - **Una dirección de Instagram nunca se ve desde el CRM**, ni recién sacada: Instagram no la deja mostrar en otro sitio. `lib/media/miniatura.ts` no la
   pide y la carta muestra el comienzo del guion.
+- **Sin título ni imagen, la carta no repite el texto (30-dic).** 763 de los 1.311 videos no tienen título: abajo queda solo el referente y las vistas. En las listas
+  sale el título y se quita la miniatura, donde ese texto no se alcanza a leer (`repiteElComienzo` en `lib/media/guion-de-video.ts`).
 - **Falta, con aprobación de Mani: traer las miniaturas** (`scripts/traer-miniaturas.ts`, ensayo por defecto). Cubre como mucho 552 de 1.311 videos (42 %): el
   cockpit solo copió las que alguien vio antes de que vencieran, y el número real lo da el ensayo.
   - **Dónde:** bucket privado `miniaturas` en nuestro Supabase, a 360 px de ancho, con una dirección firmada por diez años en `videos_referentes.miniatura_url`. Sin

@@ -63,7 +63,8 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
               <TarjetaDeVideo
                 tamano="fila"
                 className="h-full"
-                titulo={`${guion.numero}. ${guion.titulo}`}
+                titulo={guion.titulo}
+                orden={guion.numero}
                 texto={guion.texto.slice(0, 160)}
                 pie={guion.pieza ? dondeEsta(guion.pieza, crudos.length) : undefined}
                 distintivo={<Resultado guion={guion} />}

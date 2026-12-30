@@ -44,6 +44,7 @@ vez), ya transcrito (abre su guion), en cola, nuevo. Solo los nuevos se transcri
 | Texto en otro idioma | Se guarda y después se traduce. Si la traducción falla, la siguiente pasada solo traduce: no vuelve a pagar la transcripción |
 | 202, quedó en espera | Se guarda el número del trabajo y se consulta, que no cuesta. El cockpit lo perdía y pagaba otra vez |
 | Sin texto (206) | Un segundo intento escuchando el audio, una sola vez; si tampoco, «sin guion» |
+| La IA no pudo traducir | Lo dice en un campo aparte de la respuesta (`lib/media/traductor.ts`), nunca en el texto: queda el guion original, sin traducir, y no se puede pasar a guion |
 | 401, 402 o sin cupo del mes | No es culpa del video: vuelve a la cola sin contar intento, la pasada se detiene y la pantalla dice por qué |
 | 403 o 404 | Falló: privado o borrado |
 | 429 por ritmo | No cuenta intento: pausa corta y sigue |
