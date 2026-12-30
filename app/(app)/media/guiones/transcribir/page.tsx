@@ -3,7 +3,7 @@ import { BarraDeLista } from "@/components/filtros/barra-de-lista";
 import { GuionTranscrito } from "@/components/media/guion-transcrito";
 import { Paginas } from "@/components/media/paginas";
 import { PegarLinks } from "@/components/media/pegar-links";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { Pestanas } from "@/app/(app)/media/pestanas";
 import { RefrescarLaCola } from "@/components/media/refrescar-la-cola";
 import { TandasDeLinks } from "@/components/media/tandas-de-links";
 import { VistasDeGuiones } from "@/components/media/vistas-de-guiones";
@@ -31,7 +31,7 @@ export default async function TranscribirPage({ searchParams }: { searchParams?:
   return (
     <PageShell titulo="Media" descripcion="Pega el link de un video y recibe su guion en español.">
       <div className="space-y-6">
-        <PestanasDeMedia tab="guiones" />
+        <Pestanas tab="colecciones" actor={{ id: session.user.id, rol }} />
         <VistasDeGuiones vista="transcribir" />
         <PegarLinks pedido={pedido} />
         {vista.avisoDeLaCola ? (

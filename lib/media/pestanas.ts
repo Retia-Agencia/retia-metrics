@@ -1,82 +1,45 @@
 /**
- * Las pestañas de /media (ticket 321) y el selector de programa: datos puros, sin pantalla. La pestaña y el programa
- * viven en la URL (`?tab=` y `?programa=`); el cargador de la página y los componentes leen la misma definición.
- * Las de `RUTAS_PROPIAS` son la excepción.
+ * Las pestañas de Media y las direcciones de sus pantallas: datos puros, sin pantalla. La página, los componentes y el MCP
+ * arman sus enlaces aquí. Las direcciones no cambian aunque cambie el nombre de la pestaña: hay enlaces guardados (ticket 588).
  */
 export const PESTANAS_DE_MEDIA = [
-  {
-    id: "inicio",
-    etiqueta: "Inicio",
-  },
-  {
-    id: "guiones",
-    etiqueta: "Guiones",
-  },
-  {
-    id: "creadores",
-    etiqueta: "Piezas",
-  },
-  {
-    id: "parrilla",
-    etiqueta: "Parrilla",
-  },
-  {
-    id: "grabaciones",
-    etiqueta: "Grabaciones",
-  },
-  {
-    id: "edicion",
-    etiqueta: "Edición",
-  },
-  {
-    id: "links",
-    etiqueta: "Creadores",
-  },
-  {
-    id: "resultados",
-    etiqueta: "Resultados",
-  },
-  {
-    id: "info",
-    etiqueta: "Info UTM",
-  },
+  { id: "hoy", etiqueta: "Hoy", href: "/media/inicio" },
+  { id: "colecciones", etiqueta: "Colecciones", href: "/media/guiones/colecciones" },
+  { id: "grabaciones", etiqueta: "Grabaciones", href: "/media/grabaciones" },
+  { id: "edicion", etiqueta: "Edición", href: "/media/edicion" },
+  { id: "parrilla", etiqueta: "Parrilla", href: "/media/parrilla" },
+  { id: "resultados", etiqueta: "Resultados", href: "/media/resultados" },
 ] as const;
 export type PestanaDeMedia = (typeof PESTANAS_DE_MEDIA)[number]["id"];
 
-/** Las pestañas con pantalla y cargador propios. No se filtran por programa. */
-export const RUTAS_PROPIAS: Partial<Record<PestanaDeMedia, string>> = {
-  inicio: "/media/inicio",
-  guiones: "/media/guiones/por-grabar",
-  parrilla: "/media/parrilla",
-  grabaciones: "/media/grabaciones",
-  edicion: "/media/edicion",
-  resultados: "/media/resultados",
-};
+export const RUTA_DE_AJUSTES = "/media/ajustes";
+/** Las secciones de Ajustes a las que otras pantallas llevan. */
+export type SeccionDeAjustes = "creadores" | "editores" | "tipos" | "reglas";
+export const hrefDeAjustes = (seccion?: SeccionDeAjustes) => (seccion ? `${RUTA_DE_AJUSTES}#${seccion}` : RUTA_DE_AJUSTES);
 
-export function pestanaValida(valor: string | undefined): PestanaDeMedia {
-  return PESTANAS_DE_MEDIA.find((p) => p.id === valor && !RUTAS_PROPIAS[p.id])?.id ?? "creadores";
-}
-
-/** El selector de programa: `programa` es un id o "ninguno"; vacio = todos los del alcance. */
+/** El filtro por programa del Tablero: `programa` es un id o "ninguno"; vacio = todos los del alcance. */
 export const SIN_PROGRAMA = "ninguno";
 
-export function hrefDeMedia(tab: PestanaDeMedia, programa: string | undefined, pagina?: number) {
-  const propia = RUTAS_PROPIAS[tab];
-  if (propia) return propia;
-  const q = new URLSearchParams();
-  if (tab !== "creadores") q.set("tab", tab);
-  if (programa) q.set("programa", programa);
-  if (pagina && pagina > 1) q.set("pagina", String(pagina));
-  const s = q.toString();
-  return s ? `/media?${s}` : "/media";
+const conValor = (pares: Record<string, string | undefined>) => new URLSearchParams(Object.entries(pares).filter((par): par is [string, string] => Boolean(par[1])));
+
+function conPedido(ruta: string, pedido: Record<string, string | undefined>): string {
+  const q = conValor(pedido).toString();
+  return q ? `${ruta}?${q}` : ruta;
 }
 
-/** Abre Piezas con la ficha de esa pieza puesta; al cerrarla quedan las de su creador. */
-export const hrefDeFicha = (creadorId: string, piezaId: string) => `/media?${new URLSearchParams({ creador: creadorId, pieza: piezaId })}`;
+/** Media › Hoy › Tablero. `pieza` es la que está abierta en el panel. */
+export type PedidoDeTablero = Partial<Record<"creador" | "programa" | "mes" | "estado" | "grabacion" | "tipo" | "red" | "alerta" | "q" | "pieza", string>>;
+export const hrefDeTablero = (pedido: PedidoDeTablero = {}) => conPedido("/media", pedido);
+
+/** El Tablero de su creador con la pieza abierta. */
+export const hrefDeFicha = (creadorId: string, piezaId: string) => hrefDeTablero({ creador: creadorId, pieza: piezaId });
+
+export const hrefDeEdicion = (creador?: string) => conPedido("/media/edicion", { creador });
+export const hrefDeGrabaciones = (creador?: string) => conPedido("/media/grabaciones", { creador });
 
 /** El video en «Por aprobar» de Edición. */
 export const anclaPorAprobar = (piezaId: string) => `por-aprobar-${piezaId}`;
-export const hrefPorAprobar = (creadorId: string, piezaId: string) => `${RUTAS_PROPIAS.edicion}?${new URLSearchParams({ creador: creadorId })}#${anclaPorAprobar(piezaId)}`;
+export const hrefPorAprobar = (creadorId: string, piezaId: string) => `${hrefDeEdicion(creadorId)}#${anclaPorAprobar(piezaId)}`;
 
 /** Las vistas de la parrilla (`?vista=`); una desconocida o ninguna abre la primera. */
 export const VISTAS_DE_PARRILLA = [
@@ -88,41 +51,27 @@ export type VistaDeParrilla = (typeof VISTAS_DE_PARRILLA)[number]["id"];
 
 export const vistaDeParrilla = (valor: string | undefined): VistaDeParrilla => (VISTAS_DE_PARRILLA.find((vista) => vista.id === valor) ?? VISTAS_DE_PARRILLA[0]).id;
 
-const conValor = (pares: Record<string, string | undefined>) => new URLSearchParams(Object.entries(pares).filter((par): par is [string, string] => Boolean(par[1])));
-
-/** Con el mismo filtro de la parrilla: sin él, Inicio abre con los de quien entra. */
-export function hrefDeInicio(filtro: Pick<PedidoDeParrilla, "creador" | "encargado">): string {
-  const q = conValor(filtro).toString();
-  return q ? `${RUTAS_PROPIAS.inicio}?${q}` : RUTAS_PROPIAS.inicio!;
-}
+/** Con el mismo filtro de la parrilla: sin él, Hoy abre con los de quien entra. `pieza` es la que está abierta en el panel. */
+export const hrefDeHoy = (pedido: Partial<Record<"creador" | "encargado" | "pieza", string>> = {}) => conPedido("/media/inicio", pedido);
 
 /** `semana` es un día cualquiera de ella; `mes`, 'AAAA-MM'. */
 export type PedidoDeParrilla = Partial<Record<"creador" | "encargado" | "semana" | "mes", string>>;
 
-export function hrefDeParrilla(vista: VistaDeParrilla, pedido: PedidoDeParrilla = {}): string {
-  const q = conValor({ vista, ...pedido });
-  return `${RUTAS_PROPIAS.parrilla}?${q}`;
-}
+export const hrefDeParrilla = (vista: VistaDeParrilla, pedido: PedidoDeParrilla = {}) => conPedido("/media/parrilla", { vista, ...pedido });
 
 export type PedidoDeResultados = Partial<Record<"creador" | "encargado" | "mes" | "orden", string>>;
 
-export function hrefDeResultados(pedido: PedidoDeResultados): string {
-  const q = conValor(pedido).toString();
-  return q ? `${RUTAS_PROPIAS.resultados}?${q}` : RUTAS_PROPIAS.resultados!;
-}
+export const hrefDeResultados = (pedido: PedidoDeResultados) => conPedido("/media/resultados", pedido);
 
-/** Las vistas de Guiones, cada una con su ruta y su cargador. */
+/** Las vistas de Colecciones, cada una con su ruta y su cargador. */
 export const VISTAS_DE_GUIONES = [
-  { id: "por-grabar", etiqueta: "Por grabar" },
   { id: "colecciones", etiqueta: "Colecciones" },
+  { id: "por-grabar", etiqueta: "Por grabar" },
   { id: "transcribir", etiqueta: "Transcribir" },
 ] as const;
 export type VistaDeGuiones = (typeof VISTAS_DE_GUIONES)[number]["id"];
 
-function hrefDeGuiones(ruta: string, pedido: Record<string, string | undefined>): string {
-  const q = conValor(pedido).toString();
-  return `/media/guiones/${ruta}${q ? `?${q}` : ""}`;
-}
+const hrefDeGuiones = (ruta: string, pedido: Record<string, string | undefined>) => conPedido(`/media/guiones/${ruta}`, pedido);
 
 /** `tanda` y `guion` son lo que está abierto; `ver=fallos`, solo lo que necesita atención. */
 export type PedidoDeTranscribir = Partial<Record<"tanda" | "guion" | "ver" | "pagina", string>>;

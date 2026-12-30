@@ -11,7 +11,7 @@ import { nombreDelMes } from "@/lib/queries/metas";
 import { ControlDeOrden } from "@/components/filtros/barra-de-lista";
 import { FiltroDeCreadores } from "@/components/media/filtro-de-creadores";
 import { PasarPeriodo } from "@/components/media/navegacion-de-parrilla";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { Pestanas } from "@/app/(app)/media/pestanas";
 import { ResultadosDeMedia } from "@/components/media/resultados-de-media";
 import { PageShell } from "@/components/page-shell";
 
@@ -32,7 +32,7 @@ export default async function ResultadosPage({
   return (
     <PageShell titulo="Media" descripcion="Qué trajo cada pieza publicada: leads, citas y ventas.">
       <div className="space-y-6">
-        <PestanasDeMedia tab="resultados" />
+        <Pestanas tab="resultados" actor={{ id: session.user.id, rol }} />
         <FiltroDeCreadores {...filtro} orden={<ControlDeOrden nombre="orden" valor={orden} opciones={[...ORDENES_DE_RESULTADOS]} />} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold first-letter:uppercase">{nombreDelMes(mes)}</h2>

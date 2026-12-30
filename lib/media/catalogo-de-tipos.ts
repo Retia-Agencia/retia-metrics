@@ -17,14 +17,16 @@ const enLista = new Intl.ListFormat("es", { type: "conjunction" });
 
 export type EntradaTipo = Pick<EntradaTipoPieza, "nombre" | "clase">;
 
-export async function crearTipo(actor: ActorDeMedia, { nombre, clase }: EntradaTipo, db: Db = dbDeLaApp): Promise<void> {
+/** Devuelve su id: quien lo crea desde una lista lo deja escogido. */
+export async function crearTipo(actor: ActorDeMedia, { nombre, clase }: EntradaTipo, db: Db = dbDeLaApp): Promise<string> {
   exigirQueTrabajaContenido(actor);
   const parte = sanearUtm(nombre);
   const tipos = await tiposDePieza(db);
   // Uno renombrado conserva la parte de su nombre viejo; ese nombre se puede volver a usar, con un número en el link.
   const mismoNombre = tipos.some((tipo) => sanearUtm(tipo.nombre) === parte);
   const parteUtm = mismoNombre ? parte : conNumeroSiHaceFalta(parte, "_", new Set(tipos.map((tipo) => tipo.parteUtm)));
-  await normalizando(() => catalogo(db).crear(actor.id, { nombre, parteUtm, clase }));
+  const creado = await normalizando(() => catalogo(db).crear(actor.id, { nombre, parteUtm, clase }));
+  return String(creado.id);
 }
 
 /** Renombrar no cambia `parteUtm`: los links que ya se publicaron la llevan escrita. */

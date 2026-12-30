@@ -1,63 +1,54 @@
+import { SlidersHorizontal } from "lucide-react";
 import { Enlace } from "@/components/enlace";
-import { PESTANAS_DE_MEDIA, RUTAS_PROPIAS, SIN_PROGRAMA, hrefDeMedia, type PestanaDeMedia } from "@/lib/media/pestanas";
+import { num } from "@/lib/format";
+import { PESTANAS_DE_MEDIA, RUTA_DE_AJUSTES, type PestanaDeMedia } from "@/lib/media/pestanas";
 import { cn } from "@/lib/utils";
 
 /**
- * Pestañas y selector de programa de /media (ticket 321). Todo es enlace: la pestaña y el
- * programa viven en la URL (`?tab=` y `?programa=`), asi que la pagina sigue siendo del servidor,
- * se puede compartir y el boton "atras" funciona. Mobile-first: las filas se desplazan en
- * horizontal en vez de partirse.
+ * Las seis pestañas de Media, con número donde hay algo por hacer, y el botón de Ajustes. En una pantalla angosta las pestañas
+ * se desplazan de lado y el botón se queda.
  */
-const pildora = "inline-flex h-9 shrink-0 items-center rounded-full border px-3 text-sm transition-colors";
-
-export function PestanasDeMedia({
-  tab,
-  programa,
-  programas = [],
-  conSinPrograma = false,
-}: {
-  tab: PestanaDeMedia;
-  programa?: string;
-  programas?: { id: string; nombre: string }[];
-  conSinPrograma?: boolean;
-}) {
-  const opciones = [
-    { valor: undefined, etiqueta: "Todos" },
-    ...programas.map((p) => ({ valor: p.id as string | undefined, etiqueta: p.nombre })),
-    ...(conSinPrograma ? [{ valor: SIN_PROGRAMA as string | undefined, etiqueta: "Sin programa" }] : []),
-  ];
+export function PestanasDeMedia({ tab, porHacer = {} }: { tab: PestanaDeMedia | "ajustes"; porHacer?: Partial<Record<PestanaDeMedia, number>> }) {
   return (
-    <div className="space-y-3">
-      <nav aria-label="Secciones de media" className="-mx-4 flex gap-1 overflow-x-auto border-b px-4 md:mx-0 md:px-0">
-        {PESTANAS_DE_MEDIA.map((p) => (
-          <Enlace precarga="navegacion"
-            key={p.id}
-            href={hrefDeMedia(p.id, programa)}
-            aria-current={p.id === tab ? "page" : undefined}
-            className={cn(
-              "shrink-0 border-b-2 px-3 py-2 text-sm font-medium",
-              p.id === tab ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {p.etiqueta}
-          </Enlace>
-        ))}
+    <div className="flex items-center gap-2 border-b pb-2">
+      <nav aria-label="Secciones de media" className="-ml-1 flex min-w-0 flex-1 gap-1 overflow-x-auto p-1">
+        {PESTANAS_DE_MEDIA.map(({ id, etiqueta, href }) => {
+          const cuantos = porHacer[id] ?? 0;
+          return (
+            <Enlace
+              key={id}
+              precarga="navegacion"
+              href={href}
+              aria-current={id === tab ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9",
+                id === tab ? "bg-marca-suave text-marca-texto" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              )}
+            >
+              {etiqueta}
+              {cuantos > 0 ? (
+                <span className="cifra relative grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-primary-foreground">
+                  {num(cuantos)}
+                  <span className="sr-only"> por hacer</span>
+                </span>
+              ) : null}
+            </Enlace>
+          );
+        })}
       </nav>
-      {RUTAS_PROPIAS[tab] ? null : <nav aria-label="Programa" className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
-        {opciones.map((o) => (
-          <Enlace precarga="navegacion"
-            key={o.valor ?? "todos"}
-            href={hrefDeMedia(tab, o.valor)}
-            aria-current={o.valor === programa ? "true" : undefined}
-            className={cn(
-              pildora,
-              o.valor === programa ? "border-primary bg-primary/10 text-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {o.etiqueta}
-          </Enlace>
-        ))}
-      </nav>}
+      <Enlace
+        precarga="al-pasar"
+        href={RUTA_DE_AJUSTES}
+        aria-label="Ajustes de Media"
+        title="Ajustes de Media"
+        aria-current={tab === "ajustes" ? "page" : undefined}
+        className={cn(
+          "grid size-11 shrink-0 place-items-center rounded-lg transition-colors duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-9",
+          tab === "ajustes" ? "bg-marca-suave text-marca-texto" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+        )}
+      >
+        <SlidersHorizontal aria-hidden className="size-4" />
+      </Enlace>
     </div>
   );
 }

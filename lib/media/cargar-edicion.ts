@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { Rol } from "@/lib/auth/roles";
 import { capacidadesDeEdicion, creadores, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -118,7 +118,7 @@ export function capacidadesDeLaVista(
 
 export async function cargarEdicion(
   db: Db,
-  { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string },
+  { userId, rol, pedido }: { userId: string; rol: Rol; pedido: Record<string, string | undefined> },
 ): Promise<EdicionVista> {
   const visibles = await creadoresVisibles({ id: userId, rol }, db);
   const activos = visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre }));
@@ -126,7 +126,7 @@ export async function cargarEdicion(
   const mirados = creadorId ? visibles.filter((creador) => creador.id === creadorId) : visibles;
   const ids = mirados.map((creador) => creador.id);
 
-  const [editores, filas, filasDeCapacidad] = await Promise.all([
+  const [editores, filas] = await Promise.all([
     editoresActivos(db),
     db
       .select({
@@ -149,7 +149,6 @@ export async function cargarEdicion(
         or(POR_EDITAR, condicionDeEstado("editado")),
       ))
       .orderBy(...ORDEN_DE_LA_COLA),
-    leerCapacidades(db, inArray(capacidadesDeEdicion.creadorId, ids)),
   ]);
 
   const colas = new Map<string, EdicionVista["colas"][number]>();
@@ -176,7 +175,6 @@ export async function cargarEdicion(
     colas: [...colas.values()].sort((a, b) => a.editor.localeCompare(b.editor, "es")),
     // Primero la que lleva más tiempo esperando.
     porAprobar: porAprobar.sort((a, b) => Number(a.editadaEn) - Number(b.editadaEn)).map(({ pieza }) => pieza),
-    capacidades: capacidadesDeLaVista(filasDeCapacidad, editores, mirados, hoy),
     editores,
     creadores: activos,
     creadorId,
@@ -186,6 +184,19 @@ export async function cargarEdicion(
 type CreadorConNombre = { id: string; nombre: string };
 
 const cuenta = (condicion: SQL | undefined) => sql<number>`count(*) filter (where ${condicion})::int`;
+
+/** Cuántas hay en «Por enviar» y en «Por aprobar» de `cargarEdicion`, sin traerlas. */
+export async function contarEdicion(db: Db, creadorIds: readonly string[]): Promise<{ porEnviar: number; porAprobar: number }> {
+  const [cuentas] = await db
+    .select({
+      porEnviar: cuenta(and(POR_EDITAR, or(condicionDeEstado("grabado"), isNull(piezas.editorId)))),
+      porAprobar: cuenta(condicionDeEstado("editado")),
+    })
+    .from(piezas)
+    .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
+    .where(and(inArray(piezas.creadorId, [...creadorIds]), eq(piezas.permanente, false), vigente(piezas)));
+  return cuentas;
+}
 
 /** Con qué se calcula la salud de edición de cada creador: lo que espera, quién edita y lo que ya entregó hoy. */
 export async function leerCuentasDeEdicion<C extends CreadorConNombre>(db: Db, creadores: readonly C[], hoy: string) {

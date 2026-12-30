@@ -35,10 +35,12 @@ import { cargarDatosDeSalud } from "@/lib/ajustes/salud/cargar-datos";
 import { cargarDatosDeUsuarios } from "@/lib/ajustes/usuarios/cargar-datos";
 import { cargarDatosDeListaDelHub } from "@/lib/hub-todos/lista/cargar-datos";
 import { cargarColeccion, cargarColecciones } from "@/lib/media/cargar-colecciones";
+import { cargarAjustes } from "@/lib/media/cargar-ajustes";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
 import { cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
 import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones } from "@/lib/media/cargar-grabaciones";
 import { cargarInicio } from "@/lib/media/cargar-inicio";
+import { cargarTablero } from "@/lib/media/cargar-tablero";
 import { cargarSemana } from "@/lib/media/cargar-parrilla";
 import { cargarResultados } from "@/lib/media/cargar-resultados";
 import { cargarTranscripciones } from "@/lib/media/cargar-transcripciones";
@@ -198,9 +200,10 @@ const PAGINAS = {
   "/ajustes/salud": { pagina: "app/(app)/ajustes/salud/page.tsx", tope: 20, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeSalud(db, { slugPedido: s.programas[0]!.slug, hoy: HOY, ahora: new Date(`${HOY}T12:00:00-05:00`), fetchCalendly: async () => new Response("{}") }) },
   "/ajustes/usuarios": { pagina: "app/(app)/ajustes/usuarios/page.tsx", tope: 7, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeUsuarios(db, { userId: s.closerId, rol: "developer" }) },
   "/hub/lista": { pagina: "app/(app)/hub/lista/page.tsx", tope: 6, escalaConProgramas: true, cargar: (db, s) => cargarDatosDeListaDelHub(db, { programas: s.programas, metrica: "leads", periodo: resolverPeriodo({ preset: "este_mes" }, { hoy: HOY }), hoy: HOY, pagina: 1 }) },
-  "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarDatosDeMedia(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY, carpetas: true }) },
+  "/media": { pagina: "app/(app)/media/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarTablero(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, tipos y las seis columnas: una sola lectura trae la primera página de cada una y su cuenta. Los números de las pestañas no se miden aquí: son de las diez páginas.
+  "/media/ajustes": { pagina: "app/(app)/media/ajustes/page.tsx", tope: 7, escalaConProgramas: false, cargar: (db, s) => cargarAjustes(db, { userId: s.closerId, rol: "developer", hoy: HOY }) }, // Programas, creadores, links fijos, tipos y cuáles se usan, editores, capacidades y tiempos.
   "/media/inicio": { pagina: "app/(app)/media/inicio/page.tsx", tope: 8, escalaConProgramas: false, cargar: (db, s) => cargarInicio(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // +4 (326, 581): piezas de la agenda, tipos, reglas y encargados. Con creadores se suman normas y cambios, dos lecturas para todos.
-  "/media/edicion": { pagina: "app/(app)/media/edicion/page.tsx", tope: 4, escalaConProgramas: false, cargar: (db, s) => cargarEdicion(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, editores, piezas y capacidades: una lectura de cada uno.
+  "/media/edicion": { pagina: "app/(app)/media/edicion/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarEdicion(db, { userId: s.closerId, rol: "developer", pedido: {} }) }, // Creadores, editores y piezas: una lectura de cada uno. -1 (588): cuánto edita cada quien pasó a Ajustes.
   "/edicion": { pagina: "app/(app)/edicion/page.tsx", tope: 2, escalaConProgramas: false, cargar: (db, s) => cargarMiCola(db, { userId: s.closerId, hoy: HOY }) }, // Sus piezas y sus capacidades.
   "/media/grabaciones": { pagina: "app/(app)/media/grabaciones/page.tsx", tope: 3, escalaConProgramas: false, cargar: (db, s) => cargarGrabaciones(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // Creadores, grabaciones y audiovisuales; el escenario no trae ninguna.
   "/media/parrilla": { pagina: "app/(app)/media/parrilla/page.tsx", tope: 8, escalaConProgramas: false, cargar: (db, s) => cargarSemana(db, { userId: s.closerId, rol: "developer", pedido: {}, hoy: HOY }) }, // La semana, que es la que abre y la más cara (el mes lee lo mismo): lo de Inicio, sin links.
@@ -595,10 +598,10 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
   it.each([
     ["/p/[programa]/deals/[id] con deal y llamada de varios cambios", (db: Db, s: Sembrado) =>
       cargarDatosDeFichaDeDeal(db, { session: sesionCloser(s), programId: s.programas[0]!.id, dealId: s.dealId, rol: "closer" })],
-    ["/media (gerente) con carpetas y link fijo", (db: Db) =>
-      cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY, carpetas: true })],
-    ["/media (gerente) con la lista de piezas y link fijo", (db: Db) =>
-      cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: { red: "instagram" }, hoy: HOY, carpetas: true })],
+    ["/media (gerente) con piezas", (db: Db) => cargarTablero(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY })],
+    ["/media/ajustes (gerente) con un creador y su link fijo", (db: Db) => cargarAjustes(db, { userId: gerenteId, rol: "gerente", hoy: HOY })],
+    ["las piezas del MCP (gerente) con link fijo", (db: Db) =>
+      cargarDatosDeMedia(db, { userId: gerenteId, rol: "gerente", pedido: { red: "instagram" }, hoy: HOY })],
     ["/media/inicio (gerente) con un creador", (db: Db) => cargarInicio(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY })],
     ["/media/parrilla (gerente) con un creador", (db: Db) => cargarSemana(db, { userId: gerenteId, rol: "gerente", pedido: {}, hoy: HOY })],
     // Va al final: marcarlo visto apaga la novedad que las anteriores también ven.

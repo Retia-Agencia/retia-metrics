@@ -127,7 +127,7 @@ export async function editarCreador(actor: ActorDeMedia, id: string, entrada: Ca
   );
 }
 
-/** Desactivado sale de Inicio, de la parrilla y de los formularios. Sus piezas y sus links publicados siguen contando. */
+/** Desactivado sale de Hoy, de la parrilla y de los formularios. Sus piezas y sus links publicados siguen contando. */
 export async function activarCreador(actor: ActorDeMedia, id: string, activo: boolean, db: Db = dbDeLaApp): Promise<void> {
   const creador = await creadorEnAlcance(db, actor, id);
   const catalogo = catalogoDeCreadores(db);

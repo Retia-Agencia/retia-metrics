@@ -15,7 +15,7 @@ const SIN_PROGRAMA_SIN_LINK =
   "Este creador no tiene programa: su contenido se planea pero no tiene link ni mide ventas. Asígnale un programa para generarlo.";
 
 /** El día va en el link: uno copiado antes de saberlo deja de ser el de la pieza al publicarla. */
-const SIN_DIA_SIN_LINK = "El link lleva el día en que sale la pieza. Cópialo desde Inicio el día que la publiques.";
+const SIN_DIA_SIN_LINK = "El link lleva el día en que sale la pieza. Cópialo desde Hoy el día que la publiques.";
 
 const SIN_RED_SIN_LINK = "Esta pieza no tiene redes. Edítala y elige al menos una.";
 

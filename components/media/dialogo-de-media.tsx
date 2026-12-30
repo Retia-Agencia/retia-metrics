@@ -4,12 +4,11 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ResultadoAccion } from "@/app/(app)/media/acciones";
 import { hrefSeguro } from "@/lib/enlaces/guardados";
 
-/** Piezas comunes de los pop-ups de media: marco, campo con etiqueta, link con su desglose y la accion con aviso. */
+/** Piezas comunes de los pop-ups de media: marco, campo con etiqueta y la accion con aviso. */
 
 export const campoSelect = "h-9 w-full rounded-lg border border-border bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -111,22 +110,4 @@ export function useAccionDeMedia() {
     });
   }
   return { pendiente, error, correr };
-}
-
-/** El link con su boton de copiar y, debajo, cada parametro del UTM con un nombre que se entiende (`desglose` lo arma el servidor). */
-export function BloqueDeLink({ red, url, desglose }: { red: string | null; url: string; desglose: { nombre: string; valor: string }[] }) {
-  return (
-    <div className="space-y-2">
-      <p className="break-all rounded-lg border bg-muted/40 p-2 font-mono text-xs">{url}</p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-        {desglose.map((d) => (
-          <div key={d.nombre} className="contents">
-            <dt className="text-muted-foreground">{d.nombre}</dt>
-            <dd className="break-all font-mono">{d.valor}</dd>
-          </div>
-        ))}
-      </dl>
-      <Button type="button" size="sm" variant="outline" aria-label={red ? `Copiar link de ${red}` : undefined} onClick={() => copiar(url)}>Copiar link</Button>
-    </div>
-  );
 }

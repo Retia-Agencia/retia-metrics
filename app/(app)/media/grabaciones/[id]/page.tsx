@@ -41,7 +41,7 @@ export default async function GrabacionPage({ params }: { params: Promise<{ id: 
             <Button variant="outline" size="sm" nativeButton={false} render={<Enlace precarga="al-pasar" href={`/media?creador=${grabacion.creadorId}&grabacion=${grabacion.id}`} />}>Ver las piezas</Button>
           ) : null}
         </div>
-        {grabacion.alcance ? <AlcanceDeLaGrabacion alcance={grabacion.alcance} creador={grabacion.creador} creadorId={grabacion.creadorId} hoy={hoy} /> : null}
+        {grabacion.alcance ? <AlcanceDeLaGrabacion alcance={grabacion.alcance} creador={grabacion.creador} hoy={hoy} /> : null}
         <Bloque titulo="Crudos" descripcion={grabacion.crudos.length === 0 ? "La carpeta con las cámaras y el audio. La pega audiovisual o tú." : undefined}>
           <CrudosDeGrabacion grabacionId={grabacion.id} crudos={grabacion.crudos} />
         </Bloque>

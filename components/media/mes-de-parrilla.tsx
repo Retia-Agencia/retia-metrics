@@ -69,7 +69,7 @@ export function CierreDelMes({ cierre, mes }: Pick<MesVista, "cierre" | "mes">) 
                 <Enlace
                   precarga="al-pasar"
                   href={`/media?${new URLSearchParams({ creador: creadorId, mes, estado: "publicado" })}`}
-                  aria-label={`${num(publicadas)} publicadas de ${creador}: verlas en Piezas`}
+                  aria-label={`${num(publicadas)} publicadas de ${creador}: verlas en el Tablero`}
                   className="text-marca-texto underline underline-offset-4"
                 >
                   {num(publicadas)}

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { subeCrudos, type Rol } from "@/lib/auth/roles";
 import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
@@ -6,7 +6,7 @@ import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
 import { POR_EDITAR, leerCuentasDeEdicion } from "./cargar-edicion";
 import { personasActivas } from "./equipo";
-import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, quedoLibre } from "./estado-de-grabacion";
+import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, quedoLibre, type GuionPorConfirmar } from "./estado-de-grabacion";
 import { guionesConPieza } from "./grabaciones";
 import { llegadaDelCrudo } from "./llegada-del-crudo";
 import { creadoresVisibles } from "./piezas";
@@ -80,6 +80,27 @@ export async function cargarGrabaciones(
     audiovisuales,
     creadorId,
   };
+}
+
+/** Cuántas de la lista esperan a media: por confirmar o sin carpeta. Con la misma regla y el mismo tope que `cargarGrabaciones`. */
+export async function contarGrabaciones(db: Db, creadorIds: readonly string[], hoy: string): Promise<number> {
+  const filas = await db
+    .select({
+      fecha: grabaciones.fecha,
+      crudos: countDistinct(crudos.id),
+      guiones: sql<GuionPorConfirmar[]>`coalesce(jsonb_agg(distinct jsonb_build_object(
+        'id', ${guiones.id}, 'motivo', ${guiones.motivoNoGrabado}, 'tienePieza', ${piezas.id} is not null
+      )) filter (where ${guiones.id} is not null), '[]'::jsonb)`,
+    })
+    .from(grabaciones)
+    .leftJoin(crudos, eq(crudos.grabacionId, grabaciones.id))
+    .leftJoin(guiones, eq(guiones.grabacionId, grabaciones.id))
+    .leftJoin(piezas, and(eq(piezas.guionId, guiones.id), vigente(piezas)))
+    .where(and(inArray(grabaciones.creadorId, [...creadorIds]), vigente(grabaciones)))
+    .groupBy(grabaciones.id)
+    .orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt))
+    .limit(GRABACIONES_POR_LISTA);
+  return filas.filter((fila) => ["por_confirmar", "falta_carpeta"].includes(estadoDeGrabacion(fila, hoy))).length;
 }
 
 /** Los que siguen por confirmar llegan los días hábiles de la regla después de grabar, u hoy si ese día ya pasó. */

@@ -3,7 +3,7 @@ import { BarraDeLista } from "@/components/filtros/barra-de-lista";
 import { BuscadorUrl } from "@/components/filtros/buscador-url";
 import { NuevaColeccion } from "@/components/media/datos-de-coleccion";
 import { ListaDeColecciones } from "@/components/media/lista-de-colecciones";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { Pestanas } from "@/app/(app)/media/pestanas";
 import { VistasDeGuiones } from "@/components/media/vistas-de-guiones";
 import { PageShell } from "@/components/page-shell";
 import { paginaConRol } from "@/lib/auth/page-guards";
@@ -25,7 +25,7 @@ export default async function ColeccionesPage({ searchParams }: { searchParams?:
   return (
     <PageShell titulo="Media" descripcion="Los videos de otros que se juntan para un creador. De cada uno sale un guion.">
       <div className="space-y-6">
-        <PestanasDeMedia tab="guiones" />
+        <Pestanas tab="colecciones" actor={{ id: session.user.id, rol }} />
         <VistasDeGuiones vista="colecciones" />
         <BarraDeLista
           total={vista.colecciones.length}

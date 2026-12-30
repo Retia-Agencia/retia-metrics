@@ -96,7 +96,7 @@ describe("las acciones de media", () => {
     const a = await acciones();
     auth.mockResolvedValue(sesion("media", ids.media));
     expect(await a.crearCreadorAccion({ nombre: "Ana", slug: "ana", programId: programA })).toEqual({ ok: true });
-    expect(await crearReel()).toEqual({ ok: true });
+    expect(await crearReel()).toMatchObject({ ok: true });
     const [creador] = await db.select().from(creadores);
     const [tipo] = await db.select({ id: (await import("@/lib/db/schema")).tiposPieza.id }).from((await import("@/lib/db/schema")).tiposPieza);
     const forjado = { nombre: "Forjada", creadorId: creador.id, tipoId: tipo.id, redes: ["instagram"], fechaPublicacion: "2026-10-30", programId: programB, creadaPor: ids.closer } as never;

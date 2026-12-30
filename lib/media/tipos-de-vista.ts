@@ -6,10 +6,9 @@ import type { LinkDeRed } from "@/lib/atribucion/link-de-pieza";
 import type { EstadoDePieza } from "@/lib/media/estado-de-pieza";
 import type { OrigenDeGuion } from "@/lib/media/origenes-de-guion";
 import type { RedDePieza } from "@/lib/media/redes-de-pieza";
-
-export interface LinkConDesglose extends LinkDeRed {
-  desglose: { nombre: string; valor: string }[];
-}
+import type { ClaseDeContenido } from "@/lib/media/semana";
+import type { DestinoDePieza } from "@/lib/media/tipos-de-parrilla";
+import type { ResultadoDePieza } from "@/lib/queries/resultados-de-pieza";
 
 export interface PiezaVista {
   id: string;
@@ -34,40 +33,39 @@ export interface PiezaVista {
   crudo: { url: string; desdeSeg: number | null; hastaSeg: number | null } | null;
   editadoUrl: string | null;
   /** Un link ya armado por red, o el porque no hay ninguno. */
-  link: { ok: true; links: LinkConDesglose[] } | { ok: false; motivo: string };
-}
-
-/** Una carpeta de la pestaña Piezas: un creador o, adentro, una grabación suya. */
-export interface CarpetaVista {
-  /** El id del creador o de la grabación; `sin` para lo que no viene de una grabación. */
-  id: string;
-  /** El nombre del creador; nulo en una carpeta de grabación, que se nombra con su fecha. */
-  creador: string | null;
-  /** El día de la grabación, 'AAAA-MM-DD'; nulo en la de un creador y en `sin`. */
-  fecha: string | null;
-  total: number;
-  publicadas: number;
-  atrasadas: number;
-}
-
-export interface CreadorOpcion {
-  id: string;
-  nombre: string;
-  programa: string | null;
+  link: { ok: true; links: LinkDeRed[] } | { ok: false; motivo: string };
 }
 
 export interface OpcionesDeMedia {
   redes: readonly string[];
-  tipos: { id: string; nombre: string; parteUtm: string }[];
+  /** Los tipos activos. */
+  tipos: { id: string; nombre: string }[];
   programas: { id: string; nombre: string }[];
-  /** Los creadores activos, para elegir en el formulario de pieza. */
-  creadores: (CreadorOpcion & { slug: string })[];
   /** Solo quien no tiene el alcance limitado puede crear un creador sin programa. */
   conSinPrograma: boolean;
-  /** El programa elegido en el selector: prellena el del creador nuevo. */
-  programaInicial: string;
-  /** `utm_medium` de todo link de contenido: constante del codigo, solo se muestra. */
-  medioDeContenido: string;
+}
+
+/** El día y la hora que le tocan a una pieza sin publicar. `espacioId` nulo: tiene día, pero ningún espacio. */
+export interface LugarDePieza {
+  dia: string;
+  hora: string | null;
+  espacioId: string | null;
+  /** La puso ahí una persona, y al quitarla la parrilla le busca otro espacio. Falso si quedaría sin ninguno. */
+  vuelveALaFila: boolean;
+}
+
+/** Todo lo que muestra el panel de una pieza (ticket 588). */
+export interface PiezaAbierta extends PiezaVista {
+  creadorId: string;
+  clase: ClaseDeContenido;
+  editor: { id: string; nombre: string } | null;
+  /** Lo que se pidió en la última corrección, mientras no se vuelva a entregar. */
+  notaDeCorreccion: string | null;
+  lugar: LugarDePieza | null;
+  /** A dónde se puede mover, ya de su clase de contenido y sin el que tiene. */
+  destinos: DestinoDePieza[];
+  /** Lo que trajo; nulo si no se publicó o no se puede medir. */
+  trajo: ResultadoDePieza | null;
 }
 
 export interface CreadorConLinksVista {
@@ -79,6 +77,6 @@ export interface CreadorConLinksVista {
   links: {
     id: string;
     red: string | null;
-    link: ({ ok: true } & LinkConDesglose) | { ok: false; motivo: string };
+    link: ({ ok: true } & LinkDeRed) | { ok: false; motivo: string };
   }[];
 }

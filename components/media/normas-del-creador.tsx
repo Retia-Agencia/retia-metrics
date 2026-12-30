@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Enlace } from "@/components/enlace";
 import { seguirSinAplicar, useCambiosSinAplicar } from "@/components/cambios-sin-aplicar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,7 @@ import { sumarDias } from "@/lib/dias-habiles";
 import { fecha } from "@/lib/format";
 import type { CreadorConParrilla, TipoVista } from "@/lib/media/cargar-normas";
 import { loQueVuelveSin, normaVigente } from "@/lib/media/espacios-del-dia";
+import { hrefDeAjustes } from "@/lib/media/pestanas";
 import { agregarEspacio, pasarAlLunes, porHora, repetirElLunes, type Semana } from "@/lib/media/semana";
 import { cn } from "@/lib/utils";
 import { CuadriculaDeSemana } from "./cuadricula-de-semana";
@@ -95,7 +97,7 @@ export function NormasDelCreador({ creador, tipos, hoy }: { creador: CreadorConP
           ) : (
             <>
               {activos.length === 0 ? (
-                <Vacio>Para llenar las casillas falta un tipo de contenido, como un reel o un carrusel. <a href="#tipos" className="underline underline-offset-4">Crea el primero</a>.</Vacio>
+                <Vacio>Para llenar las casillas falta un tipo de contenido, como un reel o un carrusel. <Enlace precarga="al-pasar" href={hrefDeAjustes("tipos")} className="underline underline-offset-4">Crea el primero</Enlace>.</Vacio>
               ) : (
                 <div role="group" aria-label="Qué poner al tocar una casilla" className="flex flex-wrap gap-2">
                   {[...activos.map((tipo) => ({ id: tipo.id as string | null, nombre: tipo.nombre })), { id: null, nombre: "Dejar libre" }].map(({ id, nombre }) => (

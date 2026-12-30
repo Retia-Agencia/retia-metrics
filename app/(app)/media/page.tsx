@@ -1,32 +1,31 @@
 import { notFound, redirect } from "next/navigation";
-import { paginaConRol } from "@/lib/auth/page-guards";
-import { rolDeVista } from "@/lib/auth/vista";
-import { esRolValido, trabajaContenido } from "@/lib/auth/roles";
-import { db } from "@/lib/db";
-import { UTM_MEDIUM_CONTENIDO } from "@/lib/atribucion/canal";
-import { hoyEnBogota } from "@/lib/format";
-import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
-import { ORDENES_DE_PIEZAS, hayFiltroActivo } from "@/lib/media/lista-de-piezas";
-import { ESTADOS_DE_PIEZA } from "@/lib/media/estado-de-pieza";
-import { BarraDeLista, ControlDeOrden } from "@/components/filtros/barra-de-lista";
-import { siguienteQuery } from "@/components/filtros/query";
+import { Suspense } from "react";
+import { Pestanas } from "@/app/(app)/media/pestanas";
+import { PiezaAbierta } from "@/app/(app)/media/pieza-abierta";
+import { Enlace } from "@/components/enlace";
 import { BuscadorUrl } from "@/components/filtros/buscador-url";
-import { cambiosParaQuitar, type FiltroDeclarado } from "@/components/filtros/declaracion";
-import { CarpetasDePiezas, MigasDePiezas, nombreDeGrabacion } from "@/components/media/carpetas-de-piezas";
-import { ESTADOS } from "@/components/media/estado-de-pieza";
+import { CrearPieza } from "@/components/media/crear-pieza";
+import { ETAPAS } from "@/components/media/estado-de-pieza";
+import { ChipsDeCreadores } from "@/components/media/chips-de-creadores";
+import { HoyOTablero } from "@/components/media/hoy-o-tablero";
+import { Tablero } from "@/components/media/tablero";
+import { PantallaFija } from "@/components/layout/pantalla-fija";
 import { PageShell } from "@/components/page-shell";
-import { Paginas } from "@/components/media/paginas";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
-import { PanelDeMedia } from "@/components/media/panel-de-media";
-import { PanelDeCreadores } from "@/components/media/panel-de-creadores";
-import { InfoUtmDeMedia } from "@/components/media/info-utm";
-import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
+import { paginaConRol } from "@/lib/auth/page-guards";
+import { esRolValido, trabajaContenido } from "@/lib/auth/roles";
+import { rolDeVista } from "@/lib/auth/vista";
+import { db } from "@/lib/db";
+import { hoyEnBogota } from "@/lib/format";
+import { cargarTablero } from "@/lib/media/cargar-tablero";
+import { hrefDeAjustes, hrefDeHoy, hrefDeTablero } from "@/lib/media/pestanas";
 import { nombreDelMes } from "@/lib/queries/metas";
 
+/** Las pestañas que vivían en `?tab=`: un enlace guardado llega a donde quedó cada una (ticket 588). */
+const PESTANAS_VIEJAS: Record<string, string> = { hoy: hrefDeHoy(), links: hrefDeAjustes("creadores"), info: hrefDeAjustes() };
+
 /**
- * Media › Piezas y las pestañas sin ruta propia (ADR 0107). La guarda deja pasar a media y
- * gerente; el developer pasa por `esAccesoTotal`, y la pregunta de fondo se repite sobre el rol
- * de VISTA. Los creadores salen filtrados por el alcance; los links se arman aqui, nunca se guardan.
+ * Media › Hoy › Tablero (ticket 588): cada video en su columna y, con `?pieza=`, su panel. La guarda deja pasar a media y
+ * gerente; el developer pasa por `esAccesoTotal`, y la pregunta de fondo se repite sobre el rol de VISTA.
  */
 export default async function MediaPage({
   searchParams,
@@ -38,88 +37,42 @@ export default async function MediaPage({
   if (!esRolValido(rol) || !trabajaContenido(rol)) notFound();
 
   const pedido = (await searchParams) ?? {};
-  // «Hoy» fue una pestaña vacía: lo de hoy vive en Inicio, y un enlace guardado llega allá.
-  if (pedido.tab === "hoy") redirect("/media/inicio");
+  if (pedido.tab && Object.hasOwn(PESTANAS_VIEJAS, pedido.tab)) redirect(PESTANAS_VIEJAS[pedido.tab]);
   const hoy = hoyEnBogota();
-  const { tab, visibles, conSinPrograma, programa, lista, tipos, filtro, total, paginas, pagina, vistas, carpetas, meses, grabacionElegida, creadoresConLinks, opciones } = await cargarDatosDeMedia(db, {
-    userId: session.user.id, rol, pedido, hoy, carpetas: true,
-  });
+  const actor = { id: session.user.id, rol };
+  const { columnas, creadores, creadorId, filtro, diasDePublicado, tipos } = await cargarTablero(db, { userId: actor.id, rol, pedido, hoy });
 
-  const elCreador = lista.find((c) => c.id === filtro.creadorId);
-  const filtros: FiltroDeclarado[] = [
-    { tipo: "select", nombre: "estado", etiqueta: "Estado", opciones: ESTADOS_DE_PIEZA.map((e) => ({ value: e, label: ESTADOS[e].texto })) },
-    { tipo: "select", nombre: "alerta", etiqueta: "Alerta", todos: "Todas", opciones: [{ value: "atrasada", label: "Atrasada" }] },
-    { tipo: "select", nombre: "mes", etiqueta: "Mes de publicación", opciones: meses.map((m) => ({ value: m, label: nombreDelMes(m) })) },
-    {
-      tipo: "select", nombre: "creador", etiqueta: "Creador", todos: "Todos los creadores", clavesExtra: ["grabacion"],
-      // Una grabación es de un solo creador: adentro de ella se cambia de creador por las migas.
-      opciones: (elCreador && filtro.grabacion ? [elCreador] : lista).map((c) => ({ value: c.id, label: c.nombre })),
-    },
-    { tipo: "select", nombre: "tipo", etiqueta: "Tipo", todos: "Todos los tipos", opciones: tipos.map((t) => ({ value: t.id, label: t.nombre })) },
-    { tipo: "select", nombre: "red", etiqueta: "Red", todos: "Todas las redes", opciones: REDES_DE_CONTENIDO.map((r) => ({ value: r, label: r })) },
-  ];
-  const actual = new URLSearchParams(Object.entries(pedido).filter((e): e is [string, string] => typeof e[1] === "string"));
-  // Todo cambio vuelve a la primera pagina (lo hace `siguienteQuery`).
-  const hrefCon = (cambios: Record<string, string | null>) => {
-    const q = siguienteQuery(actual, cambios);
-    return q ? `/media?${q}` : "/media";
-  };
-  const hrefDePagina = (n: number) => {
-    const base = hrefCon({});
-    return n > 1 ? `${base}${base.includes("?") ? "&" : "?"}pagina=${n}` : base;
-  };
-  // La ficha que se buscaba ya no está (la anularon): queda la lista.
-  if (filtro.piezaId && total === 0) redirect(hrefCon({ pieza: null }));
-  const sinFiltros = { ...cambiosParaQuitar(filtros), q: null };
-  const laGrabacion = filtro.grabacion === "sin" ? nombreDeGrabacion(null) : grabacionElegida ? nombreDeGrabacion(grabacionElegida.fecha) : null;
-  const migas = [
-    { texto: "Piezas", href: hrefCon(sinFiltros) },
-    ...(elCreador ? [{ texto: elCreador.nombre, href: hrefCon({ ...sinFiltros, creador: elCreador.id }) }] : []),
-    ...(laGrabacion ? [{ texto: laGrabacion, href: hrefCon({}) }] : []),
-  ];
+  const { pieza, creador, programa, mes, estado, grabacion, tipo, red, alerta, q } = pedido;
+  // Lo que se conserva al abrir y cerrar una pieza.
+  const vista = { creador, programa, mes, estado, grabacion, tipo, red, alerta, q };
+  const viendo = [
+    programa ? "un programa" : null,
+    filtro.estado ? ETAPAS[filtro.estado] : null,
+    filtro.mes ? nombreDelMes(filtro.mes) : null,
+    filtro.grabacion ? "una grabación" : null,
+    filtro.otros ? "con filtros" : null,
+  ].filter((texto) => texto !== null);
 
   return (
-    <PageShell titulo="Media" descripcion="Los creadores y su contenido: cada pieza tiene su link.">
-      <div className="space-y-6">
-        <PestanasDeMedia
-          tab={tab}
-          programa={programa}
-          programas={visibles.map((p) => ({ id: p.id, nombre: p.nombre }))}
-          conSinPrograma={conSinPrograma}
-        />
-        {tab === "creadores" ? (
-          <>
-            <PanelDeMedia
-              piezas={vistas}
-              filtrado={hayFiltroActivo(filtro)}
-              fichaInicial={filtro.piezaId ? { id: filtro.piezaId, alCerrar: hrefCon({ pieza: null }) } : null}
-              barra={
-                <BarraDeLista
-                  total={total}
-                  sustantivo={{ singular: "pieza", plural: "piezas" }}
-                  filtros={filtros}
-                  buscador={<BuscadorUrl placeholder="Buscar por nombre de pieza, creador o tipo" />}
-                  clavesCompuestas={["q"]}
-                  compuestoActivo={filtro.q !== ""}
-                  orden={carpetas ? null : <ControlDeOrden nombre="orden" valor={filtro.orden} opciones={ORDENES_DE_PIEZAS.map((o) => ({ value: o.value, label: o.label }))} />}
-                />
-              }
-              migas={migas.length > 1 ? <MigasDePiezas migas={migas} /> : null}
-              carpetas={
-                carpetas ? (
-                  <CarpetasDePiezas carpetas={carpetas} hrefDe={(c) => hrefCon(c.creador === null ? { grabacion: c.id } : { creador: c.id })} />
-                ) : null
-              }
-              opciones={opciones}
-            />
-            <Paginas pagina={pagina} paginas={paginas} hrefDe={hrefDePagina} />
-          </>
-        ) : tab === "links" ? (
-          <PanelDeCreadores creadores={creadoresConLinks} opciones={opciones} />
-        ) : (
-          <InfoUtmDeMedia medio={UTM_MEDIUM_CONTENIDO} redes={REDES_DE_CONTENIDO} />
-        )}
-      </div>
+    <PageShell titulo="Media" fija>
+      <PantallaFija>
+        <Pestanas tab="hoy" actor={actor} />
+        <HoyOTablero vista="tablero" hoy={hoy}>
+          <BuscadorUrl placeholder="Buscar un video" />
+          <CrearPieza creadores={creadores} tipos={tipos} creadorId={creadorId} />
+        </HoyOTablero>
+        <ChipsDeCreadores creadores={creadores} creadorId={creadorId} hrefDe={(id) => hrefDeTablero({ ...vista, grabacion: undefined, creador: id })} />
+        {viendo.length > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Viendo solo: {viendo.join(", ")}.{" "}
+            <Enlace precarga="nunca" href={hrefDeTablero({ creador })} className="text-marca-texto underline underline-offset-4">Ver todo</Enlace>
+          </p>
+        ) : null}
+        <Tablero columnas={columnas} diasDePublicado={diasDePublicado} pedido={vista} />
+        <Suspense>
+          <PiezaAbierta piezaId={pieza} actor={actor} hoy={hoy} hrefAlCerrar={hrefDeTablero(vista)} />
+        </Suspense>
+      </PantallaFija>
     </PageShell>
   );
 }

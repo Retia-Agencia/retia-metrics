@@ -1,5 +1,5 @@
 import { rutaDePrograma, type SeccionDelHub, type TabDePrograma } from "@/lib/nav";
-import { hrefDeMedia } from "@/lib/media/pestanas";
+import { hrefDeTablero } from "@/lib/media/pestanas";
 import { origenDeLaApp } from "@/lib/oauth/origen";
 
 function absoluta(ruta: string): string {
@@ -34,7 +34,7 @@ export function enlaceDeSeccionHub(slug: string, seccion: SeccionDelHub): string
 }
 
 export function enlaceDeMedia(programId: string): string {
-  return absoluta(hrefDeMedia("creadores", programId));
+  return absoluta(hrefDeTablero({ programa: programId }));
 }
 
 export function enlaceDeMisMetricas(): string {

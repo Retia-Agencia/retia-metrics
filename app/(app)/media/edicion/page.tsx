@@ -3,12 +3,10 @@ import { paginaConRol } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { esRolValido, trabajaContenido } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
-import { hoyEnBogota } from "@/lib/format";
 import { cargarEdicion } from "@/lib/media/cargar-edicion";
 import { BarraDeLista } from "@/components/filtros/barra-de-lista";
-import { CuantoEditaCadaQuien } from "@/components/media/capacidad-de-edicion";
 import { Colas, PorAprobar, PorEnviar } from "@/components/media/edicion-de-media";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { Pestanas } from "@/app/(app)/media/pestanas";
 import { PageShell } from "@/components/page-shell";
 
 /** Media › Edición (ticket 580): la misma guarda que /media. */
@@ -22,14 +20,13 @@ export default async function EdicionDeMediaPage({
   if (!esRolValido(rol) || !trabajaContenido(rol)) notFound();
 
   const pedido = (await searchParams) ?? {};
-  const hoy = hoyEnBogota();
-  const vista = await cargarEdicion(db, { userId: session.user.id, rol, pedido, hoy });
+  const vista = await cargarEdicion(db, { userId: session.user.id, rol, pedido });
   const total = vista.porAprobar.length + vista.porEnviar.length + vista.colas.reduce((suma, cola) => suma + cola.piezas.length, 0);
 
   return (
     <PageShell titulo="Media" descripcion="Quién edita qué y qué espera tu revisión.">
       <div className="space-y-6">
-        <PestanasDeMedia tab="edicion" />
+        <Pestanas tab="edicion" actor={{ id: session.user.id, rol }} />
         <BarraDeLista
           total={total}
           sustantivo={{ singular: "pieza en edición", plural: "piezas en edición" }}
@@ -45,7 +42,6 @@ export default async function EdicionDeMediaPage({
         <PorAprobar piezas={vista.porAprobar} />
         <PorEnviar piezas={vista.porEnviar} editores={vista.editores} />
         <Colas colas={vista.colas} editores={vista.editores} />
-        <CuantoEditaCadaQuien capacidades={vista.capacidades} editores={vista.editores} creadores={vista.creadores} creadorId={vista.creadorId} hoy={hoy} />
       </div>
     </PageShell>
   );

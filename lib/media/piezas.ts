@@ -61,7 +61,7 @@ export const esquemaPieza = z
     redes: esquemaRedes,
     cta: ctaDeLaPieza.nullish(),
     fechaPublicacion: fechaIso.nullish(),
-    permanente: z.boolean().refine((valor) => !valor, "Los links fijos se agregan desde Creadores.").default(false),
+    permanente: z.boolean().refine((valor) => !valor, "Los links fijos se agregan desde Ajustes.").default(false),
   });
 export type EntradaPieza = z.input<typeof esquemaPieza>;
 
@@ -81,7 +81,7 @@ export const esquemaEdicionPieza = z
     crudoUrl: enlaceOpcional,
     crudoDesdeSeg: segundoDelCrudo,
     crudoHastaSeg: segundoDelCrudo,
-    permanente: z.boolean().refine((valor) => !valor, "Los links fijos se editan desde Creadores.").default(false),
+    permanente: z.boolean().refine((valor) => !valor, "Los links fijos se editan desde Ajustes.").default(false),
   });
 export type EdicionPieza = z.input<typeof esquemaEdicionPieza>;
 
@@ -137,11 +137,11 @@ async function piezaAccesible(db: Db, actor: ActorDeMedia, id: string) {
   return pieza;
 }
 
-/** La pieza que se puede escribir a mano: viva y con fecha propia (el link fijo se gestiona desde Creadores). */
+/** La pieza que se puede escribir a mano: viva y con fecha propia (el link fijo se gestiona desde Ajustes). */
 export async function piezaEditable(db: Db, actor: ActorDeMedia, id: string) {
   const pieza = await piezaAccesible(db, actor, id);
   if (pieza.anuladoEn) throw new ErrorDeApp("La pieza está anulada y no se edita.", 422);
-  if (pieza.permanente) throw new ErrorDeApp("Un link fijo se gestiona desde Creadores.", 422);
+  if (pieza.permanente) throw new ErrorDeApp("Un link fijo se gestiona desde Ajustes.", 422);
   return pieza;
 }
 

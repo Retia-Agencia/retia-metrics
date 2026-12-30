@@ -40,6 +40,7 @@ const RUTAS_GLOBALES = [
   "/",
   "/mi-espacio",
   "/media/inicio",
+  "/media/ajustes",
   "/media",
   // El Hub de todos y cada pestaña suya.
   "/hub",
@@ -247,7 +248,7 @@ for (const { rol, correo } of ROLES) {
     const soloMedia = rol === "media";
     if (!soloMedia) expect(slugs.length, `${rol} no ve ningún programa`).toBeGreaterThan(0);
 
-    const rutas = soloMedia ? ["/media/inicio", "/media"] : [...RUTAS_GLOBALES];
+    const rutas = soloMedia ? ["/media/inicio", "/media/ajustes", "/media"] : [...RUTAS_GLOBALES];
     for (const slug of soloMedia ? [] : slugs) {
       for (const tab of TABS_DE_PROGRAMA) rutas.push(`/p/${slug}${tab}`);
       for (const tab of ["deals", "leads"] as const) {

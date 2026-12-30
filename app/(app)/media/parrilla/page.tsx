@@ -8,7 +8,7 @@ import { sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
 import { hoyEnBogota, num, rangoLegible } from "@/lib/format";
 import { cargarNormas } from "@/lib/media/cargar-normas";
 import { cargarMes, cargarSemana } from "@/lib/media/cargar-parrilla";
-import { hrefDeInicio, hrefDeParrilla, vistaDeParrilla, type PedidoDeParrilla, type VistaDeParrilla } from "@/lib/media/pestanas";
+import { hrefDeAjustes, hrefDeHoy, hrefDeParrilla, vistaDeParrilla, type PedidoDeParrilla, type VistaDeParrilla } from "@/lib/media/pestanas";
 import { nombreDelMes } from "@/lib/queries/metas";
 import { Enlace } from "@/components/enlace";
 import { LeyendaDeEspacios } from "@/components/media/estado-de-espacio";
@@ -16,10 +16,10 @@ import { FiltroDeCreadores } from "@/components/media/filtro-de-creadores";
 import { CierreDelMes, MesDeParrilla } from "@/components/media/mes-de-parrilla";
 import { PasarPeriodo, VistasDeParrilla } from "@/components/media/navegacion-de-parrilla";
 import { NormasDelCreador } from "@/components/media/normas-del-creador";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { Pestanas } from "@/app/(app)/media/pestanas";
 import { Vacio } from "@/components/media/piezas-para-editar";
 import { SemanaDeParrilla } from "@/components/media/semana-de-parrilla";
-import { EncargadoDelCreador, ReglasDeLaParrilla, TiposDeContenido } from "@/components/media/tipos-y-reglas";
+import { EncargadoDelCreador } from "@/components/media/tipos-y-reglas";
 import { PageShell } from "@/components/page-shell";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +31,7 @@ const VISTAS: Record<VistaDeParrilla, { descripcion: string; Vista: (entrada: En
   normas: { descripcion: "Cuántos espacios tiene cada creador, a qué hora y con qué contenido.", Vista: Normas },
 };
 
-const SIN_CREADORES = <Vacio>Todavía no hay creadores activos. Agrégalos en la pestaña Creadores.</Vacio>;
+const SIN_CREADORES = <Vacio>Todavía no hay creadores activos. <Enlace precarga="al-pasar" href={hrefDeAjustes("creadores")} className="text-marca-texto underline underline-offset-4">Agrégalos en Ajustes</Enlace>.</Vacio>;
 
 /** Media › Parrilla (tickets 326 y 334): la misma guarda que /media. Cada `vista` trae su cargador. */
 export default async function ParrillaPage({
@@ -50,7 +50,7 @@ export default async function ParrillaPage({
   return (
     <PageShell titulo="Media" descripcion={descripcion}>
       <div className="space-y-6">
-        <PestanasDeMedia tab="parrilla" />
+        <Pestanas tab="parrilla" actor={{ id: session.user.id, rol }} />
         <VistasDeParrilla vista={vista} filtro={filtroDe(pedido)} />
         {await Vista({ userId: session.user.id, rol, pedido, hoy: hoyEnBogota() })}
       </div>
@@ -80,7 +80,7 @@ async function Semana(entrada: Entrada) {
       {atrasadas > 0 ? (
         <p className="rounded-lg bg-tono-peligro-suave p-3 text-sm text-tono-peligro">
           {atrasadas === 1 ? "Una pieza no salió el día que le tocaba." : `${num(atrasadas)} piezas no salieron el día que les tocaba.`}{" "}
-          <Enlace precarga="al-pasar" href={hrefDeInicio(filtroDe(pedido))} className="underline underline-offset-4">Resolverlo en Inicio</Enlace>
+          <Enlace precarga="al-pasar" href={hrefDeHoy(filtroDe(pedido))} className="underline underline-offset-4">Resolverlo en Hoy</Enlace>
         </p>
       ) : null}
       {filas.length > 0 ? <SemanaDeParrilla filas={filas} tipos={tipos} hoy={hoy} /> : SIN_CREADORES}
@@ -112,7 +112,7 @@ async function Mes(entrada: Entrada) {
 }
 
 async function Normas(entrada: Entrada) {
-  const { creadores, elegido, tipos, reglas, personas } = await cargarNormas(db, entrada);
+  const { creadores, elegido, tipos, personas } = await cargarNormas(db, entrada);
   return (
     <>
       {elegido ? (
@@ -138,10 +138,6 @@ async function Normas(entrada: Entrada) {
           <NormasDelCreador key={elegido.id} creador={elegido} tipos={tipos} hoy={entrada.hoy} />
         </>
       ) : SIN_CREADORES}
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <TiposDeContenido tipos={tipos} />
-        <ReglasDeLaParrilla reglas={reglas} />
-      </div>
     </>
   );
 }
