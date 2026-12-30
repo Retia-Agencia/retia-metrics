@@ -328,7 +328,6 @@ export async function leerCuentasDeEdicion<C extends CreadorConNombre>(db: Db, c
   // Quien ya no es editor conserva sus filas de capacidad, pero no va a editar nada.
   const deEditoresActivos = filasDeCapacidad.filter((fila) => editores.some((editor) => editor.id === fila.editorId));
   const capacidadesDe = porCreador(deEditoresActivos);
-  const vistasDe = porCreador(capacidadesDeLaVista(deEditoresActivos, editores, creadores, hoy));
   const conteosDe = porCreador(conteos);
 
   return creadores.map((creador) => {
@@ -337,6 +336,6 @@ export async function leerCuentasDeEdicion<C extends CreadorConNombre>(db: Db, c
     const editanHoy = capacidadesVigentes(capacidades, hoy).filter((fila) => videosDelDia(fila, hoy) > 0).map((fila) => fila.editorId);
     const entregadasHoy = new Map(editanHoy.map((id) => [id, suyos.find((fila) => fila.editorId === id)?.entregadasHoy ?? 0]));
     const porEditar = suyos.reduce((suma, fila) => suma + fila.porEditar, 0);
-    return { creador, cuenta: { porEditar, capacidades, entregadasHoy, hoy }, vistas: vistasDe.get(creador.id) ?? [] };
+    return { creador, cuenta: { porEditar, capacidades, entregadasHoy, hoy } };
   });
 }

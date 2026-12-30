@@ -77,7 +77,7 @@ export async function leerAgendas<C extends Creador>(db: Db, creadores: readonly
   return {
     tipos,
     reglas,
-    agendas: cuentas.map(({ creador, cuenta, vistas }) => {
+    agendas: cuentas.map(({ creador, cuenta }) => {
       const parrilla = parrillas.get(creador.id) ?? { normas: [], cambios: [] };
       const { capacidades, entregadasHoy } = cuenta;
       const agenda = agendaDeCreador({
@@ -86,7 +86,7 @@ export async function leerAgendas<C extends Creador>(db: Db, creadores: readonly
         normas: parrilla.normas,
         cambios: parrilla.cambios,
       });
-      return { creador, cuenta, vistas, parrilla, piezas: piezasDe.get(creador.id) ?? [], agenda };
+      return { creador, cuenta, parrilla, piezas: piezasDe.get(creador.id) ?? [], agenda };
     }),
   };
 }

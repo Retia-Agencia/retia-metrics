@@ -4,7 +4,9 @@ import { useState, type ReactNode } from "react";
 import { Enlace } from "@/components/enlace";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { marcarPublicadaAccion, salioAyerAccion } from "@/app/(app)/media/acciones";
+import { aprobarAccion } from "@/app/(app)/media/edicion/acciones";
 import { pasarAlProximoEspacioAccion } from "@/app/(app)/media/parrilla/acciones";
 import { fechaCorta, horaSuelta } from "@/lib/format";
 import { nombreDeRed } from "@/lib/media/redes";
@@ -26,10 +28,11 @@ type PiezaSinLink = Pick<PiezaParaPublicar, "id" | "nombre" | "redes"> & { deHoy
 /** La dirección de esta misma pantalla con el panel de cada pieza abierto: la arma el servidor. */
 type Paneles = Record<string, string>;
 
-export function ParaPublicarHoy({ atrasadas, hoy, paneles }: ParaPublicar & { paneles: Paneles }) {
+export function ParaPublicarHoy({ atrasadas, hoy, paneles }: Pick<ParaPublicar, "atrasadas" | "hoy"> & { paneles: Paneles }) {
   const [porPegar, setPorPegar] = useState<PiezaSinLink | null>(null);
   return (
     <>
+      {atrasadas.length === 0 && hoy.length === 0 ? <Card><CardContent className="text-sm text-muted-foreground">Nada por hoy.</CardContent></Card> : null}
       {atrasadas.length > 0 ? (
         <Bloque titulo="No salió">
           <ul className="divide-y">{atrasadas.map((pieza) => <NoSalio key={pieza.id} pieza={pieza} href={paneles[pieza.id]} alPublicar={setPorPegar} />)}</ul>
@@ -72,7 +75,7 @@ function NoSalio({ pieza, href, alPublicar }: { pieza: ParaPublicar["atrasadas"]
   const { pendiente, error, correr } = useAccionDeMedia();
   const detalle = `Era para el ${fechaCorta(pieza.dia)} · ${pieza.creador}`;
   // Sin grabar no pudo publicarse, y sin su día no entra a la fila: se perdería de vista.
-  if (pieza.falta === "grabacion") {
+  if (pieza.sigue === "grabar") {
     return (
       <Fila titulo={pieza.nombre} inicio={pieza.inicio} href={href} detalle={detalle} estado={<Badge variant="peligro">{FALTA.grabacion}</Badge>}>
         <Enlace precarga="nunca" scroll={false} href={href} aria-label={`Abrir: ${pieza.nombre}`} className={cn(buttonVariants({ variant: "outline" }), BOTON)}>Abrir</Enlace>
@@ -80,10 +83,12 @@ function NoSalio({ pieza, href, alPublicar }: { pieza: ParaPublicar["atrasadas"]
     );
   }
   return (
-    <Fila titulo={pieza.nombre} inicio={pieza.inicio} href={href} detalle={detalle} error={error}>
+    <Fila titulo={pieza.nombre} inicio={pieza.inicio} href={href} detalle={detalle} estado={pieza.sigue === "aprobar" ? <Badge variant="alerta">Sin aprobar</Badge> : undefined} error={error}>
       <div className="flex flex-wrap gap-2">
+        {pieza.sigue === "aprobar" ? <Aprobar pieza={pieza} pendiente={pendiente} correr={correr} /> : null}
         <Button
           type="button"
+          variant={pieza.sigue === "publicar" ? "default" : "outline"}
           className={BOTON}
           disabled={pendiente}
           aria-label={`Ya se publicó: ${pieza.nombre}`}
@@ -123,8 +128,10 @@ function Renglon({ renglon, href, pedirLink }: { renglon: RenglonDeHoy; href?: s
         )
       ) : (
         <div className="flex flex-wrap items-center gap-2">
+          {pieza.sigue === "aprobar" ? <Aprobar pieza={pieza} pendiente={pendiente} correr={correr} /> : null}
           <Button
             type="button"
+            variant={pieza.sigue === "publicar" ? "default" : "outline"}
             className={BOTON}
             disabled={pendiente}
             aria-label={`Publicar: ${pieza.nombre}`}
@@ -143,8 +150,16 @@ function Renglon({ renglon, href, pedirLink }: { renglon: RenglonDeHoy; href?: s
   );
 }
 
+function Aprobar({ pieza, pendiente, correr }: { pieza: PiezaParaPublicar } & Pick<ReturnType<typeof useAccionDeMedia>, "pendiente" | "correr">) {
+  return (
+    <Button type="button" className={BOTON} disabled={pendiente} aria-label={`Aprobar: ${pieza.nombre}`} onClick={() => correr(() => aprobarAccion(pieza.id), "Video aprobado")}>
+      Aprobar
+    </Button>
+  );
+}
+
 function Etiquetado({ estado, falta, pieza }: Pick<RenglonDeHoy, "estado" | "falta" | "pieza">) {
-  const texto = falta ? FALTA[falta] : pieza?.paso === "editado" ? "Sin aprobar" : estado === "publicada" ? "Publicado" : ESTADOS_DE_ESPACIO[estado].texto;
+  const texto = falta ? FALTA[falta] : pieza?.sigue === "aprobar" ? "Sin aprobar" : estado === "publicada" ? "Publicado" : ESTADOS_DE_ESPACIO[estado].texto;
   const variante = estado === "publicada" ? "exito" : falta || estado === "vacio" ? "peligro" : estado === "lo_sube_el_creador" ? "neutro" : "alerta";
   return <Badge variant={variante}>{texto}</Badge>;
 }
@@ -158,6 +173,7 @@ function LinkDelVideo({ pieza, onCerrar }: { pieza: PiezaSinLink; onCerrar: () =
       titulo="Pega el link del video"
       descripcion={`«${pieza.nombre}» ya quedó como publicada${deAyer ? " ayer" : ""}. Si no tienes el link, lo agregas después.`}
       boton="Guardar"
+      salir="Después"
       lista={links.some(({ url }) => url.trim() !== "")}
       accion={accion}
       onCerrar={onCerrar}

@@ -1,14 +1,12 @@
-import type { ReactNode } from "react";
+import { Fragment } from "react";
 import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { diaCercano, horaSuelta, num } from "@/lib/format";
+import { diaCercano, num } from "@/lib/format";
 import type { SaludDeCreador } from "@/lib/media/cargar-inicio";
-import { hrefDeAjustes, hrefDeEdicion, hrefDeGrabaciones, hrefDeParrilla } from "@/lib/media/pestanas";
+import { hrefDeAjustes, hrefDeEdicion, hrefDeGrabaciones } from "@/lib/media/pestanas";
 import { diaDe } from "@/lib/media/semana";
 import type { NivelDeDia } from "@/lib/media/tiras-de-la-semana";
 import { cn } from "@/lib/utils";
-import { FALTA } from "./estado-de-espacio";
 import { Persona } from "./persona";
 import { Bloque, Vacio } from "./piezas-para-editar";
 
@@ -44,12 +42,15 @@ function loQueToca({ creadorId, queHacer: { accion } }: SaludDeCreador): { texto
   }
 }
 
+/** La lista de lo que hay para publicar, en la misma pantalla. */
+export const PARA_PUBLICAR = "para-publicar";
+
 /** Tres puertas con su cuenta. En cero no llevan a nada: no salen. */
 export function Pendientes({ porEnviar, porAprobar, porPublicar }: { porEnviar: number; porAprobar: number; porPublicar: number }) {
   const puertas = [
     { texto: "Por enviar", cuantos: porEnviar, href: hrefDeEdicion() },
     { texto: "Por aprobar", cuantos: porAprobar, href: hrefDeEdicion() },
-    { texto: "Por publicar", cuantos: porPublicar, href: hrefDeParrilla("semana") },
+    { texto: "Por publicar", cuantos: porPublicar, href: `#${PARA_PUBLICAR}` },
   ].filter(({ cuantos }) => cuantos > 0);
   if (puertas.length === 0) return null;
   return (
@@ -73,40 +74,49 @@ const NIVELES: Record<NivelDeDia, { texto: string; clase: string }> = {
   no_toca: { texto: "no toca", clase: "bg-muted" },
 };
 
-export function HastaDondeAlcanza({ creadores, hoy }: { creadores: SaludDeCreador[]; hoy: string }) {
+export function HastaDondeAlcanza({ creadores }: { creadores: SaludDeCreador[] }) {
   if (creadores.length === 0) return null;
   return (
     <Bloque titulo="Hasta dónde alcanza">
-      <ul className="divide-y">
+      <ul className="@container divide-y">
         {creadores.map((fila) => {
           const { texto, href } = loQueToca(fila);
+          const barras = barrasDe(fila);
           return (
-            <li key={fila.creadorId} className="space-y-3 py-4 first:pt-0 last:pb-0">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="min-w-0 text-sm font-medium"><Persona nombre={fila.creador} /></h3>
-                <Button variant="outline" className="min-h-11 shrink-0 sm:min-h-8" nativeButton={false} render={<Enlace precarga="al-pasar" href={href} aria-label={`${texto}: ${fila.creador}`} />}>{texto}</Button>
-              </div>
-              <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-                <span />
-                <span aria-hidden className="grid grid-cols-7 gap-1 text-center">{fila.tiras.map(({ dia }) => <span key={dia}>{INICIALES[diaDe(dia).valor]}</span>)}</span>
-                <span>Edición</span>
-                <Tira que="Edición" dias={fila.tiras.map(({ dia, edicion }) => ({ dia, nivel: edicion }))} />
-                <span>Parrilla</span>
-                <Tira que="Parrilla" dias={fila.tiras.map(({ dia, parrilla }) => ({ dia, nivel: parrilla }))} />
-              </div>
-              <p className="text-sm text-muted-foreground"><Fechas fila={fila} hoy={hoy} /></p>
+            <li key={fila.creadorId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-3 first:pt-0 last:pb-0 @lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_7rem]">
+              <h3 className="min-w-0 text-sm font-medium"><Persona nombre={fila.creador} /></h3>
+              {barras.length > 0 ? (
+                <div className="order-last col-span-full grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground @lg:order-none @lg:col-span-1">
+                  <span />
+                  <span aria-hidden className="grid grid-cols-7 gap-1 text-center">{fila.tiras.map(({ dia }) => <span key={dia}>{INICIALES[diaDe(dia).valor]}</span>)}</span>
+                  {barras.map((que) => (
+                    <Fragment key={que}>
+                      <span>{BARRAS[que]}</span>
+                      <Tira que={BARRAS[que]} dias={fila.tiras.map((dia) => ({ dia: dia.dia, nivel: dia[que] }))} />
+                    </Fragment>
+                  ))}
+                </div>
+              ) : null}
+              <Button variant="outline" className="col-start-2 min-h-11 justify-self-end @lg:col-start-3 sm:min-h-8" nativeButton={false} render={<Enlace precarga="al-pasar" href={href} aria-label={`${texto}: ${fila.creador}`} />}>{texto}</Button>
             </li>
           );
         })}
       </ul>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
-        {Object.values(NIVELES).map(({ texto, clase }) => (
-          <li key={texto} className="inline-flex items-center gap-1.5 first-letter:uppercase"><span aria-hidden className={cn("size-3 rounded-sm", clase)} />{texto}</li>
-        ))}
-      </ul>
+      {creadores.some((fila) => barrasDe(fila).length > 0) ? (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
+          {Object.values(NIVELES).map(({ texto, clase }) => (
+            <li key={texto} className="inline-flex items-center gap-1.5 first-letter:uppercase"><span aria-hidden className={cn("size-3 rounded-sm", clase)} />{texto}</li>
+          ))}
+        </ul>
+      ) : null}
     </Bloque>
   );
 }
+
+const BARRAS = { edicion: "Edición", parrilla: "Parrilla" };
+
+/** Sin editor o sin espacios en la semana no hay nada que dibujar. */
+const barrasDe = ({ tiras }: SaludDeCreador) => (["edicion", "parrilla"] as const).filter((que) => tiras.some((dia) => dia[que] !== "no_toca"));
 
 /** Por `diaDeLaSemana`: 0 es domingo. */
 const INICIALES = ["D", "L", "M", "M", "J", "V", "S"];
@@ -117,24 +127,4 @@ function Tira({ que, dias }: { que: string; dias: { dia: string; nivel: NivelDeD
       {dias.map(({ dia, nivel }) => <span key={dia} className={cn("h-5 rounded-sm", NIVELES[nivel].clase)} />)}
     </div>
   );
-}
-
-/** Las dos fechas que deciden: hasta cuándo hay qué editar y cuál es el primer espacio sin video. */
-function Fechas({ fila: { creadorId, edicion, publicacion }, hoy }: { fila: SaludDeCreador; hoy: string }): ReactNode {
-  const hueco = publicacion?.vacio;
-  return (
-    <>
-      {edicion ? (edicion.trabajoHasta ? `Hay qué editar hasta ${diaCercano(edicion.trabajoHasta, hoy)}. ` : "No queda nada por editar. ") : null}
-      {hueco
-        ? `Primer espacio sin video: ${diaCercano(hueco.dia, hoy)}, ${horaSuelta(hueco.hora)} (${FALTA[hueco.falta].toLowerCase()}).`
-        : publicacion
-          ? publicacion.hayHasta && `La parrilla está completa hasta ${diaCercano(publicacion.hayHasta, hoy)}.`
-          : <>Todavía no tiene espacios en la parrilla. <Enlace precarga="al-pasar" href={hrefDeParrilla("semana", { creador: creadorId, horario: creadorId })} className={ENLACE}>Ponérselos</Enlace></>}
-    </>
-  );
-}
-
-/** Un bloque sin nada adentro no ocupa espacio: todo en una línea. */
-export function NadaPorHoy() {
-  return <Card><CardContent className="text-sm text-muted-foreground">Nada por hoy.</CardContent></Card>;
 }
