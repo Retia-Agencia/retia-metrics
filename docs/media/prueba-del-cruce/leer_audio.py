@@ -94,7 +94,7 @@ for i, o in enumerate(inicios):
 t0 = time.time()
 orden = "s16be" if codec == b"twos" else "s16le"
 cmd = ["ffmpeg", "-v", "error", "-y", "-f", orden, "-ar", str(hz), "-ac", str(canales), "-i", "-", "-ac", "1", "-ar", "16000", SALIDA]
-with cf.ThreadPoolExecutor(8) as ex, subprocess.Popen(cmd, stdin=subprocess.PIPE) as f:
+with cf.ThreadPoolExecutor(12) as ex, subprocess.Popen(cmd, stdin=subprocess.PIPE) as f:
     for d in ex.map(lambda r: pedir(*r), rangos):
         f.stdin.write(d)
     f.stdin.close()
