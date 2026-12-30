@@ -7,7 +7,6 @@ import type { EstadoDePieza } from "@/lib/media/estado-de-pieza";
 import type { OrigenDeGuion } from "@/lib/media/origenes-de-guion";
 import type { RedDePieza } from "@/lib/media/redes-de-pieza";
 import type { ClaseDeContenido } from "@/lib/media/semana";
-import type { DestinoDePieza } from "@/lib/media/tipos-de-parrilla";
 import type { ResultadoDePieza } from "@/lib/queries/resultados-de-pieza";
 
 export interface PiezaVista {
@@ -50,8 +49,6 @@ export interface LugarDePieza {
   dia: string;
   hora: string | null;
   espacioId: string | null;
-  /** La puso ahí una persona, y al quitarla la parrilla le busca otro espacio. Falso si quedaría sin ninguno. */
-  vuelveALaFila: boolean;
 }
 
 /** Todo lo que muestra el panel de una pieza (ticket 588). */
@@ -62,8 +59,6 @@ export interface PiezaAbierta extends PiezaVista {
   /** Lo que se pidió en la última corrección, mientras no se vuelva a entregar. */
   notaDeCorreccion: string | null;
   lugar: LugarDePieza | null;
-  /** A dónde se puede mover, ya de su clase de contenido y sin el que tiene. */
-  destinos: DestinoDePieza[];
   /** Lo que trajo; nulo si no se publicó o no se puede medir. */
   trajo: ResultadoDePieza | null;
 }

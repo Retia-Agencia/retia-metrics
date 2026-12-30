@@ -1,11 +1,13 @@
 import type { Rol } from "@/lib/auth/roles";
 import type { Db } from "@/lib/db/tipos";
 import { diasDelRango, diasEntre, lunesDe, sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
-import { destinosDe, elegirCreadores, leerAgendas, opcionesDelFiltro, type AgendaLeida } from "./cargar-agenda";
+import { puedeEsperarEnLaFila } from "./agenda-de-creador";
+import { elegirCreadores, leerAgendas, type AgendaLeida } from "./cargar-agenda";
 import { espaciosDelDia } from "./espacios-del-dia";
+import { estadoDePieza } from "./estado-de-pieza";
 import { MES } from "./lista-de-piezas";
 import { creadoresVisibles } from "./piezas";
-import type { MesVista, PiezaEnParrilla, SemanaVista } from "./tipos-de-parrilla";
+import type { MesVista, PiezaEnParrilla, QuienesSeVen, SemanaVista } from "./tipos-de-parrilla";
 
 /** Media › Parrilla, semana y mes (ticket 326). */
 
@@ -19,43 +21,50 @@ function diaPedido(dia: string | undefined, hoy: string): string {
   return dia && DIA.test(dia) && Math.abs(diasEntre(hoy, dia)) <= DIAS_QUE_SE_VEN ? dia : hoy;
 }
 
-async function creadoresPedidos(db: Db, { userId, rol, pedido }: Entrada) {
+async function creadoresPedidos(db: Db, { userId, rol, pedido }: Entrada): Promise<{ elegidos: Awaited<ReturnType<typeof creadoresVisibles>>; quienes: QuienesSeVen }> {
   const activos = (await creadoresVisibles({ id: userId, rol }, db)).filter((creador) => creador.activo);
-  return { activos, ...elegirCreadores(activos, pedido, userId) };
+  const { elegidos, propio } = elegirCreadores(activos, pedido, userId);
+  const esMio = ({ encargadoId }: (typeof activos)[number]) => encargadoId === userId;
+  const uno = elegidos.find(({ id }) => id === pedido.creador);
+  return {
+    elegidos,
+    quienes: {
+      creadores: activos.map(({ id, nombre }) => ({ id, nombre })),
+      viendo: uno?.id ?? (elegidos.length === activos.length ? "todos" : elegidos.every(esMio) ? "mios" : "otros"),
+      hayMios: propio !== null && !activos.every(esMio),
+    },
+  };
 }
 
 export async function cargarSemana(db: Db, entrada: Entrada): Promise<SemanaVista> {
-  const { hoy } = entrada;
-  const lunes = lunesDe(diaPedido(entrada.pedido.semana, hoy));
-  const domingo = sumarDias(lunes, 6);
-  const { activos, elegidos, propio } = await creadoresPedidos(db, entrada);
-  const [{ agendas, tipos }, filtro] = await Promise.all([
-    leerAgendas(db, elegidos, { desde: lunes, hasta: sumarDias(domingo, 7), hoy }),
-    opcionesDelFiltro(db, activos, propio),
-  ]);
+  const { hoy, pedido } = entrada;
+  const lunes = lunesDe(diaPedido(pedido.semana, hoy));
+  const { elegidos, quienes } = await creadoresPedidos(db, entrada);
+  const { agendas, tipos } = await leerAgendas(db, elegidos, { desde: lunes, hasta: sumarDias(lunes, 6), hoy });
   const tipoDe = new Map(tipos.map((tipo) => [tipo.id, tipo]));
-  const enParrilla = (pieza: AgendaLeida["agenda"]["atrasadas"][number]): PiezaEnParrilla => ({
-    id: pieza.id, nombre: pieza.nombre, tipoId: pieza.tipoId, tipo: tipoDe.get(pieza.tipoId)!.nombre, aMano: pieza.fechaPublicacion !== null,
-  });
+  const enParrilla = (pieza: AgendaLeida["piezas"][number]): PiezaEnParrilla => {
+    const { clase } = tipoDe.get(pieza.tipoId)!;
+    return { id: pieza.id, nombre: pieza.nombre, clase, paso: estadoDePieza(pieza), vuelveALaFila: puedeEsperarEnLaFila(pieza, clase) };
+  };
+  const movida = agendas.flatMap(({ piezas }) => piezas).find(({ id, publicadaEn }) => id === pedido.mover && publicadaEn === null);
 
   return {
     lunes,
-    filas: agendas.map(({ creador, agenda }) => ({
+    quienes,
+    filas: agendas.filter(({ creador }) => !movida || creador.id === movida.creadorId).map(({ creador, agenda, parrilla }) => ({
       creadorId: creador.id,
       creador: creador.nombre,
-      dias: agenda.dias.slice(0, 7).map(({ dia, espacios, sinEspacio }) => ({
+      conHorario: parrilla.normas.length + parrilla.cambios.length > 0,
+      dias: agenda.dias.map(({ dia, espacios, sinEspacio }) => ({
         dia,
-        espacios: espacios.map(({ id, nombre, hora, tipoId, estado, listaEl, falta, espera, pieza }) => ({
-          id, nombre, hora, tipoId, tipo: tipoDe.get(tipoId)!.nombre, clase: tipoDe.get(tipoId)!.clase, estado, listaEl, falta, espera: espera && { id: espera.id, nombre: espera.nombre },
-          pieza: pieza && enParrilla(pieza),
+        espacios: espacios.map(({ id, hora, tipoId, estado, falta, espera, pieza }) => ({
+          id, hora, tipo: tipoDe.get(tipoId)!.nombre, clase: tipoDe.get(tipoId)!.clase, estado, falta,
+          espera: espera && enParrilla(espera), pieza: pieza && enParrilla(pieza),
         })),
-        sinEspacio: sinEspacio.map((pieza) => ({ ...enParrilla(pieza), clase: tipoDe.get(pieza.tipoId)!.clase, publicada: pieza.publicadaEn !== null })),
+        sinEspacio: sinEspacio.map(enParrilla),
       })),
-      destinos: destinosDe(agenda, tipoDe, hoy),
     })),
-    tipos: tipos.map(({ id, nombre, activo }) => ({ id, nombre, activo })),
-    atrasadas: agendas.reduce((suma, { agenda }) => suma + agenda.atrasadas.length, 0),
-    filtro,
+    moviendo: movida ? { ...enParrilla(movida), conDia: movida.fechaPublicacion !== null } : null,
   };
 }
 
@@ -63,8 +72,8 @@ export async function cargarMes(db: Db, entrada: Entrada): Promise<MesVista> {
   const { hoy, pedido } = entrada;
   const mes = diaPedido(MES.test(pedido.mes ?? "") ? `${pedido.mes}-01` : undefined, hoy).slice(0, 7);
   const [desde, hasta] = [`${mes}-01`, ultimoDiaDelMes(mes)];
-  const { activos, elegidos, propio } = await creadoresPedidos(db, entrada);
-  const [{ agendas, tipos }, filtro] = await Promise.all([leerAgendas(db, elegidos, { desde, hasta, hoy }), opcionesDelFiltro(db, activos, propio)]);
+  const { elegidos, quienes } = await creadoresPedidos(db, entrada);
+  const { agendas, tipos } = await leerAgendas(db, elegidos, { desde, hasta, hoy });
   const claseDe = new Map(tipos.map((tipo) => [tipo.id, tipo.clase]));
   const dias = diasDelRango(desde, hasta);
 
@@ -89,6 +98,6 @@ export async function cargarMes(db: Db, entrada: Entrada): Promise<MesVista> {
         noSalieron: espacios.filter(({ estado }) => estado === "no_salio").length,
       };
     }),
-    filtro,
+    quienes,
   };
 }

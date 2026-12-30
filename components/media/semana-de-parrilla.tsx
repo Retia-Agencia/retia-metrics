@@ -1,264 +1,192 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, TriangleAlert } from "lucide-react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { TriangleAlert } from "lucide-react";
 import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
 import { moverAEspacioAccion, pasarAlProximoEspacioAccion } from "@/app/(app)/media/parrilla/acciones";
 import { fechaCorta, horaSuelta } from "@/lib/format";
-import { hrefDeEdicion, hrefDeFicha, hrefDeParrilla } from "@/lib/media/pestanas";
+import type { EstadoDePieza } from "@/lib/media/estado-de-pieza";
+import { hrefDeGrabaciones, hrefDeParrilla, hrefDeTablero, type PedidoDeParrilla } from "@/lib/media/pestanas";
 import { diaDe } from "@/lib/media/semana";
-import type { EspacioVista, FilaDeSemana, SemanaVista } from "@/lib/media/tipos-de-parrilla";
+import type { EspacioVista, FilaDeSemana, PiezaEnParrilla, SemanaVista } from "@/lib/media/tipos-de-parrilla";
 import { cn } from "@/lib/utils";
-import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
-import { DialogoDeUnDia } from "./dialogo-de-un-dia";
+import { ErrorDeAccion, useAccionDeMedia } from "./dialogo-de-media";
 import { ESTADOS_DE_ESPACIO, FALTA } from "./estado-de-espacio";
-import { tinteDeTipo } from "./tinte-de-tipo";
+import { ETAPAS } from "./estado-de-pieza";
+import { Persona } from "./persona";
+import { Miniatura } from "./tarjeta-de-video";
 
 /**
- * La semana de la parrilla (ticket 326): una fila por creador y una columna por día. En el celular las mismas casillas se
- * leen día por día. El fondo de la casilla dice cómo va; la etiqueta, de qué tipo es. En computador una pieza se arrastra a otro espacio; en cualquier pantalla se mueve desde su casilla.
+ * La semana de la parrilla (tickets 326 y 588): por creador, siete días con sus espacios. Uno lleno abre el panel de su video;
+ * uno vacío dice qué falta y lleva a hacerlo. Con `moviendo`, los que sirven dicen «Aquí».
  */
-type Clase = EspacioVista["clase"];
-type PiezaMovible = { id: string; nombre: string; aMano: boolean; clase: Clase };
-/** Lo que se tocó: un espacio, o una pieza que ese día no tiene espacio. */
-type Casilla = { fila: FilaDeSemana; dia: string; espacio: EspacioVista | null; pieza: { id: string; nombre: string } | null; movible: PiezaMovible | null };
 
-/** Tiene pieza, pero no va a estar lista ese día. */
-const noAlcanza = ({ pieza, falta }: EspacioVista) => pieza !== null && falta !== null;
+const FOCO = "outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+const CAJA = "block w-full rounded-lg p-1.5 text-left text-xs";
+const HUECO = "grid min-h-24 w-full place-content-center justify-items-center gap-1 rounded-lg border border-dashed p-2 text-center text-xs font-medium break-words";
+const GRIS = "text-muted-foreground";
 
-function comoVa(espacio: EspacioVista): string {
-  const { estado, falta, listaEl } = espacio;
-  const lista = listaEl && `Lista el ${diaDe(listaEl).corto} ${fechaCorta(listaEl)}`;
-  if (falta) return noAlcanza(espacio) ? ["No alcanza", FALTA[falta], lista].filter(Boolean).join(". ") : FALTA[falta];
-  return (estado === "en_camino" && lista) || ESTADOS_DE_ESPACIO[estado].texto;
-}
+/** Lo que llena un espacio vacío, según hasta dónde llegó el video que lo espera. */
+const LO_QUE_SIGUE: Partial<Record<EstadoDePieza, string>> = { grabado: "Enviar", enviado: "Entregar", editado: "Aprobar" };
 
-export function SemanaDeParrilla({ filas, tipos, hoy }: Pick<SemanaVista, "filas" | "tipos"> & { hoy: string }) {
+/** `pedido`: el filtro y la semana que se ven; con él se arma cada enlace. */
+export function SemanaDeParrilla({ filas, moviendo, hoy, pedido }: Pick<SemanaVista, "filas" | "moviendo"> & { hoy: string; pedido: PedidoDeParrilla }) {
+  const router = useRouter();
   const { pendiente, error, correr } = useAccionDeMedia();
-  const [abierta, setAbierta] = useState<Casilla | null>(null);
-  const [cambiando, setCambiando] = useState<{ fila: FilaDeSemana; dia: string; espacio: EspacioVista | null } | null>(null);
-  const [arrastrada, setArrastrada] = useState<(PiezaMovible & { creadorId: string }) | null>(null);
-  const dias = filas[0]?.dias.map(({ dia }) => dia) ?? [];
-  const sinNada = (i: number) => filas.every((fila) => fila.dias[i].espacios.length + fila.dias[i].sinEspacio.length === 0);
-  // En el celular los días van uno debajo del otro: en la semana actual, los que ya pasaron vacíos solo alejan el de hoy.
-  const sobraEnCelular = (dia: string, i: number) => dias.includes(hoy) && dia < hoy && sinNada(i);
-
-  const recibe = (fila: FilaDeSemana, dia: string, espacio: EspacioVista) =>
-    arrastrada !== null && arrastrada.creadorId === fila.creadorId && arrastrada.clase === espacio.clase && dia >= hoy
-    && espacio.estado !== "publicada" && espacio.pieza?.id !== arrastrada.id;
-
-  const arrastrar = (fila: FilaDeSemana, pieza: PiezaMovible | null) =>
-    pieza && !pendiente
-      ? {
-          draggable: true,
-          onDragStart: (e: React.DragEvent) => {
-            // Firefox no empieza a arrastrar sin datos.
-            e.dataTransfer.setData("text/plain", pieza.nombre);
-            e.dataTransfer.effectAllowed = "move";
-            setArrastrada({ ...pieza, creadorId: fila.creadorId });
-          },
-          onDragEnd: () => setArrastrada(null),
-        }
-      : {};
+  const recibe = (dia: string, { estado, clase, pieza }: EspacioVista) =>
+    moviendo !== null && dia >= hoy && estado !== "publicada" && clase === moviendo.clase && pieza?.id !== moviendo.id;
+  const hayDonde = filas.some(({ dias }) => dias.some(({ dia, espacios }) => espacios.some((espacio) => recibe(dia, espacio))));
 
   return (
-    <>
+    <div className="space-y-6" aria-busy={pendiente}>
       <ErrorDeAccion error={error} />
-      {filas.some(sinEspacios) ? (
-        <div className="space-y-2 lg:hidden">
-          {filas.filter(sinEspacios).map((fila) => <NombreDeCreador key={fila.creadorId} fila={fila} />)}
-        </div>
-      ) : null}
-      <div
-        aria-busy={pendiente}
-        className={cn("space-y-6 lg:grid lg:grid-flow-col lg:grid-cols-[7rem_repeat(7,minmax(0,1fr))] lg:gap-1.5 lg:space-y-0", pendiente && "opacity-60")}
-        style={{ gridTemplateRows: `auto repeat(${filas.length}, auto)` }}
-      >
-        <div className="hidden lg:contents">
-          <span />
-          {filas.map((fila) => <NombreDeCreador key={fila.creadorId} fila={fila} />)}
-        </div>
-        {dias.map((dia, i) => (
-          <section key={dia} aria-label={`${diaDe(dia).largo} ${fechaCorta(dia)}`} className={cn("space-y-3 lg:contents", sobraEnCelular(dia, i) && "max-lg:hidden")}>
-            <h3 aria-current={dia === hoy ? "date" : undefined} className={cn("rounded-lg px-2 py-1 text-sm font-medium first-letter:uppercase lg:text-center lg:text-xs", dia === hoy ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
-              {diaDe(dia).largo} {fechaCorta(dia)}
-            </h3>
-            {filas.map((fila) => {
-              const { espacios, sinEspacio } = fila.dias[i];
-              return (
-                <div key={fila.creadorId} className={cn("min-w-0 space-y-1.5 rounded-lg lg:p-1", dia === hoy && "lg:bg-muted/60")}>
-                  {dia >= hoy || espacios.length + sinEspacio.length > 0 ? <p className="text-xs font-medium text-muted-foreground lg:hidden">{fila.creador}</p> : null}
-                  {espacios.map((espacio) => {
-                    const movible = espacio.pieza && espacio.estado !== "publicada" ? { ...espacio.pieza, clase: espacio.clase } : null;
-                    const aqui = recibe(fila, dia, espacio);
-                    return (
-                      <div
+      {moviendo && !hayDonde ? <p className="text-sm">Esta semana no hay otro espacio para este tipo de contenido. Mira la siguiente.</p> : null}
+      {filas.map((fila) => {
+        const vacia = fila.dias.every(({ espacios, sinEspacio }) => espacios.length + sinEspacio.length === 0);
+        return (
+          <section key={fila.creadorId} aria-label={fila.creador} className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h3 className="min-w-0 text-sm font-semibold"><Persona nombre={fila.creador} /></h3>
+              {fila.conHorario ? null : (
+                <Button variant="outline" size="sm" className="min-h-11 sm:min-h-8" nativeButton={false} render={<Enlace precarga="nunca" scroll={false} href={hrefDeParrilla("semana", { ...pedido, horario: fila.creadorId })} />}>
+                  Poner su horario
+                </Button>
+              )}
+            </div>
+            {vacia && !fila.conHorario ? null : (
+              <Dias dias={fila.dias} hoy={hoy}>
+                {({ dia, espacios, sinEspacio }) => (
+                  <>
+                    {espacios.map((espacio) => recibe(dia, espacio) ? (
+                      <Aqui
                         key={espacio.id}
-                        {...arrastrar(fila, movible)}
-                        onDragOver={(e) => { if (aqui) e.preventDefault(); }}
-                        onDrop={(e) => {
-                          if (!aqui || !arrastrada) return;
-                          e.preventDefault();
-                          correr(() => moverAEspacioAccion(arrastrada.id, { espacioId: espacio.id, dia }), "Pieza movida");
-                          setArrastrada(null);
-                        }}
-                        className={cn("rounded-lg", movible && "lg:cursor-grab", aqui && "ring-3 ring-ring/50")}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setAbierta({ fila, dia, espacio, pieza: espacio.pieza, movible })}
-                          className={cn("min-h-11 w-full cursor-[inherit] rounded-lg border border-transparent px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50", ESTADOS_DE_ESPACIO[espacio.falta ? "vacio" : espacio.estado].celda)}
-                        >
-                          <span className="block">{horaSuelta(espacio.hora)}</span>
-                          {espacio.pieza ? <span className="line-clamp-2 block font-medium break-words">{espacio.pieza.nombre}</span> : null}
-                          <Tipo tipos={tipos} {...(espacio.pieza ?? espacio)} />
-                          <span className="block break-words">
-                            {noAlcanza(espacio) ? <TriangleAlert aria-hidden className="mr-1 inline size-3 align-[-0.1em]" /> : null}
-                            {comoVa(espacio)}
-                          </span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                  {sinEspacio.map(({ publicada, ...pieza }) => (
-                    <div key={pieza.id} {...arrastrar(fila, publicada ? null : pieza)}>
-                      <button
-                        type="button"
-                        onClick={() => setAbierta({ fila, dia, espacio: null, pieza, movible: publicada ? null : pieza })}
-                        className={cn("min-h-11 w-full rounded-lg border px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50", publicada && ESTADOS_DE_ESPACIO.publicada.celda)}
-                      >
-                        <span className="line-clamp-2 block font-medium break-words">{pieza.nombre}</span>
-                        <Tipo tipos={tipos} {...pieza} />
-                        <span className="block break-words">{publicada ? "Publicada" : "Sin espacio"}</span>
-                      </button>
-                    </div>
-                  ))}
-                  {dia >= hoy ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-11 w-full text-muted-foreground lg:h-7"
-                      aria-label={`Abrir un espacio de ${fila.creador} el ${diaDe(dia).largo} ${fechaCorta(dia)}`}
-                      onClick={() => setCambiando({ fila, dia, espacio: null })}
-                    >
-                      <Plus aria-hidden /> Espacio
-                    </Button>
-                  ) : null}
-                </div>
-              );
-            })}
+                        espacio={espacio}
+                        dia={dia}
+                        pendiente={pendiente}
+                        alEscoger={() => correr(() => moverAEspacioAccion(moviendo!.id, { espacioId: espacio.id, dia }), "Video movido", () => router.replace(hrefDeParrilla("semana", pedido), { scroll: false }))}
+                      />
+                    ) : espacio.pieza ? (
+                      <Lleno key={espacio.id} espacio={espacio} pieza={espacio.pieza} dia={dia} moviendo={moviendo} pedido={pedido} />
+                    ) : (
+                      <Vacio key={espacio.id} espacio={espacio} dia={dia} creadorId={fila.creadorId} inerte={moviendo !== null} pedido={pedido} />
+                    ))}
+                    {sinEspacio.map((pieza) => <Lleno key={pieza.id} espacio={null} pieza={pieza} dia={dia} moviendo={moviendo} pedido={pedido} />)}
+                    {espacios.length + sinEspacio.length === 0 ? <p className={cn(HUECO, GRIS)}>Libre</p> : null}
+                  </>
+                )}
+              </Dias>
+            )}
           </section>
-        ))}
-      </div>
-      {abierta ? (
-        <DialogoDeCasilla
-          casilla={abierta}
-          hoy={hoy}
-          onCerrar={() => setAbierta(null)}
-          alCambiarEspacio={(espacio) => {
-            setCambiando({ fila: abierta.fila, dia: abierta.dia, espacio });
-            setAbierta(null);
-          }}
-        />
-      ) : null}
-      {cambiando ? (
-        <DialogoDeUnDia
-          creador={{ id: cambiando.fila.creadorId, nombre: cambiando.fila.creador }}
-          tipos={tipos}
-          hoy={hoy}
-          inicial={cambiando}
-          onCerrar={() => setCambiando(null)}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function Tipo({ tipos, tipoId, tipo }: { tipos: SemanaVista["tipos"]; tipoId: string; tipo: string }) {
-  // Sobre el fondo de la página: varios tintes son translúcidos y encima del color de la casilla no se leen.
-  return (
-    <span className="my-0.5 block w-fit max-w-full overflow-hidden rounded bg-background">
-      <span className={cn("block px-1 font-medium break-words", tinteDeTipo(tipos, tipoId))}>{tipo}</span>
-    </span>
-  );
-}
-
-const sinEspacios = (fila: FilaDeSemana) => fila.dias.every(({ espacios }) => espacios.length === 0);
-
-function NombreDeCreador({ fila }: { fila: FilaDeSemana }) {
-  return (
-    <div className="space-y-1 py-1 text-sm font-medium break-words">
-      <p>{fila.creador}</p>
-      {sinEspacios(fila) ? (
-        <Enlace precarga="al-pasar" href={hrefDeParrilla("normas", { creador: fila.creadorId })} className="text-xs font-normal text-marca-texto underline underline-offset-4">
-          Ponle sus espacios
-        </Enlace>
-      ) : null}
+        );
+      })}
     </div>
   );
 }
 
-const ENLACE = "rounded-lg py-1 text-marca-texto underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+type Dia = FilaDeSemana["dias"][number];
 
-function DialogoDeCasilla({ casilla, hoy, onCerrar, alCambiarEspacio }: { casilla: Casilla; hoy: string; onCerrar: () => void; alCambiarEspacio: (espacio: EspacioVista) => void }) {
-  const { fila, dia, espacio, pieza, movible } = casilla;
-  const { pendiente, error, correr } = useAccionDeMedia();
-  const [destino, setDestino] = useState("");
-  const destinos = movible ? fila.destinos.filter((d) => d.clase === movible.clase && d.pieza?.id !== movible.id) : [];
-  const elegido = destinos.find((d) => `${d.dia} ${d.espacioId}` === destino);
-  const cuando = `${diaDe(dia).largo} ${fechaCorta(dia)}`;
-  const porAprobar = espacio?.falta === "aprobacion" ? pieza ?? espacio.espera : null;
+/** Las siete columnas. Donde no caben se desplazan de lado y abren en hoy. */
+function Dias({ dias, hoy, children }: { dias: Dia[]; hoy: string; children: (dia: Dia) => ReactNode }) {
+  const marco = useRef<HTMLDivElement>(null);
+  const lunes = dias[0].dia;
+  useLayoutEffect(() => {
+    const deHoy = marco.current?.querySelector<HTMLElement>('[aria-current="date"]');
+    // Solo la fila: `scrollIntoView` movería también la página.
+    if (marco.current) marco.current.scrollLeft = deHoy ? deHoy.offsetLeft - marco.current.offsetLeft : 0;
+  }, [lunes]);
   return (
-    <DialogoDeMedia
-      titulo={pieza?.nombre ?? "Espacio sin pieza"}
-      descripcion={espacio ? `${fila.creador}, ${cuando} a las ${horaSuelta(espacio.hora)}, ${espacio.tipo}. ${comoVa(espacio)}.` : `${fila.creador}, ${cuando}, sin espacio.`}
-      onCerrar={onCerrar}
+    <div ref={marco} className="relative -mx-1 grid snap-x snap-proximity grid-cols-[repeat(7,42vw)] gap-2 overflow-x-auto p-1 pb-2 sm:grid-cols-[repeat(7,minmax(7.375rem,1fr))]">
+      {dias.map((uno) => (
+        <div key={uno.dia} aria-current={uno.dia === hoy ? "date" : undefined} className="min-w-0 snap-start space-y-2">
+          <h4 className={cn("px-1 text-xs font-medium", uno.dia === hoy ? "text-marca-texto" : GRIS)}>
+            {diaDe(uno.dia).corto} {Number(uno.dia.slice(8))}{uno.dia === hoy ? " · hoy" : ""}
+          </h4>
+          {children(uno)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const cuando = (dia: string, hora: string | null) => `${diaDe(dia).largo} ${fechaCorta(dia)}, ${hora ? horaSuelta(hora) : "sin hora"}`;
+
+/** Con video: abre su panel. `espacio` nulo: tiene ese día, pero ninguno de sus espacios. */
+function Lleno({ espacio, pieza, dia, moviendo, pedido }: { espacio: EspacioVista | null; pieza: PiezaEnParrilla; dia: string; moviendo: SemanaVista["moviendo"]; pedido: PedidoDeParrilla }) {
+  const falta = espacio?.falta ?? null;
+  const texto = falta ? FALTA[falta] : pieza.paso ? ETAPAS[pieza.paso] : ESTADOS_DE_ESPACIO.por_disenar.texto;
+  const tono = falta ? "text-tono-peligro" : pieza.paso === "publicado" ? "text-tono-exito" : pieza.paso === "aprobado" ? "text-marca-texto" : "text-tono-alerta";
+  const contenido = (
+    <>
+      <Miniatura texto={pieza.nombre} className="aspect-square w-full rounded-md [&>span]:text-xs [&>span]:font-medium" />
+      <span className="flex flex-wrap items-baseline justify-between gap-x-1 px-0.5 pt-1.5">
+        <span className={cn("tabular-nums", GRIS)}>{espacio ? horaSuelta(espacio.hora) : "Sin hora"}</span>
+        <span className={cn("font-medium", tono)}>{falta ? <TriangleAlert aria-hidden className="mr-0.5 inline size-3 align-[-0.1em]" /> : null}{texto}</span>
+      </span>
+    </>
+  );
+  if (moviendo) {
+    const esEl = pieza.id === moviendo.id;
+    return <div aria-current={esEl || undefined} className={cn(CAJA, "bg-card shadow-tarjeta", esEl ? "ring-2 ring-marca" : "opacity-50")}>{contenido}</div>;
+  }
+  return (
+    <Enlace
+      precarga="nunca"
+      scroll={false}
+      href={hrefDeParrilla("semana", { ...pedido, pieza: pieza.id })}
+      aria-label={`${pieza.nombre}: ${texto}. ${cuando(dia, espacio?.hora ?? null)}`}
+      title={pieza.nombre}
+      className={cn(CAJA, FOCO, "bg-card shadow-tarjeta transition-shadow duration-150 hover:ring-2 hover:ring-marca/40")}
     >
-      {pieza || porAprobar ? (
-        <p className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-          {porAprobar ? <Enlace precarga="al-pasar" href={hrefDeEdicion(fila.creadorId, porAprobar.id)} className={ENLACE}>Aprobar «{porAprobar.nombre}»</Enlace> : null}
-          {pieza ? <Enlace precarga="al-pasar" href={hrefDeFicha(fila.creadorId, pieza.id)} className={ENLACE}>Ver su ficha</Enlace> : null}
-        </p>
-      ) : null}
-      {movible ? (
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (elegido) correr(() => moverAEspacioAccion(movible.id, { espacioId: elegido.espacioId, dia: elegido.dia }), "Pieza movida", onCerrar);
-          }}
-        >
-          <Etiqueta texto="Mover a" ayuda={destinos.length === 0 ? "No hay otro espacio para esta clase de contenido en esta semana ni en la que sigue." : undefined}>
-            <select className={cn(campoSelect, "h-11 sm:h-9")} value={destino} onChange={(e) => setDestino(e.target.value)} disabled={destinos.length === 0} required>
-              <option value="">Elige un espacio</option>
-              {destinos.map((d) => (
-                <option key={`${d.dia} ${d.espacioId}`} value={`${d.dia} ${d.espacioId}`}>
-                  {diaDe(d.dia).largo} {fechaCorta(d.dia)}, {horaSuelta(d.hora)}, {d.tipo}{d.pieza ? `: ahí va «${d.pieza.nombre}»` : ""}
-                </option>
-              ))}
-            </select>
-          </Etiqueta>
-          {elegido?.pieza ? <p className="text-sm text-muted-foreground">«{elegido.pieza.nombre}» pasa a otro espacio.</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" className="min-h-11 sm:min-h-9" disabled={pendiente || !elegido}>Mover</Button>
-            {movible.aMano ? (
-              <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={pendiente} onClick={() => correr(() => pasarAlProximoEspacioAccion(movible.id), "Pasa a su próximo espacio", onCerrar)}>
-                Pasar al próximo espacio
-              </Button>
-            ) : null}
-          </div>
-        </form>
-      ) : null}
-      <ErrorDeAccion error={error} />
-      <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onCerrar}>Volver</Button>
-        {espacio && dia >= hoy && espacio.estado !== "publicada" ? (
-          <Button type="button" variant="outline" onClick={() => alCambiarEspacio(espacio)}>Cambiar el espacio</Button>
+      {contenido}
+    </Enlace>
+  );
+}
+
+function Vacio({ espacio, dia, creadorId, inerte, pedido }: { espacio: EspacioVista; dia: string; creadorId: string; inerte: boolean; pedido: PedidoDeParrilla }) {
+  const { hora, estado, espera, tipo } = espacio;
+  const sigue = espera?.paso && LO_QUE_SIGUE[espera.paso];
+  const accion = estado === "vacio"
+    ? espera && sigue
+      ? { texto: sigue, sobre: `«${espera.nombre}»`, href: hrefDeParrilla("semana", { ...pedido, pieza: espera.id }), tono: "border-tono-alerta text-tono-alerta" }
+      : { texto: "Grabar", sobre: tipo, href: hrefDeGrabaciones(creadorId), tono: "border-tono-peligro text-tono-peligro" }
+    : estado === "por_disenar" ? { texto: "Diseñar", sobre: tipo, href: hrefDeTablero({ creador: creadorId }), tono: "border-tono-alerta text-tono-alerta" } : null;
+  const contenido = <><span className="font-normal tabular-nums">{horaSuelta(hora)}</span><span>{accion?.texto ?? ESTADOS_DE_ESPACIO[estado].texto}</span></>;
+  if (!accion || inerte) return <div title={tipo} className={cn(HUECO, GRIS, inerte && "opacity-50")}>{contenido}</div>;
+  return (
+    <Enlace precarga="nunca" scroll={!accion.href.includes("pieza=")} href={accion.href} title={accion.sobre} aria-label={`${accion.texto} ${accion.sobre}. ${cuando(dia, hora)}`} className={cn(HUECO, FOCO, accion.tono, "transition-colors duration-150 hover:bg-muted")}>
+      {contenido}
+    </Enlace>
+  );
+}
+
+function Aqui({ espacio: { hora, pieza }, dia, pendiente, alEscoger }: { espacio: EspacioVista; dia: string; pendiente: boolean; alEscoger: () => void }) {
+  const loQuePasa = pieza && (pieza.vuelveALaFila ? `«${pieza.nombre}» pasa a otro espacio` : `«${pieza.nombre}» se queda sin día`);
+  return (
+    <button type="button" disabled={pendiente} onClick={alEscoger} aria-label={`Aquí, ${cuando(dia, hora)}${loQuePasa ? `; ${loQuePasa}` : ""}`} className={cn(HUECO, FOCO, "border-2 border-solid border-marca bg-marca-suave text-marca-texto disabled:opacity-60")}>
+      <span className="font-normal tabular-nums">{horaSuelta(hora)}</span>
+      <span className="text-sm">Aquí</span>
+      {loQuePasa ? <span className="line-clamp-3 font-normal">{loQuePasa}</span> : null}
+    </button>
+  );
+}
+
+/** Reemplaza la cabecera mientras se escoge a dónde va un video. */
+export function MoviendoVideo({ video, hrefAlTerminar }: { video: NonNullable<SemanaVista["moviendo"]>; hrefAlTerminar: string }) {
+  const router = useRouter();
+  const { pendiente, error, correr } = useAccionDeMedia();
+  const terminar = () => router.replace(hrefAlTerminar, { scroll: false });
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="mr-1 min-w-0 text-lg font-semibold break-words">Elige dónde va «{video.nombre}»</h2>
+        {video.conDia && video.vuelveALaFila ? (
+          <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={pendiente} onClick={() => correr(() => pasarAlProximoEspacioAccion(video.id), "Pasa a su próximo espacio", terminar)}>Pasar al próximo espacio</Button>
         ) : null}
-      </DialogFooter>
-    </DialogoDeMedia>
+        <Button type="button" variant="ghost" className="min-h-11 sm:min-h-9" onClick={terminar}>Cancelar</Button>
+      </div>
+      <ErrorDeAccion error={error} />
+    </div>
   );
 }

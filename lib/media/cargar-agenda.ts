@@ -12,8 +12,7 @@ import { leerParrilla } from "./normas";
 import { tiposDePieza } from "./piezas";
 import { redesDeLaPieza } from "./redes-de-pieza";
 import { leerReglas } from "./reglas-de-parrilla";
-import type { ClaseDeContenido } from "./semana";
-import type { DestinoDePieza, FiltroDeCreadores } from "./tipos-de-parrilla";
+import type { FiltroDeCreadores } from "./tipos-de-parrilla";
 
 /** Lo que leen la parrilla (326) y las saludes de Hoy (581): la agenda de varios creadores, con un número fijo de consultas. */
 
@@ -86,20 +85,12 @@ export async function leerAgendas<C extends Creador>(db: Db, creadores: readonly
         normas: parrilla.normas,
         cambios: parrilla.cambios,
       });
-      return { creador, cuenta, vistas, parrilla, agenda };
+      return { creador, cuenta, vistas, parrilla, piezas: piezasDe.get(creador.id) ?? [], agenda };
     }),
   };
 }
 
 export type AgendaLeida = Awaited<ReturnType<typeof leerAgendas>>["agendas"][number];
-
-/** Los espacios sin publicar de hoy en adelante: a dónde se puede mover una pieza. */
-export function destinosDe(agenda: Pick<AgendaLeida["agenda"], "dias">, tipoDe: ReadonlyMap<string, { nombre: string; clase: ClaseDeContenido }>, hoy: string): DestinoDePieza[] {
-  return agenda.dias.filter(({ dia }) => dia >= hoy).flatMap(({ dia, espacios }) =>
-    espacios.filter(({ estado }) => estado !== "publicada").map(({ id, hora, tipoId, pieza }) => ({
-      dia, espacioId: id, hora, tipo: tipoDe.get(tipoId)!.nombre, clase: tipoDe.get(tipoId)!.clase, pieza: pieza && { id: pieza.id, nombre: pieza.nombre },
-    })));
-}
 
 /** Un creador, los de una persona de media, o todos. */
 export function elegirCreadores<C extends Creador>(activos: readonly C[], pedido: Record<string, string | undefined>, userId: string): { elegidos: C[]; propio: string | null } {

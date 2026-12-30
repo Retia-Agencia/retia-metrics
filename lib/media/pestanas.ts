@@ -46,7 +46,6 @@ export const hrefDeGrabacion = (id: string, pieza?: string) => conPedido(`/media
 export const VISTAS_DE_PARRILLA = [
   { id: "semana", etiqueta: "Semana" },
   { id: "mes", etiqueta: "Mes" },
-  { id: "normas", etiqueta: "Espacios y normas" },
 ] as const;
 export type VistaDeParrilla = (typeof VISTAS_DE_PARRILLA)[number]["id"];
 
@@ -55,8 +54,14 @@ export const vistaDeParrilla = (valor: string | undefined): VistaDeParrilla => (
 /** Con el mismo filtro de la parrilla: sin él, Hoy abre con los de quien entra. `pieza` es la que está abierta en el panel. */
 export const hrefDeHoy = (pedido: Partial<Record<"creador" | "encargado" | "pieza", string>> = {}) => conPedido("/media/inicio", pedido);
 
-/** `semana` es un día cualquiera de ella; `mes`, 'AAAA-MM'. */
-export type PedidoDeParrilla = Partial<Record<"creador" | "encargado" | "semana" | "mes", string>>;
+/**
+ * `semana` es un día cualquiera de ella; `mes`, 'AAAA-MM'. Sobre la semana, `pieza` abre el panel de un video, `mover` deja
+ * escogerle otro espacio y `horario` abre el de ese creador.
+ */
+export type PedidoDeParrilla = Partial<Record<"creador" | "encargado" | "semana" | "mes" | "pieza" | "mover" | "horario", string>>;
+
+/** De quién es el horario abierto; vacío abre el primero. `vista=normas` era su pestaña: hay enlaces guardados. */
+export const horarioAbierto = ({ vista, horario, creador }: Record<string, string | undefined>) => (vista === "normas" ? creador ?? "" : horario);
 
 export const hrefDeParrilla = (vista: VistaDeParrilla, pedido: PedidoDeParrilla = {}) => conPedido("/media/parrilla", { vista, ...pedido });
 
