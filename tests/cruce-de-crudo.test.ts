@@ -78,7 +78,7 @@ describe("lo que propone el cruce en la lista", () => {
   const cruzado = (guionId: string, estado: GuionCruzado["estado"], desde?: number): GuionCruzado =>
     ({ guionId, estado, toma: desde === undefined ? null : toma(desde), otrasTomas: [], seParece: null });
   const cruceDe = (crudoId: string, guiones: GuionCruzado[]): CruceDeCrudo =>
-    ({ crudoId, url: `https://example.com/${crudoId}`, estado: "listo", motivo: null, avance: null, ilegibles: 0, propuesta: { guiones, videos: [{ id: "video", nombre: "C1133.MP4" }] } });
+    ({ crudoId, url: `https://example.com/${crudoId}`, estado: "listo", motivo: null, avance: null, ilegibles: 0, propuesta: { guiones, videos: [{ id: "video", nombre: "C0001.MP4" }] } });
   const filas = (cruces: CruceDeCrudo[], tocadas = {}) => filasDelCruce(LISTA, CRUDOS, tocadas, hallazgosDelCruce(LISTA, cruces));
   const resumen = (lista: ReturnType<typeof filas>) => lista.map(({ marca }) => [marca.que, marca.crudoId, marca.desde, marca.hasta]);
 

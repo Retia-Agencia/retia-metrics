@@ -21,6 +21,6 @@ export const linkDelVideo = (id: string) => `https://drive.google.com/file/d/${i
 export const linkDelCrudo = ({ url, video }: Pick<CrudoDePieza, "url" | "video">) =>
   video ? { href: linkDelVideo(video.id), texto: "Abrir el video" } : { href: url, texto: "Abrir la carpeta" };
 
-/** «C1133.MP4 · Del minuto 06:00 al 06:50», con lo que se sepa. */
+/** «C0001.MP4 · Del minuto 06:00 al 06:50», con lo que se sepa. */
 export const dondeEstaEnElCrudo = ({ video, desdeSeg, hastaSeg }: Omit<CrudoDePieza, "url">) =>
   [video?.nombre, textoDelTramo(desdeSeg, hastaSeg)].filter(Boolean).join(" · ") || null;

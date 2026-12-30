@@ -224,9 +224,9 @@ describe("316: crear y editar piezas", () => {
     const crudoUrl = "https://example.com/crudo";
     const video = async () => (await db.select({ id: piezas.crudoVideoId, nombre: piezas.crudoVideoNombre }).from(piezas).where(eq(piezas.id, id)))[0];
     await editarPieza(media, id, edicion({ crudoUrl }));
-    await db.update(piezas).set({ crudoVideoId: "video-de-mentira", crudoVideoNombre: "C1133.MP4" }).where(eq(piezas.id, id));
+    await db.update(piezas).set({ crudoVideoId: "video-de-mentira", crudoVideoNombre: "C0001.MP4" }).where(eq(piezas.id, id));
     await editarPieza(media, id, edicion({ crudoUrl, crudoDesdeSeg: 5, crudoHastaSeg: 9 }));
-    expect(await video()).toEqual({ id: "video-de-mentira", nombre: "C1133.MP4" });
+    expect(await video()).toEqual({ id: "video-de-mentira", nombre: "C0001.MP4" });
     await editarPieza(media, id, edicion({ crudoUrl: "https://example.com/otra", crudoDesdeSeg: 5, crudoHastaSeg: 9 }));
     expect(await video()).toEqual({ id: null, nombre: null });
   });

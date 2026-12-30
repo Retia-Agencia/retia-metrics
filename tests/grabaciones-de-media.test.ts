@@ -29,7 +29,7 @@ let tipoId: string;
 const HOY = "2026-12-20";
 const FECHA = "2026-12-18";
 const CARPETA = "https://example.com/carpeta-1";
-const VIDEO = { id: "video-de-mentira", nombre: "C1133.MP4" };
+const VIDEO = { id: "video-de-mentira", nombre: "C0001.MP4" };
 const CORREGIDA = "https://example.com/carpeta-buena";
 
 const entrarComo = (quien: keyof typeof ids) =>
