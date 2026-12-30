@@ -75,7 +75,7 @@ const nombreEnBitacora = (creador: string, dia: string) => `grabación de ${crea
  * La grabación, bloqueada. Media llega a las de los creadores que ve; audiovisual, solo a las suyas. Una anulada, ajena o
  * inexistente responde lo mismo.
  */
-async function tomarGrabacion(tx: Db, actor: ActorDeMedia, id: string): Promise<Grabacion & { etiqueta: string }> {
+export async function tomarGrabacion(tx: Db, actor: ActorDeMedia, id: string): Promise<Grabacion & { etiqueta: string }> {
   const visibles = trabajaContenido(actor.rol) ? new Set((await creadoresVisibles(actor, tx)).map((creador) => creador.id)) : null;
   const [fila] = await tx
     .select({ grabacion: grabaciones, creador: creadores.nombre })
@@ -129,7 +129,7 @@ export async function cambiarGrabacion(actor: ActorDeMedia, grabacionId: string,
 }
 
 /** `tomarGrabacion` también admite a audiovisual: lo que es solo de media lo dice aquí, además de en la acción. */
-function exigirMedia(actor: ActorDeMedia): void {
+export function exigirMedia(actor: ActorDeMedia): void {
   if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
 }
 

@@ -1,0 +1,207 @@
+/**
+ * Separa el documento de guiones de un día en sus guiones (ticket 588). Puro y sin IA: reconoce encabezados, números, líneas
+ * separadoras, títulos y preguntas sueltas. Lo que no reconoce queda junto, a la vista, para que una persona lo separe: ningún
+ * texto se pierde. `encabezado` + `texto` de todos los bloques, en orden, es el documento sin líneas separadoras ni adornos.
+ */
+
+export type ClaseDeBloque = "guion" | "pregunta" | "anuncio";
+export interface BloqueDeDocumento {
+  /** Lo que se quitó del texto para nombrarlo («Guion 3: El precio»). Vuelve al texto si el bloque se une con otro. */
+  encabezado: string;
+  titulo: string;
+  texto: string;
+  /** Solo para reconocerlo al revisar: la base no la guarda. */
+  clase: ClaseDeBloque;
+  /** No quedó en ningún guion: no se guarda, pero se muestra. */
+  fuera: boolean;
+}
+
+const LARGO_DEL_TITULO = 80;
+const NUMERO = String.raw`(\d{1,3})`;
+/** Viñetas, comillas de Markdown y almohadillas con que puede empezar una línea. */
+const ADORNO = String.raw`[\s>*_#•]*`;
+const CON_PALABRA = new RegExp(String.raw`^${ADORNO}(gui[oó]n|v[ií]deo|reel|anuncio|ad|pregunta)\s*(?:n[o°º]?\.?\s*|#\s*)?${NUMERO}(?!\d)(.*)$`, "i");
+/** Lo que sigue al número: nada, un signo o una mayúscula. «Video 3 veces al día» no es un encabezado. */
+const TRAS_EL_NUMERO = /^[*_\s]*(?:$|[:.)|–—-]+|(?=[(\p{Lu}¿¡"«“]))(.*)$/u;
+const CON_NUMERO = new RegExp(String.raw`^${ADORNO}${NUMERO}(?:\uFE0F?\u20E3|\s*$|[.)](?!\d)|\s+[–—-]\s)(.*)$`);
+const DE_SECCION = new RegExp(String.raw`^${ADORNO}(guiones|v[ií]deos|reels|anuncios|ads|preguntas)(?:\s+(?:con|de)\s+[\p{L}\s]{1,40})?[\s:*_]*$`, "iu");
+const SEPARADORA = /^\s*(?:[-–—_*=~•·]\s*){3,}$/;
+
+const esPregunta = (linea: string) => /^[\s*_•-]*¿/.test(linea) || /\?[\s*_"”»]*$/.test(linea);
+const limpio = (texto: string) => texto.replace(/^[\s*_#>•]+|[\s*_]+$/g, "");
+const sinBordes = (lineas: readonly string[]) => {
+  const conTexto = (linea: string) => linea.trim() !== "" && !SEPARADORA.test(linea);
+  const desde = lineas.findIndex(conTexto);
+  return desde < 0 ? "" : lineas.slice(desde, lineas.findLastIndex(conTexto) + 1).join("\n").trim();
+};
+
+/** Cómo se llama un guion que no trae nombre: su primera frase, sin partir una palabra. */
+export function tituloDelTexto(texto: string): string {
+  const linea = limpio(texto.split("\n").find((l) => l.trim() !== "") ?? "");
+  const frase = /^.{12,}?[.!?…](?=\s|$)/.exec(linea)?.[0].replace(/\.$/, "") ?? linea;
+  if (frase.length <= LARGO_DEL_TITULO) return frase;
+  const corte = frase.slice(0, LARGO_DEL_TITULO - 1);
+  return `${corte.slice(0, corte.lastIndexOf(" ") > 0 ? corte.lastIndexOf(" ") : undefined)}…`;
+}
+
+const claseDe = (palabra: string): ClaseDeBloque | undefined => (/^a/i.test(palabra) ? "anuncio" : /^p/i.test(palabra) ? "pregunta" : undefined);
+
+/** Dónde empieza un bloque: su línea, lo que es solo marca y lo que venía al lado. */
+interface Marca {
+  linea: number;
+  marca: string;
+  resto: string;
+  /** Lo del lado es un título, no algo que se dice. */
+  esTitulo: boolean;
+  clase?: ClaseDeBloque;
+}
+
+const TODO: Marca = { linea: 0, marca: "", resto: "", esTitulo: false };
+
+const marcaDe = (linea: number, original: string, resto: string, clase?: ClaseDeBloque): Marca => ({
+  linea,
+  marca: original.slice(0, original.length - resto.length).trim(),
+  resto: limpio(resto),
+  // Una frase completa se dice en el video: se queda en el texto.
+  esTitulo: !/[.?!…]["”»*_\s]*$/.test(resto),
+  clase,
+});
+
+const primeraConTexto = (lineas: readonly string[]) => lineas.findIndex((linea) => linea.trim() !== "" && !SEPARADORA.test(linea));
+
+function porPalabra(lineas: readonly string[]): Marca[] {
+  return lineas.flatMap((original, i) => {
+    const [, palabra, , cola] = CON_PALABRA.exec(original) ?? [];
+    const resto = palabra ? TRAS_EL_NUMERO.exec(cola)?.[1] : undefined;
+    return resto === undefined ? [] : [marcaDe(i, original, resto, claseDe(palabra))];
+  });
+}
+
+/** Solo si los números suben: una lista dentro de un guion los repite, y ahí no se sabe cuáles son los guiones. */
+function porNumero(lineas: readonly string[]): Marca[] {
+  const numeros: number[] = [];
+  const marcas = lineas.flatMap((original, i) => {
+    const [, numero, resto] = CON_NUMERO.exec(original) ?? [];
+    if (!numero) return [];
+    numeros.push(Number(numero));
+    return [marcaDe(i, original, resto)];
+  });
+  const suben = numeros.every((n, i) => i === 0 || n > numeros[i - 1]);
+  return suben && (marcas.length > 1 || marcas[0]?.linea === primeraConTexto(lineas)) ? marcas : [];
+}
+
+/** Entre líneas separadoras va un guion, o varios si ese tramo empieza numerado. */
+function porSeparadora(lineas: readonly string[]): Marca[] {
+  const cortes = lineas.flatMap((linea, i) => (SEPARADORA.test(linea) ? [i + 1] : []));
+  const tramos = [0, ...cortes]
+    .map((desde, i) => ({ desde, suyas: lineas.slice(desde, cortes[i]) }))
+    .filter(({ suyas }) => sinBordes(suyas) !== "");
+  if (tramos.length < 2) return [];
+  const numeros = porNumero(lineas);
+  // Una separadora suelta en medio de una lista numerada no manda sobre los números.
+  if (numeros.length > tramos.length && numeros[0].linea === primeraConTexto(lineas)) return numeros;
+  return tramos.flatMap(({ desde, suyas }) => {
+    const marcas = porNumero(suyas);
+    return marcas[0]?.linea === primeraConTexto(suyas) ? marcas.map((marca) => ({ ...marca, linea: marca.linea + desde })) : [{ ...TODO, linea: desde }];
+  });
+}
+
+/** Una línea corta, sin punto final, sola encima de un texto más largo. Si se repite es un rótulo («CTA»), no un título. */
+function porTitulo(lineas: readonly string[]): Marca[] {
+  const corta = (linea: string) => linea.trim() !== "" && linea.trim().length <= LARGO_DEL_TITULO && !/[.,;:…!?]["”»*_\s]*$/.test(linea);
+  const veces = (linea: string) => lineas.filter((otra) => limpio(otra) === limpio(linea)).length;
+  const marcas = lineas.flatMap((original, i) => {
+    const sola = i === 0 || lineas[i - 1].trim() === "";
+    const siguiente = lineas.slice(i + 1).find((linea) => linea.trim() !== "");
+    const resaltada = /^\s*(?:#{1,6}\s|\*\*.+\*\*\s*$)/.test(original) || (/\p{Lu}{3}/u.test(original) && original === original.toUpperCase());
+    // Un guion escrito en renglones cortos y sin puntos no es una lista de títulos.
+    const encabeza = siguiente !== undefined && (resaltada || siguiente.length > LARGO_DEL_TITULO || (siguiente.length > 1.5 * original.length && !corta(siguiente)));
+    return sola && corta(original) && encabeza && veces(original) === 1 ? [{ linea: i, marca: "", resto: limpio(original), esTitulo: true }] : [];
+  });
+  return marcas.length > 1 && marcas[0].linea === primeraConTexto(lineas) ? marcas : [];
+}
+
+function porPregunta(lineas: readonly string[], seccion: ClaseDeBloque | undefined): Marca[] {
+  const conTexto = lineas.flatMap((linea, i) => (linea.trim() === "" ? [] : [{ linea, i }]));
+  const preguntas = conTexto.filter(({ linea }) => esPregunta(linea));
+  const alcanza = seccion === "pregunta" ? preguntas.length > 0 : preguntas.length > 1 && preguntas.length === conTexto.length;
+  return alcanza ? preguntas.map(({ linea, i }) => ({ linea: i, marca: "", resto: linea.trim(), esTitulo: false, clase: "pregunta" })) : [];
+}
+
+const unirTextos = (...partes: string[]) => partes.filter((parte) => parte !== "").join("\n");
+
+function bloqueDe({ marca, resto, esTitulo, clase }: Marca, cuerpo: string, seccion: ClaseDeBloque | undefined): BloqueDeDocumento {
+  // Un título que no cabe, o que no tiene nada debajo, es el texto.
+  const nombra = esTitulo && cuerpo !== "" && resto !== "" && resto.length <= LARGO_DEL_TITULO;
+  const texto = nombra ? cuerpo : unirTextos(resto, cuerpo);
+  const suya = clase ?? seccion ?? "guion";
+  // «Anuncio 2 (para el lunes)»: lo del paréntesis es una nota, no un nombre.
+  const titulo = nombra && !/^\(.*\)$/.test(resto) ? resto : tituloDelTexto(texto);
+  return {
+    encabezado: nombra ? [marca, resto].filter(Boolean).join(" ") : marca,
+    titulo: titulo || limpio(marca).replace(/[:.)\s–—-]+$/, ""),
+    texto,
+    clase: suya === "guion" && !texto.includes("\n") && /\?["”»]?$/.test(texto) ? "pregunta" : suya,
+    fuera: false,
+  };
+}
+
+function separarTramo(lineas: readonly string[], seccion: ClaseDeBloque | undefined): BloqueDeDocumento[] | null {
+  for (const marcas of [porPalabra(lineas), porSeparadora(lineas), porNumero(lineas), porPregunta(lineas, seccion), porTitulo(lineas)]) {
+    if (marcas.length === 0) continue;
+    const bloques = marcas.map((marca, i) => {
+      const desde = marca.marca || marca.resto ? marca.linea + 1 : marca.linea;
+      return bloqueDe(marca, sinBordes(lineas.slice(desde, marcas[i + 1]?.linea)), seccion);
+    });
+    // Lo de antes puede tener su propio orden: guiones con número y después «Anuncio 1».
+    return [...conLoDeAfuera(lineas.slice(0, marcas[0].linea), seccion), ...bloques];
+  }
+  return null;
+}
+
+/** Un tramo sin estructura que está al lado de otros que sí la tienen: queda por fuera y a la vista. */
+function conLoDeAfuera(lineas: readonly string[], seccion: ClaseDeBloque | undefined): BloqueDeDocumento[] {
+  const texto = sinBordes(lineas);
+  if (texto === "") return [];
+  return separarTramo(lineas, seccion) ?? [{ encabezado: "", titulo: tituloDelTexto(texto), texto, clase: seccion ?? "guion", fuera: true }];
+}
+
+export function separarDocumento(documento: string): BloqueDeDocumento[] {
+  const lineas = documento.replace(/\r\n?|\u2028|\u2029|\v/g, "\n").replace(/[\u200B\uFEFF]/g, "").replace(/\u00A0/g, " ").split("\n");
+  const secciones = lineas.flatMap((linea, i) => {
+    const nombre = DE_SECCION.exec(linea)?.[1];
+    return nombre ? [{ i, titulo: linea.trim(), clase: claseDe(nombre) }] : [];
+  });
+  if (secciones.length === 0) {
+    const texto = sinBordes(lineas);
+    if (texto === "") return [];
+    return separarTramo(lineas, undefined) ?? [bloqueDe(TODO, texto, undefined)];
+  }
+  return [
+    ...conLoDeAfuera(lineas.slice(0, secciones[0].i), undefined),
+    ...secciones.flatMap(({ i, titulo, clase }, n) => {
+      const suyas = lineas.slice(i + 1, secciones[n + 1]?.i);
+      const texto = sinBordes(suyas);
+      const [primero, ...resto] = separarTramo(suyas, clase) ?? [{ ...bloqueDe(TODO, texto, clase), fuera: texto === "" }];
+      return [{ ...primero, titulo: primero.titulo || limpio(titulo), encabezado: unirTextos(titulo, primero.encabezado) }, ...resto];
+    }),
+  ];
+}
+
+/** Dos bloques seguidos en uno: el encabezado del segundo vuelve al texto. */
+export function unirBloques(arriba: BloqueDeDocumento, abajo: BloqueDeDocumento): BloqueDeDocumento {
+  return { ...arriba, texto: unirTextos(arriba.texto, abajo.encabezado, abajo.texto), fuera: arriba.fuera && abajo.fuera };
+}
+
+/** Un bloque en dos, por donde quedó el cursor. Nulo si uno de los dos quedaría vacío. */
+export function partirBloque(bloque: BloqueDeDocumento, donde: number): [BloqueDeDocumento, BloqueDeDocumento] | null {
+  const [arriba, abajo] = [bloque.texto.slice(0, donde).trim(), bloque.texto.slice(donde).trim()];
+  if (arriba === "" || abajo === "") return null;
+  return [{ ...bloque, texto: arriba }, bloqueDe(TODO, abajo, bloque.clase === "pregunta" ? undefined : bloque.clase)];
+}
+
+/** Uno mucho más largo que los demás: puede traer varios guiones pegados. */
+export function pareceVarios(bloque: BloqueDeDocumento, todos: readonly BloqueDeDocumento[]): boolean {
+  const largos = todos.filter((otro) => !otro.fuera).map((otro) => otro.texto.length).sort((a, b) => a - b);
+  return !bloque.fuera && largos.length > 1 && bloque.texto.length > 1_200 && bloque.texto.length > 3 * largos[Math.floor((largos.length - 1) / 2)];
+}
