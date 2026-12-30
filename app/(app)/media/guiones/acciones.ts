@@ -1,11 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/auth/guards";
-import { esRolValido } from "@/lib/auth/roles";
-import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
-import { ErrorDeApp } from "@/lib/errors";
 import {
   agregarVideos,
   archivarColeccion,
@@ -21,25 +16,14 @@ import { empujarTranscripciones } from "@/lib/media/empujar-transcripciones";
 import { corregirGuion, quitarGuion, type CambiosDeGuion } from "@/lib/media/guiones-por-grabar";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 import { transcribirLinks } from "@/lib/media/transcribir-links";
+import { DE_MEDIA, escribirConRol } from "../con-rol";
 
 /** Colecciones y guiones por grabar (ticket 325). El rol se exige en cada acción; qué puede tocar cada quien lo decide `lib/media/`. */
 type Resultado<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
 async function ejecutar<T extends object>(fn: (actor: ActorDeMedia) => Promise<T | void>): Promise<Resultado<T>> {
-  try {
-    const session = await requireRole("media", "gerente");
-    const rol = await rolDeVista(session);
-    if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    const resultado = await fn({ id: session.user.id, rol });
-    for (const ruta of ["/media/guiones/colecciones", "/media/guiones/por-grabar", "/media/guiones/transcribir"]) revalidatePath(ruta);
-    // Un guion nuevo, corregido o quitado cambia los que se pueden llevar a una grabación.
-    for (const ruta of ["/media/guiones/colecciones/[id]", "/media/grabaciones/[id]"]) revalidatePath(ruta, "page");
-    return { ok: true, ...resultado } as Resultado<T>;
-  } catch (error) {
-    if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
-    console.error("[guiones] error no controlado", error);
-    return { ok: false, error: "Error interno." };
-  }
+  const resultado = await escribirConRol(DE_MEDIA, fn);
+  return resultado.ok ? ({ ok: true, ...resultado.valor } as Resultado<T>) : resultado;
 }
 
 export async function crearColeccionAccion(entrada: EntradaColeccion): Promise<Resultado<{ id: string }>> {

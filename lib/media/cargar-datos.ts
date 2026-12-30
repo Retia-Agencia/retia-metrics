@@ -13,10 +13,9 @@ type Busqueda = Record<string, string | undefined>;
 
 /** Lo que ve quien entra y cómo se arma el link de una pieza: lo comparten la lista del MCP, el panel de una pieza y Ajustes. */
 export async function leerBaseDeMedia(db: Db, actor: ActorDeMedia) {
-  const visibles = await programasVisibles(actor.id, actor.rol, db);
-  const conSinPrograma = await veCreadoresSinPrograma(actor, db);
-  const creadores = await creadoresVisibles(actor, db);
-  const tipos = await tiposDePieza(db);
+  const [visibles, conSinPrograma, creadores, tipos] = await Promise.all([
+    programasVisibles(actor.id, actor.rol, db), veCreadoresSinPrograma(actor, db), creadoresVisibles(actor, db), tiposDePieza(db),
+  ]);
   const nombreDePrograma = new Map(visibles.map((fila) => [fila.id, fila.nombre]));
   const tipoDe = new Map(tipos.map((tipo) => [tipo.id, tipo]));
   const creadorDe = new Map(creadores.map((creador) => [creador.id, creador]));

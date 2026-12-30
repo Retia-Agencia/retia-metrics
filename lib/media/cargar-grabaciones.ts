@@ -14,7 +14,7 @@ import { enSuOrden, guionesConPieza } from "./grabaciones";
 import { LETRAS_DEL_COMIENZO, recortar } from "./guion-de-video";
 import { comienzoDelTexto, contarGuionesLibres, guionesLibres, suPieza } from "./guiones-por-grabar";
 import { llegadaDelCrudo } from "./llegada-del-crudo";
-import { filtroDeCreador, creadoresVisibles } from "./piezas";
+import { creadoresVisibles, filtroDeCreador, tiposDePieza } from "./piezas";
 import { leerReglas } from "./reglas-de-parrilla";
 import { saludDeEdicion } from "./salud-de-edicion";
 import type { AlcanceDeGrabacion, CrudoVista, GrabacionEnLista, GrabacionesVista, GrabacionVista, MiGrabacion, MisGrabacionesVista } from "./tipos-de-grabacion";
@@ -189,7 +189,7 @@ export async function cargarGrabacion(
     crudosPorGrabacion(db, [grabacionId]),
     personasActivas(db, subeCrudos),
     editoresActivos(db),
-    db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita"))).orderBy(asc(tiposPieza.nombre)),
+    tiposDePieza(db),
     leerCuentasDeEdicion(db, [creador], hoy),
     leerReglas(db),
   ]);
@@ -234,7 +234,7 @@ export async function cargarGrabacion(
     libres,
     alcance,
     audiovisuales,
-    tipos,
+    tipos: tipos.filter((tipo) => tipo.activo && tipo.clase === "se_edita").map(({ id, nombre }) => ({ id, nombre })),
     editores,
   };
 }

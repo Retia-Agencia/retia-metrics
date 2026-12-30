@@ -1,10 +1,10 @@
 import { and, eq, inArray, or, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { trabajaContenido } from "@/lib/auth/roles";
 import { tandas, transcripciones, videosGrabados } from "@/lib/db/schema";
 import { enTransaccion } from "@/lib/db/en-transaccion";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
+import { exigirQueTrabajaContenido } from "./equipo";
 import { leerLinks } from "./links-de-video";
 import { validar, type ActorDeMedia } from "./piezas";
 import { ESTADOS_SIN_GUION, LARGO_DEL_NOMBRE, repartirLinks, type Revision } from "./tandas-de-links";
@@ -16,13 +16,9 @@ const esquemaPegado = z.string().trim().min(1, "Pega al menos un link.").max(LAR
 const esquemaId = z.uuid("Ese registro no es válido.");
 const esquemaNombre = z.string().trim().max(LARGO_DEL_NOMBRE, `El nombre no puede pasar de ${LARGO_DEL_NOMBRE} letras.`);
 
-function exigirContenido(actor: ActorDeMedia): void {
-  if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
-}
-
 /** Dice qué pasaría con cada link sin escribir ni gastar nada. */
 export async function revisarLinks(actor: ActorDeMedia, texto: string, db: Db): Promise<Revision> {
-  exigirContenido(actor);
+  exigirQueTrabajaContenido(actor);
   const links = leerLinks(validar(esquemaPegado, texto));
   if (links.validos.length + links.rechazados.length === 0) throw new ErrorDeApp("No hay ningún link en lo que pegaste.", 400);
   const ids = links.validos.map((link) => link.externalId);
@@ -60,7 +56,7 @@ export async function transcribirLinks(actor: ActorDeMedia, texto: string, db: D
 
 /** Un nombre vacío vuelve al automático. */
 export async function renombrarTanda(actor: ActorDeMedia, tandaId: string, nombre: string, db: Db): Promise<void> {
-  exigirContenido(actor);
+  exigirQueTrabajaContenido(actor);
   const titulo = validar(esquemaNombre, nombre) || null;
   const cambiadas = await db.update(tandas).set({ titulo }).where(eq(tandas.id, validar(esquemaId, tandaId))).returning();
   if (cambiadas.length === 0) throw new ErrorDeApp("Esa tanda no existe.", 404);
@@ -83,7 +79,7 @@ const volverALaCola = (tx: Db, cuales: SQL) =>
     .returning();
 
 export async function reintentarVideo(actor: ActorDeMedia, id: string, db: Db): Promise<void> {
-  exigirContenido(actor);
+  exigirQueTrabajaContenido(actor);
   const video = validar(esquemaId, id);
   await enTransaccion(db, async (tx) => {
     const [fila] = await volverALaCola(tx, and(eq(transcripciones.id, video), or(NECESITA_ATENCION, eq(transcripciones.estado, "abandonado")))!);
@@ -94,14 +90,14 @@ export async function reintentarVideo(actor: ActorDeMedia, id: string, db: Db): 
 }
 
 export async function reintentarTanda(actor: ActorDeMedia, tandaId: string, db: Db): Promise<void> {
-  exigirContenido(actor);
+  exigirQueTrabajaContenido(actor);
   const filas = await volverALaCola(db, and(eq(transcripciones.tandaId, validar(esquemaId, tandaId)), NECESITA_ATENCION)!);
   if (filas.length === 0) throw new ErrorDeApp("En esa tanda no hay nada para reintentar.", 409);
 }
 
 /** Deja de pedir atención. Solo aplica a lo que no salió: un guion no se abandona. */
 export async function abandonarVideo(actor: ActorDeMedia, id: string, db: Db): Promise<void> {
-  exigirContenido(actor);
+  exigirQueTrabajaContenido(actor);
   const filas = await db
     .update(transcripciones)
     .set({ estado: "abandonado" })

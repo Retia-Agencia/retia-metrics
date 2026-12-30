@@ -3,7 +3,7 @@ import { editarConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
 import { parrillaReglas, siFaltaTipoEnum } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { exigirQueTrabajaContenido } from "./creadores";
+import { exigirQueTrabajaContenido } from "./equipo";
 import { validar, type ActorDeMedia } from "./piezas";
 
 /** Los tiempos y reglas con que se agenda la parrilla de todos los creadores. */

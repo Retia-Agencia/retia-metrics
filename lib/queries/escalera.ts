@@ -235,6 +235,14 @@ export function ventasDeProgramas(db: Db, programIds: readonly string[]): Promis
   });
 }
 
+/** De estos deals, cuáles son venta. El filtro va sobre `ventasConDiaEn`, que así agrupa solo los pedidos y no todo el programa. */
+export async function dealsVendidos(db: Db, dealIds: readonly string[]): Promise<Set<string>> {
+  if (dealIds.length === 0) return new Set();
+  const ventas = ventasConDiaEn(db, RANGO_TOTAL).as("ventas_de_estos_deals");
+  const filas = await db.select({ dealId: ventas.dealId }).from(ventas).where(and(inArray(ventas.dealId, [...dealIds]), incluyendoAnulados(ventas)));
+  return new Set(filas.map((fila) => fila.dealId));
+}
+
 type LoteDeEscalera = { programId: string; dealIds: readonly string[]; vendidos: ReadonlySet<string> };
 
 /**
