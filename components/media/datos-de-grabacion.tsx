@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { agendarGrabacionAccion, anularGrabacionAccion, cambiarGrabacionAccion, guionesParaAgendarAccion } from "@/app/(app)/media/grabaciones/acciones";
 import { num } from "@/lib/format";
 import { hrefDeGrabacion, hrefDeGrabaciones } from "@/lib/media/pestanas";
-import type { GrabacionesVista, GrabacionVista, GuionLibre } from "@/lib/media/tipos-de-grabacion";
+import { GUIONES_POR_LLEVAR, type GrabacionesVista, type GrabacionVista, type GuionLibre } from "@/lib/media/tipos-de-grabacion";
 import { ErrorDeAccion, Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
 import { EscogerGuiones } from "./escoger-guiones";
 import { ListaConCrear } from "./lista-con-crear";
@@ -45,7 +45,7 @@ function CamposDeGrabacion({
   );
 }
 
-type ParaAgendar = Pick<GrabacionesVista, "creadores" | "audiovisuales" | "creadorId">;
+type ParaAgendar = Pick<GrabacionesVista, "creadores" | "audiovisuales"> & Partial<Pick<GrabacionesVista, "creadorId">>;
 
 export function AgendarGrabacion(props: ParaAgendar) {
   const [abierta, setAbierta] = useState(false);
@@ -95,15 +95,17 @@ function useGuionesLibres(creadorId: string): { guiones: GuionLibre[]; error: st
   return leidos?.de === creadorId ? leidos : null;
 }
 
-function VentanaDeAgendar({ creadores, audiovisuales, creadorId: elegido, onCerrar }: ParaAgendar & { onCerrar: () => void }) {
+/** `elegidos` son los que ya se escogieron en otra pantalla: van marcados solo ellos, y salen aunque no quepan en la lista de libres. */
+export function VentanaDeAgendar({ creadores, audiovisuales, creadorId: elegido, elegidos = [], onCerrar }: ParaAgendar & { elegidos?: readonly GuionLibre[]; onCerrar: () => void }) {
   const accion = useAccionDeMedia();
   const router = useRouter();
   const [creadorId, setCreadorId] = useState(() => (creadores.length === 1 ? creadores[0] : creadores.find(({ id }) => id === elegido))?.id ?? "");
   const [f, setF] = useState({ fecha: "", audiovisualId: audiovisuales.length === 1 ? audiovisuales[0].id : "" });
-  // Van todos, salvo que alguien los cambie.
+  // Van los elegidos o, sin ellos, todos; salvo que alguien los cambie.
   const [marcados, setMarcados] = useState<ReadonlySet<string> | null>(null);
   const libres = useGuionesLibres(creadorId);
-  const van = marcados ?? new Set(libres?.guiones.map((guion) => guion.id));
+  const guiones = [...elegidos, ...(libres?.guiones ?? []).filter(({ id }) => !elegidos.some((guion) => guion.id === id))].slice(0, GUIONES_POR_LLEVAR);
+  const van = marcados ?? new Set((elegidos.length > 0 ? elegidos : guiones).map((guion) => guion.id));
   return (
     <VentanaDeFormulario
       titulo="Grabación"
@@ -129,7 +131,7 @@ function VentanaDeAgendar({ creadores, audiovisuales, creadorId: elegido, onCerr
         }}
       />
       <CamposDeGrabacion {...f} audiovisuales={audiovisuales} onCambiar={(cambios) => setF({ ...f, ...cambios })} />
-      {libres && libres.guiones.length > 0 ? <EscogerGuiones guiones={libres.guiones} marcados={van} onCambiar={setMarcados} /> : null}
+      {guiones.length > 0 ? <EscogerGuiones guiones={guiones} marcados={van} onCambiar={setMarcados} /> : null}
       <ErrorDeAccion error={libres?.error ?? null} />
     </VentanaDeFormulario>
   );

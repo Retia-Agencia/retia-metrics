@@ -21,7 +21,8 @@ const seEscoge = (guion: GuionPorGrabar) => guion.grabacion === null;
 
 /** Los guiones por grabar: se escogen y se llevan a una grabación. El que ya va en una no se escoge, se abre. */
 export function ListaPorGrabar({ vista, pedido }: { vista: PorGrabarVista; pedido: PedidoDePorGrabar }) {
-  const { guiones, total, pagina, paginas, proximas, abierto } = vista;
+  const { guiones, total, pagina, paginas, abierto } = vista;
+  const paraLlevar = { creadores: vista.creadores, audiovisuales: vista.audiovisuales, proximas: vista.proximas };
   const router = useRouter();
   const [llevando, setLlevando] = useState(false);
   const { escogidas, quitar, soltar, opcion } = useEscogidas({ aLaVista: guiones, claveDe, seEscoge });
@@ -65,7 +66,7 @@ export function ListaPorGrabar({ vista, pedido }: { vista: PorGrabarVista; pedid
       {llevando && escogidas.length > 0 ? (
         <LlevarAGrabacion
           guiones={escogidas}
-          proximas={proximas}
+          {...paraLlevar}
           onCerrar={() => setLlevando(false)}
           alLlevar={() => {
             setLlevando(false);
@@ -73,7 +74,7 @@ export function ListaPorGrabar({ vista, pedido }: { vista: PorGrabarVista; pedid
           }}
         />
       ) : null}
-      {abierto ? <GuionAbierto key={abierto.id} guion={abierto} pedido={pedido} proximas={proximas} alSalir={() => quitar(abierto.id)} /> : null}
+      {abierto ? <GuionAbierto key={abierto.id} guion={abierto} pedido={pedido} paraLlevar={paraLlevar} alSalir={() => quitar(abierto.id)} /> : null}
     </div>
   );
 }

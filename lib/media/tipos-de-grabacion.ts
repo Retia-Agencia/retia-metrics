@@ -7,6 +7,9 @@ import type { OrigenDeGuion } from "./origenes-de-guion";
 
 /** Lo que el servidor le entrega a Media › Grabaciones y a la pantalla de audiovisual. Todo llega calculado y en orden. */
 
+/** Los que caben en una grabación de una sola vez. */
+export const GUIONES_POR_LLEVAR = 200;
+
 type Opcion = { id: string; nombre: string };
 
 /** El primero en llegar es «Crudo 1». */

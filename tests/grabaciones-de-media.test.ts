@@ -227,14 +227,17 @@ describe("hasta cuándo alcanza una grabación", () => {
 });
 
 describe("el crudo y la grabación", () => {
-  // Falla si se agenda dejando los guiones por fuera, o si queda una grabación a medias cuando uno ya no está libre.
+  // Falla si se agenda dejando los guiones por fuera, o si queda una grabación a medias cuando uno ya no está libre o es de otro creador.
   it("se agenda con sus guiones o no se agenda", async () => {
     const a = await acciones();
     const ocupada = await grabacionCon(1);
     const [libre] = await db.insert(guiones).values({ creadorId, titulo: "Libre", texto: "Texto", origen: "cockpit", creadoPor: ids.media }).returning();
     entrarComo("media");
     const agendar = (guionIds: string[]) => a.agendarGrabacionAccion({ creadorId, fecha: FECHA, audiovisualId: null, guionIds });
+    const [beto] = await db.insert(creadores).values({ nombre: "Beto", slug: "beto" }).returning();
+    const [ajeno] = await db.insert(guiones).values({ creadorId: beto.id, titulo: "Ajeno", texto: "Texto", origen: "cockpit", creadoPor: ids.media }).returning();
     expect((await agendar([libre.id, ocupada.guiones[0].id])).ok).toBe(false);
+    expect((await agendar([libre.id, ajeno.id])).ok).toBe(false);
     expect(await db.select().from(grabaciones)).toHaveLength(1);
     const agendada = await agendar([libre.id]);
     if (!agendada.ok || !agendada.id) throw new Error("No se agendó.");
