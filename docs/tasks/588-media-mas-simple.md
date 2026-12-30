@@ -97,7 +97,7 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   se ven al revisar (`lib/media/notas-de-guion.ts`). El link queda en `video_red`, `video_external_id` y `video_url`.
 - Un guion que ya está en la grabación, en otra o en «por grabar» de ese creador se avisa: `lib/media/guiones-repetidos.ts` compara el texto
   completo, el video de referencia y el título. No reconoce uno con el texto editado.
-- **Falta:** conectar el botón en `components/media/sumar-guiones.tsx`, que llega con C (PR 427).
+- El botón está en las dos ventanas de «+ Guiones»: la de escoger y la de escribir uno, que es la que abre cuando no hay guiones libres.
 - **Por decidir (pide migración):** guardar si es guion, pregunta o anuncio, porque hoy solo se ve al revisar; y guardar el puesto en la grabación,
   porque un guion que ya existía sale antes que los nuevos. Tampoco se guardan las notas del crudo, que servirían al cruce del 582.
 

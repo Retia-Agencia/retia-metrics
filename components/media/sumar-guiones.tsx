@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,24 +10,32 @@ import type { GuionLibre } from "@/lib/media/tipos-de-grabacion";
 import { Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
 import { EscogerGuiones } from "./escoger-guiones";
 import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
+import { PegarDocumento } from "./pegar-documento";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 
-/** «+ Guiones»: se escogen de los libres del creador o se escribe uno. Sin libres, abre de una vez el que se escribe. */
+/** «+ Guiones»: se escogen de los libres del creador, se escribe uno o se pega el documento del día. Sin libres, abre de una vez el que se escribe. */
 export function SumarGuiones({ grabacionId, libres, principal }: { grabacionId: string; libres: GuionLibre[]; /** Es lo que toca hacer en la pantalla. */ principal: boolean }) {
-  const [ventana, setVentana] = useState<"escoger" | "escribir" | null>(null);
-  const cerrar = () => setVentana(null);
+  const [ventana, setVentana] = useState<"escoger" | "escribir" | "documento" | null>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  const cerrar = () => {
+    setVentana(null);
+    // La ventana pudo abrirse desde otra que ya no está: el foco vuelve al botón de la página.
+    requestAnimationFrame(() => boton.current?.focus());
+  };
+  const pegar = () => setVentana("documento");
   return (
     <>
-      <Button type="button" variant={principal ? "default" : "outline"} className="min-h-11 sm:min-h-9" onClick={() => setVentana(libres.length > 0 ? "escoger" : "escribir")}>
+      <Button ref={boton} type="button" variant={principal ? "default" : "outline"} className="min-h-11 sm:min-h-9" onClick={() => setVentana(libres.length > 0 ? "escoger" : "escribir")}>
         <Plus aria-hidden />Guiones
       </Button>
-      {ventana === "escoger" ? <Escoger grabacionId={grabacionId} libres={libres} onEscribir={() => setVentana("escribir")} onCerrar={cerrar} /> : null}
-      {ventana === "escribir" ? <Escribir grabacionId={grabacionId} onCerrar={cerrar} /> : null}
+      {ventana === "escoger" ? <Escoger grabacionId={grabacionId} libres={libres} onEscribir={() => setVentana("escribir")} onDocumento={pegar} onCerrar={cerrar} /> : null}
+      {ventana === "escribir" ? <Escribir grabacionId={grabacionId} onDocumento={pegar} onCerrar={cerrar} /> : null}
+      {ventana === "documento" ? <PegarDocumento grabacionId={grabacionId} onCerrar={cerrar} /> : null}
     </>
   );
 }
 
-function Escoger({ grabacionId, libres, onEscribir, onCerrar }: { grabacionId: string; libres: GuionLibre[]; onEscribir: () => void; onCerrar: () => void }) {
+function Escoger({ grabacionId, libres, onEscribir, onDocumento, onCerrar }: { grabacionId: string; libres: GuionLibre[]; onEscribir: () => void; onDocumento: () => void; onCerrar: () => void }) {
   const accion = useAccionDeMedia();
   const [marcados, setMarcados] = useState<ReadonlySet<string>>(new Set());
   return (
@@ -40,12 +48,15 @@ function Escoger({ grabacionId, libres, onEscribir, onCerrar }: { grabacionId: s
       onEnviar={() => accion.correr(() => llevarGuionesAccion(grabacionId, [...marcados]), "Guiones agregados", onCerrar)}
     >
       <EscogerGuiones guiones={libres} marcados={marcados} onCambiar={setMarcados} />
-      <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={onEscribir}><Plus aria-hidden />Escribir uno</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={onEscribir}><Plus aria-hidden />Escribir uno</Button>
+        <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={onDocumento}>Pegar documento</Button>
+      </div>
     </VentanaDeFormulario>
   );
 }
 
-function Escribir({ grabacionId, onCerrar }: { grabacionId: string; onCerrar: () => void }) {
+function Escribir({ grabacionId, onDocumento, onCerrar }: { grabacionId: string; onDocumento: () => void; onCerrar: () => void }) {
   const accion = useAccionDeMedia();
   const [f, setF] = useState<{ titulo: string; texto: string; origen: OrigenDeGuion | "" }>({ titulo: "", texto: "", origen: "" });
   return (
@@ -59,6 +70,7 @@ function Escribir({ grabacionId, onCerrar }: { grabacionId: string; onCerrar: ()
         if (origen !== "") accion.correr(() => agregarGuionAccion(grabacionId, { ...f, origen }), "Guion agregado", onCerrar);
       }}
     >
+      <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={onDocumento}>Pegar documento</Button>
       <Etiqueta texto="Título">
         <Input className="h-11 sm:h-9" value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} maxLength={80} required autoFocus />
       </Etiqueta>
