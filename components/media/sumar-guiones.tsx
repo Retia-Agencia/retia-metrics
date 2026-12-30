@@ -10,27 +10,36 @@ import type { GuionLibre } from "@/lib/media/tipos-de-grabacion";
 import { Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
 import { EscogerGuiones } from "./escoger-guiones";
 import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
-import { PegarDocumento } from "./pegar-documento";
+import { DOCUMENTO_VACIO, PegarDocumento } from "./pegar-documento";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 
-/** «+ Guiones»: se escogen de los libres del creador, se escribe uno o se pega el documento del día. Sin libres, abre de una vez el que se escribe. */
+type GuionEscrito = { titulo: string; texto: string; origen: OrigenDeGuion | "" };
+const GUION_VACIO: GuionEscrito = { titulo: "", texto: "", origen: "" };
+
+/** «+ Guiones»: se escogen de los libres del creador, se pega el documento del día o se escribe uno. Sin libres, abre de una vez el documento, que es como el equipo los escribe. */
 export function SumarGuiones({ grabacionId, libres, principal }: { grabacionId: string; libres: GuionLibre[]; /** Es lo que toca hacer en la pantalla. */ principal: boolean }) {
   const [ventana, setVentana] = useState<"escoger" | "escribir" | "documento" | null>(null);
+  // Viven aquí para ir de una ventana a la otra sin perder lo escrito.
+  const [documento, setDocumento] = useState(DOCUMENTO_VACIO);
+  const [escrito, setEscrito] = useState(GUION_VACIO);
   const boton = useRef<HTMLButtonElement>(null);
   const cerrar = () => {
     setVentana(null);
+    setDocumento(DOCUMENTO_VACIO);
+    setEscrito(GUION_VACIO);
     // La ventana pudo abrirse desde otra que ya no está: el foco vuelve al botón de la página.
     requestAnimationFrame(() => boton.current?.focus());
   };
   const pegar = () => setVentana("documento");
+  const escribir = () => setVentana("escribir");
   return (
     <>
-      <Button ref={boton} type="button" variant={principal ? "default" : "outline"} className="min-h-11 sm:min-h-9" onClick={() => setVentana(libres.length > 0 ? "escoger" : "escribir")}>
+      <Button ref={boton} type="button" variant={principal ? "default" : "outline"} className="min-h-11 sm:min-h-9" onClick={() => setVentana(libres.length > 0 ? "escoger" : "documento")}>
         <Plus aria-hidden />Guiones
       </Button>
-      {ventana === "escoger" ? <Escoger grabacionId={grabacionId} libres={libres} onEscribir={() => setVentana("escribir")} onDocumento={pegar} onCerrar={cerrar} /> : null}
-      {ventana === "escribir" ? <Escribir grabacionId={grabacionId} onDocumento={pegar} onCerrar={cerrar} /> : null}
-      {ventana === "documento" ? <PegarDocumento grabacionId={grabacionId} onCerrar={cerrar} /> : null}
+      {ventana === "escoger" ? <Escoger grabacionId={grabacionId} libres={libres} onEscribir={escribir} onDocumento={pegar} onCerrar={cerrar} /> : null}
+      {ventana === "escribir" ? <Escribir grabacionId={grabacionId} escrito={escrito} onCambiar={setEscrito} onDocumento={pegar} onCerrar={cerrar} /> : null}
+      {ventana === "documento" ? <PegarDocumento grabacionId={grabacionId} pegado={documento} onCambiar={setDocumento} onEscribir={escribir} onCerrar={cerrar} /> : null}
     </>
   );
 }
@@ -56,9 +65,8 @@ function Escoger({ grabacionId, libres, onEscribir, onDocumento, onCerrar }: { g
   );
 }
 
-function Escribir({ grabacionId, onDocumento, onCerrar }: { grabacionId: string; onDocumento: () => void; onCerrar: () => void }) {
+function Escribir({ grabacionId, escrito: f, onCambiar: setF, onDocumento, onCerrar }: { grabacionId: string; escrito: GuionEscrito; onCambiar: (escrito: GuionEscrito) => void; onDocumento: () => void; onCerrar: () => void }) {
   const accion = useAccionDeMedia();
-  const [f, setF] = useState<{ titulo: string; texto: string; origen: OrigenDeGuion | "" }>({ titulo: "", texto: "", origen: "" });
   return (
     <VentanaDeFormulario
       titulo="Guion nuevo"
@@ -70,7 +78,6 @@ function Escribir({ grabacionId, onDocumento, onCerrar }: { grabacionId: string;
         if (origen !== "") accion.correr(() => agregarGuionAccion(grabacionId, { ...f, origen }), "Guion agregado", onCerrar);
       }}
     >
-      <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={onDocumento}>Pegar documento</Button>
       <Etiqueta texto="Título">
         <Input className="h-11 sm:h-9" value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} maxLength={80} required autoFocus />
       </Etiqueta>
@@ -83,6 +90,7 @@ function Escribir({ grabacionId, onDocumento, onCerrar }: { grabacionId: string;
           {ORIGENES_DE_GUION.map((o) => <option key={o} value={o}>{NOMBRE_DE_ORIGEN[o]}</option>)}
         </select>
       </Etiqueta>
+      <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={onDocumento}>Pegar documento</Button>
     </VentanaDeFormulario>
   );
 }

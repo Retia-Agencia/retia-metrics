@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import { guardarDocumentoAccion, guionesParaCompararAccion } from "@/app/(app)/media/grabaciones/acciones-documento";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,11 +59,20 @@ function problemaDe(bloque: EnRevision): string | null {
   return bloque.texto.trim().length > TEXTO_MAXIMO ? "Pasa de 20.000 caracteres. Sepáralo." : null;
 }
 
+type Pegado = { texto: string; origen: OrigenDeGuion | "" };
+export const DOCUMENTO_VACIO: Pegado = { texto: "", origen: "" };
+
 /** Pegar el documento de guiones de un día, revisar cómo quedó separado y guardarlos todos en la grabación. */
-export function PegarDocumento({ grabacionId, onCerrar }: { grabacionId: string; onCerrar: () => void }) {
+export function PegarDocumento({ grabacionId, pegado, onCambiar, onEscribir, onCerrar }: {
+  grabacionId: string;
+  /** Lo guarda quien abre la ventana, para que siga ahí al volver de «Escribir uno». */
+  pegado: Pegado;
+  onCambiar: (pegado: Pegado) => void;
+  onEscribir: () => void;
+  onCerrar: () => void;
+}) {
+  const { texto, origen } = pegado;
   const accion = useAccionDeMedia();
-  const [texto, setTexto] = useState("");
-  const [origen, setOrigen] = useState<OrigenDeGuion | "">("");
   const [revision, setRevision] = useState<{ bloques: Bloque[]; existentes: GuionExistente[] } | null>(null);
 
   if (!revision) {
@@ -76,14 +86,15 @@ export function PegarDocumento({ grabacionId, onCerrar }: { grabacionId: string;
         onEnviar={() => accion.correr(() => guionesParaCompararAccion(grabacionId), null, ({ existentes }) => setRevision({ bloques: separarDocumento(texto).map(conId), existentes }))}
       >
         <Etiqueta texto="Guiones, preguntas y anuncios del día">
-          <textarea className={`${campoTexto} h-[40dvh] min-h-40`} value={texto} onChange={(e) => setTexto(e.target.value)} required autoFocus />
+          <textarea className={`${campoTexto} h-[40dvh] min-h-40`} value={texto} onChange={(e) => onCambiar({ ...pegado, texto: e.target.value })} required autoFocus />
         </Etiqueta>
         <Etiqueta texto="De dónde salieron">
-          <select className={`${campoSelect} h-11 sm:h-9`} value={origen} onChange={(e) => setOrigen(e.target.value as OrigenDeGuion | "")} required>
+          <select className={`${campoSelect} h-11 sm:h-9`} value={origen} onChange={(e) => onCambiar({ ...pegado, origen: e.target.value as OrigenDeGuion | "" })} required>
             <option value="">Elegir</option>
             {ORIGENES_DE_GUION.map((o) => <option key={o} value={o}>{NOMBRE_DE_ORIGEN[o]}</option>)}
           </select>
         </Etiqueta>
+        <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={onEscribir}><Plus aria-hidden />Escribir uno</Button>
       </VentanaDeFormulario>
     );
   }
