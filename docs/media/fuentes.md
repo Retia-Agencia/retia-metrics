@@ -55,6 +55,7 @@ transcrito. Se piden en la llamada del 336.
 |---|---|---|
 | Saber qué guiones se grabaron, con audio inventado | 12 de 12; 0,5 s de error máximo | [`prueba-del-cruce/cruce.py`](./prueba-del-cruce/cruce.py) |
 | Sacar solo el audio de un crudo **real** de Retia en Drive | De un video de 2 GB se leyeron 55 MB (2,7 %) en 32 s, sin errores, en las dos cámaras | [`prueba-del-cruce/leer_audio.py`](./prueba-del-cruce/leer_audio.py) |
+| Cruzar una cámara real entera, 93 min (29-dic) | Con la lista de guiones de ese día, 27 de 27 y ninguno de más; contra el CRM sin esa lista, 1 de 27 | [`transcribir.py`](./prueba-del-cruce/transcribir.py), [`cruce.py`](./prueba-del-cruce/cruce.py) y el [ticket 582](../tasks/582-cruce-del-crudo-por-transcripcion.md) |
 | Qué trae una grabación real (12-dic) | 2 cámaras, 11 tomas largas en cada una más clips cortos, 75 GB en total, sin archivo de audio aparte | Detalle en el [ticket 582](../tasks/582-cruce-del-crudo-por-transcripcion.md) |
 
 ## 5. Decidido el 24-dic
