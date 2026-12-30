@@ -1,18 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { abandonarVideoAccion, reintentarVideoAccion } from "@/app/(app)/media/guiones/transcribir/acciones";
 import { Button } from "@/components/ui/button";
 import type { GuionVista } from "@/lib/media/cargar-transcripciones";
 import { hrefDeTranscribir, type PedidoDeTranscribir } from "@/lib/media/pestanas";
 import { idiomaDelVideo, sePuedeAbandonar, sePuedeReintentar } from "@/lib/media/tandas-de-links";
+import { useCerrarFicha } from "@/lib/navegacion/historial";
 import { copiar, DialogoDeMedia, EnlaceExterno, ErrorDeAccion, useAccionDeMedia } from "./dialogo-de-media";
 import { BadgeDeTranscripcion, linkCorto } from "./estado-de-transcripcion";
 
 /** Un video abierto: su guion y lo que se puede hacer con él. */
 export function GuionTranscrito({ video, pedido }: { video: GuionVista; pedido: PedidoDeTranscribir }) {
-  const router = useRouter();
+  const cerrarFicha = useCerrarFicha();
   const { pendiente, error, correr } = useAccionDeMedia();
   const [cerrado, setCerrado] = useState(false);
   const idioma = video.guion ? idiomaDelVideo(video.idioma) : null;
@@ -21,7 +21,7 @@ export function GuionTranscrito({ video, pedido }: { video: GuionVista; pedido: 
   if (cerrado) return null;
   const cerrar = () => {
     setCerrado(true);
-    router.push(hrefDeTranscribir({ ...pedido, guion: undefined }), { scroll: false });
+    cerrarFicha(hrefDeTranscribir({ ...pedido, guion: undefined }));
   };
   return (
     <DialogoDeMedia titulo="Guion del video" onCerrar={cerrar}>
