@@ -50,7 +50,9 @@ function direccionesDe(fila: Fila, origen: string) {
 async function dondeEsta(fila: Fila, origen: string): Promise<{ de: "copia" | "original"; url: string } | null> {
   const direcciones = direccionesDe(fila, origen);
   for (const de of ["copia", "original"] as const) {
-    const { ok, status } = await pedir(direcciones[de], { method: "HEAD" });
+    const pregunta = pedir(direcciones[de], { method: "HEAD" });
+    // Al vencer, a veces el servidor de Instagram ya ni responde: esa sí está perdida. El del cockpit tiene que contestar.
+    const { ok, status } = de === "copia" ? await pregunta : await pregunta.catch(() => ({ ok: false, status: 404 }));
     if (ok) return { de, url: direcciones[de] };
     // Una caída o un freno no es una imagen perdida: se cuenta como error y se repite.
     if (status === 429 || status >= 500) throw new Error(`preguntar por la imagen: respondió ${status}`);
