@@ -25,6 +25,7 @@ import { PanelDeGuion } from "./panel-de-guion";
 import { Miniatura } from "./tarjeta-de-video";
 import { TomasDelGuion } from "./tomas-del-guion";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
+import { CampoDeEditor, editorPropuesto, type CreadorDelEnvio } from "./ventanas-de-edicion";
 
 type GuionPorMarcar = GuionLlevado & { numero: number; /** El de la pieza del guion de antes, si ya la tiene. */ crudoAnterior: string | null };
 
@@ -49,7 +50,9 @@ export function CruceDeGrabacion({
   guiones,
   crudos,
   tipos,
+  creador,
   editores,
+  susEditores,
   busqueda,
   hallazgos,
   onListo,
@@ -60,7 +63,7 @@ export function CruceDeGrabacion({
   /** Nulo mientras no haya una propuesta. */
   hallazgos: ReadonlyMap<string, Hallazgo> | null;
   onListo: () => void;
-} & Pick<GrabacionVista, "tipos" | "editores" | "busqueda">) {
+} & Pick<GrabacionVista, "tipos" | "creador" | "editores" | "susEditores" | "busqueda">) {
   const accion = useAccionDeMedia();
   const [marcas, setMarcas] = useState<Record<string, Marca>>({});
   // Lo que se va a mandar, como estaba al abrir la ventana: un refresco no lo cambia por debajo.
@@ -139,7 +142,7 @@ export function CruceDeGrabacion({
         </div>
       </form>
       {porConfirmar ? (
-        <Confirmar cuantos={cuantas("se_grabo", porConfirmar)} tipos={tipos} editores={editores} accion={accion} onEnviar={(piezas) => confirmar(porConfirmar, piezas)} onCerrar={() => setPorConfirmar(null)} />
+        <Confirmar cuantos={cuantas("se_grabo", porConfirmar)} tipos={tipos} creador={{ nombre: creador, susEditores }} editores={editores} accion={accion} onEnviar={(piezas) => confirmar(porConfirmar, piezas)} onCerrar={() => setPorConfirmar(null)} />
       ) : null}
       {leyendo ? (
         <PanelDeGuion
@@ -247,19 +250,21 @@ function FilaDeGuion({ fila: { guion, hallazgo, propia, marca }, crudos, onMarca
 function Confirmar({
   cuantos,
   tipos,
+  creador,
   editores,
   accion,
   onEnviar,
   onCerrar,
 }: {
   cuantos: number;
+  creador: CreadorDelEnvio;
   accion: Pick<ReturnType<typeof useAccionDeMedia>, "pendiente" | "error">;
   onEnviar: (piezas: { tipoId: string; redes: RedDeContenido[]; editorId: string | null }) => void;
   onCerrar: () => void;
 } & Pick<GrabacionVista, "tipos" | "editores">) {
   const [tipoId, setTipoId] = useState(tipos.length === 1 ? tipos[0].id : "");
   const [redes, setRedes] = useState<RedDeContenido[]>([]);
-  const [editorId, setEditorId] = useState(editores.length === 1 ? editores[0].id : null);
+  const [editorId, setEditorId] = useState(() => editorPropuesto(editores, creador));
   const [enviar, setEnviar] = useState(editores.length > 0);
   return (
     <VentanaDeFormulario
@@ -274,7 +279,7 @@ function Confirmar({
       <CampoDeRedes valor={redes} onCambiar={setRedes} />
       {editores.length > 0 ? (
         <>
-          {enviar ? <ListaConCrear etiqueta="Editor" valor={editorId} opciones={editores} onCambiar={setEditorId} /> : null}
+          {enviar ? <CampoDeEditor editores={editores} creador={creador} valor={editorId} onCambiar={setEditorId} /> : null}
           <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
             <input type="checkbox" className="size-4 accent-primary" checked={!enviar} onChange={(e) => setEnviar(!e.target.checked)} />
             Confirmar sin enviar

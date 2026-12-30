@@ -53,7 +53,9 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
           guiones={porMarcar}
           crudos={crudos}
           tipos={grabacion.tipos}
+          creador={grabacion.creador}
           editores={grabacion.editores}
+          susEditores={grabacion.susEditores}
           busqueda={grabacion.busqueda}
           hallazgos={hallazgosDelCruce(guiones, grabacion.busqueda.cruces)}
           onListo={() => setReabiertos(new Set())}

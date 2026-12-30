@@ -81,11 +81,11 @@ function Casilla({ cuando, actual, tipos, alEscoger }: { cuando: string; actual:
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" className="w-56">
         <DropdownMenuRadioGroup value={actual ?? LIBRE} onValueChange={(valor: string) => alEscoger(valor === LIBRE ? null : valor)}>
-          {/* El que ya está puesto se ofrece aunque lo hayan desactivado: es el que sale marcado. */}
-          {tipos.filter(({ id, activo }) => activo || id === actual).map(({ id, nombre: tipo }) => (
-            <DropdownMenuRadioItem key={id} value={id} closeOnClick className="min-h-11 sm:min-h-8">
+          {/* Uno desactivado ya no se puede escoger: sale solo si es el que está puesto, para que se vea por qué hay que cambiarlo. */}
+          {tipos.filter(({ id, activo }) => activo || id === actual).map(({ id, nombre: tipo, activo }) => (
+            <DropdownMenuRadioItem key={id} value={id} disabled={!activo} closeOnClick className="min-h-11 sm:min-h-8">
               <span aria-hidden className={cn("size-3 shrink-0 rounded-sm ring-1 ring-current/30", tinteDeTipo(tipos, id))} />
-              <span className="min-w-0 break-words">{tipo}</span>
+              <span className="min-w-0 break-words">{tipo}{activo ? "" : ", desactivado"}</span>
             </DropdownMenuRadioItem>
           ))}
           <DropdownMenuRadioItem value={LIBRE} closeOnClick className="min-h-11 sm:min-h-8">
