@@ -2,11 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import type { Session } from "next-auth";
-import { requireRole } from "@/lib/auth/guards";
+import { z } from "zod";
+import { requireRole, requireRoleDeLectura } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
+import { hoyEnBogota } from "@/lib/format";
+import { COLUMNAS_DEL_TABLERO, masDelTablero, type TarjetaDelTablero } from "@/lib/media/cargar-tablero";
 import { activarCreador, crearCreador, editarCreador, type CambiosDeCreador, type EntradaNuevoCreador } from "@/lib/media/creadores";
 import { guardarGuionDePieza, type EntradaGuion } from "@/lib/media/guion-de-pieza";
 import {
@@ -37,7 +40,7 @@ import type { LinkDeRed } from "@/lib/atribucion/link-de-pieza";
  */
 export type ResultadoAccion = { ok: true; links?: LinkDeRed[]; sinLink?: string } | { ok: false; error: string };
 
-function aResultado(error: unknown): ResultadoAccion {
+function aResultado(error: unknown): Extract<ResultadoAccion, { ok: false }> {
   if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
   console.error("[media] error no controlado", error);
   return { ok: false, error: "Error interno." };
@@ -106,4 +109,25 @@ export async function guardarGuionAccion(id: string, entrada: EntradaGuion): Pro
 }
 export async function anularPiezaAccion(id: string, motivo: string): Promise<ResultadoAccion> {
   return ejecutar((a) => anularPieza(a, id, motivo, db));
+}
+
+const esquemaMasDelTablero = z.object({
+  /** Los filtros de la pantalla: se vuelven a leer aquí, y uno que no vale no filtra. */
+  pedido: z.record(z.string(), z.string().max(500).optional()),
+  columna: z.enum(COLUMNAS_DEL_TABLERO),
+  offset: z.number().int().min(0).max(1_000_000),
+});
+
+/** Las siguientes tarjetas de una columna del Tablero, al bajar. Solo lee; el alcance sale de la sesión. */
+export async function masDelTableroAccion(
+  entrada: z.input<typeof esquemaMasDelTablero>,
+): Promise<{ ok: true; tarjetas: TarjetaDelTablero[]; siguienteOffset: number; hayMas: boolean; extra: undefined } | { ok: false; error: string }> {
+  try {
+    const { id: userId, rol } = await actorDe(await requireRoleDeLectura("media", "gerente"));
+    const pedido = esquemaMasDelTablero.safeParse(entrada);
+    if (!pedido.success) throw new ErrorDeApp("No se pudieron traer más videos. Recarga la página.", 400);
+    return { ok: true, extra: undefined, ...(await masDelTablero(db, { userId, rol, hoy: hoyEnBogota(), ...pedido.data })) };
+  } catch (error) {
+    return aResultado(error);
+  }
 }

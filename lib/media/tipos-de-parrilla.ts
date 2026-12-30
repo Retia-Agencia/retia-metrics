@@ -118,6 +118,6 @@ export interface RenglonDeHoy {
 
 export interface ParaPublicar {
   /** Puestas a mano en un día que ya pasó, la más vieja primero. */
-  atrasadas: PiezaParaPublicar[];
+  atrasadas: (PiezaParaPublicar & { falta: LoQueFalta | null })[];
   hoy: RenglonDeHoy[];
 }

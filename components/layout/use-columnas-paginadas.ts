@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 /** Una columna como la manda el servidor: su primera página y cuántas tarjetas tiene en total. */
@@ -47,9 +47,12 @@ export function useColumnasPaginadas<T, K extends string, E = undefined>({ colum
 }) {
   const [guardado, setCargado] = useState<Cargado<T, K, E> | null>(null);
   const cargado = guardado?.de === lote ? guardado : null;
+  // Se borra y no solo se ignora: si vuelve un lote igual (otro filtro y de regreso), lo de antes pudo quedar a medio cargar.
+  if (guardado && !cargado) setCargado(null);
   const loteVigente = useRef(lote);
   const enVuelo = useRef(new Map<K, symbol>());
-  useEffect(() => {
+  // De layout: corre antes del efecto con que la columna pide más. Al revés, ese pedido choca con el del lote viejo y no se repite.
+  useLayoutEffect(() => {
     loteVigente.current = lote;
     enVuelo.current.clear();
   }, [lote]);

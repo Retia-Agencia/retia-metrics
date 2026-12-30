@@ -4,7 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { medianocheDeBogota } from "@/lib/format";
 import { cargarPieza } from "@/lib/media/cargar-pieza";
-import { cargarTablero } from "@/lib/media/cargar-tablero";
+import { cargarTablero, masDelTablero } from "@/lib/media/cargar-tablero";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { piezaEnRedes } from "./helpers/pieza-en-redes";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -46,7 +46,7 @@ const pieza = (o: Partial<typeof piezas.$inferInsert> = {}) => {
   return piezaEnRedes(db, { nombre: `Pieza ${n}`, tipoId, creadorId: ana, codigo: `tab${String(n).padStart(5, "0")}`, ...o });
 };
 const tablero = (pedido: Record<string, string> = {}, userId = media) => cargarTablero(db, { userId, rol: "media", pedido, hoy: HOY });
-const totales = async (pedido?: Record<string, string>) => Object.fromEntries((await tablero(pedido)).columnas.map(({ id, total }) => [id, total]));
+const totales = async (pedido?: Record<string, string>) => Object.fromEntries((await tablero(pedido)).columnas.map(({ clave, cantidad }) => [clave, cantidad]));
 
 describe("el tablero", () => {
   // Falla si un guion ya grabado sigue en Guionado, si una pieza sale en dos columnas, o si lo publicado hace meses llena la última.
@@ -82,6 +82,28 @@ describe("el tablero", () => {
     await pieza({ publicadaEn: instante, fechaPublicacion: "2026-10-28" });
     expect(await totales({ mes: "2026-08", estado: "publicado" })).toEqual({ publicado: 1 });
     expect(await totales({ mes: "2026-08" })).toMatchObject({ guionado: 0, publicado: 1 });
+  });
+
+  // Falla si al bajar por Guionado se repite o se salta un video donde se juntan piezas y guiones, o si la segunda página trae los
+  // de un creador que quien pregunta no ve. Todos nacen en el mismo instante: el orden tiene que desempatar solo.
+  it("la segunda página sigue donde quedó la primera y respeta el alcance", async () => {
+    const createdAt = instante;
+    const deAna = [
+      ...await Promise.all(Array.from({ length: 20 }, () => pieza({ createdAt }))),
+      ...await db.insert(guiones).values(Array.from({ length: 25 }, (_, i) => ({ creadorId: ana, titulo: `Guion ${i}`, texto: "t", origen: "cockpit" as const, createdAt }))).returning(),
+    ].map(({ id }) => id);
+    await pieza({ creadorId: ajeno, createdAt });
+    await db.insert(guiones).values({ creadorId: ajeno, titulo: "De otro", texto: "t", origen: "cockpit", createdAt });
+
+    const [guionado] = (await tablero({}, acotado)).columnas;
+    expect(guionado.cantidad).toBe(45);
+    const mas = (offset: number, pedido = {}) => masDelTablero(db, { userId: acotado, rol: "media", pedido, hoy: HOY, columna: "guionado", offset });
+    const segunda = await mas(guionado.tarjetas.length);
+    expect(segunda).toMatchObject({ siguienteOffset: 45, hayMas: false });
+    const vistos = [...guionado.tarjetas, ...segunda.tarjetas].map(({ id }) => id);
+    expect(vistos).toHaveLength(45);
+    expect(new Set(vistos)).toEqual(new Set(deAna));
+    expect((await mas(0, { creador: ajeno })).tarjetas.every(({ creadorId }) => creadorId === ana)).toBe(true);
   });
 });
 

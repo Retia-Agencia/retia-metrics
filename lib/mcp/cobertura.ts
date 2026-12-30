@@ -29,6 +29,7 @@ const COBERTURA_DECLARADA = {
   "app/oauth/autorizar/acciones.ts#permitirConexion": { clase: "fuera", razon: "El consentimiento OAuth siempre queda fuera del MCP." },
   "app/oauth/autorizar/acciones.ts#cancelarConexion": { clase: "fuera", razon: "El consentimiento OAuth siempre queda fuera del MCP." },
 
+  "app/(app)/media/acciones.ts#masDelTableroAccion": { clase: "lectura", herramienta: "contenido_de_media" },
   "app/(app)/media/acciones.ts#crearCreadorAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
   "app/(app)/media/acciones.ts#editarCreadorAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic) y el módulo se rediseña con la parrilla (sección 30 del tracker)." },
   "app/(app)/media/acciones.ts#activarCreadorAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
