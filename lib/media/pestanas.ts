@@ -17,6 +17,9 @@ export const RUTA_DE_AJUSTES = "/media/ajustes";
 export type SeccionDeAjustes = "creadores" | "editores" | "tipos" | "reglas";
 export const hrefDeAjustes = (seccion?: SeccionDeAjustes) => (seccion ? `${RUTA_DE_AJUSTES}#${seccion}` : RUTA_DE_AJUSTES);
 
+/** Ajustes con la ventana de ese creador abierta. */
+export const hrefDeCreadorEnAjustes = (creador: string) => conPedido(RUTA_DE_AJUSTES, { creador });
+
 /** El filtro por programa del Tablero: `programa` es un id o "ninguno"; vacio = todos los del alcance. */
 export const SIN_PROGRAMA = "ninguno";
 
@@ -66,7 +69,7 @@ export const horarioAbierto = ({ vista, horario, creador }: Record<string, strin
 export const hrefDeParrilla = (vista: VistaDeParrilla, pedido: PedidoDeParrilla = {}) => conPedido("/media/parrilla", { vista, ...pedido });
 
 /** `pieza` es la que está abierta en el panel. */
-export type PedidoDeResultados = Partial<Record<"creador" | "encargado" | "mes" | "orden" | "pieza", string>>;
+export type PedidoDeResultados = Partial<Record<"creador" | "encargado" | "mes" | "orden" | "pagina" | "pieza", string>>;
 
 export const hrefDeResultados = (pedido: PedidoDeResultados) => conPedido("/media/resultados", pedido);
 

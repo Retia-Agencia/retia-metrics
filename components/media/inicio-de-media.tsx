@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { diaCercano, horaSuelta, num } from "@/lib/format";
 import type { SaludDeCreador } from "@/lib/media/cargar-inicio";
-import { hrefDeAjustes, hrefDeEdicion, hrefDeGrabaciones, hrefDeParrilla } from "@/lib/media/pestanas";
+import { hrefDeAjustes, hrefDeCreadorEnAjustes, hrefDeEdicion, hrefDeGrabaciones, hrefDeParrilla } from "@/lib/media/pestanas";
 import { diaDe } from "@/lib/media/semana";
 import type { NivelDeDia } from "@/lib/media/tiras-de-la-semana";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,7 @@ function queHacer({ creador, queHacer: { accion, dia } }: SaludDeCreador, hoy: s
 
 function loQueToca({ creadorId, queHacer: { accion } }: SaludDeCreador): { texto: string; href: string } {
   switch (accion) {
-    case "anotar_editor": return { texto: "Anotar editor", href: hrefDeAjustes("editores") };
+    case "anotar_editor": return { texto: "Anotar editor", href: hrefDeCreadorEnAjustes(creadorId) };
     case "grabar": return { texto: "Grabar", href: hrefDeGrabaciones(creadorId) };
     case "aprobar": return { texto: "Aprobar", href: hrefDeEdicion(creadorId) };
     case "editar": return { texto: "Editar", href: hrefDeEdicion(creadorId) };
