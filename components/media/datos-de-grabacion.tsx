@@ -57,7 +57,7 @@ export function AgendarGrabacion(props: ParaAgendar) {
   );
 }
 
-/** Los guiones que nadie ha agendado, por creador: al pulsar uno se agenda con los suyos. */
+/** Los guiones que nadie ha agendado, por creador: al pulsar uno se abre agendar con los suyos para escoger. */
 export function GuionesSinFecha({ sinFecha, ...props }: Pick<GrabacionesVista, "sinFecha"> & Omit<ParaAgendar, "creadorId">) {
   const [creadorId, setCreadorId] = useState<string | null>(null);
   if (sinFecha.length === 0) return null;
@@ -95,27 +95,26 @@ function useGuionesLibres(creadorId: string): { guiones: GuionLibre[]; error: st
   return leidos?.de === creadorId ? leidos : null;
 }
 
-/** `elegidos` son los que ya se escogieron en otra pantalla: van marcados solo ellos, y salen aunque no quepan en la lista de libres. */
+/** `elegidos` son los que ya se escogieron en otra pantalla: van marcados, y salen aunque no quepan en la lista de libres. */
 export function VentanaDeAgendar({ creadores, audiovisuales, creadorId: elegido, elegidos = [], onCerrar }: ParaAgendar & { elegidos?: readonly GuionLibre[]; onCerrar: () => void }) {
   const accion = useAccionDeMedia();
   const router = useRouter();
   const [creadorId, setCreadorId] = useState(() => (creadores.length === 1 ? creadores[0] : creadores.find(({ id }) => id === elegido))?.id ?? "");
   const [f, setF] = useState({ fecha: "", audiovisualId: audiovisuales.length === 1 ? audiovisuales[0].id : "" });
-  // Van los elegidos o, sin ellos, todos; salvo que alguien los cambie.
-  const [marcados, setMarcados] = useState<ReadonlySet<string> | null>(null);
+  // Sin elegidos no va ninguno: agendarlos todos sin querer es fácil de no ver.
+  const [marcados, setMarcados] = useState<ReadonlySet<string>>(() => new Set(elegidos.map((guion) => guion.id)));
   const libres = useGuionesLibres(creadorId);
   const guiones = [...elegidos, ...(libres?.guiones ?? []).filter(({ id }) => !elegidos.some((guion) => guion.id === id))].slice(0, GUIONES_POR_LLEVAR);
-  const van = marcados ?? new Set((elegidos.length > 0 ? elegidos : guiones).map((guion) => guion.id));
   return (
     <VentanaDeFormulario
       titulo="Grabación"
-      boton="Agendar"
+      boton={marcados.size === 0 ? "Agendar" : `Agendar con ${num(marcados.size)} ${marcados.size === 1 ? "guion" : "guiones"}`}
       lista={creadorId !== "" && libres !== null}
       accion={accion}
       onCerrar={onCerrar}
       onEnviar={() =>
         accion.correr(
-          () => agendarGrabacionAccion({ creadorId, fecha: f.fecha, audiovisualId: f.audiovisualId || null, guionIds: [...van] }),
+          () => agendarGrabacionAccion({ creadorId, fecha: f.fecha, audiovisualId: f.audiovisualId || null, guionIds: [...marcados] }),
           "Grabación agendada",
           ({ id }) => id && router.push(hrefDeGrabacion(id)),
         )
@@ -127,11 +126,11 @@ export function VentanaDeAgendar({ creadores, audiovisuales, creadorId: elegido,
         opciones={creadores}
         onCambiar={(id) => {
           setCreadorId(id);
-          setMarcados(null);
+          if (id !== creadorId) setMarcados(new Set());
         }}
       />
       <CamposDeGrabacion {...f} audiovisuales={audiovisuales} onCambiar={(cambios) => setF({ ...f, ...cambios })} />
-      {guiones.length > 0 ? <EscogerGuiones guiones={guiones} marcados={van} onCambiar={setMarcados} /> : null}
+      {guiones.length > 0 ? <EscogerGuiones guiones={guiones} marcados={marcados} onCambiar={setMarcados} /> : null}
       <ErrorDeAccion error={libres?.error ?? null} />
     </VentanaDeFormulario>
   );
