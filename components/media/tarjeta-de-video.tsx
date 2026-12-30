@@ -11,11 +11,15 @@ import { cn } from "@/lib/utils";
 export function Miniatura({ url, texto, className }: { url?: string | null; texto?: string | null; className?: string }) {
   // La dirección que falló, no un sí o no: si llega otra, se vuelve a intentar.
   const [fallo, setFallo] = useState<string | null>(null);
+  // La que falló antes de que React tomara la página ya no avisa por `onError`: se le pregunta al montarla.
+  const revisar = (img: HTMLImageElement | null) => {
+    if (url && img?.complete && img.naturalWidth === 0) setFallo(url);
+  };
   return (
     <span aria-hidden className={cn("relative block aspect-4/5 shrink-0 overflow-hidden rounded-lg bg-marca-suave", className)}>
       {url && url !== fallo ? (
         // eslint-disable-next-line @next/next/no-img-element -- viene de Instagram, TikTok o del almacén: optimizarla exigiría abrir la lista de dominios.
-        <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFallo(url)} className="absolute inset-0 size-full object-cover" />
+        <img ref={revisar} src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFallo(url)} className="absolute inset-0 size-full object-cover" />
       ) : (
         <span className="absolute inset-0 overflow-hidden p-[8%] text-[0.625rem] leading-tight break-words text-marca-texto">{texto}</span>
       )}

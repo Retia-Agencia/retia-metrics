@@ -110,7 +110,7 @@ describe("confirmar una grabación", () => {
       { seGrabo: false, guionId: g.guiones[0].id, motivo: "Se fue la luz" },
       { seGrabo: false, guionId: g.guiones[1].id, motivo: "Se fue la luz", volverAProponer: false },
     ]);
-    expect((await cargarPorGrabar(db, { userId: ids.media, rol: "media", pedido: {} })).porCreador.flatMap((creador) => creador.guiones.map((guion) => guion.id))).toEqual([g.guiones[0].id]);
+    expect((await cargarPorGrabar(db, { userId: ids.media, rol: "media", pedido: {}, hoy: HOY })).guiones.map((guion) => guion.id)).toEqual([g.guiones[0].id]);
     expect((await detalle(siguiente.id)).libres.map((guion) => guion.id)).toEqual([g.guiones[0].id]);
     expect((await a.llevarGuionesAccion(siguiente.id, [g.guiones[1].id])).ok).toBe(false);
     expect(await a.llevarGuionesAccion(siguiente.id, [g.guiones[0].id])).toEqual({ ok: true });

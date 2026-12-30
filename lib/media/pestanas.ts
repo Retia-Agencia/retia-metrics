@@ -78,8 +78,12 @@ export type PedidoDeTranscribir = Partial<Record<"tanda" | "guion" | "ver" | "pa
 export const hrefDeTranscribir = (pedido: PedidoDeTranscribir = {}) => hrefDeGuiones("transcribir", pedido);
 
 /** `guion` es el que está abierto. */
-export type PedidoDePorGrabar = Partial<Record<"creador" | "guion", string>>;
+export type PedidoDePorGrabar = Partial<Record<"creador" | "guion" | "pagina", string>>;
 export const hrefDePorGrabar = (pedido: PedidoDePorGrabar = {}) => hrefDeGuiones("por-grabar", pedido);
 
+export type PedidoDeColecciones = Partial<Record<"q" | "creador" | "ver" | "pagina", string>>;
+export const hrefDeColecciones = (pedido: PedidoDeColecciones = {}) => hrefDeGuiones("colecciones", pedido);
+
 /** `video` es el que está abierto, como `red:id`. */
-export const hrefDeColeccion = (id: string, video?: string) => hrefDeGuiones(`colecciones/${id}`, { video });
+export type PedidoDeColeccion = Partial<Record<"video" | "pagina", string>>;
+export const hrefDeColeccion = (id: string, pedido: PedidoDeColeccion = {}) => hrefDeGuiones(`colecciones/${id}`, pedido);
