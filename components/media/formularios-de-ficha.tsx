@@ -6,6 +6,7 @@ import { anularPiezaAccion, editarPiezaAccion, guardarGuionAccion, marcarPublica
 import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
 import { nombreDeRed, type RedDeContenido } from "@/lib/media/redes";
 import type { PiezaVista } from "@/lib/media/tipos-de-vista";
+import { EscogerClase } from "./clase-de-guion";
 import { CamposDePieza, estaCompleta } from "./campos-de-pieza";
 import { Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
 import { PATRON_DE_MINUTOS, aMinutos, aSegundos } from "./minutos";
@@ -54,6 +55,7 @@ export function LinksDelVideo({ links, onCambiar }: { links: LinkEscrito[]; onCa
 export function GuionDePieza({ pieza, onCerrar }: { pieza: PiezaVista; onCerrar: () => void }) {
   const accion = useAccionDeMedia();
   const [texto, setTexto] = useState(pieza.guion?.texto ?? "");
+  const [clase, setClase] = useState(pieza.guion?.clase ?? "guion");
   const [origen, setOrigen] = useState<OrigenDeGuion | "">(pieza.guion?.origen ?? "");
   return (
     <VentanaDeFormulario
@@ -62,7 +64,7 @@ export function GuionDePieza({ pieza, onCerrar }: { pieza: PiezaVista; onCerrar:
       accion={accion}
       onCerrar={onCerrar}
       onEnviar={() => {
-        if (origen !== "") accion.correr(() => guardarGuionAccion(pieza.id, { texto, origen }), "Guion guardado", onCerrar);
+        if (origen !== "") accion.correr(() => guardarGuionAccion(pieza.id, { texto, clase, origen }), "Guion guardado", onCerrar);
       }}
     >
       {pieza.guion?.compartido ? (
@@ -70,6 +72,9 @@ export function GuionDePieza({ pieza, onCerrar }: { pieza: PiezaVista; onCerrar:
       ) : null}
       <Etiqueta texto="Guion">
         <textarea className={`${campoTexto} min-h-60`} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={20_000} required autoFocus />
+      </Etiqueta>
+      <Etiqueta texto="Qué es">
+        <EscogerClase valor={clase} onCambiar={setClase} />
       </Etiqueta>
       <Etiqueta texto="De dónde salió">
         <select className={campoSelect} value={origen} onChange={(e) => setOrigen(e.target.value as OrigenDeGuion | "")} required>

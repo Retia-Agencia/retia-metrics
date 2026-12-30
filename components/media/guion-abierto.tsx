@@ -9,6 +9,7 @@ import { fecha } from "@/lib/format";
 import type { GrabacionProxima, GuionAbierto as Guion } from "@/lib/media/guiones-por-grabar";
 import { hrefDeGrabacion, hrefDePorGrabar, type PedidoDePorGrabar } from "@/lib/media/pestanas";
 import { useCerrarFicha } from "@/lib/navegacion/historial";
+import { DistintivoDeClase, EscogerClase } from "./clase-de-guion";
 import { campoTexto, copiar, DialogoDeMedia, EnlaceExterno, Etiqueta, useAccionDeMedia } from "./dialogo-de-media";
 import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
 import { LlevarAGrabacion } from "./llevar-a-grabacion";
@@ -24,7 +25,7 @@ export function GuionAbierto({ guion, pedido, proximas, alSalir }: { guion: Guio
   const accion = useAccionDeMedia();
   const [cerrado, setCerrado] = useState(false);
   const [modo, setModo] = useState<"leer" | "corregir" | "llevar" | "quitar">("leer");
-  const [f, setF] = useState({ titulo: guion.titulo, texto: guion.texto });
+  const [f, setF] = useState({ titulo: guion.titulo, texto: guion.texto, clase: guion.clase });
   // Se quita de una vez: la dirección sin el guion tarda lo que tarde el servidor.
   if (cerrado) return null;
   const cerrar = () => {
@@ -44,7 +45,7 @@ export function GuionAbierto({ guion, pedido, proximas, alSalir }: { guion: Guio
         accion={accion}
         onEnviar={() => accion.correr(() => corregirGuionAccion(guion.id, f), "Guion guardado", leer)}
         onCerrar={() => {
-          setF({ titulo: guion.titulo, texto: guion.texto });
+          setF({ titulo: guion.titulo, texto: guion.texto, clase: guion.clase });
           leer();
         }}
       >
@@ -53,6 +54,9 @@ export function GuionAbierto({ guion, pedido, proximas, alSalir }: { guion: Guio
         </Etiqueta>
         <Etiqueta texto="Guion">
           <textarea className={`${campoTexto} min-h-72 text-base sm:text-sm`} value={f.texto} onChange={(e) => setF({ ...f, texto: e.target.value })} maxLength={20_000} required />
+        </Etiqueta>
+        <Etiqueta texto="Qué es">
+          <EscogerClase valor={f.clase} onCambiar={(clase) => setF({ ...f, clase })} />
         </Etiqueta>
       </VentanaDeFormulario>
     );
@@ -73,6 +77,7 @@ export function GuionAbierto({ guion, pedido, proximas, alSalir }: { guion: Guio
   }
   return (
     <DialogoDeMedia titulo={guion.titulo} descripcion={guion.videoUrl ? guion.creador : `${guion.creador}. De ${NOMBRE_DE_ORIGEN[guion.origen]}.`} onCerrar={cerrar}>
+      <DistintivoDeClase clase={guion.clase} />
       {guion.miniaturaUrl || guion.videoUrl || guion.motivo ? (
         <div className="flex items-start gap-4">
           {guion.miniaturaUrl ? <Miniatura url={guion.miniaturaUrl} className="w-24" /> : null}

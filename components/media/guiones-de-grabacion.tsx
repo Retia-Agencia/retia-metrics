@@ -7,6 +7,7 @@ import { Enlace } from "@/components/enlace";
 import { num } from "@/lib/format";
 import { hrefDeEdicion, hrefDeGrabacion } from "@/lib/media/pestanas";
 import type { GrabacionVista, GuionLlevado } from "@/lib/media/tipos-de-grabacion";
+import { DistintivoDeClase } from "./clase-de-guion";
 import { CruceDeGrabacion } from "./cruce-de-grabacion";
 import { EnviarGrabados } from "./enviar-grabados";
 import { ETAPAS } from "./estado-de-pieza";
@@ -66,7 +67,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
                 titulo={`${guion.numero}. ${guion.titulo}`}
                 texto={guion.texto.slice(0, 160)}
                 pie={guion.pieza ? dondeEsta(guion.pieza, crudos.length) : undefined}
-                distintivo={<Resultado guion={guion} />}
+                distintivo={<><DistintivoDeClase clase={guion.clase} /> <Resultado guion={guion} /></>}
                 {...(guion.pieza ? { href: hrefDeGrabacion(id, guion.pieza.id) } : { alAbrir: () => setLeyendo(guion) })}
               />
             </li>
@@ -77,6 +78,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
       {leyendo ? (
         <PanelLateral
           titulo={leyendo.titulo}
+          cabecera={<DistintivoDeClase clase={leyendo.clase} />}
           onCerrar={() => setLeyendo(null)}
           acciones={sePuedeMarcar ? (
             <Button
@@ -93,6 +95,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
           ) : undefined}
         >
           <p className="max-w-prose text-sm leading-relaxed break-words whitespace-pre-wrap">{leyendo.texto}</p>
+          {leyendo.notas ? <p className="mt-4 text-sm break-words whitespace-pre-wrap text-muted-foreground">Notas del documento: {leyendo.notas}</p> : null}
         </PanelLateral>
       ) : null}
     </div>

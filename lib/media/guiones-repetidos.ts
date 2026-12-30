@@ -1,4 +1,5 @@
 import { sinTildes } from "@/lib/busqueda-sin-tildes";
+import type { ClaseDeGuion } from "./clases-de-guion";
 import { leerLinks } from "./links-de-video";
 
 /** Si un guion ya está escrito. Sin la base: lo preguntan la ventana, mientras se corrige, y el servidor al guardar. */
@@ -7,11 +8,14 @@ export type DondeEsta = "aqui" | "libre" | "otra_grabacion";
 export interface GuionExistente {
   id: string;
   titulo: string;
+  clase: ClaseDeGuion;
   donde: DondeEsta;
   /** Su texto resumido por `claveDelTexto`: el guion completo no viaja. */
   clave: string;
   /** El video de referencia, por `claveDeVideo`. */
   video: string | null;
+  /** Las que tiene en esta grabación. Nulo en los demás: las suyas son de otra y no pasan a esta. */
+  notas: string | null;
 }
 export interface Repetido {
   donde: DondeEsta | "documento";
