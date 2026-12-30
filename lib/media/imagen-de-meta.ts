@@ -42,6 +42,24 @@ async function leerConTope(respuesta: Response): Promise<Buffer> {
   return Buffer.concat(partes);
 }
 
+async function achicar(imagen: Buffer): Promise<Uint8Array<ArrayBuffer>> {
+  // Si no puede achicarla devuelve la original sin lanzar error.
+  const { buffer, optimized, error } = await imageOptimizerTransform(
+    { buffer: imagen, contentType: null, cacheControl: null, etag: "" },
+    { href: "miniatura", width: ANCHO, quality: CALIDAD, mimeType: "image/webp" },
+    { maxInputPixels: MAX_PIXELES },
+  );
+  if (!optimized) throw new Error("no se pudo achicar la imagen", { cause: error });
+  return new Uint8Array(buffer);
+}
+
+const UN_PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+/** Se pregunta antes de pagar por imágenes que este servidor no sabría convertir. */
+export const sabeAchicar = () => achicar(Buffer.from(UN_PIXEL, "base64")).then(() => true, (error: unknown) => {
+  console.error("[ficha] este servidor no convierte imágenes", error);
+  return false;
+});
+
 /** La imagen de Instagram en WebP, del tamaño en que la guardamos. */
 export async function bajarMiniatura(url: string, fetcher: Fetcher = fetch): Promise<Uint8Array<ArrayBuffer>> {
   const respuesta = await pedir(url, fetcher);
@@ -49,12 +67,5 @@ export async function bajarMiniatura(url: string, fetcher: Fetcher = fetch): Pro
     await respuesta.body?.cancel();
     throw new Error(`no llegó una imagen (${respuesta.status})`);
   }
-  // Si no puede achicarla devuelve la original sin lanzar error.
-  const { buffer, optimized, error } = await imageOptimizerTransform(
-    { buffer: await leerConTope(respuesta), contentType: null, cacheControl: null, etag: "" },
-    { href: "miniatura", width: ANCHO, quality: CALIDAD, mimeType: "image/webp" },
-    { maxInputPixels: MAX_PIXELES },
-  );
-  if (!optimized) throw new Error("no se pudo achicar la imagen", { cause: error });
-  return new Uint8Array(buffer);
+  return achicar(await leerConTope(respuesta));
 }

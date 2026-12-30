@@ -10,7 +10,10 @@ export const maxDuration = 300;
 export const GET = rutaDeCron(async () => {
   // Las dos terminan aunque una falle: lo que una ya pagó no se corta por la otra.
   const [cola, fichas] = await Promise.allSettled([avanzarCola(db), completarFichas(db)]);
-  if (cola.status === "rejected") throw cola.reason;
+  if (cola.status === "rejected") {
+    if (fichas.status === "rejected") console.error("[ficha] la pasada falló", fichas.reason);
+    throw cola.reason;
+  }
   if (fichas.status === "rejected") throw fichas.reason;
   return { ...cola.value, fichas: fichas.value };
 });

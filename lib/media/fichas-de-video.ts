@@ -4,19 +4,20 @@ import { coleccionesVideos, comprasDeFicha, videosReferentes } from "@/lib/db/sc
 import type { Db } from "@/lib/db/tipos";
 import type { Fetcher } from "@/lib/grain/leer";
 import { comprarFichas, cupoLibreUsd, hayLlaveDeFichas, VIDEOS_POR_COMPRA, type FichaComprada } from "./fichas-de-instagram";
-import { bajarMiniatura } from "./imagen-de-meta";
+import { bajarMiniatura, sabeAchicar } from "./imagen-de-meta";
 import { DOMINIOS_DE_META } from "./miniatura";
-import { sinReclamo } from "./reclamo";
 
 /** Compra la ficha de los videos de Instagram de las colecciones que no tienen una miniatura que se vea. Cada pasada hace una sola compra. */
 
 export const MAX_INTENTOS = 3;
+/** Un fallo general (Apify, el almacén, Instagram) dura horas: sin esta espera gastaría los intentos de toda la cola en una tarde. */
+const ENTRE_INTENTOS_MS = 24 * 60 * 60_000;
 /** El cupo del mes es el mismo de otro sistema: esto se le deja. */
 const RESERVA_USD = 2.5;
 const RED = "instagram";
 const IMAGENES_A_LA_VEZ = 8;
 /** Después de esto no empieza otro grupo de imágenes: ya no cabría antes de que corten la función. */
-const EMPEZANDO_IMAGENES_MS = 235_000;
+const EMPEZANDO_IMAGENES_MS = 225_000;
 
 type Pendiente = { externalId: string; url: string };
 type Pasada = { compradas: number; conImagen: number; detenido?: string };
@@ -33,7 +34,11 @@ const sinMiniaturaQueSeVea = or(
   isNull(videosReferentes.miniaturaUrl),
   sql`${videosReferentes.miniaturaUrl} ~* ${`^https?://([^/?#]*\\.)?${DOMINIOS_DE_META}([:/?#]|$)`}`,
 );
-const sePuedeComprar = (ahora: Date) => and(lt(comprasDeFicha.intentos, MAX_INTENTOS), sinReclamo(comprasDeFicha.reclamadaEn, ahora));
+/** Un intento devuelto queda sin fecha y no espera. */
+const sePuedeComprar = (ahora: Date) => and(
+  lt(comprasDeFicha.intentos, MAX_INTENTOS),
+  or(isNull(comprasDeFicha.reclamadaEn), lt(comprasDeFicha.reclamadaEn, new Date(ahora.getTime() - ENTRE_INTENTOS_MS))),
+);
 
 /** Los recién agregados van primero: son los que alguien está mirando. */
 async function leerPendientes(db: Db): Promise<Pendiente[]> {
@@ -125,10 +130,11 @@ export async function completarFichas(db: Db, { fetcher = fetch }: { fetcher?: F
   const pendientes = await leerPendientes(db);
   if (pendientes.length === 0) return NADA;
 
-  const [libre, hayDonde] = await Promise.all([cupoLibreUsd(fetcher), almacen.responde()]);
+  const [libre, hayDonde, hayConQue] = await Promise.all([cupoLibreUsd(fetcher), almacen.responde(), sabeAchicar()]);
   if (libre === null) return detener("Apify no dijo cuánto cupo queda");
   if (libre < RESERVA_USD) return detener("queda muy poco cupo de Apify este mes");
   if (!hayDonde) return detener("el almacén de miniaturas no responde");
+  if (!hayConQue) return detener("este servidor no convierte imágenes");
 
   const reclamados = await reclamar(db, pendientes);
   if (reclamados.length === 0) return NADA;
@@ -141,7 +147,10 @@ export async function completarFichas(db: Db, { fetcher = fetch }: { fetcher?: F
   const pedidos = new Set(reclamados.map(({ externalId }) => externalId));
   const fichas = [...new Map(compra.fichas.filter(({ externalId }) => pedidos.has(externalId)).map((ficha) => [ficha.externalId, ficha])).values()]
     .sort((a, b) => (a.externalId < b.externalId ? -1 : 1));
-  if (fichas.length === 0) return NADA;
+  if (fichas.length === 0) {
+    console.error("[ficha] la compra volvió sin fichas; videos pedidos:", reclamados.length);
+    return NADA;
+  }
   await guardar(db, fichas);
 
   let conImagen = 0;

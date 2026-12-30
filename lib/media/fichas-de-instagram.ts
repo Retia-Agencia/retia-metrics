@@ -25,9 +25,16 @@ export type Compra =
 const API = "https://api.apify.com/v2";
 export const VIDEOS_POR_COMPRA = 50;
 /** El servicio corta su trabajo a este tiempo: uno que siguiera solo se cobraría sin que nadie lo reciba. */
-const CORRIDA_SEG = 170;
+const CORRIDA_SEG = 150;
 const ESPERA_DE_COMPRA_MS = (CORRIDA_SEG + 10) * 1000;
-const ESPERA_DEL_CUPO_MS = 5_000;
+/** Lo máximo que Apify sostiene una consulta. */
+const ESPERA_POR_CONSULTA_SEG = 60;
+const PAUSA_MS = 2_000;
+const ESPERA_CORTA_MS = 5_000;
+const ESPERA_DE_LECTURA_MS = 15_000;
+const TERMINADA = new Set(["SUCCEEDED", "FAILED", "TIMED-OUT", "ABORTED"]);
+/** Con holgura: la tarifa publicada llega a 2,70 USD por mil. */
+const TOPE_POR_VIDEO_USD = 0.004;
 const LARGO_DEL_TITULO = 200;
 
 export const hayLlaveDeFichas = () => Boolean(process.env.APIFY_TOKEN);
@@ -36,7 +43,7 @@ const autorizacion = () => ({ authorization: `Bearer ${process.env.APIFY_TOKEN}`
 /** Lo que queda del mes en dólares, o nulo si no se pudo saber. */
 export async function cupoLibreUsd(fetcher: Fetcher = fetch): Promise<number | null> {
   try {
-    const respuesta = await fetcher(`${API}/users/me/limits`, { headers: autorizacion(), cache: "no-store", signal: AbortSignal.timeout(ESPERA_DEL_CUPO_MS) });
+    const respuesta = await fetcher(`${API}/users/me/limits`, { headers: autorizacion(), cache: "no-store", signal: AbortSignal.timeout(ESPERA_CORTA_MS) });
     if (!respuesta.ok) return null;
     const { data } = (await respuesta.json()) as { data?: { current?: { monthlyUsageUsd?: unknown }; limits?: { maxMonthlyUsageUsd?: unknown } } };
     const usado = data?.current?.monthlyUsageUsd;
@@ -47,24 +54,60 @@ export async function cupoLibreUsd(fetcher: Fetcher = fetch): Promise<number | n
   }
 }
 
+const pausa = (ms: number) => new Promise((resolver) => setTimeout(resolver, ms));
+const mensajeDe = (error: unknown) => (error instanceof Error ? error.message : "Apify no respondió");
+
+/** Espera a que la corrida termine, o hasta donde alcance el tiempo. Una consulta que falla no la da por perdida: ya se está cobrando. */
+async function esperarCorrida(corrida: string, hasta: number, fetcher: Fetcher): Promise<string> {
+  let estado = "sin respuesta";
+  for (let falta = hasta - Date.now(); falta > 0; falta = hasta - Date.now()) {
+    const espera = Math.min(ESPERA_POR_CONSULTA_SEG, Math.ceil(falta / 1000));
+    try {
+      const respuesta = await fetcher(`${API}/actor-runs/${corrida}?waitForFinish=${espera}`, {
+        headers: autorizacion(), cache: "no-store", signal: AbortSignal.timeout(espera * 1000 + ESPERA_CORTA_MS),
+      });
+      if (respuesta.ok) estado = ((await respuesta.json()) as { data?: { status?: string } }).data?.status ?? estado;
+    } catch (error) {
+      estado = mensajeDe(error);
+    }
+    if (TERMINADA.has(estado)) break;
+    await pausa(PAUSA_MS);
+  }
+  return estado;
+}
+
+async function leerCorrida(corrida: string, fetcher: Fetcher): Promise<unknown[]> {
+  const respuesta = await fetcher(`${API}/actor-runs/${corrida}/dataset/items`, { headers: autorizacion(), cache: "no-store", signal: AbortSignal.timeout(ESPERA_DE_LECTURA_MS) });
+  if (!respuesta.ok) throw new Error(`Apify respondió ${respuesta.status} al leer las fichas`);
+  const items: unknown = await respuesta.json();
+  if (!Array.isArray(items)) throw new Error("Apify no devolvió una lista");
+  return items;
+}
+
+/** Compra por el id de la corrida: aunque se corte o falle, lo que alcanzó a traer se lee, porque ya se cobró. */
 export async function comprarFichas(urls: readonly string[], fetcher: Fetcher = fetch): Promise<Compra> {
-  // `maxItems` es el tope de lo que se cobra.
-  const limites = new URLSearchParams({ timeout: String(CORRIDA_SEG), maxItems: String(urls.length) });
+  const hasta = Date.now() + ESPERA_DE_COMPRA_MS;
+  // Este servicio cobra por evento: el tope del cobro es `maxTotalChargeUsd`, y `maxItems` no lo limita.
+  const limites = new URLSearchParams({ timeout: String(CORRIDA_SEG), maxTotalChargeUsd: (urls.length * TOPE_POR_VIDEO_USD).toFixed(3) });
   try {
-    const respuesta = await fetcher(`${API}/acts/apify~instagram-scraper/run-sync-get-dataset-items?${limites}`, {
+    const inicio = await fetcher(`${API}/actors/apify~instagram-scraper/runs?${limites}`, {
       method: "POST",
       headers: { ...autorizacion(), "content-type": "application/json" },
       body: JSON.stringify({ directUrls: urls, resultsType: "posts", resultsLimit: 1, addParentData: false }),
       cache: "no-store",
-      signal: AbortSignal.timeout(ESPERA_DE_COMPRA_MS),
+      signal: AbortSignal.timeout(ESPERA_DE_LECTURA_MS),
     });
-    if ([401, 402, 403, 429].includes(respuesta.status)) return { tipo: "detenido", motivo: `Apify respondió ${respuesta.status}` };
-    if (!respuesta.ok) return { tipo: "fallo", motivo: `Apify respondió ${respuesta.status}` };
-    const items: unknown = await respuesta.json();
-    if (!Array.isArray(items)) return { tipo: "fallo", motivo: "Apify no devolvió una lista" };
-    return { tipo: "fichas", fichas: items.map(leerFicha).filter((ficha) => ficha !== null) };
+    if ([401, 402, 403, 429].includes(inicio.status)) return { tipo: "detenido", motivo: `Apify respondió ${inicio.status}` };
+    if (!inicio.ok) return { tipo: "fallo", motivo: `Apify respondió ${inicio.status}` };
+    const corrida = ((await inicio.json()) as { data?: { id?: string } }).data?.id;
+    if (!corrida) return { tipo: "fallo", motivo: "Apify no dijo cuál es la corrida" };
+
+    const estado = await esperarCorrida(corrida, hasta, fetcher);
+    if (estado !== "SUCCEEDED") console.warn("[ficha] la corrida de Apify no terminó bien:", corrida, estado);
+    const items = await leerCorrida(corrida, fetcher).catch(() => leerCorrida(corrida, fetcher));
+    return { tipo: "fichas", fichas: items.map((item) => leerFicha(item as Record<string, unknown> | null)).filter((ficha) => ficha !== null) };
   } catch (error) {
-    return { tipo: "fallo", motivo: error instanceof Error ? error.message : "Apify no respondió" };
+    return { tipo: "fallo", motivo: mensajeDe(error) };
   }
 }
 

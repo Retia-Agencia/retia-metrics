@@ -290,8 +290,9 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
 - **Las fichas de los videos de Instagram** (el mismo cron de transcribir; ticket 588). Al agregar videos a una colección se compran después de
   responder, y el cron recoge los demás: hasta 50 por pasada, los más nuevos primero, solo los que no tienen una miniatura que se vea.
   - **No se pone `APIFY_TOKEN` en Vercel antes de aplicar la 0231.** Al ponerla empieza a completar los videos viejos.
-  - **Cuánto gasta:** 0,0023 USD por video y máximo 3 compras de cada uno. No compra si quedan menos de 2,5 USD del cupo de Apify, si Apify no dice cuánto
-    queda o si el almacén no responde. La razón sale en los logs con `[ficha]` y sigue sola cuando se arregla.
+  - **Cuánto gasta:** 0,0023 USD por video y máximo 3 compras de cada uno, con 24 horas entre una y otra. Cada compra lleva su tope de cobro
+    (0,004 USD por video). No compra si quedan menos de 2,5 USD del cupo de Apify, si Apify no dice cuánto
+    queda, si el almacén no responde o si el servidor no convierte imágenes. La razón sale en los logs con `[ficha]` y sigue sola cuando se arregla.
   - **Los que no se pudieron:** `select external_id from compras_de_ficha c where intentos >= 3 and not exists (select 1 from videos_referentes v where v.red = c.red
     and v.external_id = c.external_id and v.miniatura_url is not null)`. Son privados, borrados o su imagen falló; para volver a pagarlos se borra su fila de `compras_de_ficha`.
 - **Los cruces de crudos con sus guiones** (`/api/cron/cruces`, cada 5 minutos en `vercel.json`; ticket 582). **Apagados sin
