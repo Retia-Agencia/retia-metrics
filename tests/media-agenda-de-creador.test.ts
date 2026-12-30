@@ -160,8 +160,8 @@ describe("saludDePublicacion", () => {
     const con = (piezas: PiezaDeAgenda[], siFaltaTipo: "usar_otro" | "dejar_vacio" = "usar_otro") =>
       salud(piezas, { normas, reglas: { diasParaPublicar: 1, siFaltaTipo } });
 
-    expect(con([...aprobadas, ...crudos("organico")])).toEqual({ hayHasta: LUNES, vacio: { dia: MARTES, hora: "12:00", falta: "edicion" } });
-    expect(con([aprobada("a"), editadaHoy, ...crudos("organico")])).toMatchObject({ hayHasta: null, vacio: { dia: LUNES, falta: "aprobacion" } });
+    expect(con([...aprobadas, ...crudos("organico")])).toEqual({ vacio: { dia: MARTES, hora: "12:00", falta: "edicion" } });
+    expect(con([aprobada("a"), editadaHoy, ...crudos("organico")])).toMatchObject({ vacio: { dia: LUNES, falta: "aprobacion" } });
     expect(con(aprobadas)).toMatchObject({ vacio: { dia: MARTES, hora: "11:00", falta: "grabacion" } });
     // Lo que no puede ir en ese espacio no cuenta como material.
     expect(con([...aprobadas, ...crudos("venta")], "dejar_vacio")).toMatchObject({ vacio: { dia: MARTES, falta: "grabacion" } });
