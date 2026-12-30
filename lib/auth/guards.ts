@@ -43,6 +43,7 @@ export const ACCIONES_DE_SOLO_LECTURA = [
   "buscarDealsAbiertosAccion",
   "detalleDePuntoAccion",
   "evidenciaDeCeldaSemanalAccion",
+  "loQueSeOyoAccion",
 ] as const;
 
 /**
