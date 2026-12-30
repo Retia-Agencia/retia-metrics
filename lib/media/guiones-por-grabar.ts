@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, notExists, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Rol } from "@/lib/auth/roles";
 import { editarConRastro } from "@/lib/crm/rastro";
@@ -11,6 +11,7 @@ import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { esquemaGuion } from "./guion-de-pieza";
 import type { OrigenDeGuion } from "./origenes-de-guion";
 import type { PedidoDePorGrabar } from "./pestanas";
+import type { GuionLibre } from "./tipos-de-grabacion";
 import { creadoresVisibles, nombreDeLaPieza, validar, type ActorDeMedia } from "./piezas";
 
 /** Los guiones que todavía no se graban, uno por video (ticket 325): leerlos, corregirlos y quitarlos. */
@@ -31,11 +32,40 @@ export type PorGrabarVista = {
   abierto: GuionAbierto | null;
 };
 
-const suPieza = (db: Db) => db.select({ uno: sql`1` }).from(piezas).where(and(eq(piezas.guionId, guiones.id), vigente(piezas)));
+export const suPieza = (db: Db) => db.select({ uno: sql`1` }).from(piezas).where(and(eq(piezas.guionId, guiones.id), vigente(piezas)));
 
 /** El que no se grabó sigue por grabar, salvo que se haya apagado «volver a proponer». */
 export const siguePorGrabar = (db: Db, creadorIds: string[]) =>
   and(inArray(guiones.creadorId, creadorIds), or(isNull(guiones.motivoNoGrabado), guiones.volverAProponer), notExists(suPieza(db)));
+
+/** Lo mismo que `quedoLibre`, en la base: se puede llevar a una grabación. */
+const estaLibre = (db: Db, creadorIds: string[]) => and(siguePorGrabar(db, creadorIds), or(isNull(guiones.grabacionId), isNotNull(guiones.motivoNoGrabado)));
+
+/** Los que caben en una grabación de una sola vez. */
+export const GUIONES_POR_LLEVAR = 200;
+
+/** Los libres de un creador; primero, los que se quedaron sin grabar. A la grabación en que faltaron no se le ofrecen: ahí se cambia lo que pasó. */
+export async function guionesLibres(db: Db, creadorId: string, grabacionId?: string): Promise<GuionLibre[]> {
+  return db
+    .select({ id: guiones.id, titulo: guiones.titulo, motivo: guiones.motivoNoGrabado })
+    .from(guiones)
+    .where(and(estaLibre(db, [creadorId]), grabacionId ? or(isNull(guiones.grabacionId), ne(guiones.grabacionId, grabacionId)) : undefined))
+    .orderBy(asc(isNull(guiones.motivoNoGrabado)), asc(guiones.createdAt), asc(guiones.id))
+    .limit(GUIONES_POR_LLEVAR);
+}
+
+/** Los que se le pueden llevar a una grabación nueva de ese creador, si quien pregunta lo ve. */
+export async function guionesParaAgendar(actor: ActorDeMedia, creadorId: string, db: Db = dbDeLaApp): Promise<GuionLibre[]> {
+  const creador = (await creadoresVisibles(actor, db)).find(({ id }) => id === creadorId);
+  if (!creador) throw new ErrorDeApp("No existe el creador.", 404);
+  return guionesLibres(db, creador.id);
+}
+
+/** Cuántos libres tiene cada creador. El que no tiene no sale. */
+export async function contarGuionesLibres(db: Db, creadorIds: string[]): Promise<Map<string, number>> {
+  const filas = await db.select({ creadorId: guiones.creadorId, n: count() }).from(guiones).where(estaLibre(db, creadorIds)).groupBy(guiones.creadorId);
+  return new Map(filas.map(({ creadorId, n }) => [creadorId, n]));
+}
 
 export async function cargarPorGrabar(db: Db, { userId, rol, pedido }: { userId: string; rol: Rol; pedido: PedidoDePorGrabar }): Promise<PorGrabarVista> {
   const visibles = await creadoresVisibles({ id: userId, rol }, db);
