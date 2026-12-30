@@ -6,9 +6,12 @@ import { esRolValido, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
+import { hoyEnBogota } from "@/lib/format";
 import { aprobarPieza, entregarPieza, enviarAEditor, intercambiarEnCola, pedirCorreccion, type EntradaEnvio } from "@/lib/media/edicion-de-pieza";
+import { masDeEdicion } from "@/lib/media/cargar-edicion";
 import { guardarCapacidad, type EntradaCapacidad } from "@/lib/media/editores";
-import type { ActorDeMedia } from "@/lib/media/piezas";
+import { validar, type ActorDeMedia } from "@/lib/media/piezas";
+import { z } from "zod";
 
 /**
  * Repartir, entregar y aprobar (ticket 580). El rol se exige en cada acción, y solo `entregarAccion` admite al editor; qué
@@ -50,4 +53,22 @@ export async function pedirCorreccionAccion(piezaId: string, nota: string | null
 }
 export async function guardarCapacidadAccion(entrada: EntradaCapacidad): Promise<ResultadoDeEdicion> {
   return ejecutar(DE_MEDIA, (actor) => guardarCapacidad(actor, entrada, db));
+}
+
+const esquemaDeMas = z.object({ clave: z.string().min(1).max(64), creador: z.string().uuid().nullable(), offset: z.number().int().min(0) });
+
+/** Los videos que siguen en una columna. Solo lee. */
+export async function masVideosDeEdicionAccion(entrada: z.input<typeof esquemaDeMas>) {
+  try {
+    const session = await requireRole(...DE_MEDIA);
+    const rol = await rolDeVista(session);
+    if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
+    const { clave, creador, offset } = validar(esquemaDeMas, entrada);
+    const pagina = await masDeEdicion(db, { userId: session.user.id, rol, pedido: { creador: creador ?? undefined }, hoy: hoyEnBogota(), clave, offset });
+    return { ok: true as const, ...pagina, extra: undefined };
+  } catch (error) {
+    if (error instanceof ErrorDeApp) return { ok: false as const, error: error.message };
+    console.error("[edicion] error no controlado", error);
+    return { ok: false as const, error: "Error interno." };
+  }
 }

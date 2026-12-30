@@ -7,7 +7,7 @@ import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
 import { cargarAjustes } from "@/lib/media/cargar-ajustes";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
-import { POR_EDITAR, cargarMiCola } from "@/lib/media/cargar-edicion";
+import { POR_EDITAR, cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
 import { cargarInicio } from "@/lib/media/cargar-inicio";
 import { cargarMes, cargarSemana } from "@/lib/media/cargar-parrilla";
 import { estadoDePieza } from "@/lib/media/estado-de-pieza";
@@ -88,8 +88,8 @@ beforeEach(async () => {
 });
 
 describe("quién puede hacer cada paso", () => {
-  // Falla si una acción distinta de entregar admite al editor: se aprobaría sus propios videos o se cambiaría la cola.
-  it("el editor solo entrega: enviar, ordenar, aprobar, corregir y fijar capacidad le responden que no", async () => {
+  // Falla si una acción distinta de entregar admite al editor: se aprobaría sus propios videos, se cambiaría la cola o leería la de otro.
+  it("el editor solo entrega: enviar, ordenar, aprobar, corregir, fijar capacidad y leer las colas le responden que no", async () => {
     const a = await acciones();
     const grabada = await pieza();
     const [una, otra] = [await enCola(ids.editor, 1), await enCola(ids.editor, 2)];
@@ -101,8 +101,9 @@ describe("quién puede hacer cada paso", () => {
       await a.aprobarAccion(lista.id),
       await a.pedirCorreccionAccion(lista.id),
       await a.guardarCapacidadAccion({ editorId: ids.editor, creadorId, videosPorDia: 1, diasQueEdita: [1], rigeDesde: hoyEnBogota() }),
+      await a.masVideosDeEdicionAccion({ clave: ids.otro, creador: null, offset: 0 }),
     ];
-    expect(respuestas.map((respuesta) => respuesta.ok)).toEqual([false, false, false, false, false]);
+    expect(respuestas.map((respuesta) => respuesta.ok)).toEqual(respuestas.map(() => false));
     expect(await db.select().from(changeLog)).toEqual([]);
   });
 
@@ -154,8 +155,7 @@ describe("los pasos de una pieza", () => {
       editadaEn: null, editadaPor: null, aprobadaEn: null, aprobadaPor: null,
       editorId: ids.editor, ordenEnCola: 4, editadoUrl: FRAME,
     });
-    const { tocanHoy, siguen } = await cargarMiCola(db, { userId: ids.editor, hoy: hoyEnBogota() });
-    expect([...tocanHoy, ...siguen].map((fila) => fila.notaDeCorreccion)).toEqual(["Baja la música"]);
+    expect((await cargarMiCola(db, { userId: ids.editor, hoy: hoyEnBogota() })).ahora).toMatchObject({ porCorregir: true, notaDeCorreccion: "Baja la música" });
   });
 });
 
@@ -195,11 +195,30 @@ describe("la capacidad y la cola", () => {
     await db.insert(capacidadesDeEdicion).values({ editorId: ids.editor, creadorId, videosPorDia: 2, diasQueEdita: TODOS_LOS_DIAS, rigeDesde: hoy, creadaPor: ids.media });
     await enCola(ids.editor, 1, { ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
     const [segunda, tercera] = [await enCola(ids.editor, 2), await enCola(ids.editor, 3)];
-    await enCola(ids.otro, 1);
-    const cola = await cargarMiCola(db, { userId: ids.editor, hoy });
-    expect(cola.tocanHoy.map((p) => p.id)).toEqual([segunda.id]);
-    expect(cola.siguen.map((p) => p.id)).toEqual([tercera.id]);
-    expect(cola.enRevision).toEqual([]);
+    const ajena = await enCola(ids.otro, 1);
+    const cola = await cargarMiCola(db, { userId: ids.editor, hoy, piezaId: ajena.id });
+    expect(cola).toMatchObject({ ahora: { id: segunda.id }, tocanHoy: 1, hoy: [], despues: [{ id: tercera.id }], entregados: [{ paso: "aprobado" }], abierto: null });
+  });
+
+  // Falla si al filtrar por creador el segundo de la cola sale como «Ahora»: media creería que el editor está en otro video. Y si a
+  // media con alcance le llega el video de un creador que no ve, o si el cupo olvida lo que ya se entregó hoy.
+  it("«Ahora» es el primero de toda la cola aunque se mire un solo creador, y lo ajeno no sale", async () => {
+    const hoy = hoyEnBogota();
+    const [{ id: programId }] = await db.select().from(programs).where(eq(programs.slug, "b"));
+    const [bea] = await db.insert(creadores).values({ nombre: "Bea", slug: "bea", programId }).returning();
+    await db.insert(capacidadesDeEdicion).values({ editorId: ids.editor, creadorId: bea.id, videosPorDia: 3, diasQueEdita: TODOS_LOS_DIAS, rigeDesde: hoy, creadaPor: ids.media });
+    const deAna = await enCola(ids.editor, 1);
+    const deBea = await enCola(ids.editor, 2, { creadorId: bea.id });
+    await enCola(ids.editor, 3, { creadorId: bea.id, ...entregada() });
+    const suCola = async (userId: string, pedido = {}) => {
+      const { columnas } = await cargarEdicion(db, { userId, rol: "media", pedido, hoy });
+      const { tarjetas, cupo } = columnas.find(({ clave }) => clave === ids.editor)!;
+      return { cola: tarjetas.map(({ id, puesto }) => [id, puesto?.turno]), cupo };
+    };
+    expect((await suCola(ids.media)).cola).toEqual([[deAna.id, "ahora"], [deBea.id, "hoy"]]);
+    const soloBea = { cola: [[deBea.id, "hoy"]], cupo: { total: 3, ocupado: 2 } };
+    expect(await suCola(ids.media, { creador: bea.id })).toEqual(soloBea);
+    expect(await suCola(ids.acotado)).toEqual(soloBea);
   });
 });
 

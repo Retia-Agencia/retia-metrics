@@ -4,30 +4,38 @@ import { capacidadesDeEdicion, creadores, guiones, piezas, tiposPieza, users } f
 import type { Db } from "@/lib/db/tipos";
 import { fechaDeInstanteEnBogota, medianocheDeBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
-import { capacidadesVigentes, loQueTocaHoy, porCreador, videosDelDia } from "./capacidad-de-edicion";
+import { capacidadesVigentes, colaConVecinos, porCreador, turnosDeLaCola, videosDelDia, type CupoDeHoy } from "./capacidad-de-edicion";
 import { editoresActivos } from "./editores";
-import { condicionDeEstado, estadoDePieza } from "./estado-de-pieza";
+import { condicionDeEstado, estadoDePieza, type HechosDePieza } from "./estado-de-pieza";
+import { inicioDelGuion } from "./inicio-del-guion";
 import { creadoresVisibles } from "./piezas";
-import type { CapacidadVista, EdicionVista, MiColaVista, PiezaEnEdicion, PiezaParaEditar } from "./tipos-de-edicion";
+import { POR_APROBAR, POR_ENVIAR } from "./tipos-de-edicion";
+import type { CapacidadVista, ColumnaDeEdicion, EdicionVista, MiColaVista, PasoDelEditor, PiezaParaEditar, RenglonDeMiCola, TarjetaDeEdicion } from "./tipos-de-edicion";
 
 /** Lo que leen Media › Edición y la cola del editor (ticket 580). */
 
-/** Todo lo que se lee para la cola de un editor: ni fecha, ni copy, ni CTA. */
-const COLUMNAS_PARA_EDITAR = {
+/** De una pieza en edición, lo que cabe en una tarjeta y los hechos que dicen en qué va. */
+const COLUMNAS_DE_TARJETA = {
   id: piezas.id,
   nombre: piezas.nombre,
   creadorId: piezas.creadorId,
   creador: creadores.nombre,
-  guion: guiones.texto,
+  inicio: inicioDelGuion,
   crudoUrl: piezas.crudoUrl,
-  crudoDesdeSeg: piezas.crudoDesdeSeg,
-  crudoHastaSeg: piezas.crudoHastaSeg,
   editadoUrl: piezas.editadoUrl,
-  notaDeCorreccion: piezas.notaDeCorreccion,
   enviadaEn: piezas.enviadaEn,
   editadaEn: piezas.editadaEn,
   aprobadaEn: piezas.aprobadaEn,
   publicadaEn: piezas.publicadaEn,
+};
+
+/** Lo que además hace falta para editarla. Ni fecha, ni copy, ni CTA: el editor no ve la parrilla. */
+const COLUMNAS_PARA_EDITAR = {
+  ...COLUMNAS_DE_TARJETA,
+  guion: guiones.texto,
+  crudoDesdeSeg: piezas.crudoDesdeSeg,
+  crudoHastaSeg: piezas.crudoHastaSeg,
+  notaDeCorreccion: piezas.notaDeCorreccion,
 };
 
 /** Lo que todavía espera a un editor. Quien la use deja por fuera las permanentes y las anuladas, y une `tiposPieza`. */
@@ -35,21 +43,35 @@ export const POR_EDITAR = or(and(condicionDeEstado("grabado"), eq(tiposPieza.cla
 
 /** Lo entregado hoy cuenta para el cupo del día aunque ya esté aprobado o publicado. */
 export const entregadaDesde = (dia: string) => gte(piezas.editadaEn, medianocheDeBogota(dia));
+const entregadaEl = (dia: string) => (fila: { editadaEn: Date | null }) => fila.editadaEn !== null && fechaDeInstanteEnBogota(fila.editadaEn) === dia;
 
 const ORDEN_DE_LA_COLA = [asc(piezas.ordenEnCola), asc(piezas.enviadaEn), asc(piezas.id)];
 
-type FilaParaEditar = Omit<PiezaParaEditar, "crudo"> & { crudoUrl: string | null; crudoDesdeSeg: number | null; crudoHastaSeg: number | null };
+type FilaDeTarjeta = HechosDePieza & Omit<RenglonDeMiCola, "porCorregir"> & { editadoUrl: string | null };
+type FilaParaEditar = FilaDeTarjeta & Omit<PiezaParaEditar, "crudo" | "porCorregir"> & { crudoDesdeSeg: number | null; crudoHastaSeg: number | null };
+
+/** Volvió si está otra vez en la cola y conserva el link de su entrega: la nota es opcional. */
+const aRenglon = (fila: FilaDeTarjeta): RenglonDeMiCola => ({
+  id: fila.id,
+  nombre: fila.nombre,
+  creador: fila.creador,
+  inicio: fila.inicio,
+  porCorregir: estadoDePieza(fila) === "enviado" && fila.editadoUrl !== null,
+});
 
 function aPiezaParaEditar(fila: FilaParaEditar): PiezaParaEditar {
   return {
-    id: fila.id,
-    nombre: fila.nombre,
-    creador: fila.creador,
+    ...aRenglon(fila),
     guion: fila.guion,
     crudo: fila.crudoUrl ? { url: fila.crudoUrl, desdeSeg: fila.crudoDesdeSeg, hastaSeg: fila.crudoHastaSeg } : null,
     editadoUrl: fila.editadoUrl,
     notaDeCorreccion: fila.notaDeCorreccion,
   };
+}
+
+function pasoDelEditor(fila: HechosDePieza): PasoDelEditor {
+  const estado = estadoDePieza(fila);
+  return estado === "enviado" ? "por-editar" : estado === "editado" ? "en-revision" : "aprobado";
 }
 
 const columnasDeCapacidad = {
@@ -64,7 +86,7 @@ export function leerCapacidades(db: Db, donde: SQL | undefined) {
   return db.select(columnasDeCapacidad).from(capacidadesDeEdicion).where(donde).orderBy(asc(capacidadesDeEdicion.rigeDesde));
 }
 
-export async function cargarMiCola(db: Db, { userId, hoy }: { userId: string; hoy: string }): Promise<MiColaVista> {
+export async function cargarMiCola(db: Db, { userId, hoy, piezaId }: { userId: string; hoy: string; piezaId?: string }): Promise<MiColaVista> {
   const [filas, capacidades] = await Promise.all([
     db
       .select(COLUMNAS_PARA_EDITAR)
@@ -80,16 +102,23 @@ export async function cargarMiCola(db: Db, { userId, hoy }: { userId: string; ho
       .orderBy(...ORDEN_DE_LA_COLA),
     leerCapacidades(db, eq(capacidadesDeEdicion.editorId, userId)),
   ]);
-  const { tocanHoy, siguen } = loQueTocaHoy({
-    cola: filas.filter((fila) => estadoDePieza(fila) === "enviado"),
+  const cola = filas.filter((fila) => estadoDePieza(fila) === "enviado");
+  const { ahora, hoy: deHoy, despues, tocanHoy } = turnosDeLaCola({
+    cola,
+    primera: cola[0]?.id,
     capacidades,
-    entregadasHoy: filas.filter((fila) => fila.editadaEn !== null && fechaDeInstanteEnBogota(fila.editadaEn) === hoy),
+    entregadasHoy: filas.filter(entregadaEl(hoy)),
     hoy,
   });
+  const abierta = filas.find((fila) => fila.id === piezaId);
   return {
-    tocanHoy: tocanHoy.map(aPiezaParaEditar),
-    siguen: siguen.map(aPiezaParaEditar),
-    enRevision: filas.filter((fila) => estadoDePieza(fila) === "editado").map(aPiezaParaEditar),
+    ahora: ahora && aPiezaParaEditar(ahora),
+    hoy: deHoy.map(aRenglon),
+    despues: despues.map(aRenglon),
+    entregados: filas.filter((fila) => pasoDelEditor(fila) !== "por-editar").map((fila) => ({ ...aRenglon(fila), paso: pasoDelEditor(fila) })),
+    tocanHoy,
+    enCola: cola.length,
+    abierto: abierta ? { ...aPiezaParaEditar(abierta), paso: pasoDelEditor(abierta) } : null,
   };
 }
 
@@ -116,21 +145,41 @@ export function capacidadesDeLaVista(
   }));
 }
 
-export async function cargarEdicion(
-  db: Db,
-  { userId, rol, pedido }: { userId: string; rol: Rol; pedido: Record<string, string | undefined> },
-): Promise<EdicionVista> {
+/** Cuántas tarjetas trae cada columna de una vez; las demás, al bajar. */
+const TARJETAS_POR_PAGINA = 30;
+
+interface EntradaDeEdicion {
+  userId: string;
+  rol: Rol;
+  pedido: Record<string, string | undefined>;
+  hoy: string;
+}
+
+export async function cargarEdicion(db: Db, entrada: EntradaDeEdicion): Promise<EdicionVista> {
+  const { columnas, ...vista } = await leerColumnas(db, entrada);
+  return { ...vista, columnas: columnas.map((columna) => ({ ...columna, tarjetas: columna.tarjetas.slice(0, TARJETAS_POR_PAGINA) })) };
+}
+
+/** La página siguiente de una columna. Vacía si la columna ya no está. */
+export async function masDeEdicion(db: Db, { clave, offset, ...entrada }: EntradaDeEdicion & { clave: string; offset: number }) {
+  const todas = (await leerColumnas(db, entrada)).columnas.find((columna) => columna.clave === clave)?.tarjetas ?? [];
+  const siguienteOffset = offset + TARJETAS_POR_PAGINA;
+  return { tarjetas: todas.slice(offset, siguienteOffset), siguienteOffset, hayMas: siguienteOffset < todas.length };
+}
+
+/** Las columnas completas: el puesto de un video depende de los que tiene antes. */
+async function leerColumnas(db: Db, { userId, rol, pedido, hoy }: EntradaDeEdicion): Promise<EdicionVista> {
   const visibles = await creadoresVisibles({ id: userId, rol }, db);
   const activos = visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre }));
   const creadorId = activos.find((creador) => creador.id === pedido.creador)?.id ?? null;
-  const mirados = creadorId ? visibles.filter((creador) => creador.id === creadorId) : visibles;
-  const ids = mirados.map((creador) => creador.id);
+  const ids = creadorId ? [creadorId] : visibles.map((creador) => creador.id);
 
-  const [editores, filas] = await Promise.all([
+  const [editores, capacidades, filas] = await Promise.all([
     editoresActivos(db),
+    leerCapacidades(db, inArray(capacidadesDeEdicion.creadorId, ids)),
     db
       .select({
-        ...COLUMNAS_PARA_EDITAR,
+        ...COLUMNAS_DE_TARJETA,
         tipo: tiposPieza.nombre,
         fecha: piezas.fechaPublicacion,
         editorId: piezas.editorId,
@@ -140,46 +189,75 @@ export async function cargarEdicion(
       .from(piezas)
       .innerJoin(creadores, eq(creadores.id, piezas.creadorId))
       .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
-      .leftJoin(guiones, eq(guiones.id, piezas.guionId))
       .leftJoin(users, eq(users.id, piezas.editorId))
       .where(and(
-        inArray(piezas.creadorId, ids),
         eq(piezas.permanente, false),
         vigente(piezas),
-        or(POR_EDITAR, condicionDeEstado("editado")),
+        or(
+          and(inArray(piezas.creadorId, ids), or(POR_EDITAR, condicionDeEstado("editado"), entregadaDesde(hoy))),
+          // Las colas completas: sin lo que no se está viendo, el segundo de alguien saldría como «Ahora». De aquí no pasa.
+          condicionDeEstado("enviado"),
+        ),
       ))
       .orderBy(...ORDEN_DE_LA_COLA),
   ]);
 
-  const colas = new Map<string, EdicionVista["colas"][number]>();
-  const porEnviar: PiezaEnEdicion[] = [];
-  const porAprobar: { editadaEn: Date | null; pieza: EdicionVista["porAprobar"][number] }[] = [];
+  const seVen = new Set(ids);
+  const primeras = new Map<string, string>();
+  const personas = new Map(editores.map((editor) => [editor.id, editor.nombre]));
+  const colas = new Map<string, typeof filas>();
+  const porEnviar: TarjetaDeEdicion[] = [];
+  const porAprobar: { editadaEn: Date; tarjeta: TarjetaDeEdicion }[] = [];
   for (const fila of filas) {
-    const pieza: PiezaEnEdicion = { ...aPiezaParaEditar(fila), tipo: fila.tipo, fecha: fila.fecha };
-    const editor = fila.editorNombre ?? fila.editorEmail ?? "Sin editor";
-    const estado = estadoDePieza(fila);
-    if (estado === "editado") {
-      porAprobar.push({ editadaEn: fila.editadaEn, pieza: { ...pieza, editor } });
-    } else if (estado === "enviado" && fila.editorId) {
-      const cola = colas.get(fila.editorId) ?? { editorId: fila.editorId, editor, piezas: [] };
-      cola.piezas.push(pieza);
-      colas.set(fila.editorId, cola);
-    } else {
-      porEnviar.push(pieza);
+    const enCola = estadoDePieza(fila) === "enviado" ? fila.editorId : null;
+    if (enCola && !primeras.has(enCola)) primeras.set(enCola, fila.id);
+    if (!seVen.has(fila.creadorId)) continue;
+    if (enCola) {
+      if (!personas.has(enCola)) personas.set(enCola, nombreDelEditor(fila));
+      const suya = colas.get(enCola);
+      if (suya) suya.push(fila);
+      else colas.set(enCola, [fila]);
+    } else if (fila.editadaEn === null) {
+      porEnviar.push(aTarjeta(fila));
+    } else if (estadoDePieza(fila) === "editado") {
+      porAprobar.push({ editadaEn: fila.editadaEn, tarjeta: aTarjeta(fila) });
     }
   }
+  porEnviar.sort((a, b) => (a.fecha ?? "9999").localeCompare(b.fecha ?? "9999") || a.nombre.localeCompare(b.nombre, "es"));
+  porAprobar.sort((a, b) => Number(a.editadaEn) - Number(b.editadaEn));
 
+  const columna = (clave: string, titulo: string, tarjetas: TarjetaDeEdicion[], cupo: CupoDeHoy | null = null): ColumnaDeEdicion => ({ clave, titulo, cupo, tarjetas, cantidad: tarjetas.length });
+  const deEditores = [...personas].sort(([, a], [, b]) => a.localeCompare(b, "es")).map(([editorId, editor]) => {
+    const { cupo, ...turnos } = turnosDeLaCola({
+      cola: colas.get(editorId) ?? [],
+      primera: primeras.get(editorId),
+      capacidades: capacidades.filter((fila) => fila.editorId === editorId),
+      entregadasHoy: filas.filter((fila) => fila.editorId === editorId && seVen.has(fila.creadorId)).filter(entregadaEl(hoy)),
+      hoy,
+    });
+    const tarjetas = colaConVecinos(turnos).map(({ pieza, turno, abreTurno, subeCon, bajaCon }) => aTarjeta(pieza, { turno, abre: abreTurno, subeCon, bajaCon }));
+    return columna(editorId, editor, tarjetas, cupo);
+  });
   return {
-    // Primero lo que se publica antes; sin fecha, al final.
-    porEnviar: porEnviar.sort((a, b) => (a.fecha ?? "9999").localeCompare(b.fecha ?? "9999") || a.nombre.localeCompare(b.nombre, "es")),
-    colas: [...colas.values()].sort((a, b) => a.editor.localeCompare(b.editor, "es")),
-    // Primero la que lleva más tiempo esperando.
-    porAprobar: porAprobar.sort((a, b) => Number(a.editadaEn) - Number(b.editadaEn)).map(({ pieza }) => pieza),
+    columnas: [columna(POR_ENVIAR, "Por enviar", porEnviar), ...deEditores, columna(POR_APROBAR, "Por aprobar", porAprobar.map(({ tarjeta }) => tarjeta))],
     editores,
     creadores: activos,
     creadorId,
   };
 }
+
+type FilaDeEdicion = FilaDeTarjeta & Pick<TarjetaDeEdicion, "tipo" | "fecha"> & { editorId: string | null; editorNombre: string | null; editorEmail: string | null };
+
+const nombreDelEditor = (fila: FilaDeEdicion) => fila.editorNombre ?? fila.editorEmail ?? "Sin editor";
+
+const aTarjeta = (fila: FilaDeEdicion, puesto: TarjetaDeEdicion["puesto"] = null): TarjetaDeEdicion => ({
+  ...aRenglon(fila),
+  tipo: fila.tipo,
+  fecha: fila.fecha,
+  editadoUrl: fila.editadoUrl,
+  editor: fila.editorId ? { id: fila.editorId, nombre: nombreDelEditor(fila) } : null,
+  puesto,
+});
 
 type CreadorConNombre = { id: string; nombre: string };
 

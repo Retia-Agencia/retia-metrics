@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { salioAyerAccion } from "@/app/(app)/media/acciones";
-import { aprobarAccion, enviarAEditorAccion, pedirCorreccionAccion } from "@/app/(app)/media/edicion/acciones";
+import { aprobarAccion } from "@/app/(app)/media/edicion/acciones";
 import { moverAEspacioAccion, pasarAlProximoEspacioAccion } from "@/app/(app)/media/parrilla/acciones";
 import { fechaCorta, horaSuelta, num } from "@/lib/format";
 import { nombreDeRed, nombresDeRedes } from "@/lib/media/redes";
@@ -12,18 +12,18 @@ import { diaDe } from "@/lib/media/semana";
 import type { DestinoDePieza } from "@/lib/media/tipos-de-parrilla";
 import type { PiezaAbierta } from "@/lib/media/tipos-de-vista";
 import { useCerrarFicha } from "@/lib/navegacion/historial";
-import { DialogoDeMedia, EnlaceExterno, ErrorDeAccion, Etiqueta, campoSelect, campoTexto, copiar, useAccionDeMedia } from "./dialogo-de-media";
+import { EnlaceExterno, ErrorDeAccion, Etiqueta, campoSelect, copiar, useAccionDeMedia } from "./dialogo-de-media";
 import { BarraDePasos, ETAPAS } from "./estado-de-pieza";
 import { AnularPieza, EditarPieza, GuionDePieza, PublicarPieza, type CampoAEnfocar } from "./formularios-de-ficha";
-import { ListaConCrear, type OpcionDeLista } from "./lista-con-crear";
+import type { OpcionDeLista } from "./lista-con-crear";
 import { MenuDeMas } from "./menu-de-mas";
 import { textoDelTramo } from "./minutos";
 import { PanelLateral, RenglonDePanel } from "./panel-lateral";
 import { Persona } from "./persona";
-import { FormularioDeEntrega } from "./piezas-para-editar";
 import { Miniatura } from "./tarjeta-de-video";
 import { TodaviaNoLaPublique } from "./todavia-no-la-publique";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
+import { EntregarVideo, EnviarAEditor, PedirCorreccion } from "./ventanas-de-edicion";
 
 type Ventana = "enviar" | "entregar" | "corregir" | "publicar" | "mover" | "guion" | "anular" | { editar: CampoAEnfocar };
 
@@ -99,13 +99,9 @@ export function PanelDePieza({ pieza, editores, tipos, hoy, hrefAlCerrar }: { pi
     >
       <Datos pieza={pieza} abrir={setVentana} />
 
-      {ventana === "enviar" ? <Enviar pieza={pieza} editores={editores} onCerrar={cerrarVentana} /> : null}
-      {ventana === "entregar" ? (
-        <DialogoDeMedia titulo="Entregar" onCerrar={cerrarVentana}>
-          <FormularioDeEntrega pieza={pieza} autoFocus alEntregar={cerrarVentana} />
-        </DialogoDeMedia>
-      ) : null}
-      {ventana === "corregir" ? <Corregir pieza={pieza} onCerrar={cerrarVentana} /> : null}
+      {ventana === "enviar" ? <EnviarAEditor piezaId={pieza.id} editorActualId={pieza.editor?.id} editores={editores} onCerrar={cerrarVentana} /> : null}
+      {ventana === "entregar" ? <EntregarVideo pieza={pieza} onCerrar={cerrarVentana} /> : null}
+      {ventana === "corregir" ? <PedirCorreccion piezaId={pieza.id} onCerrar={cerrarVentana} /> : null}
       {ventana === "publicar" ? <PublicarPieza pieza={pieza} lugar={lugar?.dia === hoy && lugar.espacioId ? { dia: hoy, espacioId: lugar.espacioId } : undefined} onCerrar={cerrarVentana} /> : null}
       {ventana === "mover" ? <Mover pieza={pieza} onCerrar={cerrarVentana} /> : null}
       {ventana === "guion" ? <GuionDePieza pieza={pieza} onCerrar={cerrarVentana} /> : null}
@@ -197,39 +193,6 @@ function Plegado({ texto }: { texto: string }): ReactNode {
       <p className={abierto ? "break-words whitespace-pre-wrap" : "line-clamp-4 break-words whitespace-pre-wrap"}>{texto}</p>
       {renglones > RENGLONES ? <Button type="button" size="sm" variant="link" className="min-h-11 px-0 sm:min-h-8" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>{abierto ? "Ver menos" : "Ver todo"}</Button> : null}
     </div>
-  );
-}
-
-function Enviar({ pieza, editores, onCerrar }: { pieza: PiezaAbierta; editores: OpcionDeLista[]; onCerrar: () => void }) {
-  const accion = useAccionDeMedia();
-  const otros = editores.filter(({ id }) => id !== pieza.editor?.id);
-  const [editorId, setEditorId] = useState(otros.length === 1 ? otros[0].id : null);
-  return (
-    <VentanaDeFormulario
-      titulo={pieza.editor ? "Cambiar de editor" : "Enviar a un editor"}
-      descripcion={otros.length === 0 ? `No hay ${pieza.editor ? "otro editor" : "editores"}. Los crea gerencia, con rol Editor.` : undefined}
-      boton="Enviar"
-      lista={editorId !== null}
-      accion={accion}
-      onCerrar={onCerrar}
-      onEnviar={() => {
-        if (editorId) accion.correr(() => enviarAEditorAccion({ piezaIds: [pieza.id], editorId }), "Video enviado", onCerrar);
-      }}
-    >
-      {otros.length > 0 ? <ListaConCrear etiqueta="Editor" valor={editorId} opciones={otros} onCambiar={setEditorId} /> : null}
-    </VentanaDeFormulario>
-  );
-}
-
-function Corregir({ pieza, onCerrar }: { pieza: PiezaAbierta; onCerrar: () => void }) {
-  const accion = useAccionDeMedia();
-  const [nota, setNota] = useState("");
-  return (
-    <VentanaDeFormulario titulo="Corregir" descripcion="Vuelve al editor." boton="Pedir corrección" accion={accion} onCerrar={onCerrar} onEnviar={() => accion.correr(() => pedirCorreccionAccion(pieza.id, nota), "Devuelto al editor", onCerrar)}>
-      <Etiqueta texto="Qué cambiar (opcional)">
-        <textarea className={`${campoTexto} min-h-24`} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} autoFocus />
-      </Etiqueta>
-    </VentanaDeFormulario>
   );
 }
 

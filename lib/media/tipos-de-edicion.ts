@@ -1,10 +1,19 @@
+import type { CupoDeHoy, TurnoEnCola } from "./capacidad-de-edicion";
+
 /** Lo que el servidor le entrega a Media › Edición y a la cola del editor (ticket 580). Todo llega calculado y en orden. */
 
-/** De una pieza, solo lo que hace falta para editarla: es todo lo que un editor puede ver. */
-export interface PiezaParaEditar {
+/** Un video de la cola en una línea. */
+export interface RenglonDeMiCola {
   id: string;
   nombre: string;
   creador: string;
+  /** Cómo empieza su guion: hace de miniatura. */
+  inicio: string | null;
+  porCorregir: boolean;
+}
+
+/** De una pieza, solo lo que hace falta para editarla: es todo lo que un editor puede ver. */
+export interface PiezaParaEditar extends RenglonDeMiCola {
   guion: string | null;
   crudo: { url: string; desdeSeg: number | null; hastaSeg: number | null } | null;
   /** El link de Frame. En una pieza que volvió por corrección es el de la entrega anterior. */
@@ -13,18 +22,47 @@ export interface PiezaParaEditar {
   notaDeCorreccion: string | null;
 }
 
+/** `por-editar`: está en su cola. `en-revision`: lo entregó y todavía puede cambiar el link. */
+export type PasoDelEditor = "por-editar" | "en-revision" | "aprobado";
+
 export interface MiColaVista {
-  /** Las primeras de la cola que caben en lo que le falta por entregar hoy. */
-  tocanHoy: PiezaParaEditar[];
-  siguen: PiezaParaEditar[];
-  /** Entregadas y sin aprobar: todavía puede cambiar el link. */
-  enRevision: PiezaParaEditar[];
+  /** El primero de la cola. */
+  ahora: PiezaParaEditar | null;
+  hoy: RenglonDeMiCola[];
+  despues: RenglonDeMiCola[];
+  /** Lo que espera aprobación y lo que entregó hoy, aunque ya esté aprobado. */
+  entregados: (RenglonDeMiCola & { paso: PasoDelEditor })[];
+  /** Cuántos de la cola caben en lo que le falta por entregar hoy. */
+  tocanHoy: number;
+  enCola: number;
+  /** El de `?pieza=`, solo si es suyo. */
+  abierto: (PiezaParaEditar & { paso: PasoDelEditor }) | null;
 }
 
-export interface PiezaEnEdicion extends PiezaParaEditar {
+/** Un video en las columnas de Media › Edición. */
+export interface TarjetaDeEdicion extends RenglonDeMiCola {
   tipo: string;
   /** Día de publicación, 'AAAA-MM-DD'. */
   fecha: string | null;
+  editadoUrl: string | null;
+  editor: { id: string; nombre: string } | null;
+  /** Su puesto en la cola de su editor; nulo fuera de ella. `abre`: es el primero de su grupo. */
+  puesto: { turno: TurnoEnCola; abre: boolean; subeCon: string | null; bajaCon: string | null } | null;
+}
+
+/** Las claves de las dos columnas que no son de un editor. */
+export const POR_ENVIAR = "por-enviar";
+export const POR_APROBAR = "por-aprobar";
+
+export interface ColumnaDeEdicion {
+  /** `POR_ENVIAR`, `POR_APROBAR` o el id del editor. */
+  clave: string;
+  titulo: string;
+  /** Solo en la de un editor. */
+  cupo: CupoDeHoy | null;
+  /** La primera página. */
+  tarjetas: TarjetaDeEdicion[];
+  cantidad: number;
 }
 
 export interface CapacidadVista {
@@ -39,11 +77,11 @@ export interface CapacidadVista {
 }
 
 export interface EdicionVista {
-  /** Grabadas y sin enviar, de un tipo que se edita. */
-  porEnviar: PiezaEnEdicion[];
-  /** Una por editor con algo en la cola, en el orden en que las va a editar. */
-  colas: { editorId: string; editor: string; piezas: PiezaEnEdicion[] }[];
-  porAprobar: (PiezaEnEdicion & { editor: string })[];
+  /**
+   * Por enviar (primero lo que se publica antes), una por editor activo, tenga o no videos, y por quien ya no lo es y dejó
+   * videos en su cola, y Por aprobar (primero lo que lleva más tiempo esperando).
+   */
+  columnas: ColumnaDeEdicion[];
   /** Los usuarios activos con rol editor. */
   editores: { id: string; nombre: string }[];
   /** Los creadores activos que ve quien mira. */
