@@ -8,7 +8,7 @@ import { cargarEdicion } from "@/lib/media/cargar-edicion";
 import { BarraDeLista } from "@/components/filtros/barra-de-lista";
 import { CuantoEditaCadaQuien } from "@/components/media/capacidad-de-edicion";
 import { Colas, PorAprobar, PorEnviar } from "@/components/media/edicion-de-media";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { Pestanas } from "@/app/(app)/media/pestanas";
 import { PageShell } from "@/components/page-shell";
 
 /** Media › Edición (ticket 580): la misma guarda que /media. */
@@ -29,7 +29,7 @@ export default async function EdicionDeMediaPage({
   return (
     <PageShell titulo="Media" descripcion="Quién edita qué y qué espera tu revisión.">
       <div className="space-y-6">
-        <PestanasDeMedia tab="edicion" />
+        <Pestanas tab="edicion" actor={{ id: session.user.id, rol }} />
         <BarraDeLista
           total={total}
           sustantivo={{ singular: "pieza en edición", plural: "piezas en edición" }}

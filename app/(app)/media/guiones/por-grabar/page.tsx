@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { BarraDeLista } from "@/components/filtros/barra-de-lista";
 import { GuionAbierto } from "@/components/media/guion-abierto";
 import { ListaPorGrabar } from "@/components/media/lista-por-grabar";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { Pestanas } from "@/app/(app)/media/pestanas";
 import { VistasDeGuiones } from "@/components/media/vistas-de-guiones";
 import { PageShell } from "@/components/page-shell";
 import { paginaConRol } from "@/lib/auth/page-guards";
@@ -25,7 +25,7 @@ export default async function PorGrabarPage({ searchParams }: { searchParams?: P
   return (
     <PageShell titulo="Media" descripcion="Los guiones listos para grabar, uno por video.">
       <div className="space-y-6">
-        <PestanasDeMedia tab="guiones" />
+        <Pestanas tab="colecciones" actor={{ id: session.user.id, rol }} />
         <VistasDeGuiones vista="por-grabar" />
         <BarraDeLista
           total={vista.total}

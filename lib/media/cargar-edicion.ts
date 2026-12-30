@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { Rol } from "@/lib/auth/roles";
 import { capacidadesDeEdicion, creadores, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -184,6 +184,19 @@ export async function cargarEdicion(
 type CreadorConNombre = { id: string; nombre: string };
 
 const cuenta = (condicion: SQL | undefined) => sql<number>`count(*) filter (where ${condicion})::int`;
+
+/** Cuántas hay en «Por enviar» y en «Por aprobar» de `cargarEdicion`, sin traerlas. */
+export async function contarEdicion(db: Db, creadorIds: readonly string[]): Promise<{ porEnviar: number; porAprobar: number }> {
+  const [cuentas] = await db
+    .select({
+      porEnviar: cuenta(and(POR_EDITAR, or(condicionDeEstado("grabado"), isNull(piezas.editorId)))),
+      porAprobar: cuenta(condicionDeEstado("editado")),
+    })
+    .from(piezas)
+    .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
+    .where(and(inArray(piezas.creadorId, [...creadorIds]), eq(piezas.permanente, false), vigente(piezas)));
+  return cuentas;
+}
 
 /** Con qué se calcula la salud de edición de cada creador: lo que espera, quién edita y lo que ya entregó hoy. */
 export async function leerCuentasDeEdicion<C extends CreadorConNombre>(db: Db, creadores: readonly C[], hoy: string) {

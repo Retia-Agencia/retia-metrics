@@ -8,7 +8,7 @@ import { cargarGrabaciones } from "@/lib/media/cargar-grabaciones";
 import { BarraDeLista } from "@/components/filtros/barra-de-lista";
 import { AgendarGrabacion } from "@/components/media/datos-de-grabacion";
 import { ListaDeGrabaciones } from "@/components/media/lista-de-grabaciones";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { Pestanas } from "@/app/(app)/media/pestanas";
 import { PageShell } from "@/components/page-shell";
 
 /** Media › Grabaciones: la misma guarda que /media. */
@@ -27,7 +27,7 @@ export default async function GrabacionesDeMediaPage({
   return (
     <PageShell titulo="Media" descripcion="Qué se llevó a cada grabación, qué se grabó y qué crudo le toca a cada video.">
       <div className="space-y-6">
-        <PestanasDeMedia tab="grabaciones" />
+        <Pestanas tab="grabaciones" actor={{ id: session.user.id, rol }} />
         <BarraDeLista
           total={vista.grabaciones.length}
           sustantivo={{ singular: "grabación", plural: "grabaciones" }}

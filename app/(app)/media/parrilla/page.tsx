@@ -16,7 +16,7 @@ import { FiltroDeCreadores } from "@/components/media/filtro-de-creadores";
 import { CierreDelMes, MesDeParrilla } from "@/components/media/mes-de-parrilla";
 import { PasarPeriodo, VistasDeParrilla } from "@/components/media/navegacion-de-parrilla";
 import { NormasDelCreador } from "@/components/media/normas-del-creador";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { Pestanas } from "@/app/(app)/media/pestanas";
 import { Vacio } from "@/components/media/piezas-para-editar";
 import { SemanaDeParrilla } from "@/components/media/semana-de-parrilla";
 import { EncargadoDelCreador, ReglasDeLaParrilla, TiposDeContenido } from "@/components/media/tipos-y-reglas";
@@ -50,7 +50,7 @@ export default async function ParrillaPage({
   return (
     <PageShell titulo="Media" descripcion={descripcion}>
       <div className="space-y-6">
-        <PestanasDeMedia tab="parrilla" />
+        <Pestanas tab="parrilla" actor={{ id: session.user.id, rol }} />
         <VistasDeParrilla vista={vista} filtro={filtroDe(pedido)} />
         {await Vista({ userId: session.user.id, rol, pedido, hoy: hoyEnBogota() })}
       </div>

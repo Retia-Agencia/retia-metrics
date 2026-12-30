@@ -8,7 +8,7 @@ import { cargarInicio } from "@/lib/media/cargar-inicio";
 import { FiltroDeCreadores } from "@/components/media/filtro-de-creadores";
 import { QueHacerConCadaCreador } from "@/components/media/inicio-de-media";
 import { ParaPublicarHoy } from "@/components/media/para-publicar-hoy";
-import { PestanasDeMedia } from "@/components/media/pestanas-de-media";
+import { Pestanas } from "@/app/(app)/media/pestanas";
 import { PageShell } from "@/components/page-shell";
 
 /** Media › Inicio: la misma guarda que /media. */
@@ -27,7 +27,7 @@ export default async function InicioDeMediaPage({
   return (
     <PageShell titulo="Media" descripcion="Qué se publica hoy y qué hay que hacer con cada creador.">
       <div className="space-y-6">
-        <PestanasDeMedia tab="inicio" />
+        <Pestanas tab="hoy" actor={{ id: session.user.id, rol }} />
         <FiltroDeCreadores {...filtro} />
         <ParaPublicarHoy {...paraPublicar} />
         <QueHacerConCadaCreador creadores={creadores} diasParaElCrudo={diasParaElCrudo} hoy={hoy} />
