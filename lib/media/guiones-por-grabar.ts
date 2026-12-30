@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { Rol } from "@/lib/auth/roles";
+import { subeCrudos, type Rol } from "@/lib/auth/roles";
 import { editarConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
 import { enTransaccion } from "@/lib/db/en-transaccion";
@@ -9,13 +9,14 @@ import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import type { ClaseDeGuion } from "./clases-de-guion";
+import { personasActivas, type Persona } from "./equipo";
 import { esquemaGuion } from "./guion-de-pieza";
 import { LETRAS_DEL_COMIENZO, recortar } from "./guion-de-video";
 import { miniaturaQueSeVe } from "./miniatura";
 import type { OrigenDeGuion } from "./origenes-de-guion";
 import { CARTAS_POR_PAGINA, paginaDeCartas } from "./pagina-de-cartas";
 import type { PedidoDePorGrabar } from "./pestanas";
-import type { GuionLibre } from "./tipos-de-grabacion";
+import { GUIONES_POR_LLEVAR, type GuionLibre } from "./tipos-de-grabacion";
 import { creadoresVisibles, nombreDeLaPieza, validar, type ActorDeMedia } from "./piezas";
 
 /** Los guiones que todavía no se graban, uno por video (ticket 325): leerlos, corregirlos y quitarlos. */
@@ -42,7 +43,7 @@ export type GuionPorGrabar = {
   grabacion: { id: string; fecha: string } | null;
 };
 export type GuionAbierto = GuionPorGrabar & { texto: string; videoUrl: string | null };
-export type GrabacionProxima = { id: string; creadorId: string; fecha: string };
+type GrabacionProxima = { id: string; creadorId: string; fecha: string };
 export type PorGrabarVista = {
   /** Los de esta página: los que se quedaron sin grabar, los que no van en ninguna grabación (el más nuevo primero) y los que ya van en una. */
   guiones: GuionPorGrabar[];
@@ -52,6 +53,8 @@ export type PorGrabarVista = {
   creadores: { id: string; nombre: string }[];
   /** A las que se puede llevar un guion, de la más cercana a la más lejana. */
   proximas: GrabacionProxima[];
+  /** Quién puede grabar, para agendar sin salir de aquí. */
+  audiovisuales: Persona[];
   abierto: GuionAbierto | null;
 };
 
@@ -66,9 +69,6 @@ export const siguePorGrabar = (db: Db, creadorIds: string[]) =>
 
 /** Lo mismo que `quedoLibre`, en la base: se puede llevar a una grabación. */
 const estaLibre = (db: Db, creadorIds: string[]) => and(siguePorGrabar(db, creadorIds), or(isNull(guiones.grabacionId), isNotNull(guiones.motivoNoGrabado)));
-
-/** Los que caben en una grabación de una sola vez. */
-export const GUIONES_POR_LLEVAR = 200;
 
 /** Los libres de un creador; primero, los que se quedaron sin grabar. A la grabación en que faltaron no se le ofrecen: ahí se cambia lo que pasó. */
 export async function guionesLibres(db: Db, creadorId: string, grabacionId?: string): Promise<GuionLibre[]> {
@@ -112,7 +112,7 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido, hoy }: { us
   };
   const suFicha = and(eq(videosReferentes.red, guiones.videoRed), eq(videosReferentes.externalId, guiones.videoExternalId));
   const abiertoId = idDeGuion.safeParse(pedido.guion).data;
-  const [[{ total }], proximas, [abierto]] = await Promise.all([
+  const [[{ total }], proximas, [abierto], audiovisuales] = await Promise.all([
     db.select({ total: count() }).from(guiones).where(porGrabar),
     db
       .select({ id: grabaciones.id, creadorId: grabaciones.creadorId, fecha: grabaciones.fecha })
@@ -123,6 +123,7 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido, hoy }: { us
     abiertoId
       ? db.select({ ...campos, texto: guiones.texto, videoUrl: guiones.videoUrl }).from(guiones).leftJoin(grabaciones, and(eq(grabaciones.id, guiones.grabacionId), vigente(grabaciones))).leftJoin(videosReferentes, suFicha).where(and(porGrabar, eq(guiones.id, abiertoId)))
       : [],
+    personasActivas(db, subeCrudos),
   ]);
   const { pagina, paginas, desde } = paginaDeCartas(total, pedido.pagina);
   const filas = await db
@@ -151,6 +152,7 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido, hoy }: { us
     paginas,
     creadores: visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre })),
     proximas,
+    audiovisuales,
     abierto: abierto ? { ...enVista(abierto), texto: abierto.texto, videoUrl: abierto.videoUrl } : null,
   };
 }

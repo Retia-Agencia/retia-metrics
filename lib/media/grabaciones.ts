@@ -17,6 +17,7 @@ import { esquemaGuion } from "./guion-de-pieza";
 import { idDeGuion } from "./guiones-por-grabar";
 import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, leerCreador, nombreDeLaPieza, segundoDelCrudo, SIN_VIDEO, validar, type ActorDeMedia } from "./piezas";
 import { esquemaRedes } from "./redes-de-pieza";
+import { GUIONES_POR_LLEVAR } from "./tipos-de-grabacion";
 
 /**
  * La grabación: sus guiones, sus crudos y qué se grabó. Toda escritura toma primero la fila de la grabación y después la de
@@ -29,7 +30,7 @@ type Guion = typeof guiones.$inferSelect;
 export const idDeGrabacion = z.string().uuid("No encontramos esa grabación.");
 export const idDeCrudo = z.string().uuid("Elige el crudo.");
 const enlaceDelCrudo = esquemaUrlHttps("Pega el link de la carpeta, completo.");
-const guionesElegidos = z.array(idDeGuion).min(1, "Elige al menos un guion.").max(200, "Máximo 200 guiones a la vez.").transform((ids) => [...new Set(ids)]);
+const guionesElegidos = z.array(idDeGuion).min(1, "Elige al menos un guion.").max(GUIONES_POR_LLEVAR, `Máximo ${GUIONES_POR_LLEVAR} guiones a la vez.`).transform((ids) => [...new Set(ids)]);
 
 const esquemaCambios = z.object({
   fecha: z.iso.date("Elige el día de la grabación."),
@@ -79,7 +80,7 @@ const esquemaDecision = z.discriminatedUnion("seGrabo", [
 const esquemaDecisiones = z
   .array(esquemaDecision)
   .min(1, "Marca al menos un guion.")
-  .max(200, "Máximo 200 guiones a la vez.")
+  .max(GUIONES_POR_LLEVAR, `Máximo ${GUIONES_POR_LLEVAR} guiones a la vez.`)
   .refine((lista) => new Set(lista.map((d) => d.guionId)).size === lista.length, "Un guion llegó dos veces. Recarga la página.");
 export type DecisionDeGuion = z.input<typeof esquemaDecision>;
 
