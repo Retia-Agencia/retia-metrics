@@ -13,7 +13,7 @@ const filaConFoco = "rounded-lg p-2 transition-colors duration-150 outline-none 
 
 /** Las tandas de la más nueva a la más vieja; la abierta muestra sus videos. */
 export function TandasDeLinks({ vista, pedido }: { vista: TranscribirVista; pedido: PedidoDeTranscribir }) {
-  if (vista.tandas.length === 0) return <Vacio>{vista.soloFallos ? "Nada por resolver: ningún video falló." : "Todavía no hay links transcritos. Pega los primeros arriba."}</Vacio>;
+  if (vista.tandas.length === 0) return <Vacio>{vista.soloFallos ? "Nada por resolver: ningún video falló." : "Todavía no hay links transcritos."}</Vacio>;
   return (
     <ul className="divide-y rounded-xl bg-card px-2 shadow-tarjeta">
       {vista.tandas.map((tanda) => <Tanda key={tanda.id} tanda={tanda} videos={vista.abierta?.id === tanda.id ? vista.abierta.videos : null} pedido={pedido} />)}

@@ -18,6 +18,7 @@ import { MenuDeMas } from "./menu-de-mas";
 import { Paginas } from "./paginas";
 import { Vacio } from "./piezas-para-editar";
 import { TarjetaDeVideo } from "./tarjeta-de-video";
+import { VentanaDeFormulario } from "./ventana-de-formulario";
 import { VideoDeLaColeccion } from "./video-de-coleccion";
 
 const comoElegidos = (videos: readonly VideoDeColeccion[]) => videos.map(({ red, externalId }) => ({ red, externalId }));
@@ -28,9 +29,11 @@ const seEscoge = (video: VideoDeColeccion) => !video.enGuiones;
 /** Los videos de una colección: se escogen y se pasan a guiones. El que ya es guion no se escoge, se abre. */
 export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) {
   const { id, creador, videos, total, pagina, paginas, sinTranscribir, abierto } = coleccion;
-  const { pendiente, error, correr } = useAccionDeMedia();
+  const accion = useAccionDeMedia();
+  const { pendiente, error, correr } = accion;
   const router = useRouter();
-  const [asignando, setAsignando] = useState(false);
+  const [ventana, setVentana] = useState<"creador" | "transcribir" | null>(null);
+  const cerrarVentana = () => setVentana(null);
   const { escogidas, agregar, quitar, soltar, opcion } = useEscogidas({ aLaVista: videos, claveDe, seEscoge });
   const porPasar = escogidas.filter(sePuedePasar);
   const listos = videos.filter((video) => sePuedePasar(video) && !video.grabado);
@@ -43,6 +46,7 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
       });
       despues();
     });
+  const transcribir = () => correr(() => transcribirColeccionAccion(id), "En cola. Puedes cerrar esta pantalla.", cerrarVentana);
   const sacar = (cuales: readonly VideoDeColeccion[], despues: () => void) =>
     correr(() => quitarVideosAccion(id, comoElegidos(cuales)), cuales.length === 1 ? "Video quitado de la colección" : "Videos quitados de la colección", despues);
 
@@ -51,7 +55,7 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
       {creador ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tono-alerta-suave p-3 text-sm">
           <p>Sin creador no se pueden sacar guiones.</p>
-          <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => setAsignando(true)}>Elegir creador</Button>
+          <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => setVentana("creador")}>Elegir creador</Button>
         </div>
       )}
       {total === 0 ? <Vacio>Todavía no tiene videos.</Vacio> : (
@@ -60,7 +64,7 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
             <p className="text-sm text-muted-foreground">{total === 1 ? "1 video" : `${num(total)} videos`}</p>
             <div className="flex flex-wrap gap-2">
               {sinTranscribir > 0 ? (
-                <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={pendiente} onClick={() => correr(() => transcribirColeccionAccion(id), "En cola. Puedes cerrar esta pantalla.")}>
+                <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={pendiente} onClick={sinTranscribir === 1 ? transcribir : () => setVentana("transcribir")}>
                   Transcribir {num(sinTranscribir)}
                 </Button>
               ) : null}
@@ -110,7 +114,10 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
           alQuitar={(cerrar) => sacar([abierto], () => { quitar(abierto.clave); cerrar(); })}
         />
       ) : null}
-      {asignando ? <VentanaDeColeccion coleccion={coleccion} creadores={coleccion.creadores} onCerrar={() => setAsignando(false)} /> : null}
+      {ventana === "creador" ? <VentanaDeColeccion coleccion={coleccion} creadores={coleccion.creadores} onCerrar={cerrarVentana} /> : null}
+      {ventana === "transcribir" ? (
+        <VentanaDeFormulario titulo={`Transcribir ${num(sinTranscribir)} videos`} descripcion="Cada video se cobra." boton="Transcribir" accion={accion} onEnviar={transcribir} onCerrar={cerrarVentana} />
+      ) : null}
     </div>
   );
 }
