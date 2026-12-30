@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/auth/guards";
+import { requireRole, requireRoleDeLectura } from "@/lib/auth/guards";
 import { esRolValido, type Rol } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
@@ -60,7 +60,7 @@ const esquemaDeMas = z.object({ clave: z.string().min(1).max(64), creador: z.str
 /** Los videos que siguen en una columna. Solo lee. */
 export async function masVideosDeEdicionAccion(entrada: z.input<typeof esquemaDeMas>) {
   try {
-    const session = await requireRole(...DE_MEDIA);
+    const session = await requireRoleDeLectura(...DE_MEDIA);
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
     const { clave, creador, offset } = validar(esquemaDeMas, entrada);
