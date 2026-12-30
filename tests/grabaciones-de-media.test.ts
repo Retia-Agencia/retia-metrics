@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asc, eq, inArray } from "drizzle-orm";
-import { capacidadesDeEdicion, changeLog, creadores, crudos, grabaciones, guiones, piezaRedes, piezas, programs, tiposPieza, users } from "@/lib/db/schema";
+import { capacidadesDeEdicion, changeLog, creadores, crudos, grabaciones, guiones, piezaRedes, piezas, programs, tiposPieza, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones, contarGrabaciones } from "@/lib/media/cargar-grabaciones";
 import { cargarPorGrabar } from "@/lib/media/guiones-por-grabar";
@@ -257,6 +257,27 @@ describe("el crudo y la grabación", () => {
     expect([conOtroLink.id, g.guiones[1].id, ajena.guiones[0].id].map((id) => links.get(id))).toEqual(["https://example.com/aparte", CORREGIDA, CARPETA]);
   });
 
+  // Falla si la pantalla vuelve a cargar los guiones enteros, o si al abrir uno llega cortado.
+  it("la pantalla trae cómo empieza cada guion y el texto entero llega al abrirlo", async () => {
+    const g = await grabacionCon(1);
+    const texto = `Mira a la cámara. ${"Haz una pausa. ".repeat(40)}Cierra con una pregunta.`;
+    await db.update(guiones).set({ texto }).where(eq(guiones.id, g.guiones[0].id));
+    entrarComo("media");
+    const [{ comienzo }] = (await detalle(g.id)).guiones;
+    expect(comienzo).toMatch(/^Mira a la cámara\. .+…$/);
+    expect(comienzo.length).toBeLessThanOrEqual(160);
+    expect(await (await acciones()).textoDeGuionAccion(g.guiones[0].id)).toEqual({ ok: true, texto });
+  });
+
+  // Falla si con el id de un guion se lee el de un creador de otro programa.
+  it("no entrega el texto de un guion de un creador que la persona no ve", async () => {
+    const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "b", nombre: "B" }).returning();
+    await db.insert(usuariosProgramasAlcance).values({ userId: ids.media, programId: otro.id });
+    const g = await grabacionCon(1);
+    entrarComo("media");
+    expect((await (await acciones()).textoDeGuionAccion(g.guiones[0].id)).ok).toBe(false);
+  });
+
   // Falla si se anula una de la que salieron piezas, o si al anular los guiones quedan atrapados en ella.
   it("se anula solo sin piezas: sus guiones quedan libres y el apagado sigue sin ofrecerse", async () => {
     const a = await acciones();
@@ -291,6 +312,7 @@ describe("audiovisual", () => {
     // Las de media le niegan el paso hasta en la suya.
     const deMedia = [
       await a.guionesParaAgendarAccion(creadorId),
+      await a.textoDeGuionAccion(suya.guiones[0].id),
       await a.masGrabacionesConfirmadasAccion(creadorId, 0),
       await a.agendarGrabacionAccion({ creadorId, fecha: FECHA, audiovisualId: ids.audiovisual }),
       await a.cambiarGrabacionAccion(suya.id, { fecha: HOY, audiovisualId: ids.otro }),

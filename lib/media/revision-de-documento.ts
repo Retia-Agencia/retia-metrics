@@ -1,4 +1,4 @@
-import { buscarRepetido, videoDeReferencia, type GuionExistente, type Repetido } from "./guiones-repetidos";
+import { buscarRepetido, claveDelTexto, videoDeReferencia, type GuionExistente, type Repetido } from "./guiones-repetidos";
 import { claveDeVideo } from "./links-de-video";
 import type { BloqueDeDocumento } from "./separar-documento";
 
@@ -26,7 +26,7 @@ const claveDelVideo = (notas: readonly string[]) => {
   const link = videoDeReferencia(notas);
   return link && claveDeVideo(link);
 };
-const paraComparar = ({ titulo, texto, notas }: BloqueDeDocumento) => ({ titulo, texto, video: claveDelVideo(notas) });
+const paraComparar = ({ titulo, texto, notas }: BloqueDeDocumento) => ({ titulo, clave: claveDelTexto(texto), video: claveDelVideo(notas) });
 
 /** Con el mismo texto no se pierde nada al dejar el que está. Si solo coincide el título, decide la persona. */
 export const decisionDe = ({ repetido, decision }: Pick<EnRevision, "repetido" | "decision">) =>
@@ -48,12 +48,13 @@ export const seLleva = ({ suyo }: EnRevision) => suyo?.donde === "libre";
 
 /** Cada bloque contra lo que ya está escrito y contra los de arriba. */
 export function revisar(bloques: readonly Bloque[], existentes: readonly GuionExistente[]): EnRevision[] {
+  const listos = new Map(bloques.map((bloque) => [bloque.id, paraComparar(bloque)]));
   return bloques.reduce<EnRevision[]>((antes, bloque) => {
     const arriba = antes.filter((otro) => !otro.fuera);
     // Contra uno que no se va a agregar no hay repetido: se perderían los dos.
-    const van = arriba.filter((otro) => decisionDe(otro) !== "el_que_esta").map(paraComparar);
+    const van = arriba.filter((otro) => decisionDe(otro) !== "el_que_esta").map((otro) => listos.get(otro.id)!);
     const usados = new Set(arriba.map((otro) => otro.suyo?.id));
-    const buscar = (entre: readonly GuionExistente[]) => (bloque.fuera ? null : buscarRepetido(paraComparar(bloque), entre, van));
+    const buscar = (entre: readonly GuionExistente[]) => (bloque.fuera ? null : buscarRepetido(listos.get(bloque.id)!, entre, van));
     const primero = buscar(existentes);
     // Dos iguales en la grabación y dos en el documento: a cada uno el suyo, para que las notas no se crucen.
     const libre = primero?.id && usados.has(primero.id) ? buscar(existentes.filter((otro) => !usados.has(otro.id))) : null;

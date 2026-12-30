@@ -14,6 +14,7 @@ import { ETAPAS } from "./estado-de-pieza";
 import { textoDelTramo } from "./minutos";
 import { PanelLateral } from "./panel-lateral";
 import { SumarGuiones } from "./sumar-guiones";
+import { TextoDeGuion } from "./texto-de-guion";
 import { TarjetaDeVideo } from "./tarjeta-de-video";
 
 /** Los guiones de una grabación, en lo que toca: verlos, marcar qué se grabó o seguir cada video. */
@@ -66,7 +67,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
                 className="h-full"
                 titulo={guion.titulo}
                 orden={guion.numero}
-                texto={guion.texto.slice(0, 160)}
+                texto={guion.comienzo}
                 pie={guion.pieza ? dondeEsta(guion.pieza, crudos.length) : undefined}
                 distintivo={<><DistintivoDeClase clase={guion.clase} /> <Resultado guion={guion} /></>}
                 {...(guion.pieza ? { href: hrefDeGrabacion(id, guion.pieza.id) } : { alAbrir: () => setLeyendo(guion) })}
@@ -95,7 +96,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
             </Button>
           ) : undefined}
         >
-          <p className="max-w-prose text-sm leading-relaxed break-words whitespace-pre-wrap">{leyendo.texto}</p>
+          <TextoDeGuion key={leyendo.id} guionId={leyendo.id} comienzo={leyendo.comienzo} />
           {leyendo.notas ? <p className="mt-4 text-sm break-words whitespace-pre-wrap text-muted-foreground">Notas del documento: {leyendo.notas}</p> : null}
         </PanelLateral>
       ) : null}
