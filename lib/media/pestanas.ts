@@ -39,6 +39,8 @@ export const hrefDeEdicion = (creador?: string, pieza?: string) => conPedido("/m
 /** La pantalla del editor. `pieza` es la que está abierta en el panel. */
 export const hrefDeMiCola = (pieza?: string) => conPedido("/edicion", { pieza });
 export const hrefDeGrabaciones = (creador?: string) => conPedido("/media/grabaciones", { creador });
+/** `pieza` es la que está abierta en el panel. */
+export const hrefDeGrabacion = (id: string, pieza?: string) => conPedido(`/media/grabaciones/${id}`, { pieza });
 
 /** Las vistas de la parrilla (`?vista=`); una desconocida o ninguna abre la primera. */
 export const VISTAS_DE_PARRILLA = [

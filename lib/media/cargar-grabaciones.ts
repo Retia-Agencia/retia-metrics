@@ -1,22 +1,28 @@
-import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, exists, inArray, isNull, not, notExists, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { subeCrudos, type Rol } from "@/lib/auth/roles";
 import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
 import { POR_EDITAR, leerCuentasDeEdicion } from "./cargar-edicion";
+import { editoresActivos } from "./editores";
 import { personasActivas } from "./equipo";
-import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, quedoLibre, type GuionPorConfirmar } from "./estado-de-grabacion";
+import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, pasoDeGrabacion, type GuionPorConfirmar } from "./estado-de-grabacion";
+import { estadoDePieza } from "./estado-de-pieza";
 import { guionesConPieza } from "./grabaciones";
+import { contarGuionesLibres, guionesLibres, suPieza } from "./guiones-por-grabar";
 import { llegadaDelCrudo } from "./llegada-del-crudo";
 import { creadoresVisibles } from "./piezas";
 import { leerReglas } from "./reglas-de-parrilla";
 import { saludDeEdicion } from "./salud-de-edicion";
-import type { AlcanceDeGrabacion, CrudoVista, GrabacionesVista, GrabacionVista, MiGrabacion, MisGrabacionesVista } from "./tipos-de-grabacion";
+import type { AlcanceDeGrabacion, CrudoVista, GrabacionEnLista, GrabacionesVista, GrabacionVista, MiGrabacion, MisGrabacionesVista } from "./tipos-de-grabacion";
 
 /** Lo que leen Media › Grabaciones, el detalle de una y la pantalla de audiovisual. */
 
-const GRABACIONES_POR_LISTA = 100;
+/** Sin confirmar: es trabajo pendiente, no historia. */
+const GRABACIONES_ABIERTAS = 100;
+const CONFIRMADAS_POR_PAGINA = 20;
+const ENTREGADAS_A_LA_VISTA = 10;
 
 async function crudosPorGrabacion(db: Db, ids: readonly string[]): Promise<Map<string, CrudoVista[]>> {
   const porGrabacion = new Map<string, CrudoVista[]>();
@@ -30,59 +36,95 @@ async function crudosPorGrabacion(db: Db, ids: readonly string[]): Promise<Map<s
   return porGrabacion;
 }
 
-export async function cargarGrabaciones(
-  db: Db,
-  { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string },
-): Promise<GrabacionesVista> {
-  const visibles = await creadoresVisibles({ id: userId, rol }, db);
-  const creadorId = visibles.find((creador) => creador.id === pedido.creador)?.id ?? null;
-  const ids = creadorId ? [creadorId] : visibles.map((creador) => creador.id);
+/** Lo mismo que `estaConfirmada`, en la base: lleva guiones y de cada uno se sabe qué pasó. */
+function confirmada(db: Db) {
+  const llevados = eq(guiones.grabacionId, grabaciones.id);
+  const lleva = db.select({ id: guiones.id }).from(guiones).where(llevados);
+  const pendientes = db.select({ id: guiones.id }).from(guiones).where(and(llevados, isNull(guiones.motivoNoGrabado), notExists(suPieza(db))));
+  return and(exists(lleva), notExists(pendientes))!;
+}
 
-  const [filas, audiovisuales] = await Promise.all([
-    db
-      .select({ id: grabaciones.id, creador: creadores.nombre, fecha: grabaciones.fecha, audiovisual: users.nombre, correo: users.email })
-      .from(grabaciones)
-      .innerJoin(creadores, eq(creadores.id, grabaciones.creadorId))
-      .leftJoin(users, eq(users.id, grabaciones.audiovisualId))
-      .where(and(inArray(grabaciones.creadorId, ids), vigente(grabaciones)))
-      .orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt))
-      .limit(GRABACIONES_POR_LISTA + 1),
-    personasActivas(db, subeCrudos),
-  ]);
-  const mostradas = filas.slice(0, GRABACIONES_POR_LISTA);
-  const mostradasIds = mostradas.map((fila) => fila.id);
+/** La más reciente primero; el id desempata, para que una página no repita ni se salte ninguna. */
+const filasDeGrabaciones = (db: Db, creadorIds: string[], cuales: SQL) =>
+  db
+    .select({ id: grabaciones.id, creador: creadores.nombre, fecha: grabaciones.fecha, audiovisual: users.nombre, correo: users.email, total: sql<number>`(count(*) over ())::int` })
+    .from(grabaciones)
+    .innerJoin(creadores, eq(creadores.id, grabaciones.creadorId))
+    .leftJoin(users, eq(users.id, grabaciones.audiovisualId))
+    .where(and(inArray(grabaciones.creadorId, creadorIds), vigente(grabaciones), cuales))
+    .orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt), desc(grabaciones.id));
+
+type Fila = Awaited<ReturnType<typeof filasDeGrabaciones>>[number];
+
+async function enLista(db: Db, filas: Fila[], hoy: string): Promise<GrabacionEnLista[]> {
+  if (filas.length === 0) return [];
+  const ids = filas.map((fila) => fila.id);
   const [susCrudos, susGuiones] = await Promise.all([
-    crudosPorGrabacion(db, mostradasIds),
-    mostradasIds.length === 0
-      ? []
-      : db.select({ id: guiones.id, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado }).from(guiones).where(inArray(guiones.grabacionId, mostradasIds)),
+    crudosPorGrabacion(db, ids),
+    db.select({ id: guiones.id, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado }).from(guiones).where(inArray(guiones.grabacionId, ids)),
   ]);
   const conPieza = await guionesConPieza(db, susGuiones.map((guion) => guion.id));
-
-  const lista = mostradas.map(({ correo, ...fila }) => {
-    const llevados = susGuiones.filter((guion) => guion.grabacionId === fila.id).map((guion) => ({ motivo: guion.motivo, tienePieza: conPieza.has(guion.id) }));
+  return filas.map(({ id, creador, fecha, audiovisual, correo }) => {
+    const llevados = susGuiones.filter((guion) => guion.grabacionId === id).map((guion) => ({ motivo: guion.motivo, tienePieza: conPieza.has(guion.id) }));
     return {
-      ...fila,
-      audiovisual: fila.audiovisual ?? correo,
-      estado: estadoDeGrabacion({ fecha: fila.fecha, crudos: susCrudos.get(fila.id)?.length ?? 0, guiones: llevados }, hoy),
+      id,
+      creador,
+      fecha,
+      audiovisual: audiovisual ?? correo,
+      estado: estadoDeGrabacion({ fecha, crudos: susCrudos.get(id)?.length ?? 0, guiones: llevados }, hoy),
       guiones: llevados.length,
       grabados: llevados.filter((guion) => guion.tienePieza).length,
     };
   });
+}
+
+/** Los creadores que ve y, de esos, el pedido o todos. */
+async function creadoresPedidos(db: Db, { userId, rol, creador }: { userId: string; rol: Rol; creador?: string }) {
+  const visibles = await creadoresVisibles({ id: userId, rol }, db);
+  const creadorId = visibles.find(({ id }) => id === creador)?.id ?? null;
+  return { visibles, creadorId, ids: creadorId ? [creadorId] : visibles.map(({ id }) => id) };
+}
+
+export async function cargarGrabaciones(
+  db: Db,
+  { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string },
+): Promise<GrabacionesVista> {
+  const { visibles, creadorId, ids } = await creadoresPedidos(db, { userId, rol, creador: pedido.creador });
+  const [abiertas, confirmadas, audiovisuales, libres] = await Promise.all([
+    filasDeGrabaciones(db, ids, not(confirmada(db))).limit(GRABACIONES_ABIERTAS),
+    filasDeGrabaciones(db, ids, confirmada(db)).limit(CONFIRMADAS_POR_PAGINA),
+    personasActivas(db, subeCrudos),
+    contarGuionesLibres(db, ids),
+  ]);
+  const lista = await enLista(db, [...abiertas, ...confirmadas], hoy);
   return {
-    grabaciones: lista.sort((a, b) => {
-      const porEstado = ESTADOS_DE_GRABACION.indexOf(a.estado) - ESTADOS_DE_GRABACION.indexOf(b.estado);
-      // Las agendadas, de la más cercana a la más lejana; las demás, la más reciente primero.
-      return porEstado || (a.estado === "agendada" ? a.fecha.localeCompare(b.fecha) : b.fecha.localeCompare(a.fecha));
+    columnas: ESTADOS_DE_GRABACION.map((clave) => {
+      const suyas = lista.filter((grabacion) => grabacion.estado === clave);
+      // Las agendadas, de la más cercana a la más lejana.
+      return { clave, tarjetas: clave === "agendada" ? suyas.reverse() : suyas, cantidad: clave === "confirmada" ? (confirmadas[0]?.total ?? 0) : suyas.length };
     }),
-    hayMas: filas.length > mostradas.length,
+    hayMasAbiertas: (abiertas[0]?.total ?? 0) > abiertas.length,
     creadores: visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre })),
     audiovisuales,
     creadorId,
+    // De un creador inactivo no se agenda.
+    sinFecha: visibles.flatMap(({ id, nombre, activo }) => (activo && libres.has(id) ? [{ id, nombre, guiones: libres.get(id)! }] : [])),
   };
 }
 
-/** Cuántas de la lista esperan a media: por confirmar o sin carpeta. Con la misma regla y el mismo tope que `cargarGrabaciones`. */
+/** La página que sigue de «En edición». */
+export async function cargarMasConfirmadas(
+  db: Db,
+  { userId, rol, creador, offset, hoy }: { userId: string; rol: Rol; creador?: string; offset: number; hoy: string },
+): Promise<{ tarjetas: GrabacionEnLista[]; siguienteOffset: number; hayMas: boolean }> {
+  const desde = z.number().int().min(0).max(100_000).catch(0).parse(offset);
+  const { ids } = await creadoresPedidos(db, { userId, rol, creador });
+  const filas = await filasDeGrabaciones(db, ids, confirmada(db)).limit(CONFIRMADAS_POR_PAGINA).offset(desde);
+  const siguienteOffset = desde + filas.length;
+  return { tarjetas: await enLista(db, filas, hoy), siguienteOffset, hayMas: siguienteOffset < (filas[0]?.total ?? 0) };
+}
+
+/** Cuántas del tablero esperan a media: por confirmar o sin carpeta. Con la misma regla y el mismo tope que `cargarGrabaciones`. */
 export async function contarGrabaciones(db: Db, creadorIds: readonly string[], hoy: string): Promise<number> {
   const filas = await db
     .select({
@@ -96,10 +138,10 @@ export async function contarGrabaciones(db: Db, creadorIds: readonly string[], h
     .leftJoin(crudos, eq(crudos.grabacionId, grabaciones.id))
     .leftJoin(guiones, eq(guiones.grabacionId, grabaciones.id))
     .leftJoin(piezas, and(eq(piezas.guionId, guiones.id), vigente(piezas)))
-    .where(and(inArray(grabaciones.creadorId, [...creadorIds]), vigente(grabaciones)))
+    .where(and(inArray(grabaciones.creadorId, [...creadorIds]), vigente(grabaciones), not(confirmada(db))))
     .groupBy(grabaciones.id)
-    .orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt))
-    .limit(GRABACIONES_POR_LISTA);
+    .orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt), desc(grabaciones.id))
+    .limit(GRABACIONES_ABIERTAS);
   return filas.filter((fila) => ["por_confirmar", "falta_carpeta"].includes(estadoDeGrabacion(fila, hoy))).length;
 }
 
@@ -138,25 +180,23 @@ export async function cargarGrabacion(
   const creador = visibles.find((c) => c.id === fila?.creadorId);
   if (!fila || !creador) return null;
 
-  const [llevados, candidatos, porGrabacion, audiovisuales, tipos, [{ cuenta }], reglas] = await Promise.all([
+  const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta }], reglas] = await Promise.all([
     db.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(asc(guiones.createdAt), asc(guiones.id)),
-    db
-      .select({ id: guiones.id, titulo: guiones.titulo, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado, volverAProponer: guiones.volverAProponer })
-      .from(guiones)
-      .where(and(
-        eq(guiones.creadorId, fila.creadorId),
-        or(isNull(guiones.grabacionId), and(isNotNull(guiones.motivoNoGrabado), guiones.volverAProponer, ne(guiones.grabacionId, grabacionId))),
-      ))
-      .orderBy(asc(guiones.createdAt), asc(guiones.id)),
+    guionesLibres(db, fila.creadorId, grabacionId),
     crudosPorGrabacion(db, [grabacionId]),
     personasActivas(db, subeCrudos),
+    editoresActivos(db),
     db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita"))).orderBy(asc(tiposPieza.nombre)),
     leerCuentasDeEdicion(db, [creador], hoy),
     leerReglas(db),
   ]);
-  const idsDeGuion = [...llevados, ...candidatos].map((guion) => guion.id);
+  const idsDeGuion = llevados.map((guion) => guion.id);
   const susPiezas = idsDeGuion.length === 0 ? [] : await db
-    .select({ guionId: piezas.guionId, url: piezas.crudoUrl, desdeSeg: piezas.crudoDesdeSeg, hastaSeg: piezas.crudoHastaSeg, porEditar: sql<boolean>`(${and(POR_EDITAR, eq(piezas.permanente, false))})` })
+    .select({
+      id: piezas.id, guionId: piezas.guionId, clase: tiposPieza.clase, desdeSeg: piezas.crudoDesdeSeg, hastaSeg: piezas.crudoHastaSeg,
+      crudoUrl: piezas.crudoUrl, enviadaEn: piezas.enviadaEn, editadaEn: piezas.editadaEn, aprobadaEn: piezas.aprobadaEn, publicadaEn: piezas.publicadaEn,
+      porEditar: sql<boolean>`(${and(POR_EDITAR, eq(piezas.permanente, false))})`,
+    })
     .from(piezas)
     .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
     .where(and(inArray(piezas.guionId, idsDeGuion), vigente(piezas)));
@@ -165,7 +205,8 @@ export async function cargarGrabacion(
 
   const guionesVista = llevados.map((guion) => {
     const pieza = piezaDe.get(guion.id);
-    const numero = susCrudos.findIndex((crudo) => crudo.url === pieza?.url) + 1;
+    const estado = pieza ? estadoDePieza(pieza) : null;
+    const numero = susCrudos.findIndex((crudo) => crudo.url === pieza?.crudoUrl) + 1;
     return {
       id: guion.id,
       titulo: guion.titulo,
@@ -173,7 +214,7 @@ export async function cargarGrabacion(
       origen: guion.origen,
       motivo: guion.motivoNoGrabado,
       volverAProponer: guion.volverAProponer,
-      pieza: pieza ? { crudo: numero || null, desdeSeg: pieza.desdeSeg, hastaSeg: pieza.hastaSeg } : null,
+      pieza: pieza ? { id: pieza.id, estado, porEnviar: estado === "grabado" && pieza.clase === "se_edita", crudo: numero || null, desdeSeg: pieza.desdeSeg, hastaSeg: pieza.hastaSeg } : null,
     };
   });
   const alcance = alcanceDeGrabacion({
@@ -181,9 +222,6 @@ export async function cargarGrabacion(
     porEditar: llevados.filter((guion) => piezaDe.get(guion.id)?.porEditar).length,
     sinConfirmar: guionesVista.filter((guion) => estaPendiente({ motivo: guion.motivo, tienePieza: guion.pieza !== null })).length,
   }, cuenta, reglas.diasParaElCrudo);
-  const libres = candidatos
-    .filter((guion) => quedoLibre({ ...guion, tienePieza: piezaDe.has(guion.id) }))
-    .map((guion) => ({ id: guion.id, titulo: guion.titulo, motivo: guion.motivo }));
 
   return {
     id: fila.id,
@@ -191,23 +229,28 @@ export async function cargarGrabacion(
     creador: creador.nombre,
     fecha: fila.fecha,
     audiovisual: fila.audiovisualId ? { id: fila.audiovisualId, nombre: fila.audiovisual ?? fila.correo ?? "Sin nombre" } : null,
-    estado: estadoDeGrabacion({ fecha: fila.fecha, crudos: susCrudos.length, guiones: guionesVista.map((g) => ({ motivo: g.motivo, tienePieza: g.pieza !== null })) }, hoy),
+    paso: pasoDeGrabacion({ crudos: susCrudos.length, guiones: guionesVista.map((g) => ({ motivo: g.motivo, tienePieza: g.pieza !== null })) }),
     crudos: susCrudos,
     guiones: guionesVista,
-    // Los que se quedaron sin grabar van de primeros.
-    libres: [...libres.filter((guion) => guion.motivo !== null), ...libres.filter((guion) => guion.motivo === null)],
+    libres,
     alcance,
     audiovisuales,
     tipos,
+    editores,
   };
 }
 
+/** Todo lo que falta por entregar y, de lo entregado, lo último: es lo que se corrige. */
 export async function cargarMisGrabaciones(db: Db, { userId, hoy }: { userId: string; hoy: string }): Promise<MisGrabacionesVista> {
+  const suyas = eq(grabaciones.audiovisualId, userId);
+  const deEsta = eq(crudos.grabacionId, grabaciones.id);
+  const conCrudo = exists(db.select({ id: crudos.id }).from(crudos).where(deEsta));
+  const ultimas = db.select({ id: grabaciones.id }).from(grabaciones).where(and(suyas, vigente(grabaciones), conCrudo)).orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt)).limit(ENTREGADAS_A_LA_VISTA);
   const filas = await db
     .select({ id: grabaciones.id, creador: creadores.nombre, fecha: grabaciones.fecha })
     .from(grabaciones)
     .innerJoin(creadores, eq(creadores.id, grabaciones.creadorId))
-    .where(and(eq(grabaciones.audiovisualId, userId), vigente(grabaciones)))
+    .where(and(suyas, vigente(grabaciones), or(not(conCrudo), inArray(grabaciones.id, ultimas))))
     .orderBy(asc(grabaciones.fecha), asc(grabaciones.createdAt));
   const susCrudos = await crudosPorGrabacion(db, filas.map((fila) => fila.id));
   const todas: MiGrabacion[] = filas.map((fila) => ({ ...fila, crudos: susCrudos.get(fila.id) ?? [] }));
