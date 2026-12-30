@@ -4,6 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { comoVaSinEspacio, puedeEsperarEnLaFila } from "./agenda-de-creador";
 import { elegirCreadores, leerAgendas, opcionesDelFiltro, type AgendaLeida } from "./cargar-agenda";
+import { grabacionesPorHacer } from "./cargar-grabaciones";
 import { estadoDePieza, loQueSigue } from "./estado-de-pieza";
 import { creadoresVisibles } from "./piezas";
 import { tirasDeLaSemana, type NivelDeDia } from "./tiras-de-la-semana";
@@ -35,11 +36,14 @@ export async function cargarInicio(
   db: Db,
   { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string },
 ): Promise<InicioDeMedia> {
-  const activos = (await creadoresVisibles({ id: userId, rol }, db)).filter((creador) => creador.activo);
+  const visibles = await creadoresVisibles({ id: userId, rol }, db);
+  const activos = visibles.filter((creador) => creador.activo);
   const { elegidos, propio } = elegirCreadores(activos, pedido, userId);
-  const [{ agendas, tipos, reglas }, filtro] = await Promise.all([
+  const [{ agendas, tipos, reglas }, filtro, porHacer] = await Promise.all([
     leerAgendas(db, elegidos, { desde: hoy, hasta: sumarDias(hoy, DIAS_DE_PUBLICACION), hoy }),
     opcionesDelFiltro(db, activos, propio),
+    // Con todos los visibles, como el número de la pestaña: así es la misma lectura.
+    grabacionesPorHacer(db, visibles.map((creador) => creador.id), hoy),
   ]);
 
   const creadores = agendas.map(({ creador, cuenta, agenda }): SaludDeCreador => {
@@ -48,7 +52,7 @@ export async function cargarInicio(
     return {
       creadorId: creador.id,
       creador: creador.nombre,
-      queHacer: queHacer({ edicion, publicacion, reglas, hoy }),
+      queHacer: queHacer({ porRevisar: porHacer.findLast((grabacion) => grabacion.creadorId === creador.id && grabacion.estado === "por_confirmar"), edicion, publicacion, reglas, hoy }),
       tiras: tirasDeLaSemana(cuenta, agenda.dias),
     };
   });

@@ -3,7 +3,7 @@ import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { diaCercano, num } from "@/lib/format";
 import type { SaludDeCreador } from "@/lib/media/cargar-inicio";
-import { hrefDeAjustes, hrefDeCreadorEnAjustes, hrefDeEdicion, hrefDeGrabaciones } from "@/lib/media/pestanas";
+import { hrefDeAjustes, hrefDeCreadorEnAjustes, hrefDeEdicion, hrefDeGrabacion, hrefDeGrabaciones } from "@/lib/media/pestanas";
 import { diaDe } from "@/lib/media/semana";
 import type { NivelDeDia } from "@/lib/media/tiras-de-la-semana";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ export function LoMasUrgente({ fila, hoy }: { fila: SaludDeCreador | undefined; 
 
 function queHacer({ creador, queHacer: { accion, dia } }: SaludDeCreador, hoy: string): string {
   switch (accion) {
+    case "revisar": return `Revisa qué se grabó con ${creador}`;
     case "anotar_editor": return `Anota quién edita para ${creador}`;
     case "grabar": return `Graba con ${creador} ${dia === hoy ? "hoy" : `a más tardar ${diaCercano(dia, hoy)}`}`;
     case "aprobar": return `Aprueba los videos de ${creador}: falta uno para ${diaCercano(dia, hoy)}`;
@@ -33,8 +34,9 @@ function queHacer({ creador, queHacer: { accion, dia } }: SaludDeCreador, hoy: s
   }
 }
 
-function loQueToca({ creadorId, queHacer: { accion } }: SaludDeCreador): { texto: string; href: string } {
-  switch (accion) {
+function loQueToca({ creadorId, queHacer }: SaludDeCreador): { texto: string; href: string } {
+  switch (queHacer.accion) {
+    case "revisar": return { texto: "Revisar", href: hrefDeGrabacion(queHacer.grabacionId) };
     case "anotar_editor": return { texto: "Anotar editor", href: hrefDeCreadorEnAjustes(creadorId) };
     case "grabar": return { texto: "Grabar", href: hrefDeGrabaciones(creadorId) };
     case "aprobar": return { texto: "Aprobar", href: hrefDeEdicion(creadorId) };

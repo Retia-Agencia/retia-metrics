@@ -92,6 +92,13 @@ describe("queHacer", () => {
     expect(hacer("2026-12-30", el("2026-12-21", "grabacion"), 1, LUNES, 1)).toEqual({ accion: "grabar", dia: "2026-12-17" });
   });
 
+  // Falla si lo ya grabado sin confirmar queda detrás de otra acción, o si solo sale cuando el creador tiene editor.
+  it("lo que ya tiene crudo se revisa antes que todo, también sin editor", () => {
+    const revisar = (fecha: string) => queHacer({ porRevisar: { id: "g", fecha }, edicion: null, publicacion: null, reglas: { diasParaElCrudo: 1, diasParaPublicar: 2 }, hoy: LUNES });
+    expect(revisar("2026-12-04")).toEqual({ accion: "revisar", dia: "2026-12-04", grabacionId: "g" });
+    expect(revisar("2026-12-20")).toEqual({ accion: "revisar", dia: LUNES, grabacionId: "g" });
+  });
+
   // Falla si manda grabar cuando lo que deja vacío el espacio es editar o aprobar: grabar más no lo llena.
   it("si el espacio se vacía antes, pide lo que lo llena", () => {
     expect(hacer("2026-12-14", el("2026-12-09", "aprobacion"))).toEqual({ accion: "aprobar", dia: "2026-12-09" });

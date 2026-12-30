@@ -4,6 +4,8 @@ import type { SaludDeEdicion } from "./salud-de-edicion";
 import type { SaludDePublicacion } from "./salud-de-publicacion";
 
 export type QueHacer =
+  /** Ya tiene el crudo y nadie ha dicho qué se grabó: sin eso no hay nada que editar. `dia`: el de la grabación, u hoy si es después. */
+  | { accion: "revisar"; dia: string; grabacionId: string }
   /** Sin quién edite no hay cuenta que hacer. */
   | { accion: "anotar_editor"; dia: null }
   /** `dia`: el último día hábil para grabar, u hoy si ya pasó. */
@@ -11,14 +13,17 @@ export type QueHacer =
   /** `dia`: el primer espacio que se queda sin video. Grabar más no lo llena. */
   | { accion: "aprobar" | "editar"; dia: string };
 
-/** UNA acción por creador (ticket 581): la que se vence antes entre lo que piden la edición y la publicación. */
-export function queHacer({ edicion, publicacion, reglas, hoy }: {
+/** UNA acción por creador (ticket 581): revisar lo ya grabado y, si no hay, la que se vence antes entre lo que piden la edición y la publicación. */
+export function queHacer({ porRevisar, edicion, publicacion, reglas, hoy }: {
+  /** La grabación más antigua con crudo y sin confirmar. */
+  porRevisar?: { id: string; fecha: string };
   edicion: SaludDeEdicion | null;
   /** Nula: no tiene espacios. */
   publicacion: SaludDePublicacion | null;
   reglas: { diasParaElCrudo: number; diasParaPublicar: number };
   hoy: string;
 }): QueHacer {
+  if (porRevisar) return { accion: "revisar", dia: porRevisar.fecha < hoy ? porRevisar.fecha : hoy, grabacionId: porRevisar.id };
   if (!edicion) return { accion: "anotar_editor", dia: null };
   const vacio = publicacion?.vacio;
   const paraEditar = [edicion.primerDiaSinMaterial];

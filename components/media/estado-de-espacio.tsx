@@ -18,6 +18,9 @@ export const FALTA: Record<LoQueFalta, string> = {
   aprobacion: "Falta aprobar",
 };
 
+/** Lo que dice un espacio, igual en Hoy y en la Parrilla: qué le falta o, si nada, cómo va. */
+export const textoDeEspacio = (estado: EstadoDeEspacio, falta: LoQueFalta | null) => (falta ? FALTA[falta] : ESTADOS_DE_ESPACIO[estado].texto);
+
 export function LeyendaDeEspacios() {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
