@@ -1,14 +1,10 @@
-import type { motivoNoGrabadoEnum } from "@/lib/db/schema";
-
-/** Las reglas de una grabación, sin la base (solo el tipo): las comparten el servidor y la pantalla. */
-
-export const MOTIVOS_DE_NO_GRABADO = ["falto_tiempo", "no_gusto"] as const satisfies readonly (typeof motivoNoGrabadoEnum.enumValues)[number][];
-export type MotivoDeNoGrabado = (typeof MOTIVOS_DE_NO_GRABADO)[number];
+/** Las reglas de una grabación, sin la base: las comparten el servidor y la pantalla. */
 
 export interface GuionPorConfirmar {
   /** Tiene una pieza vigente: se grabó. */
   tienePieza: boolean;
-  motivo: MotivoDeNoGrabado | null;
+  /** Por qué no se grabó, en palabras de media. Solo se lee. */
+  motivo: string | null;
 }
 
 export const estaPendiente = (guion: GuionPorConfirmar) => !guion.tienePieza && guion.motivo === null;
@@ -16,9 +12,9 @@ export const estaPendiente = (guion: GuionPorConfirmar) => !guion.tienePieza && 
 /** Confirmada no se guarda: lo está cuando lleva guiones y de cada uno se sabe qué pasó. */
 export const estaConfirmada = (guiones: readonly GuionPorConfirmar[]) => guiones.length > 0 && !guiones.some(estaPendiente);
 
-/** Un guion que se puede llevar a otra grabación: nunca se llevó, o en la anterior faltó tiempo. */
-export const quedoLibre = (guion: GuionPorConfirmar & { grabacionId: string | null }) =>
-  !guion.tienePieza && (guion.grabacionId === null || guion.motivo === "falto_tiempo");
+/** Un guion que se puede llevar a otra grabación: nunca se llevó, o no se grabó y se dejó para volver a proponerlo (ADR 0166). */
+export const quedoLibre = (guion: GuionPorConfirmar & { grabacionId: string | null; volverAProponer: boolean }) =>
+  !guion.tienePieza && (guion.grabacionId === null || (guion.motivo !== null && guion.volverAProponer));
 
 /** En el orden en que piden trabajo de media. */
 export const ESTADOS_DE_GRABACION = ["por_confirmar", "falta_carpeta", "agendada", "confirmada"] as const;

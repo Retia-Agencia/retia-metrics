@@ -622,8 +622,15 @@ const COLUMNAS = {
       motivoAnulacion: porHacer(548), createdAt: fija(RAZON.automatica),
       guionId: porHacer(548), crudoUrl: DIRECTA, crudoDesdeSeg: DIRECTA, crudoHastaSeg: DIRECTA,
       editorId: porHacer(548), enviadaEn: porHacer(548), enviadaPor: fija(RAZON.autoria), editadoUrl: porHacer(548), editadaEn: porHacer(548),
-      editadaPor: fija(RAZON.autoria), aprobadaEn: porHacer(548), aprobadaPor: fija(RAZON.autoria), copy: DIRECTA, publicadaUrl: DIRECTA,
-      ordenEnCola: porHacer(548),
+      editadaPor: fija(RAZON.autoria), aprobadaEn: porHacer(548), aprobadaPor: fija(RAZON.autoria), copy: DIRECTA, publicadaUrl: SIN_USO,
+      ordenEnCola: porHacer(548), notaDeCorreccion: porHacer(548),
+    },
+  },
+  piezaRedes: {
+    filas: "programa",
+    lectura: "contenido",
+    columnas: {
+      id: fija(RAZON.identidad), piezaId: fija(RAZON.une), red: DIRECTA, publicadaUrl: DIRECTA, createdAt: fija(RAZON.automatica),
     },
   },
   creadores: {
@@ -893,6 +900,7 @@ const COLUMNAS = {
     columnas: {
       id: fija(RAZON.identidad), creadorId: fija(RAZON.une), titulo: porHacer(548), texto: porHacer(548), origen: porHacer(548),
       videoRed: fija(RAZON.identidad), videoExternalId: fija(RAZON.identidad), videoUrl: fija(RAZON.identidad), grabacionId: porHacer(548), motivoNoGrabado: SIN_USO,
+      volverAProponer: SIN_USO,
       creadoPor: fija(RAZON.autoria), createdAt: fija(RAZON.automatica),
     },
   },

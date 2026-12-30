@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { fecha } from "@/lib/format";
 import type { OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
+import { nombresDeRedes } from "@/lib/media/redes";
 import { BloqueDeLink, EnlaceExterno } from "./dialogo-de-media";
 import { BadgeDeEstado, PasosDePieza } from "./estado-de-pieza";
 import { AnularPieza, EditarPieza, GuionDePieza, NOMBRE_DE_ORIGEN, PublicarPieza, type CampoAEnfocar } from "./formularios-de-ficha";
@@ -33,7 +34,7 @@ export function FichaDePieza({ pieza, opciones, onCerrar }: { pieza: PiezaVista;
             <div ref={titulo} tabIndex={-1} className="space-y-1 pr-20 outline-none">
               <SheetTitle className="break-words">{pieza.nombre}</SheetTitle>
               <SheetDescription className="text-muted-foreground">
-                {pieza.creador}, {pieza.programa ?? "sin programa"}. {pieza.tipo} en {pieza.red ?? "cualquier red"}.
+                {pieza.creador}, {pieza.programa ?? "sin programa"}. {pieza.tipo}{pieza.redes.length > 0 ? ` en ${nombresDeRedes(pieza.redes)}` : ""}.
               </SheetDescription>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -57,8 +58,8 @@ export function FichaDePieza({ pieza, opciones, onCerrar }: { pieza: PiezaVista;
               </div>
 
               <div className="divide-y border-t">
-                <Seccion titulo="Link con UTM">
-                  {pieza.link.ok ? <BloqueDeLink url={pieza.link.url} desglose={pieza.link.desglose} /> : <p className="text-sm text-muted-foreground">{pieza.link.motivo}</p>}
+                <Seccion titulo={pieza.link.ok && pieza.link.links.length > 1 ? "Links con UTM, uno por red" : "Link con UTM"}>
+                  {pieza.link.ok ? pieza.link.links.map((link) => <BloqueDeLink key={link.red} {...link} />) : <p className="text-sm text-muted-foreground">{pieza.link.motivo}</p>}
                 </Seccion>
 
                 <Seccion titulo="Guion" accion={{ texto: pieza.guion ? "Editar guion" : "Agregar guion", alPulsar: () => setModo({ tipo: "guion" }) }}>
@@ -88,8 +89,8 @@ export function FichaDePieza({ pieza, opciones, onCerrar }: { pieza: PiezaVista;
                 ) : null}
 
                 {publicada ? (
-                  <Seccion titulo="Video publicado" accion={{ texto: pieza.publicadaUrl ? "Cambiar link" : "Agregar link", alPulsar: () => setModo({ tipo: "publicar" }) }}>
-                    {pieza.publicadaUrl ? <EnlaceExterno href={pieza.publicadaUrl}>Abrir el video publicado</EnlaceExterno> : null}
+                  <Seccion titulo="Video publicado" accion={{ texto: pieza.redes.some((red) => red.publicadaUrl) ? "Cambiar links" : "Agregar links", alPulsar: () => setModo({ tipo: "publicar" }) }}>
+                    {pieza.redes.map(({ red, publicadaUrl }) => (publicadaUrl ? <p key={red}><EnlaceExterno href={publicadaUrl}>Abrir el video en {red}</EnlaceExterno></p> : null))}
                   </Seccion>
                 ) : null}
 

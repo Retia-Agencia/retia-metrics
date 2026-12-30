@@ -2148,7 +2148,6 @@ export const crudos = pgTable(
 );
 
 export const origenDeGuionEnum = pgEnum("origen_de_guion", ["cockpit", "instagram", "idea_del_creador"]);
-export const motivoNoGrabadoEnum = pgEnum("motivo_no_grabado", ["falto_tiempo", "no_gusto"]);
 
 /**
  * El guion que se lleva a grabar, uno por video (ADR 0164). Aparte de `guiones_limpios`, que se reescribe al rehacerlo:
@@ -2166,7 +2165,9 @@ export const guiones = pgTable(
     videoExternalId: text("video_external_id"),
     videoUrl: text("video_url"),
     grabacionId: uuid("grabacion_id"),
-    motivoNoGrabado: motivoNoGrabadoEnum("motivo_no_grabado"),
+    /** Por qué no se grabó, con las palabras de media. Solo se lee: si se vuelve a ofrecer lo dice `volver_a_proponer` (ADR 0166). */
+    motivoNoGrabado: text("motivo_no_grabado"),
+    volverAProponer: boolean("volver_a_proponer").notNull().default(true),
     creadoPor: uuid("creado_por").references(() => users.id, { onDelete: "restrict" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2181,6 +2182,7 @@ export const guiones = pgTable(
     check("guiones_con_texto", sql`length(trim(${t.titulo})) > 0 AND length(trim(${t.texto})) > 0`),
     check("guiones_video_completo", sql`(${t.videoRed} IS NULL) = (${t.videoExternalId} IS NULL)`),
     check("guiones_motivo_con_grabacion", sql`${t.motivoNoGrabado} IS NULL OR ${t.grabacionId} IS NOT NULL`),
+    check("guiones_motivo_con_texto", sql`length(trim(${t.motivoNoGrabado})) > 0`),
   ],
 );
 
@@ -2204,8 +2206,8 @@ export const piezas = pgTable(
     /** El nombre que le pone media para reconocerla ("Reel de la objeción del precio"). Solo se muestra: no viaja en el UTM. */
     nombre: text("nombre").notNull(),
     /**
-     * La red (`instagram`, `tiktok`...): viaja como `utm_source`. Lista cerrada en `lib/media/redes.ts`.
-     * Nula SOLO en la permanente "sin red" del creador (un link para cualquier red, que media elige).
+     * SOLO del link fijo: su red, o nula si sirve para cualquiera. Las demás tienen las suyas en `pieza_redes` (ADR 0166).
+     * Nadie la lee directo: las redes de una pieza las responde `lib/media/redes-de-pieza.ts`.
      */
     red: text("red"),
     cta: text("cta"),
@@ -2231,8 +2233,11 @@ export const piezas = pgTable(
     editadaPor: uuid("editada_por").references(() => users.id, { onDelete: "restrict" }),
     aprobadaEn: timestamp("aprobada_en", { withTimezone: true }),
     aprobadaPor: uuid("aprobada_por").references(() => users.id, { onDelete: "restrict" }),
+    /** Lo que pidió la última corrección. Se queda al volver a entregar, para comparar. */
+    notaDeCorreccion: text("nota_de_correccion"),
     copy: text("copy"),
     publicadaEn: timestamp("publicada_en", { withTimezone: true }),
+    /** Sin uso desde el ADR 0166: el link de cada red vive en `pieza_redes`. Se borra en el último paso de ese ADR. */
     publicadaUrl: text("publicada_url"),
     creadaPor: uuid("creada_por").references(() => users.id, { onDelete: "restrict" }),
     anuladoEn: timestamp("anulado_en", { withTimezone: true }),
@@ -2264,7 +2269,6 @@ export const piezas = pgTable(
       .where(sql`${t.espacioId} IS NOT NULL AND ${t.anuladoEn} IS NULL`),
     check("piezas_espacio_con_fecha", sql`${t.espacioId} IS NULL OR ${t.fechaPublicacion} IS NOT NULL`),
     check("piezas_permanente_sin_fecha", sql`NOT ${t.permanente} OR ${t.fechaPublicacion} IS NULL`),
-    check("piezas_red_o_permanente", sql`${t.red} IS NOT NULL OR ${t.permanente}`),
     check(
       "piezas_crudo_tramo",
       sql`(${t.crudoDesdeSeg} IS NULL OR (${t.crudoUrl} IS NOT NULL AND ${t.crudoDesdeSeg} >= 0))
@@ -2282,6 +2286,23 @@ export const piezas = pgTable(
     check("piezas_aprobada_completa", sql`(${t.aprobadaEn} IS NULL) = (${t.aprobadaPor} IS NULL)`),
     check("piezas_publicada_url_con_fecha", sql`${t.publicadaUrl} IS NULL OR ${t.publicadaEn} IS NOT NULL`),
   ],
+);
+
+/**
+ * En qué redes sale una pieza y el link de lo publicado en cada una (ADR 0166). La pieza sigue siendo una: contar se hace sobre
+ * `piezas`, nunca uniéndola con esta tabla. El link fijo de un creador no tiene filas aquí.
+ */
+export const piezaRedes = pgTable(
+  "pieza_redes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    piezaId: uuid("pieza_id").notNull().references(() => piezas.id, { onDelete: "restrict" }),
+    /** Viaja como `utm_source`. Lista cerrada en `lib/media/redes.ts`. */
+    red: text("red").notNull(),
+    publicadaUrl: text("publicada_url"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("pieza_redes_pieza_red_uq").on(t.piezaId, t.red)],
 );
 
 /**

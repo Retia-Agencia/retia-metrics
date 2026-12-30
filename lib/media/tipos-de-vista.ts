@@ -2,8 +2,14 @@
  * Lo que el servidor le entrega a la pagina de media (tickets 316, 317, 321 y 333). Todo llega
  * calculado: el link ya armado y el estado ya decidido; ninguna regla vive en el cliente.
  */
+import type { LinkDeRed } from "@/lib/atribucion/link-de-pieza";
 import type { EstadoDePieza } from "@/lib/media/estado-de-pieza";
 import type { OrigenDeGuion } from "@/lib/media/origenes-de-guion";
+import type { RedDePieza } from "@/lib/media/redes-de-pieza";
+
+export interface LinkConDesglose extends LinkDeRed {
+  desglose: { nombre: string; valor: string }[];
+}
 
 export interface PiezaVista {
   id: string;
@@ -12,7 +18,8 @@ export interface PiezaVista {
   programa: string | null;
   tipoId: string;
   tipo: string;
-  red: string | null;
+  /** En qué redes sale y el link de lo publicado en cada una. */
+  redes: RedDePieza[];
   cta: string | null;
   copy: string | null;
   fecha: string | null;
@@ -26,9 +33,8 @@ export interface PiezaVista {
   guion: { texto: string; origen: OrigenDeGuion; compartido: boolean } | null;
   crudo: { url: string; desdeSeg: number | null; hastaSeg: number | null } | null;
   editadoUrl: string | null;
-  publicadaUrl: string | null;
-  /** El link ya armado, o el porque no hay. */
-  link: { ok: true; url: string; desglose: { nombre: string; valor: string }[] } | { ok: false; motivo: string };
+  /** Un link ya armado por red, o el porque no hay ninguno. */
+  link: { ok: true; links: LinkConDesglose[] } | { ok: false; motivo: string };
 }
 
 /** Una carpeta de la pestaña Piezas: un creador o, adentro, una grabación suya. */
@@ -73,6 +79,6 @@ export interface CreadorConLinksVista {
   links: {
     id: string;
     red: string | null;
-    link: PiezaVista["link"];
+    link: ({ ok: true } & LinkConDesglose) | { ok: false; motivo: string };
   }[];
 }

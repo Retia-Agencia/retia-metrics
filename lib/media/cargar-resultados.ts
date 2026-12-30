@@ -9,6 +9,7 @@ import { elegirCreadores, opcionesDelFiltro } from "./cargar-agenda";
 import { condicionDeEstado } from "./estado-de-pieza";
 import { MES } from "./lista-de-piezas";
 import { creadoresVisibles, programasQueLimitan, tiposDePieza } from "./piezas";
+import { redesDeLaPieza, type RedDePieza } from "./redes-de-pieza";
 import type { FiltroDeCreadores } from "./tipos-de-parrilla";
 
 /** Media › Resultados (ticket 333): lo publicado en un mes y lo que trajo cada pieza. */
@@ -28,7 +29,8 @@ export interface PiezaConResultado {
   creador: string;
   tipo: string;
   dia: string;
-  publicadaUrl: string | null;
+  /** Cada red con el link de lo publicado ahí. Lo que trajo es de la pieza: la suma de todas. */
+  redes: RedDePieza[];
   /** Nulo: su creador no tiene programa, así que no hay link que medir. */
   trajo: ResultadoDePieza | null;
 }
@@ -57,7 +59,7 @@ export async function cargarResultados(db: Db, { userId, rol, pedido, hoy }: { u
   const [filas, tipos, filtro] = await Promise.all([
     db.select({
       id: piezas.id, nombre: piezas.nombre, codigo: piezas.codigo, creadorId: piezas.creadorId, programId: piezas.programId,
-      tipoId: piezas.tipoId, dia: piezas.fechaPublicacion, publicadaUrl: piezas.publicadaUrl,
+      tipoId: piezas.tipoId, dia: piezas.fechaPublicacion, redes: redesDeLaPieza,
     }).from(piezas)
       .where(and(publicadas, vigente(piezas), between(piezas.fechaPublicacion, `${mes}-01`, ultimoDiaDelMes(mes))))
       .orderBy(desc(piezas.fechaPublicacion), piezas.nombre, piezas.id),
@@ -70,8 +72,8 @@ export async function cargarResultados(db: Db, { userId, rol, pedido, hoy }: { u
   ]);
   const nombreDe = new Map(creadores.map(({ id, nombre }) => [id, nombre]));
   const tipoDe = new Map(tipos.map(({ id, nombre }) => [id, nombre]));
-  const vistas = filas.map(({ id, nombre, creadorId, tipoId, dia, publicadaUrl }): PiezaConResultado => ({
-    id, nombre, creadorId, creador: nombreDe.get(creadorId)!, tipo: tipoDe.get(tipoId)!, dia: dia!, publicadaUrl, trajo: trajo.get(id) ?? null,
+  const vistas = filas.map(({ id, nombre, creadorId, tipoId, dia, redes }): PiezaConResultado => ({
+    id, nombre, creadorId, creador: nombreDe.get(creadorId)!, tipo: tipoDe.get(tipoId)!, dia: dia!, redes, trajo: trajo.get(id) ?? null,
   }));
   return {
     mes,

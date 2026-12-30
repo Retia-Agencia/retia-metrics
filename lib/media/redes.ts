@@ -10,3 +10,6 @@ export type RedDeContenido = (typeof REDES_DE_CONTENIDO)[number];
 export function esRedDeContenido(valor: unknown): valor is RedDeContenido {
   return typeof valor === "string" && (REDES_DE_CONTENIDO as readonly string[]).includes(valor);
 }
+
+/** «instagram, tiktok», en el orden de la lista. */
+export const nombresDeRedes = (redes: readonly { red: string }[]) => redes.map(({ red }) => red).join(", ");

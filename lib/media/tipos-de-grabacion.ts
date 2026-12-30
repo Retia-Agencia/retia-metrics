@@ -1,4 +1,4 @@
-import type { EstadoDeGrabacion, MotivoDeNoGrabado } from "./estado-de-grabacion";
+import type { EstadoDeGrabacion } from "./estado-de-grabacion";
 import type { OrigenDeGuion } from "./origenes-de-guion";
 
 /** Lo que el servidor le entrega a Media › Grabaciones y a la pantalla de audiovisual. Todo llega calculado y en orden. */
@@ -25,7 +25,8 @@ export interface GrabacionEnLista {
 export interface GuionLibre {
   id: string;
   titulo: string;
-  faltoTiempo: boolean;
+  /** Por qué no se grabó la vez pasada; nulo si nunca se ha llevado. */
+  motivo: string | null;
 }
 
 export interface GrabacionesVista {
@@ -42,7 +43,10 @@ export interface GuionLlevado {
   titulo: string;
   texto: string;
   origen: OrigenDeGuion;
-  motivo: MotivoDeNoGrabado | null;
+  /** Por qué no se grabó, en palabras de media. */
+  motivo: string | null;
+  /** Si no se grabó: se ofrece en la siguiente grabación. */
+  volverAProponer: boolean;
   /** Su pieza, si se grabó. `crudo` es el número del crudo, o nulo si el link se cambió a mano en la pieza. */
   pieza: { crudo: number | null; desdeSeg: number | null; hastaSeg: number | null } | null;
 }

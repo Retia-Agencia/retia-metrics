@@ -1,6 +1,7 @@
 # 0108: El link de una pieza de contenido: medio `contenido` y código opaco
 
 - **Estado:** aceptado · 28-oct-2026 (Mani, grill del plan de media; cierra D4 de `docs/media/extraccion.md` §8).
+- **Enmendado por:** ADR 0166 (29-dic): una pieza sale en varias redes y tiene un link por red, con el mismo código.
 - **Enmienda:** ADR 0051 punto 1 (qué lleva `utm_content` en Media) y ADR 0087 (el emparejador lee `utm_content`
   también en el medio `contenido`).
 - **Confirma:** ADR 0087 (el área sale de la regla y no cambia), ADR 0068 (el link sale de la fuente principal),

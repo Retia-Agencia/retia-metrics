@@ -72,7 +72,7 @@ export function GuionAbierto({ guion, pedido }: { guion: Guion; pedido: PedidoDe
         <div className="flex flex-wrap gap-2">
           <Button type="button" className={deDedo} onClick={() => copiar(guion.texto, "guion")}>Copiar el guion</Button>
           <Button type="button" variant="outline" className={deDedo} onClick={() => setModo("corregir")}>Corregir</Button>
-          {guion.grabacion || guion.faltoTiempo ? null : <Button type="button" variant="ghost" className={deDedo} onClick={() => setModo("quitar")}>Quitar</Button>}
+          {guion.grabacion || guion.motivo ? null : <Button type="button" variant="ghost" className={deDedo} onClick={() => setModo("quitar")}>Quitar</Button>}
         </div>
       )}
     </DialogoDeMedia>

@@ -4,6 +4,7 @@ import type { Db } from "@/lib/db/tipos";
 import { ESTADOS_DE_PIEZA, estaAtrasada, estadoDePieza } from "@/lib/media/estado-de-pieza";
 import { carpetasDeMedia, filtroDePiezasDesdeUrl, hayFiltroActivo, piezasDeMedia, PIEZAS_POR_PAGINA } from "@/lib/media/lista-de-piezas";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { piezaEnRedes } from "./helpers/pieza-en-redes";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
 /**
@@ -29,13 +30,9 @@ afterAll(async () => {
 });
 
 let n = 0;
-async function pieza(o: Partial<typeof piezas.$inferInsert> & { creadorId: string }) {
+function pieza(o: Partial<typeof piezas.$inferInsert> & { creadorId: string }, redes?: string[]) {
   n += 1;
-  const [p] = await db
-    .insert(piezas)
-    .values({ nombre: `Pieza ${n}`, tipoId: tipoReel, red: "instagram", codigo: `cod${String(n).padStart(5, "0")}`, fechaPublicacion: "2026-11-05", ...o })
-    .returning();
-  return p;
+  return piezaEnRedes(db, { nombre: `Pieza ${n}`, tipoId: tipoReel, codigo: `cod${String(n).padStart(5, "0")}`, fechaPublicacion: "2026-11-05", ...o }, redes);
 }
 
 beforeEach(async () => {
@@ -155,7 +152,7 @@ describe("la lista de piezas", () => {
   });
 
   it("filtra por creador, tipo, red y texto (literal: % no es comodin)", async () => {
-    await pieza({ creadorId: creadorA, nombre: "Objeción del precio", tipoId: tipoHistoria, red: "tiktok" });
+    await pieza({ creadorId: creadorA, nombre: "Objeción del precio", tipoId: tipoHistoria }, ["tiktok"]);
     await pieza({ creadorId: creadorB, nombre: "100% real" });
     await pieza({ creadorId: creadorB, nombre: "Otra" });
     const cuenta = async (q: Record<string, string>) => (await piezasDeMedia(db, [creadorA, creadorB], filtroDePiezasDesdeUrl(q), HOY, 1)).total;
@@ -166,6 +163,18 @@ describe("la lista de piezas", () => {
     expect(await cuenta({ q: "beto" })).toBe(2); // por nombre del creador
     expect(await cuenta({ q: "%" })).toBe(1); // solo "100% real"
     expect(await cuenta({ q: "_" })).toBe(0);
+  });
+
+  // Falla si las redes se unen a la pieza: una de dos redes saldría dos veces y el total, la página y la carpeta contarían de más.
+  it("una pieza en dos redes es una fila y vale una, y sale al filtrar por cualquiera de las dos", async () => {
+    const { id } = await pieza({ creadorId: creadorA }, ["tiktok", "instagram"]);
+    await pieza({ creadorId: creadorA }, ["linkedin"]);
+    const cargar = (q: Record<string, string>) => piezasDeMedia(db, [creadorA], filtroDePiezasDesdeUrl(q), HOY, 1);
+    const todas = await cargar({});
+    expect([todas.total, todas.filas.length]).toEqual([2, 2]);
+    expect(todas.filas.find((fila) => fila.id === id)?.redes).toEqual([{ red: "instagram", publicadaUrl: null }, { red: "tiktok", publicadaUrl: null }]);
+    for (const red of ["instagram", "tiktok"]) expect(await cargar({ red })).toMatchObject({ total: 1, filas: [{ id }] });
+    expect(await carpetasDeMedia(db, [{ id: creadorA, nombre: "Ana" }, { id: creadorB, nombre: "Beto" }], filtroDePiezasDesdeUrl({}), HOY)).toMatchObject([{ total: 2 }]);
   });
 
   it("ordena por creador, nombre y fecha (las sin fecha al final)", async () => {

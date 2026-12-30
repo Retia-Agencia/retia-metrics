@@ -2,13 +2,14 @@ import { Enlace } from "@/components/enlace";
 import { fechaCorta, num } from "@/lib/format";
 import type { PiezaConResultado } from "@/lib/media/cargar-resultados";
 import { hrefDeFicha, hrefDeInicio } from "@/lib/media/pestanas";
+import { nombresDeRedes } from "@/lib/media/redes";
 import { nombreDelMes } from "@/lib/queries/metas";
 import { EnlaceExterno } from "./dialogo-de-media";
 import { Bloque, Vacio } from "./piezas-para-editar";
 
 const enlace = "text-marca-texto underline underline-offset-4";
 
-/** Una fila por pieza publicada en el mes. El nombre abre el video. */
+/** Una fila por pieza publicada en el mes. El nombre abre el video; si salió en varias redes, hay un enlace por red. */
 export function ResultadosDeMedia({ piezas, mes, ultimoMes }: { piezas: PiezaConResultado[]; mes: string; ultimoMes: { nombre: string; href: string } | null }) {
   if (piezas.length === 0) return <SinPiezas mes={mes} ultimoMes={ultimoMes} />;
   return (
@@ -39,15 +40,20 @@ export function ResultadosDeMedia({ piezas, mes, ultimoMes }: { piezas: PiezaCon
   );
 }
 
-function Fila({ pieza: { id, nombre, creadorId, creador, tipo, dia, publicadaUrl, trajo } }: { pieza: PiezaConResultado }) {
+function Fila({ pieza: { id, nombre, creadorId, creador, tipo, dia, redes, trajo } }: { pieza: PiezaConResultado }) {
+  const conVideo = redes.filter((red) => red.publicadaUrl);
+  const sinVideo = redes.filter((red) => !red.publicadaUrl);
   return (
     <tr className="align-top">
       <th scope="row" className="py-2 pr-2 text-left font-medium break-words">
-        {publicadaUrl ? <EnlaceExterno href={publicadaUrl}>{nombre}</EnlaceExterno> : nombre}
+        {conVideo.length === 1 ? <EnlaceExterno href={conVideo[0].publicadaUrl!}>{nombre}</EnlaceExterno> : nombre}
         <span className="block text-xs font-normal text-muted-foreground">{creador} · {tipo} · {fechaCorta(dia)}</span>
-        {publicadaUrl ? null : (
+        {conVideo.length > 1 ? (
+          <span className="flex flex-wrap gap-x-3">{conVideo.map(({ red, publicadaUrl }) => <EnlaceExterno key={red} href={publicadaUrl!}>{red}</EnlaceExterno>)}</span>
+        ) : null}
+        {sinVideo.length === 0 ? null : (
           <span className="block text-xs font-normal text-muted-foreground">
-            Falta el link del video.{" "}
+            Falta el link del video{redes.length > 1 ? ` en ${nombresDeRedes(sinVideo)}` : ""}.{" "}
             <Enlace precarga="al-pasar" href={hrefDeFicha(creadorId, id)} aria-label={`Agregar el link del video de ${nombre}`} className={enlace}>Agregarlo</Enlace>
           </span>
         )}

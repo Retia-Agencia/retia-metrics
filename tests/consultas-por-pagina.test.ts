@@ -17,7 +17,6 @@ import {
   miembrosPrograma,
   oauthClientes,
   pautaObjetos,
-  piezas,
   programs,
   sources,
   tiposPieza,
@@ -67,6 +66,7 @@ import { ventanaRitmoDeUrl } from "@/lib/queries/proyeccion";
 import { rutaDePrograma, type SeccionDelHub, type SeccionDelHubDelPrograma } from "@/lib/nav";
 import { origenDeLaPagina } from "@/lib/navegacion/volver";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { piezaEnRedes } from "./helpers/pieza-en-redes";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { insertarCiclosDePrueba } from "./helpers/ciclo-de-prueba";
 
@@ -586,11 +586,10 @@ describe("consultas por pagina: casos que el escenario base no siembra", () => {
     });
     const [tipo] = await base.db.insert(tiposPieza).values({ nombre: "Reel paginas", parteUtm: "reel_paginas", clase: "se_edita" }).returning();
     const [creador] = await base.db.insert(creadores).values({ nombre: "Creadora paginas", slug: "creadora-paginas", programId: programaId }).returning();
-    await base.db.insert(piezas).values([
-      { nombre: "Pieza 1", tipoId: tipo!.id, creadorId: creador!.id, red: "instagram", codigo: "pgn00001", fechaPublicacion: "2026-11-05" },
-      { nombre: "Pieza 2", tipoId: tipo!.id, creadorId: creador!.id, red: "instagram", codigo: "pgn00002", fechaPublicacion: "2026-11-06" },
-      { nombre: "Fija", tipoId: tipo!.id, creadorId: creador!.id, red: "tiktok", codigo: "pgn00003", fechaPublicacion: null, permanente: true },
-    ]);
+    const deMedia = { tipoId: tipo!.id, creadorId: creador!.id };
+    await piezaEnRedes(base.db, { ...deMedia, nombre: "Pieza 1", codigo: "pgn00001", fechaPublicacion: "2026-11-05" }, ["instagram", "tiktok"]);
+    await piezaEnRedes(base.db, { ...deMedia, nombre: "Pieza 2", codigo: "pgn00002", fechaPublicacion: "2026-11-06" });
+    await piezaEnRedes(base.db, { ...deMedia, nombre: "Fija", red: "tiktok", codigo: "pgn00003", permanente: true });
   });
 
   it.each([

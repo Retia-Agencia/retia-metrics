@@ -69,7 +69,8 @@ async function sembrarProgramaB(db: NodePgDatabase<typeof schema>, programaB: st
   await fila(db.insert(schema.miembrosProgramaCalendlyExtra).values({ membresiaId: membresia.id, programId: programaB, email: "extra@pg.test" }).returning());
   const creador = await fila(db.insert(schema.creadores).values({ nombre: "Creador B", slug: "creador-b", programId: programaB }).returning());
   const [tipo] = await db.insert(schema.tiposPieza).values({ nombre: "Tipo B", parteUtm: "tipo_b", clase: "se_edita" }).returning();
-  await fila(db.insert(schema.piezas).values({ creadorId: creador.id, programId: programaB, tipoId: tipo.id, nombre: "Pieza B", codigo: "pieza-b", red: "instagram", permanente: true }).returning());
+  const pieza = await fila(db.insert(schema.piezas).values({ creadorId: creador.id, programId: programaB, tipoId: tipo.id, nombre: "Pieza B", codigo: "pieza-b" }).returning());
+  await fila(db.insert(schema.piezaRedes).values({ piezaId: pieza.id, red: "instagram" }).returning());
   const espacio = await fila(db.insert(schema.parrillaEspacios).values({ creadorId: creador.id }).returning());
   const norma = await fila(db.insert(schema.parrillaNormas).values({ creadorId: creador.id, desde: "2026-11-01" }).returning());
   await fila(db.insert(schema.reglasComision).values({ programId: programaB, userId: closer, vigenteDesde: "2026-11-01", porcentaje: "10" }).returning());

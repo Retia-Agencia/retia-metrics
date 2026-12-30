@@ -21,7 +21,7 @@ const esquemaCambios = esquemaGuion.pick({ texto: true }).extend({ titulo: nombr
 export type CambiosDeGuion = z.input<typeof esquemaCambios>;
 const idDeGuion = z.uuid("No encontramos ese guion.");
 
-export type GuionPorGrabar = { id: string; titulo: string; origen: OrigenDeGuion; faltoTiempo: boolean; grabacion: { id: string; fecha: string } | null };
+export type GuionPorGrabar = { id: string; titulo: string; origen: OrigenDeGuion; /** Por qué no se grabó la vez pasada. */ motivo: string | null; grabacion: { id: string; fecha: string } | null };
 export type GuionAbierto = GuionPorGrabar & { creador: string; texto: string; videoUrl: string | null };
 export type PorGrabarVista = {
   porCreador: { id: string; nombre: string; guiones: GuionPorGrabar[] }[];
@@ -38,10 +38,10 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido }: { userId:
   const elegido = visibles.find((creador) => creador.id === pedido.creador);
   const deQuien = elegido ? [elegido] : visibles;
   const opciones = visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre }));
-  // «No gustó» no vuelve a ofrecerse; el que faltó por tiempo sigue por grabar.
+  // El que no se grabó sigue por grabar, salvo que se haya apagado «volver a proponer».
   const porGrabar = and(
     inArray(guiones.creadorId, deQuien.map((creador) => creador.id)),
-    or(isNull(guiones.motivoNoGrabado), eq(guiones.motivoNoGrabado, "falto_tiempo")),
+    or(isNull(guiones.motivoNoGrabado), guiones.volverAProponer),
     notExists(suPieza(db)),
   );
   const campos = {
@@ -56,14 +56,13 @@ export async function cargarPorGrabar(db: Db, { userId, rol, pedido }: { userId:
   ]);
   const mostradas = filas.slice(0, GUIONES_POR_LISTA);
   const enVista = (fila: (typeof filas)[number]): GuionPorGrabar => {
-    const faltoTiempo = fila.motivo === "falto_tiempo";
-    // El que faltó por tiempo sigue atado a la grabación en que no alcanzó: no va para ninguna.
-    return { id: fila.id, titulo: fila.titulo, origen: fila.origen, faltoTiempo, grabacion: !faltoTiempo && fila.grabacionId && fila.fecha ? { id: fila.grabacionId, fecha: fila.fecha } : null };
+    // El que no se grabó sigue atado a la grabación en que se quedó: no va para ninguna.
+    return { id: fila.id, titulo: fila.titulo, origen: fila.origen, motivo: fila.motivo, grabacion: fila.motivo === null && fila.grabacionId && fila.fecha ? { id: fila.grabacionId, fecha: fila.fecha } : null };
   };
   return {
     porCreador: deQuien.flatMap(({ id, nombre }) => {
       const suyos = mostradas.filter((fila) => fila.creadorId === id).map(enVista);
-      return suyos.length === 0 ? [] : [{ id, nombre, guiones: [...suyos.filter((guion) => guion.faltoTiempo), ...suyos.filter((guion) => !guion.faltoTiempo)] }];
+      return suyos.length === 0 ? [] : [{ id, nombre, guiones: [...suyos.filter((guion) => guion.motivo !== null), ...suyos.filter((guion) => guion.motivo === null)] }];
     }),
     total: mostradas.length,
     hayMas: filas.length > mostradas.length,

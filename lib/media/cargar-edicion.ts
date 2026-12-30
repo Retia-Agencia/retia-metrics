@@ -23,6 +23,7 @@ const COLUMNAS_PARA_EDITAR = {
   crudoDesdeSeg: piezas.crudoDesdeSeg,
   crudoHastaSeg: piezas.crudoHastaSeg,
   editadoUrl: piezas.editadoUrl,
+  notaDeCorreccion: piezas.notaDeCorreccion,
   enviadaEn: piezas.enviadaEn,
   editadaEn: piezas.editadaEn,
   aprobadaEn: piezas.aprobadaEn,
@@ -47,6 +48,7 @@ function aPiezaParaEditar(fila: FilaParaEditar): PiezaParaEditar {
     guion: fila.guion,
     crudo: fila.crudoUrl ? { url: fila.crudoUrl, desdeSeg: fila.crudoDesdeSeg, hastaSeg: fila.crudoHastaSeg } : null,
     editadoUrl: fila.editadoUrl,
+    notaDeCorreccion: fila.notaDeCorreccion,
   };
 }
 

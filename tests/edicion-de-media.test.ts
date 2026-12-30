@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, sql } from "drizzle-orm";
-import { linkDePieza } from "@/lib/atribucion/link-de-pieza";
-import { capacidadesDeEdicion, changeLog, creadores, piezas, programs, sources, tiposPieza, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { linksDePieza } from "@/lib/atribucion/link-de-pieza";
+import { capacidadesDeEdicion, changeLog, creadores, piezaRedes, piezas, programs, sources, tiposPieza, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
@@ -14,6 +14,7 @@ import { editarPieza } from "@/lib/media/piezas";
 import { esperaEdicion } from "@/lib/media/salida-de-edicion";
 import { vigente } from "@/lib/queries/vigente";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
+import { piezaEnRedes } from "./helpers/pieza-en-redes";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
 /**
@@ -47,17 +48,16 @@ const entrarComo = (quien: keyof typeof ids) => {
 const acciones = () => import("@/app/(app)/media/edicion/acciones");
 
 let n = 0;
-async function pieza(o: Partial<typeof piezas.$inferInsert> = {}) {
+/** En dos redes: todo lo que aquí se cuenta (cola, envío, parrilla, cierre) la contaría dos veces si la uniera con sus redes. */
+function pieza(o: Partial<typeof piezas.$inferInsert> = {}) {
   n += 1;
-  const [fila] = await db
-    .insert(piezas)
-    .values({ nombre: `Pieza ${n}`, tipoId, creadorId, red: "instagram", codigo: `edi${String(n).padStart(5, "0")}`, crudoUrl: "https://example.com/crudo", ...o })
-    .returning();
-  return fila;
+  return piezaEnRedes(db, { nombre: `Pieza ${n}`, tipoId, creadorId, codigo: `edi${String(n).padStart(5, "0")}`, crudoUrl: "https://example.com/crudo", ...o }, ["instagram", "tiktok"]);
 }
 const enCola = (editorId: string, ordenEnCola: number, o: Partial<typeof piezas.$inferInsert> = {}) =>
   pieza({ editorId, enviadaEn: new Date(), enviadaPor: ids.media, ordenEnCola, ...o });
 const entregada = () => ({ editadoUrl: FRAME, editadaEn: new Date(), editadaPor: ids.editor });
+const videosDe = async (id: string) =>
+  Object.fromEntries((await db.select().from(piezaRedes).where(eq(piezaRedes.piezaId, id))).map(({ red, publicadaUrl }) => [red, publicadaUrl]));
 const leer = async (id: string) => (await db.select().from(piezas).where(eq(piezas.id, id)))[0];
 
 beforeAll(async () => {
@@ -143,16 +143,18 @@ describe("los pasos de una pieza", () => {
     expect([(await leer(otra.id)).ordenEnCola, (await leer(una.id)).ordenEnCola]).toEqual([8, 9]);
   });
 
-  // Falla si la corrección deja la aprobación o la entrega puestas (la pieza no volvería a la cola) o si pierde su puesto.
-  it("pedir corrección vacía entrega y aprobación, y conserva editor, puesto y link", async () => {
+  // Falla si la corrección deja la aprobación o la entrega puestas (la pieza no volvería a la cola), si pierde su puesto o si la nota no le llega al editor.
+  it("pedir corrección vacía entrega y aprobación, conserva editor, puesto y link, y le lleva la nota al editor", async () => {
     const a = await acciones();
     const aprobada = await enCola(ids.editor, 4, { ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
     entrarComo("media");
-    expect(await a.pedirCorreccionAccion(aprobada.id)).toEqual({ ok: true });
+    expect(await a.pedirCorreccionAccion(aprobada.id, " Baja la música ")).toEqual({ ok: true });
     expect(await leer(aprobada.id)).toMatchObject({
       editadaEn: null, editadaPor: null, aprobadaEn: null, aprobadaPor: null,
       editorId: ids.editor, ordenEnCola: 4, editadoUrl: FRAME,
     });
+    const { tocanHoy, siguen } = await cargarMiCola(db, { userId: ids.editor, hoy: hoyEnBogota() });
+    expect([...tocanHoy, ...siguen].map((fila) => fila.notaDeCorreccion)).toEqual(["Baja la música"]);
   });
 });
 
@@ -163,7 +165,7 @@ describe("editar los datos de una pieza enviada", () => {
     const editar = (crudoUrl: string | null) => editarPieza(
       { id: ids.media, rol: "media" },
       enviada.id,
-      { nombre: enviada.nombre, tipoId, red: "instagram", cta: null, copy: null, fechaPublicacion: null, crudoUrl, crudoDesdeSeg: null, crudoHastaSeg: null },
+      { nombre: enviada.nombre, tipoId, redes: ["instagram", "tiktok"], cta: null, copy: null, fechaPublicacion: null, crudoUrl, crudoDesdeSeg: null, crudoHastaSeg: null },
       db,
     );
     await expect(editar(null)).rejects.toMatchObject({ status: 422 });
@@ -319,29 +321,31 @@ describe("la parrilla", () => {
     const { paraPublicar } = await cargarInicio(db, { userId: ids.media, rol: "media", pedido: {}, hoy });
     const copiado = paraPublicar.hoy.find((renglon) => renglon.pieza?.id === id)?.pieza?.link;
 
-    expect((await publicar(id, { url: null, dia: manana, espacioId: TARDE })).ok).toBe(false);
-    expect(await publicar(id, { url: null, ...enLaTarde(hoy) })).toEqual({ ok: true });
+    expect((await publicar(id, { dia: manana, espacioId: TARDE })).ok).toBe(false);
+    expect(await publicar(id, enLaTarde(hoy))).toEqual({ ok: true });
     expect(await puestaEn(id)).toEqual(enLaTarde(hoy));
-    expect(copiado).toEqual({ ok: true, url: await linkDePieza(db, id) });
-    expect(await publicar(id, { url: FRAME })).toEqual({ ok: true });
-    expect(await leer(id)).toMatchObject({ publicadaUrl: FRAME, espacioId: TARDE, fechaPublicacion: hoy });
+    expect(copiado).toEqual({ ok: true, links: await linksDePieza(db, id) });
+    expect(await publicar(id, { links: [{ red: "tiktok", url: FRAME }] })).toEqual({ ok: true });
+    expect(await leer(id)).toMatchObject({ espacioId: TARDE, fechaPublicacion: hoy });
+    expect(await videosDe(id)).toEqual({ instagram: null, tiktok: FRAME });
   });
 
   // Falla si «Ya publiqué» no tiene vuelta atrás, si al deshacer pierde su día (un carrusel sin día no sale en la parrilla) o si la deshace quien no lleva a ese creador.
-  it("«Todavía no la publiqué» le quita la marca y el link, conserva dónde iba y deja rastro", async () => {
+  it("«Todavía no la publiqué» le quita la marca y el link de cada red, conserva dónde iba y deja rastro", async () => {
     const { quitarPublicadaAccion } = await deMedia();
     const { id } = await enCola(ids.editor, 1, { ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
-    await publicar(id, { url: FRAME, ...enLaTarde(hoy) });
+    await publicar(id, { links: [{ red: "instagram", url: FRAME }, { red: "tiktok", url: FRAME }], ...enLaTarde(hoy) });
     for (const quien of ["acotado", "editor"] as const) {
       entrarComo(quien);
       expect((await quitarPublicadaAccion(id)).ok).toBe(false);
     }
     entrarComo("media");
     expect(await quitarPublicadaAccion(id)).toEqual({ ok: true });
-    expect(await leer(id)).toMatchObject({ publicadaEn: null, publicadaUrl: null, fechaPublicacion: hoy, espacioId: TARDE, editadoUrl: FRAME, aprobadaPor: ids.media });
+    expect(await leer(id)).toMatchObject({ publicadaEn: null, fechaPublicacion: hoy, espacioId: TARDE, editadoUrl: FRAME, aprobadaPor: ids.media });
+    expect(await videosDe(id)).toEqual({ instagram: null, tiktok: null });
     expect(await db.select().from(changeLog).where(and(eq(changeLog.registroId, id), eq(changeLog.campo, "publicadaEn")))).toHaveLength(2);
     // Marcada por error antes de su día: hoy no era el suyo.
-    await publicar(id, { url: null, dia: hoy, espacioId: null });
+    await publicar(id, { dia: hoy, espacioId: null });
     expect(await quitarPublicadaAccion(id)).toEqual({ ok: true });
     expect(await puestaEn(id)).toEqual(EN_LA_FILA);
   });
@@ -352,7 +356,7 @@ describe("la parrilla", () => {
     const { id, nombre } = await pieza();
     await (await parrilla()).moverAEspacioAccion(id, enLaTarde(manana));
     const guardar = (fechaPublicacion?: string | null) =>
-      editarPieza({ id: ids.media, rol: "media" }, id, { nombre, tipoId, red: "instagram", cta: null, copy: null, fechaPublicacion, crudoUrl: FRAME, crudoDesdeSeg: null, crudoHastaSeg: null }, db);
+      editarPieza({ id: ids.media, rol: "media" }, id, { nombre, tipoId, redes: ["instagram", "tiktok"], cta: null, copy: null, fechaPublicacion, crudoUrl: FRAME, crudoDesdeSeg: null, crudoHastaSeg: null }, db);
     await guardar();
     expect(await puestaEn(id)).toEqual(enLaTarde(manana));
     await guardar(null);

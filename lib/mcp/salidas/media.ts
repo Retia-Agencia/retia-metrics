@@ -4,7 +4,7 @@ import { ESTADOS_DE_PIEZA } from "@/lib/media/estado-de-pieza";
 const link = z.object({
   url: z.string().nullable().describe("Link listo para publicar, o null si no se puede armar."),
   motivo: z.string().nullable().describe("Por qué no hay link, o null si lo hay."),
-}).strict().describe("Link de seguimiento de la pieza.");
+}).strict().describe("Link de seguimiento.");
 
 export const salidaDeMedia = z.object({
   programa: z.object({
@@ -18,15 +18,18 @@ export const salidaDeMedia = z.object({
     nombre: z.string().describe("Nombre de la pieza."),
     creador: z.string().describe("Nombre de quien la crea."),
     tipo: z.string().describe("Tipo de pieza del catálogo."),
-    red: z.string().nullable().describe("Red donde se publica, o null si no tiene."),
+    redes: z.array(z.object({
+      red: z.string().describe("Red donde sale."),
+      link_de_seguimiento: z.string().nullable().describe("Link listo para publicar en esa red, o null si no se puede armar."),
+      video_publicado: z.string().nullable().describe("El video publicado en esa red, o null si no se ha guardado."),
+    }).strict()).describe("Redes donde sale la pieza, una o varias. Es una sola pieza: no se cuenta una vez por red."),
+    motivo_sin_link: z.string().nullable().describe("Por qué la pieza no tiene link de seguimiento, o null si lo tiene."),
     cta: z.string().nullable().describe("Llamado a la acción, o null si no tiene."),
     fecha_de_publicacion: z.string().nullable().describe("Día de Bogotá planeado, AAAA-MM-DD; null si aún no se agenda."),
     estado: z.enum(ESTADOS_DE_PIEZA).nullable().describe("Hasta dónde va: grabado, enviado, editado, aprobado o publicado; null si no ha empezado."),
     atrasada: z.boolean().describe("Su fecha ya pasó y no está publicada."),
     crudo_url: z.string().nullable().describe("Carpeta del material grabado, o null si no la tiene."),
     editado_url: z.string().nullable().describe("Video editado, o null si no lo tiene."),
-    publicado_url: z.string().nullable().describe("Video ya publicado, o null si no se ha guardado."),
-    link,
   }).strict()).describe("Piezas de la página, en el orden pedido."),
   creadores: z.array(z.object({
     nombre: z.string().describe("Nombre del creador."),

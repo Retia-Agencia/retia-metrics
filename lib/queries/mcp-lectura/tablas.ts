@@ -51,6 +51,7 @@ const PADRES = [
   { columna: "creador_id", tabla: "creadores", alias: "cr", saltos: [] },
   { columna: "tematica_id", tabla: "tematicas", alias: "te", saltos: [{ columna: "creador_id", tabla: "creadores", alias: "cr" }] },
   { columna: "grabacion_id", tabla: "grabaciones", alias: "gr", saltos: [{ columna: "creador_id", tabla: "creadores", alias: "cr" }] },
+  { columna: "pieza_id", tabla: "piezas", alias: "pi", saltos: [] },
   { columna: "coleccion_id", tabla: "colecciones", alias: "col", saltos: [{ columna: "creador_id", tabla: "creadores", alias: "cr" }] },
 ] as const;
 

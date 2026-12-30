@@ -6,6 +6,7 @@ import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
 import { condicionDeAtrasada, condicionDeEstado, esEstadoDePieza, type EstadoDePieza } from "./estado-de-pieza";
 import { esRedDeContenido } from "./redes";
+import { COLUMNAS_DE_PIEZA, saleEnLaRed } from "./redes-de-pieza";
 import type { CarpetaVista } from "./tipos-de-vista";
 
 /**
@@ -114,7 +115,7 @@ export async function piezasDeMedia(
     filtro.mes ? eq(mesDePublicacion, filtro.mes) : undefined,
     filtro.grabacion === "sin" ? isNull(guiones.grabacionId) : filtro.grabacion ? eq(guiones.grabacionId, filtro.grabacion) : undefined,
     filtro.tipoId ? eq(piezas.tipoId, filtro.tipoId) : undefined,
-    filtro.red ? eq(piezas.red, filtro.red) : undefined,
+    filtro.red ? saleEnLaRed(db, filtro.red) : undefined,
     filtro.q ? or(casaSinTildes(piezas.nombre, filtro.q), casaSinTildes(creadores.nombre, filtro.q), casaSinTildes(tiposPieza.nombre, filtro.q)) : undefined,
   ];
   const [{ n: total }] = await db
@@ -132,7 +133,7 @@ export async function piezasDeMedia(
     .where(and(eq(otraPieza.guionId, piezas.guionId), ne(otraPieza.id, piezas.id), vigente(otraPieza), vigente(piezas)));
   const filas = await db
     .select({
-      pieza: piezas,
+      pieza: COLUMNAS_DE_PIEZA,
       texto: guiones.texto,
       origen: guiones.origen,
       compartido: sql<boolean>`${exists(otraConElMismoGuion)}`,
