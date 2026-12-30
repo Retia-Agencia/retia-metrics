@@ -39,7 +39,7 @@ export interface NormasVista {
   personas: Persona[];
 }
 
-/** Media › Parrilla › Espacios y normas (ticket 334). Sin creador en la URL abre el primero. */
+/** Media › Parrilla › Horario (tickets 334 y 588). Sin creador en la URL abre el primero. */
 export async function cargarNormas(
   db: Db,
   { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string },

@@ -36,8 +36,6 @@ export type LoQueFalta = "grabacion" | "edicion" | "aprobacion";
 export interface EspacioAgendado<P> extends EspacioDelDia {
   estado: EstadoDeEspacio;
   pieza: P | null;
-  /** Primer día en que se puede publicar una pieza en camino. Nulo si no viene en camino o si en un año no sale de edición. */
-  listaEl: string | null;
   /** Nulo si tiene una pieza lista para ese día, si ya pasó o si no es de video. */
   falta: LoQueFalta | null;
   /** La pieza de la fila que llena este espacio vacío si se aprueba o se edita a tiempo. Cada una explica un solo espacio. */
@@ -169,15 +167,11 @@ export function agendaDeCreador<P extends PiezaDeAgenda>({ desde, hasta, normas,
     }
   }
 
-  const listaEl = (pieza: P | null) => {
-    const puesto = pieza && puestoDe.get(pieza);
-    return puesto && !pieza.aprobadaEn && puesto.lista !== NUNCA ? puesto.lista : null;
-  };
   return {
     dias: diasDelRango(desde, hasta).map((dia) => ({
       dia,
       espacios: lugaresDe(dia)
-        .map((lugar) => ({ ...lugar, estado: estadoDeEspacio(lugar.pieza, claseDe(lugar.tipoId), dia < hoy), listaEl: listaEl(lugar.pieza) }))
+        .map((lugar) => ({ ...lugar, estado: estadoDeEspacio(lugar.pieza, claseDe(lugar.tipoId), dia < hoy) }))
         .sort((a, b) => a.hora.localeCompare(b.hora) || a.id.localeCompare(b.id)),
       sinEspacio: sinEspacio.get(dia) ?? [],
     })),
