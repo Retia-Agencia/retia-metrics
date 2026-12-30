@@ -9,7 +9,7 @@ import { administraGlobal, esAccesoTotal } from "@/lib/auth/roles";
 import { VISTAS, rolDeVista, vistaActual } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { cargarDatosDelMarco } from "@/lib/navegacion/cargar-datos-del-marco";
-import { COOKIE_MENU_COLAPSADO } from "@/lib/navegacion/menu-colapsado";
+import { COOKIE_MENU_COLAPSADO, leerMenuColapsado } from "@/lib/navegacion/menu-colapsado";
 import { programaPreferidoDeCookie } from "@/lib/programa-preferido-servidor";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   });
   const vista = await vistaActual();
   const preferido = await programaPreferidoDeCookie();
-  const menuColapsado = (await cookies()).get(COOKIE_MENU_COLAPSADO)?.value === "1";
+  const menuColapsado = leerMenuColapsado((await cookies()).get(COOKIE_MENU_COLAPSADO)?.value);
 
   return (
     <div className="flex min-h-full flex-1 flex-col md:flex-row">

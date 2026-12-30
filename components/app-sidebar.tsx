@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Enlace } from "@/components/enlace";
 import { usePathname } from "next/navigation";
 import {
@@ -28,6 +28,7 @@ import { veTableroDelPrograma, type Rol } from "@/lib/auth/roles";
 import type { Vista } from "@/lib/auth/vista";
 import type { UsuarioSuplantable } from "@/lib/catalogo/usuarios";
 import { cn } from "@/lib/utils";
+import { AvisoMenuColapsable } from "@/components/aviso-menu-colapsable";
 import { Marca } from "@/components/marca";
 import { NumeroSinVer } from "@/components/mi-espacio/numero-sin-ver";
 import { ProgramSwitcher } from "@/components/program-switcher";
@@ -54,7 +55,7 @@ const ICONOS: Record<ItemNav["icono"], typeof LineChart> = {
   grabaciones: Video,
 };
 
-/** Una fila del menú: las pestañas y el botón de contraer. */
+/** Una fila del menú: las pestañas y el botón de colapsar. */
 const FILA =
   "group relative flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const FILA_INACTIVA = "text-foreground hover:bg-muted";
@@ -72,8 +73,8 @@ type Props = {
   /** Los slugs de los programas que la persona OPERA (ADR 0149): solo en ellos se ofrecen las tabs de trabajar leads. */
   operativos: readonly string[];
   preferido: string | null;
-  /** Como lo dejó la persona, leído de la cookie: el servidor ya lo pinta así. */
-  menuColapsado: boolean;
+  /** Como lo dejó la persona, leído de la cookie: el servidor ya lo pinta así. `null` si nunca lo ha tocado. */
+  menuColapsado: boolean | null;
   inactivos: readonly { slug: string; nombre: string }[];
   puedeCrear: boolean;
   /** Si el usuario REAL es developer: solo el ve el selector de "ver como". */
@@ -99,8 +100,8 @@ type Props = {
  * En celular el marco es un cajon: una barra arriba con el boton que lo abre. Queda
  * abierto solo en la ruta donde se abrio, asi que navegar lo cierra sin un efecto.
  *
- * Desde `md` se puede contraer a solo iconos. Los nombres pasan a `sr-only`, no desaparecen: siguen
- * siendo el nombre accesible. Todo lo de contraido lleva `md:`, porque el cajon va siempre completo.
+ * Desde `md` se puede colapsar a solo iconos. Los nombres pasan a `sr-only`, no desaparecen: siguen
+ * siendo el nombre accesible. Todo lo de colapsado lleva `md:`, porque el cajon va siempre completo.
  */
 export function AppSidebar({
   rol,
@@ -125,12 +126,14 @@ export function AppSidebar({
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
   const abierto = abiertoEn === pathname;
   const cerrar = () => setAbiertoEn(null);
-  const [colapsado, setColapsado] = useState(menuColapsado);
-  const alternar = () => {
-    setColapsado(!colapsado);
-    recordarMenuColapsado(!colapsado);
+  const [eleccion, setEleccion] = useState(menuColapsado);
+  const colapsado = eleccion === true;
+  const elegir = (nuevo: boolean) => {
+    setEleccion(nuevo);
+    recordarMenuColapsado(nuevo);
   };
-  const textoAlternar = colapsado ? "Expandir menú" : "Contraer menú";
+  const botonColapsar = useRef<HTMLButtonElement>(null);
+  const textoAlternar = colapsado ? "Expandir menú" : "Colapsar menú";
   const IconoAlternar = colapsado ? PanelLeftOpen : PanelLeftClose;
 
   // Un slug en la URL que no esta en la lista (inexistente o ajeno) no se elige: la
@@ -276,14 +279,16 @@ export function AppSidebar({
         <div className="grid gap-0.5 border-t p-2">
           <Tooltip texto={textoAlternar} disabled={!colapsado}>
             <button
+              ref={botonColapsar}
               type="button"
-              onClick={alternar}
+              onClick={() => elegir(!colapsado)}
               className={cn(FILA, FILA_INACTIVA, "hidden md:flex", colapsado && "md:justify-center")}
             >
               <IconoAlternar className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
               <span className={cn(colapsado && "md:sr-only")}>{textoAlternar}</span>
             </button>
           </Tooltip>
+          {eleccion === null ? <AvisoMenuColapsable boton={botonColapsar} alCerrar={() => elegir(false)} /> : null}
           <UserMenu
             nombre={nombre}
             email={email}
