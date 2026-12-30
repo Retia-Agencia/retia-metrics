@@ -87,9 +87,9 @@ export default auth((req) => {
       response.cookies.set(COOKIE_VISTA_DEL_TABLERO, vista, preferencia);
     }
     // El menú la escribe en el navegador y Safari borra esas a los 7 días: aquí se renueva. Solo al cargar el
-    // documento, para no pisar con el valor viejo un clic que ocurra mientras responde otra petición.
+    // documento, para que otra petición en vuelo no pise un clic reciente.
     const menu = req.cookies.get(COOKIE_MENU_COLAPSADO)?.value;
-    if (menu && req.headers.get("sec-fetch-dest") === "document") {
+    if ((menu === "0" || menu === "1") && req.headers.get("sec-fetch-dest") === "document") {
       response.cookies.set(COOKIE_MENU_COLAPSADO, menu, { ...preferencia, httpOnly: false });
     }
     return response;
