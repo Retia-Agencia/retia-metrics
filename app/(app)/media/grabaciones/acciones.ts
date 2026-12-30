@@ -26,6 +26,7 @@ import {
 import { guionesParaAgendar } from "@/lib/media/guiones-por-grabar";
 import type { GrabacionEnLista, GuionLibre } from "@/lib/media/tipos-de-grabacion";
 import type { ActorDeMedia } from "@/lib/media/piezas";
+import { leerConRol } from "../con-rol";
 
 /**
  * Agendar, llevar guiones, pegar crudos y confirmar. El rol se exige en cada acción y solo las de los crudos admiten a
@@ -79,7 +80,7 @@ export async function masGrabacionesConfirmadasAccion(creador: string | undefine
 }
 /** Un guion entero: se pide al abrirlo, no con la pantalla. */
 export async function textoDeGuionAccion(guionId: string): Promise<{ ok: true; texto: string } | { ok: false; error: string }> {
-  const resultado = await conRol(DE_MEDIA, ({ id, rol }) => cargarTextoDeGuion(db, { userId: id, rol, guionId }));
+  const resultado = await leerConRol(DE_MEDIA, ({ id, rol }) => cargarTextoDeGuion(db, { userId: id, rol, guionId }));
   return resultado.ok ? { ok: true, texto: resultado.valor } : resultado;
 }
 export async function cambiarGrabacionAccion(id: string, entrada: CambiosDeGrabacion): Promise<ResultadoDeGrabacion> {
