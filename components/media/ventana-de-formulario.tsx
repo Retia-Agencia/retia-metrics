@@ -15,6 +15,7 @@ export function VentanaDeFormulario({
   titulo,
   descripcion,
   boton,
+  salir = "Cancelar",
   destructiva = false,
   lista = true,
   accion: { pendiente, error },
@@ -26,6 +27,8 @@ export function VentanaDeFormulario({
   /** Solo si cambia lo que la persona hace. */
   descripcion?: string;
   boton: string;
+  /** Otra palabra cuando lo principal ya quedó hecho y cerrar no cancela nada. */
+  salir?: string;
   destructiva?: boolean;
   /** Falso mientras falte algo que el navegador no puede exigir por sí solo. */
   lista?: boolean;
@@ -48,7 +51,7 @@ export function VentanaDeFormulario({
         {children}
         <ErrorDeAccion error={error} />
         <DialogFooter>
-          <Button type="button" variant="ghost" className="min-h-11 sm:min-h-9" onClick={onCerrar}>Cancelar</Button>
+          <Button type="button" variant="ghost" className="min-h-11 sm:min-h-9" onClick={onCerrar}>{salir}</Button>
           <Button type="submit" variant={destructiva ? "destructive" : "default"} className="min-h-11 sm:min-h-9" disabled={pendiente || !lista}>{boton}</Button>
         </DialogFooter>
       </form>

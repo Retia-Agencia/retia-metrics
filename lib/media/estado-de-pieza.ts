@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { piezas } from "@/lib/db/schema";
+import type { ClaseDeContenido } from "./semana";
 
 /**
  * UNA respuesta a "¿en qué estado está esta pieza?" (ADR 0164): no se guarda ni se escoge, sale de sus hechos. La insignia
@@ -33,6 +34,20 @@ const HECHOS = [
 /** `null`: aún sin hechos. */
 export function estadoDePieza(hechos: HechosDePieza): EstadoDePieza | null {
   return HECHOS.find(([, hecho]) => hechos[hecho] !== null)?.[0] ?? null;
+}
+
+export type LoQueSigue = "grabar" | "enviar" | "entregar" | "aprobar" | "publicar";
+
+/** La acción que sigue para una pieza. Lo que no pasa por un editor no se graba, ni se envía, ni se entrega: solo se publica. */
+export function loQueSigue(estado: EstadoDePieza | null, clase: ClaseDeContenido): LoQueSigue | null {
+  switch (estado) {
+    case "publicado": return null;
+    case "aprobado": return "publicar";
+    case "editado": return "aprobar";
+    case "enviado": return "entregar";
+    case "grabado": return clase === "se_edita" ? "enviar" : "publicar";
+    case null: return clase === "se_edita" ? "grabar" : "publicar";
+  }
 }
 
 /** Los pasos que sí pasaron: una pieza puede publicarse sin haber pasado por edición. */

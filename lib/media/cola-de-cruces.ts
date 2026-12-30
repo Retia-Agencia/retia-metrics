@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { crucesDeCrudo, crudos, grabaciones, guiones, tramosOidos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
@@ -8,6 +8,7 @@ import { crudosDeDrive, CrudoInaccesible, type ArchivoDelCrudo, type FuenteDeCru
 import { cruzarGuiones, type Palabra, type Propuesta } from "./cruzar-guiones";
 import { enSuOrden } from "./grabaciones";
 import { ESPERA_DEL_OYENTE_MS, oyenteDeLaApp, type Escucha, type Oyente } from "./oyente";
+import { sinReclamo } from "./reclamo";
 
 /**
  * Los cruces por hacer. Cada pasada toma uno y avanza lo que alcance: oye los videos por tramos de cinco minutos y guarda cada tramo
@@ -15,8 +16,6 @@ import { ESPERA_DEL_OYENTE_MS, oyenteDeLaApp, type Escucha, type Oyente } from "
  */
 
 export const MAX_INTENTOS = 5;
-/** Más de lo que vive una función: un reclamo vencido es de alguien que ya no va a escribir. */
-export const VENCE_EL_RECLAMO_MS = 6 * 60_000;
 /** Cinco minutos en mono a 16 kHz pesan 10 MB: cabe en el límite de 25 MB de los servicios que lo tienen. */
 const TRAMO_SEG = 300;
 /** Cada tramo se oye un poco más allá de su final, para no partir una palabra. */
@@ -44,7 +43,7 @@ async function reclamar(db: Db): Promise<Reclamo | null> {
     .from(crucesDeCrudo)
     .where(and(
       inArray(crucesDeCrudo.estado, ["en_cola", "oyendo", "cruzando"]),
-      or(isNull(crucesDeCrudo.reclamadoEn), lt(crucesDeCrudo.reclamadoEn, new Date(ahora.getTime() - VENCE_EL_RECLAMO_MS))),
+      sinReclamo(crucesDeCrudo.reclamadoEn, ahora),
     ))
     .orderBy(asc(crucesDeCrudo.pedidoEn), asc(crucesDeCrudo.id))
     .limit(1)

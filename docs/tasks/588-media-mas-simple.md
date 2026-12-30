@@ -46,6 +46,9 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   desde una colección lleva a Colecciones aunque se haya abierto un video (abrir y cerrar no deja pasos en el historial).
 - **En producción (29-dic, #423 y #425):** los dos errores y la base, con el visto bueno de Daniel Tovar. Hoy vive en `/media/inicio`, el Tablero en `/media` y Ajustes en
   `/media/ajustes`; los enlaces viejos de Piezas siguen filtrando el Tablero, y `?tab=` lleva a donde quedó cada pestaña.
+- **Arreglos de Hoy (30-dic):** el botón principal de cada video sale de `loQueSigue` (`lib/media/estado-de-pieza.ts`): sin aprobar es «Aprobar», y publicar queda al lado porque a veces
+  ya salió. «Por publicar» cuenta los que tienen «Publicar» de principal y baja a la lista. «Hasta dónde alcanza» ya no repite en una frase lo que dicen las barras.
+  **Falta:** que `panel-de-pieza.tsx` use `loQueSigue` en vez de su `accionPrincipal`, que es la misma regla.
 - **El Tablero carga como Deals** (pedido de Mani, 29-dic): cada columna tiene su scroll y pide más al bajar; la página no crece. La cuenta y el corte
   los hace la base. En «No salió», un video sin grabar dice «Falta grabar» y se abre, sin los botones de publicar.
 - **Lo que comparten C, D y E**, en `components/media/`: `tarjeta-de-video.tsx`, `lista-con-crear.tsx`, `campo-de-redes.tsx`, `ventana-de-formulario.tsx`,

@@ -1597,6 +1597,13 @@
       "when": 1798612314168,
       "tag": "0227_mcp_tablas_video_del_crudo",
       "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1798620570057,
+      "tag": "0228_indices_de_media",
+      "breakpoints": true
     }
   ]
 }
