@@ -169,7 +169,10 @@ su máximo con 12 lecturas, y con más se pone lento. Por eso se oye un tramo a 
   no gastan ese cupo y tardan hasta 24 h o más. El motor no usa lotes todavía.
 - **Supadata, que ya se paga, no sirve aquí:** según su documentación da segmentos y no palabras, y solo recibe un link público.
 
-**Falta:** la llave en Vercel, medirlo allá y alinear la segunda cámara por sonido.
+**Encendido y probado en producción (30-dic).** Una toma de 11 minutos con 6 guiones: los 4 completos salieron con su minuto, el que la toma corta a la mitad
+quedó en «Revisar» y el que es de otra toma, en «No apareció». Tardó 2 min 14 s y costó 0,02 USD. La grabación de prueba se anuló y sus guiones se quitaron.
+
+**Falta:** medir una cámara completa en producción, leer audio comprimido (AAC: celular y videos exportados) y alinear la segunda cámara por sonido.
 
 ## La pantalla
 
