@@ -26,9 +26,11 @@ export function DialogoDeMedia({
   onCerrar: () => void;
   children: React.ReactNode;
 }) {
+  // Se anota aquí porque un campo con `autoFocus` toma el foco antes de que el diálogo mire quién lo tenía.
+  const [abridor] = useState(() => (typeof document === "undefined" ? null : document.activeElement));
   return (
     <Dialog open onOpenChange={(v) => !v && onCerrar()}>
-      <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto" finalFocus={() => (abridor instanceof HTMLElement && abridor.isConnected ? abridor : null)}>
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           {descripcion ? <DialogDescription>{descripcion}</DialogDescription> : null}

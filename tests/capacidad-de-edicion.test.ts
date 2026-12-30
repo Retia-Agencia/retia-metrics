@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capacidadesVigentes, loQueTocaHoy } from "@/lib/media/capacidad-de-edicion";
+import { capacidadesVigentes, colaConVecinos, loQueTocaHoy } from "@/lib/media/capacidad-de-edicion";
 
 const LUNES = "2026-12-21";
 const DOMINGO = "2026-12-20";
@@ -35,5 +35,12 @@ describe("lo que toca hoy", () => {
   it("no toca nada un día que no edita, ni de un creador sin capacidad", () => {
     expect(loQueTocaHoy({ cola: cola("ana"), capacidades: [regla(2, "2026-12-01")], entregadasHoy: [], hoy: DOMINGO }).tocanHoy).toEqual([]);
     expect(loQueTocaHoy({ cola: cola("beto"), capacidades: [regla(2, "2026-12-01")], entregadasHoy: [], hoy: LUNES }).tocanHoy).toEqual([]);
+  });
+
+  // Falla si «Subir» cambia el puesto con el de encima aunque sea de otro creador: el cupo es por creador, y el video seguiría en «Después».
+  it("el primero de «Después» sube por el puesto de un video de su mismo creador", () => {
+    const [ana1, beto1, ana2] = [["1", "ana"], ["2", "beto"], ["3", "ana"]].map(([id, creadorId]) => ({ id, creadorId }));
+    const vecinos = colaConVecinos({ ahora: ana1, hoy: [beto1], despues: [ana2] }).map(({ pieza, subeCon, bajaCon }) => [pieza.id, subeCon, bajaCon]);
+    expect(vecinos).toEqual([["1", null, "2"], ["2", "1", null], ["3", "1", null]]);
   });
 });

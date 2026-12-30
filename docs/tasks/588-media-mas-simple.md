@@ -3,7 +3,7 @@ id: 588
 etapa: media
 serves: "docs/media/norte.md §2 y §6 · maqueta docs/bocetos/media-simple.html"
 depends: [325, 326, 333, 334, 579, 580, 581]
-status: en curso  # 29-dic: Mani aprobó la maqueta y pidió construirla; Daniel Tovar no la ha visto
+status: en curso  # 29-dic: A y B en producción (#423, #424, #425; Daniel Tovar vio la base); C (#427) y D (#426) en PR; E y los guiones en bloque, en construcción
 pedido_por: "Mani, 29-dic, después de recorrer Media en producción: «averiguar qué toca hacer uno después de otro es muy jodido porque todo está separado»"
 usuarios: "2 de coordinación de media y gerencia, los editores y 1 de audiovisual"
 pantalla: "todo el módulo Media, `/edicion` y `/grabaciones`"
@@ -44,14 +44,15 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - Piezas compartidas para las demás entregas: tarjeta de video, lista con «crear», campo de redes, ventana y panel.
 - **Los dos errores:** cambiar solo «Rige desde» activa «Aplicar» y mueve la semana (`components/media/normas-del-creador.tsx`); y «Volver»
   desde una colección lleva a Colecciones aunque se haya abierto un video (abrir y cerrar no deja pasos en el historial).
-- **Avance (29-dic):** los dos errores están en `main`. La base está construida. Hoy vive en `/media/inicio`, el Tablero en `/media` y Ajustes en
+- **En producción (29-dic, #423 y #425):** los dos errores y la base, con el visto bueno de Daniel Tovar. Hoy vive en `/media/inicio`, el Tablero en `/media` y Ajustes en
   `/media/ajustes`; los enlaces viejos de Piezas siguen filtrando el Tablero, y `?tab=` lleva a donde quedó cada pestaña.
 - **El Tablero carga como Deals** (pedido de Mani, 29-dic): cada columna tiene su scroll y pide más al bajar; la página no crece. La cuenta y el corte
   los hace la base. En «No salió», un video sin grabar dice «Falta grabar» y se abre, sin los botones de publicar.
 - **Lo que comparten C, D y E**, en `components/media/`: `tarjeta-de-video.tsx`, `lista-con-crear.tsx`, `campo-de-redes.tsx`, `ventana-de-formulario.tsx`,
   `panel-lateral.tsx`, `menu-de-mas.tsx` y `persona.tsx`. El panel de una pieza se abre en cualquier pantalla con `app/(app)/media/pieza-abierta.tsx`.
   Un tablero por columnas usa `columna-con-scroll.tsx` y `use-columnas-paginadas.ts`, en `components/layout/`; Deals también.
-- **Falta:** que Daniel Tovar vea las pantallas.
+- **Queda menor:** en celulares bajos (375x667) la página del Tablero se desplaza unos 35 px; en el celular, Deals crece con la página y monta todo lo que
+  carga (ya pasaba antes); y «Pasar al próximo espacio» sigue saliendo en Parrilla para videos sin grabar.
 
 ### B · Los datos
 - Varias redes por pieza y motivo libre, según el [ADR 0166](../adr/0166-una-pieza-sale-en-varias-redes-y-el-motivo-es-libre.md). Migración, `lib/`, MCP y su doc. La pantalla de hoy sigue funcionando.
@@ -75,8 +76,11 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 
 ### D · Edición (después de A)
 - Columnas: Por enviar, una por editor (Ahora, Hoy, Después y su cupo), Por aprobar. «Ahora» es el primero de la cola, no un estado.
-- Corregir pide una nota y la nota le llega al editor. Hoy no se guarda en la pieza: si pide columna, va con la migración de B.
+- Corregir exige una nota y la nota le llega al editor (Mani, 30-dic). La columna acepta vacío: una pieza que nunca volvió no tiene nota.
 - La vista del editor: un video a la vez, con su crudo, su guion y Entregar.
+- **Avance (29-dic):** construida. Cada columna baja con su propio scroll y trae 30 videos por vez.
+  «Hoy 2 de 3» es el cupo del día: cuenta lo entregado hoy y lo que está en cola, y con un creador filtrado cuenta solo lo de él.
+- **Visto bueno (30-dic):** Daniel Tovar ya vio las pantallas.
 
 ### E · Colecciones y Parrilla (después de A)
 - Cartas con miniatura para escoger. De 1.311 videos en colecciones, 552 tienen dirección de miniatura y esas direcciones vencen: se

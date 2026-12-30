@@ -44,8 +44,8 @@ Mani pidió no abrir nada más de estos dos frentes («enfoquémonos en media»,
 
 ## PR abiertos
 
-El #419 (Resultados, 333; lo ve Daniel Tovar antes) y el #412 (Dependabot). Las colecciones del cockpit ya están en producción (29-dic): falta
-creador en 11 de las 21 (preguntarle a media); cuatro creadores que venían de allá quedaron desactivados. La rama del #376, cerrado, se conserva: guarda el PDF de muestra del 585.
+El #426 (Edición) y el #427 (Grabaciones), en ese orden y con el visto bueno de Daniel Tovar; el #412 (Dependabot). El estado de cada entrega: [588](../tasks/588-media-mas-simple.md).
+El cruce encontró 27 de 27 guiones con la lista del día ([582](../tasks/582-cruce-del-crudo-por-transcripcion.md)): falta construirlo. Falta creador en 11 de las 21 colecciones; la rama del #376 guarda el PDF del 585.
 
 **La parrilla está en producción desde el 24-dic** (#405 y #406, con las migraciones 0214 y 0215; a Daniel Tovar le gustó). Para que muestre algo,
 media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la
@@ -84,7 +84,7 @@ misma transacción, `drizzle-kit migrate` con otra config sobre una copia de `dr
 ## Inventario para la entrega (25-dic)
 
 Mani revisó los 49 tickets abiertos: se cerró el 569, se descartaron 14 (324, 329 a 332, 337, 338, 343, 346, 366, 443, 444, 582 y 583; la
-razón está en el `status:` de cada uno) y quedan 34. Las novedades de Calendly (decisión 5) se quedan: las closers sí las marcan.
+razón está en el `status:` de cada uno) y quedaron 34. El 29-dic volvió el 582 y nació el 588. Las novedades de Calendly (decisión 5) se quedan: las closers sí las marcan.
 
 | Grupo | Tickets | Qué falta |
 |---|---|---|
