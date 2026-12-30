@@ -26,8 +26,8 @@ import { iniciarMedicionDeSolicitud } from "@/lib/db/medidor";
  */
 
 /**
- * Las server actions que pueden usar la guarda de SOLO LECTURA (`requireSessionDeLectura`
- * o `requireOperacionDeLectura`, ticket 177): las que no mutan nada y
+ * Las server actions que pueden usar la guarda de SOLO LECTURA (`requireSessionDeLectura`,
+ * `requireOperacionDeLectura` o `requireRoleDeLectura`, ticket 177): las que no mutan nada y
  * por eso un developer que suplanta a un closer ("ver como") debe poder correrlas. La lista ES la excepción, como
  * `TABLAS_PUENTE_BORRABLES`: `tests/reja-solo-lectura.test.ts` barre el código y falla si
  * una server action usa la guarda de lectura sin estar nombrada aquí. Agregar una nueva es
@@ -36,6 +36,7 @@ import { iniciarMedicionDeSolicitud } from "@/lib/db/medidor";
 export const ACCIONES_DE_SOLO_LECTURA = [
   "revisarMovimientoAccion",
   "masTarjetasDeColumnaAccion",
+  "masDelTableroAccion",
   "opcionesDeSkuDelDealAccion",
   "trmDeLaFechaAccion",
   "buscarDealsAbiertosAccion",
@@ -111,6 +112,11 @@ async function exigirRol(session: Session, permitidos: Rol[]): Promise<Session> 
 export async function requireRole(...permitidos: Rol[]): Promise<Session> {
   await medirSolicitud();
   return exigirRol(await requireSession(), permitidos);
+}
+
+/** Como `requireRole` pero SIN la reja de solo lectura: solo para las acciones de `ACCIONES_DE_SOLO_LECTURA`. */
+export async function requireRoleDeLectura(...permitidos: Rol[]): Promise<Session> {
+  return exigirRol(await requireSessionDeLectura(), permitidos);
 }
 
 /** Server actions y handlers reciben del proxy la misma ruta que las páginas: se mide igual. */

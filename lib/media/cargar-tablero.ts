@@ -109,7 +109,7 @@ async function leerColumnas(db: Db, { filtro, ids, buscaEnElPasado }: Vista, hoy
       tipo: videos.tipo, atrasada: videos.atrasada, conNota: videos.conNota,
       lugar: sql<number>`(row_number() over (partition by ${videos.columna} order by ${orden}))::int`.as("lugar"),
       cantidad: sql<number>`(count(*) over (partition by ${videos.columna}))::int`.as("cantidad"),
-      huella: sql<string>`(sum(hashtext(concat_ws('|', ${videos.id}, ${videos.titulo}, ${videos.tipo}, ${videos.dia}, ${videos.conNota}))) over (partition by ${videos.columna}))::text`.as("huella"),
+      huella: sql<string>`(sum(hashtext(concat_ws('|', ${videos.id}, ${videos.titulo}, ${videos.tipo}, ${videos.dia}, ${videos.publicadaEn}, ${videos.conNota}))) over (partition by ${videos.columna}))::text`.as("huella"),
     })
     .from(videos)
     .where(and(incluyendoAnulados(videos), columna ? eq(videos.columna, columna) : undefined))
