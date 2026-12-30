@@ -9,10 +9,9 @@ import { creadores, piezas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import { trabajaContenido } from "@/lib/auth/roles";
 import { sanearUtm } from "@/lib/atribucion/sanear-utm";
 import { vigente } from "@/lib/queries/vigente";
-import { tomarPersonaActiva } from "./equipo";
+import { exigirQueTrabajaContenido, tomarPersonaActiva } from "./equipo";
 import { creadorActivo, crearLinkFijoDeCreador, exigirAccesoAlCreador, validar, type ActorDeMedia } from "./piezas";
 import { redesDeLaPieza } from "./redes-de-pieza";
 
@@ -32,10 +31,6 @@ import { redesDeLaPieza } from "./redes-de-pieza";
 export const MOTIVO_CAMBIO_DE_PROGRAMA = "El creador cambió de programa.";
 
 const MENSAJE_FUERA_DE_ALCANCE = "No puedes gestionar creadores de un programa fuera de tu alcance.";
-
-export function exigirQueTrabajaContenido(actor: ActorDeMedia): void {
-  if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
-}
 
 /**
  * El slug es plomeria del UTM, no una decision de media: sale del nombre (minusculas, sin tildes,

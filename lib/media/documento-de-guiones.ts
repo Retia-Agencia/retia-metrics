@@ -6,7 +6,8 @@ import { enTransaccion } from "@/lib/db/en-transaccion";
 import { creadores, guiones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
-import { anotarGuion, enSuOrden, exigirMedia, ponerEnGrabacion, siguientePuesto, tomarGrabacion, tomarLibres } from "./grabaciones";
+import { exigirQueTrabajaContenido } from "./equipo";
+import { anotarGuion, enSuOrden, ponerEnGrabacion, siguientePuesto, tomarGrabacion, tomarLibres } from "./grabaciones";
 import { esquemaGuion } from "./guion-de-pieza";
 import { siguePorGrabar } from "./guiones-por-grabar";
 import { buscarRepetido, claveDelTexto, videoDeReferencia, type GuionExistente } from "./guiones-repetidos";
@@ -69,7 +70,7 @@ async function existentes(db: Db, grabacionId: string, creadorId: string): Promi
 /** Contra qué se comparan los del documento: los de la grabación y los que su creador tiene por grabar. */
 export async function guionesParaComparar(actor: ActorDeMedia, grabacionId: string, db: Db = dbDeLaApp): Promise<GuionExistente[]> {
   const id = validar(idDeGrabacion, grabacionId);
-  exigirMedia(actor);
+  exigirQueTrabajaContenido(actor);
   return enTransaccion(db, async (tx) => existentes(tx, id, (await tomarGrabacion(tx, actor, id)).creadorId));
 }
 
@@ -77,7 +78,7 @@ export async function guionesParaComparar(actor: ActorDeMedia, grabacionId: stri
 export async function guardarDocumento(actor: ActorDeMedia, grabacionId: string, entrada: EntradaDocumento, db: Db = dbDeLaApp): Promise<void> {
   const id = validar(idDeGrabacion, grabacionId);
   const { origen, guiones: pedidos } = validar(esquemaDocumento, entrada);
-  exigirMedia(actor);
+  exigirQueTrabajaContenido(actor);
   await enTransaccion(db, async (tx) => {
     const grabacion = await tomarGrabacion(tx, actor, id);
     const { creadorId } = grabacion;
