@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { authConfig } from "@/lib/auth/config";
 import { COOKIE_PROGRAMA_PREFERIDO, slugParaRecordar } from "@/lib/programa-preferido";
+import { COOKIE_MENU_COLAPSADO } from "@/lib/navegacion/menu-colapsado";
 import { COOKIE_VISTA_DEL_TABLERO, vistaParaRecordar } from "@/lib/deals/vista-recordada";
 
 /**
@@ -84,6 +85,12 @@ export default auth((req) => {
     const vista = esPrecarga ? null : vistaParaRecordar(pathname, req.nextUrl.searchParams);
     if (vista && vista !== req.cookies.get(COOKIE_VISTA_DEL_TABLERO)?.value) {
       response.cookies.set(COOKIE_VISTA_DEL_TABLERO, vista, preferencia);
+    }
+    // El menú la escribe en el navegador y Safari borra esas a los 7 días: aquí se renueva. Solo al cargar el
+    // documento, para no pisar con el valor viejo un clic que ocurra mientras responde otra petición.
+    const menu = req.cookies.get(COOKIE_MENU_COLAPSADO)?.value;
+    if (menu && req.headers.get("sec-fetch-dest") === "document") {
+      response.cookies.set(COOKIE_MENU_COLAPSADO, menu, { ...preferencia, httpOnly: false });
     }
     return response;
   }

@@ -8,6 +8,7 @@ import { signOut } from "next-auth/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +26,8 @@ import {
 import { cambiarVista, verComoUsuario } from "@/app/(app)/acciones-vista";
 import type { Vista } from "@/lib/auth/vista";
 import type { UsuarioSuplantable } from "@/lib/catalogo/usuarios";
+import { inicialesDe } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { ETIQUETA_ROL, ROLES, soloAbreSuPantalla, type Rol } from "@/lib/auth/roles";
 
@@ -66,6 +69,8 @@ type Props = {
   personas: readonly UsuarioSuplantable[];
   /** La persona que se está viendo ahora (para marcarla), o `null`. */
   suplantadoId: string | null;
+  /** El menú está en solo íconos: queda el avatar. */
+  colapsado: boolean;
 };
 
 export function UserMenu({
@@ -78,16 +83,10 @@ export function UserMenu({
   vistas,
   personas,
   suplantadoId,
+  colapsado,
 }: Props) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
-
-  const iniciales = nombre
-    .split(" ")
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
 
   /**
    * Cambia la vista: escribe la cookie (server action) y luego `router.refresh()`,
@@ -119,28 +118,30 @@ export function UserMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            className="h-auto w-full justify-start gap-2 px-2 py-2"
-          />
-        }
-      >
+      <Tooltip texto={nombre} disabled={!colapsado}>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              className={cn("h-auto w-full justify-start gap-2 px-2 py-2", colapsado && "md:justify-center")}
+            />
+          }
+        >
         <Avatar className="size-7">
           {imagen ? <AvatarImage src={imagen} alt="" /> : null}
-          <AvatarFallback className="text-xs">
-            {iniciales || "?"}
+          <AvatarFallback className="bg-marca-suave text-xs text-marca-texto">
+            {inicialesDe(nombre) || "?"}
           </AvatarFallback>
         </Avatar>
-        <span className="min-w-0 flex-1 text-left">
+        <span className={cn("min-w-0 flex-1 text-left", colapsado && "md:sr-only")}>
           <span className="block truncate text-sm font-medium">{nombre}</span>
           <span className="block truncate text-xs text-muted-foreground">
             {rol ? ETIQUETA_ROL[rol] : "Sin rol"}
           </span>
         </span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+        </DropdownMenuTrigger>
+      </Tooltip>
+      <DropdownMenuContent align="start" className="w-60">
         {/*
          * `DropdownMenuLabel` es `Menu.GroupLabel` de Base UI, y Base UI EXIGE que viva
          * dentro de un `Menu.Group` o un `Menu.RadioGroup`: fuera de uno lanza

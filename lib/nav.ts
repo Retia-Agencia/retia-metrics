@@ -6,7 +6,8 @@ export type ItemNav = {
   /** Con qué rutas se marca en el menú, si no es solo con `href` y lo que cuelga de ella. */
   raiz?: string;
   etiqueta: string;
-  icono: "hub" | "deals" | "inbox" | "calls" | "recursos" | "ajustes" | "miespacio" | "nerdstats" | "students" | "leads" | "programa";
+  /** Uno por pestaña: con el menú en solo íconos, dos iguales no se distinguen. */
+  icono: "hub" | "deals" | "inbox" | "calls" | "recursos" | "ajustes" | "miespacio" | "nerdstats" | "students" | "leads" | "programa" | "media" | "edicion" | "grabaciones";
   roles: readonly Rol[];
 };
 
@@ -175,8 +176,8 @@ export function navParaRol(
   const { rol } = sujeto;
   if (!rol) return [];
 
-  if (editaPiezas(rol)) return [{ href: "/edicion", etiqueta: "Mi cola", icono: "recursos", roles: ["editor"] }];
-  if (subeCrudos(rol)) return [{ href: "/grabaciones", etiqueta: "Mis grabaciones", icono: "recursos", roles: ["audiovisual"] }];
+  if (editaPiezas(rol)) return [{ href: "/edicion", etiqueta: "Mi cola", icono: "edicion", roles: ["editor"] }];
+  if (subeCrudos(rol)) return [{ href: "/grabaciones", etiqueta: "Mis grabaciones", icono: "grabaciones", roles: ["audiovisual"] }];
 
   // El paid trafficker (ADR 0052) entra a Ajustes —adentro solo ve Canales (lo proyecta
   // el índice)— y, desde el ticket 179, a Mi espacio, su propia sección Canales (pares sin
@@ -218,7 +219,7 @@ export function navParaRol(
   if (trabajaContenido(rol) && !esAdministrador(rol) && !trabajaLeads(sujeto) && !manejaPauta(rol)) {
     return [
       { href: "/mi-espacio", etiqueta: "Mi espacio", icono: "miespacio", roles: ["media"] },
-      { href: "/media/inicio", raiz: "/media", etiqueta: "Media", icono: "recursos", roles: ["media"] },
+      { href: "/media/inicio", raiz: "/media", etiqueta: "Media", icono: "media", roles: ["media"] },
     ];
   }
 
@@ -318,7 +319,7 @@ export function navParaRol(
   }
 
   // Media (ADR 0107): gerente y developer tambien trabajan el contenido. Por capacidad.
-  if (trabajaContenido(rol)) items.push({ href: "/media/inicio", raiz: "/media", etiqueta: "Media", icono: "recursos", roles: ["gerente"] });
+  if (trabajaContenido(rol)) items.push({ href: "/media/inicio", raiz: "/media", etiqueta: "Media", icono: "media", roles: ["gerente"] });
 
   // Ajustes: solo quien ADMINISTRA la app (gerente y developer, `esAdministrador`). El closer
   // dejo de verlo (ticket 224, ADR 0082): ya no administra plataformas de pago desde aqui y la
