@@ -69,6 +69,9 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - Columnas: Por enviar, una por editor (Ahora, Hoy, Después y su cupo), Por aprobar. «Ahora» es el primero de la cola, no un estado.
 - Corregir pide una nota y la nota le llega al editor. Hoy no se guarda en la pieza: si pide columna, va con la migración de B.
 - La vista del editor: un video a la vez, con su crudo, su guion y Entregar.
+- **Avance (29-dic):** construida. La nota de «Corregir» sigue siendo opcional, como en A. Cada columna baja con su propio scroll y trae 30 videos por vez.
+  «Hoy 2 de 3» es el cupo del día: cuenta lo entregado hoy y lo que está en cola, y con un creador filtrado cuenta solo lo de él.
+- **Falta:** que Daniel Tovar vea las pantallas.
 
 ### E · Colecciones y Parrilla (después de A)
 - Cartas con miniatura para escoger. De 1.311 videos en colecciones, 552 tienen dirección de miniatura y esas direcciones vencen: se
