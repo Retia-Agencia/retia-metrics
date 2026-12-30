@@ -1,69 +1,83 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Enlace } from "@/components/enlace";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
 import { marcarPublicadaAccion, salioAyerAccion } from "@/app/(app)/media/acciones";
 import { pasarAlProximoEspacioAccion } from "@/app/(app)/media/parrilla/acciones";
-import { fecha, horaSuelta } from "@/lib/format";
-import { nombresDeRedes } from "@/lib/media/redes";
+import { fechaCorta, horaSuelta } from "@/lib/format";
+import { nombreDeRed } from "@/lib/media/redes";
 import type { ParaPublicar, PiezaParaPublicar, RenglonDeHoy } from "@/lib/media/tipos-de-parrilla";
-import { DialogoDeMedia, EnlaceExterno, ErrorDeAccion, copiar, useAccionDeMedia } from "./dialogo-de-media";
+import { ErrorDeAccion, copiar, useAccionDeMedia } from "./dialogo-de-media";
 import { ESTADOS_DE_ESPACIO, FALTA } from "./estado-de-espacio";
 import { LinksDelVideo } from "./formularios-de-ficha";
-import { Bloque, Vacio } from "./piezas-para-editar";
+import { Bloque } from "./piezas-para-editar";
+import { Miniatura } from "./tarjeta-de-video";
 import { TodaviaNoLaPublique } from "./todavia-no-la-publique";
+import { VentanaDeFormulario } from "./ventana-de-formulario";
 
 /**
- * Lo que se hace desde el celular (ticket 326): primero lo que no salió, después lo de hoy. «Ya publiqué» marca de un toque y
- * solo entonces pide el link del video, que puede quedar para después; ahí mismo se corrige si salió ayer o si no ha salido.
+ * Lo que se hace desde el celular (ticket 326): primero lo que no salió, después lo de hoy. «Publicar» marca de un toque y solo
+ * entonces pide el link del video, que puede quedar para después; ahí mismo se corrige si salió ayer o si no ha salido.
  */
 type PiezaSinLink = Pick<PiezaParaPublicar, "id" | "nombre" | "redes"> & { deHoy: boolean };
+/** La dirección de esta misma pantalla con el panel de cada pieza abierto: la arma el servidor. */
+type Paneles = Record<string, string>;
 
-export function ParaPublicarHoy({ atrasadas, hoy }: ParaPublicar) {
+export function ParaPublicarHoy({ atrasadas, hoy, paneles }: ParaPublicar & { paneles: Paneles }) {
   const [porPegar, setPorPegar] = useState<PiezaSinLink | null>(null);
   return (
-    <Bloque titulo="Para publicar hoy">
-      {atrasadas.length === 0 && hoy.length === 0 ? <Vacio>No hay nada para publicar hoy.</Vacio> : null}
-      <ul className="divide-y">
-        {atrasadas.map((pieza) => <NoSalio key={pieza.id} pieza={pieza} alPublicar={setPorPegar} />)}
-        {hoy.map((renglon) => <Renglon key={renglon.clave} renglon={renglon} pedirLink={setPorPegar} />)}
-      </ul>
+    <>
+      {atrasadas.length > 0 ? (
+        <Bloque titulo="No salió">
+          <ul className="divide-y">{atrasadas.map((pieza) => <NoSalio key={pieza.id} pieza={pieza} href={paneles[pieza.id]} alPublicar={setPorPegar} />)}</ul>
+        </Bloque>
+      ) : null}
+      {hoy.length > 0 ? (
+        <Bloque titulo="Publicar hoy">
+          <ul className="divide-y">{hoy.map((renglon) => <Renglon key={renglon.clave} renglon={renglon} href={renglon.pieza ? paneles[renglon.pieza.id] : undefined} pedirLink={setPorPegar} />)}</ul>
+        </Bloque>
+      ) : null}
       {porPegar ? <LinkDelVideo pieza={porPegar} onCerrar={() => setPorPegar(null)} /> : null}
-    </Bloque>
+    </>
   );
 }
 
-const BOTON = "min-h-11 flex-1 sm:flex-none";
+const BOTON = "min-h-11 sm:min-h-8";
 
-function Fila({ titulo, detalle, estado, error = null, children }: { titulo: string; detalle: string; estado: ReactNode; error?: string | null; children?: ReactNode }) {
+function Fila({ titulo, inicio, detalle, href, estado, error = null, children }: { titulo: string; inicio?: string | null; detalle: string; href?: string; estado?: ReactNode; error?: string | null; children?: ReactNode }) {
   return (
-    <li className="space-y-2 py-3 first:pt-0 last:pb-0">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-base font-medium break-words">{titulo}</h3>
-          <p className="text-sm text-muted-foreground">{detalle}</p>
+    <li className="flex gap-3 py-3 first:pt-0 last:pb-0">
+      <Miniatura texto={inicio} className={href ? "w-12 rounded-md [&>span]:text-[0.5rem]" : "w-12 rounded-md bg-muted"} />
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-sm font-medium break-words">
+              {href ? <Enlace precarga="nunca" scroll={false} href={href} className="rounded-lg outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">{titulo}</Enlace> : titulo}
+            </h3>
+            <p className="text-xs text-muted-foreground">{detalle}</p>
+          </div>
+          {estado}
         </div>
-        {estado}
+        {children}
+        <ErrorDeAccion error={error} />
       </div>
-      {children}
-      <ErrorDeAccion error={error} />
     </li>
   );
 }
 
-function NoSalio({ pieza, alPublicar }: { pieza: PiezaParaPublicar; alPublicar: (pieza: PiezaSinLink) => void }) {
+function NoSalio({ pieza, href, alPublicar }: { pieza: PiezaParaPublicar; href: string; alPublicar: (pieza: PiezaSinLink) => void }) {
   const { pendiente, error, correr } = useAccionDeMedia();
   return (
-    <Fila titulo={pieza.nombre} detalle={`${pieza.creador}, ${pieza.tipo}. Era para el ${fecha(pieza.dia)}.`} estado={<Badge variant="peligro">No salió</Badge>} error={error}>
+    <Fila titulo={pieza.nombre} inicio={pieza.inicio} href={href} detalle={`Era para el ${fechaCorta(pieza.dia)} · ${pieza.creador}`} error={error}>
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
           className={BOTON}
           disabled={pendiente}
           aria-label={`Ya se publicó: ${pieza.nombre}`}
-          onClick={() => correr(() => marcarPublicadaAccion(pieza.id, { dia: pieza.dia, espacioId: pieza.espacioId }), "Marcada como publicada", () => alPublicar({ ...pieza, deHoy: false }))}
+          onClick={() => correr(() => marcarPublicadaAccion(pieza.id, { dia: pieza.dia, espacioId: pieza.espacioId }), "Publicado", () => alPublicar({ ...pieza, deHoy: false }))}
         >
           Ya se publicó
         </Button>
@@ -82,78 +96,69 @@ function NoSalio({ pieza, alPublicar }: { pieza: PiezaParaPublicar; alPublicar: 
   );
 }
 
-function Renglon({ renglon, pedirLink }: { renglon: RenglonDeHoy; pedirLink: (pieza: PiezaSinLink) => void }) {
+function Renglon({ renglon, href, pedirLink }: { renglon: RenglonDeHoy; href?: string; pedirLink: (pieza: PiezaSinLink) => void }) {
   const { pendiente, error, correr } = useAccionDeMedia();
   const { creador, hora, tipo, estado, pieza } = renglon;
-  const cuando = hora ? horaSuelta(hora) : "Sin espacio";
-  if (!pieza) {
-    const titulo = estado === "lo_sube_el_creador" ? tipo : "Espacio vacío";
-    return <Fila titulo={titulo} detalle={`${cuando}, ${creador}${titulo === tipo ? "" : `, ${tipo}`}.`} estado={<Etiquetado {...renglon} />} />;
-  }
+  const detalle = `${hora ? horaSuelta(hora) : "Sin hora"} · ${creador}`;
+  if (!pieza) return <Fila titulo={estado === "lo_sube_el_creador" ? tipo : `Falta un video: ${tipo}`} detalle={detalle} estado={<Etiquetado {...renglon} />} />;
   const { link } = pieza;
+  const publicada = estado === "publicada";
   return (
-    <Fila titulo={pieza.nombre} detalle={`${cuando}, ${creador}, ${pieza.tipo}${pieza.redes.length > 0 ? ` en ${nombresDeRedes(pieza.redes)}` : ""}.`} estado={<Etiquetado {...renglon} />} error={error}>
-      {pieza.cta ? <p className="text-sm break-words"><span className="text-muted-foreground">Llamado a la acción:</span> {pieza.cta}</p> : null}
-      {pieza.editadoUrl ? <p><EnlaceExterno href={pieza.editadoUrl}>Abrir el video editado</EnlaceExterno></p> : null}
-      {link.ok ? null : <p className="text-sm text-muted-foreground">{link.motivo}</p>}
-      {estado === "publicada" ? (
+    <Fila titulo={pieza.nombre} inicio={pieza.inicio} href={href} detalle={detalle} estado={estado === "aprobada" ? undefined : <Etiquetado {...renglon} />} error={error}>
+      {publicada ? (
         pieza.redes.every((red) => red.publicadaUrl) ? null : (
           <Button type="button" variant="outline" className={BOTON} aria-label={`Agregar el link del video: ${pieza.nombre}`} onClick={() => pedirLink({ ...pieza, deHoy: true })}>Agregar el link del video</Button>
         )
       ) : (
         <div className="flex flex-wrap gap-2">
-          {link.ok ? link.links.map(({ red, url }) => (
-            <Button key={red} type="button" variant="outline" className={BOTON} aria-label={`Copiar link de ${red}: ${pieza.nombre}`} onClick={() => copiar(url)}>{link.links.length > 1 ? `Copiar link de ${red}` : "Copiar link"}</Button>
-          )) : null}
           <Button
             type="button"
             className={BOTON}
             disabled={pendiente}
-            aria-label={`Ya publiqué: ${pieza.nombre}`}
-            onClick={() => correr(() => marcarPublicadaAccion(pieza.id, { dia: pieza.dia, espacioId: pieza.espacioId }), "Marcada como publicada", () => pedirLink({ ...pieza, deHoy: true }))}
+            aria-label={`Publicar: ${pieza.nombre}`}
+            onClick={() => correr(() => marcarPublicadaAccion(pieza.id, { dia: pieza.dia, espacioId: pieza.espacioId }), "Publicado", () => pedirLink({ ...pieza, deHoy: true }))}
           >
-            Ya publiqué
+            Publicar
           </Button>
+          {link.ok ? link.links.map(({ red, url }) => (
+            <Button key={red} type="button" variant="ghost" className={BOTON} aria-label={`Copiar link${red ? ` de ${nombreDeRed(red)}` : ""}: ${pieza.nombre}`} onClick={() => copiar(url)}>{link.links.length > 1 && red ? `Link de ${nombreDeRed(red)}` : "Copiar link"}</Button>
+          )) : null}
         </div>
       )}
+      {link.ok || publicada ? null : <p className="text-xs text-muted-foreground">{link.motivo}</p>}
     </Fila>
   );
 }
 
 function Etiquetado({ estado, falta, pieza }: Pick<RenglonDeHoy, "estado" | "falta" | "pieza">) {
-  const texto = falta ? FALTA[falta] : pieza?.paso === "editado" ? "Sin aprobar" : ESTADOS_DE_ESPACIO[estado].texto;
-  const variante = estado === "publicada" ? "exito" : falta || estado === "vacio" ? "peligro" : estado === "aprobada" ? "secondary" : estado === "lo_sube_el_creador" ? "neutro" : "alerta";
+  const texto = falta ? FALTA[falta] : pieza?.paso === "editado" ? "Sin aprobar" : estado === "publicada" ? "Publicado" : ESTADOS_DE_ESPACIO[estado].texto;
+  const variante = estado === "publicada" ? "exito" : falta || estado === "vacio" ? "peligro" : estado === "lo_sube_el_creador" ? "neutro" : "alerta";
   return <Badge variant={variante}>{texto}</Badge>;
 }
 
 function LinkDelVideo({ pieza, onCerrar }: { pieza: PiezaSinLink; onCerrar: () => void }) {
-  const { pendiente, error, correr } = useAccionDeMedia();
+  const accion = useAccionDeMedia();
   const [links, setLinks] = useState(() => pieza.redes.map(({ red, publicadaUrl }) => ({ red, url: publicadaUrl ?? "" })));
   const [deAyer, setDeAyer] = useState(false);
   return (
-    <DialogoDeMedia titulo="Pega el link del video" descripcion={`«${pieza.nombre}» ya quedó como publicada${deAyer ? " ayer" : ""}. Si todavía no tienes el link, lo agregas después.`} onCerrar={onCerrar}>
-      <form
-        className="space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          correr(() => marcarPublicadaAccion(pieza.id, { links }), "Links guardados", onCerrar);
-        }}
-      >
-        <LinksDelVideo links={links} onCambiar={setLinks} />
-        <ErrorDeAccion error={error} />
-        <div className="flex flex-wrap gap-2">
-          {pieza.deHoy && !deAyer ? (
-            <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={pendiente} onClick={() => correr(() => salioAyerAccion(pieza.id), "Queda como publicada ayer", () => setDeAyer(true))}>
-              Salió ayer
-            </Button>
-          ) : null}
-          <TodaviaNoLaPublique piezaId={pieza.id} alDeshacer={onCerrar} />
-        </div>
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onCerrar}>Después</Button>
-          <Button type="submit" disabled={pendiente || links.every(({ url }) => url.trim() === "")}>Guardar links</Button>
-        </DialogFooter>
-      </form>
-    </DialogoDeMedia>
+    <VentanaDeFormulario
+      titulo="Pega el link del video"
+      descripcion={`«${pieza.nombre}» ya quedó como publicada${deAyer ? " ayer" : ""}. Si no tienes el link, lo agregas después.`}
+      boton="Guardar"
+      lista={links.some(({ url }) => url.trim() !== "")}
+      accion={accion}
+      onCerrar={onCerrar}
+      onEnviar={() => accion.correr(() => marcarPublicadaAccion(pieza.id, { links }), "Links guardados", onCerrar)}
+    >
+      <LinksDelVideo links={links} onCambiar={setLinks} />
+      <div className="flex flex-wrap gap-2">
+        {pieza.deHoy && !deAyer ? (
+          <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" disabled={accion.pendiente} onClick={() => accion.correr(() => salioAyerAccion(pieza.id), "Queda como publicada ayer", () => setDeAyer(true))}>
+            Salió ayer
+          </Button>
+        ) : null}
+        <TodaviaNoLaPublique piezaId={pieza.id} alDeshacer={onCerrar} />
+      </div>
+    </VentanaDeFormulario>
   );
 }

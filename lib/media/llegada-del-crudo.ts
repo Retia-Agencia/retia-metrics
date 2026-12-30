@@ -1,7 +1,7 @@
 import { diaHabilAnterior, diaHabilSiguiente, esDiaHabil } from "@/lib/dias-habiles";
 import { num } from "@/lib/format";
 
-/** Los días hábiles que tarda el crudo (`diasParaElCrudo`), hacia adelante y hacia atrás: Inicio y Grabaciones cuentan igual. */
+/** Los días hábiles que tarda el crudo (`diasParaElCrudo`), hacia adelante y hacia atrás: Hoy y Grabaciones cuentan igual. */
 
 /** El día en que llega el crudo de lo que se graba ese día. */
 export function llegadaDelCrudo(grabada: string, diasParaElCrudo: number): string {

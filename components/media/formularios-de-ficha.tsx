@@ -1,18 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { anularPiezaAccion, editarPiezaAccion, guardarGuionAccion, marcarPublicadaAccion } from "@/app/(app)/media/acciones";
 import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
-import type { RedDeContenido } from "@/lib/media/redes";
-import type { OpcionesDeMedia, PiezaVista } from "@/lib/media/tipos-de-vista";
-import { CamposDePieza } from "./campos-de-pieza";
-import { ErrorDeAccion, Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
+import { nombreDeRed, type RedDeContenido } from "@/lib/media/redes";
+import type { PiezaVista } from "@/lib/media/tipos-de-vista";
+import { CamposDePieza, estaCompleta } from "./campos-de-pieza";
+import { Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
 import { PATRON_DE_MINUTOS, aMinutos, aSegundos } from "./minutos";
+import { VentanaDeFormulario } from "./ventana-de-formulario";
 
-/** Los formularios que la ficha de una pieza abre dentro del mismo panel, uno a la vez. */
+/** Los formularios que abre el panel de una pieza, cada uno en su ventana. */
 
 export type CampoAEnfocar = "nombre" | "crudo" | "copy";
 
@@ -22,56 +21,22 @@ export const NOMBRE_DE_ORIGEN: Record<OrigenDeGuion, string> = {
   idea_del_creador: "Idea del creador",
 };
 
-function Formulario({
-  boton,
-  destructivo = false,
-  pendiente,
-  error,
-  onEnviar,
-  onVolver,
-  children,
-}: {
-  boton: string;
-  destructivo?: boolean;
-  pendiente: boolean;
-  error: string | null;
-  onEnviar: () => void;
-  onVolver: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <form
-      className="space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onEnviar();
-      }}
-    >
-      {children}
-      <ErrorDeAccion error={error} />
-      <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onVolver}>Volver</Button>
-        <Button type="submit" variant={destructivo ? "destructive" : "default"} disabled={pendiente}>{boton}</Button>
-      </DialogFooter>
-    </form>
-  );
-}
-
-/** «Ya publiqué» y, en una pieza ya publicada, agregar o cambiar el link del video en cada red. */
-export function PublicarPieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver: () => void }) {
-  const { pendiente, error, correr } = useAccionDeMedia();
+/** Marcar que ya salió y, en una pieza publicada, agregar o cambiar el link del video en cada red. */
+export function PublicarPieza({ pieza, espacioId, onCerrar }: { pieza: Pick<PiezaVista, "id" | "redes" | "estado">; espacioId?: string; onCerrar: () => void }) {
+  const accion = useAccionDeMedia();
   const [links, setLinks] = useState(() => pieza.redes.map(({ red, publicadaUrl }) => ({ red, url: publicadaUrl ?? "" })));
   const publicada = pieza.estado === "publicado";
   return (
-    <Formulario
-      boton={publicada ? "Guardar links" : "Marcar como publicada"}
-      pendiente={pendiente}
-      error={error}
-      onVolver={onVolver}
-      onEnviar={() => correr(() => marcarPublicadaAccion(pieza.id, { links }), publicada ? "Links guardados" : "Marcada como publicada", onVolver)}
+    <VentanaDeFormulario
+      titulo={publicada ? "Links del video" : "¿Ya salió?"}
+      descripcion={publicada ? undefined : "Si no tienes el link, lo agregas después."}
+      boton={publicada ? "Guardar" : "Ya salió"}
+      accion={accion}
+      onCerrar={onCerrar}
+      onEnviar={() => accion.correr(() => marcarPublicadaAccion(pieza.id, { links, ...(espacioId ? { espacioId } : {}) }), publicada ? "Links guardados" : "Publicado", onCerrar)}
     >
       <LinksDelVideo links={links} onCambiar={setLinks} />
-    </Formulario>
+    </VentanaDeFormulario>
   );
 }
 
@@ -80,24 +45,24 @@ export type LinkEscrito = { red: RedDeContenido; url: string };
 /** El link del video publicado en cada red. El que falte se deja vacío y se agrega después. */
 export function LinksDelVideo({ links, onCambiar }: { links: LinkEscrito[]; onCambiar: (links: LinkEscrito[]) => void }) {
   return links.map(({ red, url }, i) => (
-    <Etiqueta key={red} texto={`Link del video en ${red} (opcional)`}>
+    <Etiqueta key={red} texto={`Link en ${nombreDeRed(red)} (opcional)`}>
       <Input type="url" placeholder="https://…" value={url} onChange={(e) => onCambiar(links.map((link) => (link.red === red ? { red, url: e.target.value } : link)))} autoFocus={i === 0} />
     </Etiqueta>
   ));
 }
 
-export function GuionDePieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver: () => void }) {
-  const { pendiente, error, correr } = useAccionDeMedia();
+export function GuionDePieza({ pieza, onCerrar }: { pieza: PiezaVista; onCerrar: () => void }) {
+  const accion = useAccionDeMedia();
   const [texto, setTexto] = useState(pieza.guion?.texto ?? "");
   const [origen, setOrigen] = useState<OrigenDeGuion | "">(pieza.guion?.origen ?? "");
   return (
-    <Formulario
-      boton="Guardar guion"
-      pendiente={pendiente}
-      error={error}
-      onVolver={onVolver}
+    <VentanaDeFormulario
+      titulo="Guion"
+      boton="Guardar"
+      accion={accion}
+      onCerrar={onCerrar}
       onEnviar={() => {
-        if (origen !== "") correr(() => guardarGuionAccion(pieza.id, { texto, origen }), "Guion guardado", onVolver);
+        if (origen !== "") accion.correr(() => guardarGuionAccion(pieza.id, { texto, origen }), "Guion guardado", onCerrar);
       }}
     >
       {pieza.guion?.compartido ? (
@@ -112,12 +77,12 @@ export function GuionDePieza({ pieza, onVolver }: { pieza: PiezaVista; onVolver:
           {ORIGENES_DE_GUION.map((o) => <option key={o} value={o}>{NOMBRE_DE_ORIGEN[o]}</option>)}
         </select>
       </Etiqueta>
-    </Formulario>
+    </VentanaDeFormulario>
   );
 }
 
-export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: PiezaVista; opciones: OpcionesDeMedia; enfocar: CampoAEnfocar; onVolver: () => void }) {
-  const { pendiente, error, correr } = useAccionDeMedia();
+export function EditarPieza({ pieza, tipos: activos, enfocar, onCerrar }: { pieza: PiezaVista; tipos: { id: string; nombre: string }[]; enfocar: CampoAEnfocar; onCerrar: () => void }) {
+  const accion = useAccionDeMedia();
   const [fechaAlAbrir] = useState(pieza.fecha ?? "");
   const [f, setF] = useState({
     nombre: pieza.nombre,
@@ -131,16 +96,17 @@ export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: Pie
     hasta: enMinutos(pieza.crudo?.hastaSeg),
   });
   // El catálogo solo trae los tipos activos: el de esta pieza sigue siendo una opción aunque ya no lo esté.
-  const tipos = opciones.tipos.some((t) => t.id === pieza.tipoId) ? opciones.tipos : [{ id: pieza.tipoId, nombre: pieza.tipo }, ...opciones.tipos];
+  const tipos = activos.some((t) => t.id === pieza.tipoId) ? activos : [{ id: pieza.tipoId, nombre: pieza.tipo }, ...activos];
   const conCrudo = f.crudoUrl.trim() !== "";
   return (
-    <Formulario
-      boton="Guardar cambios"
-      pendiente={pendiente}
-      error={error}
-      onVolver={onVolver}
+    <VentanaDeFormulario
+      titulo="Editar"
+      boton="Guardar"
+      lista={estaCompleta(f)}
+      accion={accion}
+      onCerrar={onCerrar}
       onEnviar={() =>
-        correr(
+        accion.correr(
           () => editarPiezaAccion(pieza.id, {
             nombre: f.nombre,
             tipoId: f.tipoId,
@@ -153,7 +119,7 @@ export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: Pie
             crudoHastaSeg: conCrudo ? aSegundos(f.hasta) : null,
           }),
           "Cambios guardados",
-          onVolver,
+          onCerrar,
         )
       }
     >
@@ -170,7 +136,7 @@ export function EditarPieza({ pieza, opciones, enfocar, onVolver }: { pieza: Pie
       <Etiqueta texto="Copy (opcional)" ayuda="El texto que acompaña la publicación.">
         <textarea className={`${campoTexto} min-h-32`} value={f.copy} onChange={(e) => setF({ ...f, copy: e.target.value })} maxLength={5000} autoFocus={enfocar === "copy"} />
       </Etiqueta>
-    </Formulario>
+    </VentanaDeFormulario>
   );
 }
 
@@ -193,21 +159,22 @@ export function CampoDeMinutos({ texto, valor, onCambiar }: { texto: string; val
   );
 }
 
-export function AnularPieza({ pieza, onVolver, onAnulada }: { pieza: PiezaVista; onVolver: () => void; onAnulada: () => void }) {
-  const { pendiente, error, correr } = useAccionDeMedia();
+export function AnularPieza({ pieza, onCerrar, onAnulada }: { pieza: PiezaVista; onCerrar: () => void; onAnulada: () => void }) {
+  const accion = useAccionDeMedia();
   const [motivo, setMotivo] = useState("");
   return (
-    <Formulario
-      boton="Anular pieza"
-      destructivo
-      pendiente={pendiente}
-      error={error}
-      onVolver={onVolver}
-      onEnviar={() => correr(() => anularPiezaAccion(pieza.id, motivo.trim()), "Pieza anulada", onAnulada)}
+    <VentanaDeFormulario
+      titulo={`¿Anular «${pieza.nombre}»?`}
+      descripcion="Solo si se creó por error. No se puede deshacer."
+      boton="Anular"
+      destructiva
+      accion={accion}
+      onCerrar={onCerrar}
+      onEnviar={() => accion.correr(() => anularPiezaAccion(pieza.id, motivo.trim()), "Pieza anulada", onAnulada)}
     >
-      <Etiqueta texto="¿Por qué se anula? Solo para una pieza creada por error.">
+      <Etiqueta texto="Por qué">
         <textarea className={`${campoTexto} min-h-20`} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} required autoFocus />
       </Etiqueta>
-    </Formulario>
+    </VentanaDeFormulario>
   );
 }

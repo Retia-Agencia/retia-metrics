@@ -38,13 +38,23 @@ export interface EspacioVista {
   espera: { id: string; nombre: string } | null;
 }
 
+/** Un espacio sin publicar, de hoy en adelante. `pieza` es la que va ahí ahora. */
+export interface DestinoDePieza {
+  dia: string;
+  espacioId: string;
+  hora: string;
+  tipo: string;
+  clase: ClaseDeContenido;
+  pieza: { id: string; nombre: string } | null;
+}
+
 export interface FilaDeSemana {
   creadorId: string;
   creador: string;
   /** De lunes a domingo. */
   dias: { dia: string; espacios: EspacioVista[]; sinEspacio: (PiezaEnParrilla & { publicada: boolean; clase: ClaseDeContenido })[] }[];
   /** A dónde se puede mover una pieza suya: los espacios sin publicar de hoy en adelante, esta semana y la que sigue. */
-  destinos: { dia: string; espacioId: string; hora: string; tipo: string; clase: ClaseDeContenido; pieza: { id: string; nombre: string } | null }[];
+  destinos: DestinoDePieza[];
 }
 
 export interface SemanaVista {
@@ -84,10 +94,11 @@ export interface CierreDeCreador {
 export interface PiezaParaPublicar {
   id: string;
   nombre: string;
+  /** Cómo empieza su guion: hace de miniatura. */
+  inicio: string | null;
   creador: string;
   tipo: string;
   redes: RedDePieza[];
-  cta: string | null;
   editadoUrl: string | null;
   dia: string;
   espacioId: string | null;

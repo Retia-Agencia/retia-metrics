@@ -6,6 +6,7 @@ import { comoVaSinEspacio } from "./agenda-de-creador";
 import { elegirCreadores, leerAgendas, opcionesDelFiltro, type AgendaLeida } from "./cargar-agenda";
 import { estadoDePieza } from "./estado-de-pieza";
 import { creadoresVisibles } from "./piezas";
+import { tirasDeLaSemana, type NivelDeDia } from "./tiras-de-la-semana";
 import { queHacer, type QueHacer } from "./que-hacer";
 import { saludDeEdicion, type SaludDeEdicion } from "./salud-de-edicion";
 import { saludDePublicacion, type SaludDePublicacion } from "./salud-de-publicacion";
@@ -26,6 +27,8 @@ export interface SaludDeCreador {
   /** Nula: no tiene espacios de aquí a `DIAS_DE_PUBLICACION`. */
   publicacion: SaludDePublicacion | null;
   queHacer: QueHacer;
+  /** Los próximos siete días, desde hoy. */
+  tiras: { dia: string; edicion: NivelDeDia; parrilla: NivelDeDia }[];
 }
 
 export interface InicioDeMedia {
@@ -37,7 +40,7 @@ export interface InicioDeMedia {
   filtro: FiltroDeCreadores;
 }
 
-/** Media › Inicio: las dos saludes de cada creador activo y lo que toca publicar hoy. */
+/** Media › Hoy: las dos saludes de cada creador activo y lo que toca publicar hoy. */
 export async function cargarInicio(
   db: Db,
   { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string },
@@ -61,6 +64,7 @@ export async function cargarInicio(
       edicion,
       publicacion,
       queHacer: queHacer({ edicion, publicacion, reglas, hoy }),
+      tiras: tirasDeLaSemana(cuenta, agenda.dias),
     };
   });
 
@@ -76,7 +80,7 @@ async function loDeHoy(db: Db, agendas: AgendaLeida[], tipos: Awaited<ReturnType
   type Pieza = AgendaLeida["agenda"]["atrasadas"][number];
   const tipoDe = new Map(tipos.map((tipo) => [tipo.id, tipo]));
   const aPublicar = (pieza: Pieza, creador: string, dia: string, espacioId: string | null): PiezaParaPublicar => ({
-    id: pieza.id, nombre: pieza.nombre, creador, tipo: tipoDe.get(pieza.tipoId)!.nombre, redes: pieza.redes, cta: pieza.cta, editadoUrl: pieza.editadoUrl, dia, espacioId,
+    id: pieza.id, nombre: pieza.nombre, creador, tipo: tipoDe.get(pieza.tipoId)!.nombre, redes: pieza.redes, inicio: pieza.inicio, editadoUrl: pieza.editadoUrl, dia, espacioId,
   });
   // Con la fecha de hoy: el link que se copia es el que queda al marcarla publicada.
   const conLink = async (pieza: Pieza, creador: AgendaLeida["creador"], espacioId: string | null) => ({

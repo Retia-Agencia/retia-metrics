@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { quitarPublicadaAccion } from "@/app/(app)/media/acciones";
 import { ErrorDeAccion, useAccionDeMedia } from "./dialogo-de-media";
 
-/** Deshace «Ya publiqué», desde Inicio o desde la ficha. */
+/** Deshace «Publicar», desde Hoy o desde el panel de la pieza. */
 export function TodaviaNoLaPublique({ piezaId, alDeshacer }: { piezaId: string; alDeshacer?: () => void }) {
   const { pendiente, error, correr } = useAccionDeMedia();
   return (

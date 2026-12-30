@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { num, pct } from "@/lib/format";
 import { capacidadesVigentes } from "@/lib/media/capacidad-de-edicion";
 import type { CreadorConParrilla, TipoVista } from "@/lib/media/cargar-normas";
+import { hrefDeAjustes } from "@/lib/media/pestanas";
 import { cuantosPorTipo, moverReparto, type Semana } from "@/lib/media/semana";
 import { cn } from "@/lib/utils";
 import { tinteDeTipo } from "./tinte-de-tipo";
@@ -29,7 +30,7 @@ export function PideContraEdita({ creador, semana, antes, tipos, desde }: { crea
         {faltan > 0 ? `Quedarían ${videos(faltan)} sin editar cada semana. ` : "La edición alcanza. "}
         {pide !== pedia ? `Sin este cambio pide ${num(pedia)}. ` : null}
         {faltan > 0 ? (
-          <Enlace precarga="al-pasar" href={`/media/edicion?creador=${creador.id}`} className="rounded-lg underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Enlace precarga="al-pasar" href={hrefDeAjustes("editores")} className="rounded-lg underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             Cambiar cuánto se edita
           </Enlace>
         ) : null}

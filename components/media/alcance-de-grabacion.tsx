@@ -1,10 +1,11 @@
 import { Enlace } from "@/components/enlace";
 import { diaCercano, num } from "@/lib/format";
 import { cuantoTardaElCrudo } from "@/lib/media/llegada-del-crudo";
+import { hrefDeAjustes } from "@/lib/media/pestanas";
 import type { AlcanceDeGrabacion } from "@/lib/media/tipos-de-grabacion";
 
 /** Hasta qué día hay qué editar con lo de esta grabación, y qué entra en esa cuenta. */
-export function AlcanceDeLaGrabacion({ alcance, creador, creadorId, hoy }: { alcance: AlcanceDeGrabacion; creador: string; creadorId: string; hoy: string }) {
+export function AlcanceDeLaGrabacion({ alcance, creador, hoy }: { alcance: AlcanceDeGrabacion; creador: string; hoy: string }) {
   const { videos, sinConfirmar, otros, hasta, hayCapacidad, diasParaElCrudo } = alcance;
   if (!hasta) {
     return (
@@ -14,10 +15,10 @@ export function AlcanceDeLaGrabacion({ alcance, creador, creadorId, hoy }: { alc
           : `Falta anotar cuántos videos le editan al día a ${creador}: sin eso no se sabe hasta qué día alcanza. `}
         <Enlace
           precarga="al-pasar"
-          href={`/media/edicion?creador=${creadorId}`}
+          href={hrefDeAjustes("editores")}
           className="rounded-lg text-marca-texto underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          Anotarlo en Edición
+          Anotarlo en Ajustes
         </Enlace>
       </p>
     );

@@ -33,17 +33,16 @@ export type PorGrabarVista = {
 
 const suPieza = (db: Db) => db.select({ uno: sql`1` }).from(piezas).where(and(eq(piezas.guionId, guiones.id), vigente(piezas)));
 
+/** El que no se grabó sigue por grabar, salvo que se haya apagado «volver a proponer». */
+export const siguePorGrabar = (db: Db, creadorIds: string[]) =>
+  and(inArray(guiones.creadorId, creadorIds), or(isNull(guiones.motivoNoGrabado), guiones.volverAProponer), notExists(suPieza(db)));
+
 export async function cargarPorGrabar(db: Db, { userId, rol, pedido }: { userId: string; rol: Rol; pedido: PedidoDePorGrabar }): Promise<PorGrabarVista> {
   const visibles = await creadoresVisibles({ id: userId, rol }, db);
   const elegido = visibles.find((creador) => creador.id === pedido.creador);
   const deQuien = elegido ? [elegido] : visibles;
   const opciones = visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre }));
-  // El que no se grabó sigue por grabar, salvo que se haya apagado «volver a proponer».
-  const porGrabar = and(
-    inArray(guiones.creadorId, deQuien.map((creador) => creador.id)),
-    or(isNull(guiones.motivoNoGrabado), guiones.volverAProponer),
-    notExists(suPieza(db)),
-  );
+  const porGrabar = siguePorGrabar(db, deQuien.map((creador) => creador.id));
   const campos = {
     id: guiones.id, creadorId: guiones.creadorId, titulo: guiones.titulo, origen: guiones.origen, motivo: guiones.motivoNoGrabado, grabacionId: guiones.grabacionId, fecha: grabaciones.fecha,
   };

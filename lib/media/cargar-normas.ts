@@ -10,7 +10,6 @@ import { personasActivas, type Persona } from "./equipo";
 import { tramosDesde } from "./espacios-del-dia";
 import { leerParrilla, type Parrilla } from "./normas";
 import { creadoresVisibles, tiposDePieza } from "./piezas";
-import { leerReglas, type ReglasDeParrilla } from "./reglas-de-parrilla";
 import type { ClaseDeContenido, Semana } from "./semana";
 
 export interface TipoVista {
@@ -37,7 +36,6 @@ export interface NormasVista {
   /** Nulo si no hay ningún creador activo. */
   elegido: CreadorConParrilla | null;
   tipos: TipoVista[];
-  reglas: ReglasDeParrilla;
   personas: Persona[];
 }
 
@@ -49,11 +47,10 @@ export async function cargarNormas(
   const activos = (await creadoresVisibles({ id: userId, rol }, db)).filter((creador) => creador.activo);
   const creador = activos.find((c) => c.id === pedido.creador) ?? activos[0];
 
-  const [parrillas, tipos, enUso, reglas, personas, capacidades, editores] = await Promise.all([
+  const [parrillas, tipos, enUso, personas, capacidades, editores] = await Promise.all([
     leerParrilla(db, activos.map((c) => c.id), hoy),
     tiposDePieza(db),
     tiposEnUso(db),
-    leerReglas(db),
     personasActivas(db, trabajaContenido),
     creador ? leerCapacidades(db, eq(capacidadesDeEdicion.creadorId, creador.id)) : [],
     creador ? editoresActivos(db) : [],
@@ -73,7 +70,6 @@ export async function cargarNormas(
       }),
     } : null,
     tipos: tipos.map(({ id, nombre, clase, activo }) => ({ id, nombre, clase, activo, enUso: enUso.has(id) })),
-    reglas,
     personas,
   };
 }

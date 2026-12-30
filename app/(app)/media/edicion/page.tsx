@@ -6,7 +6,6 @@ import { db } from "@/lib/db";
 import { hoyEnBogota } from "@/lib/format";
 import { cargarEdicion } from "@/lib/media/cargar-edicion";
 import { BarraDeLista } from "@/components/filtros/barra-de-lista";
-import { CuantoEditaCadaQuien } from "@/components/media/capacidad-de-edicion";
 import { Colas, PorAprobar, PorEnviar } from "@/components/media/edicion-de-media";
 import { Pestanas } from "@/app/(app)/media/pestanas";
 import { PageShell } from "@/components/page-shell";
@@ -45,7 +44,6 @@ export default async function EdicionDeMediaPage({
         <PorAprobar piezas={vista.porAprobar} />
         <PorEnviar piezas={vista.porEnviar} editores={vista.editores} />
         <Colas colas={vista.colas} editores={vista.editores} />
-        <CuantoEditaCadaQuien capacidades={vista.capacidades} editores={vista.editores} creadores={vista.creadores} creadorId={vista.creadorId} hoy={hoy} />
       </div>
     </PageShell>
   );

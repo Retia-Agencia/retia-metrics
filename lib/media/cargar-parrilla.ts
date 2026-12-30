@@ -1,7 +1,7 @@
 import type { Rol } from "@/lib/auth/roles";
 import type { Db } from "@/lib/db/tipos";
 import { diasDelRango, diasEntre, lunesDe, sumarDias, ultimoDiaDelMes } from "@/lib/dias-habiles";
-import { elegirCreadores, leerAgendas, opcionesDelFiltro, type AgendaLeida } from "./cargar-agenda";
+import { destinosDe, elegirCreadores, leerAgendas, opcionesDelFiltro, type AgendaLeida } from "./cargar-agenda";
 import { espaciosDelDia } from "./espacios-del-dia";
 import { MES } from "./lista-de-piezas";
 import { creadoresVisibles } from "./piezas";
@@ -51,10 +51,7 @@ export async function cargarSemana(db: Db, entrada: Entrada): Promise<SemanaVist
         })),
         sinEspacio: sinEspacio.map((pieza) => ({ ...enParrilla(pieza), clase: tipoDe.get(pieza.tipoId)!.clase, publicada: pieza.publicadaEn !== null })),
       })),
-      destinos: agenda.dias.filter(({ dia }) => dia >= hoy).flatMap(({ dia, espacios }) =>
-        espacios.filter(({ estado }) => estado !== "publicada").map(({ id, hora, tipoId, pieza }) => ({
-          dia, espacioId: id, hora, tipo: tipoDe.get(tipoId)!.nombre, clase: tipoDe.get(tipoId)!.clase, pieza: pieza && { id: pieza.id, nombre: pieza.nombre },
-        }))),
+      destinos: destinosDe(agenda, tipoDe, hoy),
     })),
     tipos: tipos.map(({ id, nombre, activo }) => ({ id, nombre, activo })),
     atrasadas: agendas.reduce((suma, { agenda }) => suma + agenda.atrasadas.length, 0),

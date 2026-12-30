@@ -1,17 +1,17 @@
-import { and, asc, count, desc, eq, exists, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { casaSinTildes } from "@/lib/busqueda-sin-tildes";
-import { creadores, grabaciones, guiones, piezas, tiposPieza } from "@/lib/db/schema";
+import { creadores, guiones, piezas, tiposPieza } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
 import { condicionDeAtrasada, condicionDeEstado, esEstadoDePieza, type EstadoDePieza } from "./estado-de-pieza";
 import { esRedDeContenido } from "./redes";
 import { COLUMNAS_DE_PIEZA, saleEnLaRed } from "./redes-de-pieza";
-import type { CarpetaVista } from "./tipos-de-vista";
 
 /**
- * La lista de piezas de /media y sus carpetas (tickets 321 y 333): filtros, orden, pagina y cuentas, todo en SQL
- * (contrato C-2, docs/_archivo/hub.md §8). Los links fijos no salen aquí: viven en la pestaña Creadores. El programa es
+ * Las piezas de Media por páginas y los filtros de la URL (tickets 321 y 333), todo en SQL (contrato C-2,
+ * docs/_archivo/hub.md §8). La leen el MCP y el panel de una pieza; el Tablero comparte los filtros. Los links fijos no
+ * salen aquí: viven en Ajustes. El programa es
  * frontera: la lista solo ve piezas de los creadores que le pasa la pagina (`creadorIds`, ya filtrados por alcance y
  * programa), y un `creador` de la URL que no este ahi se ignora. Los parametros de la URL se validan contra listas
  * blancas: un valor raro vuelve al default, nunca llega a la consulta.
@@ -96,17 +96,9 @@ function ordenSql(orden: OrdenDePiezas): SQL[] {
 const mesDePublicacion = sql<string>`to_char(${piezas.fechaPublicacion}, 'YYYY-MM')`;
 const otraPieza = alias(piezas, "otra_pieza");
 
-export async function piezasDeMedia(
-  db: Db,
-  creadorIds: string[],
-  filtro: FiltroDePiezas,
-  hoy: string,
-  pagina: number,
-  porPagina: number = PIEZAS_POR_PAGINA,
-) {
-  if (creadorIds.length === 0) return { filas: [], total: 0, paginas: 1, pagina: 1 };
-  // El predicado de vigencia va en CADA cadena, no izado: el guardian del ADR 0026 lee cadena por cadena.
-  const condiciones = [
+/** Lo que pide el filtro. Quien la use une `creadores`, `tiposPieza` y (a la izquierda) `guiones`. */
+export function condicionesDePiezas(db: Db, creadorIds: string[], filtro: FiltroDePiezas, hoy: string): (SQL | undefined)[] {
+  return [
     inArray(piezas.creadorId, filtro.creadorId && creadorIds.includes(filtro.creadorId) ? [filtro.creadorId] : creadorIds),
     eq(piezas.permanente, false),
     filtro.piezaId ? eq(piezas.id, filtro.piezaId) : undefined,
@@ -118,6 +110,19 @@ export async function piezasDeMedia(
     filtro.red ? saleEnLaRed(db, filtro.red) : undefined,
     filtro.q ? or(casaSinTildes(piezas.nombre, filtro.q), casaSinTildes(creadores.nombre, filtro.q), casaSinTildes(tiposPieza.nombre, filtro.q)) : undefined,
   ];
+}
+
+export async function piezasDeMedia(
+  db: Db,
+  creadorIds: string[],
+  filtro: FiltroDePiezas,
+  hoy: string,
+  pagina: number,
+  porPagina: number = PIEZAS_POR_PAGINA,
+) {
+  if (creadorIds.length === 0) return { filas: [], total: 0, paginas: 1, pagina: 1 };
+  // El predicado de vigencia va en CADA cadena, no izado: el guardian del ADR 0026 lee cadena por cadena.
+  const condiciones = condicionesDePiezas(db, creadorIds, filtro, hoy);
   const [{ n: total }] = await db
     .select({ n: count() })
     .from(piezas)
@@ -155,71 +160,4 @@ export async function piezasDeMedia(
     paginas,
     pagina: actual,
   };
-}
-
-const cuentasDeCarpeta = (hoy: string) => ({
-  total: count(),
-  publicadas: count(piezas.publicadaEn),
-  atrasadas: sql<number>`count(*) filter (where ${condicionDeAtrasada(hoy)})`.mapWith(Number),
-});
-
-/**
- * Las carpetas de la pestaña Piezas: sin filtros, una por creador; con solo `creador`, una por grabación suya y `sin` para
- * lo demás. `null` = va la lista: hay otro filtro, no hay piezas, o la única carpeta sería `sin`.
- */
-export async function carpetasDeMedia(
-  db: Db,
-  creadoresDeLaLista: { id: string; nombre: string }[],
-  filtro: FiltroDePiezas,
-  hoy: string,
-): Promise<CarpetaVista[] | null> {
-  if (creadoresDeLaLista.length === 0 || hayFiltroActivo({ ...filtro, creadorId: null })) return null;
-
-  if (filtro.creadorId) {
-    const filas = await db
-      .select({ id: grabaciones.id, fecha: grabaciones.fecha, ...cuentasDeCarpeta(hoy) })
-      .from(piezas)
-      .leftJoin(guiones, eq(guiones.id, piezas.guionId))
-      .leftJoin(grabaciones, and(eq(grabaciones.id, guiones.grabacionId), vigente(grabaciones)))
-      .where(and(vigente(piezas), eq(piezas.permanente, false), eq(piezas.creadorId, filtro.creadorId)))
-      .groupBy(grabaciones.id, grabaciones.fecha)
-      // La más reciente primero y `sin` (fecha nula) al final.
-      .orderBy(sql`${grabaciones.fecha} desc nulls last`, asc(grabaciones.id));
-    if (!filas.some((fila) => fila.id !== null)) return null;
-    return filas.map((fila) => ({ ...fila, id: fila.id ?? "sin", creador: null }));
-  }
-
-  const filas = await db
-    .select({ id: piezas.creadorId, ...cuentasDeCarpeta(hoy) })
-    .from(piezas)
-    .where(and(vigente(piezas), eq(piezas.permanente, false), inArray(piezas.creadorId, creadoresDeLaLista.map((c) => c.id))))
-    .groupBy(piezas.creadorId);
-  const cuentas = new Map(filas.map((fila) => [fila.id, fila]));
-  // En el orden de la lista de creadores (por nombre).
-  const carpetas = creadoresDeLaLista.flatMap(({ id, nombre }) => {
-    const fila = cuentas.get(id);
-    return fila ? [{ ...fila, creador: nombre, fecha: null }] : [];
-  });
-  return carpetas.length > 0 ? carpetas : null;
-}
-
-/** Los meses ('AAAA-MM') con piezas de estos creadores, del más reciente al más antiguo: las opciones del filtro. */
-export async function mesesConPiezas(db: Db, creadorIds: string[]): Promise<string[]> {
-  if (creadorIds.length === 0) return [];
-  const filas = await db
-    .selectDistinct({ mes: mesDePublicacion })
-    .from(piezas)
-    .where(and(vigente(piezas), eq(piezas.permanente, false), isNotNull(piezas.fechaPublicacion), inArray(piezas.creadorId, creadorIds)))
-    .orderBy(sql`1 desc`);
-  return filas.map((fila) => fila.mes);
-}
-
-/** El día de la grabación pedida, solo si es de uno de estos creadores. */
-export async function grabacionDeMedia(db: Db, creadorIds: string[], id: string): Promise<{ fecha: string } | null> {
-  if (creadorIds.length === 0) return null;
-  const [fila] = await db
-    .select({ fecha: grabaciones.fecha })
-    .from(grabaciones)
-    .where(and(eq(grabaciones.id, id), inArray(grabaciones.creadorId, creadorIds), vigente(grabaciones)));
-  return fila ?? null;
 }

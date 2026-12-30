@@ -21,9 +21,7 @@ import {
   type EntradaPieza,
 } from "@/lib/media/piezas";
 import { marcarPublicada, quitarPublicada, salioAyer, type EntradaPublicacion } from "@/lib/media/publicacion-de-pieza";
-import { desglosarLink } from "@/lib/atribucion/parametros-de-contenido";
-import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
-import type { LinkConDesglose } from "@/lib/media/tipos-de-vista";
+import type { LinkDeRed } from "@/lib/atribucion/link-de-pieza";
 
 /**
  * Server actions de la pagina de media (tickets 316 y 317, ADR 0107). La barrera de rol es de
@@ -37,7 +35,7 @@ import type { LinkConDesglose } from "@/lib/media/tipos-de-vista";
  * `links` y `sinLink` solo los llena crear una pieza: un link con su UTM por red, armado por el servidor
  * (`linksDeLaPieza`, nunca a mano), o el porque no hay (creador sin programa, sin fuente principal).
  */
-export type ResultadoAccion = { ok: true; links?: LinkConDesglose[]; sinLink?: string } | { ok: false; error: string };
+export type ResultadoAccion = { ok: true; links?: LinkDeRed[]; sinLink?: string } | { ok: false; error: string };
 
 function aResultado(error: unknown): ResultadoAccion {
   if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
@@ -55,7 +53,7 @@ async function ejecutar(fn: (actor: ActorDeMedia) => Promise<unknown>): Promise<
   try {
     const session = await requireRole("media", "gerente");
     await fn(await actorDe(session));
-    for (const ruta of ["/media", "/media/inicio", "/media/parrilla", "/media/resultados"]) revalidatePath(ruta);
+    for (const ruta of ["/media", "/media/inicio", "/media/parrilla", "/media/resultados", "/media/ajustes"]) revalidatePath(ruta);
     return { ok: true };
   } catch (error) {
     return aResultado(error);
@@ -79,8 +77,7 @@ export async function crearPiezaAccion(entrada: EntradaPieza): Promise<Resultado
     revalidatePath("/media");
     // La pieza ya existe: si el link no se puede armar (422), se dice por que y no se deshace nada.
     try {
-      const links = await linksDeLaPieza(actor, id, db);
-      return { ok: true, links: links.map((link) => ({ ...link, desglose: desglosarLink(link.url, REDES_DE_CONTENIDO) })) };
+      return { ok: true, links: await linksDeLaPieza(actor, id, db) };
     } catch (error) {
       if (error instanceof ErrorDeApp) return { ok: true, sinLink: error.message };
       throw error;

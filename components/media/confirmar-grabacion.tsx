@@ -9,7 +9,7 @@ import { num } from "@/lib/format";
 import type { DecisionDeGuion } from "@/lib/media/grabaciones";
 import type { RedDeContenido } from "@/lib/media/redes";
 import type { CrudoVista, GrabacionVista, GuionLlevado } from "@/lib/media/tipos-de-grabacion";
-import { CampoDeRedes } from "./campos-de-pieza";
+import { CampoDeRedes } from "./campo-de-redes";
 import { ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { CampoDeMinutos } from "./formularios-de-ficha";
 import { aSegundos, textoDelTramo } from "./minutos";
@@ -86,7 +86,7 @@ export function ConfirmarGrabacion({ grabacion }: { grabacion: Pick<GrabacionVis
                   {tipos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
                 </select>
               </Etiqueta>
-              <CampoDeRedes texto="Redes de las piezas" valor={redes} onCambiar={setRedes} />
+              <CampoDeRedes etiqueta="Redes de las piezas" valor={redes} onCambiar={setRedes} />
             </div>
             <MarcarRango
               crudos={crudos}
@@ -238,7 +238,7 @@ function Decidir({
                 {tipos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
               </select>
             </Etiqueta>
-            <CampoDeRedes texto="Redes" ayuda="Sin marcar, las de toda la grabación." valor={borrador.redes} onCambiar={(redes) => onCambiar({ redes })} />
+            <CampoDeRedes etiqueta="Redes" ayuda="Sin marcar, las de toda la grabación." valor={borrador.redes} onCambiar={(redes) => onCambiar({ redes })} />
           </div>
         </>
       ) : null}

@@ -20,13 +20,18 @@ import { guardarReglas, type ReglasDeParrilla } from "@/lib/media/reglas-de-parr
 export type ResultadoDeParrilla = { ok: true } | { ok: false; error: string };
 
 async function ejecutar(fn: (actor: ActorDeMedia) => Promise<unknown>): Promise<ResultadoDeParrilla> {
+  const r = await conDato(fn);
+  return r.ok ? { ok: true } : r;
+}
+
+async function conDato<T>(fn: (actor: ActorDeMedia) => Promise<T>): Promise<{ ok: true; dato: T } | { ok: false; error: string }> {
   try {
     const session = await requireRole("media", "gerente");
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    await fn({ id: session.user.id, rol });
-    for (const ruta of ["/media", "/media/inicio", "/media/parrilla", "/media/edicion"]) revalidatePath(ruta);
-    return { ok: true };
+    const dato = await fn({ id: session.user.id, rol });
+    for (const ruta of ["/media", "/media/inicio", "/media/parrilla", "/media/edicion", "/media/ajustes"]) revalidatePath(ruta);
+    return { ok: true, dato };
   } catch (error) {
     if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
     console.error("[parrilla] error no controlado", error);
@@ -58,8 +63,9 @@ export async function guardarReglasAccion(entrada: ReglasDeParrilla): Promise<Re
 export async function asignarEncargadoAccion(creadorId: string, encargadoId: string | null): Promise<ResultadoDeParrilla> {
   return ejecutar((actor) => asignarEncargado(actor, creadorId, encargadoId, db));
 }
-export async function crearTipoAccion(entrada: EntradaTipo): Promise<ResultadoDeParrilla> {
-  return ejecutar((actor) => crearTipo(actor, entrada, db));
+export async function crearTipoAccion(entrada: EntradaTipo): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const r = await conDato((actor) => crearTipo(actor, entrada, db));
+  return r.ok ? { ok: true, id: r.dato } : r;
 }
 export async function editarTipoAccion(id: string, entrada: EntradaTipo): Promise<ResultadoDeParrilla> {
   return ejecutar((actor) => editarTipo(actor, id, entrada, db));

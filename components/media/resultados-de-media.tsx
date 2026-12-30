@@ -1,7 +1,7 @@
 import { Enlace } from "@/components/enlace";
 import { fechaCorta, num } from "@/lib/format";
 import type { PiezaConResultado } from "@/lib/media/cargar-resultados";
-import { hrefDeFicha, hrefDeInicio } from "@/lib/media/pestanas";
+import { hrefDeFicha, hrefDeHoy } from "@/lib/media/pestanas";
 import { nombresDeRedes } from "@/lib/media/redes";
 import { nombreDelMes } from "@/lib/queries/metas";
 import { EnlaceExterno } from "./dialogo-de-media";
@@ -76,7 +76,7 @@ function SinPiezas({ mes, ultimoMes }: { mes: string; ultimoMes: { nombre: strin
   return (
     <Bloque titulo="Todavía no hay piezas publicadas" descripcion="Ninguna de los creadores de esta vista. Para que una pieza aparezca aquí con lo que trajo:">
       <ol className="max-w-prose list-decimal space-y-2 pl-5 text-sm">
-        <li>El día que la publiques, copia su link en <Enlace precarga="al-pasar" href={hrefDeInicio({})} className={enlace}>Inicio</Enlace> y ponlo en la publicación. Cada lead que entre por ese link queda contado en la pieza.</li>
+        <li>El día que la publiques, copia su link en <Enlace precarga="al-pasar" href={hrefDeHoy()} className={enlace}>Hoy</Enlace> y ponlo en la publicación. Cada lead que entre por ese link queda contado en la pieza.</li>
         <li>Márcala con «Ya publiqué». Desde ese momento sale aquí, en el mes en que se publicó.</li>
         <li>Pega el link del video publicado: el nombre de la pieza lo abre.</li>
       </ol>
