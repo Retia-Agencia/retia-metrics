@@ -99,7 +99,7 @@ describe("quién puede hacer cada paso", () => {
       await a.enviarAEditorAccion({ piezaIds: [grabada.id], editorId: ids.editor }),
       await a.intercambiarEnColaAccion(una.id, otra.id),
       await a.aprobarAccion(lista.id),
-      await a.pedirCorreccionAccion(lista.id),
+      await a.pedirCorreccionAccion(lista.id, "Baja la música"),
       await a.guardarCapacidadAccion({ editorId: ids.editor, creadorId, videosPorDia: 1, diasQueEdita: [1], rigeDesde: hoyEnBogota() }),
       await a.masVideosDeEdicionAccion({ clave: ids.otro, creador: null, offset: 0 }),
     ];
@@ -156,6 +156,15 @@ describe("los pasos de una pieza", () => {
       editorId: ids.editor, ordenEnCola: 4, editadoUrl: FRAME,
     });
     expect((await cargarMiCola(db, { userId: ids.editor, hoy: hoyEnBogota() })).ahora).toMatchObject({ porCorregir: true, notaDeCorreccion: "Baja la música" });
+  });
+
+  // Falla si se puede devolver un video sin decir qué cambiar: al editor le volvería a la cola sin saber qué corregir.
+  it("pedir corrección sin nota se rechaza y la pieza sigue por aprobar", async () => {
+    const a = await acciones();
+    const lista = await enCola(ids.editor, 1, entregada());
+    entrarComo("media");
+    expect(await a.pedirCorreccionAccion(lista.id, "  \n ")).toEqual({ ok: false, error: "Escribe qué cambiar." });
+    expect(await leer(lista.id)).toEqual(lista);
   });
 });
 

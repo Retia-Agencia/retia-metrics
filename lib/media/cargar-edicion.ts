@@ -53,7 +53,7 @@ const ORDEN_DE_LA_COLA = [asc(piezas.ordenEnCola), asc(piezas.enviadaEn), asc(pi
 type FilaDeTarjeta = HechosDePieza & Omit<RenglonDeMiCola, "porCorregir"> & { editadoUrl: string | null };
 type FilaParaEditar = FilaDeTarjeta & Omit<PiezaParaEditar, "crudo" | "porCorregir"> & { crudoDesdeSeg: number | null; crudoHastaSeg: number | null };
 
-/** Volvió si está otra vez en la cola y conserva el link de su entrega: la nota es opcional. */
+/** Volvió si está otra vez en la cola y conserva el link de su entrega. No se mira la nota: las correcciones de antes del 30-dic pueden no tenerla. */
 const aRenglon = (fila: FilaDeTarjeta): RenglonDeMiCola => ({
   id: fila.id,
   nombre: fila.nombre,

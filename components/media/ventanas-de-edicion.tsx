@@ -108,9 +108,9 @@ export function PedirCorreccion({ piezaId, onCerrar }: { piezaId: string; onCerr
   const accion = useAccionDeMedia();
   const [nota, setNota] = useState("");
   return (
-    <VentanaDeFormulario titulo="Corregir" descripcion="Vuelve al editor." boton="Pedir corrección" accion={accion} onCerrar={onCerrar} onEnviar={() => accion.correr(() => pedirCorreccionAccion(piezaId, nota), "Devuelto al editor", onCerrar)}>
-      <Etiqueta texto="Qué cambiar (opcional)">
-        <textarea className={`${campoTexto} min-h-24`} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} autoFocus />
+    <VentanaDeFormulario titulo="Corregir" descripcion="Vuelve al editor." boton="Pedir corrección" lista={nota.trim() !== ""} accion={accion} onCerrar={onCerrar} onEnviar={() => accion.correr(() => pedirCorreccionAccion(piezaId, nota), "Devuelto al editor", onCerrar)}>
+      <Etiqueta texto="Qué cambiar">
+        <textarea className={`${campoTexto} min-h-24`} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} required autoFocus />
       </Etiqueta>
     </VentanaDeFormulario>
   );

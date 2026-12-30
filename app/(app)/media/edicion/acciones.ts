@@ -48,7 +48,7 @@ export async function entregarAccion(piezaId: string, url: string): Promise<Resu
 export async function aprobarAccion(piezaId: string): Promise<ResultadoDeEdicion> {
   return ejecutar(DE_MEDIA, (actor) => aprobarPieza(actor, piezaId, db));
 }
-export async function pedirCorreccionAccion(piezaId: string, nota: string | null = null): Promise<ResultadoDeEdicion> {
+export async function pedirCorreccionAccion(piezaId: string, nota: string): Promise<ResultadoDeEdicion> {
   return ejecutar(DE_MEDIA, (actor) => pedirCorreccion(actor, piezaId, nota, db));
 }
 export async function guardarCapacidadAccion(entrada: EntradaCapacidad): Promise<ResultadoDeEdicion> {
