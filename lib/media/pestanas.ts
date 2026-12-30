@@ -60,7 +60,8 @@ export type PedidoDeParrilla = Partial<Record<"creador" | "encargado" | "semana"
 
 export const hrefDeParrilla = (vista: VistaDeParrilla, pedido: PedidoDeParrilla = {}) => conPedido("/media/parrilla", { vista, ...pedido });
 
-export type PedidoDeResultados = Partial<Record<"creador" | "encargado" | "mes" | "orden", string>>;
+/** `pieza` es la que está abierta en el panel. */
+export type PedidoDeResultados = Partial<Record<"creador" | "encargado" | "mes" | "orden" | "pieza", string>>;
 
 export const hrefDeResultados = (pedido: PedidoDeResultados) => conPedido("/media/resultados", pedido);
 
