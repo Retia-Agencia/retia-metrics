@@ -1,5 +1,5 @@
 import type { Rol } from "@/lib/auth/roles";
-import { linkOMotivo } from "@/lib/atribucion/link-de-pieza";
+import { linksOMotivo } from "@/lib/atribucion/link-de-pieza";
 import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { comoVaSinEspacio } from "./agenda-de-creador";
@@ -76,14 +76,13 @@ async function loDeHoy(db: Db, agendas: AgendaLeida[], tipos: Awaited<ReturnType
   type Pieza = AgendaLeida["agenda"]["atrasadas"][number];
   const tipoDe = new Map(tipos.map((tipo) => [tipo.id, tipo]));
   const aPublicar = (pieza: Pieza, creador: string, dia: string, espacioId: string | null): PiezaParaPublicar => ({
-    id: pieza.id, nombre: pieza.nombre, creador, tipo: tipoDe.get(pieza.tipoId)!.nombre, red: pieza.red, cta: pieza.cta, editadoUrl: pieza.editadoUrl, dia, espacioId,
+    id: pieza.id, nombre: pieza.nombre, creador, tipo: tipoDe.get(pieza.tipoId)!.nombre, redes: pieza.redes, cta: pieza.cta, editadoUrl: pieza.editadoUrl, dia, espacioId,
   });
   // Con la fecha de hoy: el link que se copia es el que queda al marcarla publicada.
   const conLink = async (pieza: Pieza, creador: AgendaLeida["creador"], espacioId: string | null) => ({
     ...aPublicar(pieza, creador.nombre, hoy, espacioId),
     paso: estadoDePieza(pieza),
-    publicadaUrl: pieza.publicadaUrl,
-    link: await linkOMotivo(db, { ...pieza, fechaPublicacion: hoy, parteUtm: tipoDe.get(pieza.tipoId)!.parteUtm, creadorSlug: creador.slug }),
+    link: await linksOMotivo(db, { ...pieza, fechaPublicacion: hoy, parteUtm: tipoDe.get(pieza.tipoId)!.parteUtm, creadorSlug: creador.slug }),
   });
 
   const renglones = await Promise.all(agendas.flatMap(({ creador, agenda }): Promise<RenglonDeHoy>[] => {

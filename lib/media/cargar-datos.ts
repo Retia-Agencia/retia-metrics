@@ -2,7 +2,7 @@ import type { Rol } from "@/lib/auth/roles";
 import { programasVisibles } from "@/lib/auth/alcance";
 import { desglosarLink } from "@/lib/atribucion/parametros-de-contenido";
 import { UTM_MEDIUM_CONTENIDO } from "@/lib/atribucion/canal";
-import { linkOMotivo, type PiezaConLink } from "@/lib/atribucion/link-de-pieza";
+import { linksOMotivo, type PiezaConLink } from "@/lib/atribucion/link-de-pieza";
 import type { Db } from "@/lib/db/tipos";
 import { estaAtrasada, estadoDePieza, pasosCumplidos } from "@/lib/media/estado-de-pieza";
 import { carpetasDeMedia, filtroDePiezasDesdeUrl, grabacionDeMedia, mesesConPiezas, piezasDeMedia } from "@/lib/media/lista-de-piezas";
@@ -32,9 +32,9 @@ export async function cargarDatosDeMedia(db: Db, entrada: { userId: string; rol:
   const linksFijos = (await linksFijosVisibles(actor, db, todos)).filter((pieza) => lista.some((creador) => creador.id === pieza.creadorId));
   const tipoDe = new Map(tipos.map((tipo) => [tipo.id, tipo]));
   const creadorDe = new Map(lista.map((creador) => [creador.id, creador]));
-  async function resolverLink(pieza: Omit<PiezaConLink, "parteUtm" | "creadorSlug"> & { tipoId: string; creadorId: string }): Promise<PiezaVista["link"]> {
-    const link = await linkOMotivo(db, { ...pieza, parteUtm: tipoDe.get(pieza.tipoId)!.parteUtm, creadorSlug: creadorDe.get(pieza.creadorId)!.slug });
-    return link.ok ? { ...link, desglose: desglosarLink(link.url, REDES_DE_CONTENIDO) } : link;
+  async function resolverLinks(pieza: Omit<PiezaConLink, "parteUtm" | "creadorSlug"> & { tipoId: string; creadorId: string }): Promise<PiezaVista["link"]> {
+    const link = await linksOMotivo(db, { ...pieza, parteUtm: tipoDe.get(pieza.tipoId)!.parteUtm, creadorSlug: creadorDe.get(pieza.creadorId)!.slug });
+    return link.ok ? { ok: true, links: link.links.map((uno) => ({ ...uno, desglose: desglosarLink(uno.url, REDES_DE_CONTENIDO) })) } : link;
   }
   const creadorIds = lista.map((creador) => creador.id);
   const leido = filtroDePiezasDesdeUrl(entrada.pedido);
@@ -51,19 +51,23 @@ export async function cargarDatosDeMedia(db: Db, entrada: { userId: string; rol:
     return {
       id: pieza.id, nombre: pieza.nombre, creador: creador?.nombre ?? "—",
       programa: creador?.programId ? (nombreDePrograma.get(creador.programId) ?? "otro programa") : null,
-      tipoId: pieza.tipoId, tipo: tipoDe.get(pieza.tipoId)?.nombre ?? "—", red: pieza.red, cta: pieza.cta, copy: pieza.copy,
+      tipoId: pieza.tipoId, tipo: tipoDe.get(pieza.tipoId)?.nombre ?? "—", redes: pieza.redes, cta: pieza.cta, copy: pieza.copy,
       fecha: pieza.fechaPublicacion, estado: estadoDePieza(pieza), cumplidos: pasosCumplidos(pieza), atrasada: estaAtrasada(pieza, entrada.hoy),
       guion: pieza.guion,
       crudo: pieza.crudoUrl ? { url: pieza.crudoUrl, desdeSeg: pieza.crudoDesdeSeg, hastaSeg: pieza.crudoHastaSeg } : null,
-      editadoUrl: pieza.editadoUrl, publicadaUrl: pieza.publicadaUrl,
-      link: await resolverLink(pieza),
+      editadoUrl: pieza.editadoUrl,
+      link: await resolverLinks(pieza),
     };
   }));
   const creadoresConLinks: CreadorConLinksVista[] = await Promise.all(lista.map(async (creador) => ({
     id: creador.id, nombre: creador.nombre, programId: creador.programId,
     programa: creador.programId ? (nombreDePrograma.get(creador.programId) ?? "otro programa") : null,
     activo: creador.activo,
-    links: await Promise.all(linksFijos.filter((pieza) => pieza.creadorId === creador.id).map(async (pieza) => ({ id: pieza.id, red: pieza.red, link: await resolverLink(pieza) }))),
+    links: await Promise.all(linksFijos.filter((pieza) => pieza.creadorId === creador.id).map(async (pieza) => {
+      // Un link fijo es de una red o de ninguna: siempre trae uno solo.
+      const link = await resolverLinks(pieza);
+      return { id: pieza.id, red: pieza.redes[0]?.red ?? null, link: link.ok ? { ok: true as const, ...link.links[0] } : link };
+    })),
   })));
   const opciones: OpcionesDeMedia = {
     redes: REDES_DE_CONTENIDO,

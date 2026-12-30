@@ -11,10 +11,10 @@ import { ErrorDeApp } from "@/lib/errors";
 import { fecha as fechaLegible } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
 import { tomarPersonaActiva } from "./equipo";
-import { MOTIVOS_DE_NO_GRABADO, quedoLibre } from "./estado-de-grabacion";
+import { quedoLibre } from "./estado-de-grabacion";
 import { esquemaGuion } from "./guion-de-pieza";
 import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, nombreDeLaPieza, segundoDelCrudo, validar, type ActorDeMedia } from "./piezas";
-import { REDES_DE_CONTENIDO } from "./redes";
+import { esquemaRedes } from "./redes-de-pieza";
 
 /**
  * La grabación: sus guiones, sus crudos y qué se grabó. Toda escritura toma primero la fila de la grabación y después la de
@@ -50,9 +50,14 @@ const esquemaDecision = z.discriminatedUnion("seGrabo", [
     desdeSeg: segundoDelCrudo,
     hastaSeg: segundoDelCrudo,
     tipoId: z.string().uuid("Elige el tipo de pieza."),
-    red: z.enum(REDES_DE_CONTENIDO, { error: "Elige la red." }),
+    redes: esquemaRedes,
   }),
-  z.object({ seGrabo: z.literal(false), guionId: idDeGuion, motivo: z.enum(MOTIVOS_DE_NO_GRABADO, { error: "Elige por qué no se grabó." }) }),
+  z.object({
+    seGrabo: z.literal(false),
+    guionId: idDeGuion,
+    motivo: z.string({ error: "Cuéntanos por qué no se grabó." }).trim().min(1, "Cuéntanos por qué no se grabó.").max(300, "Máximo 300 caracteres."),
+    volverAProponer: z.boolean().default(true),
+  }),
 ]);
 const esquemaDecisiones = z
   .array(esquemaDecision)
@@ -60,6 +65,9 @@ const esquemaDecisiones = z
   .max(200, "Máximo 200 guiones a la vez.")
   .refine((lista) => new Set(lista.map((d) => d.guionId)).size === lista.length, "Un guion llegó dos veces. Recarga la página.");
 export type DecisionDeGuion = z.input<typeof esquemaDecision>;
+
+/** Un guion del que ya no se dice por qué no se grabó: la marca vuelve a su valor de siempre. */
+const SIN_MOTIVO = { motivoNoGrabado: null, volverAProponer: true };
 
 const nombreEnBitacora = (creador: string, dia: string) => `grabación de ${creador} del ${fechaLegible(dia)}`;
 
@@ -170,10 +178,10 @@ export async function llevarGuiones(actor: ActorDeMedia, grabacionId: string, gu
     const conPieza = await guionesConPieza(tx, ids);
     for (const guion of elegidos) {
       if (guion.grabacionId === id) continue;
-      if (!quedoLibre({ grabacionId: guion.grabacionId, motivo: guion.motivoNoGrabado, tienePieza: conPieza.has(guion.id) })) {
+      if (!quedoLibre({ ...guion, motivo: guion.motivoNoGrabado, tienePieza: conPieza.has(guion.id) })) {
         throw new ErrorDeApp(`«${guion.titulo}» ya no está libre. Recarga la página.`, 422);
       }
-      await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { grabacionId: id, motivoNoGrabado: null });
+      await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { grabacionId: id, ...SIN_MOTIVO });
     }
   });
 }
@@ -256,7 +264,7 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
       const yaTiene = conPieza.has(guion.id);
       if (!decision.seGrabo) {
         if (yaTiene) throw new ErrorDeApp(`«${guion.titulo}» ya tiene su pieza. Si no se grabó, anula primero la pieza.`, 422);
-        await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { motivoNoGrabado: decision.motivo });
+        await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { motivoNoGrabado: decision.motivo, volverAProponer: decision.volverAProponer });
         continue;
       }
       if (yaTiene) continue;
@@ -265,11 +273,11 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
       if (!tipos.some((tipo) => tipo.id === decision.tipoId)) throw new ErrorDeApp("Elige un tipo de pieza activo que pase por edición.", 422);
       exigirTramoValido(decision.desdeSeg, decision.hastaSeg);
       // Alguien pudo marcarlo antes como no grabado: ya se sabe que sí.
-      await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { motivoNoGrabado: null });
+      await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, SIN_MOTIVO);
       await crearPiezaConRastro(tx, actor, creador!, {
         nombre: guion.titulo,
         tipoId: decision.tipoId,
-        red: decision.red,
+        redes: decision.redes,
         cta: null,
         fechaPublicacion: null,
         permanente: false,

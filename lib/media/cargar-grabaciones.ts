@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { subeCrudos, type Rol } from "@/lib/auth/roles";
 import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
@@ -139,11 +139,11 @@ export async function cargarGrabacion(
   const [llevados, candidatos, porGrabacion, audiovisuales, tipos, [{ cuenta }], reglas] = await Promise.all([
     db.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(asc(guiones.createdAt), asc(guiones.id)),
     db
-      .select({ id: guiones.id, titulo: guiones.titulo, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado })
+      .select({ id: guiones.id, titulo: guiones.titulo, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado, volverAProponer: guiones.volverAProponer })
       .from(guiones)
       .where(and(
         eq(guiones.creadorId, fila.creadorId),
-        or(isNull(guiones.grabacionId), and(eq(guiones.motivoNoGrabado, "falto_tiempo"), ne(guiones.grabacionId, grabacionId))),
+        or(isNull(guiones.grabacionId), and(isNotNull(guiones.motivoNoGrabado), guiones.volverAProponer, ne(guiones.grabacionId, grabacionId))),
       ))
       .orderBy(asc(guiones.createdAt), asc(guiones.id)),
     crudosPorGrabacion(db, [grabacionId]),
@@ -170,6 +170,7 @@ export async function cargarGrabacion(
       texto: guion.texto,
       origen: guion.origen,
       motivo: guion.motivoNoGrabado,
+      volverAProponer: guion.volverAProponer,
       pieza: pieza ? { crudo: numero || null, desdeSeg: pieza.desdeSeg, hastaSeg: pieza.hastaSeg } : null,
     };
   });
@@ -180,7 +181,7 @@ export async function cargarGrabacion(
   }, cuenta, reglas.diasParaElCrudo);
   const libres = candidatos
     .filter((guion) => quedoLibre({ ...guion, tienePieza: piezaDe.has(guion.id) }))
-    .map((guion) => ({ id: guion.id, titulo: guion.titulo, faltoTiempo: guion.motivo === "falto_tiempo" }));
+    .map((guion) => ({ id: guion.id, titulo: guion.titulo, motivo: guion.motivo }));
 
   return {
     id: fila.id,
@@ -191,8 +192,8 @@ export async function cargarGrabacion(
     estado: estadoDeGrabacion({ fecha: fila.fecha, crudos: susCrudos.length, guiones: guionesVista.map((g) => ({ motivo: g.motivo, tienePieza: g.pieza !== null })) }, hoy),
     crudos: susCrudos,
     guiones: guionesVista,
-    // Los que se quedaron por tiempo van de primeros.
-    libres: [...libres.filter((guion) => guion.faltoTiempo), ...libres.filter((guion) => !guion.faltoTiempo)],
+    // Los que se quedaron sin grabar van de primeros.
+    libres: [...libres.filter((guion) => guion.motivo !== null), ...libres.filter((guion) => guion.motivo === null)],
     alcance,
     audiovisuales,
     tipos,

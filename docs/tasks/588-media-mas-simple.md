@@ -47,6 +47,9 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 
 ### B · Los datos
 - Varias redes por pieza y motivo libre, según el [ADR 0166](../adr/0166-una-pieza-sale-en-varias-redes-y-el-motivo-es-libre.md). Migración, `lib/`, MCP y su doc. La pantalla de hoy sigue funcionando.
+- **Avance (29-dic):** construida, con la nota de «Corregir» que pide D. Migraciones 0221 y 0222: se aplican **antes** de desplegar.
+- **Faltan los pasos 2 y 3**, con el código nuevo ya vivo: los describe el ADR 0166 en Consecuencias. Hasta entonces `piezas.publicada_url` sigue en la base sin uso.
+- Para las pantallas nuevas: `lib/media/redes-de-pieza.ts` responde en qué redes sale una pieza, y `linksDePieza` da el link de cada una.
 
 ### C · Grabaciones (después de A y B)
 - Cuatro columnas: Por grabar, Falta el crudo, Revisar cruce, En edición; arriba, los guiones sin fecha.

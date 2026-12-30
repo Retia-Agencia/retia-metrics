@@ -8,7 +8,7 @@ import { Bloque, Vacio } from "./piezas-para-editar";
 
 const SIN_ABRIR = 8;
 
-/** Un bloque por creador; primero los que faltaron por tiempo. Con un creador elegido salen todos los suyos. */
+/** Un bloque por creador; primero los que se quedaron sin grabar. Con un creador elegido salen todos los suyos. */
 export function ListaPorGrabar({ vista, pedido }: { vista: PorGrabarVista; pedido: PedidoDePorGrabar }) {
   if (vista.porCreador.length === 0) return <Vacio>No hay guiones por grabar. Salen de una colección: elige los videos y pásalos a guiones.</Vacio>;
   return (
@@ -27,7 +27,7 @@ export function ListaPorGrabar({ vista, pedido }: { vista: PorGrabarVista; pedid
                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg p-2 transition-colors duration-150 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     <span className="min-w-0 flex-1 basis-56 text-sm break-words">{guion.titulo}</span>
-                    {guion.faltoTiempo ? <Badge variant="alerta">Faltó tiempo</Badge> : null}
+                    {guion.motivo ? <Badge variant="alerta" className="max-w-full"><span className="truncate" title={guion.motivo}>No se grabó: {guion.motivo}</span></Badge> : null}
                     {guion.grabacion ? <Badge variant="info">Se graba el {fecha(guion.grabacion.fecha)}</Badge> : null}
                   </Enlace>
                 </li>

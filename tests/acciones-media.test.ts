@@ -99,11 +99,11 @@ describe("las acciones de media", () => {
     expect(await crearReel()).toEqual({ ok: true });
     const [creador] = await db.select().from(creadores);
     const [tipo] = await db.select({ id: (await import("@/lib/db/schema")).tiposPieza.id }).from((await import("@/lib/db/schema")).tiposPieza);
-    const forjado = { nombre: "Forjada", creadorId: creador.id, tipoId: tipo.id, red: "instagram", fechaPublicacion: "2026-10-30", programId: programB, creadaPor: ids.closer } as never;
+    const forjado = { nombre: "Forjada", creadorId: creador.id, tipoId: tipo.id, redes: ["instagram"], fechaPublicacion: "2026-10-30", programId: programB, creadaPor: ids.closer } as never;
     const r = await a.crearPiezaAccion(forjado);
     expect(r.ok).toBe(true);
     // El programa de prueba no tiene fuente principal: la pieza se crea y el porque del link vuelve en el resultado.
-    expect(r.ok && r.link === undefined && typeof r.sinLink === "string").toBe(true);
+    expect(r.ok && r.links === undefined && typeof r.sinLink === "string").toBe(true);
     const [pieza] = await db.select().from(piezas);
     expect(pieza.programId).toBe(programA);
     expect(pieza.creadaPor).toBe(ids.media);
@@ -118,7 +118,7 @@ describe("las acciones de media", () => {
     const [{ id: tipoId }] = await db.select({ id: (await import("@/lib/db/schema")).tiposPieza.id }).from((await import("@/lib/db/schema")).tiposPieza);
 
     auth.mockResolvedValue(sesion("media", ids.acotado));
-    const r = await a.crearPiezaAccion({ nombre: "Reel de prueba", creadorId: creador.id, tipoId, red: "instagram", fechaPublicacion: "2026-10-30" });
+    const r = await a.crearPiezaAccion({ nombre: "Reel de prueba", creadorId: creador.id, tipoId, redes: ["instagram"], fechaPublicacion: "2026-10-30" });
     expect(r.ok).toBe(false);
     expect((await a.crearCreadorAccion({ nombre: "S", slug: "s" })).ok).toBe(false);
     expect(await db.select().from(piezas).where(eq(piezas.creadorId, creador.id))).toEqual([]);
@@ -142,16 +142,16 @@ describe("las acciones de media", () => {
     const ana = todos.find((c) => c.slug === "ana")!;
     const sol = todos.find((c) => c.slug === "sol")!;
 
-    const conLink = await a.crearPiezaAccion({ nombre: "Reel de prueba", creadorId: ana.id, tipoId, red: "instagram", fechaPublicacion: "2026-10-30" });
-    expect(conLink.ok && conLink.link).toBeTruthy();
-    const url = new URL((conLink as { link: string }).link);
+    const conLink = await a.crearPiezaAccion({ nombre: "Reel de prueba", creadorId: ana.id, tipoId, redes: ["instagram"], fechaPublicacion: "2026-10-30" });
+    const [link] = (conLink.ok && conLink.links) || [];
+    const url = new URL(link.url);
     const [pieza] = await db.select().from(piezas).where(eq(piezas.creadorId, ana.id));
     expect(url.searchParams.get("utm_source")).toBe("instagram");
     expect(url.searchParams.get("utm_medium")).toBe("contenido");
     expect(url.searchParams.get("utm_content")).toBe(pieza.codigo);
 
-    const sinLink = await a.crearPiezaAccion({ nombre: "Reel de prueba", creadorId: sol.id, tipoId, red: "instagram", fechaPublicacion: "2026-10-30" });
-    expect(sinLink.ok && sinLink.link).toBeFalsy();
+    const sinLink = await a.crearPiezaAccion({ nombre: "Reel de prueba", creadorId: sol.id, tipoId, redes: ["instagram"], fechaPublicacion: "2026-10-30" });
+    expect(sinLink.ok && sinLink.links).toBeFalsy();
     expect(sinLink.ok && sinLink.sinLink).toMatch(/no tiene programa/);
   });
 

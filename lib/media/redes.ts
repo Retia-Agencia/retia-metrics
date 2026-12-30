@@ -21,3 +21,6 @@ const NOMBRE_DE_RED: Record<RedDeContenido, string> = {
   x: "X",
 };
 export const nombreDeRed = (red: string): string => (esRedDeContenido(red) ? NOMBRE_DE_RED[red] : red);
+
+/** «Instagram, TikTok», en el orden de la lista. */
+export const nombresDeRedes = (redes: readonly { red: string }[]) => redes.map(({ red }) => nombreDeRed(red)).join(", ");

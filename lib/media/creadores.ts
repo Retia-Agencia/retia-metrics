@@ -14,6 +14,7 @@ import { sanearUtm } from "@/lib/atribucion/sanear-utm";
 import { vigente } from "@/lib/queries/vigente";
 import { tomarPersonaActiva } from "./equipo";
 import { creadorActivo, crearLinkFijoDeCreador, exigirAccesoAlCreador, validar, type ActorDeMedia } from "./piezas";
+import { redesDeLaPieza } from "./redes-de-pieza";
 
 /**
  * Crear y editar creadores con la reja de media (ticket 316, ADR 0107 y 0110). El molde de
@@ -103,7 +104,7 @@ export async function editarCreador(actor: ActorDeMedia, id: string, entrada: Ca
       if (!cambiaDePrograma) return editado;
 
       const permanentes = await tx
-        .select()
+        .select({ id: piezas.id, codigo: piezas.codigo, tipoId: piezas.tipoId, redes: redesDeLaPieza })
         .from(piezas)
         .where(and(eq(piezas.creadorId, id), eq(piezas.permanente, true), vigente(piezas)));
       for (const vieja of permanentes) {
@@ -116,7 +117,7 @@ export async function editarCreador(actor: ActorDeMedia, id: string, entrada: Ca
         if (datos.programId) {
           await crearLinkFijoDeCreador(
             actor,
-            { creadorId: id, tipoId: vieja.tipoId, red: vieja.red as never },
+            { creadorId: id, tipoId: vieja.tipoId, red: vieja.redes[0]?.red ?? null },
             tx,
           );
         }

@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asc, eq } from "drizzle-orm";
-import { capacidadesDeEdicion, changeLog, creadores, crudos, grabaciones, guiones, piezas, programs, tiposPieza, users } from "@/lib/db/schema";
+import { capacidadesDeEdicion, changeLog, creadores, crudos, grabaciones, guiones, piezaRedes, piezas, programs, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones } from "@/lib/media/cargar-grabaciones";
+import { cargarPorGrabar } from "@/lib/media/guiones-por-grabar";
 import type { DecisionDeGuion } from "@/lib/media/grabaciones";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
@@ -48,7 +49,7 @@ async function grabacionCon(cuantos: number, audiovisualId = ids.audiovisual) {
     .returning();
   return { id: grabacion.id, crudoId: crudo.id, guiones: llevados };
 }
-const seGrabo = (guionId: string, crudoId: string): DecisionDeGuion => ({ seGrabo: true, guionId, crudoId, desdeSeg: 60, hastaSeg: 120, tipoId, red: "instagram" });
+const seGrabo = (guionId: string, crudoId: string): DecisionDeGuion => ({ seGrabo: true, guionId, crudoId, desdeSeg: 60, hastaSeg: 120, tipoId, redes: ["tiktok", "instagram"] });
 
 beforeAll(async () => {
   ({ db, cerrar, vaciar } = await crearBaseReutilizable());
@@ -76,30 +77,32 @@ describe("confirmar una grabación", () => {
     const g = await grabacionCon(14);
     entrarComo("media");
     const decisiones: DecisionDeGuion[] = g.guiones.map((guion, i) =>
-      i < 11 ? seGrabo(guion.id, g.crudoId) : { seGrabo: false, guionId: guion.id, motivo: i === 13 ? "no_gusto" : "falto_tiempo" });
+      i < 11 ? seGrabo(guion.id, g.crudoId) : { seGrabo: false, guionId: guion.id, motivo: `Motivo ${i + 1}` });
     expect(await Promise.all([a.confirmarGrabacionAccion(g.id, decisiones), a.confirmarGrabacionAccion(g.id, decisiones)])).toEqual([{ ok: true }, { ok: true }]);
     expect(await a.confirmarGrabacionAccion(g.id, decisiones)).toEqual({ ok: true });
 
     const creadas = await db.select().from(piezas);
+    expect(await db.select().from(piezaRedes)).toHaveLength(22);
     expect(creadas.map((pieza) => pieza.guionId).sort()).toEqual(g.guiones.slice(0, 11).map((guion) => guion.id).sort());
     for (const pieza of creadas) expect(pieza).toMatchObject({ crudoUrl: CARPETA, crudoDesdeSeg: 60, crudoHastaSeg: 120, creadorId, tipoId, enviadaEn: null });
     const vista = await detalle(g.id);
-    expect(vista.guiones.slice(11).map((guion) => guion.motivo)).toEqual(["falto_tiempo", "falto_tiempo", "no_gusto"]);
+    expect(vista.guiones.slice(11).map((guion) => guion.motivo)).toEqual(["Motivo 12", "Motivo 13", "Motivo 14"]);
     expect(vista.estado).toBe("confirmada");
     const { grabaciones: lista } = await cargarGrabaciones(db, { userId: ids.media, rol: "media", pedido: {}, hoy: HOY });
     expect(lista).toMatchObject([{ guiones: 14, grabados: 11, estado: "confirmada" }]);
   });
 
-  // Falla si «no gustó» vuelve a ofrecerse, o si llevar uno de «faltó tiempo» lo deja con el motivo viejo (nacería confirmado).
-  it("la siguiente grabación ofrece solo los que faltaron por tiempo, y al llevarlos vuelven a estar pendientes", async () => {
+  // Falla si se ofrece uno al que le apagaron «volver a proponer», si hay que encenderlo a mano, o si llevarlo le deja el motivo viejo (nacería confirmado).
+  it("la siguiente grabación ofrece los que no se grabaron salvo los apagados, y al llevarlos vuelven a estar pendientes", async () => {
     const a = await acciones();
     const g = await grabacionCon(2);
     const siguiente = await grabacionCon(0);
     entrarComo("media");
     await a.confirmarGrabacionAccion(g.id, [
-      { seGrabo: false, guionId: g.guiones[0].id, motivo: "falto_tiempo" },
-      { seGrabo: false, guionId: g.guiones[1].id, motivo: "no_gusto" },
+      { seGrabo: false, guionId: g.guiones[0].id, motivo: "Se fue la luz" },
+      { seGrabo: false, guionId: g.guiones[1].id, motivo: "Se fue la luz", volverAProponer: false },
     ]);
+    expect((await cargarPorGrabar(db, { userId: ids.media, rol: "media", pedido: {} })).porCreador.flatMap((creador) => creador.guiones.map((guion) => guion.id))).toEqual([g.guiones[0].id]);
     expect((await detalle(siguiente.id)).libres.map((guion) => guion.id)).toEqual([g.guiones[0].id]);
     expect((await a.llevarGuionesAccion(siguiente.id, [g.guiones[1].id])).ok).toBe(false);
     expect(await a.llevarGuionesAccion(siguiente.id, [g.guiones[0].id])).toEqual({ ok: true });
@@ -114,7 +117,7 @@ describe("hasta cuándo alcanza una grabación", () => {
     const g = await grabacionCon(3);
     const otra = await grabacionCon(2);
     entrarComo("media");
-    await a.confirmarGrabacionAccion(g.id, [seGrabo(g.guiones[0].id, g.crudoId), { seGrabo: false, guionId: g.guiones[1].id, motivo: "no_gusto" }]);
+    await a.confirmarGrabacionAccion(g.id, [seGrabo(g.guiones[0].id, g.crudoId), { seGrabo: false, guionId: g.guiones[1].id, motivo: "No le gustó", volverAProponer: false }]);
     await a.confirmarGrabacionAccion(otra.id, [seGrabo(otra.guiones[0].id, otra.crudoId)]);
     const esperado = { videos: 2, sinConfirmar: 1, otros: 1, diasParaElCrudo: 1 };
     expect((await detalle(g.id)).alcance).toEqual({ ...esperado, hasta: null, hayCapacidad: false });
@@ -145,7 +148,7 @@ describe("el crudo y la grabación", () => {
   });
 
   // Falla si se anula una de la que salieron piezas, o si al anular los guiones quedan atrapados en ella.
-  it("se anula solo sin piezas: sus guiones quedan libres y el que no gustó sigue sin ofrecerse", async () => {
+  it("se anula solo sin piezas: sus guiones quedan libres y el apagado sigue sin ofrecerse", async () => {
     const a = await acciones();
     const conPiezas = await grabacionCon(1);
     const g = await grabacionCon(2);
@@ -153,7 +156,7 @@ describe("el crudo y la grabación", () => {
     entrarComo("media");
     await a.confirmarGrabacionAccion(conPiezas.id, [seGrabo(conPiezas.guiones[0].id, conPiezas.crudoId)]);
     expect((await a.anularGrabacionAccion(conPiezas.id, "Repetida")).ok).toBe(false);
-    await a.confirmarGrabacionAccion(g.id, [{ seGrabo: false, guionId: g.guiones[1].id, motivo: "no_gusto" }]);
+    await a.confirmarGrabacionAccion(g.id, [{ seGrabo: false, guionId: g.guiones[1].id, motivo: "No le gustó", volverAProponer: false }]);
     expect(await a.anularGrabacionAccion(g.id, "Se canceló")).toEqual({ ok: true });
     expect((await detalle(siguiente.id)).libres.map((guion) => guion.id)).toEqual([g.guiones[0].id]);
     expect(await cargarGrabacion(db, { userId: ids.media, rol: "media", grabacionId: g.id, hoy: HOY })).toBeNull();

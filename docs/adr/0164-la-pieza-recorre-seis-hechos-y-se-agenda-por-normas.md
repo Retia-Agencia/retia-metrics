@@ -2,6 +2,7 @@
 
 - **Estado:** aceptado, 24-dic-2026, en lo que pidió Gerencia (Daniel Tovar, F7 en `docs/media/crudo/`). Lo marcado **(propuesta)** es
   de tech y lo confirma Mani antes de la migración del ticket que lo use.
+- **Enmendado por:** ADR 0166 (29-dic): el punto 3 ya no tiene dos motivos fijos; el motivo es texto y aparte se marca si se vuelve a proponer.
 - **Enmienda:** ADR 0110 (puntos 3, 5 y 6), ADR 0107 (punto 5) y ADR 0111 (qué hace la pantalla de guiones).
 - **Confirma:** ADR 0108 (todo link de pieza sale del generador), 0024 (derivado, nunca guardado), 0026 (se anula, no se borra),
   0012 (instancias en la base, tipos en el código), 0043 (el programa es frontera).

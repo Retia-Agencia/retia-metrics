@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirmarGrabacionAccion } from "@/app/(app)/media/grabaciones/acciones";
 import { num } from "@/lib/format";
-import { MOTIVOS_DE_NO_GRABADO, type MotivoDeNoGrabado } from "@/lib/media/estado-de-grabacion";
 import type { DecisionDeGuion } from "@/lib/media/grabaciones";
-import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
+import type { RedDeContenido } from "@/lib/media/redes";
 import type { CrudoVista, GrabacionVista, GuionLlevado } from "@/lib/media/tipos-de-grabacion";
+import { CampoDeRedes } from "./campos-de-pieza";
 import { ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
 import { CampoDeMinutos } from "./formularios-de-ficha";
 import { aSegundos, textoDelTramo } from "./minutos";
@@ -17,9 +17,6 @@ import { Bloque, Vacio } from "./piezas-para-editar";
 
 /** Los guiones que se llevaron y qué pasó con cada uno. Lo que se marca no se guarda hasta confirmar. */
 
-const NOMBRE_DE_MOTIVO: Record<MotivoDeNoGrabado, string> = { falto_tiempo: "Faltó tiempo", no_gusto: "No gustó" };
-
-type Red = (typeof REDES_DE_CONTENIDO)[number];
 interface Borrador {
   /** Nulo: se volvió a abrir un guion con motivo y todavía no se marca otra cosa. */
   seGrabo: boolean | null;
@@ -28,17 +25,19 @@ interface Borrador {
   hasta: string;
   /** Vacío: el de toda la grabación. */
   tipoId: string;
-  red: Red | "";
-  motivo: MotivoDeNoGrabado | "";
+  /** Vacías: las de toda la grabación. */
+  redes: RedDeContenido[];
+  motivo: string;
+  volverAProponer: boolean;
 }
-const EN_BLANCO: Borrador = { seGrabo: null, crudoId: "", desde: "", hasta: "", tipoId: "", red: "", motivo: "" };
+const EN_BLANCO: Borrador = { seGrabo: null, crudoId: "", desde: "", hasta: "", tipoId: "", redes: [], motivo: "", volverAProponer: true };
 
 export function ConfirmarGrabacion({ grabacion }: { grabacion: Pick<GrabacionVista, "id" | "guiones" | "crudos" | "tipos"> }) {
   const { guiones, crudos, tipos } = grabacion;
   const { pendiente, error, correr } = useAccionDeMedia();
   const [borradores, setBorradores] = useState<Record<string, Borrador>>({});
   const [tipoId, setTipoId] = useState(tipos.length === 1 ? tipos[0].id : "");
-  const [red, setRed] = useState<Red | "">("");
+  const [redes, setRedes] = useState<RedDeContenido[]>([]);
 
   const unicoCrudo = crudos.length === 1 ? crudos[0].id : "";
   const cambiar = (id: string, cambios: Partial<Borrador>) =>
@@ -55,8 +54,8 @@ export function ConfirmarGrabacion({ grabacion }: { grabacion: Pick<GrabacionVis
   const confirmar = () => {
     const decisiones: DecisionDeGuion[] = decididos.map((d) =>
       d.seGrabo
-        ? { seGrabo: true, guionId: d.id, crudoId: d.crudoId, desdeSeg: aSegundos(d.desde), hastaSeg: aSegundos(d.hasta), tipoId: d.tipoId || tipoId, red: (d.red || red) as Red }
-        : { seGrabo: false, guionId: d.id, motivo: d.motivo as MotivoDeNoGrabado });
+        ? { seGrabo: true, guionId: d.id, crudoId: d.crudoId, desdeSeg: aSegundos(d.desde), hastaSeg: aSegundos(d.hasta), tipoId: d.tipoId || tipoId, redes: d.redes.length > 0 ? d.redes : redes }
+        : { seGrabo: false, guionId: d.id, motivo: d.motivo, volverAProponer: d.volverAProponer });
     correr(() => confirmarGrabacionAccion(grabacion.id, decisiones), "Grabación confirmada", () => setBorradores({}));
   };
 
@@ -87,9 +86,7 @@ export function ConfirmarGrabacion({ grabacion }: { grabacion: Pick<GrabacionVis
                   {tipos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
                 </select>
               </Etiqueta>
-              <Etiqueta texto="Red de las piezas">
-                <SelectDeRed valor={red} vacio="Elige…" onCambiar={setRed} required={grabados > 0} />
-              </Etiqueta>
+              <CampoDeRedes texto="Redes de las piezas" valor={redes} onCambiar={setRedes} />
             </div>
             <MarcarRango
               crudos={crudos}
@@ -112,7 +109,7 @@ export function ConfirmarGrabacion({ grabacion }: { grabacion: Pick<GrabacionVis
                     <p className="max-w-prose pt-2 text-sm leading-relaxed break-words whitespace-pre-wrap">{guion.texto}</p>
                   </details>
                   {guion.pieza || (guion.motivo && !borradores[guion.id]) ? (
-                    <Resultado guion={guion} onCambiar={() => cambiar(guion.id, {})} />
+                    <Resultado guion={guion} onCambiar={() => cambiar(guion.id, { motivo: guion.motivo ?? "", volverAProponer: guion.volverAProponer })} />
                   ) : (
                     <Decidir
                       guion={guion}
@@ -143,15 +140,6 @@ export function ConfirmarGrabacion({ grabacion }: { grabacion: Pick<GrabacionVis
         ) : null}
       </form>
     </Bloque>
-  );
-}
-
-function SelectDeRed({ valor, vacio, onCambiar, required = false }: { valor: Red | ""; vacio: string; onCambiar: (red: Red | "") => void; required?: boolean }) {
-  return (
-    <select className={campoSelect} value={valor} onChange={(e) => onCambiar(e.target.value as Red | "")} required={required}>
-      <option value="">{vacio}</option>
-      {REDES_DE_CONTENIDO.map((r) => <option key={r} value={r}>{r}</option>)}
-    </select>
   );
 }
 
@@ -198,7 +186,8 @@ function Resultado({ guion, onCambiar }: { guion: GuionLlevado; onCambiar: () =>
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <Badge variant="neutro">No se grabó</Badge>
-      {guion.motivo ? <span>{NOMBRE_DE_MOTIVO[guion.motivo]}</span> : null}
+      {guion.motivo ? <span className="min-w-0 break-words">{guion.motivo}</span> : null}
+      {guion.volverAProponer ? null : <span className="text-muted-foreground">No se vuelve a proponer</span>}
       <Button type="button" size="sm" variant="ghost" aria-label={`Cambiar lo que pasó con ${guion.titulo}`} onClick={onCambiar}>Cambiar</Button>
     </p>
   );
@@ -249,19 +238,20 @@ function Decidir({
                 {tipos.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
               </select>
             </Etiqueta>
-            <Etiqueta texto="Red">
-              <SelectDeRed valor={borrador.red} vacio="La de toda la grabación" onCambiar={(red) => onCambiar({ red })} />
-            </Etiqueta>
+            <CampoDeRedes texto="Redes" ayuda="Sin marcar, las de toda la grabación." valor={borrador.redes} onCambiar={(redes) => onCambiar({ redes })} />
           </div>
         </>
       ) : null}
       {borrador.seGrabo === false ? (
-        <Etiqueta texto="¿Por qué?" ayuda="Si faltó tiempo, va de primero en la próxima grabación. Si no gustó, no se vuelve a ofrecer.">
-          <select className={campoSelect} value={borrador.motivo} onChange={(e) => onCambiar({ motivo: e.target.value as MotivoDeNoGrabado | "" })} required>
-            <option value="">Elige…</option>
-            {MOTIVOS_DE_NO_GRABADO.map((m) => <option key={m} value={m}>{NOMBRE_DE_MOTIVO[m]}</option>)}
-          </select>
-        </Etiqueta>
+        <>
+          <Etiqueta texto="¿Por qué?">
+            <Input value={borrador.motivo} onChange={(e) => onCambiar({ motivo: e.target.value })} maxLength={300} required />
+          </Etiqueta>
+          <label className="flex min-h-9 items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" checked={borrador.volverAProponer} onChange={(e) => onCambiar({ volverAProponer: e.target.checked })} />
+            Volver a proponerlo en la próxima grabación
+          </label>
+        </>
       ) : null}
     </div>
   );
