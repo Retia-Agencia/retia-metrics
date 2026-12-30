@@ -242,14 +242,15 @@ export async function cargarGrabacion(
 
 /** Todo lo que falta por entregar y, de lo entregado, lo último: es lo que se corrige. */
 export async function cargarMisGrabaciones(db: Db, { userId, hoy }: { userId: string; hoy: string }): Promise<MisGrabacionesVista> {
-  const suyas = and(eq(grabaciones.audiovisualId, userId), vigente(grabaciones));
-  const conCrudo = exists(db.select({ id: crudos.id }).from(crudos).where(eq(crudos.grabacionId, grabaciones.id)));
-  const ultimas = db.select({ id: grabaciones.id }).from(grabaciones).where(and(suyas, conCrudo)).orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt)).limit(ENTREGADAS_A_LA_VISTA);
+  const suyas = eq(grabaciones.audiovisualId, userId);
+  const deEsta = eq(crudos.grabacionId, grabaciones.id);
+  const conCrudo = exists(db.select({ id: crudos.id }).from(crudos).where(deEsta));
+  const ultimas = db.select({ id: grabaciones.id }).from(grabaciones).where(and(suyas, vigente(grabaciones), conCrudo)).orderBy(desc(grabaciones.fecha), desc(grabaciones.createdAt)).limit(ENTREGADAS_A_LA_VISTA);
   const filas = await db
     .select({ id: grabaciones.id, creador: creadores.nombre, fecha: grabaciones.fecha })
     .from(grabaciones)
     .innerJoin(creadores, eq(creadores.id, grabaciones.creadorId))
-    .where(and(suyas, or(not(conCrudo), inArray(grabaciones.id, ultimas))))
+    .where(and(suyas, vigente(grabaciones), or(not(conCrudo), inArray(grabaciones.id, ultimas))))
     .orderBy(asc(grabaciones.fecha), asc(grabaciones.createdAt));
   const susCrudos = await crudosPorGrabacion(db, filas.map((fila) => fila.id));
   const todas: MiGrabacion[] = filas.map((fila) => ({ ...fila, crudos: susCrudos.get(fila.id) ?? [] }));
