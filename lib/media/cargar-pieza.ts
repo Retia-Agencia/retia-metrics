@@ -6,6 +6,7 @@ import { leerAgendas } from "./cargar-agenda";
 import { aPiezaVista, leerBaseDeMedia, opcionesDeMedia } from "./cargar-datos";
 import { DIAS_DE_PUBLICACION } from "./cargar-inicio";
 import { editoresActivos } from "./editores";
+import { estadoDePieza, loQueSigue } from "./estado-de-pieza";
 import { filtroDePiezasDesdeUrl, piezasDeMedia } from "./lista-de-piezas";
 import { programasQueLimitan } from "./piezas";
 import type { LugarDePieza, PiezaAbierta } from "./tipos-de-vista";
@@ -45,6 +46,7 @@ export async function cargarPieza(db: Db, { userId, rol, piezaId, hoy }: { userI
     notaDeCorreccion: fila.editadaEn === null && !publicada ? fila.notaDeCorreccion : null,
     lugar,
     trajo,
+    sigue: loQueSigue(estadoDePieza(fila), clase),
   };
   return { pieza, editores, tipos: opcionesDeMedia(base).tipos };
 }

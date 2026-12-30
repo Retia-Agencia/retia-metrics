@@ -3,7 +3,7 @@
  * calculado: el link ya armado y el estado ya decidido; ninguna regla vive en el cliente.
  */
 import type { LinkDeRed } from "@/lib/atribucion/link-de-pieza";
-import type { EstadoDePieza } from "@/lib/media/estado-de-pieza";
+import type { EstadoDePieza, LoQueSigue } from "@/lib/media/estado-de-pieza";
 import type { ClaseDeGuion } from "./clases-de-guion";
 import type { CrudoDePieza } from "./crudo-de-pieza";
 import type { OrigenDeGuion } from "@/lib/media/origenes-de-guion";
@@ -63,6 +63,8 @@ export interface PiezaAbierta extends PiezaVista {
   lugar: LugarDePieza | null;
   /** Lo que trajo; nulo si no se publicó o no se puede medir. */
   trajo: ResultadoDePieza | null;
+  /** Su botón principal. Nulo: ya se publicó. */
+  sigue: LoQueSigue | null;
 }
 
 export interface CreadorConLinksVista {
