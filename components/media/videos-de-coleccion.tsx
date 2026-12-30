@@ -18,8 +18,10 @@ import { MenuDeMas } from "./menu-de-mas";
 import { Paginas } from "./paginas";
 import { Vacio } from "./piezas-para-editar";
 import { TarjetaDeVideo } from "./tarjeta-de-video";
+import { VentanaDeFormulario } from "./ventana-de-formulario";
 import { VideoDeLaColeccion } from "./video-de-coleccion";
 
+const EN_COLA = "En cola. Puedes cerrar esta pantalla.";
 const comoElegidos = (videos: readonly VideoDeColeccion[]) => videos.map(({ red, externalId }) => ({ red, externalId }));
 const sePuedePasar = (video: VideoDeColeccion) => sirveComoGuion(video.estado) && !video.enGuiones;
 const claveDe = (video: VideoDeColeccion) => video.clave;
@@ -30,7 +32,8 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
   const { id, creador, videos, total, pagina, paginas, sinTranscribir, abierto } = coleccion;
   const { pendiente, error, correr } = useAccionDeMedia();
   const router = useRouter();
-  const [asignando, setAsignando] = useState(false);
+  const [ventana, setVentana] = useState<"creador" | "transcribir" | null>(null);
+  const cerrarVentana = () => setVentana(null);
   const { escogidas, agregar, quitar, soltar, opcion } = useEscogidas({ aLaVista: videos, claveDe, seEscoge });
   const porPasar = escogidas.filter(sePuedePasar);
   const listos = videos.filter((video) => sePuedePasar(video) && !video.grabado);
@@ -51,7 +54,7 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
       {creador ? null : (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tono-alerta-suave p-3 text-sm">
           <p>Sin creador no se pueden sacar guiones.</p>
-          <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => setAsignando(true)}>Elegir creador</Button>
+          <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => setVentana("creador")}>Elegir creador</Button>
         </div>
       )}
       {total === 0 ? <Vacio>Todavía no tiene videos.</Vacio> : (
@@ -60,7 +63,7 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
             <p className="text-sm text-muted-foreground">{total === 1 ? "1 video" : `${num(total)} videos`}</p>
             <div className="flex flex-wrap gap-2">
               {sinTranscribir > 0 ? (
-                <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={pendiente} onClick={() => correr(() => transcribirColeccionAccion(id), "En cola. Puedes cerrar esta pantalla.")}>
+                <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={pendiente} onClick={() => (sinTranscribir === 1 ? correr(() => transcribirColeccionAccion(id), EN_COLA) : setVentana("transcribir"))}>
                   Transcribir {num(sinTranscribir)}
                 </Button>
               ) : null}
@@ -110,7 +113,22 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
           alQuitar={(cerrar) => sacar([abierto], () => { quitar(abierto.clave); cerrar(); })}
         />
       ) : null}
-      {asignando ? <VentanaDeColeccion coleccion={coleccion} creadores={coleccion.creadores} onCerrar={() => setAsignando(false)} /> : null}
+      {ventana === "creador" ? <VentanaDeColeccion coleccion={coleccion} creadores={coleccion.creadores} onCerrar={cerrarVentana} /> : null}
+      {ventana === "transcribir" ? <VentanaDeTranscribir coleccionId={id} cuantos={sinTranscribir} onCerrar={cerrarVentana} /> : null}
     </div>
+  );
+}
+
+function VentanaDeTranscribir({ coleccionId, cuantos, onCerrar }: { coleccionId: string; cuantos: number; onCerrar: () => void }) {
+  const accion = useAccionDeMedia();
+  return (
+    <VentanaDeFormulario
+      titulo={`Transcribir ${num(cuantos)} videos`}
+      descripcion="Cada video se cobra."
+      boton="Transcribir"
+      accion={accion}
+      onEnviar={() => accion.correr(() => transcribirColeccionAccion(coleccionId), EN_COLA, onCerrar)}
+      onCerrar={onCerrar}
+    />
   );
 }

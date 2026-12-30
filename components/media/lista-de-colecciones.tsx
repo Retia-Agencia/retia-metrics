@@ -19,10 +19,12 @@ export function ListaDeColecciones({ colecciones, filtrada }: { colecciones: Col
             href={hrefDeColeccion(id)}
             className="grid h-full content-start gap-3 rounded-xl bg-card p-3 shadow-tarjeta outline-none transition-shadow duration-150 hover:ring-2 hover:ring-marca/40 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span className="grid grid-cols-3 gap-1.5">
-              {/* El orden es fijo y ninguna se mueve: el lugar sirve de clave. */}
-              {[0, 1, 2].map((lugar) => <Miniatura key={lugar} url={portada[lugar]?.miniaturaUrl} texto={portada[lugar]?.comienzo} className="w-full" />)}
-            </span>
+            {portada.length > 0 ? (
+              <span className="grid grid-cols-3 gap-1.5">
+                {/* El orden es fijo y ninguna se mueve: el lugar sirve de clave. */}
+                {portada.map(({ miniaturaUrl, comienzo }, lugar) => <Miniatura key={lugar} url={miniaturaUrl} texto={comienzo} className="w-full" />)}
+              </span>
+            ) : null}
             <span className="font-medium break-words">{nombre}</span>
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
               {creador ? <span className="flex min-w-0 items-center gap-1.5"><InicialDe nombre={creador} />{creador}</span> : <Badge variant="alerta">Sin creador</Badge>}
