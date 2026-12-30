@@ -129,7 +129,7 @@ function Fechas({ fila: { creadorId, edicion, publicacion }, hoy }: { fila: Salu
         ? `Primer espacio sin video: ${diaCercano(hueco.dia, hoy)}, ${horaSuelta(hueco.hora)} (${FALTA[hueco.falta].toLowerCase()}).`
         : publicacion
           ? publicacion.hayHasta && `La parrilla está completa hasta ${diaCercano(publicacion.hayHasta, hoy)}.`
-          : <>Todavía no tiene espacios en la parrilla. <Enlace precarga="al-pasar" href={hrefDeParrilla("normas", { creador: creadorId })} className={ENLACE}>Ponérselos</Enlace></>}
+          : <>Todavía no tiene espacios en la parrilla. <Enlace precarga="al-pasar" href={hrefDeParrilla("semana", { creador: creadorId, horario: creadorId })} className={ENLACE}>Ponérselos</Enlace></>}
     </>
   );
 }

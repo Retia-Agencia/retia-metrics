@@ -91,16 +91,18 @@ function NoSalio({ pieza, href, alPublicar }: { pieza: ParaPublicar["atrasadas"]
         >
           Ya se publicó
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className={BOTON}
-          disabled={pendiente}
-          aria-label={`Pasar al próximo espacio: ${pieza.nombre}`}
-          onClick={() => correr(() => pasarAlProximoEspacioAccion(pieza.id), "Pasa a su próximo espacio")}
-        >
-          Pasar al próximo espacio
-        </Button>
+        {pieza.vuelveALaFila ? (
+          <Button
+            type="button"
+            variant="outline"
+            className={BOTON}
+            disabled={pendiente}
+            aria-label={`Pasar al próximo espacio: ${pieza.nombre}`}
+            onClick={() => correr(() => pasarAlProximoEspacioAccion(pieza.id), "Pasa a su próximo espacio")}
+          >
+            Pasar al próximo espacio
+          </Button>
+        ) : null}
       </div>
     </Fila>
   );

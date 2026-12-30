@@ -48,7 +48,7 @@ El #426 (Edición) y el #427 (Grabaciones), en ese orden y con el visto bueno de
 El cruce encontró 27 de 27 guiones con la lista del día ([582](../tasks/582-cruce-del-crudo-por-transcripcion.md)): falta construirlo. Falta creador en 11 de las 21 colecciones; la rama del #376 guarda el PDF del 585.
 
 **La parrilla está en producción desde el 24-dic** (#405 y #406, con las migraciones 0214 y 0215; a Daniel Tovar le gustó). Para que muestre algo,
-media carga la semana de cada creador en Media › Parrilla › Espacios y normas y pone quién lo lleva. Si dos migraciones no deben ir en la
+media carga la semana de cada creador en Media › Parrilla › Horario y pone quién lo lleva. Si dos migraciones no deben ir en la
 misma transacción, `drizzle-kit migrate` con otra config sobre una copia de `drizzle/` con el journal recortado.
 
 ## Contexto que no está en el código

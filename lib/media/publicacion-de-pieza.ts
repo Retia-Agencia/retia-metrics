@@ -57,6 +57,8 @@ async function desocupar(tx: Db, actor: ActorDeMedia, otra: Pieza | undefined, d
   await escribir(tx, actor, otra, { fechaPublicacion: null, espacioId: null });
 }
 
+const claseDe = async (tx: Db, pieza: Pieza) => (await tiposDePieza(tx)).find((tipo) => tipo.id === pieza.tipoId)!.clase;
+
 const estaEn = (pieza: Pieza, destino: Destino) => pieza.espacioId === destino.espacioId && pieza.fechaPublicacion === destino.dia;
 
 /** Los espacios abiertos ese día para el creador de la pieza, y si son de su clase de contenido. */
@@ -102,6 +104,7 @@ export async function pasarAlProximoEspacio(actor: ActorDeMedia, piezaId: string
   await enTransaccion(db, async (tx) => {
     const [pieza] = await tomarPiezas(tx, [id], await deSusCreadores(tx, actor));
     exigirSinPublicar(pieza);
+    if (!puedeEsperarEnLaFila(pieza, await claseDe(tx, pieza))) throw new ErrorDeApp(`«${pieza.nombre}» se quedaría sin día. Muévela a otro espacio.`, 422);
     await escribir(tx, actor, pieza, { fechaPublicacion: null, espacioId: null });
   });
 }
@@ -141,8 +144,7 @@ export async function quitarPublicada(actor: ActorDeMedia, piezaId: string, db: 
   return enTransaccion(db, async (tx) => {
     const [pieza] = await tomarPiezas(tx, [id], await deSusCreadores(tx, actor));
     if (!pieza.publicadaEn) return false;
-    const clase = (await tiposDePieza(tx)).find((tipo) => tipo.id === pieza.tipoId)!.clase;
-    const vuelveALaFila = !pieza.espacioId && puedeEsperarEnLaFila({ ...pieza, publicadaEn: null }, clase);
+    const vuelveALaFila = !pieza.espacioId && puedeEsperarEnLaFila({ ...pieza, publicadaEn: null }, await claseDe(tx, pieza));
     await quitarLinksPublicados(tx, enBitacora(actor, pieza));
     // `publicadaUrl` ya no se usa, pero su CHECK sigue en la base hasta que se borre la columna.
     return escribir(tx, actor, pieza, { publicadaEn: null, publicadaUrl: null, ...(vuelveALaFila ? { fechaPublicacion: null } : {}) });

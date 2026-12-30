@@ -2,7 +2,7 @@ import type { Rol } from "@/lib/auth/roles";
 import { linksOMotivo } from "@/lib/atribucion/link-de-pieza";
 import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
-import { comoVaSinEspacio } from "./agenda-de-creador";
+import { comoVaSinEspacio, puedeEsperarEnLaFila } from "./agenda-de-creador";
 import { elegirCreadores, leerAgendas, opcionesDelFiltro, type AgendaLeida } from "./cargar-agenda";
 import { estadoDePieza } from "./estado-de-pieza";
 import { creadoresVisibles } from "./piezas";
@@ -105,6 +105,7 @@ async function loDeHoy(db: Db, agendas: AgendaLeida[], tipos: Awaited<ReturnType
     atrasadas: agendas
       .flatMap(({ creador, agenda }) => agenda.atrasadas.map((pieza) => ({
         ...aPublicar(pieza, creador.nombre, pieza.fechaPublicacion!, pieza.espacioId), falta: comoVaSinEspacio(pieza, tipoDe.get(pieza.tipoId)!.clase).falta,
+        vuelveALaFila: puedeEsperarEnLaFila(pieza, tipoDe.get(pieza.tipoId)!.clase),
       })))
       .sort((a, b) => a.dia.localeCompare(b.dia)),
     hoy: renglones.sort((a, b) => (a.hora ?? "99").localeCompare(b.hora ?? "99") || a.creador.localeCompare(b.creador, "es")),

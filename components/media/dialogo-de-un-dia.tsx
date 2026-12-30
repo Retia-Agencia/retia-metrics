@@ -13,19 +13,16 @@ import { DialogoDeMedia, ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia 
 
 const CERRADO = "";
 
-/** Abre, cambia o cierra un espacio en una fecha, solo ese día o todas las semanas desde ahí. Con `inicial`, el día y el espacio ya vienen escogidos. */
+/** Abre, cambia o cierra un espacio en una fecha, solo ese día o todas las semanas desde ahí. */
 export function DialogoDeUnDia({
   creador,
   tipos,
   hoy,
-  inicial,
   onCerrar,
 }: {
-  creador: Pick<CreadorConParrilla, "id" | "nombre"> & Partial<Pick<CreadorConParrilla, "parrilla">>;
+  creador: Pick<CreadorConParrilla, "id" | "nombre" | "parrilla">;
   tipos: Pick<TipoVista, "id" | "nombre" | "activo">[];
   hoy: string;
-  /** Sin `espacio` abre uno nuevo. */
-  inicial?: { dia: string; espacio: EspacioDelDia | null };
   onCerrar: () => void;
 }) {
   const { pendiente, error, correr } = useAccionDeMedia();
@@ -33,51 +30,49 @@ export function DialogoDeUnDia({
   const [nuevo] = useState(() => ({ id: crypto.randomUUID() as string, nombre: "Extra", hora: "15:00", tipoId: activos[0]?.id ?? CERRADO }));
   // Uno por día escogido: repetir el guardado cae en el mismo espacio, y otro día no pisa el que ya se creó.
   const [idNuevo, setIdNuevo] = useState<string>(() => crypto.randomUUID());
-  const [dia, setDia] = useState(inicial?.dia ?? hoy);
-  const [espacio, setEspacio] = useState<EspacioDelDia>(inicial?.espacio ?? nuevo);
+  const [dia, setDia] = useState(hoy);
+  const [espacio, setEspacio] = useState<EspacioDelDia>(nuevo);
   const [cadaSemana, setCadaSemana] = useState(false);
 
-  const delDia = inicial?.espacio ? [inicial.espacio] : dia && creador.parrilla ? espaciosDelDia(dia, creador.parrilla) : [];
+  const delDia = dia ? espaciosDelDia(dia, creador.parrilla) : [];
   const esNuevo = espacio.id === nuevo.id;
   const seOfrecen = tipos.filter((tipo) => tipo.activo || tipo.id === delDia.find((e) => e.id === espacio.id)?.tipoId);
   const nombreDe = (tipoId: string) => tipos.find((tipo) => tipo.id === tipoId)?.nombre ?? "Tipo borrado";
 
   return (
-    <DialogoDeMedia titulo={inicial ? (esNuevo ? `Abrir un espacio de ${creador.nombre}` : `Cambiar «${espacio.nombre}» de ${creador.nombre}`) : `Cambiar un día de ${creador.nombre}`} onCerrar={onCerrar}>
+    <DialogoDeMedia titulo={`Cambiar un día de ${creador.nombre}`} onCerrar={onCerrar}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
+          // Una ventana dentro de otra: el envío es solo de esta.
+          e.stopPropagation();
           const { tipoId, ...suyo } = espacio;
           const entrada = { creadorId: creador.id, fecha: dia, espacio: { id: suyo.id, nombre: suyo.nombre, hora: suyo.hora }, tipoId: tipoId || null };
           correr(() => (cadaSemana ? cambiarCadaSemanaAccion({ ...entrada, idNuevo }) : cambiarUnDiaAccion(entrada)), "Cambio guardado", onCerrar);
         }}
       >
-        {inicial ? null : (
-          <>
-            <Etiqueta texto="Día">
-              <Input
-                type="date"
-                className="h-11 sm:h-9"
-                min={hoy}
-                value={dia}
-                onChange={(e) => {
-                  setDia(e.target.value);
-                  setIdNuevo(crypto.randomUUID());
-                  // Los espacios de otro día son otros.
-                  if (!esNuevo) setEspacio(nuevo);
-                }}
-                required
-              />
-            </Etiqueta>
-            <Etiqueta texto="Espacio">
-              <select className={campoSelect} value={espacio.id} onChange={(e) => setEspacio(delDia.find((suyo) => suyo.id === e.target.value) ?? nuevo)}>
-                <option value={nuevo.id}>Abrir uno nuevo</option>
-                {delDia.map((suyo) => <option key={suyo.id} value={suyo.id}>{suyo.nombre}, {horaSuelta(suyo.hora)}: {nombreDe(suyo.tipoId)}</option>)}
-              </select>
-            </Etiqueta>
-          </>
-        )}
+        <Etiqueta texto="Día">
+          <Input
+            type="date"
+            className="h-11 sm:h-9"
+            min={hoy}
+            value={dia}
+            onChange={(e) => {
+              setDia(e.target.value);
+              setIdNuevo(crypto.randomUUID());
+              // Los espacios de otro día son otros.
+              if (!esNuevo) setEspacio(nuevo);
+            }}
+            required
+          />
+        </Etiqueta>
+        <Etiqueta texto="Espacio">
+          <select className={campoSelect} value={espacio.id} onChange={(e) => setEspacio(delDia.find((suyo) => suyo.id === e.target.value) ?? nuevo)}>
+            <option value={nuevo.id}>Abrir uno nuevo</option>
+            {delDia.map((suyo) => <option key={suyo.id} value={suyo.id}>{suyo.nombre}, {horaSuelta(suyo.hora)}: {nombreDe(suyo.tipoId)}</option>)}
+          </select>
+        </Etiqueta>
         <div className="grid gap-3 sm:grid-cols-2">
           {esNuevo ? (
             <Etiqueta texto="Nombre">

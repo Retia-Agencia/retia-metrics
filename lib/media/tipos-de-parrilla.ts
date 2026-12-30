@@ -13,58 +13,56 @@ export interface FiltroDeCreadores {
   propio: string | null;
 }
 
+/** Los creadores de la parrilla y cuáles se están viendo. */
+export interface QuienesSeVen {
+  creadores: { id: string; nombre: string }[];
+  /** El id de uno, o cuáles. `otros`: los de otra persona, por un enlace guardado. */
+  viendo: "todos" | "mios" | "otros" | (string & {});
+  /** El primero de los que se ven. */
+  primero: string | null;
+  /** Quien entra lleva a algunos, pero no a todos. */
+  hayMios: boolean;
+}
+
 export interface PiezaEnParrilla {
   id: string;
   nombre: string;
-  tipoId: string;
-  tipo: string;
-  /** La puso ahí una persona: se le puede quitar el día. */
-  aMano: boolean;
+  miniaturaUrl: string | null;
+  clase: ClaseDeContenido;
+  /** Nulo: todavía no tiene ningún hecho. */
+  paso: EstadoDePieza | null;
+  /** Sin su día, la parrilla le busca otro espacio. Falso si quedaría sin ninguno. */
+  vuelveALaFila: boolean;
 }
 
 export interface EspacioVista {
   id: string;
-  nombre: string;
   hora: string;
-  tipoId: string;
   tipo: string;
   clase: ClaseDeContenido;
   estado: EstadoDeEspacio;
   pieza: PiezaEnParrilla | null;
-  /** Primer día en que se puede publicar una pieza en camino, si se sabe. */
-  listaEl: string | null;
   falta: LoQueFalta | null;
   /** La pieza de la fila que llena este espacio vacío si se aprueba o se edita a tiempo. */
-  espera: { id: string; nombre: string } | null;
-}
-
-/** Un espacio sin publicar, de hoy en adelante. `pieza` es la que va ahí ahora. */
-export interface DestinoDePieza {
-  dia: string;
-  espacioId: string;
-  hora: string;
-  tipo: string;
-  clase: ClaseDeContenido;
-  pieza: { id: string; nombre: string } | null;
+  espera: PiezaEnParrilla | null;
 }
 
 export interface FilaDeSemana {
   creadorId: string;
   creador: string;
+  /** Tiene uno que rige o que viene. */
+  conHorario: boolean;
   /** De lunes a domingo. */
-  dias: { dia: string; espacios: EspacioVista[]; sinEspacio: (PiezaEnParrilla & { publicada: boolean; clase: ClaseDeContenido })[] }[];
-  /** A dónde se puede mover una pieza suya: los espacios sin publicar de hoy en adelante, esta semana y la que sigue. */
-  destinos: DestinoDePieza[];
+  dias: { dia: string; espacios: EspacioVista[]; sinEspacio: (PiezaEnParrilla & Pick<EspacioVista, "estado" | "falta">)[] }[];
 }
 
 export interface SemanaVista {
   lunes: string;
+  quienes: QuienesSeVen;
+  /** Al mover un video, solo la de su creador. */
   filas: FilaDeSemana[];
-  /** En el orden de Espacios y normas, que da el color de cada uno. Los inactivos también: un espacio viejo puede tener uno. */
-  tipos: { id: string; nombre: string; activo: boolean }[];
-  /** Puestas a mano en un día que ya pasó y sin publicar. */
-  atrasadas: number;
-  filtro: FiltroDeCreadores;
+  /** El video al que se le está escogiendo otro espacio. */
+  moviendo: (PiezaEnParrilla & { conDia: boolean }) | null;
 }
 
 export interface MesVista {
@@ -77,7 +75,7 @@ export interface MesVista {
     estados: EstadoDeEspacio[][];
   }[];
   cierre: CierreDeCreador[];
-  filtro: FiltroDeCreadores;
+  quienes: QuienesSeVen;
 }
 
 export interface CierreDeCreador {
@@ -118,6 +116,6 @@ export interface RenglonDeHoy {
 
 export interface ParaPublicar {
   /** Puestas a mano en un día que ya pasó, la más vieja primero. */
-  atrasadas: (PiezaParaPublicar & { falta: LoQueFalta | null })[];
+  atrasadas: (PiezaParaPublicar & Pick<PiezaEnParrilla, "vuelveALaFila"> & { falta: LoQueFalta | null })[];
   hoy: RenglonDeHoy[];
 }
