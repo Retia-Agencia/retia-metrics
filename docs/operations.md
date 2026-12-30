@@ -117,6 +117,7 @@ editor) y en Vercel.
 | `CRON_SECRET` | protege `/api/cron/comprobantes` (respaldo diario en Drive y barrido de subidas a medias); Vercel lo manda en cada llamada del cron. Al rotarlo se cambia en Vercel y `.env.local`. Lo generó la sesión del 13-oct sin mostrarlo | local, Vercel |
 | `SUPADATA_API_KEY` | saca el guion de los videos en Media › Guiones; la misma cuenta y el mismo cupo del cockpit. Sin ella los videos esperan en cola y la pantalla dice que falta configurarla | local, Vercel |
 | `ANTHROPIC_API_KEY` | traduce esos guiones al español; la misma cuenta del cockpit. Sin ella los que no están en español esperan en cola | local, Vercel |
+| `GROQ_API_KEY` | pasa a texto el audio de los crudos para cruzarlos con sus guiones (ticket 582). Sin ella no se encola nada ni sale audio | Vercel |
 | `DRIVE_COMPROBANTES_ID` | la unidad compartida "Comprobantes CRM Retia" (`0ADSvd0QdWDh-Uk9PVA`, Workspace de Retia); la cuenta de servicio es Administrador de contenido. Sin ella el cron solo barre | local, Vercel |
 | `SHEET_ID_COMUNICARTE`, `SHEET_ID_TACTICAL` | los IDs de las hojas, para los scripts | local |
 | `SCRIPT_ACTOR_EMAIL` | quién firma el rastro de un script que escribe en una base viva (ADR 0029) | local |
@@ -285,6 +286,13 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
 - **La cola de transcribir links** (`/api/cron/transcripciones`, cada 5 minutos en `vercel.json`) recoge los videos que no alcanzaron a
   salir al pegarlos o que esperan otro intento. Con la cola vacía hace una consulta. Si se detiene, Media › Guiones dice por qué (llave,
   pago o cupo del mes); nada se pierde y sigue sola al arreglarlo.
+- **Los cruces de crudos con sus guiones** (`/api/cron/cruces`, cada 5 minutos en `vercel.json`; ticket 582). **Apagados sin
+  `GROQ_API_KEY`:** el cron no consulta nada y pedir un cruce responde que no está. No se pone la llave antes de aplicar la 0223 ni de apagar
+  en Groq (Data Controls) los registros de 30 días: es la voz de los creadores.
+  Encendido, oye los videos del Drive de audiovisual por tramos de cinco minutos y guarda cada tramo apenas lo paga: si la función muere,
+  la siguiente sigue ahí. Para volver a pagar un video a propósito se borran sus filas de `tramos_oidos`. En qué va cada uno:
+  `select estado, motivo, intentos, reclamado_en from cruces_de_crudo order by pedido_en desc`. Con la cuenta de servicio lee la carpeta
+  compartida como lector; un permiso que falte sale en el motivo.
 - Si una migración no es aditiva, hay una ventana en que código y esquema no se entienden: migrar y
   desplegar seguidos.
 

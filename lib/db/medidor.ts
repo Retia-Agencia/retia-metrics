@@ -61,6 +61,7 @@ export const SEGMENTOS_DE_RUTA = new Set([
   "comprobantes",
   "confirmar",
   "cron",
+  "cruces",
   "deals",
   "descargar.csv",
   "edicion",
