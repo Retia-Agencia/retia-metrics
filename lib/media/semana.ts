@@ -69,21 +69,6 @@ export function pasarAlLunes(semana: Semana, esDelCreador: (tipoId: string) => b
   return ponerTipo(ponerTipo(semana, suya.espacioId, suya.dia, elDelLunes), temprano.id, LUNES, suya.tipoId);
 }
 
-/**
- * Uno más o uno menos de ese tipo por semana, cambiándolo por el más numeroso de `losOtros`: el total de publicaciones no se mueve.
- * El cambio cae en el día que menos tiene del tipo que entra. Nulo si no hay con cuál cambiarlo.
- */
-export function moverReparto(semana: Semana, tipoId: string, cambio: 1 | -1, losOtros: readonly string[]): Semana | null {
-  const cuenta = cuantosPorTipo(semana);
-  const otro = losOtros.filter((id) => id !== tipoId).sort((a, b) => (cuenta.get(b) ?? 0) - (cuenta.get(a) ?? 0))[0];
-  if (!otro) return null;
-  const [sale, entra] = cambio === 1 ? [otro, tipoId] : [tipoId, otro];
-  const todas = publicaciones(semana);
-  const yaEntra = (dia: number) => todas.filter((p) => p.dia === dia && p.tipoId === entra).length;
-  const [donde] = todas.filter((p) => p.tipoId === sale).sort((a, b) => yaEntra(a.dia) - yaEntra(b.dia));
-  return donde ? ponerTipo(semana, donde.espacioId, donde.dia, entra) : null;
-}
-
 /** Otra fila, dos horas después de la última; la primera es a las 8. */
 export function agregarEspacio(semana: Semana, id: string): Semana {
   const ultima = porHora(semana).at(-1);

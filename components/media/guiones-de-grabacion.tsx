@@ -69,7 +69,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
                 className="h-full"
                 titulo={guion.titulo}
                 orden={guion.numero}
-                texto={guion.texto.slice(0, 160)}
+                texto={guion.comienzo}
                 pie={guion.pieza ? dondeEsta(guion.pieza, crudos.length) : undefined}
                 distintivo={<><DistintivoDeClase clase={guion.clase} /> <Resultado guion={guion} /></>}
                 {...(guion.pieza ? { href: hrefDeGrabacion(id, guion.pieza.id) } : { alAbrir: () => setLeyendo(guion) })}

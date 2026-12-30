@@ -343,6 +343,16 @@ describe("la parrilla", () => {
     expect(await puestaEn(otra.id)).toEqual(EN_LA_FILA);
   });
 
+  // Falla si a un video sin grabar se le puede quitar el día: no entra a la fila y desaparece de la parrilla.
+  it("un video sin grabar no se pasa al próximo espacio, y la parrilla no lo ofrece", async () => {
+    const [grabado, sinGrabar] = [await pieza({ espacioId: TARDE, fechaPublicacion: hoy }), await pieza({ espacioId: TARDE, fechaPublicacion: manana, crudoUrl: null })];
+    const { filas: [{ dias }] } = await cargarSemana(db, { userId: ids.media, rol: "media", pedido: { semana: manana, mover: sinGrabar.id }, hoy });
+    expect(dias.flatMap(({ espacios }) => espacios).find((espacio) => espacio.pieza?.id === sinGrabar.id)?.pieza?.vuelveALaFila).toBe(false);
+    expect((await (await parrilla()).pasarAlProximoEspacioAccion(sinGrabar.id)).ok).toBe(false);
+    expect(await puestaEn(sinGrabar.id)).toEqual(enLaTarde(manana));
+    expect(await (await parrilla()).pasarAlProximoEspacioAccion(grabado.id)).toEqual({ ok: true });
+  });
+
   // Falla si dos personas dejan dos piezas en un espacio, o si a la segunda le sale «Error interno».
   it("dos piezas al mismo espacio a la vez: queda una, y a quien pierde se le dice qué pasó", async () => {
     const a = await parrilla();

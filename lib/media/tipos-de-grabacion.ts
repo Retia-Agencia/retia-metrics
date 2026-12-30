@@ -57,7 +57,8 @@ export interface GrabacionesVista {
 export interface GuionLlevado {
   id: string;
   titulo: string;
-  texto: string;
+  /** Cómo empieza. El texto entero se pide al abrirlo (`cargarTextoDeGuion`). */
+  comienzo: string;
   clase: ClaseDeGuion;
   /** Lo que el equipo anotó de esta grabación. Es una pista, no un hecho. */
   notas: string | null;

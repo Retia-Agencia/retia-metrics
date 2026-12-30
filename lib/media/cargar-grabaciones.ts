@@ -3,6 +3,7 @@ import { z } from "zod";
 import { subeCrudos, type Rol } from "@/lib/auth/roles";
 import { creadores, crudos, grabaciones, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { ErrorDeApp } from "@/lib/errors";
 import { vigente } from "@/lib/queries/vigente";
 import { POR_EDITAR, leerCuentasDeEdicion } from "./cargar-edicion";
 import { leerCruces } from "./cruce-de-crudo";
@@ -12,7 +13,8 @@ import { personasActivas } from "./equipo";
 import { ESTADOS_DE_GRABACION, estaPendiente, estadoDeGrabacion, pasoDeGrabacion, type GuionPorConfirmar } from "./estado-de-grabacion";
 import { estadoDePieza } from "./estado-de-pieza";
 import { enSuOrden, guionesConPieza } from "./grabaciones";
-import { contarGuionesLibres, guionesLibres, suPieza } from "./guiones-por-grabar";
+import { LETRAS_DEL_COMIENZO, recortar } from "./guion-de-video";
+import { comienzoDelTexto, contarGuionesLibres, guionesLibres, suPieza } from "./guiones-por-grabar";
 import { llegadaDelCrudo } from "./llegada-del-crudo";
 import { oyenteDeLaApp } from "./oyente";
 import { creadoresVisibles, filtroDeCreador, tiposDePieza } from "./piezas";
@@ -179,7 +181,14 @@ export async function cargarGrabacion(
 
   const disponible = oyenteDeLaApp() !== null;
   const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta }], reglas, cruces] = await Promise.all([
-    db.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(...enSuOrden),
+    db
+      .select({
+        id: guiones.id, titulo: guiones.titulo, comienzo: comienzoDelTexto, clase: guiones.clase, notas: guiones.notasDelCrudo,
+        origen: guiones.origen, motivo: guiones.motivoNoGrabado, volverAProponer: guiones.volverAProponer,
+      })
+      .from(guiones)
+      .where(eq(guiones.grabacionId, grabacionId))
+      .orderBy(...enSuOrden),
     guionesLibres(db, fila.creadorId, grabacionId),
     crudosPorGrabacion(db, [grabacionId]),
     personasActivas(db, subeCrudos),
@@ -208,14 +217,8 @@ export async function cargarGrabacion(
     const estado = pieza ? estadoDePieza(pieza) : null;
     const numero = susCrudos.findIndex((crudo) => crudo.url === pieza?.crudoUrl) + 1;
     return {
-      id: guion.id,
-      titulo: guion.titulo,
-      texto: guion.texto,
-      clase: guion.clase,
-      notas: guion.notasDelCrudo,
-      origen: guion.origen,
-      motivo: guion.motivoNoGrabado,
-      volverAProponer: guion.volverAProponer,
+      ...guion,
+      comienzo: recortar(guion.comienzo, LETRAS_DEL_COMIENZO),
       pieza: pieza ? { id: pieza.id, estado, porEnviar: estado === "grabado" && pieza.clase === "se_edita", crudo: numero || null, video: videoDePieza(pieza), desdeSeg: pieza.desdeSeg, hastaSeg: pieza.hastaSeg } : null,
     };
   });
@@ -241,6 +244,16 @@ export async function cargarGrabacion(
     tipos: tipos.filter((tipo) => tipo.activo && tipo.clase === "se_edita").map(({ id, nombre }) => ({ id, nombre })),
     editores,
   };
+}
+
+/** El texto entero de un guion, si es de un creador que ve. */
+export async function cargarTextoDeGuion(db: Db, { userId, rol, guionId }: { userId: string; rol: Rol; guionId: string }): Promise<string> {
+  const visibles = await creadoresVisibles({ id: userId, rol }, db);
+  const [guion] = z.uuid().safeParse(guionId).success
+    ? await db.select({ texto: guiones.texto }).from(guiones).where(and(eq(guiones.id, guionId), inArray(guiones.creadorId, visibles.map((creador) => creador.id))))
+    : [];
+  if (!guion) throw new ErrorDeApp("No encontramos ese guion. Recarga la página.", 404);
+  return guion.texto;
 }
 
 /** Todo lo que falta por entregar y, de lo entregado, lo último: es lo que se corrige. */

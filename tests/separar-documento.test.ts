@@ -178,7 +178,7 @@ describe("el documento del día con las notas del equipo", () => {
 
 describe("un guion que ya está escrito", () => {
   const existente = (id: string, titulo: string, texto: string, donde: GuionExistente["donde"], video: string | null = null): GuionExistente => ({ id, titulo, donde, clase: "guion", clave: claveDelTexto(texto), video, notas: null });
-  const guion = (titulo: string, texto: string, video: string | null = null) => ({ titulo, texto, video });
+  const guion = (titulo: string, texto: string, video: string | null = null) => ({ titulo, clave: claveDelTexto(texto), video });
 
   // Falla si un cambio de tildes o signos lo deja pasar como nuevo, o si uno que solo comparte el título se toma por el mismo.
   it("lo reconoce por su texto aunque cambien tildes y signos, y distingue el que solo comparte título", () => {
@@ -189,10 +189,11 @@ describe("un guion que ya está escrito", () => {
     expect(buscarRepetido(guion("Nuevo", "Nuevo"), yaEstan, [])).toBeNull();
   });
 
-  // Falla si dos versiones con el mismo comienzo y otro cierre se toman por el mismo guion.
-  it("distingue dos textos que solo cambian al final", () => {
+  // Falla si dos versiones con otro cierre u otra cifra se toman por el mismo guion: la corrección se perdería.
+  it("distingue dos textos que solo cambian al final o en una cifra", () => {
     const largo = "Un comienzo igual. ".repeat(30);
     expect(claveDelTexto(`${largo}Compra el lunes`)).not.toBe(claveDelTexto(`${largo}Compra el jueve`));
+    expect(claveDelTexto("Gana 1,5 %")).not.toBe(claveDelTexto("Gana 15 %"));
   });
 
   // Falla si dos guiones sin link se toman por el mismo video, o si uno ya escrito desde ese video no se avisa.

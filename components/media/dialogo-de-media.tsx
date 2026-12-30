@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ResultadoAccion } from "@/app/(app)/media/acciones";
 import { hrefSeguro } from "@/lib/enlaces/guardados";
+import { cn } from "@/lib/utils";
 
 /** Piezas comunes de los pop-ups de media: marco, campo con etiqueta y la accion con aviso. */
 
@@ -18,11 +19,14 @@ export const campoTexto = "w-full rounded-lg border border-border bg-background 
 export function DialogoDeMedia({
   titulo,
   descripcion,
+  ancha = false,
   onCerrar,
   children,
 }: {
   titulo: string;
   descripcion?: string;
+  /** Para lo que no cabe en la de siempre, como una semana entera. */
+  ancha?: boolean;
   onCerrar: () => void;
   children: React.ReactNode;
 }) {
@@ -30,7 +34,7 @@ export function DialogoDeMedia({
   const [abridor] = useState(() => (typeof document === "undefined" ? null : document.activeElement));
   return (
     <Dialog open onOpenChange={(v) => !v && onCerrar()}>
-      <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto" finalFocus={() => (abridor instanceof HTMLElement && abridor.isConnected ? abridor : null)}>
+      <DialogContent className={cn("max-h-[90dvh] overflow-y-auto", ancha ? "max-w-3xl" : "max-w-lg")} finalFocus={() => (abridor instanceof HTMLElement && abridor.isConnected ? abridor : null)}>
         <DialogHeader>
           <DialogTitle>{titulo}</DialogTitle>
           {descripcion ? <DialogDescription>{descripcion}</DialogDescription> : null}

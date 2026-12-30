@@ -42,7 +42,7 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - **Tablero**, dentro de Hoy: las seis columnas de estado. Reemplaza la pestaña Piezas; sus links viejos siguen abriendo la ficha.
 - **Panel de la pieza:** miniatura, título, seis pasos, la acción que sigue y solo los datos que ya existen.
 - Piezas compartidas para las demás entregas: tarjeta de video, lista con «crear», campo de redes, ventana y panel.
-- **Los dos errores:** cambiar solo «Rige desde» activa «Aplicar» y mueve la semana (`components/media/normas-del-creador.tsx`); y «Volver»
+- **Los dos errores:** cambiar solo «Rige desde» activa «Aplicar» y mueve la semana (`components/media/horario-de-creador.tsx`); y «Volver»
   desde una colección lleva a Colecciones aunque se haya abierto un video (abrir y cerrar no deja pasos en el historial).
 - **En producción (29-dic, #423 y #425):** los dos errores y la base, con el visto bueno de Daniel Tovar. Hoy vive en `/media/inicio`, el Tablero en `/media` y Ajustes en
   `/media/ajustes`; los enlaces viejos de Piezas siguen filtrando el Tablero, y `?tab=` lleva a donde quedó cada pestaña.
@@ -52,7 +52,7 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   `panel-lateral.tsx`, `menu-de-mas.tsx` y `persona.tsx`. El panel de una pieza se abre en cualquier pantalla con `app/(app)/media/pieza-abierta.tsx`.
   Un tablero por columnas usa `columna-con-scroll.tsx` y `use-columnas-paginadas.ts`, en `components/layout/`; Deals también.
 - **Queda menor:** en celulares bajos (375x667) la página del Tablero se desplaza unos 35 px; en el celular, Deals crece con la página y monta todo lo que
-  carga (ya pasaba antes); y «Pasar al próximo espacio» sigue saliendo en Parrilla para videos sin grabar.
+  carga (ya pasaba antes).
 
 ### B · Los datos
 - Varias redes por pieza y motivo libre, según el [ADR 0166](../adr/0166-una-pieza-sale-en-varias-redes-y-el-motivo-es-libre.md). Migración, `lib/`, MCP y su doc. La pantalla de hoy sigue funcionando.
@@ -86,8 +86,12 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - Cartas con miniatura para escoger. De 1.311 videos en colecciones, 552 tienen dirección de miniatura y esas direcciones vencen: se
   traen las que el cockpit ya copió a su almacén, y las demás muestran la primera frase del guion.
 - Parrilla con miniaturas; el horario se cambia en ventana.
+- **Avance de Parrilla (30-dic):** construida. Un espacio vacío dice qué falta y lleva a hacerlo. «Mover», desde cualquier pantalla, abre la semana
+  y se toca «Aquí»; reemplaza el arrastre y la lista de destinos. «Espacios y normas» es la ventana «Horario» (`?horario=`), y `?vista=normas` la sigue
+  abriendo. Salieron el reparto por tipo (se hace tocando la rejilla) y el nombre de cada espacio (se reconoce por su hora).
+  «Pasar al próximo espacio» ya no sale si el video quedaría sin día, y el servidor tampoco lo acepta.
 - **Colecciones y Por grabar están construidas (30-dic).** Cartas para escoger, de a 24 por página en la base; lo elegido se conserva al cambiar
-  de página y la barra de abajo tiene una sola acción principal: «Pasar a guion» o «Llevar a grabar». La Parrilla va en otro PR.
+  de página y la barra de abajo tiene una sola acción principal: «Pasar a guion» o «Llevar a grabar».
 - **Una dirección de Instagram nunca se ve desde el CRM**, ni recién sacada: Instagram no la deja mostrar en otro sitio. `lib/media/miniatura.ts` no la
   pide y la carta muestra el comienzo del guion.
 - **Sin título ni imagen, la carta no repite el texto (30-dic).** 763 de los 1.311 videos no tienen título: abajo queda solo el referente y las vistas. En las listas
