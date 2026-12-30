@@ -9,6 +9,7 @@ import { creadores, piezas } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
+import { trabajaContenido } from "@/lib/auth/roles";
 import { sanearUtm } from "@/lib/atribucion/sanear-utm";
 import { vigente } from "@/lib/queries/vigente";
 import { exigirQueTrabajaContenido, tomarPersonaActiva } from "./equipo";

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
@@ -47,6 +48,8 @@ export async function activarCreadorAccion(id: string, activo: boolean): Promise
 export async function crearPiezaAccion(entrada: EntradaPieza): Promise<ResultadoAccion> {
   const resultado = await escribirConRol(DE_MEDIA, async (actor) => {
     const id = await crearPieza(actor, entrada, db);
+    // Desde aquí ya existe: se ve aunque lo que sigue falle, y nadie la crea dos veces.
+    revalidatePath("/media");
     // La pieza ya existe: si el link no se puede armar (422), se dice por que y no se deshace nada.
     try {
       return { links: await linksDeLaPieza(actor, id, db) };
