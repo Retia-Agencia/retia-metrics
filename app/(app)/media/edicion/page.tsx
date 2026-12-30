@@ -1,15 +1,19 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { paginaConRol } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { esRolValido, trabajaContenido } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
+import { hoyEnBogota } from "@/lib/format";
 import { cargarEdicion } from "@/lib/media/cargar-edicion";
-import { BarraDeLista } from "@/components/filtros/barra-de-lista";
-import { Colas, PorAprobar, PorEnviar } from "@/components/media/edicion-de-media";
+import { hrefDeEdicion } from "@/lib/media/pestanas";
+import { ColumnasDeEdicion } from "@/components/media/edicion-de-media";
+import { ChipsDeCreadores } from "@/components/media/chips-de-creadores";
 import { Pestanas } from "@/app/(app)/media/pestanas";
+import { PiezaAbierta } from "@/app/(app)/media/pieza-abierta";
 import { PageShell } from "@/components/page-shell";
 
-/** Media › Edición (ticket 580): la misma guarda que /media. */
+/** Media › Edición (tickets 580 y 588): la misma guarda que /media. `?pieza=` abre el panel de un video. */
 export default async function EdicionDeMediaPage({
   searchParams,
 }: {
@@ -20,28 +24,22 @@ export default async function EdicionDeMediaPage({
   if (!esRolValido(rol) || !trabajaContenido(rol)) notFound();
 
   const pedido = (await searchParams) ?? {};
-  const vista = await cargarEdicion(db, { userId: session.user.id, rol, pedido });
-  const total = vista.porAprobar.length + vista.porEnviar.length + vista.colas.reduce((suma, cola) => suma + cola.piezas.length, 0);
+  const actor = { id: session.user.id, rol };
+  const hoy = hoyEnBogota();
+  const { columnas, editores, creadores, creadorId } = await cargarEdicion(db, { userId: actor.id, rol, pedido, hoy });
 
   return (
-    <PageShell titulo="Media" descripcion="Quién edita qué y qué espera tu revisión.">
-      <div className="space-y-6">
-        <Pestanas tab="edicion" actor={{ id: session.user.id, rol }} />
-        <BarraDeLista
-          total={total}
-          sustantivo={{ singular: "pieza en edición", plural: "piezas en edición" }}
-          filtros={[
-            { tipo: "select", nombre: "creador", etiqueta: "Creador", todos: "Todos los creadores", opciones: vista.creadores.map((c) => ({ value: c.id, label: c.nombre })) },
-          ]}
-        />
-        {vista.editores.length === 0 ? (
-          <p className="rounded-lg bg-tono-alerta-suave p-3 text-sm text-tono-alerta">
-            Todavía no hay editores. Crea su usuario con rol Editor: lo hace gerencia.
-          </p>
+    <PageShell titulo="Media" fija>
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
+        <Pestanas tab="edicion" actor={actor} />
+        <ChipsDeCreadores creadores={creadores} creadorId={creadorId} hrefDe={hrefDeEdicion} />
+        {editores.length === 0 ? (
+          <p className="rounded-lg bg-tono-alerta-suave p-3 text-sm text-tono-alerta">Todavía no hay editores. Los crea gerencia, con rol Editor.</p>
         ) : null}
-        <PorAprobar piezas={vista.porAprobar} />
-        <PorEnviar piezas={vista.porEnviar} editores={vista.editores} />
-        <Colas colas={vista.colas} editores={vista.editores} />
+        <ColumnasDeEdicion columnas={columnas} editores={editores} creadorId={creadorId} />
+        <Suspense>
+          <PiezaAbierta piezaId={pedido.pieza} actor={actor} hoy={hoy} hrefAlCerrar={hrefDeEdicion(creadorId ?? undefined)} />
+        </Suspense>
       </div>
     </PageShell>
   );
