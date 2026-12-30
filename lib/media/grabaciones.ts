@@ -315,7 +315,7 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
         throw new ErrorDeApp(`Otra persona marcó que «${guion.titulo}» no se grabó. Recarga la página.`, 409);
       }
       if (!decision.seGrabo) {
-        if (yaTiene) throw new ErrorDeApp(`«${guion.titulo}» ya tiene su pieza. Si no se grabó, anula primero la pieza.`, 422);
+        if (yaTiene) throw new ErrorDeApp(`«${guion.titulo}» ya se confirmó como grabado. Recarga la página; si no se grabó, anula su pieza.`, 422);
         await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, { motivoNoGrabado: decision.motivo, volverAProponer: decision.volverAProponer });
         continue;
       }

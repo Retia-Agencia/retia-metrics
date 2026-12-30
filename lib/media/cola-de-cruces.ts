@@ -288,7 +288,7 @@ export async function avanzarCruces(
       const motivo = inaccesible ? error.message : "Algo falló al cruzar esta grabación.";
       if (inaccesible || reclamo.intentos >= MAX_INTENTOS) await fallar(db, reclamo, motivo);
       // Sin soltar el reclamo, el siguiente intento espera a que venza.
-      else await guardar(db, reclamo, { motivo });
+      else await guardar(db, reclamo, { motivo: "Algo falló. Se vuelve a intentar solo." });
     }
   }
   return { listos };
