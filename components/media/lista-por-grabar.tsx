@@ -1,47 +1,77 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Enlace } from "@/components/enlace";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { fecha, num } from "@/lib/format";
-import type { PorGrabarVista } from "@/lib/media/guiones-por-grabar";
-import { hrefDePorGrabar, type PedidoDePorGrabar } from "@/lib/media/pestanas";
-import { Bloque, Vacio } from "./piezas-para-editar";
+import { fechaCorta } from "@/lib/format";
+import type { GuionPorGrabar, PorGrabarVista } from "@/lib/media/guiones-por-grabar";
+import { hrefDeColecciones, hrefDePorGrabar, type PedidoDePorGrabar } from "@/lib/media/pestanas";
+import { BarraDeEscogidas, RejillaDeCartas, useEscogidas } from "./cartas-para-escoger";
+import { GuionAbierto } from "./guion-abierto";
+import { LlevarAGrabacion } from "./llevar-a-grabacion";
+import { Paginas } from "./paginas";
+import { InicialDe } from "./persona";
+import { TarjetaDeVideo } from "./tarjeta-de-video";
 
-const SIN_ABRIR = 8;
+const claveDe = (guion: GuionPorGrabar) => guion.id;
+const seEscoge = (guion: GuionPorGrabar) => guion.grabacion === null;
 
-/** Un bloque por creador; primero los que se quedaron sin grabar. Con un creador elegido salen todos los suyos. */
+/** Los guiones por grabar: se escogen y se llevan a una grabación. El que ya va en una no se escoge, se abre. */
 export function ListaPorGrabar({ vista, pedido }: { vista: PorGrabarVista; pedido: PedidoDePorGrabar }) {
-  if (vista.porCreador.length === 0) return <Vacio>No hay guiones por grabar. Salen de una colección: elige los videos y pásalos a guiones.</Vacio>;
+  const { guiones, total, pagina, paginas, proximas, abierto } = vista;
+  const router = useRouter();
+  const [llevando, setLlevando] = useState(false);
+  const { escogidas, quitar, soltar, opcion } = useEscogidas({ aLaVista: guiones, claveDe, seEscoge });
+  const deUnoSolo = escogidas.every((guion) => guion.creadorId === escogidas[0]!.creadorId);
+  if (total === 0) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+        <p>No hay guiones por grabar.</p>
+        <Button className="min-h-11 sm:min-h-8" nativeButton={false} render={<Enlace precarga="al-pasar" href={hrefDeColecciones({ creador: pedido.creador })} />}>Ir a Colecciones</Button>
+      </div>
+    );
+  }
   return (
-    <>
-      {vista.porCreador.map((creador) => {
-        const suyos = pedido.creador === creador.id ? creador.guiones : creador.guiones.slice(0, SIN_ABRIR);
-        return (
-          <Bloque key={creador.id} titulo={`${creador.nombre}: ${num(creador.guiones.length)} ${creador.guiones.length === 1 ? "guion" : "guiones"}`}>
-            <ul className="divide-y">
-              {suyos.map((guion) => (
-                <li key={guion.id} className="py-1 first:pt-0">
-                  <Enlace
-                    precarga="nunca"
-                    scroll={false}
-                    href={hrefDePorGrabar({ ...pedido, guion: guion.id })}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg p-2 transition-colors duration-150 outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <span className="min-w-0 flex-1 basis-56 text-sm break-words">{guion.titulo}</span>
-                    {guion.motivo ? <Badge variant="alerta" className="max-w-full"><span className="truncate" title={guion.motivo}>No se grabó: {guion.motivo}</span></Badge> : null}
-                    {guion.grabacion ? <Badge variant="info">Se graba el {fecha(guion.grabacion.fecha)}</Badge> : null}
-                  </Enlace>
-                </li>
-              ))}
-            </ul>
-            {suyos.length < creador.guiones.length ? (
-              <Button variant="outline" className="min-h-11 sm:min-h-8" nativeButton={false} render={<Enlace precarga="al-pasar" href={hrefDePorGrabar({ creador: creador.id })} />}>
-                Ver los {num(creador.guiones.length)}
-              </Button>
-            ) : null}
-          </Bloque>
-        );
-      })}
-      {vista.hayMas ? <p className="text-sm text-muted-foreground">Se muestran los {num(vista.total)} más antiguos. Filtra por creador para ver los demás.</p> : null}
-    </>
+    <div className="space-y-4">
+      <RejillaDeCartas>
+        {guiones.map((guion) => (
+          <li key={guion.id}>
+            <TarjetaDeVideo
+              className="h-full"
+              titulo={guion.titulo}
+              miniaturaUrl={guion.miniaturaUrl}
+              texto={guion.comienzo}
+              distintivo={guion.grabacion ? <Badge variant="info">{fechaCorta(guion.grabacion.fecha)}<span className="sr-only">: ya va en esa grabación</span></Badge> : guion.motivo ? <Badge variant="alerta">No se grabó</Badge> : undefined}
+              pie={
+                <span className="grid min-w-0 gap-1">
+                  {guion.motivo ? <span className="line-clamp-2 break-words">{guion.motivo}</span> : null}
+                  <span className="flex min-w-0 items-center gap-1.5"><InicialDe nombre={guion.creador} /><span className="min-w-0 truncate">{guion.creador}</span></span>
+                </span>
+              }
+              {...(seEscoge(guion) ? opcion(guion) : { href: hrefDePorGrabar({ ...pedido, guion: guion.id }) })}
+            />
+          </li>
+        ))}
+      </RejillaDeCartas>
+      <Paginas pagina={pagina} paginas={paginas} hrefDe={(n) => hrefDePorGrabar({ creador: pedido.creador, pagina: String(n) })} />
+      <BarraDeEscogidas cuantas={escogidas.length} onSoltar={soltar} aviso={deUnoSolo ? null : "Son de varios creadores: una grabación es de uno solo."}>
+        <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={() => router.push(hrefDePorGrabar({ ...pedido, guion: escogidas.at(-1)!.id }), { scroll: false })}>Leer</Button>
+        <Button type="button" className="min-h-11 sm:min-h-9" disabled={!deUnoSolo} onClick={() => setLlevando(true)}>Llevar a grabar</Button>
+      </BarraDeEscogidas>
+      {llevando && escogidas.length > 0 ? (
+        <LlevarAGrabacion
+          guiones={escogidas}
+          proximas={proximas}
+          onCerrar={() => setLlevando(false)}
+          alLlevar={() => {
+            setLlevando(false);
+            soltar();
+          }}
+        />
+      ) : null}
+      {abierto ? <GuionAbierto key={abierto.id} guion={abierto} pedido={pedido} proximas={proximas} alSalir={() => quitar(abierto.id)} /> : null}
+    </div>
   );
 }
