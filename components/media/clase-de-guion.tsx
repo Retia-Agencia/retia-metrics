@@ -1,3 +1,5 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
 import { CLASES_DE_GUION, type ClaseDeGuion } from "@/lib/media/clases-de-guion";
 import { cn } from "@/lib/utils";
