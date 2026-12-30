@@ -2315,8 +2315,6 @@ export const piezas = pgTable(
     notaDeCorreccion: text("nota_de_correccion"),
     copy: text("copy"),
     publicadaEn: timestamp("publicada_en", { withTimezone: true }),
-    /** Sin uso desde el ADR 0166: el link de cada red vive en `pieza_redes`. Se borra en el último paso de ese ADR. */
-    publicadaUrl: text("publicada_url"),
     creadaPor: uuid("creada_por").references(() => users.id, { onDelete: "restrict" }),
     anuladoEn: timestamp("anulado_en", { withTimezone: true }),
     anuladoPor: uuid("anulado_por").references(() => users.id, { onDelete: "restrict" }),
@@ -2368,7 +2366,6 @@ export const piezas = pgTable(
     ),
     check("piezas_orden_con_envio", sql`${t.ordenEnCola} IS NULL OR ${t.enviadaEn} IS NOT NULL`),
     check("piezas_aprobada_completa", sql`(${t.aprobadaEn} IS NULL) = (${t.aprobadaPor} IS NULL)`),
-    check("piezas_publicada_url_con_fecha", sql`${t.publicadaUrl} IS NULL OR ${t.publicadaEn} IS NOT NULL`),
   ],
 );
 

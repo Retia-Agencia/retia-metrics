@@ -146,8 +146,7 @@ export async function quitarPublicada(actor: ActorDeMedia, piezaId: string, db: 
     if (!pieza.publicadaEn) return false;
     const vuelveALaFila = !pieza.espacioId && puedeEsperarEnLaFila({ ...pieza, publicadaEn: null }, await claseDe(tx, pieza));
     await quitarLinksPublicados(tx, enBitacora(actor, pieza));
-    // `publicadaUrl` ya no se usa, pero su CHECK sigue en la base hasta que se borre la columna.
-    return escribir(tx, actor, pieza, { publicadaEn: null, publicadaUrl: null, ...(vuelveALaFila ? { fechaPublicacion: null } : {}) });
+    return escribir(tx, actor, pieza, { publicadaEn: null, ...(vuelveALaFila ? { fechaPublicacion: null } : {}) });
   });
 }
 
