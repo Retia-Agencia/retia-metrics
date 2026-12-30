@@ -19,7 +19,7 @@ const OTRO = "https://www.tiktok.com/@ana.prueba/video/7300000000000000002";
 
 const json = (estado: number, cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { status: estado });
 const texto = (text: string, lang: string) => ({ content: [{ text, offset: 0, duration: 4200 }], lang });
-const traducido = (text: string) => json(200, { content: [{ type: "text", text }], stop_reason: "end_turn" });
+const traducido = (traduccion: string | null) => json(200, { content: [{ type: "text", text: JSON.stringify({ traduccion }) }], stop_reason: "end_turn" });
 
 /** Los dos servicios: qué contesta cada uno y cuántas veces se le pidió algo que cuesta. */
 function servicios({ transcribir, consultar, traducir }: Partial<Record<"transcribir" | "consultar" | "traducir", (url: string) => Response | Promise<Response>>>) {
@@ -156,6 +156,17 @@ describe("la cola de transcripción", () => {
     });
     await avanzarCola(db, { fetcher });
     expect(await video()).toMatchObject({ estado: "listo", guion: "Hello world", sinTraducir: true });
+  });
+
+  // Falla si la respuesta de un modelo que no pudo traducir vuelve a entrar como guion en español.
+  it.each([
+    ["dice que no pudo", () => traducido(null)],
+    ["lo explica por fuera del formato", () => json(200, { content: [{ type: "text", text: "No puedo procesar este texto." }], stop_reason: "end_turn" })],
+  ])("si el modelo %s, queda el guion original sin traducir", async (_, traducir) => {
+    await transcribirLinks(actor, LINK, db);
+    const { fetcher } = servicios({ transcribir: () => json(200, texto("Hello world", "en")), traducir });
+    await avanzarCola(db, { fetcher });
+    expect(await video()).toMatchObject({ guion: "Hello world", sinTraducir: true });
   });
 });
 

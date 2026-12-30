@@ -7,7 +7,7 @@ import { pasarAGuionesAccion, quitarVideosAccion, transcribirColeccionAccion } f
 import { Button } from "@/components/ui/button";
 import { num } from "@/lib/format";
 import type { ColeccionVista, VideoDeColeccion } from "@/lib/media/cargar-colecciones";
-import { sirveComoGuion } from "@/lib/media/guion-de-video";
+import { sirveComoGuion, tituloDelGuion } from "@/lib/media/guion-de-video";
 import { hrefDeColeccion, hrefDePorGrabar } from "@/lib/media/pestanas";
 import { BarraDeEscogidas, RejillaDeCartas, useEscogidas } from "./cartas-para-escoger";
 import { VentanaDeColeccion } from "./datos-de-coleccion";
@@ -76,7 +76,7 @@ export function VideosDeColeccion({ coleccion }: { coleccion: ColeccionVista }) 
               <li key={video.clave}>
                 <TarjetaDeVideo
                   className="h-full"
-                  titulo={video.titulo ?? video.comienzo ?? linkCorto(video.url)}
+                  titulo={tituloDelGuion(video.titulo, video.comienzo ?? "") || linkCorto(video.url)}
                   miniaturaUrl={video.miniaturaUrl}
                   texto={video.comienzo}
                   distintivo={<BadgeDeVideo {...video} />}
