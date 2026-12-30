@@ -4,11 +4,11 @@ import { useRef, useState } from "react";
 import { seguirSinAplicar, useCambiosSinAplicar } from "@/components/cambios-sin-aplicar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { guardarNormaAccion } from "@/app/(app)/media/parrilla/acciones";
+import { guardarNormaAccion, retomarNormaAccion } from "@/app/(app)/media/parrilla/acciones";
 import { sumarDias } from "@/lib/dias-habiles";
 import { fecha } from "@/lib/format";
 import type { CreadorConParrilla, TipoVista } from "@/lib/media/cargar-normas";
-import { normaVigente } from "@/lib/media/espacios-del-dia";
+import { loQueVuelveSin, normaVigente } from "@/lib/media/espacios-del-dia";
 import { agregarEspacio, pasarAlLunes, porHora, repetirElLunes, type Semana } from "@/lib/media/semana";
 import { cn } from "@/lib/utils";
 import { CuadriculaDeSemana } from "./cuadricula-de-semana";
@@ -42,6 +42,7 @@ export function NormasDelCreador({ creador, tipos, hoy }: { creador: CreadorConP
 
   const abierta = normas.find((norma) => norma.id === abiertaId);
   const base = abierta ?? normaVigente(normas, desde);
+  const laDeHoy = normaVigente(normas, hoy);
   // Si empieza ese mismo día se cambia ella; si venía de antes, se pone otra que la releva.
   const seCambia = abierta ?? (base?.desde === desde ? base : undefined);
   const hastaDeBase = base?.hasta ?? "";
@@ -52,7 +53,12 @@ export function NormasDelCreador({ creador, tipos, hoy }: { creador: CreadorConP
   const cambianFechas = hasta !== hastaDeBase || (seCambia !== undefined && desde !== seCambia.desde);
   // Acortar una que venía de antes no sirve sin tocar casillas: al terminar la nueva, vuelve la misma.
   const vuelveLaMisma = !seCambia && !cambianCasillas && cambianFechas && hasta !== "" && normaVigente(normas, sumarDias(hasta, 1)) === base;
-  const cambio = cambianCasillas || (cambianFechas && !vuelveLaMisma);
+  // Solo se corrió la fecha: la semana que se estaba viendo empieza (o sigue) ese día. Con casillas tocadas, la nueva la releva.
+  const soloLaFecha = !cambianCasillas && hasta === hastaDeBase;
+  const porMover = soloLaFecha && base && (abierta ? desde !== "" && desde !== abierta.desde : base === laDeHoy && desde > hoy) ? base : undefined;
+  const cambio = cambianCasillas || porMover !== undefined || (cambianFechas && !vuelveLaMisma);
+  const enMedio = porMover && normas.find((norma) => norma !== porMover && norma.desde > hoy && norma.desde > porMover.desde && norma.desde < desde);
+  const mientras = porMover ? loQueVuelveSin(normas, porMover, porMover.desde < hoy ? hoy : porMover.desde, sumarDias(desde, -1)) : [];
   useCambiosSinAplicar(cambio);
   // Dos que empiezan el mismo día: manda la que termina primero (`normaVigente`).
   const siguiente = normas.find((norma) => norma !== seCambia && (norma.desde === desde
@@ -144,7 +150,12 @@ export function NormasDelCreador({ creador, tipos, hoy }: { creador: CreadorConP
             className="space-y-3 border-t pt-4"
             onSubmit={(e) => {
               e.preventDefault();
-              correr(() => guardarNormaAccion({ creadorId: creador.id, normaId: seCambia?.id, desde, hasta: hasta || null, espacios: semana }), "Semana aplicada");
+              correr(
+                () => porMover && porMover.desde < hoy
+                  ? retomarNormaAccion(porMover.id, desde)
+                  : guardarNormaAccion({ creadorId: creador.id, normaId: (porMover ?? seCambia)?.id, desde, hasta: hasta || null, espacios: semana }),
+                porMover ? "Semana movida" : "Semana aplicada",
+              );
             }}
           >
             <PideContraEdita creador={creador} semana={semana} antes={rige} tipos={tipos} desde={desde} />
@@ -156,15 +167,21 @@ export function NormasDelCreador({ creador, tipos, hoy }: { creador: CreadorConP
                 <Input type="date" className="h-11 sm:h-9" min={desde} value={hasta} onChange={(e) => setHastaEscogida(e.target.value)} />
               </Etiqueta>
             </div>
-            {seCambia ? <p className="text-sm text-muted-foreground">Estás cambiando la semana que ya estaba puesta desde el {fecha(seCambia.desde)}.</p> : null}
+            {porMover ? (
+              <p className="text-sm text-muted-foreground">
+                {porMover.desde < hoy ? `Esta semana se detiene desde hoy y sigue el ${fecha(desde)}.` : `Esta semana ya no empieza el ${fecha(porMover.desde)}, sino el ${fecha(desde)}.`}
+                {mientras.length === 0 ? "" : mientras.some(({ espacios }) => espacios.length > 0) ? " Mientras tanto vuelve la anterior." : enMedio ? ` Mientras tanto solo rige la que empieza el ${fecha(enMedio.desde)}.` : " Mientras tanto no se publica nada."}
+              </p>
+            ) : null}
+            {seCambia && !porMover ? <p className="text-sm text-muted-foreground">Estás cambiando la semana que ya estaba puesta desde el {fecha(seCambia.desde)}.</p> : null}
             {vuelveLaMisma ? <p className="text-sm text-muted-foreground">Esta semana ya venía puesta y sigue después de esa fecha. Para que pare, pon otra desde el día siguiente.</p> : null}
             {cambio && siguiente ? <p className="text-sm text-muted-foreground">El {fecha(siguiente.desde)} empieza otra semana que ya estaba puesta y toma su lugar.</p> : null}
             <ErrorDeAccion error={error} />
             <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" className={deDedo} disabled={pendiente || !cambio}>
-                {desde ? `Aplicar desde el ${fecha(desde)}` : "Aplicar"}
+                {!desde ? "Aplicar" : porMover ? `Mover al ${fecha(desde)}` : `Aplicar desde el ${fecha(desde)}`}
               </Button>
-              {cambio || abierta ? <Button type="button" variant="ghost" className={deDedo} onClick={() => partirDe(null)}>{cambio ? "Descartar cambios" : "Volver a la de hoy"}</Button> : <span className="text-sm text-muted-foreground">No has cambiado nada.</span>}
+              {cambio || abierta ? <Button type="button" variant="ghost" className={deDedo} onClick={() => partirDe(null)}>{cambio ? "Descartar cambios" : "Volver a la de hoy"}</Button> : <span className="text-sm text-muted-foreground">{base && base !== laDeHoy ? `Estás viendo la semana que rige el ${fecha(desde)}.` : "No has cambiado nada."}</span>}
             </div>
           </form>
         </Bloque>

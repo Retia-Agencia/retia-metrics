@@ -57,6 +57,18 @@ export function tramosDesde<N extends Norma>(normas: readonly N[], dia: string):
     .filter((tramo, i, todos) => i === 0 || tramo.norma !== todos[i - 1].norma);
 }
 
+/**
+ * Lo que rige entre esos dos días si `norma` no está: la que tapaba, o nada. Los días que ya son de una más nueva no salen, porque
+ * esa manda con `norma` o sin ella.
+ */
+export function loQueVuelveSin(normas: readonly Norma[], norma: Norma, desde: string, hasta: string): Norma[] {
+  const tramos = tramosDesde(normas.filter((n) => n !== norma), desde).filter((tramo) => tramo.desde <= hasta);
+  return tramos.flatMap(({ desde: empieza, norma: debajo }, i) =>
+    debajo && porPrioridad(debajo, norma) < 0
+      ? []
+      : [{ desde: empieza, hasta: tramos[i + 1] ? sumarDias(tramos[i + 1].desde, -1) : hasta, espacios: debajo?.espacios ?? [] }]);
+}
+
 /** Los espacios abiertos de ese día, por hora. Vacío si no rige ninguna norma ni se abrió uno a mano. */
 export function espaciosDelDia(dia: string, { normas, cambios }: { normas: Norma[]; cambios: CambioDeUnDia[] }): EspacioDelDia[] {
   const semana = diaDeLaSemana(dia);

@@ -129,27 +129,32 @@ export function destinoDeVolver(
   return { href: valido, etiqueta: etiquetaDeOrigen(valido) };
 }
 
+/** Una entrada del historial del navegador, como la da la Navigation API. */
+export interface Paso {
+  key: string;
+  url: string;
+}
+
 export type AccionDeVolver =
-  | { tipo: "atras" }
+  | { tipo: "atras"; key: string }
   | { tipo: "destino"; href: string };
 
 /**
- * Decide si "Volver" puede consumir una entrada real del historial o debe usar su enlace.
- * `urlAnterior` sale del historial del navegador; una entrada externa o ausente nunca se abre.
+ * Adonde lleva "Volver": la ultima pantalla distinta de esta. Lo que se abrio y cerro aqui mismo (un video, una pestaña) tambien
+ * dejo pasos con esta ruta, y se saltan. `anteriores` va del mas viejo al mas nuevo; sin uno que sirva, el enlace.
  */
-export function accionDeVolver(
-  urlAnterior: string | null,
-  origenActual: string,
-  hrefDeFallback: string,
-): AccionDeVolver {
-  if (urlAnterior) {
-    try {
-      if (new URL(urlAnterior).origin === origenActual) return { tipo: "atras" };
-    } catch {
-      // Una entrada que no es URL absoluta no demuestra que sea de esta app.
-    }
-  }
-  return { tipo: "destino", href: hrefDeFallback };
+export function accionDeVolver(anteriores: readonly Paso[], urlActual: string, hrefDeFallback: string): AccionDeVolver {
+  const actual = new URL(urlActual);
+  const anterior = anteriores.findLast(({ url }) => new URL(url).pathname !== actual.pathname);
+  return anterior && new URL(anterior.url).origin === actual.origin
+    ? { tipo: "atras", key: anterior.key }
+    : { tipo: "destino", href: hrefDeFallback };
+}
+
+/** Cerrar lo que se abrio con un enlace: si el paso anterior es la pantalla sin eso, se retrocede; si se llego directo, se reemplaza. */
+export function cierreDejaElHistorialIgual(anteriores: readonly Paso[], urlActual: string, hrefCerrado: string): boolean {
+  const anterior = anteriores.at(-1);
+  return anterior !== undefined && anterior.url === new URL(hrefCerrado, urlActual).href;
 }
 
 /**
