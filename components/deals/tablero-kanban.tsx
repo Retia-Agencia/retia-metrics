@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
 import { toast } from "sonner";
+import { CLASES_DE_TABLERO, ColumnaConScroll } from "@/components/layout/columna-con-scroll";
+import { useColumnasPaginadas } from "@/components/layout/use-columnas-paginadas";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { usd } from "@/lib/format";
 import type { ColumnaDelTablero, EtapaDeal, PendienteDeal, VistaDelTablero } from "@/lib/deals/etapas";
@@ -36,7 +36,8 @@ import { DialogoDeshacer } from "./ficha/dialogo-deshacer";
  * - **Cada columna llega por páginas y se virtualiza** (9-dic): el servidor manda la primera página de cada
  *   columna con su cantidad y sus cifras completas; al bajar cerca del final de lo cargado se pide la siguiente
  *   (`masTarjetasDeColumnaAccion`). Lo cargado queda en memoria, pero solo se montan las tarjetas visibles y
- *   tres de margen arriba y abajo: el tablero entero eran ~2.200 tarjetas montadas a la vez.
+ *   tres de margen arriba y abajo: el tablero entero eran ~2.200 tarjetas montadas a la vez. La columna y sus páginas
+ *   son las de todo tablero (`components/layout/`): Media usa las mismas.
  */
 
 type Destinos = Record<string, { etapa: EtapaDeal; nombre: string }[]>;
@@ -70,25 +71,10 @@ export interface TableroKanbanProps {
   origen: string;
 }
 
-/** Lo que una columna trajo al bajar, después de su primera página. */
-interface MasDeColumna {
-  tarjetas: TarjetaDeal[];
-  siguienteOffset: number;
-  hayMas: boolean;
-  estado: "listo" | "cargando" | "error";
-}
+/** Alto estimado de una tarjeta antes de medirla. */
+const ALTO_ESTIMADO_DE_TARJETA = 112;
 
-/** Lo traído al bajar, atado a las columnas del servidor que lo originaron. */
-interface Cargado {
-  /** Si el servidor manda otras columnas (`router.refresh()` tras mover, otro filtro), lo traído se descarta. */
-  de: ColumnaPaginada[];
-  porColumna: Partial<Record<ColumnaDelTablero, MasDeColumna>>;
-  registranAbono: string[];
-  destinos: Destinos;
-}
-
-/** Cuántas tarjetas antes del final de lo cargado se pide la página siguiente. */
-const ANTICIPO_DE_CARGA = 5;
+const idDeTarjeta = (tarjeta: TarjetaDeal) => tarjeta.dealId;
 
 function claseDeDestino({ permitido, prohibido, enHover }: { permitido: boolean; prohibido: boolean; enHover: boolean }) {
   return cn(
@@ -118,18 +104,17 @@ export function TableroKanban({
   dealsQueRegistranAbono,
   origen,
 }: TableroKanbanProps) {
-  const [cargadoGuardado, setCargado] = useState<Cargado | null>(null);
-  // Lo traído vale solo para las columnas que lo pidieron: tras un refresh se vuelve a la primera página.
-  const cargado = cargadoGuardado?.de === columnas ? cargadoGuardado : null;
-  const columnasVigentes = useRef(columnas);
-  const enVuelo = useRef(new Map<ColumnaDelTablero, symbol>());
-  useEffect(() => {
-    columnasVigentes.current = columnas;
-    enVuelo.current.clear();
-  }, [columnas]);
-
-  const registraAbono = new Set([...dealsQueRegistranAbono, ...(cargado?.registranAbono ?? [])]);
-  const destinos: Destinos = cargado ? { ...destinosDeCorreccion, ...cargado.destinos } : destinosDeCorreccion;
+  const paginas = useColumnasPaginadas<TarjetaDeal, ColumnaDelTablero, { registranAbono: string[]; destinos: Destinos }>({
+    columnas,
+    idDe: idDeTarjeta,
+    alFallar: "No se pudieron traer más deals.",
+    traer: async (columna, offset) => {
+      const r = await masTarjetasDeColumnaAccion({ programaSlug, busqueda, vista, columna, offset });
+      return r.ok ? { ...r, extra: { registranAbono: r.dealsQueRegistranAbono, destinos: r.destinosDeCorreccion } } : r;
+    },
+  });
+  const registraAbono = new Set([...dealsQueRegistranAbono, ...paginas.extras.flatMap((extra) => extra.registranAbono)]);
+  const destinos: Destinos = Object.assign({}, destinosDeCorreccion, ...paginas.extras.map((extra) => extra.destinos));
   /** Las respuestas de la tarjeta hacia una columna, sin las que llevan a registrar un abono que no puede. */
   function respuestasOfrecibles(tarjeta: TarjetaDeal, desde: ColumnaDelTablero, hacia: ColumnaDelTablero) {
     const todas = respuestasHaciaColumna(tarjeta.etapa, tarjeta.pendiente, tarjeta.tieneCitaVigente, desde, hacia);
@@ -190,60 +175,6 @@ export function TableroKanban({
     return detenerAutoScroll;
   }, [arrastrando, detenerAutoScroll]);
 
-  /** Las tarjetas de la columna: la primera página del servidor y lo traído al bajar. */
-  function tarjetasDe(columna: ColumnaPaginada): TarjetaDeal[] {
-    const mas = cargado?.porColumna[columna.clave];
-    return mas ? [...columna.tarjetas, ...mas.tarjetas] : columna.tarjetas;
-  }
-
-  /** Cambia lo traído de una columna, solo si el servidor no mandó otras columnas mientras tanto. */
-  function cambiarColumna(base: ColumnaPaginada[], columna: ColumnaPaginada, cambio: (actual: MasDeColumna) => MasDeColumna, permisos?: { registranAbono: string[]; destinos: Destinos }) {
-    if (columnasVigentes.current !== base) return;
-    setCargado((previo) => {
-      const vigente: Cargado = previo?.de === base ? previo : { de: base, porColumna: {}, registranAbono: [], destinos: {} };
-      const actual = vigente.porColumna[columna.clave]
-        ?? { tarjetas: [], siguienteOffset: columna.tarjetas.length, hayMas: columna.tarjetas.length < columna.cantidad, estado: "listo" };
-      return {
-        ...vigente,
-        porColumna: { ...vigente.porColumna, [columna.clave]: cambio(actual) },
-        registranAbono: permisos ? [...vigente.registranAbono, ...permisos.registranAbono] : vigente.registranAbono,
-        destinos: permisos ? { ...vigente.destinos, ...permisos.destinos } : vigente.destinos,
-      };
-    });
-  }
-
-  async function cargarMas(columna: ColumnaPaginada) {
-    if (enVuelo.current.has(columna.clave)) return;
-    const pedido = Symbol(columna.clave);
-    enVuelo.current.set(columna.clave, pedido);
-    const base = columnas;
-    const offset = cargado?.porColumna[columna.clave]?.siguienteOffset ?? columna.tarjetas.length;
-    cambiarColumna(base, columna, (actual) => ({ ...actual, estado: "cargando" }));
-    try {
-      const r = await masTarjetasDeColumnaAccion({ programaSlug, busqueda, vista, columna: columna.clave, offset });
-      if (!r.ok) {
-        toast.error(r.error);
-        cambiarColumna(base, columna, (actual) => ({ ...actual, estado: "error" }));
-        return;
-      }
-      cambiarColumna(base, columna, (actual) => {
-        // Si el tablero cambió entre páginas, una tarjeta puede repetirse: se muestra una vez.
-        const yaEstan = new Set([...columna.tarjetas, ...actual.tarjetas].map((t) => t.dealId));
-        return {
-          tarjetas: [...actual.tarjetas, ...r.tarjetas.filter((t) => !yaEstan.has(t.dealId))],
-          siguienteOffset: r.siguienteOffset,
-          hayMas: r.hayMas,
-          estado: "listo",
-        };
-      }, { registranAbono: r.dealsQueRegistranAbono, destinos: r.destinosDeCorreccion });
-    } catch {
-      toast.error("No se pudieron traer más deals.");
-      cambiarColumna(base, columna, (actual) => ({ ...actual, estado: "error" }));
-    } finally {
-      if (enVuelo.current.get(columna.clave) === pedido) enVuelo.current.delete(columna.clave);
-    }
-  }
-
   function dealDe(t: TarjetaDeal): DealQueResponde {
     return {
       dealId: t.dealId,
@@ -293,31 +224,43 @@ export function TableroKanban({
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) detenerAutoScroll();
         }}
         onDrop={detenerAutoScroll}
-        className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto pb-4 sm:snap-none"
+        className={CLASES_DE_TABLERO}
       >
         {columnas.map((columna) => {
           const destinoPermitido =
             levantada != null
             && respuestasOfrecibles(levantada.tarjeta, levantada.desde, columna.clave).length > 0;
           const destinoProhibido = levantada != null && levantada.desde !== columna.clave && !destinoPermitido;
-          const tarjetas = tarjetasDe(columna);
-          const mas = cargado?.porColumna[columna.clave];
+          const enHover = columnaHover === columna.clave;
+          const pagina = paginas.de(columna);
 
           return (
-            <ColumnaDelKanban
+            <ColumnaConScroll
               key={columna.clave}
-              columna={columna}
-              tarjetas={tarjetas}
-              hayMas={mas ? mas.hayMas : columna.tarjetas.length < columna.cantidad}
-              estado={mas?.estado ?? "listo"}
-              onCargarMas={() => void cargarMas(columna)}
+              {...pagina}
+              idDe={idDeTarjeta}
               nombre={nombreDeColumna[columna.clave]}
-              tono={tonoDeColumna[columna.clave]}
-              destinoPermitido={destinoPermitido}
-              destinoProhibido={destinoProhibido}
-              enHover={columnaHover === columna.clave}
+              altoEstimado={ALTO_ESTIMADO_DE_TARJETA}
+              vacio="Sin deals en esta etapa."
+              textoDeCarga="Cargando más deals…"
+              encabezado={(
+                <>
+                  <Badge variant={tonoDeColumna[columna.clave]}>{nombreDeColumna[columna.clave]}</Badge>
+                  {/* La cantidad de la columna entera con los filtros, no la de las tarjetas cargadas. */}
+                  <span className="cifra text-xs text-muted-foreground">{columna.cantidad}</span>
+                </>
+              )}
+              aviso={destinoProhibido && enHover ? <p className="px-1 pb-1 text-xs text-muted-foreground">Aquí no se puede soltar</p> : null}
+              pie={<PieDeColumna columna={columna} />}
+              // Como en HubSpot: al levantar una tarjeta reacciona TODO el tablero, no solo
+              // la columna bajo el cursor. Las validas se marcan, las prohibidas se apagan,
+              // y la que tiene el cursor encima se destaca.
+              className={cn(
+                "bg-background/60 transition-colors duration-150 motion-reduce:transition-none",
+                claseDeDestino({ permitido: destinoPermitido, prohibido: destinoProhibido, enHover }),
+              )}
               indiceFijo={levantada?.desde === columna.clave
-                ? tarjetas.findIndex((t) => t.dealId === levantada.tarjeta.dealId)
+                ? pagina.tarjetas.findIndex((t) => t.dealId === levantada.tarjeta.dealId)
                 : -1}
               onDragOver={(e) => {
                 if (arrastrando) {
@@ -375,148 +318,19 @@ export function TableroKanban({
   );
 }
 
-interface ColumnaDelKanbanProps {
-  columna: ColumnaPaginada;
-  /** Todo lo cargado de la columna (primera página y lo traído al bajar), en orden. */
-  tarjetas: TarjetaDeal[];
-  hayMas: boolean;
-  estado: MasDeColumna["estado"];
-  onCargarMas: () => void;
-  nombre: string;
-  tono: TonoEtapa;
-  destinoPermitido: boolean;
-  destinoProhibido: boolean;
-  enHover: boolean;
-  /** La tarjeta que se arrastra desde esta columna (-1 si ninguna): sigue montada aunque salga de la vista. */
-  indiceFijo: number;
-  onDragOver: (e: DragEvent<HTMLElement>) => void;
-  onDragLeave: () => void;
-  onDrop: (e: DragEvent<HTMLElement>) => void;
-  renderTarjeta: (tarjeta: TarjetaDeal) => ReactNode;
-}
-
-/** Alto estimado de una tarjeta antes de medirla; `measureElement` lo corrige con el real. */
-const ALTO_ESTIMADO_DE_TARJETA = 112;
-/** El espacio entre tarjetas (`gap-2`) y el margen de arriba y abajo de la lista (`p-1`), en px. */
-const SEPARACION_ENTRE_TARJETAS = 8;
-const MARGEN_DE_LA_LISTA = 4;
-
-/**
- * Una columna del Kanban con su lista virtualizada: solo las tarjetas visibles más tres de margen arriba y
- * abajo están en el DOM. La sección sigue siendo la zona de soltar (también vacía o con pocas tarjetas) y
- * conserva su nombre accesible; cada tarjeta montada conserva su menú de teclado.
- */
-function ColumnaDelKanban({
-  columna,
-  tarjetas,
-  hayMas,
-  estado,
-  onCargarMas,
-  nombre,
-  tono,
-  destinoPermitido,
-  destinoProhibido,
-  enHover,
-  indiceFijo,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-  renderTarjeta,
-}: ColumnaDelKanbanProps) {
-  const listaRef = useRef<HTMLDivElement>(null);
-  // Arrastrar es HTML5 nativo: si la tarjeta de origen se desmonta a medio arrastre, el navegador no avisa el fin.
-  const rangeExtractor = useCallback((rango: Range) => {
-    const indices = defaultRangeExtractor(rango);
-    if (indiceFijo < 0 || indices.includes(indiceFijo)) return indices;
-    return [...indices, indiceFijo].sort((a, b) => a - b);
-  }, [indiceFijo]);
-  const filas = tarjetas.length + (hayMas ? 1 : 0);
-  // El repo no usa React Compiler (next.config.ts): nada memoiza este componente, así que el aviso no aplica.
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const virtualizador = useVirtualizer({
-    count: filas,
-    getScrollElement: () => listaRef.current,
-    estimateSize: () => ALTO_ESTIMADO_DE_TARJETA,
-    overscan: 3,
-    gap: SEPARACION_ENTRE_TARJETAS,
-    paddingStart: MARGEN_DE_LA_LISTA,
-    paddingEnd: MARGEN_DE_LA_LISTA,
-    getItemKey: (indice) => tarjetas[indice]?.dealId ?? "mas",
-    rangeExtractor,
-  });
-  const visibles = virtualizador.getVirtualItems();
-  const ultimoVisible = visibles.length > 0 ? visibles[visibles.length - 1]!.index : -1;
-
-  // Cerca del final de lo cargado se pide la página siguiente, una sola vez (la guarda de "en vuelo" vive arriba).
-  useEffect(() => {
-    if (hayMas && estado === "listo" && ultimoVisible >= tarjetas.length - ANTICIPO_DE_CARGA) onCargarMas();
-  }, [hayMas, estado, ultimoVisible, tarjetas.length, onCargarMas]);
-
+function PieDeColumna({ columna }: { columna: ColumnaPaginada }) {
   return (
-    <section
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDrop={onDrop}
-      className={cn(
-        "flex min-h-0 w-[85vw] shrink-0 snap-start flex-col rounded-xl sm:w-72 bg-background/60 p-2 transition-colors duration-150 motion-reduce:transition-none",
-        // Como en HubSpot: al levantar una tarjeta reacciona TODO el tablero, no solo
-        // la columna bajo el cursor. Las validas se marcan, las prohibidas se apagan,
-        // y la que tiene el cursor encima se destaca.
-        claseDeDestino({ permitido: destinoPermitido, prohibido: destinoProhibido, enHover }),
-      )}
-      aria-label={nombre}
-    >
-      <div className="flex shrink-0 items-center justify-between px-1 py-1.5">
-        <Badge variant={tono}>{nombre}</Badge>
-        {/* La cantidad de la columna entera con los filtros, no la de las tarjetas cargadas. */}
-        <span className="cifra text-xs text-muted-foreground">{columna.cantidad}</span>
+    <footer className="shrink-0 space-y-1 border-t px-1 pt-2 text-xs text-muted-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <span>Potencial</span>
+        <span className="cifra">{usd(columna.potencialUsd)}</span>
       </div>
-
-      {destinoProhibido && enHover ? (
-        <p className="px-1 pb-1 text-xs text-muted-foreground">Aquí no se puede soltar</p>
-      ) : null}
-
-      <div ref={listaRef} className="min-h-0 flex-1 overflow-y-auto px-1">
-        {filas === 0 ? (
-          <p className="px-1 py-5 text-center text-xs text-muted-foreground">Sin deals en esta etapa.</p>
-        ) : (
-          <div className="relative w-full" style={{ height: virtualizador.getTotalSize() }}>
-            {visibles.map((fila) => {
-              const tarjeta = tarjetas[fila.index];
-              return (
-                <div
-                  key={fila.key}
-                  data-index={fila.index}
-                  ref={virtualizador.measureElement}
-                  className="absolute top-0 left-0 w-full"
-                  style={{ transform: `translateY(${fila.start}px)` }}
-                >
-                  {tarjeta ? renderTarjeta(tarjeta) : estado === "error" ? (
-                    <div className="flex items-center justify-between gap-2 px-1 py-2 text-xs text-muted-foreground">
-                      <span>No se pudieron traer más.</span>
-                      <Button variant="outline" size="sm" onClick={onCargarMas}>Reintentar</Button>
-                    </div>
-                  ) : (
-                    <p role="status" className="px-1 py-2 text-center text-xs text-muted-foreground">Cargando más deals…</p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-      <footer className="shrink-0 space-y-1 border-t px-1 pt-2 text-xs text-muted-foreground">
+      {columna.confirmadoUsd != null ? (
         <div className="flex items-center justify-between gap-2">
-          <span>Potencial</span>
-          <span className="cifra">{usd(columna.potencialUsd)}</span>
+          <span>Recaudado</span>
+          <span className="cifra">{usd(columna.confirmadoUsd)}</span>
         </div>
-        {columna.confirmadoUsd != null ? (
-          <div className="flex items-center justify-between gap-2">
-            <span>Recaudado</span>
-            <span className="cifra">{usd(columna.confirmadoUsd)}</span>
-          </div>
-        ) : null}
-      </footer>
-    </section>
+      ) : null}
+    </footer>
   );
 }
