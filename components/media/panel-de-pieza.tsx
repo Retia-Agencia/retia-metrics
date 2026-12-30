@@ -39,9 +39,8 @@ export function PanelDePieza({ pieza, editores, tipos, hoy, hrefAlCerrar }: { pi
   const [ventana, setVentana] = useState<Ventana | null>(null);
   const { pendiente, error, correr } = useAccionDeMedia();
   const cerrarVentana = () => setVentana(null);
-  const { estado, lugar } = pieza;
+  const { estado, lugar, sigue } = pieza;
   const publicada = estado === "publicado";
-  const principal = accionPrincipal(pieza);
   // El espacio se escoge viendo la semana en que va.
   const mover = () => router.push(hrefDeParrilla("semana", { creador: pieza.creadorId, semana: lugar && lugar.dia > hoy ? lugar.dia : undefined, mover: pieza.id }));
   const boton = (texto: string, alPulsar: () => void, secundario = false) => (
@@ -73,11 +72,11 @@ export function PanelDePieza({ pieza, editores, tipos, hoy, hrefAlCerrar }: { pi
       acciones={
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            {principal === "grabar" ? boton("Agregar el crudo", () => setVentana({ editar: "crudo" })) : null}
-            {principal === "enviar" ? boton("Enviar", () => setVentana("enviar")) : null}
-            {principal === "entregar" ? boton("Entregar", () => setVentana("entregar")) : null}
-            {principal === "aprobar" ? boton("Aprobar", () => correr(() => aprobarAccion(pieza.id), "Video aprobado")) : null}
-            {principal === "publicar" ? boton("Publicar", () => setVentana("publicar")) : null}
+            {sigue === "grabar" ? boton("Agregar el crudo", () => setVentana({ editar: "crudo" })) : null}
+            {sigue === "enviar" ? boton("Enviar", () => setVentana("enviar")) : null}
+            {sigue === "entregar" ? boton("Entregar", () => setVentana("entregar")) : null}
+            {sigue === "aprobar" ? boton("Aprobar", () => correr(() => aprobarAccion(pieza.id), "Video aprobado")) : null}
+            {sigue === "publicar" ? boton("Publicar", () => setVentana("publicar")) : null}
             {estado === "editado" || estado === "aprobado" ? boton("Corregir", () => setVentana("corregir"), true) : null}
             {estado === "aprobado" ? boton("Mover", mover, true) : null}
             {publicada && pieza.fecha === hoy ? boton("Salió ayer", () => correr(() => salioAyerAccion(pieza.id), "Queda como publicada ayer"), true) : null}
@@ -89,7 +88,7 @@ export function PanelDePieza({ pieza, editores, tipos, hoy, hrefAlCerrar }: { pi
                   { texto: "Editar", alPulsar: () => setVentana({ editar: "nombre" }) },
                   ...(estado === "enviado" ? [{ texto: "Cambiar de editor", alPulsar: () => setVentana("enviar") }] : []),
                   ...(!publicada && estado !== "aprobado" ? [{ texto: "Mover", alPulsar: mover }] : []),
-                  ...(!publicada && principal !== "publicar" ? [{ texto: "Ya se publicó", alPulsar: () => setVentana("publicar") }] : []),
+                  ...(!publicada && sigue !== "publicar" ? [{ texto: "Ya se publicó", alPulsar: () => setVentana("publicar") }] : []),
                   { texto: "Anular", alPulsar: () => setVentana("anular"), destructiva: true },
                 ]}
               />
@@ -110,18 +109,6 @@ export function PanelDePieza({ pieza, editores, tipos, hoy, hrefAlCerrar }: { pi
       {ventana !== null && typeof ventana === "object" ? <EditarPieza pieza={pieza} tipos={tipos} enfocar={ventana.editar} onCerrar={cerrarVentana} /> : null}
     </PanelLateral>
   );
-}
-
-/** La que sigue. Lo que no pasa por un editor no se envía ni se entrega: solo se publica. */
-function accionPrincipal({ estado, clase }: PiezaAbierta): "grabar" | "enviar" | "entregar" | "aprobar" | "publicar" | null {
-  switch (estado) {
-    case "publicado": return null;
-    case "aprobado": return "publicar";
-    case "editado": return "aprobar";
-    case "enviado": return "entregar";
-    case "grabado": return clase === "se_edita" ? "enviar" : "publicar";
-    case null: return clase === "se_edita" ? "grabar" : "publicar";
-  }
 }
 
 function Datos({ pieza, abrir }: { pieza: PiezaAbierta; abrir: (ventana: Ventana) => void }) {
