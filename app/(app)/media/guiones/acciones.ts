@@ -12,7 +12,7 @@ import {
   type EntradaColeccion,
   type VideoElegido,
 } from "@/lib/media/colecciones";
-import { empujarTranscripciones } from "@/lib/media/empujar-colas";
+import { empujarFichas, empujarTranscripciones } from "@/lib/media/empujar-colas";
 import { corregirGuion, quitarGuion, type CambiosDeGuion } from "@/lib/media/guiones-por-grabar";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 import { transcribirLinks } from "@/lib/media/transcribir-links";
@@ -36,7 +36,11 @@ export async function archivarColeccionAccion(id: string, archivada: boolean): P
   return ejecutar((actor) => archivarColeccion(actor, id, archivada, db));
 }
 export async function agregarVideosAccion(id: string, texto: string): Promise<Resultado<{ agregados: number; repetidos: number; rechazados: number }>> {
-  return ejecutar((actor) => agregarVideos(actor, id, texto, db));
+  return ejecutar(async (actor) => {
+    const resultado = await agregarVideos(actor, id, texto, db);
+    if (resultado.agregados > 0) empujarFichas();
+    return resultado;
+  });
 }
 export async function quitarVideosAccion(id: string, videos: VideoElegido[]): Promise<Resultado> {
   return ejecutar((actor) => quitarVideos(actor, id, videos, db));

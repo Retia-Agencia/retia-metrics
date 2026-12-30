@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { db } from "@/lib/db";
 import { avanzarCruces } from "./cola-de-cruces";
 import { avanzarCola } from "./cola-de-transcripcion";
+import { completarFichas } from "./fichas-de-video";
 
 /** Avanza una cola después de responder. Se llama con la transacción ya cerrada; si esto se cae, el cron recoge lo que quede. */
 function empujar(cual: string, avanzar: () => Promise<unknown>): void {
@@ -15,4 +16,5 @@ function empujar(cual: string, avanzar: () => Promise<unknown>): void {
 }
 
 export const empujarTranscripciones = () => empujar("transcribir", () => avanzarCola(db));
+export const empujarFichas = () => empujar("ficha", () => completarFichas(db));
 export const empujarCruces = () => empujar("cruce", () => avanzarCruces(db));

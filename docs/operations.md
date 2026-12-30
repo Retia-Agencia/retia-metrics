@@ -117,6 +117,7 @@ editor) y en Vercel.
 | `CRON_SECRET` | protege `/api/cron/comprobantes` (respaldo diario en Drive y barrido de subidas a medias); Vercel lo manda en cada llamada del cron. Al rotarlo se cambia en Vercel y `.env.local`. Lo generó la sesión del 13-oct sin mostrarlo | local, Vercel |
 | `SUPADATA_API_KEY` | saca el guion de los videos en Media › Guiones; la misma cuenta y el mismo cupo del cockpit. Sin ella los videos esperan en cola y la pantalla dice que falta configurarla | local, Vercel |
 | `ANTHROPIC_API_KEY` | traduce esos guiones al español; la misma cuenta del cockpit. Sin ella los que no están en español esperan en cola | local, Vercel |
+| `APIFY_TOKEN` | trae la miniatura, el título, el referente, las vistas, los me gusta y la duración de los videos de Instagram de Colecciones (ticket 588); la misma cuenta y el mismo cupo del cockpit. Sin ella no se compra nada y la carta muestra el comienzo del guion | Vercel |
 | `GROQ_API_KEY` | pasa a texto el audio de los crudos para cruzarlos con sus guiones (ticket 582). Sin ella no se encola nada ni sale audio | Vercel |
 | `DRIVE_COMPROBANTES_ID` | la unidad compartida "Comprobantes CRM Retia" (`0ADSvd0QdWDh-Uk9PVA`, Workspace de Retia); la cuenta de servicio es Administrador de contenido. Sin ella el cron solo barre | local, Vercel |
 | `SHEET_ID_COMUNICARTE`, `SHEET_ID_TACTICAL` | los IDs de las hojas, para los scripts | local |
@@ -286,6 +287,13 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
 - **La cola de transcribir links** (`/api/cron/transcripciones`, cada 5 minutos en `vercel.json`) recoge los videos que no alcanzaron a
   salir al pegarlos o que esperan otro intento. Con la cola vacía hace una consulta. Si se detiene, Media › Guiones dice por qué (llave,
   pago o cupo del mes); nada se pierde y sigue sola al arreglarlo.
+- **Las fichas de los videos de Instagram** (el mismo cron de transcribir; ticket 588). Al agregar videos a una colección se compran después de
+  responder, y el cron recoge los demás: hasta 50 por pasada, los más nuevos primero, solo los que no tienen una miniatura que se vea.
+  - **No se pone `APIFY_TOKEN` en Vercel antes de aplicar la 0231.** Al ponerla empieza a completar los videos viejos.
+  - **Cuánto gasta:** 0,0023 USD por video y máximo 3 compras de cada uno. No compra si quedan menos de 2,5 USD del cupo de Apify, si Apify no dice cuánto
+    queda o si el almacén no responde. La razón sale en los logs con `[ficha]` y sigue sola cuando se arregla.
+  - **Los que no se pudieron:** `select external_id from compras_de_ficha c where intentos >= 3 and not exists (select 1 from videos_referentes v where v.red = c.red
+    and v.external_id = c.external_id and v.miniatura_url is not null)`. Son privados, borrados o su imagen falló; para volver a pagarlos se borra su fila de `compras_de_ficha`.
 - **Los cruces de crudos con sus guiones** (`/api/cron/cruces`, cada 5 minutos en `vercel.json`; ticket 582). **Apagados sin
   `GROQ_API_KEY`:** el cron no consulta nada y pedir un cruce responde que no está. No se pone la llave antes de aplicar la 0223 ni de apagar
   en Groq (Data Controls) los registros de 30 días: es la voz de los creadores.

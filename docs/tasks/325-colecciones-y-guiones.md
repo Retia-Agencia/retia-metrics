@@ -47,7 +47,7 @@ Falta verificar esta lista con coordinación de media.
 | Limpiar los que faltan, volver a limpiar, tirar un limpio | Segunda parte |
 | Agregar a una colección desde el banco | No |
 | Marcar un video como grabado | No: se ve la marca que ya existe |
-| Identificar los videos sin ficha (Apify) | No |
+| Identificar los videos sin ficha (Apify) | Sí, solo ([588](./588-media-mas-simple.md), entrega E) |
 | Descargar en Word o Excel, bajar los mp4 | No: por confirmar si todavía hace falta |
 
 ## Done cuando

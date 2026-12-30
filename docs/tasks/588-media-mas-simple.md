@@ -104,6 +104,12 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   que nunca tuvieron, muestran el comienzo del guion.
   - **Dónde:** bucket privado `miniaturas` en nuestro Supabase, a 360 px de ancho (16 KB cada una, 7,5 MB en total), con una dirección firmada por diez años en
     `videos_referentes.miniatura_url`. Quien tenga el link ve la imagen, y si se rota la llave que firma hay que volver a firmar.
+- **Los videos de Instagram consiguen solos su ficha (30-dic, construido; falta aplicar la 0231 y después poner `APIFY_TOKEN` en Vercel):** miniatura, título, referente,
+  vistas, me gusta y duración. Pedido por Mani: un video nuevo salía sin imagen, porque las fichas solo llegaron con el traslado del cockpit. Lo usan las 2 personas de
+  coordinación de media y gerencia, en Colecciones. `lib/media/fichas-de-video.ts` los compra y [operations.md](../operations.md) §6 dice cuánto gasta y cuándo se detiene.
+  - El mismo camino completa los viejos sin imagen y los que quedaron con una dirección de Meta. TikTok queda por fuera.
+  - `compras_de_ficha` cuenta las compras de cada video, para no pagarlo dos veces a la vez ni sin fin. Va aparte de `videos_referentes` para no regenerar las vistas del MCP.
+  - **Medida de uso:** `select count(*) from videos_referentes where fuente = 'apify' and miniatura_url like '%/miniaturas/%'`.
 
 ### F · Guiones en bloque (con C)
 - En la grabación, «+ Guiones» y luego «Pegar documento»: se pega el texto del día, la app lo separa y la persona revisa antes de guardar

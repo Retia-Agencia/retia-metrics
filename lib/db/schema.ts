@@ -2723,6 +2723,19 @@ export const videosReferentes = pgTable(
   (t) => [uniqueIndex("videos_referentes_video_idx").on(t.red, t.externalId)],
 );
 
+/** Cuantas veces se ha pagado por la ficha de un video y quien la esta trayendo. La ficha vive en `videos_referentes`. */
+export const comprasDeFicha = pgTable(
+  "compras_de_ficha",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    red: text("red").notNull(),
+    externalId: text("external_id").notNull(),
+    reclamadaEn: timestamp("reclamada_en", { withTimezone: true }),
+    intentos: integer("intentos").notNull().default(0),
+  },
+  (t) => [uniqueIndex("compras_de_ficha_video_idx").on(t.red, t.externalId)],
+);
+
 /** Los videos que el equipo ya grabo (para no volver a proponerlos). */
 export const videosGrabados = pgTable(
   "videos_grabados",
