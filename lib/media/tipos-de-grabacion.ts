@@ -1,4 +1,5 @@
-import type { EstadoDeGrabacion } from "./estado-de-grabacion";
+import type { EstadoDeGrabacion, PasoDeGrabacion } from "./estado-de-grabacion";
+import type { EstadoDePieza } from "./estado-de-pieza";
 import type { OrigenDeGuion } from "./origenes-de-guion";
 
 /** Lo que el servidor le entrega a Media › Grabaciones y a la pantalla de audiovisual. Todo llega calculado y en orden. */
@@ -36,6 +37,8 @@ export interface GrabacionesVista {
   creadores: Opcion[];
   audiovisuales: Opcion[];
   creadorId: string | null;
+  /** Cuántos guiones de cada creador no van a ninguna grabación. */
+  sinFecha: (Opcion & { guiones: number })[];
 }
 
 export interface GuionLlevado {
@@ -48,7 +51,7 @@ export interface GuionLlevado {
   /** Si no se grabó: se ofrece en la siguiente grabación. */
   volverAProponer: boolean;
   /** Su pieza, si se grabó. `crudo` es el número del crudo, o nulo si el link se cambió a mano en la pieza. */
-  pieza: { crudo: number | null; desdeSeg: number | null; hastaSeg: number | null } | null;
+  pieza: { id: string; estado: EstadoDePieza | null; porEnviar: boolean; crudo: number | null; desdeSeg: number | null; hastaSeg: number | null } | null;
 }
 
 /** Hasta cuándo hay qué editar con lo de una grabación. */
@@ -71,7 +74,7 @@ export interface GrabacionVista {
   creador: string;
   fecha: string;
   audiovisual: Opcion | null;
-  estado: EstadoDeGrabacion;
+  paso: PasoDeGrabacion;
   crudos: CrudoVista[];
   /** En el orden con que se nombran: el primero es el 1. */
   guiones: GuionLlevado[];
@@ -81,6 +84,7 @@ export interface GrabacionVista {
   audiovisuales: Opcion[];
   /** Los tipos que pasan por edición. */
   tipos: Opcion[];
+  editores: Opcion[];
 }
 
 /** Todo lo que ve audiovisual de una grabación: ni guiones, ni piezas. */

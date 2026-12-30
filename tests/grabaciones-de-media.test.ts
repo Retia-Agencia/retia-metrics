@@ -87,7 +87,7 @@ describe("confirmar una grabación", () => {
     for (const pieza of creadas) expect(pieza).toMatchObject({ crudoUrl: CARPETA, crudoDesdeSeg: 60, crudoHastaSeg: 120, creadorId, tipoId, enviadaEn: null });
     const vista = await detalle(g.id);
     expect(vista.guiones.slice(11).map((guion) => guion.motivo)).toEqual(["Motivo 12", "Motivo 13", "Motivo 14"]);
-    expect(vista.estado).toBe("confirmada");
+    expect(vista.paso).toBe("edicion");
     const { grabaciones: lista } = await cargarGrabaciones(db, { userId: ids.media, rol: "media", pedido: {}, hoy: HOY });
     expect(lista).toMatchObject([{ guiones: 14, grabados: 11, estado: "confirmada" }]);
   });

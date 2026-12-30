@@ -16,6 +16,17 @@ export const estaConfirmada = (guiones: readonly GuionPorConfirmar[]) => guiones
 export const quedoLibre = (guion: GuionPorConfirmar & { grabacionId: string | null; volverAProponer: boolean }) =>
   !guion.tienePieza && (guion.grabacionId === null || (guion.motivo !== null && guion.volverAProponer));
 
+/** Los pasos de la página de una grabación, en orden. */
+export const PASOS_DE_GRABACION = ["guiones", "crudo", "cruce", "edicion"] as const;
+export type PasoDeGrabacion = (typeof PASOS_DE_GRABACION)[number];
+
+/** El paso que toca. */
+export function pasoDeGrabacion({ crudos, guiones }: { crudos: number; guiones: readonly GuionPorConfirmar[] }): PasoDeGrabacion {
+  if (guiones.length === 0) return "guiones";
+  if (estaConfirmada(guiones)) return "edicion";
+  return crudos === 0 ? "crudo" : "cruce";
+}
+
 /** En el orden en que piden trabajo de media. */
 export const ESTADOS_DE_GRABACION = ["por_confirmar", "falta_carpeta", "agendada", "confirmada"] as const;
 export type EstadoDeGrabacion = (typeof ESTADOS_DE_GRABACION)[number];

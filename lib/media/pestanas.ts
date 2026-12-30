@@ -36,6 +36,8 @@ export const hrefDeFicha = (creadorId: string, piezaId: string) => hrefDeTablero
 
 export const hrefDeEdicion = (creador?: string) => conPedido("/media/edicion", { creador });
 export const hrefDeGrabaciones = (creador?: string) => conPedido("/media/grabaciones", { creador });
+/** `pieza` es la que está abierta en el panel. */
+export const hrefDeGrabacion = (id: string, pieza?: string) => conPedido(`/media/grabaciones/${id}`, { pieza });
 
 /** El video en «Por aprobar» de Edición. */
 export const anclaPorAprobar = (piezaId: string) => `por-aprobar-${piezaId}`;

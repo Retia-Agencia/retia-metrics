@@ -76,6 +76,7 @@ const COBERTURA_DECLARADA = {
   "app/(app)/media/edicion/acciones.ts#pedirCorreccionAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/edicion/acciones.ts#guardarCapacidadAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/grabaciones/acciones.ts#agendarGrabacionAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
+  "app/(app)/media/grabaciones/acciones.ts#guionesParaAgendarAccion": { clase: "lectura", herramienta: null, razon: "Es el paso previo a agendar una grabación, que no se hace por MCP." },
   "app/(app)/media/grabaciones/acciones.ts#cambiarGrabacionAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/grabaciones/acciones.ts#anularGrabacionAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },
   "app/(app)/media/grabaciones/acciones.ts#agregarGuionAccion": { clase: "fuera", razon: "Media no escribe por MCP (decisión del 7-dic)." },

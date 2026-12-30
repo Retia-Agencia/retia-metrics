@@ -21,6 +21,8 @@ import {
   type EntradaGrabacion,
   type EntradaGuionNuevo,
 } from "@/lib/media/grabaciones";
+import { guionesParaAgendar } from "@/lib/media/guiones-por-grabar";
+import type { GuionLibre } from "@/lib/media/tipos-de-grabacion";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 
 /**
@@ -33,21 +35,27 @@ export type ResultadoDeGrabacion = { ok: true; id?: string } | { ok: false; erro
 const DE_MEDIA = ["media", "gerente"] as const satisfies readonly Rol[];
 const DE_CRUDOS = [...DE_MEDIA, "audiovisual"] as const satisfies readonly Rol[];
 
-async function ejecutar(roles: readonly Rol[], fn: (actor: ActorDeMedia) => Promise<unknown>): Promise<ResultadoDeGrabacion> {
+/** Corre algo con el rol exigido y dice qué salió mal en palabras de la persona. No refresca nada. */
+async function conRol<T>(roles: readonly Rol[], fn: (actor: ActorDeMedia) => Promise<T>): Promise<{ ok: true; valor: T } | { ok: false; error: string }> {
   try {
     const session = await requireRole(...roles);
     const rol = await rolDeVista(session);
     if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    await fn({ id: session.user.id, rol });
-    // Confirmar crea piezas y corregir un link las cambia: también se ven en el Tablero, en Edición y en la cola del editor.
-    for (const ruta of ["/media", "/media/inicio", "/media/ajustes", "/media/parrilla", "/media/grabaciones", "/media/edicion", "/edicion", "/grabaciones"]) revalidatePath(ruta);
-    revalidatePath("/media/grabaciones/[id]", "page");
-    return { ok: true };
+    return { ok: true, valor: await fn({ id: session.user.id, rol }) };
   } catch (error) {
     if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
     console.error("[grabaciones] error no controlado", error);
     return { ok: false, error: "Error interno." };
   }
+}
+
+async function ejecutar(roles: readonly Rol[], fn: (actor: ActorDeMedia) => Promise<unknown>): Promise<ResultadoDeGrabacion> {
+  const resultado = await conRol(roles, fn);
+  if (!resultado.ok) return resultado;
+  // Confirmar crea piezas y corregir un link las cambia: también se ven en el Tablero, en Edición y en la cola del editor.
+  for (const ruta of ["/media", "/media/inicio", "/media/ajustes", "/media/parrilla", "/media/grabaciones", "/media/edicion", "/edicion", "/grabaciones"]) revalidatePath(ruta);
+  revalidatePath("/media/grabaciones/[id]", "page");
+  return { ok: true };
 }
 
 export async function agendarGrabacionAccion(entrada: EntradaGrabacion): Promise<ResultadoDeGrabacion> {
@@ -56,6 +64,11 @@ export async function agendarGrabacionAccion(entrada: EntradaGrabacion): Promise
     id = await agendarGrabacion(actor, entrada, db);
   });
   return resultado.ok ? { ok: true, id } : resultado;
+}
+/** Los guiones que se le pueden llevar a una grabación nueva: se piden al escoger el creador, no con la pantalla. */
+export async function guionesParaAgendarAccion(creadorId: string): Promise<{ ok: true; guiones: GuionLibre[] } | { ok: false; error: string }> {
+  const resultado = await conRol(DE_MEDIA, (actor) => guionesParaAgendar(actor, creadorId, db));
+  return resultado.ok ? { ok: true, guiones: resultado.valor } : resultado;
 }
 export async function cambiarGrabacionAccion(id: string, entrada: CambiosDeGrabacion): Promise<ResultadoDeGrabacion> {
   return ejecutar(DE_MEDIA, (actor) => cambiarGrabacion(actor, id, entrada, db));
@@ -69,8 +82,9 @@ export async function agregarGuionAccion(id: string, entrada: EntradaGuionNuevo)
 export async function llevarGuionesAccion(id: string, guionIds: string[]): Promise<ResultadoDeGrabacion> {
   return ejecutar(DE_MEDIA, (actor) => llevarGuiones(actor, id, guionIds, db));
 }
-export async function confirmarGrabacionAccion(id: string, decisiones: DecisionDeGuion[]): Promise<ResultadoDeGrabacion> {
-  return ejecutar(DE_MEDIA, (actor) => confirmarGrabacion(actor, id, decisiones, db));
+/** Con `editorId`, lo grabado queda de una vez en su cola. */
+export async function confirmarGrabacionAccion(id: string, decisiones: DecisionDeGuion[], editorId: string | null = null): Promise<ResultadoDeGrabacion> {
+  return ejecutar(DE_MEDIA, (actor) => confirmarGrabacion(actor, id, decisiones, editorId, db));
 }
 export async function pegarCrudoAccion(id: string, url: string): Promise<ResultadoDeGrabacion> {
   return ejecutar(DE_CRUDOS, (actor) => pegarCrudo(actor, id, url, db));
