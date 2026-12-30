@@ -6,6 +6,7 @@ import { MAX_SEGUNDOS_CRON } from "@/lib/tiempos";
 import { AudioIlegible, comoWav, huecosConVoz, leerIndice, leerTramo, type IndiceDeAudio } from "./audio-del-crudo";
 import { crudosDeDrive, CrudoInaccesible, type ArchivoDelCrudo, type FuenteDeCrudos } from "./carpeta-del-crudo";
 import { cruzarGuiones, type Palabra } from "./cruzar-guiones";
+import { enSuOrden } from "./grabaciones";
 import { ESPERA_DEL_OYENTE_MS, oyenteDeLaApp, type Escucha, type Oyente } from "./oyente";
 
 /**
@@ -220,7 +221,7 @@ async function pagadoDe(db: Db, archivos: readonly ArchivoDelCrudo[]) {
 async function cruzar(db: Db, reclamo: Reclamo, archivos: readonly ArchivoDelCrudo[]) {
   const unicos = sinRepetir(archivos);
   const [llevados, tramos] = await Promise.all([
-    db.select({ id: guiones.id, texto: guiones.texto }).from(guiones).innerJoin(crudos, eq(crudos.grabacionId, guiones.grabacionId)).where(eq(crudos.id, reclamo.crudoId)).orderBy(asc(guiones.createdAt), asc(guiones.id)),
+    db.select({ id: guiones.id, texto: guiones.texto }).from(guiones).innerJoin(crudos, eq(crudos.grabacionId, guiones.grabacionId)).where(eq(crudos.id, reclamo.crudoId)).orderBy(...enSuOrden),
     unicos.length === 0
       ? []
       : db.select({ huella: tramosOidos.huella, palabras: tramosOidos.palabras }).from(tramosOidos).where(inArray(tramosOidos.huella, unicos.map((a) => a.huella))).orderBy(asc(tramosOidos.huella), asc(tramosOidos.desdeSeg)),

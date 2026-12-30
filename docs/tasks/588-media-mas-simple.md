@@ -98,7 +98,7 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - Un guion que ya está en la grabación, en otra o en «por grabar» de ese creador se avisa: `lib/media/guiones-repetidos.ts` compara el texto
   completo, el video de referencia y el título. No reconoce uno con el texto editado.
 - **Falta:** conectar el botón en `components/media/sumar-guiones.tsx`, que llega con C (PR 427).
-- **Qué es, puesto y notas (30-dic, pide migración):** `clase` (guion, pregunta o anuncio) es del guion: la propone el separador, empieza en «Guion» y se
+- **Qué es, puesto y notas (PR 430; migraciones 0224 y 0225, van antes que el código):** `clase` (guion, pregunta o anuncio) es del guion: la propone el separador, empieza en «Guion» y se
   corrige al revisar, al escribirlo y al corregirlo. `puesto` y `notas_del_crudo` son de UNA grabación:
   - Un guion solo cambia de grabación por `ponerEnGrabacion` (`lib/media/grabaciones.ts`), que le da puesto al final y cambia las notas. `anularGrabacion` los
     borra en los que quedan libres; el que tiene motivo se queda en la anulada con los suyos. `quitarGuion` borra la fila, y solo de uno que nunca se llevó.
