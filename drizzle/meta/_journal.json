@@ -1618,6 +1618,13 @@
       "when": 1798620970503,
       "tag": "0230_red_solo_permanente_sin_publicada_url",
       "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1798645266770,
+      "tag": "0231_compras_de_ficha",
+      "breakpoints": true
     }
   ]
 }

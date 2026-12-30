@@ -827,6 +827,14 @@ const COLUMNAS = {
       meGusta: SIN_USO, seguidores: SIN_USO, duracionSeg: SIN_USO, fuente: SIN_USO, traidoEn: SIN_USO,
     },
   },
+  // Solo le sirve a la cola que las compra.
+  comprasDeFicha: {
+    filas: "global",
+    lectura: "nadie",
+    columnas: {
+      id: fija(RAZON.identidad), red: fija(RAZON.identidad), externalId: fija(RAZON.identidad), reclamadaEn: fija(RAZON.automatica), intentos: fija(RAZON.registro),
+    },
+  },
   referentesSugeridos: {
     filas: "programa",
     lectura: "contenido",
