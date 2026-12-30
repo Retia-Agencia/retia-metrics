@@ -92,7 +92,7 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
   const llevar = dentro.flatMap((bloque) => (decisionDe(bloque) === "el_que_esta" && bloque.repetido?.donde === "libre" && bloque.repetido.id ? [bloque.repetido.id] : []));
   const total = nuevos.length + new Set(llevar).size;
   const fuera = revisados.length - dentro.length;
-  const conProblema = dentro.filter((bloque) => problemaDe(bloque) !== null).length;
+  const conProblema = dentro.filter((bloque) => problemaDe(bloque) !== null);
 
   const cambiar = (id: string, cambios: Partial<Bloque>) => setBloques((antes) => antes.map((bloque) => (bloque.id === id ? { ...bloque, ...cambios } : bloque)));
   /** El botón que se usó puede desaparecer: sin esto el teclado vuelve al comienzo de la ventana. */
@@ -130,16 +130,16 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
     <VentanaDeFormulario
       titulo="Revisar guiones"
       boton={total === 0 ? "Guardar" : `Guardar ${num(total)}`}
-      lista={total > 0 && conProblema === 0}
+      lista={total > 0 && conProblema.length === 0}
       accion={accion}
       onCerrar={() => setSaliendo(true)}
       onEnviar={() => accion.correr(guardar, "Guiones agregados", onCerrar)}
     >
-      <p className="text-sm" aria-live="polite">
+      <div className="flex min-h-8 flex-wrap items-center gap-x-1 text-sm" aria-live="polite">
         <span className="font-medium">{cuantos(dentro.length)}</span>
-        {fuera > 0 ? <span className="text-muted-foreground">, {num(fuera)} por fuera</span> : null}
-        {conProblema > 0 ? <span className="text-destructive">, {num(conProblema)} por resolver</span> : null}
-      </p>
+        {fuera > 0 ? <span className="text-muted-foreground">· {num(fuera)} por fuera</span> : null}
+        {conProblema.length > 0 ? <Button type="button" size="sm" variant="link" className="min-h-11 px-1 text-destructive sm:min-h-8" onClick={() => enfocar(conProblema[0].id)}>{num(conProblema.length)} por resolver</Button> : null}
+      </div>
       {bloques.length === 1 ? <p className="text-sm text-muted-foreground">No vimos cómo separar este texto. Pon el cursor donde empieza otro guion y dale a «Separar».</p> : null}
       <ol ref={lista} className="max-h-[52dvh] divide-y overflow-y-auto rounded-lg border">
         {revisados.map((bloque, i) => (
@@ -230,7 +230,7 @@ function GuionEnRevision({ bloque, variosJuntos, abierto, onCambiar, onSeparar }
       {variosJuntos ? <p className="text-sm text-tono-alerta">Es mucho más largo que los demás. ¿Trae varios?</p> : null}
       {repetido ? (
         <label className="block space-y-1 text-sm">
-          <span className="block">{DONDE[repetido.donde].aviso}{repetido.mismoTexto ? "" : ", con ese título y otro texto"}</span>
+          <span className="block">{DONDE[repetido.donde].aviso}{repetido.mismoTexto ? `: «${repetido.titulo}»` : ", con ese título y otro texto"}</span>
           <select className={`${campoSelect} h-11 sm:h-9`} value={decisionDe(bloque) ?? ""} onChange={(e) => onCambiar({ decision: (e.target.value || undefined) as Decision | undefined })}>
             {repetido.mismoTexto ? null : <option value="">Elegir</option>}
             <option value="el_que_esta">{DONDE[repetido.donde].dejar}</option>
@@ -238,7 +238,7 @@ function GuionEnRevision({ bloque, variosJuntos, abierto, onCambiar, onSeparar }
           </select>
         </label>
       ) : null}
-      <ErrorDeAccion error={problema} />
+      {problema ? <p className="text-sm text-destructive">{problema}</p> : null}
     </>
   );
 }

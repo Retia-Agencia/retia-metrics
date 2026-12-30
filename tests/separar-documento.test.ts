@@ -50,6 +50,7 @@ describe("separar el documento de guiones", () => {
     ["números y después anuncios", "1. Uno\ncuerpo uno\n2. Dos\ncuerpo dos\nAnuncio 1: Oferta\nCompra ya.", ["Uno", "Dos", "Oferta"]],
     ["separadoras, con una lista adentro", "Primero de todos.\n---\nTres ideas:\n1. a\n2. b\n3. c\n* * *\nTercero de todos.", ["Primero de todos", "Tres ideas:", "Tercero de todos"]],
     ["números con una separadora suelta en la mitad", "1. Uno\ngancho\n---\ncuerpo\n2. Dos\ncuerpo dos\n3. Tres\ncuerpo tres", ["Uno", "Dos", "Tres"]],
+    ["números, con listas numeradas adentro", "1. Uno\nTres ideas:\n1. a\n2. b\n3. c\n2. Dos\nOtras tres:\n1. a\n2. b\n3. c\n3. Tres\ncuerpo tres", ["Uno", "Dos", "Tres"]],
     ["títulos en su propia línea", "El miedo\nTodos lo sentimos alguna vez, y se entrena.\n\nLa mirada\nMirar a los ojos cambia todo lo que dices.", ["El miedo", "La mirada"]],
     ["preguntas sueltas", "¿Por qué callas?\n\n¿Qué te frena?", ["¿Por qué callas?", "¿Qué te frena?"]],
   ])("separa por %s", (_, documento, titulos) => {
@@ -58,6 +59,7 @@ describe("separar el documento de guiones", () => {
 
   // Falla si se inventa una estructura: guiones partidos por la mitad que nadie pidió separar.
   it.each([
+    ["números que se pueden leer de dos formas", "1. Uno\n2. Dos\n1. a\n2. b\n3. c\n4. d"],
     ["dos listas que repiten sus números", "Tema A\n1. x\n2. y\nTema B\n1. z\n2. w"],
     ["renglones cortos sin puntos", "Hola soy Ana\n\nHoy te cuento algo\n\nque cambió mi manera de hablar\n\ny de vivir"],
     ["un texto corrido", "Un texto corrido. Sin nada.\n\nOtro párrafo."],

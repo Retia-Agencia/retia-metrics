@@ -77,17 +77,34 @@ function porPalabra(lineas: readonly string[]): Marca[] {
   });
 }
 
-/** Solo si los números suben: una lista dentro de un guion los repite, y ahí no se sabe cuáles son los guiones. */
+/**
+ * Cuáles de estos números son de los guiones y cuáles de una lista dentro de uno, como en 1, 2, (1, 2, 3), 3. Vacío si hay más
+ * de una forma de leerlos: ahí decide la persona. Devuelve posiciones.
+ */
+function numerosDeGuion(numeros: readonly number[]): number[] {
+  if (numeros.every((n, i) => i === 0 || n > numeros[i - 1])) return numeros.map((_, i) => i);
+  if (numeros[0] !== 1) return [];
+  let lecturas: { suyos: number[]; lista: number }[] = [{ suyos: [0], lista: 0 }];
+  for (const [i, n] of numeros.entries()) {
+    if (i === 0) continue;
+    lecturas = lecturas.flatMap(({ suyos, lista }) => [
+      ...(n === suyos.length + 1 ? [{ suyos: [...suyos, i], lista: 0 }] : []),
+      ...(n === 1 || (lista > 0 && n === lista + 1) ? [{ suyos, lista: n }] : []),
+    ]);
+    if (lecturas.length > 50) return [];
+  }
+  // Una lista tan larga como los guiones, y que no cierra, puede ser otra tanda de guiones.
+  return lecturas.length === 1 && lecturas[0].suyos.length > lecturas[0].lista ? lecturas[0].suyos : [];
+}
+
 function porNumero(lineas: readonly string[]): Marca[] {
-  const numeros: number[] = [];
-  const marcas = lineas.flatMap((original, i) => {
+  const numeradas = lineas.flatMap((original, i) => {
     const [, numero, resto] = CON_NUMERO.exec(original) ?? [];
-    if (!numero) return [];
-    numeros.push(Number(numero));
-    return [marcaDe(i, original, resto)];
+    return numero ? [{ numero: Number(numero), marca: marcaDe(i, original, resto) }] : [];
   });
-  const suben = numeros.every((n, i) => i === 0 || n > numeros[i - 1]);
-  return suben && (marcas.length > 1 || marcas[0]?.linea === primeraConTexto(lineas)) ? marcas : [];
+  const marcas = numerosDeGuion(numeradas.map(({ numero }) => numero)).map((i) => numeradas[i].marca);
+  const alComienzo = marcas[0]?.linea === primeraConTexto(lineas);
+  return alComienzo || (marcas.length > 1 && marcas.length === numeradas.length) ? marcas : [];
 }
 
 /** Entre líneas separadoras va un guion, o varios si ese tramo empieza numerado. */
