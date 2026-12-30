@@ -1,11 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { Session } from "next-auth";
 import { z } from "zod";
-import { requireRole, requireRoleDeLectura } from "@/lib/auth/guards";
-import { esRolValido } from "@/lib/auth/roles";
-import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
 import { hoyEnBogota } from "@/lib/format";
@@ -25,14 +21,9 @@ import {
 } from "@/lib/media/piezas";
 import { marcarPublicada, quitarPublicada, salioAyer, type EntradaPublicacion } from "@/lib/media/publicacion-de-pieza";
 import type { LinkDeRed } from "@/lib/atribucion/link-de-pieza";
+import { DE_MEDIA, escribirConRol, leerConRol } from "./con-rol";
 
-/**
- * Server actions de la pagina de media (tickets 316 y 317, ADR 0107). La barrera de rol es de
- * servidor, en cada accion: `requireRole("media", "gerente")` (el developer pasa por
- * `esAccesoTotal`), y la regla fina —programa en alcance, creador sin programa solo sin alcance
- * limitado— la aplica `lib/media/` contra la base. El actor sale de la sesion y del rol de VISTA
- * (ADR 0028), nunca del input; el programa de una pieza sale de su creador, nunca del input.
- */
+/** Las acciones de creadores y piezas (tickets 316 y 317, ADR 0107). El programa de una pieza sale de su creador, nunca del input. */
 
 /**
  * `links` y `sinLink` solo los llena crear una pieza: un link con su UTM por red, armado por el servidor
@@ -40,27 +31,9 @@ import type { LinkDeRed } from "@/lib/atribucion/link-de-pieza";
  */
 export type ResultadoAccion = { ok: true; links?: LinkDeRed[]; sinLink?: string } | { ok: false; error: string };
 
-function aResultado(error: unknown): Extract<ResultadoAccion, { ok: false }> {
-  if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
-  console.error("[media] error no controlado", error);
-  return { ok: false, error: "Error interno." };
-}
-
-async function actorDe(session: Session): Promise<ActorDeMedia> {
-  const rol = await rolDeVista(session);
-  if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-  return { id: session.user.id, rol };
-}
-
 async function ejecutar(fn: (actor: ActorDeMedia) => Promise<unknown>): Promise<ResultadoAccion> {
-  try {
-    const session = await requireRole("media", "gerente");
-    await fn(await actorDe(session));
-    for (const ruta of ["/media", "/media/inicio", "/media/parrilla", "/media/resultados", "/media/ajustes"]) revalidatePath(ruta);
-    return { ok: true };
-  } catch (error) {
-    return aResultado(error);
-  }
+  const resultado = await escribirConRol(DE_MEDIA, fn);
+  return resultado.ok ? { ok: true } : resultado;
 }
 
 export async function crearCreadorAccion(entrada: EntradaNuevoCreador): Promise<ResultadoAccion> {
@@ -73,21 +46,19 @@ export async function activarCreadorAccion(id: string, activo: boolean): Promise
   return ejecutar((a) => activarCreador(a, id, activo, db));
 }
 export async function crearPiezaAccion(entrada: EntradaPieza): Promise<ResultadoAccion> {
-  try {
-    const session = await requireRole("media", "gerente");
-    const actor = await actorDe(session);
+  const resultado = await escribirConRol(DE_MEDIA, async (actor) => {
     const id = await crearPieza(actor, entrada, db);
+    // Desde aquí ya existe: se ve aunque lo que sigue falle, y nadie la crea dos veces.
     revalidatePath("/media");
     // La pieza ya existe: si el link no se puede armar (422), se dice por que y no se deshace nada.
     try {
-      return { ok: true, links: await linksDeLaPieza(actor, id, db) };
+      return { links: await linksDeLaPieza(actor, id, db) };
     } catch (error) {
-      if (error instanceof ErrorDeApp) return { ok: true, sinLink: error.message };
+      if (error instanceof ErrorDeApp) return { sinLink: error.message };
       throw error;
     }
-  } catch (error) {
-    return aResultado(error);
-  }
+  });
+  return resultado.ok ? { ok: true, ...resultado.valor } : resultado;
 }
 export async function crearLinkFijoAccion(entrada: EntradaLinkFijo): Promise<ResultadoAccion> {
   return ejecutar((a) => crearLinkFijoDeCreador(a, entrada, db));
@@ -122,12 +93,10 @@ const esquemaMasDelTablero = z.object({
 export async function masDelTableroAccion(
   entrada: z.input<typeof esquemaMasDelTablero>,
 ): Promise<{ ok: true; tarjetas: TarjetaDelTablero[]; siguienteOffset: number; hayMas: boolean; extra: undefined } | { ok: false; error: string }> {
-  try {
-    const { id: userId, rol } = await actorDe(await requireRoleDeLectura("media", "gerente"));
+  const resultado = await leerConRol(DE_MEDIA, ({ id: userId, rol }) => {
     const pedido = esquemaMasDelTablero.safeParse(entrada);
     if (!pedido.success) throw new ErrorDeApp("No se pudieron traer más videos. Recarga la página.", 400);
-    return { ok: true, extra: undefined, ...(await masDelTablero(db, { userId, rol, hoy: hoyEnBogota(), ...pedido.data })) };
-  } catch (error) {
-    return aResultado(error);
-  }
+    return masDelTablero(db, { userId, rol, hoy: hoyEnBogota(), ...pedido.data });
+  });
+  return resultado.ok ? { ok: true, ...resultado.valor, extra: undefined } : resultado;
 }

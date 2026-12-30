@@ -1,42 +1,23 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/auth/guards";
-import { esRolValido } from "@/lib/auth/roles";
-import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
-import { ErrorDeApp } from "@/lib/errors";
 import { empujarTranscripciones } from "@/lib/media/empujar-transcripciones";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 import type { Revision } from "@/lib/media/tandas-de-links";
 import { abandonarVideo, reintentarTanda, reintentarVideo, renombrarTanda, revisarLinks, transcribirLinks } from "@/lib/media/transcribir-links";
+import { conRol, DE_MEDIA, escribirConRol } from "../../con-rol";
 
 /** Transcribir links. El rol se exige en cada acción; las reglas viven en `lib/media/transcribir-links.ts`. */
 export type ResultadoDeTranscribir<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
-async function ejecutar<T extends object>(fn: (actor: ActorDeMedia) => Promise<T | void>): Promise<ResultadoDeTranscribir<T>> {
-  try {
-    const session = await requireRole("media", "gerente");
-    const rol = await rolDeVista(session);
-    if (!esRolValido(rol)) throw new ErrorDeApp("Rol inválido.", 403);
-    const resultado = await fn({ id: session.user.id, rol });
-    return { ok: true, ...resultado } as ResultadoDeTranscribir<T>;
-  } catch (error) {
-    if (error instanceof ErrorDeApp) return { ok: false, error: error.message };
-    console.error("[transcribir] error no controlado", error);
-    return { ok: false, error: "Error interno." };
-  }
-}
-
 async function escribir(fn: (actor: ActorDeMedia) => Promise<void>): Promise<ResultadoDeTranscribir> {
-  return ejecutar(async (actor) => {
-    await fn(actor);
-    revalidatePath("/media/guiones/transcribir");
-  });
+  const resultado = await escribirConRol(DE_MEDIA, fn);
+  return resultado.ok ? { ok: true } : resultado;
 }
 
 export async function revisarLinksAccion(texto: string): Promise<ResultadoDeTranscribir<{ revision: Revision }>> {
-  return ejecutar(async (actor) => ({ revision: await revisarLinks(actor, texto, db) }));
+  const resultado = await conRol(DE_MEDIA, (actor) => revisarLinks(actor, texto, db));
+  return resultado.ok ? { ok: true, revision: resultado.valor } : resultado;
 }
 export async function transcribirLinksAccion(texto: string): Promise<ResultadoDeTranscribir> {
   return escribir(async (actor) => {
