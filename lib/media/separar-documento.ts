@@ -1,7 +1,9 @@
+import { apartarNotas, esReferencia, esSinTitulo, leerEncabezado, noHayGuion, traeNota } from "./notas-de-guion";
+
 /**
  * Separa el documento de guiones de un día en sus guiones (ticket 588). Puro y sin IA: reconoce encabezados, números, líneas
  * separadoras, títulos y preguntas sueltas. Lo que no reconoce queda junto, a la vista, para que una persona lo separe: ningún
- * texto se pierde. `encabezado` + `texto` de todos los bloques, en orden, es el documento sin líneas separadoras ni adornos.
+ * texto se pierde: cada línea pegada queda en `encabezado`, en `texto` o en `notas` de algún bloque.
  */
 
 export type ClaseDeBloque = "guion" | "pregunta" | "anuncio";
@@ -14,6 +16,12 @@ export interface BloqueDeDocumento {
   clase: ClaseDeBloque;
   /** No quedó en ningún guion: no se guarda, pero se muestra. */
   fuera: boolean;
+  /** Lo que el equipo anotó y no se dice: archivo del crudo, «No se grabó», link de referencia. No va al texto. */
+  notas: string[];
+  /** Números que el documento se salta antes de este: quizá quedaron dentro del anterior. */
+  saltados: number[];
+  /** Bajo qué título del documento venía: «Stories», «Anuncios». Vacío antes del primero. */
+  seccion: string;
 }
 
 const LARGO_DEL_TITULO = 80;
@@ -24,7 +32,8 @@ const CON_PALABRA = new RegExp(String.raw`^${ADORNO}(gui[oó]n|v[ií]deo|reel|an
 /** Lo que sigue al número: nada, un signo o una mayúscula. «Video 3 veces al día» no es un encabezado. */
 const TRAS_EL_NUMERO = /^[*_\s]*(?:$|[:.)|–—-]+|(?=[(\p{Lu}¿¡"«“]))(.*)$/u;
 const CON_NUMERO = new RegExp(String.raw`^${ADORNO}${NUMERO}(?:\uFE0F?\u20E3|\s*$|[.)](?!\d)|\s+[–—-]\s)(.*)$`);
-const DE_SECCION = new RegExp(String.raw`^${ADORNO}(guiones|v[ií]deos|reels|anuncios|ads|preguntas)(?:\s+(?:con|de)\s+[\p{L}\s]{1,40})?[\s:*_]*$`, "iu");
+/** También «📸 FOTOS (cada una son 3 historias)». */
+const DE_SECCION = new RegExp(String.raw`^[^\p{L}\d]*(guiones|v[ií]deos|reels|anuncios|ads|preguntas|stories|historias|fotos)(?:\s+(?:con|de)\s+[\p{L}\s]{1,40})?\s*(?:\(.*)?[\s:*_]*$`, "iu");
 const SEPARADORA = /^\s*(?:[-–—_*=~•·]\s*){3,}$/;
 
 const esPregunta = (linea: string) => /^[\s*_•-]*¿/.test(linea) || /\?[\s*_"”»]*$/.test(linea);
@@ -54,18 +63,24 @@ interface Marca {
   /** Lo del lado es un título, no algo que se dice. */
   esTitulo: boolean;
   clase?: ClaseDeBloque;
+  notas?: string[];
+  saltados?: number[];
 }
 
 const TODO: Marca = { linea: 0, marca: "", resto: "", esTitulo: false };
 
-const marcaDe = (linea: number, original: string, resto: string, clase?: ClaseDeBloque): Marca => ({
-  linea,
-  marca: original.slice(0, original.length - resto.length).trim(),
-  resto: limpio(resto),
-  // Una frase completa se dice en el video: se queda en el texto.
-  esTitulo: !/[.?!…]["”»*_\s]*$/.test(resto),
-  clase,
-});
+function marcaDe(linea: number, original: string, resto: string, clase?: ClaseDeBloque): Marca {
+  const { titulo, sinTitulo, notas } = leerEncabezado(resto);
+  return {
+    linea,
+    marca: [original.slice(0, original.length - resto.length).trim(), sinTitulo].filter(Boolean).join(" "),
+    resto: limpio(titulo),
+    // Una frase completa se dice en el video: se queda en el texto.
+    esTitulo: !/[.?!…]["”»*_\s]*$/.test(titulo),
+    clase,
+    notas,
+  };
+}
 
 const primeraConTexto = (lineas: readonly string[]) => lineas.findIndex((linea) => linea.trim() !== "" && !SEPARADORA.test(linea));
 
@@ -97,14 +112,53 @@ function numerosDeGuion(numeros: readonly number[]): number[] {
   return lecturas.length === 1 && lecturas[0].suyos.length > lecturas[0].lista ? lecturas[0].suyos : [];
 }
 
-function porNumero(lineas: readonly string[]): Marca[] {
-  const numeradas = lineas.flatMap((original, i) => {
-    const [, numero, resto] = CON_NUMERO.exec(original) ?? [];
-    return numero ? [{ numero: Number(numero), marca: marcaDe(i, original, resto) }] : [];
+const lineasNumeradas = (lineas: readonly string[]) => lineas.flatMap((original, i) => {
+  const [, numero, resto] = CON_NUMERO.exec(original) ?? [];
+  return numero ? [{ numero: Number(numero), resto, marca: marcaDe(i, original, resto) }] : [];
+});
+
+/**
+ * Los encabezados que el equipo reconoce por su forma: «7. Sin título C0093 - 0:31», o un número con el link de referencia
+ * debajo. Mandan sobre las listas numeradas de adentro. Uno con número pero sin esa forma entra solo si llena un salto de la
+ * cuenta y no sigue una lista; si no, el salto se avisa.
+ */
+function porForma(lineas: readonly string[]): Marca[] {
+  const numeradas = lineasNumeradas(lineas);
+  const conForma = numeradas.flatMap(({ resto, marca }, i) => {
+    const debajo = lineas.slice(marca.linea + 1).find((linea) => linea.trim() !== "");
+    return esSinTitulo(resto) || traeNota(resto) || (debajo !== undefined && esReferencia(debajo)) ? [i] : [];
   });
+  if (conForma.length < 2 && !conForma.some((i) => esSinTitulo(numeradas[i].resto))) return [];
+
+  const marcas: Marca[] = [];
+  let anterior = { i: -1, numero: 0 };
+  for (const i of [...conForma, numeradas.length]) {
+    const hasta = numeradas[i]?.numero ?? Infinity;
+    const saltados: number[] = [];
+    for (let n = anterior.numero + 1; n < hasta; n++) {
+      const suyos = numeradas.flatMap(({ numero }, j) => (j > anterior.i && j < i && numero === n && !(j - 1 > anterior.i && numeradas[j - 1].numero === n - 1) ? [j] : []));
+      if (suyos.length === 1) {
+        marcas.push({ ...numeradas[suyos[0]].marca, saltados: saltados.splice(0) });
+        anterior = { i: suyos[0], numero: n };
+      } else if (hasta === Infinity) break;
+      else saltados.push(n);
+    }
+    if (i === numeradas.length) break;
+    // Antes del primero no hay salto: una sección puede seguir la cuenta de la anterior.
+    marcas.push({ ...numeradas[i].marca, saltados: marcas.length > 0 ? saltados : [] });
+    anterior = { i, numero: hasta };
+  }
+  return marcas;
+}
+
+function porNumero(lineas: readonly string[]): Marca[] {
+  const numeradas = lineasNumeradas(lineas);
   const marcas = numerosDeGuion(numeradas.map(({ numero }) => numero)).map((i) => numeradas[i].marca);
   const alComienzo = marcas[0]?.linea === primeraConTexto(lineas);
-  return alComienzo || (marcas.length > 1 && marcas.length === numeradas.length) ? marcas : [];
+  if (alComienzo) return marcas;
+  // Unos números seguidos, sin texto debajo y a mitad del documento, son la lista de un guion.
+  const conCuerpo = marcas.slice(0, -1).every(({ linea }, i) => sinBordes(lineas.slice(linea + 1, marcas[i + 1].linea)) !== "");
+  return marcas.length > 1 && marcas.length === numeradas.length && conCuerpo ? marcas : [];
 }
 
 /** Entre líneas separadoras va un guion, o varios si ese tramo empieza numerado. */
@@ -147,24 +201,31 @@ function porPregunta(lineas: readonly string[], seccion: ClaseDeBloque | undefin
 
 const unirTextos = (...partes: string[]) => partes.filter((parte) => parte !== "").join("\n");
 
-function bloqueDe({ marca, resto, esTitulo, clase }: Marca, cuerpo: string, seccion: ClaseDeBloque | undefined): BloqueDeDocumento {
+function bloqueDe({ marca, resto, esTitulo, clase, notas = [], saltados = [] }: Marca, entero: string, seccion: ClaseDeBloque | undefined): BloqueDeDocumento {
+  const { texto: cuerpo, notas: delCuerpo } = apartarNotas(entero);
   // Un título que no cabe, o que no tiene nada debajo, es el texto.
-  const nombra = esTitulo && cuerpo !== "" && resto !== "" && resto.length <= LARGO_DEL_TITULO;
-  const texto = nombra ? cuerpo : unirTextos(resto, cuerpo);
-  const suya = clase ?? seccion ?? "guion";
+  const alLado = esTitulo && cuerpo !== "" && resto !== "" && resto.length <= LARGO_DEL_TITULO;
   // «Anuncio 2 (para el lunes)»: lo del paréntesis es una nota, no un nombre.
-  const titulo = nombra && !/^\(.*\)$/.test(resto) ? resto : tituloDelTexto(texto);
+  const esNota = alLado && /^\(.*\)$/.test(resto);
+  const nombra = alLado && !esNota;
+  const texto = alLado ? cuerpo : unirTextos(resto, cuerpo);
+  const todas = [...(esNota ? [resto] : []), ...notas, ...delCuerpo];
+  const suya = clase ?? seccion ?? "guion";
+  const titulo = nombra ? resto : tituloDelTexto(texto);
   return {
     encabezado: nombra ? [marca, resto].filter(Boolean).join(" ") : marca,
     titulo: titulo || limpio(marca).replace(/[:.)\s–—-]+$/, ""),
     texto,
     clase: suya === "guion" && !texto.includes("\n") && /\?["”»]?$/.test(texto) ? "pregunta" : suya,
-    fuera: false,
+    fuera: texto === "" && noHayGuion(todas),
+    notas: todas,
+    saltados,
+    seccion: "",
   };
 }
 
 function separarTramo(lineas: readonly string[], seccion: ClaseDeBloque | undefined): BloqueDeDocumento[] | null {
-  for (const marcas of [porPalabra(lineas), porSeparadora(lineas), porNumero(lineas), porPregunta(lineas, seccion), porTitulo(lineas)]) {
+  for (const marcas of [porForma(lineas), porPalabra(lineas), porSeparadora(lineas), porNumero(lineas), porPregunta(lineas, seccion), porTitulo(lineas)]) {
     if (marcas.length === 0) continue;
     const bloques = marcas.map((marca, i) => {
       const desde = marca.marca || marca.resto ? marca.linea + 1 : marca.linea;
@@ -180,14 +241,14 @@ function separarTramo(lineas: readonly string[], seccion: ClaseDeBloque | undefi
 function conLoDeAfuera(lineas: readonly string[], seccion: ClaseDeBloque | undefined): BloqueDeDocumento[] {
   const texto = sinBordes(lineas);
   if (texto === "") return [];
-  return separarTramo(lineas, seccion) ?? [{ encabezado: "", titulo: tituloDelTexto(texto), texto, clase: seccion ?? "guion", fuera: true }];
+  return separarTramo(lineas, seccion) ?? [{ encabezado: "", titulo: tituloDelTexto(texto), texto, clase: seccion ?? "guion", fuera: true, notas: [], saltados: [], seccion: "" }];
 }
 
 export function separarDocumento(documento: string): BloqueDeDocumento[] {
   const lineas = documento.replace(/\r\n?|\u2028|\u2029|\v/g, "\n").replace(/[\u200B\uFEFF]/g, "").replace(/\u00A0/g, " ").split("\n");
   const secciones = lineas.flatMap((linea, i) => {
     const nombre = DE_SECCION.exec(linea)?.[1];
-    return nombre ? [{ i, titulo: linea.trim(), clase: claseDe(nombre) }] : [];
+    return nombre ? [{ i, titulo: linea.trim(), nombre: `${nombre[0].toUpperCase()}${nombre.slice(1).toLowerCase()}`, clase: claseDe(nombre) }] : [];
   });
   if (secciones.length === 0) {
     const texto = sinBordes(lineas);
@@ -196,18 +257,23 @@ export function separarDocumento(documento: string): BloqueDeDocumento[] {
   }
   return [
     ...conLoDeAfuera(lineas.slice(0, secciones[0].i), undefined),
-    ...secciones.flatMap(({ i, titulo, clase }, n) => {
+    ...secciones.flatMap(({ i, titulo, nombre, clase }, n) => {
       const suyas = lineas.slice(i + 1, secciones[n + 1]?.i);
       const texto = sinBordes(suyas);
       const [primero, ...resto] = separarTramo(suyas, clase) ?? [{ ...bloqueDe(TODO, texto, clase), fuera: texto === "" }];
-      return [{ ...primero, titulo: primero.titulo || limpio(titulo), encabezado: unirTextos(titulo, primero.encabezado) }, ...resto];
+      // «Guiones con camisa azul» dice algo más que el nombre de la sección: queda a la vista.
+      const dice = limpio(titulo).replace(/:$/, "").toLowerCase() !== nombre.toLowerCase();
+      const conSeccion = dice ? { notas: [limpio(titulo), ...primero.notas] } : { encabezado: unirTextos(titulo, primero.encabezado) };
+      return [{ ...primero, titulo: primero.titulo || limpio(titulo), ...conSeccion }, ...resto]
+        .map((bloque) => ({ ...bloque, seccion: nombre }));
     }),
   ];
 }
 
-/** Dos bloques seguidos en uno: el encabezado del segundo vuelve al texto. */
+/** Dos bloques seguidos en uno: el encabezado del segundo vuelve al texto, salvo que solo diga «7. Sin título». */
 export function unirBloques(arriba: BloqueDeDocumento, abajo: BloqueDeDocumento): BloqueDeDocumento {
-  return { ...arriba, texto: unirTextos(arriba.texto, abajo.encabezado, abajo.texto), fuera: arriba.fuera && abajo.fuera };
+  const encabezado = /sin\s+t[ií]tulo$/i.test(abajo.encabezado) ? "" : abajo.encabezado;
+  return { ...arriba, texto: unirTextos(arriba.texto, encabezado, abajo.texto), notas: [...arriba.notas, ...abajo.notas], fuera: arriba.fuera && abajo.fuera };
 }
 
 /** Un bloque en dos, por donde quedó el cursor. Nulo si uno de los dos quedaría vacío. */

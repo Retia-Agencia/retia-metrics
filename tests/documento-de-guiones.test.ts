@@ -26,7 +26,7 @@ let grabacionId: string;
 const entrarComo = (rol: "media" | "audiovisual" | "editor") => auth.mockResolvedValue({ user: { id: mediaId, email: "media@retia.test", rol, closerId: null } });
 const acciones = () => import("@/app/(app)/media/grabaciones/acciones-documento");
 const titulosDeLaGrabacion = async () => (await cargarGrabacion(db, { userId: mediaId, rol: "media", grabacionId, hoy: "2026-12-20" }))!.guiones.map((guion) => guion.titulo);
-const nuevo = (titulo: string, texto = `Texto de ${titulo}`, aunqueSeRepita = false) => ({ titulo, texto, aunqueSeRepita });
+const nuevo = (titulo: string, texto = `Texto de ${titulo}`, aunqueSeRepita = false) => ({ titulo, texto, video: null as string | null, aunqueSeRepita });
 const libre = async (titulo: string, texto: string) => (await db.insert(guiones).values({ creadorId, titulo, texto, origen: "cockpit", creadoPor: mediaId }).returning())[0].id;
 
 beforeAll(async () => {
@@ -66,6 +66,15 @@ describe("guardar el documento de guiones", () => {
     expect((await guardarDocumentoAccion(grabacionId, { origen: "cockpit", nuevos: [nuevo("Uno")], llevar: [] })).ok).toBe(false);
     expect(await guardarDocumentoAccion(grabacionId, { origen: "cockpit", nuevos: [nuevo("Uno", undefined, true)], llevar: [] })).toEqual({ ok: true });
     expect(await titulosDeLaGrabacion()).toHaveLength(3);
+  });
+
+  // Falla si el video de referencia no queda en su columna, o si otro guion del mismo video entra sin avisar.
+  it("guarda el video de referencia y con él reconoce un repetido", async () => {
+    const { guardarDocumentoAccion } = await acciones();
+    const con = (titulo: string, video: string) => ({ origen: "cockpit" as const, nuevos: [{ ...nuevo(titulo), video }], llevar: [] });
+    expect(await guardarDocumentoAccion(grabacionId, con("Uno", "instagram.com/reel/AAAAB/?igsh=x"))).toEqual({ ok: true });
+    expect(await db.select({ red: guiones.videoRed, externalId: guiones.videoExternalId, url: guiones.videoUrl }).from(guiones)).toEqual([{ red: "instagram", externalId: "1", url: "https://www.instagram.com/p/AAAAB/" }]);
+    expect((await guardarDocumentoAccion(grabacionId, con("Dos", "https://www.instagram.com/p/AAAAB/"))).ok).toBe(false);
   });
 
   // Falla si audiovisual o un editor lee o carga guiones forjando la petición, aunque la grabación sea suya.

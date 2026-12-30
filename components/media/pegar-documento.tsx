@@ -6,7 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { num } from "@/lib/format";
-import { buscarRepetido, type GuionExistente, type Repetido } from "@/lib/media/guiones-repetidos";
+import { buscarRepetido, videoDeReferencia, type GuionExistente, type Repetido } from "@/lib/media/guiones-repetidos";
+import { claveDeVideo } from "@/lib/media/links-de-video";
+import { noSeGrabo } from "@/lib/media/notas-de-guion";
 import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
 import { pareceVarios, partirBloque, separarDocumento, unirBloques, type BloqueDeDocumento, type ClaseDeBloque } from "@/lib/media/separar-documento";
 import { cn } from "@/lib/utils";
@@ -18,6 +20,16 @@ import { VentanaDeFormulario } from "./ventana-de-formulario";
 type Decision = "el_que_esta" | "este_tambien";
 type Bloque = BloqueDeDocumento & { id: string; decision?: Decision };
 type EnRevision = Bloque & { repetido: Repetido | null; /** Entre los que van. */ numero: number };
+
+const EN_QUE: Record<Repetido["por"], (titulo: string) => string> = {
+  texto: (titulo) => `: «${titulo}»`,
+  video: (titulo) => `, con el mismo video de referencia: «${titulo}»`,
+  titulo: () => ", con ese título y otro texto",
+};
+const paraComparar = ({ titulo, texto, notas }: BloqueDeDocumento) => {
+  const link = videoDeReferencia(notas);
+  return { titulo, texto, video: link && claveDeVideo(link) };
+};
 
 const conId = (bloque: BloqueDeDocumento): Bloque => ({ ...bloque, id: crypto.randomUUID() });
 const cuantos = (n: number) => `${num(n)} ${n === 1 ? "guion" : "guiones"}`;
@@ -33,7 +45,7 @@ const DONDE: Record<Repetido["donde"], { aviso: string; dejar: string }> = {
 };
 
 /** Con el mismo texto no se pierde nada al dejar el que está. Si solo coincide el título, decide la persona. */
-const decisionDe = ({ repetido, decision }: EnRevision) => (repetido ? decision ?? (repetido.mismoTexto ? "el_que_esta" : undefined) : "este_tambien");
+const decisionDe = ({ repetido, decision }: EnRevision) => (repetido ? decision ?? (repetido.por === "texto" ? "el_que_esta" : undefined) : "este_tambien");
 
 function problemaDe(bloque: EnRevision): string | null {
   if (decisionDe(bloque) === undefined) return "Elige qué hacer con este.";
@@ -84,14 +96,21 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
   const lista = useRef<HTMLOListElement>(null);
 
   const revisados = bloques.reduce<EnRevision[]>((antes, bloque) => {
-    const van = antes.filter((otro) => !otro.fuera);
-    return [...antes, { ...bloque, repetido: bloque.fuera ? null : buscarRepetido(bloque, existentes, van), numero: van.length + 1 }];
+    const dentroAntes = antes.filter((otro) => !otro.fuera);
+    // Contra uno que no se va a agregar no hay repetido: se perderían los dos.
+    const van = dentroAntes.filter((otro) => decisionDe(otro) !== "el_que_esta");
+    return [...antes, { ...bloque, repetido: bloque.fuera ? null : buscarRepetido(paraComparar(bloque), existentes, van.map(paraComparar)), numero: dentroAntes.length + 1 }];
   }, []);
   const dentro = revisados.filter((bloque) => !bloque.fuera);
   const nuevos = dentro.filter((bloque) => decisionDe(bloque) === "este_tambien");
   const llevar = dentro.flatMap((bloque) => (decisionDe(bloque) === "el_que_esta" && bloque.repetido?.donde === "libre" && bloque.repetido.id ? [bloque.repetido.id] : []));
   const total = nuevos.length + new Set(llevar).size;
   const fuera = revisados.length - dentro.length;
+  // El texto del día va sin título de sección; lo que sigue (stories, fotos) se puede dejar por fuera de una vez.
+  const secciones = [...new Set(revisados.map((bloque) => bloque.seccion))].filter(Boolean).map((nombre) => {
+    const suyos = revisados.filter((bloque) => bloque.seccion === nombre);
+    return { nombre, cuantos: suyos.length, van: suyos.some((bloque) => !bloque.fuera) };
+  });
   const conProblema = dentro.filter((bloque) => problemaDe(bloque) !== null);
 
   const cambiar = (id: string, cambios: Partial<Bloque>) => setBloques((antes) => antes.map((bloque) => (bloque.id === id ? { ...bloque, ...cambios } : bloque)));
@@ -100,14 +119,14 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
 
   const unir = (i: number) => {
     const [arriba, abajo] = [bloques[i - 1], bloques[i]];
-    setBloques([...bloques.slice(0, i - 1), { ...arriba, ...unirBloques(arriba, abajo) }, ...bloques.slice(i + 1)]);
+    setBloques([...bloques.slice(0, i - 1), { ...arriba, ...unirBloques(arriba, abajo), decision: undefined }, ...bloques.slice(i + 1)]);
     enfocar(arriba.id);
   };
   const separar = (i: number, donde: number) => {
     const partes = partirBloque(bloques[i], donde);
     if (!partes) return false;
     const segundo = conId(partes[1]);
-    setBloques([...bloques.slice(0, i), { ...bloques[i], ...partes[0] }, segundo, ...bloques.slice(i + 1)]);
+    setBloques([...bloques.slice(0, i), { ...bloques[i], ...partes[0], decision: undefined }, segundo, ...bloques.slice(i + 1)]);
     setAbierto(segundo.id);
     enfocar(segundo.id);
     return true;
@@ -115,7 +134,7 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
   const guardar = async () => {
     const resultado = await guardarDocumentoAccion(grabacionId, {
       origen,
-      nuevos: nuevos.map((bloque) => ({ titulo: bloque.titulo, texto: bloque.texto, aunqueSeRepita: bloque.repetido !== null })),
+      nuevos: nuevos.map((bloque) => ({ titulo: bloque.titulo, texto: bloque.texto, video: videoDeReferencia(bloque.notas)?.url ?? null, aunqueSeRepita: bloque.repetido !== null })),
       llevar,
     });
     if (!resultado.ok) {
@@ -140,6 +159,15 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
         {fuera > 0 ? <span className="text-muted-foreground">· {num(fuera)} por fuera</span> : null}
         {conProblema.length > 0 ? <Button type="button" size="sm" variant="link" className="min-h-11 px-1 text-destructive sm:min-h-8" onClick={() => enfocar(conProblema[0].id)}>{num(conProblema.length)} por resolver</Button> : null}
       </div>
+      {secciones.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {secciones.map(({ nombre, cuantos: suyos, van }) => (
+            <Button key={nombre} type="button" size="sm" variant="outline" className={boton} onClick={() => setBloques((antes) => antes.map((bloque) => (bloque.seccion === nombre ? { ...bloque, fuera: van } : bloque)))}>
+              {van ? "Descartar" : "Incluir"} {nombre} ({num(suyos)})
+            </Button>
+          ))}
+        </div>
+      ) : null}
       {bloques.length === 1 ? <p className="text-sm text-muted-foreground">No vimos cómo separar este texto. Pon el cursor donde empieza otro guion y dale a «Separar».</p> : null}
       <ol ref={lista} className="max-h-[52dvh] divide-y overflow-y-auto rounded-lg border">
         {revisados.map((bloque, i) => (
@@ -158,6 +186,8 @@ function Revisar({ grabacionId, origen, inicial, contra, onCerrar }: { grabacion
                 onSeparar={(donde) => separar(i, donde)}
               />
             )}
+            {bloque.notas.length > 0 ? <p className="text-xs break-all text-muted-foreground">No va en el guion: {bloque.notas.join(" · ")}</p> : null}
+            {bloque.saltados.length > 0 ? <p className="text-sm text-tono-alerta">No vimos el {bloque.saltados.join(", ")}. ¿Quedó dentro del de arriba?</p> : null}
             <div className="flex flex-wrap gap-2">
               {bloque.fuera ? (
                 <Button type="button" size="sm" variant="outline" className={boton} onClick={() => { cambiar(bloque.id, { fuera: false }); enfocar(bloque.id); }}>Incluir</Button>
@@ -210,6 +240,7 @@ function GuionEnRevision({ bloque, variosJuntos, abierto, onCambiar, onSeparar }
           // Enter guardaría todo el documento a medio revisar.
           onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
         />
+        {noSeGrabo(bloque.notas) ? <Badge variant="alerta">No se grabó</Badge> : null}
         {clase === "guion" ? null : <Badge variant="info">{NOMBRE_DE_CLASE[clase]}</Badge>}
       </div>
       {abierto ? (
@@ -230,9 +261,9 @@ function GuionEnRevision({ bloque, variosJuntos, abierto, onCambiar, onSeparar }
       {variosJuntos ? <p className="text-sm text-tono-alerta">Es mucho más largo que los demás. ¿Trae varios?</p> : null}
       {repetido ? (
         <label className="block space-y-1 text-sm">
-          <span className="block">{DONDE[repetido.donde].aviso}{repetido.mismoTexto ? `: «${repetido.titulo}»` : ", con ese título y otro texto"}</span>
+          <span className="block">{DONDE[repetido.donde].aviso}{EN_QUE[repetido.por](repetido.titulo)}</span>
           <select className={`${campoSelect} h-11 sm:h-9`} value={decisionDe(bloque) ?? ""} onChange={(e) => onCambiar({ decision: (e.target.value || undefined) as Decision | undefined })}>
-            {repetido.mismoTexto ? null : <option value="">Elegir</option>}
+            {repetido.por === "texto" ? null : <option value="">Elegir</option>}
             <option value="el_que_esta">{DONDE[repetido.donde].dejar}</option>
             <option value="este_tambien">Agregar este también</option>
           </select>

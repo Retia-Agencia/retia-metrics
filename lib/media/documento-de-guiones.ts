@@ -3,13 +3,14 @@ import { z } from "zod";
 import { crearVariosConRastro } from "@/lib/crm/rastro";
 import { db as dbDeLaApp } from "@/lib/db";
 import { enTransaccion } from "@/lib/db/en-transaccion";
-import { guiones } from "@/lib/db/schema";
+import { creadores, guiones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
 import { exigirMedia, llevarGuiones, tomarGrabacion } from "./grabaciones";
 import { esquemaGuion } from "./guion-de-pieza";
 import { siguePorGrabar } from "./guiones-por-grabar";
-import { buscarRepetido, claveDelTexto, type GuionExistente } from "./guiones-repetidos";
+import { buscarRepetido, claveDelTexto, videoDeReferencia, type GuionExistente } from "./guiones-repetidos";
+import { claveDeVideo } from "./links-de-video";
 import { nombreDeLaPieza, validar, type ActorDeMedia } from "./piezas";
 
 /** El documento de guiones de un día, ya separado y revisado, guardado de una vez en su grabación (ticket 588). */
@@ -22,6 +23,8 @@ const esquemaDocumento = z
     nuevos: z.array(z.object({
       titulo: nombreDeLaPieza,
       texto: esquemaGuion.shape.texto,
+      /** El link del video de referencia. Su identidad la saca el servidor. */
+      video: z.string().max(500).nullable(),
       /** La persona vio que ya existe uno igual y decidió agregar este también. */
       aunqueSeRepita: z.boolean(),
     })).max(MAXIMO, "Máximo 200 guiones a la vez."),
@@ -33,13 +36,14 @@ export type EntradaDocumento = z.input<typeof esquemaDocumento>;
 
 async function existentes(db: Db, grabacionId: string, creadorId: string): Promise<GuionExistente[]> {
   const filas = await db
-    .select({ id: guiones.id, titulo: guiones.titulo, texto: guiones.texto, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado })
+    .select({ id: guiones.id, titulo: guiones.titulo, texto: guiones.texto, grabacionId: guiones.grabacionId, motivo: guiones.motivoNoGrabado, red: guiones.videoRed, externalId: guiones.videoExternalId })
     .from(guiones)
     .where(or(eq(guiones.grabacionId, grabacionId), siguePorGrabar(db, [creadorId])));
-  return filas.map(({ id, titulo, texto, grabacionId: suya, motivo }) => ({
+  return filas.map(({ id, titulo, texto, grabacionId: suya, motivo, red, externalId }) => ({
     id,
     titulo,
     clave: claveDelTexto(texto),
+    video: red && externalId ? claveDeVideo({ red, externalId }) : null,
     donde: suya === grabacionId ? "aqui" : suya === null || motivo !== null ? "libre" : "otra_grabacion",
   }));
 }
@@ -58,9 +62,15 @@ export async function guardarDocumento(actor: ActorDeMedia, grabacionId: string,
   exigirMedia(actor);
   await enTransaccion(db, async (tx) => {
     const { creadorId } = await tomarGrabacion(tx, actor, id);
+    // El mismo documento, guardado a la vez en dos grabaciones del creador, entraría dos veces.
+    await tx.select({ id: creadores.id }).from(creadores).where(eq(creadores.id, creadorId)).for("no key update");
     const yaEstan = await existentes(tx, id, creadorId);
-    nuevos.forEach((guion, i) => {
-      if (!guion.aunqueSeRepita && buscarRepetido(guion, yaEstan, nuevos.slice(0, i))) {
+    const conVideo = nuevos.map((guion) => {
+      const link = guion.video === null ? null : videoDeReferencia([guion.video]);
+      return { ...guion, link, video: link && claveDeVideo(link) };
+    });
+    conVideo.forEach((guion, i) => {
+      if (!guion.aunqueSeRepita && buscarRepetido(guion, yaEstan, conVideo.slice(0, i))) {
         throw new ErrorDeApp(`«${guion.titulo}» ya está escrito. Decide qué hacer con él.`, 422);
       }
     });
@@ -69,9 +79,12 @@ export async function guardarDocumento(actor: ActorDeMedia, grabacionId: string,
     const ahora = Date.now();
     await crearVariosConRastro(
       { db: tx, tabla: guiones, nombreTabla: "guiones", actorId: actor.id },
-      nuevos.map(({ titulo, texto }, i) => ({
+      conVideo.map(({ titulo, texto, link }, i) => ({
         etiqueta: titulo,
-        valores: { titulo, texto, origen, creadorId, grabacionId: id, creadoPor: actor.id, createdAt: new Date(ahora + i) },
+        valores: {
+          titulo, texto, origen, creadorId, grabacionId: id, creadoPor: actor.id, createdAt: new Date(ahora + i),
+          videoRed: link?.red ?? null, videoExternalId: link?.externalId ?? null, videoUrl: link?.url ?? null,
+        },
       })),
     );
   });
