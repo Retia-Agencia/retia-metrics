@@ -63,6 +63,8 @@ export interface ColumnaDeEdicion {
   /** La primera página. */
   tarjetas: TarjetaDeEdicion[];
   cantidad: number;
+  /** Cambia si cambia cualquier video de la columna, también uno que no llegó en la primera página. */
+  huella: string;
 }
 
 export interface CapacidadVista {

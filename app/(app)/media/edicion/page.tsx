@@ -8,7 +8,7 @@ import { hoyEnBogota } from "@/lib/format";
 import { cargarEdicion } from "@/lib/media/cargar-edicion";
 import { hrefDeEdicion } from "@/lib/media/pestanas";
 import { ColumnasDeEdicion } from "@/components/media/edicion-de-media";
-import { ChipsDeCreadores } from "@/components/media/tablero";
+import { ChipsDeCreadores } from "@/components/media/chips-de-creadores";
 import { Pestanas } from "@/app/(app)/media/pestanas";
 import { PiezaAbierta } from "@/app/(app)/media/pieza-abierta";
 import { PageShell } from "@/components/page-shell";

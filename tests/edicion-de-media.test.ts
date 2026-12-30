@@ -7,7 +7,7 @@ import { sumarDias } from "@/lib/dias-habiles";
 import { hoyEnBogota } from "@/lib/format";
 import { cargarAjustes } from "@/lib/media/cargar-ajustes";
 import { cargarDatosDeMedia } from "@/lib/media/cargar-datos";
-import { POR_EDITAR, cargarEdicion, cargarMiCola } from "@/lib/media/cargar-edicion";
+import { POR_EDITAR, cargarEdicion, cargarMiCola, masDeEdicion } from "@/lib/media/cargar-edicion";
 import { cargarInicio } from "@/lib/media/cargar-inicio";
 import { cargarMes, cargarSemana } from "@/lib/media/cargar-parrilla";
 import { estadoDePieza } from "@/lib/media/estado-de-pieza";
@@ -219,6 +219,31 @@ describe("la capacidad y la cola", () => {
     const soloBea = { cola: [[deBea.id, "hoy"]], cupo: { total: 3, ocupado: 2 } };
     expect(await suCola(ids.media, { creador: bea.id })).toEqual(soloBea);
     expect(await suCola(ids.acotado)).toEqual(soloBea);
+  });
+
+  // Falla si al bajar por una columna se repite o se salta un video con la misma fecha y el mismo nombre, o si la segunda página trae
+  // los de un creador que quien pregunta no ve.
+  it("la segunda página sigue donde quedó la primera y respeta el alcance", async () => {
+    const hoy = hoyEnBogota();
+    const [{ id: programId }] = await db.select().from(programs).where(eq(programs.slug, "b"));
+    const [bea] = await db.insert(creadores).values({ nombre: "Bea", slug: "bea", programId }).returning();
+    const editadaEn = new Date();
+    const crear = (o: Partial<typeof piezas.$inferInsert>) => Promise.all(Array.from({ length: 35 }, () => pieza({ nombre: "Igual", creadorId: bea.id, ...o })));
+    const esperados = { "por-enviar": await crear({}), "por-aprobar": await crear({ editorId: ids.editor, enviadaEn: editadaEn, enviadaPor: ids.media, ordenEnCola: 1, ...entregada(), editadaEn }) };
+    await pieza();
+    await enCola(ids.editor, 2, entregada());
+
+    const quien = { userId: ids.acotado, rol: "media" as const, pedido: {}, hoy };
+    const { columnas } = await cargarEdicion(db, quien);
+    for (const [clave, piezasDeBea] of Object.entries(esperados)) {
+      const primera = columnas.find((columna) => columna.clave === clave)!;
+      expect(primera).toMatchObject({ cantidad: 35 });
+      const segunda = await masDeEdicion(db, { ...quien, clave, offset: primera.tarjetas.length });
+      expect(segunda).toMatchObject({ siguienteOffset: 35, hayMas: false });
+      const vistos = [...primera.tarjetas, ...segunda.tarjetas].map(({ id }) => id);
+      expect(vistos).toHaveLength(35);
+      expect(new Set(vistos)).toEqual(new Set(piezasDeBea.map(({ id }) => id)));
+    }
   });
 });
 

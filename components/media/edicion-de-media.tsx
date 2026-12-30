@@ -29,6 +29,8 @@ export function ColumnasDeEdicion({ columnas, editores, creadorId }: Pick<Edicio
   const [enviando, setEnviando] = useState(false);
   const paginas = useColumnasPaginadas({
     columnas,
+    // Abrir o cerrar un video vuelve a pedir la pantalla con las mismas tarjetas: lo ya traído y el scroll se quedan.
+    lote: JSON.stringify([creadorId, columnas.map(({ clave, cantidad, huella }) => [clave, cantidad, huella])]),
     idDe,
     traer: (clave: string, offset) => masVideosDeEdicionAccion({ clave, creador: creadorId, offset }),
     alFallar: "Se perdió la conexión y no llegaron más videos.",

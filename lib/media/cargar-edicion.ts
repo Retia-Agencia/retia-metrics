@@ -1,10 +1,11 @@
+import { createHash } from "node:crypto";
 import { and, asc, eq, gte, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { Rol } from "@/lib/auth/roles";
 import { capacidadesDeEdicion, creadores, guiones, piezas, tiposPieza, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { fechaDeInstanteEnBogota, medianocheDeBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
-import { capacidadesVigentes, colaConVecinos, porCreador, turnosDeLaCola, videosDelDia, type CupoDeHoy } from "./capacidad-de-edicion";
+import { capacidadesVigentes, colaConVecinos, porCreador, turnosDeLaCola, videosDelDia } from "./capacidad-de-edicion";
 import { editoresActivos } from "./editores";
 import { condicionDeEstado, estadoDePieza, type HechosDePieza } from "./estado-de-pieza";
 import { inicioDelGuion } from "./inicio-del-guion";
@@ -40,6 +41,8 @@ const COLUMNAS_PARA_EDITAR = {
 
 /** Lo que todavía espera a un editor. Quien la use deja por fuera las permanentes y las anuladas, y une `tiposPieza`. */
 export const POR_EDITAR = or(and(condicionDeEstado("grabado"), eq(tiposPieza.clase, "se_edita")), condicionDeEstado("enviado"));
+/** De eso, lo que no está en la cola de nadie. */
+const SIN_ENVIAR = and(POR_EDITAR, or(condicionDeEstado("grabado"), isNull(piezas.editorId)));
 
 /** Lo entregado hoy cuenta para el cupo del día aunque ya esté aprobado o publicado. */
 export const entregadaDesde = (dia: string) => gte(piezas.editadaEn, medianocheDeBogota(dia));
@@ -155,94 +158,125 @@ interface EntradaDeEdicion {
   hoy: string;
 }
 
-export async function cargarEdicion(db: Db, entrada: EntradaDeEdicion): Promise<EdicionVista> {
-  const { columnas, ...vista } = await leerColumnas(db, entrada);
-  return { ...vista, columnas: columnas.map((columna) => ({ ...columna, tarjetas: columna.tarjetas.slice(0, TARJETAS_POR_PAGINA) })) };
-}
-
-/** La página siguiente de una columna. Vacía si la columna ya no está. */
-export async function masDeEdicion(db: Db, { clave, offset, ...entrada }: EntradaDeEdicion & { clave: string; offset: number }) {
-  const todas = (await leerColumnas(db, entrada)).columnas.find((columna) => columna.clave === clave)?.tarjetas ?? [];
-  const siguienteOffset = offset + TARJETAS_POR_PAGINA;
-  return { tarjetas: todas.slice(offset, siguienteOffset), siguienteOffset, hayMas: siguienteOffset < todas.length };
-}
-
-/** Las columnas completas: el puesto de un video depende de los que tiene antes. */
-async function leerColumnas(db: Db, { userId, rol, pedido, hoy }: EntradaDeEdicion): Promise<EdicionVista> {
-  const visibles = await creadoresVisibles({ id: userId, rol }, db);
-  const activos = visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre }));
-  const creadorId = activos.find((creador) => creador.id === pedido.creador)?.id ?? null;
-  const ids = creadorId ? [creadorId] : visibles.map((creador) => creador.id);
-
-  const [editores, capacidades, filas] = await Promise.all([
+export async function cargarEdicion(db: Db, { userId, rol, pedido, hoy }: EntradaDeEdicion): Promise<EdicionVista> {
+  const { activos, creadorId, ids } = await queSeVe(db, { userId, rol, pedido });
+  const [editores, porEnviar, colas, porAprobar] = await Promise.all([
     editoresActivos(db),
-    leerCapacidades(db, inArray(capacidadesDeEdicion.creadorId, ids)),
-    db
-      .select({
-        ...COLUMNAS_DE_TARJETA,
-        tipo: tiposPieza.nombre,
-        fecha: piezas.fechaPublicacion,
-        editorId: piezas.editorId,
-        editorNombre: users.nombre,
-        editorEmail: users.email,
-      })
-      .from(piezas)
-      .innerJoin(creadores, eq(creadores.id, piezas.creadorId))
-      .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
-      .leftJoin(users, eq(users.id, piezas.editorId))
-      .where(and(
-        eq(piezas.permanente, false),
-        vigente(piezas),
-        or(
-          and(inArray(piezas.creadorId, ids), or(POR_EDITAR, condicionDeEstado("editado"), entregadaDesde(hoy))),
-          // Las colas completas: sin lo que no se está viendo, el segundo de alguien saldría como «Ahora». De aquí no pasa.
-          condicionDeEstado("enviado"),
-        ),
-      ))
-      .orderBy(...ORDEN_DE_LA_COLA),
+    leerPagina(db, POR_ENVIAR, ids, 0),
+    leerColas(db, ids, hoy),
+    leerPagina(db, POR_APROBAR, ids, 0),
   ]);
-
-  const seVen = new Set(ids);
-  const primeras = new Map<string, string>();
-  const personas = new Map(editores.map((editor) => [editor.id, editor.nombre]));
-  const colas = new Map<string, typeof filas>();
-  const porEnviar: TarjetaDeEdicion[] = [];
-  const porAprobar: { editadaEn: Date; tarjeta: TarjetaDeEdicion }[] = [];
-  for (const fila of filas) {
-    const enCola = estadoDePieza(fila) === "enviado" ? fila.editorId : null;
-    if (enCola && !primeras.has(enCola)) primeras.set(enCola, fila.id);
-    if (!seVen.has(fila.creadorId)) continue;
-    if (enCola) {
-      if (!personas.has(enCola)) personas.set(enCola, nombreDelEditor(fila));
-      const suya = colas.get(enCola);
-      if (suya) suya.push(fila);
-      else colas.set(enCola, [fila]);
-    } else if (fila.editadaEn === null) {
-      porEnviar.push(aTarjeta(fila));
-    } else if (estadoDePieza(fila) === "editado") {
-      porAprobar.push({ editadaEn: fila.editadaEn, tarjeta: aTarjeta(fila) });
-    }
-  }
-  porEnviar.sort((a, b) => (a.fecha ?? "9999").localeCompare(b.fecha ?? "9999") || a.nombre.localeCompare(b.nombre, "es"));
-  porAprobar.sort((a, b) => Number(a.editadaEn) - Number(b.editadaEn));
-
-  const columna = (clave: string, titulo: string, tarjetas: TarjetaDeEdicion[], cupo: CupoDeHoy | null = null): ColumnaDeEdicion => ({ clave, titulo, cupo, tarjetas, cantidad: tarjetas.length });
-  const deEditores = [...personas].sort(([, a], [, b]) => a.localeCompare(b, "es")).map(([editorId, editor]) => {
-    const { cupo, ...turnos } = turnosDeLaCola({
-      cola: colas.get(editorId) ?? [],
-      primera: primeras.get(editorId),
-      capacidades: capacidades.filter((fila) => fila.editorId === editorId),
-      entregadasHoy: filas.filter((fila) => fila.editorId === editorId && seVen.has(fila.creadorId)).filter(entregadaEl(hoy)),
-      hoy,
-    });
-    const tarjetas = colaConVecinos(turnos).map(({ pieza, turno, abreTurno, subeCon, bajaCon }) => aTarjeta(pieza, { turno, abre: abreTurno, subeCon, bajaCon }));
-    return columna(editorId, editor, tarjetas, cupo);
+  const personas = new Map([...colas.conCola, ...editores.map(({ id, nombre }) => [id, nombre] as const)]);
+  const deEditores = [...personas].sort(([, a], [, b]) => a.localeCompare(b, "es")).map(([clave, titulo]): ColumnaDeEdicion => {
+    const { tarjetas, cupo } = colas.de(clave);
+    // Un cambio más allá de la primera página también cuenta: por eso la huella es de la cola entera.
+    const huella = createHash("sha1").update(JSON.stringify(tarjetas)).digest("hex");
+    return { clave, titulo, cupo, huella, cantidad: tarjetas.length, tarjetas: tarjetas.slice(0, TARJETAS_POR_PAGINA) };
   });
   return {
-    columnas: [columna(POR_ENVIAR, "Por enviar", porEnviar), ...deEditores, columna(POR_APROBAR, "Por aprobar", porAprobar.map(({ tarjeta }) => tarjeta))],
+    columnas: [
+      { clave: POR_ENVIAR, titulo: "Por enviar", cupo: null, ...porEnviar },
+      ...deEditores,
+      { clave: POR_APROBAR, titulo: "Por aprobar", cupo: null, ...porAprobar },
+    ],
     editores,
     creadores: activos,
     creadorId,
+  };
+}
+
+/** La página siguiente de una columna. Vacía si la columna ya no está. */
+export async function masDeEdicion(db: Db, { clave, offset, hoy, ...entrada }: EntradaDeEdicion & { clave: string; offset: number }) {
+  const { ids } = await queSeVe(db, entrada);
+  const pagina = async () => {
+    if (clave === POR_ENVIAR || clave === POR_APROBAR) return leerPagina(db, clave, ids, offset);
+    const { tarjetas } = (await leerColas(db, ids, hoy)).de(clave);
+    return { tarjetas: tarjetas.slice(offset, offset + TARJETAS_POR_PAGINA), cantidad: tarjetas.length };
+  };
+  const { tarjetas, cantidad } = await pagina();
+  const siguienteOffset = offset + tarjetas.length;
+  return { tarjetas, siguienteOffset, hayMas: siguienteOffset < cantidad };
+}
+
+async function queSeVe(db: Db, { userId, rol, pedido }: Omit<EntradaDeEdicion, "hoy">) {
+  const visibles = await creadoresVisibles({ id: userId, rol }, db);
+  const activos = visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre }));
+  const creadorId = activos.find((creador) => creador.id === pedido.creador)?.id ?? null;
+  return { activos, creadorId, ids: creadorId ? [creadorId] : visibles.map((creador) => creador.id) };
+}
+
+const COLUMNAS_DE_EDICION = {
+  ...COLUMNAS_DE_TARJETA,
+  tipo: tiposPieza.nombre,
+  fecha: piezas.fechaPublicacion,
+  editorId: piezas.editorId,
+  editorNombre: users.nombre,
+  editorEmail: users.email,
+};
+
+/** Por enviar y Por aprobar crecen sin techo: el orden, el corte y la cuenta los resuelve la base. */
+const SIN_COLA = {
+  [POR_ENVIAR]: { condicion: SIN_ENVIAR, orden: [sql`${piezas.fechaPublicacion} asc nulls last`, asc(piezas.nombre), asc(piezas.id)] },
+  [POR_APROBAR]: { condicion: condicionDeEstado("editado"), orden: [asc(piezas.editadaEn), asc(piezas.id)] },
+};
+
+async function leerPagina(db: Db, clave: keyof typeof SIN_COLA, ids: string[], offset: number) {
+  const { condicion, orden } = SIN_COLA[clave];
+  const filas = await db
+    .select({
+      ...COLUMNAS_DE_EDICION,
+      cantidad: sql<number>`(count(*) over ())::int`,
+      huella: sql<string>`(sum(hashtext(concat_ws('|', ${piezas.id}, ${piezas.nombre}, ${tiposPieza.nombre}, ${piezas.fechaPublicacion}, ${piezas.editorId}, ${piezas.editadoUrl}, ${piezas.editadaEn}))) over ())::text`,
+    })
+    .from(piezas)
+    .innerJoin(creadores, eq(creadores.id, piezas.creadorId))
+    .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
+    .leftJoin(users, eq(users.id, piezas.editorId))
+    .where(and(inArray(piezas.creadorId, ids), eq(piezas.permanente, false), vigente(piezas), condicion))
+    .orderBy(...orden)
+    .limit(TARJETAS_POR_PAGINA)
+    .offset(offset);
+  return { tarjetas: filas.map((fila) => aTarjeta(fila)), cantidad: filas[0]?.cantidad ?? 0, huella: filas[0]?.huella ?? "" };
+}
+
+/**
+ * La cola de cada editor, entera: Ahora, Hoy y Después dependen de los videos que van antes. Se lee también lo de creadores que no se
+ * están viendo, porque sin eso el segundo de alguien saldría como «Ahora»; de aquí no pasa.
+ */
+async function leerColas(db: Db, ids: string[], hoy: string) {
+  const [capacidades, filas] = await Promise.all([
+    leerCapacidades(db, inArray(capacidadesDeEdicion.creadorId, ids)),
+    db
+      .select(COLUMNAS_DE_EDICION)
+      .from(piezas)
+      .innerJoin(creadores, eq(creadores.id, piezas.creadorId))
+      .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
+      .innerJoin(users, eq(users.id, piezas.editorId))
+      .where(and(
+        eq(piezas.permanente, false),
+        vigente(piezas),
+        or(condicionDeEstado("enviado"), and(inArray(piezas.creadorId, ids), entregadaDesde(hoy))),
+      ))
+      .orderBy(...ORDEN_DE_LA_COLA),
+  ]);
+  const seVen = new Set(ids);
+  const enCola = filas.filter((fila) => estadoDePieza(fila) === "enviado");
+  const visibles = filas.filter((fila) => seVen.has(fila.creadorId));
+
+  return {
+    /** Quién tiene videos a la vista, con su nombre: también quien ya no es editor. */
+    conCola: enCola.flatMap((fila) => (fila.editorId && seVen.has(fila.creadorId) ? [[fila.editorId, nombreDelEditor(fila)] as const] : [])),
+    de(editorId: string) {
+      const suya = enCola.filter((fila) => fila.editorId === editorId);
+      const { cupo, ...turnos } = turnosDeLaCola({
+        cola: suya.filter((fila) => seVen.has(fila.creadorId)),
+        primera: suya[0]?.id,
+        capacidades: capacidades.filter((fila) => fila.editorId === editorId),
+        entregadasHoy: visibles.filter((fila) => fila.editorId === editorId).filter(entregadaEl(hoy)),
+        hoy,
+      });
+      return { cupo, tarjetas: colaConVecinos(turnos).map(({ pieza, turno, abreTurno, subeCon, bajaCon }) => aTarjeta(pieza, { turno, abre: abreTurno, subeCon, bajaCon })) };
+    },
   };
 }
 
@@ -267,7 +301,7 @@ const cuenta = (condicion: SQL | undefined) => sql<number>`count(*) filter (wher
 export async function contarEdicion(db: Db, creadorIds: readonly string[]): Promise<{ porEnviar: number; porAprobar: number }> {
   const [cuentas] = await db
     .select({
-      porEnviar: cuenta(and(POR_EDITAR, or(condicionDeEstado("grabado"), isNull(piezas.editorId)))),
+      porEnviar: cuenta(SIN_ENVIAR),
       porAprobar: cuenta(condicionDeEstado("editado")),
     })
     .from(piezas)
