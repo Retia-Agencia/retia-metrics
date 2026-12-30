@@ -23,7 +23,8 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
   // Los que ya tenían motivo y se volvieron a abrir para cambiarlo.
   const [reabiertos, setReabiertos] = useState<ReadonlySet<string>>(new Set());
   const [leyendo, setLeyendo] = useState<GuionLlevado | null>(null);
-  const crudoDe = (guion?: GuionLlevado) => (guion?.pieza?.crudo ? crudos[guion.pieza.crudo - 1]?.id ?? null : null);
+  // El crudo de un video que ubicó el cruce es solo de ese guion: el siguiente no lo hereda.
+  const crudoDe = (guion?: GuionLlevado) => (guion?.pieza?.crudo && !guion.pieza.video ? crudos[guion.pieza.crudo - 1]?.id ?? null : null);
   // Sin crudo todavía no se sabe qué se grabó: solo se marcan los que alguien abre.
   const seMarca = (guion: GuionLlevado) => !guion.pieza && (reabiertos.has(guion.id) || (crudos.length > 0 && guion.motivo === null));
   const numerados = guiones.map((guion, i) => ({ ...guion, numero: i + 1, crudoAnterior: crudoDe(guiones[i - 1]) }));

@@ -13,6 +13,7 @@ import { alCambiarDeCrudo, alMarcar, conToma, filasDelCruce, type FilaDelCruce, 
 import { aMinutos, aSegundos } from "@/lib/media/minutos";
 import type { RedDeContenido } from "@/lib/media/redes";
 import type { CrudoVista, GrabacionVista, GuionLlevado } from "@/lib/media/tipos-de-grabacion";
+import { cn } from "@/lib/utils";
 import { BuscarEnElAudio } from "./buscar-en-el-audio";
 import { CampoDeRedes } from "./campo-de-redes";
 import { crearTipoDeVideo, estaCompleta } from "./campos-de-pieza";
@@ -73,6 +74,10 @@ export function CruceDeGrabacion({
   const sinDecidir = cuantas("sin_decidir");
   const cortos = filas.filter(({ hallazgo, marca }) => hallazgo?.estado === "corto" && marca.que === "sin_decidir");
   const leyendo = filas.find(({ guion }) => guion.id === leyendoId);
+  const decidir = (marca: Marca) => {
+    if (leyendo) cambiar(leyendo, marca);
+    setLeyendoId(null);
+  };
   const suToma = leyendo?.marca.toma ?? leyendo?.hallazgo?.tomas[0];
 
   const confirmar = (lista: readonly Fila[], piezas?: { tipoId: string; redes: RedDeContenido[]; editorId: string | null }) => {
@@ -80,7 +85,7 @@ export function CruceDeGrabacion({
       const deQuien = { guionId: guion.id, motivoVisto: guion.motivo };
       if (marca.que === "no_se_grabo") return [{ ...deQuien, seGrabo: false, motivo: marca.motivo, volverAProponer: marca.volverAProponer }];
       if (marca.que !== "se_grabo" || !piezas) return [];
-      const video = marca.toma && { id: marca.toma.videoId, nombre: marca.toma.nombre };
+      const video = marca.toma && { id: marca.toma.videoId, nombre: marca.toma.nombre, carpeta: marca.toma.carpeta };
       return [{ ...deQuien, seGrabo: true, crudoId: marca.crudoId, video, desdeSeg: aSegundos(marca.desde), hastaSeg: aSegundos(marca.hasta), tipoId: piezas.tipoId, redes: piezas.redes }];
     });
     accion.correr(() => confirmarGrabacionAccion(grabacionId, decisiones, piezas?.editorId ?? null), null, ({ creadas }) => {
@@ -134,21 +139,17 @@ export function CruceDeGrabacion({
         <PanelDeGuion
           guion={leyendo.guion}
           onCerrar={() => setLeyendoId(null)}
-          acciones={leyendo.marca.que === "sin_decidir" && suToma ? (
-            <Button
-              type="button"
-              className="min-h-11 sm:min-h-9"
-              onClick={() => {
-                cambiar(leyendo, alMarcar(conToma(leyendo.propia, suToma)));
-                setLeyendoId(null);
-              }}
-            >
-              Es este
-            </Button>
+          acciones={suToma && (leyendo.marca.que === "sin_decidir" || !leyendo.marca.toma) ? (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" className="min-h-11 sm:min-h-9" onClick={() => decidir(alMarcar(conToma(leyendo.propia, suToma)))}>Es este</Button>
+              {leyendo.marca.que === "sin_decidir" ? (
+                <Button type="button" variant="outline" className="min-h-11 sm:min-h-9" onClick={() => decidir({ ...leyendo.propia, que: "no_se_grabo" })}>No se grabó</Button>
+              ) : null}
+            </div>
           ) : undefined}
         >
           {leyendo.hallazgo && suToma ? (
-            <TomasDelGuion guionId={leyendo.guion.id} hallazgo={leyendo.hallazgo} toma={suToma} crudos={crudos} onEscoger={(toma) => cambiar(leyendo, conToma(leyendo.propia, toma))} />
+            <TomasDelGuion guionId={leyendo.guion.id} hallazgo={leyendo.hallazgo} toma={suToma} escogida={leyendo.marca.toma} crudos={crudos} onEscoger={(toma) => cambiar(leyendo, conToma(leyendo.propia, toma))} />
           ) : null}
         </PanelDeGuion>
       ) : null}
@@ -170,12 +171,12 @@ function FilaDeGuion({ fila: { guion, hallazgo, propia, marca }, crudos, onMarca
   ].filter(Boolean).join(" · ") : null;
   return (
     <li className="space-y-3 py-3">
-      <div className="flex items-center gap-2">
+      <div className={cn("flex items-center gap-2", crudos.length > 1 && "flex-wrap sm:flex-nowrap")}>
         <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
           <span className="sr-only">Se grabó: {guion.titulo}</span>
           <input type="checkbox" className="size-5 accent-primary disabled:opacity-50" checked={seGrabo} disabled={crudos.length === 0} onChange={(e) => (e.target.checked ? onMarcar(alMarcar(propia, hallazgo)) : cambiar({ que: propia.alDesmarcar }))} />
         </label>
-        <button type="button" onClick={onLeer} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+        <button type="button" onClick={onLeer} className="flex min-w-0 flex-1 basis-56 items-center gap-3 rounded-lg text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
           <Miniatura texto={guion.texto.slice(0, 160)} className="w-10 rounded-md [&>span]:text-[0.5rem]" />
           <span className="min-w-0 flex-1 space-y-1 text-sm break-words">
             <span className="block font-medium">{guion.numero}. {guion.titulo}</span>
@@ -188,7 +189,7 @@ function FilaDeGuion({ fila: { guion, hallazgo, propia, marca }, crudos, onMarca
           </span>
         </button>
         {seGrabo ? (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className={cn("flex shrink-0 items-center gap-1", crudos.length > 1 && "basis-full pl-13 sm:basis-auto sm:pl-0")}>
             {crudos.length > 1 ? (
               <select aria-label={`Crudo de ${guion.titulo}`} className={`${campoSelect} h-11 w-auto sm:h-9`} value={marca.crudoId} onChange={(e) => onMarcar(alCambiarDeCrudo(propia, e.target.value, hallazgo))}>
                 {crudos.map((crudo, i) => <option key={crudo.id} value={crudo.id}>Crudo {i + 1}</option>)}

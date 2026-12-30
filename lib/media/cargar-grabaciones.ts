@@ -183,6 +183,7 @@ export async function cargarGrabacion(
   const creador = visibles.find((c) => c.id === fila?.creadorId);
   if (!fila || !creador) return null;
 
+  const disponible = oyenteDeLaApp() !== null;
   const [llevados, libres, porGrabacion, audiovisuales, editores, tipos, [{ cuenta }], reglas, cruces] = await Promise.all([
     db.select().from(guiones).where(eq(guiones.grabacionId, grabacionId)).orderBy(...enSuOrden),
     guionesLibres(db, fila.creadorId, grabacionId),
@@ -192,7 +193,7 @@ export async function cargarGrabacion(
     db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita"))).orderBy(asc(tiposPieza.nombre)),
     leerCuentasDeEdicion(db, [creador], hoy),
     leerReglas(db),
-    leerCruces(db, grabacionId),
+    disponible ? leerCruces(db, grabacionId) : [],
   ]);
   const idsDeGuion = llevados.map((guion) => guion.id);
   const susPiezas = idsDeGuion.length === 0 ? [] : await db
@@ -238,7 +239,7 @@ export async function cargarGrabacion(
     audiovisual: fila.audiovisualId ? { id: fila.audiovisualId, nombre: fila.audiovisual ?? fila.correo ?? "Sin nombre" } : null,
     paso: pasoDeGrabacion({ crudos: susCrudos.length, guiones: guionesVista.map((g) => ({ motivo: g.motivo, tienePieza: g.pieza !== null })) }),
     crudos: susCrudos,
-    busqueda: { disponible: oyenteDeLaApp() !== null, cruces },
+    busqueda: { disponible, cruces },
     guiones: guionesVista,
     libres,
     alcance,

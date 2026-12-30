@@ -234,11 +234,11 @@ describe("el crudo y la grabación", () => {
   // Falla si el link se corrige solo en la grabación: el editor seguiría abriendo la carpeta equivocada, o el video que estaba en ella.
   it("corregir el link llega a las piezas vigentes que lo tenían y a ninguna otra", async () => {
     const a = await acciones();
-    const g = await grabacionCon(2);
+    const g = await grabacionCon(3);
     const ajena = await grabacionCon(1);
     entrarComo("media");
-    const conVideo = (guionId: string, crudoId: string) => ({ ...seGrabo(guionId, crudoId), video: VIDEO });
-    await a.confirmarGrabacionAccion(g.id, g.guiones.map((guion) => conVideo(guion.id, g.crudoId)));
+    const conVideo = (guionId: string, crudoId: string) => ({ ...seGrabo(guionId, crudoId), video: { ...VIDEO, carpeta: CARPETA } });
+    await a.confirmarGrabacionAccion(g.id, g.guiones.slice(0, 2).map((guion) => conVideo(guion.id, g.crudoId)));
     await a.confirmarGrabacionAccion(ajena.id, [conVideo(ajena.guiones[0].id, ajena.crudoId)]);
     expect((await detalle(g.id)).guiones[0].pieza).toMatchObject({ video: VIDEO });
     const [conOtroLink] = g.guiones;
@@ -246,8 +246,11 @@ describe("el crudo y la grabación", () => {
     entrarComo("audiovisual");
     expect((await a.quitarCrudoAccion(g.id, g.crudoId)).ok).toBe(false);
     expect(await a.corregirCrudoAccion(g.id, g.crudoId, CORREGIDA)).toEqual({ ok: true });
+    // Quien tenía la pantalla abierta desde antes todavía manda el video de la otra carpeta.
+    entrarComo("media");
+    expect(await a.confirmarGrabacionAccion(g.id, [conVideo(g.guiones[2].id, g.crudoId)])).toEqual({ ok: true, creadas: 1 });
     const links = new Map((await db.select().from(piezas)).map((pieza) => [pieza.guionId, [pieza.crudoUrl, pieza.crudoVideoId]]));
-    expect([conOtroLink.id, g.guiones[1].id, ajena.guiones[0].id].map((id) => links.get(id))).toEqual([["https://example.com/aparte", VIDEO.id], [CORREGIDA, null], [CARPETA, VIDEO.id]]);
+    expect([conOtroLink.id, g.guiones[1].id, g.guiones[2].id, ajena.guiones[0].id].map((id) => links.get(id))).toEqual([["https://example.com/aparte", VIDEO.id], [CORREGIDA, null], [CORREGIDA, null], [CARPETA, VIDEO.id]]);
   });
 
   // Falla si se anula una de la que salieron piezas, o si al anular los guiones quedan atrapados en ella.

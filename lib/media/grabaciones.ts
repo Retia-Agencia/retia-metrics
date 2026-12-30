@@ -52,6 +52,8 @@ const motivoVisto = z.string().nullable().default(null);
 const videoDelCrudo = z.object({
   id: z.string().regex(/^[\w-]{10,200}$/, "Ese video no es de Drive. Recarga la página."),
   nombre: z.string().min(1, "El video no tiene nombre.").max(300, "El nombre del video es demasiado largo."),
+  /** El link del crudo en que se buscó. */
+  carpeta: z.string(),
 });
 const esquemaDecision = z.discriminatedUnion("seGrabo", [
   z.object({
@@ -326,6 +328,8 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
       if (!crudoUrl) throw new ErrorDeApp("Ese crudo ya no está en esta grabación. Recarga la página.", 422);
       if (!tipos.some((tipo) => tipo.id === decision.tipoId)) throw new ErrorDeApp("Elige un tipo de pieza activo que pase por edición.", 422);
       exigirTramoValido(decision.desdeSeg, decision.hastaSeg);
+      // Corrigieron el link con la pantalla abierta: ni el video ni sus minutos son de la carpeta nueva.
+      const { video, desdeSeg, hastaSeg } = decision.video && decision.video.carpeta !== crudoUrl ? { video: null, desdeSeg: null, hastaSeg: null } : decision;
       // Alguien pudo marcarlo antes como no grabado: ya se sabe que sí.
       await editarConRastro(deGuion(tx, actor, guion.titulo), guion.id, SIN_MOTIVO);
       nuevas.push(await crearPiezaConRastro(tx, actor, creador!, {
@@ -335,7 +339,7 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
         cta: null,
         fechaPublicacion: null,
         permanente: false,
-        deLaGrabacion: { guionId: guion.id, crudoUrl, crudoVideoId: decision.video?.id ?? null, crudoVideoNombre: decision.video?.nombre ?? null, crudoDesdeSeg: decision.desdeSeg, crudoHastaSeg: decision.hastaSeg },
+        deLaGrabacion: { guionId: guion.id, crudoUrl, crudoVideoId: video?.id ?? null, crudoVideoNombre: video?.nombre ?? null, crudoDesdeSeg: desdeSeg, crudoHastaSeg: hastaSeg },
       }));
     }
     if (editorId && nuevas.length > 0) await enviarAEditor(actor, { piezaIds: nuevas, editorId }, tx);

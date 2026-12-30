@@ -79,7 +79,7 @@ function Avance({ avance, motivo, nombre }: Pick<CruceDeCrudo, "avance" | "motiv
           </div>
           <span className="tabular-nums">{texto}</span>
         </>
-      ) : motivo ? null : <span className="text-muted-foreground">En cola</span>}
+      ) : <span className="text-muted-foreground">En cola</span>}
       {motivo ? <span className="min-w-0 basis-full break-words text-muted-foreground">{motivo}</span> : null}
     </>
   );

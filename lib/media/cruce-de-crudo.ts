@@ -115,7 +115,7 @@ export async function loQueSeOyo(actor: ActorDeMedia, crudoId: string, guionId: 
     return desdeSeg === pedida.desdeSeg && hastaSeg === pedida.hastaSeg;
   });
   const video = cruce?.propuesta?.videos.find((uno) => uno.id === propuesta?.archivoId);
-  if (!propuesta || !video) throw new ErrorDeApp("No encontramos esa toma. Recarga la página.", 404);
+  if (!propuesta || !video) throw new ErrorDeApp("Esa toma cambió al buscar otra vez. Escoge otra.", 404);
   const tramos = await db.select({ palabras: tramosOidos.palabras }).from(tramosOidos).where(eq(tramosOidos.huella, video.huella)).orderBy(asc(tramosOidos.desdeSeg));
   return tramos
     .flatMap((tramo) => tramo.palabras)
