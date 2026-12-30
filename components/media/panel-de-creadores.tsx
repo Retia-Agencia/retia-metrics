@@ -1,110 +1,63 @@
 "use client";
 
 import { useState } from "react";
-import { activarCreadorAccion, crearLinkFijoAccion } from "@/app/(app)/media/acciones";
+import { Pencil } from "lucide-react";
+import { activarCreadorAccion } from "@/app/(app)/media/acciones";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { esRedDeContenido, nombreDeRed } from "@/lib/media/redes";
-import type { CreadorConLinksVista, OpcionesDeMedia } from "@/lib/media/tipos-de-vista";
-import { crearTipoDeVideo } from "./campos-de-pieza";
-import { ErrorDeAccion, Etiqueta, campoSelect, copiar, useAccionDeMedia } from "./dialogo-de-media";
-import { FormularioDeCreador } from "./formulario-de-creador";
-import { ListaConCrear } from "./lista-con-crear";
-import { MenuDeMas } from "./menu-de-mas";
-import { Persona } from "./persona";
+import { fechaCorta, num } from "@/lib/format";
+import type { AjustesVista } from "@/lib/media/cargar-ajustes";
+import type { CapacidadVista } from "@/lib/media/tipos-de-edicion";
+import { Desactivados } from "./desactivados";
+import { InicialDe } from "./persona";
 import { Bloque, Vacio } from "./piezas-para-editar";
-import { VentanaDeFormulario } from "./ventana-de-formulario";
+import { VentanaDeCreador } from "./ventana-de-creador";
 
-const SIN_RED = "";
-
-type Abierto = { para: "crear" } | { id: string; para: "link" | "editar" | "desactivar" };
-
-/** Los creadores y, con cada uno, sus links fijos; los links y sus errores llegan resueltos del servidor. */
-export function PanelDeCreadores({ creadores, opciones }: { creadores: CreadorConLinksVista[]; opciones: OpcionesDeMedia }) {
-  const [abierto, setAbierto] = useState<Abierto | null>(null);
-  const { pendiente, error, correr } = useAccionDeMedia();
-  const creador = abierto && "id" in abierto ? creadores.find((c) => c.id === abierto.id) : undefined;
+/** Cada creador con quién le edita y cuántos videos al día; el lápiz abre todo lo suyo (ticket 588). */
+export function PanelDeCreadores({ creadores, capacidades, editores, opciones, hoy }: Pick<AjustesVista, "creadores" | "capacidades" | "editores" | "opciones"> & { hoy: string }) {
+  const [abierto, setAbierto] = useState<string | "nuevo" | null>(null);
+  const activos = creadores.filter(({ activo }) => activo);
+  const creador = activos.find(({ id }) => id === abierto);
+  const suyas = (creadorId: string) => capacidades.filter((capacidad) => capacidad.creadorId === creadorId);
   const cerrar = () => setAbierto(null);
 
   return (
     <div id="creadores" className="scroll-mt-20">
-      <Bloque titulo="Creadores">
-        {creadores.length === 0 ? <Vacio>Todavía no hay ninguno.</Vacio> : (
-          <ul className="divide-y">
-            {creadores.map((c) => (
-              <li key={c.id} className="space-y-1 py-2 first:pt-0">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                    <Persona nombre={c.nombre} className="font-medium" />
-                    <span className="text-muted-foreground">{c.programa ?? "Sin programa"}</span>
-                    {c.activo ? null : <Badge variant="neutro">Desactivado</Badge>}
+      {/* `#editores`: los avisos de «falta un editor» traen aquí. */}
+      <div id="editores" className="scroll-mt-20">
+        <Bloque titulo="Creadores">
+          {activos.length === 0 ? <Vacio>Todavía no hay ninguno.</Vacio> : (
+            <ul className="divide-y">
+              {activos.map(({ id, nombre, programId }) => (
+                <li key={id} className="flex items-center gap-3 py-2 first:pt-0">
+                  <InicialDe nombre={nombre} />
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="flex flex-wrap items-center gap-2 font-medium break-words"><span className="min-w-0 break-words">{nombre}</span>{programId ? null : <Badge variant="neutro">Sin programa</Badge>}</p>
+                    <QuienEdita capacidades={suyas(id)} />
                   </div>
-                  {c.activo ? (
-                    <MenuDeMas
-                      nombre={c.nombre}
-                      acciones={[
-                        { texto: "Editar", alPulsar: () => setAbierto({ id: c.id, para: "editar" }) },
-                        { texto: "Agregar link fijo", alPulsar: () => setAbierto({ id: c.id, para: "link" }) },
-                        { texto: "Desactivar", alPulsar: () => setAbierto({ id: c.id, para: "desactivar" }), destructiva: true },
-                      ]}
-                    />
-                  ) : (
-                    <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" disabled={pendiente} aria-label={`Activar a ${c.nombre}`} onClick={() => correr(() => activarCreadorAccion(c.id, true), "Creador activado")}>Activar</Button>
-                  )}
-                </div>
-                {c.links.map(({ id, red, link }) => (
-                  <div key={id} className="flex flex-wrap items-center justify-between gap-x-3 pl-7.5 text-sm">
-                    <span className="min-w-0 text-muted-foreground">Link fijo{red ? ` de ${nombreDeRed(red)}` : ""}{link.ok ? "" : `: ${link.motivo}`}</span>
-                    {link.ok ? <Button type="button" size="sm" variant="ghost" className="min-h-11 sm:min-h-8" aria-label={`Copiar el link fijo${red ? ` de ${nombreDeRed(red)}` : ""} de ${c.nombre}`} onClick={() => copiar(link.url)}>Copiar</Button> : null}
-                  </div>
-                ))}
-              </li>
-            ))}
-          </ul>
-        )}
-        {creador ? null : <ErrorDeAccion error={error} />}
-        <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => setAbierto({ para: "crear" })}>Nuevo creador</Button>
-      </Bloque>
-      {abierto?.para === "crear" ? <FormularioDeCreador opciones={opciones} onCerrar={cerrar} /> : null}
-      {creador && abierto?.para === "link" ? <FormularioDeLinkFijo creador={creador} opciones={opciones} onCerrar={cerrar} /> : null}
-      {creador && abierto?.para === "editar" ? <FormularioDeCreador creador={creador} opciones={opciones} onCerrar={cerrar} /> : null}
-      {creador && abierto?.para === "desactivar" ? (
-        <VentanaDeFormulario
-          titulo={`¿Desactivar a ${creador.nombre}?`}
-          descripcion="Deja de salir en Media. Lo que ya publicó sigue contando y puedes activarlo otra vez."
-          boton="Desactivar"
-          destructiva
-          accion={{ pendiente, error }}
-          onEnviar={() => correr(() => activarCreadorAccion(creador.id, false), "Creador desactivado", cerrar)}
-          onCerrar={cerrar}
-        />
+                  <Button type="button" variant="ghost" className="size-11 shrink-0 sm:size-9" aria-label={`Editar a ${nombre}`} onClick={() => setAbierto(id)}><Pencil aria-hidden /></Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => setAbierto("nuevo")}>+ Creador</Button>
+          <Desactivados filas={creadores.filter(({ activo }) => !activo)} alActivar={(id) => activarCreadorAccion(id, true)} aviso="Creador activado" />
+        </Bloque>
+      </div>
+      {creador || abierto === "nuevo" ? (
+        <VentanaDeCreador creador={creador} capacidades={creador ? suyas(creador.id) : []} editores={editores} opciones={opciones} hoy={hoy} onCerrar={cerrar} />
       ) : null}
     </div>
   );
 }
 
-function FormularioDeLinkFijo({ creador, opciones, onCerrar }: { creador: CreadorConLinksVista; opciones: OpcionesDeMedia; onCerrar: () => void }) {
-  const accion = useAccionDeMedia();
-  const [red, setRed] = useState(SIN_RED);
-  const [tipoId, setTipoId] = useState<string | null>(null);
-  return (
-    <VentanaDeFormulario
-      titulo={`Link fijo de ${creador.nombre}`}
-      boton="Agregar"
-      lista={tipoId !== null}
-      accion={accion}
-      onEnviar={() => {
-        if (tipoId) accion.correr(() => crearLinkFijoAccion({ creadorId: creador.id, tipoId, red: esRedDeContenido(red) ? red : null }), "Link fijo agregado", onCerrar);
-      }}
-      onCerrar={onCerrar}
-    >
-      <Etiqueta texto="Red">
-        <select className={campoSelect} value={red} onChange={(e) => setRed(e.target.value)}>
-          <option value={SIN_RED}>Sin red</option>
-          {opciones.redes.map((r) => <option key={r} value={r}>{nombreDeRed(r)}</option>)}
-        </select>
-      </Etiqueta>
-      <ListaConCrear etiqueta="Tipo" valor={tipoId} opciones={opciones.tipos} onCambiar={setTipoId} alCrear={crearTipoDeVideo} />
-    </VentanaDeFormulario>
-  );
+/** «Sofía, 3 al día», una línea por persona, con el cambio más cercano si lo hay. */
+function QuienEdita({ capacidades }: { capacidades: CapacidadVista[] }) {
+  const lineas = capacidades.flatMap(({ editorId, editor, hoy, cambios: [sigue] }) => {
+    const ahora = hoy?.videosPorDia ? `${num(hoy.videosPorDia)} al día` : null;
+    const luego = sigue ? `${num(sigue.videosPorDia)} al día desde el ${fechaCorta(sigue.rigeDesde)}` : null;
+    return ahora || luego ? [{ editorId, texto: `${editor}, ${[ahora, luego].filter(Boolean).join("; ")}` }] : [];
+  });
+  if (lineas.length === 0) return <p className="text-tono-alerta">Sin editor</p>;
+  return lineas.map(({ editorId, texto }) => <p key={editorId} className="break-words text-muted-foreground">{texto}</p>);
 }

@@ -28,6 +28,10 @@ status: en curso  # 25-dic: lo tomó Alejandro; ya no espera al 324
   guiones y verlos disponibles en una grabación se probó en local. Sin probar: «Transcribir los que faltan». Las colecciones
   del cockpit llegaron el 29-dic, sin creador ([322](./322-esquema-y-traslado-del-cockpit.md)).
 
+- **30-dic, respuestas de la IA guardadas como guion limpio:** 13 de los 1.142 son la explicación de que no pudo. Llegaron así del cockpit: el CRM todavía no limpia.
+  Limpiar con IA (segunda parte) tiene que pedir el resultado como lo hace `lib/media/traductor.ts`, con un campo que va en null si no pudo. Mientras
+  el cockpit siga limpiando, repetir el traslado puede traer otras. No se filtran por frases: esas filas no traen ninguna señal.
+
 ## Lo que media hace en el cockpit
 
 Falta verificar esta lista con coordinación de media.
