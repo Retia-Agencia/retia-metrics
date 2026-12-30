@@ -1,7 +1,7 @@
 import { PASOS_DE_GRABACION, type PasoDeGrabacion } from "@/lib/media/estado-de-grabacion";
 import { cn } from "@/lib/utils";
 
-const NOMBRES: Record<PasoDeGrabacion, string> = { guiones: "Guiones", crudo: "Crudo", cruce: "Cruce", edicion: "Edición" };
+const NOMBRES: Record<PasoDeGrabacion, string> = { guiones: "Guiones", crudo: "Crudo", cruce: "Qué se grabó", edicion: "Edición" };
 
 /** Los cuatro pasos de una grabación y en cuál va. */
 export function PasosDeGrabacion({ paso }: { paso: PasoDeGrabacion }) {

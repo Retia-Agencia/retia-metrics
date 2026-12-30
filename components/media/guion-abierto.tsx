@@ -6,13 +6,13 @@ import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fecha } from "@/lib/format";
-import type { GrabacionProxima, GuionAbierto as Guion } from "@/lib/media/guiones-por-grabar";
+import type { GuionAbierto as Guion } from "@/lib/media/guiones-por-grabar";
 import { hrefDeGrabacion, hrefDePorGrabar, type PedidoDePorGrabar } from "@/lib/media/pestanas";
 import { useCerrarFicha } from "@/lib/navegacion/historial";
 import { DistintivoDeClase, EscogerClase } from "./clase-de-guion";
 import { campoTexto, copiar, DialogoDeMedia, EnlaceExterno, Etiqueta, useAccionDeMedia } from "./dialogo-de-media";
 import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
-import { LlevarAGrabacion } from "./llevar-a-grabacion";
+import { LlevarAGrabacion, type ParaLlevar } from "./llevar-a-grabacion";
 import { MenuDeMas } from "./menu-de-mas";
 import { Miniatura } from "./tarjeta-de-video";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
@@ -20,7 +20,7 @@ import { VentanaDeFormulario } from "./ventana-de-formulario";
 const deDedo = "min-h-11 sm:min-h-9";
 
 /** Un guion por grabar: leerlo, corregirlo, llevarlo a una grabación o quitarlo. `alSalir` corre cuando deja de poderse escoger. */
-export function GuionAbierto({ guion, pedido, proximas, alSalir }: { guion: Guion; pedido: PedidoDePorGrabar; proximas: GrabacionProxima[]; alSalir: () => void }) {
+export function GuionAbierto({ guion, pedido, paraLlevar, alSalir }: { guion: Guion; pedido: PedidoDePorGrabar; paraLlevar: ParaLlevar; alSalir: () => void }) {
   const cerrarFicha = useCerrarFicha();
   const accion = useAccionDeMedia();
   const [cerrado, setCerrado] = useState(false);
@@ -61,7 +61,7 @@ export function GuionAbierto({ guion, pedido, proximas, alSalir }: { guion: Guio
       </VentanaDeFormulario>
     );
   }
-  if (modo === "llevar") return <LlevarAGrabacion guiones={[guion]} proximas={proximas} onCerrar={leer} alLlevar={salir} />;
+  if (modo === "llevar") return <LlevarAGrabacion guiones={[guion]} {...paraLlevar} onCerrar={leer} alLlevar={salir} />;
   if (modo === "quitar") {
     return (
       <VentanaDeFormulario

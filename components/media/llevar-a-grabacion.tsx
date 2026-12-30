@@ -2,30 +2,34 @@
 
 import { useState } from "react";
 import { llevarGuionesAccion } from "@/app/(app)/media/grabaciones/acciones";
-import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { fecha, num } from "@/lib/format";
-import type { GrabacionProxima, GuionPorGrabar } from "@/lib/media/guiones-por-grabar";
-import { hrefDeGrabaciones } from "@/lib/media/pestanas";
+import type { GuionPorGrabar, PorGrabarVista } from "@/lib/media/guiones-por-grabar";
+import { VentanaDeAgendar } from "./datos-de-grabacion";
 import { DialogoDeMedia, useAccionDeMedia } from "./dialogo-de-media";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 
+export type ParaLlevar = Pick<PorGrabarVista, "creadores" | "audiovisuales" | "proximas">;
+
 /** A qué grabación van estos guiones, todos de un mismo creador. Sin ninguna agendada, lo que sigue es agendarla. */
-export function LlevarAGrabacion({ guiones, proximas, onCerrar, alLlevar }: {
-  guiones: readonly Pick<GuionPorGrabar, "id" | "creadorId" | "creador" | "faltoEn">[];
-  proximas: GrabacionProxima[];
+export function LlevarAGrabacion({ guiones, creadores, audiovisuales, proximas, onCerrar, alLlevar }: {
+  guiones: readonly Pick<GuionPorGrabar, "id" | "titulo" | "motivo" | "creadorId" | "creador" | "faltoEn">[];
   onCerrar: () => void;
   alLlevar: () => void;
-}) {
+} & ParaLlevar) {
   const accion = useAccionDeMedia();
   const { creadorId, creador } = guiones[0]!;
   const suyas = proximas.filter((grabacion) => grabacion.creadorId === creadorId && !guiones.some((guion) => guion.faltoEn === grabacion.id));
   const [grabacionId, setGrabacionId] = useState(suyas[0]?.id);
-  const agendar = <Button variant={suyas.length === 0 ? "default" : "ghost"} className="min-h-11 sm:min-h-9" nativeButton={false} render={<Enlace precarga="al-pasar" href={hrefDeGrabaciones(creadorId)} />}>{suyas.length === 0 ? "Agendar" : "Agendar otra"}</Button>;
+  const [agendando, setAgendando] = useState(false);
+  // De un creador inactivo no se agenda.
+  const suCreador = creadores.filter(({ id }) => id === creadorId);
+  if (agendando) return <VentanaDeAgendar creadores={suCreador} audiovisuales={audiovisuales} elegidos={guiones} onCerrar={onCerrar} />;
+  const agendar = suCreador.length > 0 ? <Button type="button" variant={suyas.length === 0 ? "default" : "ghost"} className="min-h-11 sm:min-h-9" onClick={() => setAgendando(true)}>{suyas.length === 0 ? "Agendar" : "Agendar otra"}</Button> : null;
   if (!grabacionId) {
     return (
       <DialogoDeMedia titulo="Llevar a grabar" onCerrar={onCerrar}>
-        <p className="text-sm">{creador} no tiene otra grabación agendada.</p>
+        <p className="text-sm">{creador} {agendar ? "no tiene otra grabación agendada" : "está inactivo y no se le puede agendar"}.</p>
         {agendar}
       </DialogoDeMedia>
     );

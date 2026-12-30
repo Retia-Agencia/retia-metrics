@@ -14,7 +14,7 @@ import { Persona } from "./persona";
 const COLUMNAS: Record<EstadoDeGrabacion, string> = {
   agendada: "Por grabar",
   falta_carpeta: "Falta el crudo",
-  por_confirmar: "Revisar cruce",
+  por_confirmar: "Revisar qué se grabó",
   confirmada: "En edición",
 };
 const idDe = (grabacion: GrabacionEnLista) => grabacion.id;
