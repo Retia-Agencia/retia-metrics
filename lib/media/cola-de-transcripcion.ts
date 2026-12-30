@@ -1,8 +1,9 @@
-import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { transcripciones } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Fetcher } from "@/lib/grain/leer";
 import { MAX_SEGUNDOS_CRON } from "@/lib/tiempos";
+import { sinReclamo } from "./reclamo";
 import { consultarTrabajo, ESPERA_DE_TRANSCRIPCION_MS, pedirTranscripcion, type Transcripcion } from "./transcriptor";
 import { ESPERA_DE_TRADUCCION_MS, traducir } from "./traductor";
 
@@ -13,8 +14,6 @@ import { ESPERA_DE_TRADUCCION_MS, traducir } from "./traductor";
 
 const TRABAJADORES = 8;
 export const MAX_INTENTOS = 5;
-/** Más de lo que vive una función: un reclamo vencido es de alguien que ya no va a escribir. También es la pausa antes de reintentar. */
-export const VENCE_EL_RECLAMO_MS = 6 * 60_000;
 const MARGEN_MS = 50_000;
 const PAUSA_POR_RITMO_MS = 5_000;
 /** Después de esto no se toma otro video: el paso más largo ya no cabría antes de que corten la función. */
@@ -36,7 +35,7 @@ export async function reclamar(db: Db, { ahora = new Date(), detenidos = new Set
     .where(
       and(
         eq(transcripciones.estado, "pendiente"),
-        or(isNull(transcripciones.reclamadaEn), lt(transcripciones.reclamadaEn, new Date(ahora.getTime() - VENCE_EL_RECLAMO_MS))),
+        sinReclamo(transcripciones.reclamadaEn, ahora),
         detenidos.has("transcribir") ? eq(transcripciones.sinTraducir, true) : undefined,
         detenidos.has("traducir") ? eq(transcripciones.sinTraducir, false) : undefined,
       ),
@@ -73,7 +72,7 @@ const seguir = (reclamo: Reclamo, cambios: Cambios): Cambios => ({ error: null, 
 const rendirse = (reclamo: Reclamo, motivo: string): Cambios =>
   terminar(reclamo.sinTraducir ? { estado: "listo", sinTraducir: true, error: SIN_TRADUCIR } : { estado: "fallo", error: motivo, trabajoExterno: reclamo.trabajoExterno });
 
-/** No suelta el reclamo: al vencerse, el video vuelve a estar libre. */
+/** No suelta el reclamo: al vencerse, el video vuelve a estar libre. Esa es la pausa antes de reintentar. */
 const esperar = (reclamo: Reclamo, motivo: string, cambios: Cambios = {}): Cambios =>
   reclamo.intentos >= MAX_INTENTOS ? { ...rendirse(reclamo, motivo), ...cambios } : { error: motivo, ...cambios };
 

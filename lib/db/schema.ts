@@ -2130,7 +2130,11 @@ export const grabaciones = pgTable(
     motivoAnulacion: text("motivo_anulacion"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique("grabaciones_id_creador_uq").on(t.id, t.creadorId)],
+  (t) => [
+    unique("grabaciones_id_creador_uq").on(t.id, t.creadorId),
+    index("grabaciones_creador_idx").on(t.creadorId),
+    index("grabaciones_audiovisual_idx").on(t.audiovisualId),
+  ],
 );
 
 /**
@@ -2240,6 +2244,7 @@ export const guiones = pgTable(
   },
   (t) => [
     unique("guiones_id_creador_uq").on(t.id, t.creadorId),
+    index("guiones_creador_idx").on(t.creadorId),
     // Un guion solo va a una grabación de su mismo creador.
     foreignKey({
       name: "guiones_grabacion_creador_fk",
@@ -2324,6 +2329,8 @@ export const piezas = pgTable(
       .where(sql`${t.permanente} AND ${t.anuladoEn} IS NULL`),
     index("piezas_programa_idx").on(t.programId),
     index("piezas_creador_idx").on(t.creadorId),
+    index("piezas_guion_idx").on(t.guionId),
+    index("piezas_editor_idx").on(t.editorId),
     // Una pieza solo lleva un guion de su mismo creador. Dos piezas pueden compartirlo (final orgánico y final de venta).
     foreignKey({
       name: "piezas_guion_creador_fk",

@@ -2,7 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { eq } from "drizzle-orm";
 import { tandas, transcripciones, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { avanzarCola, MAX_INTENTOS, VENCE_EL_RECLAMO_MS } from "@/lib/media/cola-de-transcripcion";
+import { avanzarCola, MAX_INTENTOS } from "@/lib/media/cola-de-transcripcion";
+import { VENCE_EL_RECLAMO_MS } from "@/lib/media/reclamo";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 import { reintentarVideo, transcribirLinks } from "@/lib/media/transcribir-links";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
