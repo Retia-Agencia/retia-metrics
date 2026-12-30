@@ -34,12 +34,13 @@ export const hrefDeTablero = (pedido: PedidoDeTablero = {}) => conPedido("/media
 /** El Tablero de su creador con la pieza abierta. */
 export const hrefDeFicha = (creadorId: string, piezaId: string) => hrefDeTablero({ creador: creadorId, pieza: piezaId });
 
-export const hrefDeEdicion = (creador?: string) => conPedido("/media/edicion", { creador });
+/** `pieza` es la que está abierta en el panel. */
+export const hrefDeEdicion = (creador?: string, pieza?: string) => conPedido("/media/edicion", { creador, pieza });
+/** La pantalla del editor. `pieza` es la que está abierta en el panel. */
+export const hrefDeMiCola = (pieza?: string) => conPedido("/edicion", { pieza });
 export const hrefDeGrabaciones = (creador?: string) => conPedido("/media/grabaciones", { creador });
-
-/** El video en «Por aprobar» de Edición. */
-export const anclaPorAprobar = (piezaId: string) => `por-aprobar-${piezaId}`;
-export const hrefPorAprobar = (creadorId: string, piezaId: string) => `${hrefDeEdicion(creadorId)}#${anclaPorAprobar(piezaId)}`;
+/** `pieza` es la que está abierta en el panel. */
+export const hrefDeGrabacion = (id: string, pieza?: string) => conPedido(`/media/grabaciones/${id}`, { pieza });
 
 /** Las vistas de la parrilla (`?vista=`); una desconocida o ninguna abre la primera. */
 export const VISTAS_DE_PARRILLA = [

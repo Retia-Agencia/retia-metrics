@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fecha } from "@/lib/format";
 import type { GrabacionProxima, GuionAbierto as Guion } from "@/lib/media/guiones-por-grabar";
-import { hrefDePorGrabar, type PedidoDePorGrabar } from "@/lib/media/pestanas";
+import { hrefDeGrabacion, hrefDePorGrabar, type PedidoDePorGrabar } from "@/lib/media/pestanas";
 import { useCerrarFicha } from "@/lib/navegacion/historial";
 import { campoTexto, copiar, DialogoDeMedia, EnlaceExterno, Etiqueta, useAccionDeMedia } from "./dialogo-de-media";
 import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
@@ -84,7 +84,7 @@ export function GuionAbierto({ guion, pedido, proximas, alSalir }: { guion: Guio
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {guion.grabacion ? (
-          <Button className={deDedo} nativeButton={false} render={<Enlace precarga="al-pasar" href={`/media/grabaciones/${guion.grabacion.id}`} />}>Se graba el {fecha(guion.grabacion.fecha)}</Button>
+          <Button className={deDedo} nativeButton={false} render={<Enlace precarga="al-pasar" href={hrefDeGrabacion(guion.grabacion.id)} />}>Se graba el {fecha(guion.grabacion.fecha)}</Button>
         ) : (
           <Button type="button" className={deDedo} onClick={() => setModo("llevar")}>Llevar a grabar</Button>
         )}

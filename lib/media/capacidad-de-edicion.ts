@@ -60,18 +60,30 @@ export function porCreador<F extends { creadorId: string }>(filas: readonly F[])
   return grupos;
 }
 
-/** Parte la cola de UN editor: de cada creador, las primeras que caben en lo que le falta por entregar hoy. */
-export function loQueTocaHoy<P extends { creadorId: string }>(entrada: {
+interface ColaDeEditor<P> {
   /** Ya en su orden. */
   cola: readonly P[];
   capacidades: readonly (CapacidadDeEdicion & { creadorId: string })[];
   entregadasHoy: readonly { creadorId: string }[];
   hoy: string;
-}): { tocanHoy: P[]; siguen: P[] } {
+}
+
+/** Los videos que le tocan ese día y cuántos de esos puestos ya tienen uno, entregado o en la cola. */
+export interface CupoDeHoy {
+  total: number;
+  ocupado: number;
+}
+
+/** Parte la cola de UN editor: de cada creador, las primeras que caben en lo que le falta por entregar hoy. */
+export function loQueTocaHoy<P extends { creadorId: string }>(entrada: ColaDeEditor<P>): { tocanHoy: P[]; siguen: P[]; cupo: CupoDeHoy } {
   const faltan = new Map<string, number>();
+  let total = 0;
   for (const [creadorId, filas] of porCreador(entrada.capacidades)) {
     const entregadas = entrada.entregadasHoy.filter((pieza) => pieza.creadorId === creadorId).length;
-    for (const vigente of capacidadesVigentes(filas, entrada.hoy)) faltan.set(creadorId, cupoRestante(vigente, entrada.hoy, entregadas));
+    for (const vigente of capacidadesVigentes(filas, entrada.hoy)) {
+      total += videosDelDia(vigente, entrada.hoy);
+      faltan.set(creadorId, cupoRestante(vigente, entrada.hoy, entregadas));
+    }
   }
 
   const tocanHoy: P[] = [];
@@ -81,5 +93,36 @@ export function loQueTocaHoy<P extends { creadorId: string }>(entrada: {
     (cupo > 0 ? tocanHoy : siguen).push(pieza);
     faltan.set(pieza.creadorId, cupo - 1);
   }
-  return { tocanHoy, siguen };
+  const libres = [...faltan.values()].reduce((suma, cupo) => suma + Math.max(cupo, 0), 0);
+  return { tocanHoy, siguen, cupo: { total, ocupado: total - libres } };
+}
+
+/**
+ * La misma cola como se lee en pantalla. «Ahora» es la primera, quepa o no en el cupo de hoy: es un puesto, no un estado, y no
+ * se guarda (ticket 588). `primera` llega aparte porque quien mira puede estar viendo solo una parte de la cola.
+ */
+export function turnosDeLaCola<P extends { id: string; creadorId: string }>(entrada: ColaDeEditor<P> & { primera: string | undefined }) {
+  const { tocanHoy, siguen, cupo } = loQueTocaHoy(entrada);
+  const sinLaPrimera = (piezas: P[]) => piezas.filter(({ id }) => id !== entrada.primera);
+  return {
+    ahora: entrada.cola.find(({ id }) => id === entrada.primera) ?? null,
+    hoy: sinLaPrimera(tocanHoy),
+    despues: sinLaPrimera(siguen),
+    tocanHoy: tocanHoy.length,
+    cupo,
+  };
+}
+
+export type TurnoEnCola = "ahora" | "hoy" | "despues";
+
+/** Una cola en el orden en que se lee, con quién cambia de puesto cada video para subir o bajar un lugar a la vista. */
+export function colaConVecinos<P extends { id: string; creadorId: string }>({ ahora, hoy, despues }: { ahora: P | null; hoy: readonly P[]; despues: readonly P[] }) {
+  const grupos: [TurnoEnCola, readonly P[]][] = [["ahora", ahora ? [ahora] : []], ["hoy", hoy], ["despues", despues]];
+  const lista = grupos.flatMap(([turno, piezas]) => piezas.map((pieza, i) => ({ pieza, turno, abreTurno: i === 0 })));
+  const subeCon = lista.map(({ pieza, turno, abreTurno }, i) => {
+    // El cupo es de cada creador: a «Hoy» solo se entra por el puesto de otro video suyo. Si no hay, pasa a ser el primero.
+    if (turno === "despues" && abreTurno) return (lista.slice(0, i).findLast((otro) => otro.pieza.creadorId === pieza.creadorId) ?? lista.slice(0, i).find((otro) => otro.turno === "ahora"))?.pieza.id ?? null;
+    return lista[i - 1]?.pieza.id ?? null;
+  });
+  return lista.map((renglon, i) => ({ ...renglon, subeCon: subeCon[i], bajaCon: lista.find((_, j) => j > i && subeCon[j] === renglon.pieza.id)?.pieza.id ?? null }));
 }

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { moverAEspacioAccion, pasarAlProximoEspacioAccion } from "@/app/(app)/media/parrilla/acciones";
 import { fechaCorta, horaSuelta } from "@/lib/format";
-import { hrefDeFicha, hrefDeParrilla, hrefPorAprobar } from "@/lib/media/pestanas";
+import { hrefDeEdicion, hrefDeFicha, hrefDeParrilla } from "@/lib/media/pestanas";
 import { diaDe } from "@/lib/media/semana";
 import type { EspacioVista, FilaDeSemana, SemanaVista } from "@/lib/media/tipos-de-parrilla";
 import { cn } from "@/lib/utils";
@@ -219,7 +219,7 @@ function DialogoDeCasilla({ casilla, hoy, onCerrar, alCambiarEspacio }: { casill
     >
       {pieza || porAprobar ? (
         <p className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-          {porAprobar ? <Enlace precarga="al-pasar" href={hrefPorAprobar(fila.creadorId, porAprobar.id)} className={ENLACE}>Aprobar «{porAprobar.nombre}»</Enlace> : null}
+          {porAprobar ? <Enlace precarga="al-pasar" href={hrefDeEdicion(fila.creadorId, porAprobar.id)} className={ENLACE}>Aprobar «{porAprobar.nombre}»</Enlace> : null}
           {pieza ? <Enlace precarga="al-pasar" href={hrefDeFicha(fila.creadorId, pieza.id)} className={ENLACE}>Ver su ficha</Enlace> : null}
         </p>
       ) : null}

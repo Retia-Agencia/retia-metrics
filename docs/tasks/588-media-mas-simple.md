@@ -68,11 +68,19 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   paso Cruce es marcar qué se grabó, con todo marcado por defecto y sin pedir minutos (quedan opcionales, detrás de un botón).
 - Al confirmar se escoge editor, tipo y redes, y las piezas **nacen ya enviadas**. También se puede confirmar sin enviar.
 - La vista de audiovisual, con la acción «+ Crudo».
+- **Avance (29-dic):** construida. `/media/grabaciones` usa la columna compartida (`components/layout/columna-con-scroll.tsx`) y «En edición» llega por páginas de 20;
+  la página de la grabación está en `components/media/guiones-de-grabacion.tsx` y `cruce-de-grabacion.tsx`. Se agenda con los guiones de una vez.
+- El tipo, las redes y el editor son uno para toda la grabación; lo distinto se cambia en el panel de cada video. «En edición» también guarda las que ya
+  se publicaron: los estados no cambian.
+- **Falta:** que Daniel Tovar vea las pantallas.
 
 ### D · Edición (después de A)
 - Columnas: Por enviar, una por editor (Ahora, Hoy, Después y su cupo), Por aprobar. «Ahora» es el primero de la cola, no un estado.
-- Corregir pide una nota y la nota le llega al editor. Hoy no se guarda en la pieza: si pide columna, va con la migración de B.
+- Corregir exige una nota y la nota le llega al editor (Mani, 30-dic). La columna acepta vacío: una pieza que nunca volvió no tiene nota.
 - La vista del editor: un video a la vez, con su crudo, su guion y Entregar.
+- **Avance (29-dic):** construida. Cada columna baja con su propio scroll y trae 30 videos por vez.
+  «Hoy 2 de 3» es el cupo del día: cuenta lo entregado hoy y lo que está en cola, y con un creador filtrado cuenta solo lo de él.
+- **Visto bueno (30-dic):** Daniel Tovar ya vio las pantallas.
 
 ### E · Colecciones y Parrilla (después de A)
 - Cartas con miniatura para escoger. De 1.311 videos en colecciones, 552 tienen dirección de miniatura y esas direcciones vencen: se
@@ -89,6 +97,20 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   - **Costo estimado, que el ensayo mide:** 15 a 25 KB por imagen, 8 a 14 MB en total y unos 0,5 MB la primera vez que alguien abre una página; después las guarda el navegador. El
     plan da 250 GB al mes, compartidos con el cockpit.
   - **Al correrlo:** se borran el script y lo que quede sin uso de `lib/archivos/miniaturas.ts`, con su fila en `docs/operations.md` §13.
+
+### F · Guiones en bloque (con C)
+- En la grabación, «+ Guiones» y luego «Pegar documento»: se pega el texto del día, la app lo separa y la persona revisa antes de guardar
+  (corregir el título, unir, separar por el cursor, descartar). Se guardan todos o ninguno, con rastro.
+- Separa por reglas, sin IA: `lib/media/separar-documento.ts`. Si no reconoce la estructura, o caben dos lecturas, deja un solo bloque. Lo que
+  queda por fuera se muestra.
+- Sigue la forma en que el equipo escribe el día: manda la cuenta del documento, no las listas de adentro; un número que falta se avisa; y
+  las secciones (stories, fotos) se dejan por fuera de una vez. El archivo del crudo, «(No se grabó)» y el link de referencia no entran al texto:
+  se ven al revisar (`lib/media/notas-de-guion.ts`). El link queda en `video_red`, `video_external_id` y `video_url`.
+- Un guion que ya está en la grabación, en otra o en «por grabar» de ese creador se avisa: `lib/media/guiones-repetidos.ts` compara el texto
+  completo, el video de referencia y el título. No reconoce uno con el texto editado.
+- **Falta:** conectar el botón en `components/media/sumar-guiones.tsx`, que llega con C (PR 427).
+- **Por decidir (pide migración):** guardar si es guion, pregunta o anuncio, porque hoy solo se ve al revisar; y guardar el puesto en la grabación,
+  porque un guion que ya existía sale antes que los nuevos. Tampoco se guardan las notas del crudo, que servirían al cruce del 582.
 
 ## Supuestos
 
