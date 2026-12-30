@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Combobox } from "@base-ui/react/combobox";
 import { Check, ChevronDown, Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { ErrorDeAccion } from "./dialogo-de-media";
 
 export interface OpcionDeLista {
@@ -27,9 +26,6 @@ export function ListaConCrear({
   opciones,
   onCambiar,
   alCrear,
-  placeholder = "Elegir",
-  deshabilitada = false,
-  className,
 }: {
   /** Va escrita encima del campo. */
   etiqueta: string;
@@ -37,9 +33,6 @@ export function ListaConCrear({
   opciones: readonly OpcionDeLista[];
   onCambiar: (id: string) => void;
   alCrear?: (nombre: string) => Promise<ResultadoDeCrear>;
-  placeholder?: string;
-  deshabilitada?: boolean;
-  className?: string;
 }) {
   const [buscado, setBuscado] = useState("");
   const [creando, setCreando] = useState(false);
@@ -70,7 +63,7 @@ export function ListaConCrear({
   }
 
   return (
-    <div className={cn("space-y-1", className)}>
+    <div className="space-y-1">
       <Combobox.Root
         items={items}
         value={todas.find(({ id }) => id === valor) ?? null}
@@ -78,13 +71,13 @@ export function ListaConCrear({
         onInputValueChange={setBuscado}
         itemToStringLabel={(opcion) => opcion.nombre}
         isItemEqualToValue={(a, b) => a.id === b.id}
-        disabled={deshabilitada || creando}
+        disabled={creando}
         autoHighlight
       >
         <Combobox.Label className="block text-xs font-medium text-muted-foreground">{etiqueta}</Combobox.Label>
         <Combobox.Trigger className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 text-left text-sm outline-none transition-colors duration-150 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 sm:min-h-9">
           <span className="min-w-0 truncate">
-            {creando ? "Creando…" : <Combobox.Value placeholder={<span className="text-muted-foreground">{placeholder}</span>} />}
+            {creando ? "Creando…" : <Combobox.Value placeholder={<span className="text-muted-foreground">Elegir</span>} />}
           </span>
           <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </Combobox.Trigger>

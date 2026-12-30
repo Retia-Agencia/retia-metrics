@@ -100,7 +100,7 @@ export function PanelDePieza({ pieza, editores, tipos, hoy, hrefAlCerrar }: { pi
     >
       <Datos pieza={pieza} abrir={setVentana} />
 
-      {ventana === "enviar" ? <EnviarAEditor piezaId={pieza.id} editorActualId={pieza.editorId} editores={editores} onCerrar={cerrarVentana} /> : null}
+      {ventana === "enviar" ? <EnviarAEditor piezaIds={[pieza.id]} editorActualId={pieza.editorId} editores={editores} onCerrar={cerrarVentana} /> : null}
       {ventana === "entregar" ? <EntregarVideo pieza={pieza} onCerrar={cerrarVentana} /> : null}
       {ventana === "corregir" ? <PedirCorreccion piezaId={pieza.id} onCerrar={cerrarVentana} /> : null}
       {ventana === "publicar" ? <PublicarPieza pieza={pieza} lugar={lugar?.dia === hoy && lugar.espacioId ? { dia: hoy, espacioId: lugar.espacioId } : undefined} onCerrar={cerrarVentana} /> : null}

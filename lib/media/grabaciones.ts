@@ -14,6 +14,7 @@ import { enviarAEditor } from "./edicion-de-pieza";
 import { exigirQueTrabajaContenido, tomarPersonaActiva } from "./equipo";
 import { quedoLibre } from "./estado-de-grabacion";
 import { esquemaGuion } from "./guion-de-pieza";
+import { idDeGuion } from "./guiones-por-grabar";
 import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, leerCreador, nombreDeLaPieza, segundoDelCrudo, SIN_VIDEO, validar, type ActorDeMedia } from "./piezas";
 import { esquemaRedes } from "./redes-de-pieza";
 import { GUIONES_POR_LLEVAR } from "./tipos-de-grabacion";
@@ -26,9 +27,8 @@ import { GUIONES_POR_LLEVAR } from "./tipos-de-grabacion";
 type Grabacion = typeof grabaciones.$inferSelect;
 type Guion = typeof guiones.$inferSelect;
 
-const idDeGrabacion = z.string().uuid("No encontramos esa grabación.");
-const idDeCrudo = z.string().uuid("Elige el crudo.");
-const idDeGuion = z.string().uuid("No encontramos ese guion.");
+export const idDeGrabacion = z.string().uuid("No encontramos esa grabación.");
+export const idDeCrudo = z.string().uuid("Elige el crudo.");
 const enlaceDelCrudo = esquemaUrlHttps("Pega el link de la carpeta, completo.");
 const guionesElegidos = z.array(idDeGuion).min(1, "Elige al menos un guion.").max(GUIONES_POR_LLEVAR, `Máximo ${GUIONES_POR_LLEVAR} guiones a la vez.`).transform((ids) => [...new Set(ids)]);
 

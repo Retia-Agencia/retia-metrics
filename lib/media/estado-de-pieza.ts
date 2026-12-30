@@ -50,11 +50,6 @@ export function loQueSigue(estado: EstadoDePieza | null, clase: ClaseDeContenido
   }
 }
 
-/** Los pasos que sí pasaron: una pieza puede publicarse sin haber pasado por edición. */
-export function pasosCumplidos(hechos: HechosDePieza): EstadoDePieza[] {
-  return HECHOS.filter(([, hecho]) => hechos[hecho] !== null).map(([estado]) => estado);
-}
-
 export function condicionDeEstado(estado: EstadoDePieza): SQL | undefined {
   const posicion = HECHOS.findIndex(([candidato]) => candidato === estado);
   return and(isNotNull(piezas[HECHOS[posicion][1]]), ...HECHOS.slice(0, posicion).map(([, hecho]) => isNull(piezas[hecho])));

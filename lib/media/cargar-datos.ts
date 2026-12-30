@@ -3,7 +3,7 @@ import { programasVisibles } from "@/lib/auth/alcance";
 import { linksOMotivo, type PiezaConLink } from "@/lib/atribucion/link-de-pieza";
 import type { Db } from "@/lib/db/tipos";
 import { crudoDePieza } from "@/lib/media/crudo-de-pieza";
-import { estaAtrasada, estadoDePieza, pasosCumplidos } from "@/lib/media/estado-de-pieza";
+import { estaAtrasada, estadoDePieza } from "@/lib/media/estado-de-pieza";
 import { filtroDePiezasDesdeUrl, piezasDeMedia } from "@/lib/media/lista-de-piezas";
 import { creadoresVisibles, linksFijosVisibles, tiposDePieza, veCreadoresSinPrograma, type ActorDeMedia } from "@/lib/media/piezas";
 import { REDES_DE_CONTENIDO } from "@/lib/media/redes";
@@ -31,9 +31,9 @@ type Base = Awaited<ReturnType<typeof leerBaseDeMedia>>;
 export async function aPiezaVista(base: Base, pieza: Awaited<ReturnType<typeof piezasDeMedia>>["filas"][number], hoy: string, fechaDelLink = pieza.fechaPublicacion): Promise<PiezaVista> {
   const creador = base.creadorDe.get(pieza.creadorId);
   return {
-    id: pieza.id, nombre: pieza.nombre, creador: creador?.nombre ?? "—", programa: base.programaDe(creador),
+    id: pieza.id, nombre: pieza.nombre, creador: creador?.nombre ?? "—",
     tipoId: pieza.tipoId, tipo: base.tipoDe.get(pieza.tipoId)?.nombre ?? "—", redes: pieza.redes, cta: pieza.cta, copy: pieza.copy,
-    fecha: pieza.fechaPublicacion, estado: estadoDePieza(pieza), cumplidos: pasosCumplidos(pieza), atrasada: estaAtrasada(pieza, hoy),
+    fecha: pieza.fechaPublicacion, estado: estadoDePieza(pieza), atrasada: estaAtrasada(pieza, hoy),
     guion: pieza.guion,
     crudo: crudoDePieza(pieza),
     editadoUrl: pieza.editadoUrl,

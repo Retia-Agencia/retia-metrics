@@ -64,7 +64,7 @@ async function loDeHoy(db: Db, agendas: AgendaLeida[], tipos: Awaited<ReturnType
   type Pieza = AgendaLeida["agenda"]["atrasadas"][number];
   const tipoDe = new Map(tipos.map((tipo) => [tipo.id, tipo]));
   const aPublicar = (pieza: Pieza, creador: string, dia: string, espacioId: string | null): PiezaParaPublicar => ({
-    id: pieza.id, nombre: pieza.nombre, creador, tipo: tipoDe.get(pieza.tipoId)!.nombre, redes: pieza.redes, inicio: pieza.inicio, editadoUrl: pieza.editadoUrl, dia, espacioId,
+    id: pieza.id, nombre: pieza.nombre, creador, redes: pieza.redes, inicio: pieza.inicio, editadoUrl: pieza.editadoUrl, dia, espacioId,
     sigue: loQueSigue(estadoDePieza(pieza), tipoDe.get(pieza.tipoId)!.clase),
   });
   // Con la fecha de hoy: el link que se copia es el que queda al marcarla publicada.

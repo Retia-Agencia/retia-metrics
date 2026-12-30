@@ -15,7 +15,6 @@ export interface PiezaVista {
   id: string;
   nombre: string;
   creador: string;
-  programa: string | null;
   tipoId: string;
   tipo: string;
   /** En qué redes sale y el link de lo publicado en cada una. */
@@ -25,8 +24,6 @@ export interface PiezaVista {
   fecha: string | null;
   /** Nulo: todavía no tiene ningún hecho (ADR 0164). */
   estado: EstadoDePieza | null;
-  /** Los pasos que sí pasaron, en cualquier orden: una pieza publicada puede no haber pasado por edición. */
-  cumplidos: EstadoDePieza[];
   /** Alerta aparte del estado: su fecha pasó y no está publicada. */
   atrasada: boolean;
   /** `compartido`: otra pieza vigente usa este guion, y editarlo la cambia también. */

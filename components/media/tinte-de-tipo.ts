@@ -12,3 +12,7 @@ const TINTES = [
 export function tinteDeTipo(tipos: readonly { id: string }[], tipoId: string): string {
   return TINTES[Math.max(0, tipos.findIndex((tipo) => tipo.id === tipoId)) % TINTES.length];
 }
+
+export function nombreDeTipo(tipos: readonly { id: string; nombre: string }[], tipoId: string): string {
+  return tipos.find((tipo) => tipo.id === tipoId)?.nombre ?? "Tipo borrado";
+}

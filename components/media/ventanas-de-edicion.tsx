@@ -11,21 +11,28 @@ import { VentanaDeFormulario } from "./ventana-de-formulario";
 
 /** Los formularios de los pasos de edición: los abren el panel de la pieza, Media › Edición y la pantalla del editor. */
 
-/** Enviar un video o, si ya está en la cola de alguien, pasarlo a otra. */
-export function EnviarAEditor({ piezaId, editorActualId, editores, onCerrar }: { piezaId: string; editorActualId?: string | null; editores: OpcionDeLista[]; onCerrar: () => void }) {
+/** Enviar a la cola de alguien o, si un video ya está en una (`editorActualId`), pasarlo a otra. */
+export function EnviarAEditor({
+  piezaIds,
+  editorActualId,
+  editores,
+  titulo = editorActualId ? "Cambiar de editor" : "Enviar a un editor",
+  aviso = "Video enviado",
+  onCerrar,
+}: { piezaIds: string[]; editorActualId?: string | null; editores: OpcionDeLista[]; titulo?: string; aviso?: string; onCerrar: () => void }) {
   const accion = useAccionDeMedia();
   const otros = editores.filter(({ id }) => id !== editorActualId);
   const [editorId, setEditorId] = useState(otros.length === 1 ? otros[0].id : null);
   return (
     <VentanaDeFormulario
-      titulo={editorActualId ? "Cambiar de editor" : "Enviar a un editor"}
+      titulo={titulo}
       descripcion={otros.length === 0 ? sinEditores(editorActualId ? "otro editor" : "editores") : undefined}
       boton="Enviar"
       lista={editorId !== null}
       accion={accion}
       onCerrar={onCerrar}
       onEnviar={() => {
-        if (editorId) accion.correr(() => enviarAEditorAccion({ piezaIds: [piezaId], editorId, desdeEditorId: editorActualId }), "Video enviado", onCerrar);
+        if (editorId) accion.correr(() => enviarAEditorAccion({ piezaIds, editorId, desdeEditorId: editorActualId }), aviso, onCerrar);
       }}
     >
       {otros.length > 0 ? <ListaConCrear etiqueta="Editor" valor={editorId} opciones={otros} onCambiar={setEditorId} /> : null}
