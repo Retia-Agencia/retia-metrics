@@ -42,6 +42,7 @@ export interface MiColaVista {
 
 /** Un video en las columnas de Media › Edición. */
 export interface TarjetaDeEdicion extends RenglonDeMiCola {
+  creadorId: string;
   tipo: string;
   /** Día de publicación, 'AAAA-MM-DD'. */
   fecha: string | null;
@@ -87,6 +88,8 @@ export interface EdicionVista {
   columnas: ColumnaDeEdicion[];
   /** Los usuarios activos con rol editor. */
   editores: { id: string; nombre: string }[];
+  /** De cada creador a la vista, quiénes le editan: ver `quienesEditan`. */
+  susEditores: Record<string, string[]>;
   /** Los creadores activos que ve quien mira. */
   creadores: { id: string; nombre: string }[];
   /** El creador del filtro de la URL, ya validado. */

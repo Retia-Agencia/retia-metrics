@@ -26,7 +26,7 @@ export default async function EdicionDeMediaPage({
   const pedido = (await searchParams) ?? {};
   const actor = { id: session.user.id, rol };
   const hoy = hoyEnBogota();
-  const { columnas, editores, creadores, creadorId } = await cargarEdicion(db, { userId: actor.id, rol, pedido, hoy });
+  const { columnas, editores, susEditores, creadores, creadorId } = await cargarEdicion(db, { userId: actor.id, rol, pedido, hoy });
 
   return (
     <PageShell titulo="Media" fija>
@@ -36,7 +36,7 @@ export default async function EdicionDeMediaPage({
         {editores.length === 0 ? (
           <p className="rounded-lg bg-tono-alerta-suave p-3 text-sm text-tono-alerta">Todavía no hay editores. Los crea gerencia, con rol Editor.</p>
         ) : null}
-        <ColumnasDeEdicion columnas={columnas} editores={editores} creadorId={creadorId} />
+        <ColumnasDeEdicion columnas={columnas} editores={editores} susEditores={susEditores} creadorId={creadorId} />
         <Suspense>
           <PiezaAbierta piezaId={pedido.pieza} actor={actor} hoy={hoy} hrefAlCerrar={hrefDeEdicion(creadorId ?? undefined)} />
         </Suspense>

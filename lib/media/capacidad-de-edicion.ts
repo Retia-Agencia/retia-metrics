@@ -53,6 +53,22 @@ export function* cuposPorDia({ capacidades, entregadasHoy, hoy }: RitmoDeEdicion
   }
 }
 
+/**
+ * Quiénes le editan a UN creador, primero el que tiene cupo antes: el primer día en que le cabe otro video después de lo que ya
+ * tiene en su cola. Con el mismo día, en el orden en que llegaron sus capacidades. Quien ya no le edita no sale.
+ */
+export function quienesEditan({ capacidades, entregadasHoy, enCola, hoy }: RitmoDeEdicion & { enCola: ReadonlyMap<string, number> }): string[] {
+  const conCupo = [...Map.groupBy(capacidades, (fila) => fila.editorId)].flatMap(([editorId, suyas]) => {
+    let porDelante = enCola.get(editorId) ?? 0;
+    for (const { dia, cupo } of cuposPorDia({ capacidades: suyas, entregadasHoy, hoy })) {
+      if (cupo > porDelante) return [{ editorId, dia }];
+      porDelante -= cupo;
+    }
+    return [];
+  });
+  return conCupo.sort((a, b) => a.dia.localeCompare(b.dia)).map(({ editorId }) => editorId);
+}
+
 /** Las filas de cada creador, en el orden en que llegaron. */
 export function porCreador<F extends { creadorId: string }>(filas: readonly F[]): Map<string, F[]> {
   const grupos = new Map<string, F[]>();

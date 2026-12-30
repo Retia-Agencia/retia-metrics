@@ -40,7 +40,7 @@ export function GuionesDeGrabacion({ grabacion }: { grabacion: GrabacionVista })
         <div className="flex flex-wrap gap-2">
           <SumarGuiones grabacionId={id} libres={libres} principal={paso === "guiones"} />
           {porMarcar.length > 0 || paso !== "edicion" ? null : porEnviar.length > 0 ? (
-            <EnviarGrabados piezaIds={porEnviar} editores={grabacion.editores} />
+            <EnviarGrabados piezaIds={porEnviar} grabacion={grabacion} />
           ) : guiones.some((guion) => guion.pieza) ? (
             <Button variant="outline" className="min-h-11 sm:min-h-9" nativeButton={false} render={<Enlace precarga="al-pasar" href={hrefDeEdicion(grabacion.creadorId)} />}>Ver en Edición</Button>
           ) : null}

@@ -5,7 +5,7 @@ import { capacidadesDeEdicion, creadores, guiones, piezas, tiposPieza, users } f
 import type { Db } from "@/lib/db/tipos";
 import { fechaDeInstanteEnBogota, medianocheDeBogota } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
-import { capacidadesVigentes, colaConVecinos, porCreador, turnosDeLaCola, videosDelDia } from "./capacidad-de-edicion";
+import { capacidadesVigentes, colaConVecinos, porCreador, quienesEditan, turnosDeLaCola, videosDelDia } from "./capacidad-de-edicion";
 import { crudoDePieza } from "./crudo-de-pieza";
 import { editoresActivos } from "./editores";
 import { condicionDeEstado, estadoDePieza, type HechosDePieza } from "./estado-de-pieza";
@@ -183,6 +183,7 @@ export async function cargarEdicion(db: Db, { userId, rol, pedido, hoy }: Entrad
       { clave: POR_APROBAR, titulo: "Por aprobar", cupo: null, ...porAprobar },
     ],
     editores,
+    susEditores: colas.susEditores(editores),
     creadores: enFiltro,
     creadorId,
   };
@@ -264,6 +265,13 @@ async function leerColas(db: Db, ids: string[], hoy: string) {
   const visibles = filas.filter((fila) => seVen.has(fila.creadorId));
 
   return {
+    susEditores: (editores: EdicionVista["editores"]) => {
+      const capacidadesDe = porCreador(deQuienesEditan(capacidades, editores));
+      return Object.fromEntries(ids.map((creadorId) => {
+        const porEditor = (suyas: typeof filas) => new Map([...Map.groupBy(suyas.filter((fila) => fila.creadorId === creadorId), (fila) => fila.editorId ?? "")].map(([id, { length }]) => [id, length]));
+        return [creadorId, quienesEditan({ capacidades: capacidadesDe.get(creadorId) ?? [], enCola: porEditor(enCola), entregadasHoy: porEditor(filas.filter(entregadaEl(hoy))), hoy })];
+      }));
+    },
     /** Quién tiene videos a la vista, con su nombre: también quien ya no es editor. */
     conCola: enCola.flatMap((fila) => (fila.editorId && seVen.has(fila.creadorId) ? [[fila.editorId, nombreDelEditor(fila)] as const] : [])),
     de(editorId: string) {
@@ -280,18 +288,22 @@ async function leerColas(db: Db, ids: string[], hoy: string) {
   };
 }
 
-type FilaDeEdicion = FilaDeTarjeta & Pick<TarjetaDeEdicion, "tipo" | "fecha"> & { editorId: string | null; editorNombre: string | null; editorEmail: string | null };
+type FilaDeEdicion = FilaDeTarjeta & Pick<TarjetaDeEdicion, "creadorId" | "tipo" | "fecha"> & { editorId: string | null; editorNombre: string | null; editorEmail: string | null };
 
 const nombreDelEditor = (fila: FilaDeEdicion) => fila.editorNombre ?? fila.editorEmail ?? "Sin editor";
 
 const aTarjeta = (fila: FilaDeEdicion, puesto: TarjetaDeEdicion["puesto"] = null): TarjetaDeEdicion => ({
   ...aRenglon(fila),
+  creadorId: fila.creadorId,
   tipo: fila.tipo,
   fecha: fila.fecha,
   editadoUrl: fila.editadoUrl,
   editor: fila.editorId ? { id: fila.editorId, nombre: nombreDelEditor(fila) } : null,
   puesto,
 });
+
+/** Quien ya no es editor conserva sus filas de capacidad, pero no va a editar nada. */
+const deQuienesEditan = <F extends { editorId: string }>(filas: readonly F[], editores: EdicionVista["editores"]) => filas.filter((fila) => editores.some(({ id }) => id === fila.editorId));
 
 type CreadorConNombre = { id: string; nombre: string };
 
@@ -317,7 +329,7 @@ export async function leerCuentasDeEdicion<C extends CreadorConNombre>(db: Db, c
   const [editores, conteos, filasDeCapacidad] = await Promise.all([
     editoresActivos(db),
     db
-      .select({ creadorId: piezas.creadorId, editorId: piezas.editorId, porEditar: cuenta(POR_EDITAR), entregadasHoy: cuenta(entregadaDesde(hoy)) })
+      .select({ creadorId: piezas.creadorId, editorId: piezas.editorId, porEditar: cuenta(POR_EDITAR), enCola: cuenta(condicionDeEstado("enviado")), entregadasHoy: cuenta(entregadaDesde(hoy)) })
       .from(piezas)
       .innerJoin(tiposPieza, eq(tiposPieza.id, piezas.tipoId))
       .where(and(inArray(piezas.creadorId, ids), eq(piezas.permanente, false), vigente(piezas), or(POR_EDITAR, entregadaDesde(hoy))))
@@ -325,9 +337,7 @@ export async function leerCuentasDeEdicion<C extends CreadorConNombre>(db: Db, c
     leerCapacidades(db, inArray(capacidadesDeEdicion.creadorId, ids)),
   ]);
 
-  // Quien ya no es editor conserva sus filas de capacidad, pero no va a editar nada.
-  const deEditoresActivos = filasDeCapacidad.filter((fila) => editores.some((editor) => editor.id === fila.editorId));
-  const capacidadesDe = porCreador(deEditoresActivos);
+  const capacidadesDe = porCreador(deQuienesEditan(filasDeCapacidad, editores));
   const conteosDe = porCreador(conteos);
 
   return creadores.map((creador) => {
@@ -336,6 +346,7 @@ export async function leerCuentasDeEdicion<C extends CreadorConNombre>(db: Db, c
     const editanHoy = capacidadesVigentes(capacidades, hoy).filter((fila) => videosDelDia(fila, hoy) > 0).map((fila) => fila.editorId);
     const entregadasHoy = new Map(editanHoy.map((id) => [id, suyos.find((fila) => fila.editorId === id)?.entregadasHoy ?? 0]));
     const porEditar = suyos.reduce((suma, fila) => suma + fila.porEditar, 0);
-    return { creador, cuenta: { porEditar, capacidades, entregadasHoy, hoy } };
+    const enCola = new Map(suyos.map((fila) => [fila.editorId ?? "", fila.enCola]));
+    return { creador, cuenta: { porEditar, capacidades, entregadasHoy, hoy }, susEditores: quienesEditan({ capacidades, entregadasHoy, enCola, hoy }) };
   });
 }
