@@ -13,7 +13,7 @@ import { nombreDeRed } from "@/lib/media/redes";
 import type { ParaPublicar, PiezaParaPublicar, RenglonDeHoy } from "@/lib/media/tipos-de-parrilla";
 import { cn } from "@/lib/utils";
 import { EnlaceExterno, ErrorDeAccion, copiar, useAccionDeMedia } from "./dialogo-de-media";
-import { ESTADOS_DE_ESPACIO, FALTA } from "./estado-de-espacio";
+import { FALTA, textoDeEspacio } from "./estado-de-espacio";
 import { LinksDelVideo } from "./formularios-de-ficha";
 import { Bloque } from "./piezas-para-editar";
 import { Miniatura } from "./tarjeta-de-video";
@@ -159,7 +159,7 @@ function Aprobar({ pieza, pendiente, correr }: { pieza: PiezaParaPublicar } & Pi
 }
 
 function Etiquetado({ estado, falta, pieza }: Pick<RenglonDeHoy, "estado" | "falta" | "pieza">) {
-  const texto = falta ? FALTA[falta] : pieza?.sigue === "aprobar" ? "Sin aprobar" : estado === "publicada" ? "Publicado" : ESTADOS_DE_ESPACIO[estado].texto;
+  const texto = !falta && pieza?.sigue === "aprobar" ? "Sin aprobar" : estado === "publicada" ? "Publicado" : textoDeEspacio(estado, falta);
   const variante = estado === "publicada" ? "exito" : falta || estado === "vacio" ? "peligro" : estado === "lo_sube_el_creador" ? "neutro" : "alerta";
   return <Badge variant={variante}>{texto}</Badge>;
 }

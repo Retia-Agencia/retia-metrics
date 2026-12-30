@@ -7,13 +7,12 @@ import { Enlace } from "@/components/enlace";
 import { Button } from "@/components/ui/button";
 import { moverAEspacioAccion, pasarAlProximoEspacioAccion } from "@/app/(app)/media/parrilla/acciones";
 import { fechaCorta, horaSuelta } from "@/lib/format";
-import type { EstadoDePieza } from "@/lib/media/estado-de-pieza";
 import { hrefDeGrabaciones, hrefDeParrilla, hrefDeTablero, type PedidoDeParrilla } from "@/lib/media/pestanas";
 import { diaDe } from "@/lib/media/semana";
 import type { EspacioVista, FilaDeSemana, PiezaEnParrilla, SemanaVista } from "@/lib/media/tipos-de-parrilla";
 import { cn } from "@/lib/utils";
 import { ErrorDeAccion, useAccionDeMedia } from "./dialogo-de-media";
-import { ESTADOS_DE_ESPACIO, FALTA } from "./estado-de-espacio";
+import { textoDeEspacio } from "./estado-de-espacio";
 import { ETAPAS } from "./estado-de-pieza";
 import { Persona } from "./persona";
 import { Miniatura } from "./tarjeta-de-video";
@@ -27,9 +26,6 @@ const FOCO = "outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 const CAJA = "block w-full rounded-lg p-1.5 text-left text-xs";
 const HUECO = "grid min-h-24 w-full place-content-center justify-items-center gap-1 rounded-lg border border-dashed p-2 text-center text-xs font-medium break-words";
 const GRIS = "text-muted-foreground";
-
-/** Lo que llena un espacio vacío, según hasta dónde llegó el video que lo espera. */
-const LO_QUE_SIGUE: Partial<Record<EstadoDePieza, string>> = { grabado: "Enviar", enviado: "Entregar", editado: "Aprobar" };
 
 /** `pedido`: el filtro y la semana que se ven; con él se arma cada enlace. */
 export function SemanaDeParrilla({ filas, moviendo, hoy, pedido }: Pick<SemanaVista, "filas" | "moviendo"> & { hoy: string; pedido: PedidoDeParrilla }) {
@@ -114,7 +110,7 @@ const cuando = (dia: string, hora: string | null) => `${diaDe(dia).largo} ${fech
 
 /** Con video: abre su panel. `hora` nula: tiene ese día, pero ninguno de sus espacios. */
 function Lleno({ hora, estado, falta, pieza, dia, moviendo, pedido }: Pick<EspacioVista, "estado" | "falta"> & { hora: string | null; pieza: PiezaEnParrilla; dia: string; moviendo: SemanaVista["moviendo"]; pedido: PedidoDeParrilla }) {
-  const texto = falta ? FALTA[falta] : pieza.paso ? ETAPAS[pieza.paso] : ESTADOS_DE_ESPACIO[estado].texto;
+  const texto = !falta && pieza.paso ? ETAPAS[pieza.paso] : textoDeEspacio(estado, falta);
   const tono = falta ? "text-tono-peligro" : pieza.paso === "publicado" ? "text-tono-exito" : pieza.paso === "aprobado" ? "text-marca-texto" : estado === "lo_sube_el_creador" ? GRIS : "text-tono-alerta";
   const contenido = (
     <>
@@ -144,17 +140,17 @@ function Lleno({ hora, estado, falta, pieza, dia, moviendo, pedido }: Pick<Espac
 }
 
 function Vacio({ espacio, dia, creadorId, inerte, pedido }: { espacio: EspacioVista; dia: string; creadorId: string; inerte: boolean; pedido: PedidoDeParrilla }) {
-  const { hora, estado, espera, tipo } = espacio;
-  const sigue = espera?.paso && LO_QUE_SIGUE[espera.paso];
+  const { hora, estado, falta, espera, tipo } = espacio;
+  const texto = textoDeEspacio(estado, falta);
   const accion = estado === "vacio"
-    ? espera && sigue
-      ? { texto: sigue, sobre: `«${espera.nombre}»`, href: hrefDeParrilla("semana", { ...pedido, pieza: espera.id }), tono: "border-tono-alerta text-tono-alerta" }
-      : { texto: "Grabar", sobre: tipo, href: hrefDeGrabaciones(creadorId), tono: "border-tono-peligro text-tono-peligro" }
-    : estado === "por_disenar" ? { texto: "Diseñar", sobre: tipo, href: hrefDeTablero({ creador: creadorId }), tono: "border-tono-alerta text-tono-alerta" } : null;
-  const contenido = <><span className="font-normal tabular-nums">{horaSuelta(hora)}</span><span>{accion?.texto ?? ESTADOS_DE_ESPACIO[estado].texto}</span></>;
+    ? espera
+      ? { sobre: `«${espera.nombre}»`, href: hrefDeParrilla("semana", { ...pedido, pieza: espera.id }), tono: "border-tono-alerta text-tono-alerta" }
+      : { sobre: tipo, href: hrefDeGrabaciones(creadorId), tono: "border-tono-peligro text-tono-peligro" }
+    : estado === "por_disenar" ? { sobre: tipo, href: hrefDeTablero({ creador: creadorId }), tono: "border-tono-alerta text-tono-alerta" } : null;
+  const contenido = <><span className="font-normal tabular-nums">{horaSuelta(hora)}</span><span>{texto}</span></>;
   if (!accion || inerte) return <div title={tipo} className={cn(HUECO, GRIS, inerte && "opacity-50")}>{contenido}</div>;
   return (
-    <Enlace precarga="nunca" scroll={!accion.href.includes("pieza=")} href={accion.href} title={accion.sobre} aria-label={`${accion.texto} ${accion.sobre}. ${cuando(dia, hora)}`} className={cn(HUECO, FOCO, accion.tono, "transition-colors duration-150 hover:bg-muted")}>
+    <Enlace precarga="nunca" scroll={!accion.href.includes("pieza=")} href={accion.href} title={accion.sobre} aria-label={`${texto}: ${accion.sobre}. ${cuando(dia, hora)}`} className={cn(HUECO, FOCO, accion.tono, "transition-colors duration-150 hover:bg-muted")}>
       {contenido}
     </Enlace>
   );

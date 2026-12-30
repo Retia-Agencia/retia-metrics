@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { asc, eq, inArray } from "drizzle-orm";
 import { capacidadesDeEdicion, changeLog, creadores, crudos, grabaciones, guiones, piezaRedes, piezas, programs, tiposPieza, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones, contarGrabaciones } from "@/lib/media/cargar-grabaciones";
+import { cargarGrabacion, cargarGrabaciones, cargarMisGrabaciones, grabacionesPorHacer } from "@/lib/media/cargar-grabaciones";
 import { cargarPorGrabar } from "@/lib/media/guiones-por-grabar";
 import type { DecisionDeGuion } from "@/lib/media/grabaciones";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -134,10 +134,10 @@ describe("confirmar una grabación", () => {
 
   // Falla si el número de la pestaña no cruza cada grabación con sus guiones: la confirmada seguiría contando.
   it("la pestaña cuenta solo las que esperan a media", async () => {
-    await grabacionCon(2);
+    const espera = await grabacionCon(2);
     const { guiones: [guion] } = await grabacionCon(1);
     await db.update(guiones).set({ motivoNoGrabado: "Sin tiempo" }).where(eq(guiones.id, guion.id));
-    expect(await contarGrabaciones(db, [creadorId], HOY)).toBe(1);
+    expect(await grabacionesPorHacer(db, [creadorId], HOY)).toMatchObject([{ id: espera.id, creadorId, estado: "por_confirmar" }]);
   });
 
   // Falla si la base y `estaConfirmada` no coinciden (una se perdería o saldría en dos columnas) o si las páginas repiten o se saltan una del mismo día.

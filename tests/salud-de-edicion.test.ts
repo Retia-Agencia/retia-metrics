@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CapacidadDeEdicion } from "@/lib/media/capacidad-de-edicion";
-import { queHacer } from "@/lib/media/que-hacer";
+import { porUrgencia, queHacer } from "@/lib/media/que-hacer";
 import { saludDeEdicion } from "@/lib/media/salud-de-edicion";
 import type { SaludDePublicacion } from "@/lib/media/salud-de-publicacion";
 
@@ -90,6 +90,15 @@ describe("queHacer", () => {
   // Falla si el fin de semana cuenta como el día que se resta: mandaría grabar el viernes y el crudo llegaría el lunes, tarde.
   it("lo que se necesita un fin de semana tiene que llegar el viernes", () => {
     expect(hacer("2026-12-30", el("2026-12-21", "grabacion"), 1, LUNES, 1)).toEqual({ accion: "grabar", dia: "2026-12-17" });
+  });
+
+  // Falla si lo ya grabado sin confirmar queda detrás de otra acción, o si solo sale cuando el creador tiene editor.
+  it("lo que ya tiene crudo se revisa antes que todo, también sin editor", () => {
+    const revisar = (fecha: string) => queHacer({ porRevisar: { id: "g", fecha }, edicion: null, publicacion: null, reglas: { diasParaElCrudo: 1, diasParaPublicar: 2 }, hoy: LUNES });
+    const [deHoy, deAntes] = [revisar(LUNES), revisar("2026-12-04")];
+    expect(deAntes).toEqual({ accion: "revisar", dia: "2026-12-04", grabacionId: "g" });
+    const grabarHoy = { accion: "grabar", dia: LUNES } as const;
+    expect([grabarHoy, deHoy, deAntes].sort(porUrgencia)).toEqual([deAntes, deHoy, grabarHoy]);
   });
 
   // Falla si manda grabar cuando lo que deja vacío el espacio es editar o aprobar: grabar más no lo llena.
