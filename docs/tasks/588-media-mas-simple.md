@@ -105,7 +105,8 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   - La base no acepta puesto ni notas sin grabación, ni dos guiones con el mismo puesto en una. Que las notas sean de la grabación de ahora no lo puede ver un
     CHECK: lo cuida esa función y su test.
   - Los guiones de antes no tienen puesto: van primero, por hora de creación, y nada cambia de número. Lo que se suma va al final.
-  - En una pregunta, `texto` es solo la pregunta: el cruce del 582 busca eso. Las notas se muestran a media y nunca marcan nada solas: en el documento real había tres mal.
+  - En una pregunta, `texto` es solo la pregunta: la respuesta no está escrita. El cruce del 582 todavía no ubica preguntas (no busca
+    textos de menos de 20 palabras): pide una regla propia, en otro PR. Las notas se muestran a media y nunca marcan nada solas: en el documento real había tres mal.
   - Si hay que volver al código anterior después de usarlo, enseguida se dejan vacíos `puesto` y `notas_del_crudo` en toda la tabla: ese código no los limpia,
     así que anular daría error y un guion podría llegar a otra grabación con las notas viejas.
   - **Por decidir:** pegar otra vez el documento, ya con los minutos, no agrega las notas a los guiones que ya están en la grabación. La pantalla lo dice.
