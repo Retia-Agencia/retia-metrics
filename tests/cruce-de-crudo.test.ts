@@ -1,10 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { creadores, crucesDeCrudo, crudos, grabaciones, guiones, piezas, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { avanzarCruces, MAX_INTENTOS } from "@/lib/media/cola-de-cruces";
 import { leerCruces, pedirCruce } from "@/lib/media/cruce-de-crudo";
 import { cruzarGuiones, type Palabra } from "@/lib/media/cruzar-guiones";
+import { oyenteDeLaApp } from "@/lib/media/oyente";
 import type { ActorDeMedia } from "@/lib/media/piezas";
 import inventado from "./fixtures/crudo-inventado.json";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -64,6 +65,31 @@ describe("cruzar guiones", () => {
       expect({ guionId, estado, tomas: hallados.length }).toEqual({ guionId, estado: suyos.length ? "grabado" : "no_encontrado", tomas: suyos.length });
       hallados.forEach((desde, i) => expect(Math.abs(desde - suyos[i]!)).toBeLessThan(1.5));
     }
+  });
+});
+
+describe("el servicio que transcribe", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  // Falla si el audio de un creador sale sin que nadie haya puesto la llave.
+  it("sin llave no existe", () => {
+    vi.stubEnv("GROQ_API_KEY", "");
+    expect(oyenteDeLaApp()).toBeNull();
+  });
+
+  // Falla si un texto que llega sin horas se guarda como silencio: quedaría pagado y todos sus guiones, como no grabados.
+  it("distingue el silencio de un texto sin horas", async () => {
+    vi.stubEnv("GROQ_API_KEY", "de-prueba");
+    const contesta = async (cuerpo: unknown) => {
+      vi.stubGlobal("fetch", async () => Response.json(cuerpo));
+      return oyenteDeLaApp()!.oir(Buffer.alloc(44 + 32_000 * 36));
+    };
+    expect(await contesta({ text: "", words: [] })).toMatchObject({ tipo: "palabras", palabras: [] });
+    expect(await contesta({ text: "hola" })).toMatchObject({ tipo: "detenido" });
+    expect(await contesta({ text: "hola", words: [{ word: "hola", start: 1, end: 1.4 }] })).toEqual({ tipo: "palabras", palabras: [["hola", 1, 1.4]], costoUsd: expect.closeTo(0.00111, 6) });
   });
 });
 

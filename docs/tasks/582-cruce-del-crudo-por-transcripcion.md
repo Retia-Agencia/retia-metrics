@@ -109,7 +109,7 @@ anuncios como tipos propios. Con esa lista corta el cruce solo escoge entre 30 o
 
 ## El motor (30-dic)
 
-Sin pantalla y apagado hasta que Mani apruebe el servicio que transcribe. Mani, 30-dic: «Motor ya. Construyo la transcripción y el
+Sin pantalla y apagado mientras no esté `GROQ_API_KEY`. Mani, 30-dic: «Motor ya. Construyo la transcripción y el
 cruce; la pantalla espera a Grabaciones».
 
 | Pieza | Qué hace |
@@ -145,7 +145,18 @@ su máximo con 12 lecturas, y con más se pone lento. Por eso se oye un tramo a 
 - Un guion de menos de 20 palabras no se busca y sale como `muy_corto`: tan corto coincide por azar.
 - Lo que se dijo sin guion sale con su texto y su minuto, si pasa de 20 palabras.
 
-**Falta:** el servicio y su llave, medirlo en Vercel, alinear la segunda cámara por sonido y la pantalla.
+**Quién transcribe: Groq, `whisper-large-v3`** (Mani, 30-dic: «Sí a las tres, pero confirma primero lo del entrenamiento»).
+
+- **Por qué:** 0,111 USD por hora con la hora de cada palabra, unos 0,17 por cámara de 93 min. ElevenLabs cuesta 0,20 y guarda el audio salvo en
+  Enterprise; Deepgram, 0,258.
+- **Entrenamiento:** su contrato (4.2) no le deja entrenar con lo que se le manda, salvo permiso del cliente
+  ([contrato](https://console.groq.com/docs/legal/services-agreement)). Los registros de hasta 30 días se apagan en Data Controls
+  ([datos](https://console.groq.com/docs/your-data)); falta ver que la cuenta lo permita.
+- **El cupo base publicado** es de 30 min de audio por hora y 2 h por día ([límites](https://console.groq.com/docs/rate-limits)): una cámara tarda
+  más de 3 h y dos no caben en un día. El cupo real se ve en la cuenta.
+- **Supadata, que ya se paga, no sirve aquí:** según su documentación da segmentos y no palabras, y solo recibe un link público.
+
+**Falta:** la llave, probarlo con una sola toma real (hora por palabra, costo y tiempo), medirlo en Vercel, alinear la segunda cámara por sonido y la pantalla.
 
 ## Lo que se sabe
 
