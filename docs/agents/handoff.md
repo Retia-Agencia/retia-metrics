@@ -142,7 +142,8 @@ el del repo, que tiene secretos reales). Tokens del MCP por usuario sembrado: cr
 ## Reglas de trabajo que se olvidan
 
 - Las migraciones las genera y aplica la sesión principal, con el SQL leído y el ok de Mani. Borrar una columna va en dos tiempos:
-  primero el código vivo en producción, después el `DROP`.
+  primero el código vivo en producción, después el `DROP`. El proyecto tiene Skew Protection de 12 horas: una pestaña abierta sigue usando el
+  deploy con que cargó hasta 12 horas después de creado ese deploy. El `DROP` espera ese tiempo.
 - La sesión padre mergea solo con el CI verde **del último commit** del PR.
 - Si main ya usó el número de una migración de la rama, se renumera a la siguiente libre (journal y snapshot) antes de mergear;
   si ya corrió en producción con el número viejo, tiene que ser idempotente, porque vuelve a correr con el nuevo (pasó con la 0186).

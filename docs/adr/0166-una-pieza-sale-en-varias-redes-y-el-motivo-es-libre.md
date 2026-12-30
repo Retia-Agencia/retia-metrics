@@ -1,6 +1,6 @@
 # 0166: Una pieza sale en varias redes, cada una con su link, y el motivo de no grabar es libre
 
-- **Estado:** aceptado, 29-dic-2026, en lo que pidió Mani (varias redes y motivo en texto). Cómo se guarda es **(propuesta)** de tech.
+- **Estado:** aceptado, 29-dic-2026, en lo que pidió Mani (varias redes y motivo en texto). Cómo se guarda es **(propuesta)** de tech. **Cerrado** el 30-dic-2026: los tres pasos de Consecuencias están hechos.
 - **Enmienda:** ADR 0108 (qué link tiene una pieza), 0110 (una red por pieza) y 0164 punto 3 (los dos motivos).
 
 ## Contexto
@@ -31,12 +31,12 @@ se vuelve a ofrecer; escribir libre rompería esa regla si no se separa.
 
 ## Consecuencias
 
-- Solo se retira `piezas.publicada_url`; `piezas.red` queda para el link fijo (punto 4). Va por pasos, porque mientras se despliega el código
+- Solo se retiró `piezas.publicada_url`; `piezas.red` quedó para el link fijo (punto 4). Fue por pasos, porque mientras se despliega el código
   anterior todavía escribe la red en `piezas`:
   1. Migraciones 0221 y 0222, antes del código: nace `pieza_redes` con lo que había, y se quita `piezas_red_o_permanente`, que exigía lo contrario.
   2. Apenas viva el código nuevo, corregir lo que el anterior escribió en medio: en `guiones`, `falto_tiempo` pasa a «Faltó tiempo», y `no_gusto` a «No gustó» con
      `volver_a_proponer` en falso (si no, se volvería a ofrecer); en `pieza_redes`, las piezas normales sin fila, la red que haya cambiado y el link que quedó solo en `piezas`.
-  3. Después, en otra migración: dejar `red` nula en toda pieza no permanente (también las anuladas),
-     agregar el CHECK de que `red` solo existe en una permanente y borrar `publicada_url`.
+  3. Con las migraciones 0229 y 0230: `mcp_tablas` sin `publicada_url`, `red` nula en toda pieza no permanente (también las anuladas), el CHECK
+     `piezas_red_solo_permanente` y `publicada_url` borrada. La 0230 espera a que no quede vivo ningún deploy que nombre la columna.
 - Tocan la red o el link publicado: `link-de-pieza`, `cargar-agenda`, `cargar-inicio`, `cargar-resultados`, `lista-de-piezas`, `grabaciones`, `publicacion-de-pieza` y el MCP.
 - En producción no hay piezas vigentes (29-dic): no se convierte historia, salvo los links fijos, que no cambian.
