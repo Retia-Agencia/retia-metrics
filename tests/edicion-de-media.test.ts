@@ -422,8 +422,8 @@ describe("la parrilla", () => {
     const { id, nombre } = await pieza();
     await (await parrilla()).moverAEspacioAccion(id, enLaTarde(manana));
     const [otroReel, carrusel] = await db.insert(tiposPieza).values([
-      { nombre: "Historia", parteUtm: "historia", clase: "se_edita" },
-      { nombre: "Carrusel", parteUtm: "carrusel", clase: "se_disena" },
+      { nombre: "Otro reel", parteUtm: "otro_reel", clase: "se_edita" },
+      { nombre: "Otro carrusel", parteUtm: "otro_carrusel", clase: "se_disena" },
     ]).returning();
     const pasarA = (tipo: string) =>
       editarPieza({ id: ids.media, rol: "media" }, id, { nombre, tipoId: tipo, redes: ["instagram", "tiktok"], cta: null, copy: null, crudoUrl: FRAME, crudoDesdeSeg: null, crudoHastaSeg: null }, db);
