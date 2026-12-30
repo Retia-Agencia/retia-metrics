@@ -289,9 +289,9 @@ describe("Hoy", () => {
     await pieza({ permanente: true });
     await pieza({ anuladoEn: new Date() });
 
-    expect(await cargarInicio(db, { userId: ids.media, rol: "media", pedido: {}, hoy })).toMatchObject({ creadores: [
-      { creador: "Ana", porEditar: 2, entregadasHoy: 1, capacidades: [{ editorId: ids.editor }], edicion: { trabajoHasta: manana, primerDiaSinMaterial: manana } },
-    ] });
+    // Quedan 2: hoy cabe 1 de los 2 del cupo, porque ya entregó otro, y mañana queda 1 para 2.
+    const { creadores: [ana] } = await cargarInicio(db, { userId: ids.media, rol: "media", pedido: {}, hoy });
+    expect(ana.tiras.slice(0, 3).map(({ edicion }) => edicion)).toEqual(["lleno", "medio", "vacio"]);
   });
 });
 
@@ -406,6 +406,17 @@ describe("la parrilla", () => {
     expect(await publicar(id, { links: [{ red: "tiktok", url: FRAME }] })).toEqual({ ok: true });
     expect(await leer(id)).toMatchObject({ espacioId: TARDE, fechaPublicacion: hoy });
     expect(await videosDe(id)).toEqual({ instagram: null, tiktok: FRAME });
+  });
+
+  // Falla si «Por publicar» cuenta un video sin grabar o sin aprobar, o si a uno sin aprobar se le ofrece publicarlo antes que aprobarlo.
+  it("«Por publicar» cuenta solo lo que ya puede salir, de hoy o de antes", async () => {
+    const aprobada = () => ({ ...entregada(), aprobadaEn: new Date(), aprobadaPor: ids.media });
+    const ayer = sumarDias(hoy, -1);
+    for (const hechos of [{ crudoUrl: null }, entregada(), aprobada()]) await pieza({ ...hechos, fechaPublicacion: ayer });
+    for (const hechos of [entregada(), aprobada(), { ...aprobada(), publicadaEn: new Date() }]) await pieza({ ...hechos, fechaPublicacion: hoy });
+    const { paraPublicar } = await cargarInicio(db, { userId: ids.media, rol: "media", pedido: {}, hoy });
+    expect(paraPublicar.atrasadas.map(({ sigue }) => sigue).sort()).toEqual(["aprobar", "grabar", "publicar"]);
+    expect(paraPublicar.porPublicar).toBe(2);
   });
 
   // Falla si «Ya publiqué» no tiene vuelta atrás, si al deshacer pierde su día (un carrusel sin día no sale en la parrilla) o si la deshace quien no lleva a ese creador.

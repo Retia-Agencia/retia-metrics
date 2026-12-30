@@ -76,7 +76,7 @@ describe("saludDeEdicion", () => {
 
 describe("queHacer", () => {
   const hacer = (primerDiaSinMaterial: string, vacio: SaludDePublicacion["vacio"] = null, diasParaElCrudo = 1, hoy = LUNES, diasParaPublicar = 2) =>
-    queHacer({ edicion: { trabajoHasta: null, primerDiaSinMaterial }, publicacion: { hayHasta: null, vacio }, reglas: { diasParaElCrudo, diasParaPublicar }, hoy });
+    queHacer({ edicion: { trabajoHasta: null, primerDiaSinMaterial }, publicacion: { vacio }, reglas: { diasParaElCrudo, diasParaPublicar }, hoy });
   const el = (dia: string, falta: "grabacion" | "edicion" | "aprobacion") => ({ dia, hora: "15:00", falta });
 
   // Falla si no se descuentan los días que tarda el crudo, si cuentan sábado y domingo, o si manda grabar en el pasado.
