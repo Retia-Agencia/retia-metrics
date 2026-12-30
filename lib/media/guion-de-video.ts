@@ -31,7 +31,12 @@ export function recortar(texto: string, largo: number): string {
   return `${(espacio > largo / 2 ? corte.slice(0, espacio) : corte).trimEnd()}…`;
 }
 
+const enUnaLinea = (texto: string) => texto.replace(/VOZ \d+:/gi, " ").replace(/\s+/g, " ").trim();
+
 /** El título del video o, si no se conoce, cómo empieza el guion. */
 export function tituloDelGuion(titulo: string | null, texto: string): string {
-  return recortar((titulo?.trim() || texto.replace(/VOZ \d+:/gi, " ")).replace(/\s+/g, " ").trim(), LARGO_DEL_TITULO);
+  return recortar(titulo?.replace(/\s+/g, " ").trim() || enUnaLinea(texto), LARGO_DEL_TITULO);
 }
+
+/** El título es el que salió del mismo texto: donde ya se lee cómo empieza el guion, no dice nada nuevo. */
+export const repiteElComienzo = (titulo: string, texto: string | null | undefined) => Boolean(texto) && enUnaLinea(texto!).startsWith(titulo.replace(/…$/, ""));
