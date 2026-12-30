@@ -11,7 +11,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { tomarEditorActivo } from "./editores";
 import { estadoDePieza, type EstadoDePieza } from "./estado-de-pieza";
-import { creadoresVisibles, validar, type ActorDeMedia } from "./piezas";
+import { deSusCreadores, validar, type ActorDeMedia } from "./piezas";
 
 /**
  * Los pasos de una pieza entre el crudo y la aprobación (ticket 580, ADR 0164): enviar, ordenar, entregar, aprobar y pedir
@@ -42,12 +42,6 @@ export async function tomarPiezas(tx: Db, ids: readonly string[], esSuya: (pieza
     if (!pieza) throw new ErrorDeApp("No encontramos esa pieza. Puede que la hayan anulado: recarga la página.", 404);
     return pieza;
   });
-}
-
-/** Las de los creadores que ve; quien no trabaja contenido recibe un 403. */
-export async function deSusCreadores(tx: Db, actor: ActorDeMedia): Promise<(pieza: Pieza) => boolean> {
-  const visibles = new Set((await creadoresVisibles(actor, tx)).map((creador) => creador.id));
-  return (pieza) => visibles.has(pieza.creadorId);
 }
 
 const COMO_ESTA: Record<EstadoDePieza, string> = {

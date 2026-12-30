@@ -4,6 +4,7 @@
 - **Enmendado por:** ADR 0166 (29-dic): la pieza ya no es de una sola red.
 - **Enmendado por:** ADR 0164 (24-dic): los puntos 5 y 6 ya no rigen (los estados son hechos en participio, sin «descartada») y la
   pieza del punto 3 suma su guion, su crudo y su editado.
+- **Enmendado:** 30-dic-2026, punto 3: quién ve y toca una pieza lo dice el programa que su creador tiene hoy.
 - **Confirma:** ADR 0012 (instancias en la base, tipos en el código), ADR 0026 (no se borra lo usado), ADR 0042
   (rastro), ADR 0043 (el programa es frontera).
 
@@ -22,7 +23,9 @@ cumplimiento. Y algunos clientes del cockpit no tienen programa en el CRM: solo 
    mide desde ese día. Lo ve quien cumple `trabajaContenido` sin alcance limitado (ADR 0107).
 3. **La pieza** (`piezas`) lleva programa (el de su creador, o nulo), creador, tipo, red, CTA, fecha de publicación
    **o** la marca de permanente, su código opaco y su `publicada_en`. El programa sigue siendo frontera: una pieza no
-   cambia de programa.
+   cambia de programa. Sus leads y sus cifras son del programa en que nació, y solo las ve quien ve ese programa. Quién ve y toca la
+   pieza, en cambio, lo dice el programa que su creador tiene hoy: si cambia de programa, quien queda a cargo recibe también lo que
+   estaba en curso, y nadie ve una pieza que no puede corregir.
 4. **El link fijo del creador es una pieza permanente** del tipo que media use para su contenido propio: se gestiona
    desde Creadores y hay a lo sumo una activa por red más una activa sin red; las piezas normales siempre llevan fecha.
 5. **Tipos y estados son filas que media edita; cada estado se ancla a un significado del código**, un tipo de pocos

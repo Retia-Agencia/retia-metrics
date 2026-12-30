@@ -14,7 +14,7 @@ import { enviarAEditor } from "./edicion-de-pieza";
 import { tomarPersonaActiva } from "./equipo";
 import { quedoLibre } from "./estado-de-grabacion";
 import { esquemaGuion } from "./guion-de-pieza";
-import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, nombreDeLaPieza, segundoDelCrudo, validar, type ActorDeMedia } from "./piezas";
+import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, leerCreador, nombreDeLaPieza, segundoDelCrudo, validar, type ActorDeMedia } from "./piezas";
 import { esquemaRedes } from "./redes-de-pieza";
 
 /**
@@ -298,7 +298,8 @@ export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: strin
     const conPieza = await guionesConPieza(tx, [...llevados.keys()]);
     const urlDe = new Map((await crudosDe(tx, id)).map((crudo) => [crudo.id, crudo.url]));
     const tipos = await tx.select({ id: tiposPieza.id }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita")));
-    const creador = decisiones.some((d) => d.seGrabo) ? await creadorActivo(tx, actor, grabacion.creadorId) : null;
+    // Aunque lo hayan desactivado: lo que ya se agendó se puede cerrar.
+    const creador = decisiones.some((d) => d.seGrabo) ? await leerCreador(tx, grabacion.creadorId) : null;
 
     const nuevas: string[] = [];
     for (const decision of decisiones) {
