@@ -21,7 +21,6 @@ export async function cargarAjustes(db: Db, { userId, rol, hoy }: { userId: stri
   ]);
   return {
     creadores: creadores.toSorted((a, b) => Number(b.activo) - Number(a.activo)),
-    activos,
     capacidades: capacidadesDeLaVista(filasDeCapacidad, editores, activos, hoy),
     editores,
     tipos: base.tipos.map(({ id, nombre, clase, activo }) => ({ id, nombre, clase, activo, enUso: enUso.has(id) })),
