@@ -8,7 +8,7 @@ import { grabacionesPorHacer } from "./cargar-grabaciones";
 import { estadoDePieza, loQueSigue } from "./estado-de-pieza";
 import { creadoresVisibles } from "./piezas";
 import { tirasDeLaSemana, type NivelDeDia } from "./tiras-de-la-semana";
-import { queHacer, type QueHacer } from "./que-hacer";
+import { porUrgencia, queHacer, type QueHacer } from "./que-hacer";
 import { saludDeEdicion } from "./salud-de-edicion";
 import { saludDePublicacion } from "./salud-de-publicacion";
 import type { FiltroDeCreadores, ParaPublicar, PiezaParaPublicar, RenglonDeHoy } from "./tipos-de-parrilla";
@@ -58,7 +58,7 @@ export async function cargarInicio(
   });
 
   return {
-    creadores: creadores.sort((a, b) => (a.queHacer.dia ?? "9999").localeCompare(b.queHacer.dia ?? "9999") || a.creador.localeCompare(b.creador, "es")),
+    creadores: creadores.sort((a, b) => porUrgencia(a.queHacer, b.queHacer) || a.creador.localeCompare(b.creador, "es")),
     paraPublicar: await loDeHoy(db, agendas, tipos, hoy),
     filtro,
   };
