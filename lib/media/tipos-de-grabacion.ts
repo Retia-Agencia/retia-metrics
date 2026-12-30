@@ -45,7 +45,9 @@ export interface GrabacionesVista {
   columnas: ColumnaDeGrabaciones[];
   /** Hay más sin confirmar de las que caben en el tablero. */
   hayMasAbiertas: boolean;
+  /** A quién se le agenda. */
   creadores: Opcion[];
+  enFiltro: Opcion[];
   audiovisuales: Opcion[];
   creadorId: string | null;
   /** Cuántos guiones de cada creador no van a ninguna grabación. */

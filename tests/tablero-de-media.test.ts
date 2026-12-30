@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { creadores, guiones, piezas, programs, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { sumarDias } from "@/lib/dias-habiles";
 import { medianocheDeBogota } from "@/lib/format";
+import { cargarEdicion } from "@/lib/media/cargar-edicion";
+import { cargarGrabaciones } from "@/lib/media/cargar-grabaciones";
 import { cargarPieza } from "@/lib/media/cargar-pieza";
 import { cargarTablero, masDelTablero } from "@/lib/media/cargar-tablero";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
@@ -67,6 +70,15 @@ describe("el tablero", () => {
     const { columnas } = await tablero();
     expect(columnas[0].tarjetas).toMatchObject([{ clase: "pieza" }, { clase: "guion", id: suelto.id }]);
     expect(columnas[2].tarjetas).toMatchObject([{ porCorregir: true }]);
+  });
+
+  // Falla si una pantalla ignora en la URL a un creador desactivado: mostraría los videos de todos bajo un enlace que pide uno.
+  it("un creador desactivado se filtra igual en Tablero, Edición y Grabaciones, y uno ajeno se ignora", async () => {
+    await db.update(creadores).set({ activo: false }).where(eq(creadores.id, ana));
+    for (const cargar of [cargarTablero, cargarEdicion, cargarGrabaciones]) {
+      expect(await cargar(db, { userId: media, rol: "media", pedido: { creador: ana }, hoy: HOY })).toMatchObject({ creadorId: ana });
+      expect(await cargar(db, { userId: acotado, rol: "media", pedido: { creador: ajeno }, hoy: HOY })).toMatchObject({ creadorId: null });
+    }
   });
 
   // Falla si un programa sin creadores se ignora: saldrían los videos de todos bajo un enlace que pide uno.

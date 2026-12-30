@@ -15,7 +15,7 @@ import { enSuOrden, guionesConPieza } from "./grabaciones";
 import { contarGuionesLibres, guionesLibres, suPieza } from "./guiones-por-grabar";
 import { llegadaDelCrudo } from "./llegada-del-crudo";
 import { oyenteDeLaApp } from "./oyente";
-import { creadoresVisibles } from "./piezas";
+import { creadoresVisibles, filtroDeCreador, tiposDePieza } from "./piezas";
 import { leerReglas } from "./reglas-de-parrilla";
 import { saludDeEdicion } from "./salud-de-edicion";
 import type { AlcanceDeGrabacion, CrudoVista, GrabacionEnLista, GrabacionesVista, GrabacionVista, MiGrabacion, MisGrabacionesVista } from "./tipos-de-grabacion";
@@ -81,18 +81,11 @@ async function enLista(db: Db, filas: Fila[], hoy: string): Promise<GrabacionEnL
   });
 }
 
-/** Los creadores que ve y, de esos, el pedido o todos. */
-async function creadoresPedidos(db: Db, { userId, rol, creador }: { userId: string; rol: Rol; creador?: string }) {
-  const visibles = await creadoresVisibles({ id: userId, rol }, db);
-  const creadorId = visibles.find(({ id }) => id === creador)?.id ?? null;
-  return { visibles, creadorId, ids: creadorId ? [creadorId] : visibles.map(({ id }) => id) };
-}
-
 export async function cargarGrabaciones(
   db: Db,
   { userId, rol, pedido, hoy }: { userId: string; rol: Rol; pedido: Record<string, string | undefined>; hoy: string },
 ): Promise<GrabacionesVista> {
-  const { visibles, creadorId, ids } = await creadoresPedidos(db, { userId, rol, creador: pedido.creador });
+  const { activos, enFiltro, creadorId, ids } = filtroDeCreador(await creadoresVisibles({ id: userId, rol }, db), pedido.creador);
   const [abiertas, confirmadas, audiovisuales, libres] = await Promise.all([
     filasDeGrabaciones(db, ids, not(confirmada(db))).limit(GRABACIONES_ABIERTAS),
     filasDeGrabaciones(db, ids, confirmada(db)).limit(CONFIRMADAS_POR_PAGINA),
@@ -107,11 +100,12 @@ export async function cargarGrabaciones(
       return { clave, tarjetas: clave === "agendada" ? suyas.reverse() : suyas, cantidad: clave === "confirmada" ? (confirmadas[0]?.total ?? 0) : suyas.length };
     }),
     hayMasAbiertas: (abiertas[0]?.total ?? 0) > abiertas.length,
-    creadores: visibles.filter((creador) => creador.activo).map(({ id, nombre }) => ({ id, nombre })),
+    creadores: activos,
+    enFiltro,
     audiovisuales,
     creadorId,
     // De un creador inactivo no se agenda.
-    sinFecha: visibles.flatMap(({ id, nombre, activo }) => (activo && libres.has(id) ? [{ id, nombre, guiones: libres.get(id)! }] : [])),
+    sinFecha: activos.flatMap(({ id, nombre }) => (libres.has(id) ? [{ id, nombre, guiones: libres.get(id)! }] : [])),
   };
 }
 
@@ -121,7 +115,7 @@ export async function cargarMasConfirmadas(
   { userId, rol, creador, offset, hoy }: { userId: string; rol: Rol; creador?: string; offset: number; hoy: string },
 ): Promise<{ tarjetas: GrabacionEnLista[]; siguienteOffset: number; hayMas: boolean }> {
   const desde = z.number().int().min(0).max(100_000).catch(0).parse(offset);
-  const { ids } = await creadoresPedidos(db, { userId, rol, creador });
+  const { ids } = filtroDeCreador(await creadoresVisibles({ id: userId, rol }, db), creador);
   const filas = await filasDeGrabaciones(db, ids, confirmada(db)).limit(CONFIRMADAS_POR_PAGINA).offset(desde);
   const siguienteOffset = desde + filas.length;
   return { tarjetas: await enLista(db, filas, hoy), siguienteOffset, hayMas: siguienteOffset < (filas[0]?.total ?? 0) };
@@ -190,7 +184,7 @@ export async function cargarGrabacion(
     crudosPorGrabacion(db, [grabacionId]),
     personasActivas(db, subeCrudos),
     editoresActivos(db),
-    db.select({ id: tiposPieza.id, nombre: tiposPieza.nombre }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita"))).orderBy(asc(tiposPieza.nombre)),
+    tiposDePieza(db),
     leerCuentasDeEdicion(db, [creador], hoy),
     leerReglas(db),
     disponible ? leerCruces(db, grabacionId) : [],
@@ -244,7 +238,7 @@ export async function cargarGrabacion(
     libres,
     alcance,
     audiovisuales,
-    tipos,
+    tipos: tipos.filter((tipo) => tipo.activo && tipo.clase === "se_edita").map(({ id, nombre }) => ({ id, nombre })),
     editores,
   };
 }

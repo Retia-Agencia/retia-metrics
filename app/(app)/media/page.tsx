@@ -40,7 +40,7 @@ export default async function MediaPage({
   if (pedido.tab && Object.hasOwn(PESTANAS_VIEJAS, pedido.tab)) redirect(PESTANAS_VIEJAS[pedido.tab]);
   const hoy = hoyEnBogota();
   const actor = { id: session.user.id, rol };
-  const { columnas, creadores, creadorId, filtro, diasDePublicado, tipos } = await cargarTablero(db, { userId: actor.id, rol, pedido, hoy });
+  const { columnas, creadores, enFiltro, creadorId, filtro, diasDePublicado, tipos } = await cargarTablero(db, { userId: actor.id, rol, pedido, hoy });
 
   const { pieza, creador, programa, mes, estado, grabacion, tipo, red, alerta, q } = pedido;
   // Lo que se conserva al abrir y cerrar una pieza.
@@ -61,7 +61,7 @@ export default async function MediaPage({
           <BuscadorUrl placeholder="Buscar un video" />
           <CrearPieza creadores={creadores} tipos={tipos} creadorId={creadorId} />
         </HoyOTablero>
-        <ChipsDeCreadores creadores={creadores} creadorId={creadorId} hrefDe={(id) => hrefDeTablero({ ...vista, grabacion: undefined, creador: id })} />
+        <ChipsDeCreadores creadores={enFiltro} creadorId={creadorId} hrefDe={(id) => hrefDeTablero({ ...vista, grabacion: undefined, creador: id })} />
         {viendo.length > 0 ? (
           <p className="text-sm text-muted-foreground">
             Viendo solo: {viendo.join(", ")}.{" "}

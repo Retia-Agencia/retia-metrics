@@ -11,10 +11,10 @@ import { ErrorDeApp } from "@/lib/errors";
 import { fecha as fechaLegible } from "@/lib/format";
 import { vigente } from "@/lib/queries/vigente";
 import { enviarAEditor } from "./edicion-de-pieza";
-import { tomarPersonaActiva } from "./equipo";
+import { exigirQueTrabajaContenido, tomarPersonaActiva } from "./equipo";
 import { quedoLibre } from "./estado-de-grabacion";
 import { esquemaGuion } from "./guion-de-pieza";
-import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, nombreDeLaPieza, segundoDelCrudo, SIN_VIDEO, validar, type ActorDeMedia } from "./piezas";
+import { creadorActivo, creadoresVisibles, crearPiezaConRastro, exigirTramoValido, leerCreador, nombreDeLaPieza, segundoDelCrudo, SIN_VIDEO, validar, type ActorDeMedia } from "./piezas";
 import { esquemaRedes } from "./redes-de-pieza";
 
 /**
@@ -101,8 +101,8 @@ export async function siguientePuesto(tx: Db, grabacionId: string): Promise<numb
 const nombreEnBitacora = (creador: string, dia: string) => `grabación de ${creador} del ${fechaLegible(dia)}`;
 
 /**
- * La grabación, bloqueada. Media llega a las de los creadores que ve; audiovisual, solo a las suyas. Una anulada, ajena o
- * inexistente responde lo mismo.
+ * La grabación, bloqueada. Media llega a las de los creadores que ve; audiovisual, solo a las suyas: lo que es solo de media exige
+ * además `exigirQueTrabajaContenido`. Una anulada, ajena o inexistente responde lo mismo.
  */
 export async function tomarGrabacion(tx: Db, actor: ActorDeMedia, id: string): Promise<Grabacion & { etiqueta: string }> {
   const visibles = trabajaContenido(actor.rol) ? new Set((await creadoresVisibles(actor, tx)).map((creador) => creador.id)) : null;
@@ -150,7 +150,7 @@ export async function agendarGrabacion(actor: ActorDeMedia, entrada: EntradaGrab
 export async function cambiarGrabacion(actor: ActorDeMedia, grabacionId: string, entrada: CambiosDeGrabacion, db: Db = dbDeLaApp): Promise<void> {
   const id = validar(idDeGrabacion, grabacionId);
   const datos = validar(esquemaCambios, entrada);
-  exigirMedia(actor);
+  exigirQueTrabajaContenido(actor);
   await enTransaccion(db, async (tx) => {
     const grabacion = await tomarGrabacion(tx, actor, id);
     // Quien ya la tenía la conserva aunque se haya desactivado: si no, tampoco se podría corregir la fecha.
@@ -159,16 +159,11 @@ export async function cambiarGrabacion(actor: ActorDeMedia, grabacionId: string,
   });
 }
 
-/** `tomarGrabacion` también admite a audiovisual: lo que es solo de media lo dice aquí, además de en la acción. */
-export function exigirMedia(actor: ActorDeMedia): void {
-  if (!trabajaContenido(actor.rol)) throw new ErrorDeApp("No tienes permiso para gestionar contenido.", 403);
-}
-
 /** Solo una de la que no salió ninguna pieza. Sus guiones quedan libres, menos los que ya tienen motivo: ese motivo sigue contando. */
 export async function anularGrabacion(actor: ActorDeMedia, grabacionId: string, motivo: string, db: Db = dbDeLaApp): Promise<void> {
   const id = validar(idDeGrabacion, grabacionId);
   const motivoAnulacion = validar(z.string().trim().min(1, "Cuéntanos por qué se anula.").max(300, "Máximo 300 caracteres."), motivo);
-  exigirMedia(actor);
+  exigirQueTrabajaContenido(actor);
   await enTransaccion(db, async (tx) => {
     const grabacion = await tomarGrabacion(tx, actor, id);
     const llevados = await tomarGuionesDe(tx, id);
@@ -185,7 +180,7 @@ export async function anularGrabacion(actor: ActorDeMedia, grabacionId: string, 
 export async function agregarGuion(actor: ActorDeMedia, grabacionId: string, entrada: EntradaGuionNuevo, db: Db = dbDeLaApp): Promise<void> {
   const id = validar(idDeGrabacion, grabacionId);
   const datos = validar(esquemaGuionNuevo, entrada);
-  exigirMedia(actor);
+  exigirQueTrabajaContenido(actor);
   await enTransaccion(db, async (tx) => {
     const { creadorId } = await tomarGrabacion(tx, actor, id);
     await crearConRastro(deGuion(tx, actor, datos.titulo), { ...datos, creadorId, grabacionId: id, puesto: await siguientePuesto(tx, id), creadoPor: actor.id });
@@ -196,7 +191,7 @@ export async function agregarGuion(actor: ActorDeMedia, grabacionId: string, ent
 export async function llevarGuiones(actor: ActorDeMedia, grabacionId: string, guionIds: string[], db: Db = dbDeLaApp): Promise<void> {
   const id = validar(idDeGrabacion, grabacionId);
   const ids = validar(guionesElegidos, guionIds);
-  exigirMedia(actor);
+  exigirQueTrabajaContenido(actor);
   await enTransaccion(db, async (tx) => {
     const grabacion = await tomarGrabacion(tx, actor, id);
     const { faltan: elegidos } = await tomarLibres(tx, grabacion, ids);
@@ -300,14 +295,15 @@ export async function quitarCrudo(actor: ActorDeMedia, grabacionId: string, crud
 export async function confirmarGrabacion(actor: ActorDeMedia, grabacionId: string, entrada: DecisionDeGuion[], editorId: string | null = null, db: Db = dbDeLaApp): Promise<number> {
   const id = validar(idDeGrabacion, grabacionId);
   const decisiones = validar(esquemaDecisiones, entrada);
-  exigirMedia(actor);
+  exigirQueTrabajaContenido(actor);
   return enTransaccion(db, async (tx) => {
     const grabacion = await tomarGrabacion(tx, actor, id);
     const llevados = new Map((await tomarGuionesDe(tx, id)).map((guion) => [guion.id, guion]));
     const conPieza = await guionesConPieza(tx, [...llevados.keys()]);
     const urlDe = new Map((await crudosDe(tx, id)).map((crudo) => [crudo.id, crudo.url]));
     const tipos = await tx.select({ id: tiposPieza.id }).from(tiposPieza).where(and(eq(tiposPieza.activo, true), eq(tiposPieza.clase, "se_edita")));
-    const creador = decisiones.some((d) => d.seGrabo) ? await creadorActivo(tx, actor, grabacion.creadorId) : null;
+    // Aunque lo hayan desactivado: lo que ya se agendó se puede cerrar.
+    const creador = decisiones.some((d) => d.seGrabo) ? await leerCreador(tx, grabacion.creadorId) : null;
 
     const nuevas: string[] = [];
     for (const decision of decisiones) {

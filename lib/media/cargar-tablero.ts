@@ -10,7 +10,7 @@ import { ESTADOS_DE_PIEZA, condicionDeAtrasada, estadoDePiezaSql } from "./estad
 import { siguePorGrabar } from "./guiones-por-grabar";
 import { condicionesDePiezas, filtroDePiezasDesdeUrl } from "./lista-de-piezas";
 import { SIN_PROGRAMA } from "./pestanas";
-import { creadoresVisibles, tiposDePieza } from "./piezas";
+import { filtroDeCreador, creadoresVisibles, tiposDePieza } from "./piezas";
 
 /** Media › Hoy › Tablero (ticket 588): cada video en su columna. */
 
@@ -47,8 +47,9 @@ function vistaDelTablero(visibles: Awaited<ReturnType<typeof creadoresVisibles>>
     : visibles;
   const leido = filtroDePiezasDesdeUrl(pedido);
   // `pieza` abre el panel: no filtra el tablero.
-  const filtro = { ...leido, piezaId: null, creadorId: lista.some(({ id }) => id === leido.creadorId) ? leido.creadorId : null };
-  return { lista, filtro, ids: filtro.creadorId ? [filtro.creadorId] : lista.map(({ id }) => id), buscaEnElPasado: Boolean(filtro.mes || filtro.grabacion || filtro.q) };
+  const { creadorId, ...creadores } = filtroDeCreador(lista, leido.creadorId);
+  const filtro = { ...leido, piezaId: null, creadorId };
+  return { ...creadores, filtro, buscaEnElPasado: Boolean(filtro.mes || filtro.grabacion || filtro.q) };
 }
 
 /**
@@ -133,12 +134,13 @@ async function leerColumnas(db: Db, { filtro, ids, buscaEnElPasado }: Vista, hoy
 
 export async function cargarTablero(db: Db, { userId, rol, pedido, hoy }: Entrada) {
   const vista = vistaDelTablero(await creadoresVisibles({ id: userId, rol }, db), pedido);
-  const { lista, filtro, buscaEnElPasado } = vista;
+  const { activos, enFiltro, filtro, buscaEnElPasado } = vista;
   const [columnaDe, tipos] = await Promise.all([leerColumnas(db, vista, hoy), tiposDePieza(db)]);
 
   return {
     columnas: COLUMNAS_DEL_TABLERO.filter((columna) => !filtro.estado || columna === filtro.estado).map((clave) => ({ clave, ...columnaDe(clave) })),
-    creadores: lista.filter(({ activo }) => activo).map(({ id, nombre }) => ({ id, nombre })),
+    creadores: activos,
+    enFiltro,
     creadorId: filtro.creadorId,
     /** Lo que otra pantalla pidió ver y no tiene control propio aquí. */
     filtro: { mes: filtro.mes, estado: filtro.estado, grabacion: filtro.grabacion !== null, otros: filtro.atrasada || filtro.tipoId !== null || filtro.red !== null },

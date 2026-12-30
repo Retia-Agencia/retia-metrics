@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { activarTipoAccion, asignarEncargadoAccion, borrarTipoAccion, crearTipoAccion, editarTipoAccion, guardarReglasAccion } from "@/app/(app)/media/parrilla/acciones";
@@ -9,9 +8,12 @@ import type { CreadorConParrilla, NormasVista, TipoVista } from "@/lib/media/car
 import type { ReglasDeParrilla } from "@/lib/media/reglas-de-parrilla";
 import type { ClaseDeContenido } from "@/lib/media/semana";
 import { num } from "@/lib/format";
+import { Desactivados } from "./desactivados";
 import { ErrorDeAccion, Etiqueta, campoSelect, useAccionDeMedia } from "./dialogo-de-media";
-import { Bloque, Vacio } from "./piezas-para-editar";
+import { Bloque } from "./piezas-para-editar";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
+
+const CHIP = "min-h-11 max-w-full rounded-full px-4 whitespace-normal sm:min-h-8";
 
 const QUIEN_LO_HACE: Record<ClaseDeContenido, string> = {
   se_edita: "Lo edita un editor",
@@ -21,59 +23,32 @@ const QUIEN_LO_HACE: Record<ClaseDeContenido, string> = {
 
 /** Lo que es igual para todos los creadores, en Ajustes: los tipos de contenido y las reglas con que se agenda. */
 export function TiposDeContenido({ tipos }: { tipos: TipoVista[] }) {
-  const { pendiente, error, correr } = useAccionDeMedia();
   const [abierto, setAbierto] = useState<TipoVista | "nuevo" | null>(null);
   return (
     <div id="tipos" className="scroll-mt-20">
-      <Bloque titulo="Tipos de contenido">
-        {tipos.length === 0 ? <Vacio>Todavía no hay ninguno. Crea el primero, por ejemplo Reel.</Vacio> : (
-          <ul className="divide-y">
-            {tipos.map((tipo) => (
-              <li key={tipo.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 first:pt-0">
-                <div className="min-w-0 text-sm">
-                  <p className="flex flex-wrap items-center gap-2 font-medium break-words">
-                    {tipo.nombre}
-                    {tipo.activo ? null : <Badge variant="neutro">Desactivado</Badge>}
-                  </p>
-                  <p className="text-muted-foreground">{QUIEN_LO_HACE[tipo.clase]}</p>
-                </div>
-                <span className="flex gap-1">
-                  <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" aria-label={`Editar ${tipo.nombre}`} onClick={() => setAbierto(tipo)}>Editar</Button>
-                  {tipo.enUso || !tipo.activo ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-11 sm:min-h-8"
-                      disabled={pendiente}
-                      aria-label={`${tipo.activo ? "Desactivar" : "Activar"} ${tipo.nombre}`}
-                      onClick={() => correr(() => activarTipoAccion(tipo.id, !tipo.activo), tipo.activo ? "Tipo desactivado" : "Tipo activado")}
-                    >
-                      {tipo.activo ? "Desactivar" : "Activar"}
-                    </Button>
-                  ) : (
-                    <Button type="button" variant="ghost" className="min-h-11 sm:min-h-8" disabled={pendiente} aria-label={`Borrar ${tipo.nombre}`} onClick={() => correr(() => borrarTipoAccion(tipo.id), "Tipo borrado")}>Borrar</Button>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <ErrorDeAccion error={error} />
-        <Button type="button" variant="outline" className="min-h-11 sm:min-h-8" onClick={() => setAbierto("nuevo")}>Nuevo tipo</Button>
+      <Bloque titulo="Tipos">
+        <div className="flex flex-wrap gap-2">
+          {tipos.filter(({ activo }) => activo).map((tipo) => (
+            <Button key={tipo.id} type="button" variant="secondary" className={CHIP} aria-label={`Editar ${tipo.nombre}`} onClick={() => setAbierto(tipo)}>{tipo.nombre}</Button>
+          ))}
+          <Button type="button" variant="outline" className={CHIP} onClick={() => setAbierto("nuevo")}>+ Tipo</Button>
+        </div>
+        <Desactivados filas={tipos.filter(({ activo }) => !activo)} alActivar={(id) => activarTipoAccion(id, true)} aviso="Tipo activado" />
       </Bloque>
-      {abierto ? <FormularioDeTipo tipo={abierto === "nuevo" ? null : abierto} onCerrar={() => setAbierto(null)} /> : null}
+      {abierto ? <VentanaDeTipo tipo={abierto === "nuevo" ? null : abierto} onCerrar={() => setAbierto(null)} /> : null}
     </div>
   );
 }
 
-function FormularioDeTipo({ tipo, onCerrar }: { tipo: TipoVista | null; onCerrar: () => void }) {
+/** Uno que ya se usó no se borra ni cambia quién lo hace: se desactiva. */
+function VentanaDeTipo({ tipo, onCerrar }: { tipo: TipoVista | null; onCerrar: () => void }) {
   const accion = useAccionDeMedia();
   const [nombre, setNombre] = useState(tipo?.nombre ?? "");
   const [clase, setClase] = useState<ClaseDeContenido>(tipo?.clase ?? "se_edita");
   return (
     <VentanaDeFormulario
-      titulo={tipo ? `Editar ${tipo.nombre}` : "Nuevo tipo"}
-      boton="Guardar"
+      titulo={tipo?.nombre ?? "Nuevo tipo"}
+      boton={tipo ? "Guardar" : "Crear"}
       accion={accion}
       onEnviar={() => {
         if (tipo) accion.correr(() => editarTipoAccion(tipo.id, { nombre, clase }), "Tipo guardado", onCerrar);
@@ -85,10 +60,23 @@ function FormularioDeTipo({ tipo, onCerrar }: { tipo: TipoVista | null; onCerrar
         <Input className="h-11 sm:h-9" maxLength={60} value={nombre} onChange={(e) => setNombre(e.target.value)} required autoFocus />
       </Etiqueta>
       <Etiqueta texto="Quién lo hace" ayuda={tipo?.enUso ? "Ya se usó, así que esto no cambia. Si ahora lo hace otra persona, crea otro tipo." : undefined}>
-        <select className={campoSelect} value={clase} disabled={tipo?.enUso} onChange={(e) => setClase(e.target.value as ClaseDeContenido)}>
+        <select className={`${campoSelect} h-11 sm:h-9`} value={clase} disabled={tipo?.enUso} onChange={(e) => setClase(e.target.value as ClaseDeContenido)}>
           {Object.entries(QUIEN_LO_HACE).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
         </select>
       </Etiqueta>
+      {tipo ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 text-destructive sm:min-h-8"
+          disabled={accion.pendiente}
+          onClick={() => (tipo.enUso
+            ? accion.correr(() => activarTipoAccion(tipo.id, false), "Tipo desactivado", onCerrar)
+            : accion.correr(() => borrarTipoAccion(tipo.id), "Tipo borrado", onCerrar))}
+        >
+          {tipo.enUso ? "Desactivar" : "Borrar"}
+        </Button>
+      ) : null}
     </VentanaDeFormulario>
   );
 }

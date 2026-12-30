@@ -4,7 +4,7 @@ import { ARBOL_VACIO, emparejarFilaDeEnvio, type PiezasDelPrograma } from "@/lib
 import { columnasUtmDelEnvio } from "@/lib/atribucion/utm-del-envio";
 import { deals, sources, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
-import { ventasDeProgramas } from "@/lib/queries/escalera";
+import { dealsVendidos } from "@/lib/queries/escalera";
 import { citasPorDeal } from "@/lib/queries/hechos/cita";
 import { vigente } from "@/lib/queries/vigente";
 
@@ -46,10 +46,10 @@ export async function resultadosDePiezas(db: Db, piezas: readonly PiezaQueMide[]
   }
 
   const dealIds = [...new Set([...trajo.values()].flatMap((suyo) => [...suyo.deals]))];
-  const [citas, ventas] = dealIds.length === 0
-    ? [new Map<string, number>(), []]
-    : await Promise.all([citasPorDeal(db, { programIds, dealIds }), ventasDeProgramas(db, programIds)]);
-  const vendidos = new Set(ventas.flat().map(({ dealId }) => dealId));
+  const [citas, vendidos] = await Promise.all([
+    citasPorDeal(db, { programIds, dealIds }),
+    dealsVendidos(db, dealIds),
+  ]);
   return new Map([...trajo].map(([id, suyo]) => [id, {
     leads: suyo.leads.size,
     citas: [...suyo.deals].reduce((suma, dealId) => suma + (citas.get(dealId) ?? 0), 0),
