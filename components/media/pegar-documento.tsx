@@ -11,7 +11,7 @@ import type { EntradaDocumento } from "@/lib/media/documento-de-guiones";
 import { videoDeReferencia, type GuionExistente, type Repetido } from "@/lib/media/guiones-repetidos";
 import { leerLinks } from "@/lib/media/links-de-video";
 import { noSeGrabo } from "@/lib/media/notas-de-guion";
-import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
+import { ORIGEN_INICIAL, ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
 import { aceptoCambiarlas, decisionDe, notasDe, otrasNotas, revisar, seAnota, seLleva, type Bloque, type Decision, type EnRevision } from "@/lib/media/revision-de-documento";
 import { pareceVarios, partirBloque, separarDocumento, unirBloques, type BloqueDeDocumento } from "@/lib/media/separar-documento";
 import { cn } from "@/lib/utils";
@@ -60,8 +60,7 @@ function problemaDe(bloque: EnRevision): string | null {
 }
 
 type Pegado = { texto: string; origen: OrigenDeGuion };
-/** El documento lo escribe el equipo: ninguno de los otros dos orígenes sería cierto sin que la persona lo diga. */
-export const DOCUMENTO_VACIO: Pegado = { texto: "", origen: "idea_del_creador" };
+export const DOCUMENTO_VACIO: Pegado = { texto: "", origen: ORIGEN_INICIAL };
 
 /** Pegar el documento de guiones de un día, revisar cómo quedó separado y guardarlos todos en la grabación. */
 export function PegarDocumento({ grabacionId, pegado, onCambiar, onEscribir, onCerrar }: {

@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { agregarGuionAccion, llevarGuionesAccion } from "@/app/(app)/media/grabaciones/acciones";
-import { ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
+import { ORIGEN_INICIAL, ORIGENES_DE_GUION, type OrigenDeGuion } from "@/lib/media/origenes-de-guion";
 import type { ClaseDeGuion } from "@/lib/media/clases-de-guion";
 import type { GuionLibre } from "@/lib/media/tipos-de-grabacion";
 import { Etiqueta, campoSelect, campoTexto, useAccionDeMedia } from "./dialogo-de-media";
@@ -15,8 +15,8 @@ import { NOMBRE_DE_ORIGEN } from "./formularios-de-ficha";
 import { DOCUMENTO_VACIO, PegarDocumento } from "./pegar-documento";
 import { VentanaDeFormulario } from "./ventana-de-formulario";
 
-type GuionEscrito = { titulo: string; texto: string; clase: ClaseDeGuion; origen: OrigenDeGuion | "" };
-const GUION_VACIO: GuionEscrito = { titulo: "", texto: "", clase: "guion", origen: "" };
+type GuionEscrito = { titulo: string; texto: string; clase: ClaseDeGuion; origen: OrigenDeGuion };
+const GUION_VACIO: GuionEscrito = { titulo: "", texto: "", clase: "guion", origen: ORIGEN_INICIAL };
 
 /** «+ Guiones»: se escogen de los libres del creador, se pega el documento del día o se escribe uno. Sin libres, abre de una vez el documento, que es como el equipo los escribe. */
 export function SumarGuiones({ grabacionId, libres, principal }: { grabacionId: string; libres: GuionLibre[]; /** Es lo que toca hacer en la pantalla. */ principal: boolean }) {
@@ -75,10 +75,7 @@ function Escribir({ grabacionId, escrito: f, onCambiar: setF, onDocumento, onCer
       boton="Agregar"
       accion={accion}
       onCerrar={onCerrar}
-      onEnviar={() => {
-        const { origen } = f;
-        if (origen !== "") accion.correr(() => agregarGuionAccion(grabacionId, { ...f, origen }), "Guion agregado", onCerrar);
-      }}
+      onEnviar={() => accion.correr(() => agregarGuionAccion(grabacionId, f), "Guion agregado", onCerrar)}
     >
       <Etiqueta texto="Título">
         <Input className="h-11 sm:h-9" value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} maxLength={80} required autoFocus />
@@ -90,8 +87,7 @@ function Escribir({ grabacionId, escrito: f, onCambiar: setF, onDocumento, onCer
         <EscogerClase valor={f.clase} onCambiar={(clase) => setF({ ...f, clase })} />
       </Etiqueta>
       <Etiqueta texto="De dónde salió">
-        <select className={`${campoSelect} h-11 sm:h-9`} value={f.origen} onChange={(e) => setF({ ...f, origen: e.target.value as OrigenDeGuion | "" })} required>
-          <option value="">Elegir</option>
+        <select className={`${campoSelect} h-11 sm:h-9`} value={f.origen} onChange={(e) => setF({ ...f, origen: e.target.value as OrigenDeGuion })}>
           {ORIGENES_DE_GUION.map((o) => <option key={o} value={o}>{NOMBRE_DE_ORIGEN[o]}</option>)}
         </select>
       </Etiqueta>
