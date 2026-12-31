@@ -1639,6 +1639,20 @@
       "when": 1798677486344,
       "tag": "0233_mcp_tablas_solo_lectura_589",
       "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1798678941198,
+      "tag": "0234_avisos_de_fluxi_591",
+      "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1798678960069,
+      "tag": "0235_mcp_tablas_avisos_de_fluxi_591",
+      "breakpoints": true
     }
   ]
 }

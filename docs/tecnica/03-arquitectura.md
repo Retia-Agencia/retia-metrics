@@ -17,6 +17,7 @@ flowchart TB
   forms["Typeform y Dapta Forms"]
   cal["Calendly"]
   hot["Hotmart"]
+  fluxi["Fluxi: WhatsApp de lanzamientos"]
   meta["Meta"]
   google["Google: ingreso, Drive y hojas"]
   contenido["Grain, Supadata, Anthropic, Apify y Groq"]
@@ -32,6 +33,7 @@ flowchart TB
   cal -->|"Webhook con firma HMAC"| crm
   crm -->|"API HTTPS"| cal
   hot -->|"Webhook con secreto"| crm
+  fluxi -->|"Webhook con firma HMAC"| crm
   crm -->|"API de Marketing y de Conversiones"| meta
   equipo -->|"HTTPS"| crm
   crm -->|"OAuth 2.0 y API HTTPS"| google

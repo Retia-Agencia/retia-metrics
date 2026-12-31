@@ -175,6 +175,9 @@ export const motivoEntregaEnum = pgEnum("motivo_entrega", [
   "firma_invalida",
   // Una cita de Calendly de un evento que no es del programa (ADR 0098): el sobre se guarda y nada se escribe.
   "evento_de_otro_programa",
+  // Un aviso que el CRM guarda y todavía no aplica a nada (Fluxi). El repetido apunta al sobre del primero.
+  "recibido_sin_aplicar",
+  "repetido",
 ]);
 /**
  * De que proveedor viene el payload de una fuente webhook (ADR 0055 punto 2). Es TIPO
@@ -898,17 +901,23 @@ export const submissions = pgTable(
  * Desde la 0039 (ticket 096) guarda tambien los eventos del webhook de CALENDLY, que no
  * son de una fuente sino del programa: `origen = 'calendly'` y `source_id` nulo, y el
  * CHECK ata las dos cosas. `program_id` va en todos (denormalizado, como en
- * `entregas_webhook`): el programa es frontera.
+ * `entregas_webhook`): el programa es frontera. La unica excepcion son los avisos de FLUXI
+ * (ticket 591), que llegan todos a una direccion de la cuenta: se guardan sin programa, no se
+ * adivina, y el mismo CHECK exige que ningun otro origen lo omita.
  */
 export const sobresCrudos = pgTable(
   "sobres_crudos",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     sourceId: uuid("source_id").references(() => sources.id, { onDelete: "restrict" }),
-    programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "restrict" }),
-    /** `formulario` (webhook de un proveedor, con su fuente) o `calendly` (del programa, sin fuente). */
+    programId: uuid("program_id").references(() => programs.id, { onDelete: "restrict" }),
+    /** `formulario` (de una fuente), `calendly` y `pago` (del programa, sin fuente) o `fluxi` (de la cuenta, sin programa). */
     origen: text("origen").notNull().default("formulario"),
     cuerpo: text("cuerpo").notNull(),
+    /** El id que el proveedor le da al aviso: es lo que para un repetido. Nulo en los orígenes que deduplican lo que producen. */
+    eventoId: text("evento_id"),
+    /** El proveedor lo mandó como prueba: no habla de una persona real. */
+    prueba: boolean("prueba").notNull().default(false),
     /** Nulo = se proceso bien. Con texto = por que no se pudo procesar. */
     error: text("error"),
     recibidoEn: timestamp("recibido_en", { withTimezone: true }).notNull().defaultNow(),
@@ -920,9 +929,12 @@ export const sobresCrudos = pgTable(
     index("sobres_crudos_pendientes_idx")
       .on(t.sourceId)
       .where(sql`${t.error} is not null and ${t.reprocesadoEn} is null`),
+    uniqueIndex("sobres_crudos_evento_idx")
+      .on(t.origen, t.eventoId)
+      .where(sql`${t.eventoId} is not null`),
     check(
       "sobres_crudos_origen_chk",
-      sql`(${t.origen} = 'formulario' AND ${t.sourceId} IS NOT NULL) OR (${t.origen} in ('calendly', 'pago') AND ${t.sourceId} IS NULL)`,
+      sql`(${t.origen} = 'formulario' AND ${t.sourceId} IS NOT NULL AND ${t.programId} IS NOT NULL) OR (${t.origen} in ('calendly', 'pago') AND ${t.sourceId} IS NULL AND ${t.programId} IS NOT NULL) OR (${t.origen} = 'fluxi' AND ${t.sourceId} IS NULL AND ${t.programId} IS NULL)`,
     ),
   ],
 );

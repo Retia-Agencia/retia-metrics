@@ -51,7 +51,8 @@ export const reprocesarEnvioMcp: AccionMcp<typeof argumentos, { avisos: string[]
   objetivos: (entrada) => [{ id: entrada.sobre_id }],
   async ubicar(db, objetivo) {
     const sobre = await leerSobreParaAccion(db, objetivo.id);
-    return sobre && { programId: sobre.programId, nombre: sobre.fuente ?? "Envío sin formulario", antes: null };
+    // Un aviso de Fluxi no tiene programa ni se reprocesa.
+    return sobre?.programId ? { programId: sobre.programId, nombre: sobre.fuente ?? "Envío sin formulario", antes: null } : null;
   },
   async revisar(db, _actor, objetivo) {
     const sobre = await leerSobreParaAccion(db, objetivo.id);

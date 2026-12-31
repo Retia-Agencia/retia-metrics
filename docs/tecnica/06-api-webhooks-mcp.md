@@ -10,6 +10,7 @@ El CRM no tiene una API REST general. No hay rutas para crear, listar o editar l
 |---|---|
 | Enviar un formulario al CRM | Webhook de formularios, con formato Typeform o Dapta |
 | Avisar una cita de Calendly o una compra de Hotmart | Webhook propio de cada uno |
+| Avisar lo que pasa con una persona en WhatsApp (Fluxi) | Webhook propio. El aviso se guarda y todavía no cambia nada |
 | Consultar o cambiar datos con un asistente de IA | MCP, con la cuenta y los permisos de una persona |
 | Entregar avisos por WhatsApp | Rutas de máquina, reservadas para Juanito |
 | Descargar una lista | CSV desde la pantalla, con sesión |
@@ -19,7 +20,7 @@ En los ejemplos, `<dominio>` es la dirección del CRM y `<id>` es un identificad
 
 ## Webhooks
 
-Un webhook es una petición HTTP que otro sistema envía cuando algo ocurre. El CRM recibe tres familias.
+Un webhook es una petición HTTP que otro sistema envía cuando algo ocurre. El CRM recibe cuatro familias.
 
 | Ruta | Método | Quién la llama | Encabezado de autenticación |
 |---|---|---|---|
@@ -27,6 +28,7 @@ Un webhook es una petición HTTP que otro sistema envía cuando algo ocurre. El 
 | `/api/webhooks/formularios/<id>` | POST | Dapta Forms | `x-forms-signature: sha256=<firma en hexadecimal>` |
 | `/api/webhooks/calendly/<id>` | POST | Calendly | `calendly-webhook-signature: t=<segundos>,v1=<firma en hexadecimal>` |
 | `/api/webhooks/pagos/<id>` | POST | Hotmart | `X-HOTMART-HOTTOK: <secreto>` |
+| `/api/webhooks/fluxi` | POST | Fluxi, una sola dirección para toda la cuenta | `X-Fluxi-Signature: sha256=<firma en hexadecimal>` y `X-Fluxi-Timestamp` |
 
 ### Firma
 
@@ -34,16 +36,19 @@ La firma de los formularios es un HMAC-SHA256 del cuerpo exacto de la petición,
 
 La firma de Calendly se calcula sobre `<t>.<cuerpo>`, donde `t` es la hora del envío. El CRM la rechaza si tiene más de 5 minutos de diferencia. Hotmart no firma el cuerpo: manda un secreto que el CRM compara en tiempo constante.
 
+La firma de Fluxi se calcula sobre `<X-Fluxi-Timestamp>.<cuerpo>`, con el secreto de la variable `FLUXI_WEBHOOK_SECRET`. El CRM no la rechaza por vieja, porque Fluxi reintenta hasta 48 horas y no dice si renueva la hora; un repetido lo reconoce por su `event_id`.
+
 ### Respuestas
 
 | Código | Cuerpo | Qué significa | Qué hacer |
 |---|---|---|---|
 | 200 | `{"ok":true}` | Recibido y procesado | Nada |
 | 200 | `{"ok":true,"otroPrograma":true}` | La cita es de otro programa y se ignoró | Nada |
-| 200 | `{"ok":false,"guardado":true}` | Se guardó, pero no se pudo procesar | No reenvíes. Un administrador lo reprocesa |
+| 200 | `{"ok":true,"repetido":true}` | Solo Fluxi: ese `event_id` ya estaba guardado | Nada |
+| 200 | `{"ok":false,"guardado":true}` | Se guardó, pero no se pudo procesar. En Fluxi, el cuerpo no es JSON o le falta `event`, `event_id` u `occurred_at` | No reenvíes. Si es de un formulario, un administrador lo reprocesa |
 | 401 | `{"error":"No autorizado."}` | Falta la firma, no coincide o la fuente no tiene secreto | Revisa el secreto. El cuerpo no se guardó |
 | 404 | `{"error":"No encontrado."}` | El identificador no existe o la fuente está inactiva | Revisa la dirección y que la fuente esté activa |
-| 503 | `{"error":"No disponible. Reintenta."}` | No se pudo procesar ni dejar registro | Reintenta |
+| 503 | `{"error":"No disponible. Reintenta."}` | No se pudo procesar ni dejar registro. En Fluxi, no se pudo guardar | Reintenta |
 
 ### Duplicados
 
@@ -54,12 +59,13 @@ Reenviar un webhook es seguro. Cada familia reconoce lo que ya recibió.
 | Formularios | Fuente, identificador del envío y si es parcial o completo |
 | Calendly | Evento, hora de creación e identificador del invitado |
 | Hotmart | Identificador de la transacción |
+| Fluxi | `event_id`. Dos envíos a la vez dejan uno |
 
 ### Reintentos
 
 El CRM no controla los reintentos de quien envía: dependen de cada proveedor. El CRM solo pide un reintento cuando responde 503. Cuando guarda un envío con error responde 200, para que el proveedor no insista con algo que necesita una corrección humana.
 
-Cada petición deja un registro con su hora, su código y su motivo. Las de un formulario conocido se ven en Ajustes, Conexión de formularios.
+Cada petición deja un registro con su hora, su código y su motivo. Las de un formulario conocido se ven en Ajustes, Conexión de formularios. Ahí mismo, en «Entregas sin programa», salen las de Fluxi y las que llegaron a una dirección que no existe.
 
 ### Eventos que se procesan
 
@@ -68,6 +74,7 @@ Cada petición deja un registro con su hora, su código y su motivo. Las de un f
 | Formularios | Envío parcial y envío completo |
 | Calendly | `invitee.created`, `invitee.canceled`, `invitee_no_show.created`, `invitee_no_show.deleted`. Mover una cita llega como una cancelación y una creación |
 | Hotmart | `PURCHASE_APPROVED`, `PURCHASE_COMPLETE`. Los demás se guardan y se ignoran |
+| Fluxi | Ninguno todavía: todos se guardan, sin programa, y quedan como «Recibido, sin aplicar» |
 
 ### Probar un webhook de formulario
 
