@@ -62,6 +62,6 @@ administrador.
 
 ## Roles
 
-`gerente`, `closer`, `developer`, `paid_trafficker`, `customer_success` y `media` (`lib/auth/roles.ts`). Qué ve y qué puede cada uno:
+`gerente`, `closer`, `developer`, `paid_trafficker`, `customer_success`, `media`, `editor`, `audiovisual` y `consulta` (`lib/auth/roles.ts`). Qué ve y qué puede cada uno:
 [`docs/structure.md`](./docs/structure.md) §8. Gerente y closer son disjuntos (ADR 0003) y la
 validación es de servidor en cada ruta: esconder un botón no es seguridad.
