@@ -1,14 +1,47 @@
 import type { Session } from "next-auth";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
-import { abreOperacion, marcaOnboardingDelPrograma, veDetalleTecnico, veSoloLoBasicoDelLead } from "@/lib/auth/roles";
+import { abreOperacion, marcaOnboardingDelPrograma, abreArchivosDelLead, veCedula, veDetalleTecnico, veSoloLoBasicoDelLead } from "@/lib/auth/roles";
 import { actorOperativo, alcanceDeInbox } from "@/lib/auth/contexto-operativo";
 import { abreFichaDeDeal, alcanceDeDeals } from "@/lib/auth/alcance-deals";
 import { fichaDeLead, fichaSinDetalleDeCitas, type DealDeOtroCloser } from "@/lib/queries/ficha-lead";
-import { fichaDeDeal } from "@/lib/queries/ficha-deal";
+import { fichaDeDeal, type FichaDeDeal } from "@/lib/queries/ficha-deal";
+import { ETIQUETA_CAMPO } from "@/lib/deshacer/legible";
 import { opcionesDeTablero, parsearFiltros, primerasPaginasDelTablero, vistaDelTablero } from "@/lib/queries/kanban";
 import { inboxDelPrograma, perdidosEnCalendly } from "@/lib/queries/inbox";
 import { seccionesSinDueno } from "@/lib/queries/inbox-sin-dueno";
+
+/** La persona sin su documento para quien no lo ve: el dato no sale del servidor, y su ausencia no se confunde con «falta». */
+function sinCedulaSiNoLaVe<T extends { cedula?: string | null }>(persona: T, rol: Rol | null): T {
+  return veCedula(rol) ? persona : { ...persona, cedula: undefined };
+}
+
+/** Los pagos sin su comprobante para quien no abre archivos, con la misma regla de ausencia que la cédula. */
+export function sinComprobanteSiNoLoAbre<T extends { comprobanteUrl?: string | null; comprobanteArchivoId?: string | null }>(pagos: T[], rol: Rol | null): T[] {
+  return abreArchivosDelLead(rol) ? pagos : pagos.map((pago) => ({ ...pago, comprobanteUrl: undefined, comprobanteArchivoId: undefined }));
+}
+
+/** El comprobante también quedó escrito en la bitácora del deal: su valor anterior y el nuevo son el mismo enlace. */
+function logSinComprobantes(log: FichaDeDeal["log"]): FichaDeDeal["log"] {
+  const esComprobante = (etiqueta: string | undefined) => etiqueta === ETIQUETA_CAMPO.comprobanteUrl;
+  return log.flatMap((evento): FichaDeDeal["log"] => {
+    const deshacer = evento.deshacer && { ...evento.deshacer, cambios: evento.deshacer.cambios.filter((cambio) => !esComprobante(cambio.etiqueta)) };
+    if (evento.tipo === "etapa") return [{ ...evento, deshacer }];
+    const campos = evento.campos.filter((campo) => !esComprobante(campo.etiqueta));
+    return campos.length === 0 && !evento.titulo ? [] : [{ ...evento, deshacer, campos }];
+  });
+}
+
+function fichaDeDealParaRol(ficha: FichaDeDeal, rol: Rol | null): FichaDeDeal {
+  const conPersona = { ...ficha, lead: sinCedulaSiNoLaVe(ficha.lead, rol) };
+  if (abreArchivosDelLead(rol)) return conPersona;
+  return {
+    ...conPersona,
+    // `eventoCreacion` solo sirve para anular el abono, y repite su comprobante.
+    abonos: sinComprobanteSiNoLoAbre(ficha.abonos, rol).map((abono) => ({ ...abono, eventoCreacion: null })),
+    log: logSinComprobantes(ficha.log),
+  };
+}
 
 /**
  * La ficha de una persona con lo que su rol ve. Para quien opera con alcance de dueño, el deal de otro closer sale de
@@ -36,7 +69,7 @@ export async function fichaDeLeadParaActor(
     .map((deal) => ({ etapa: deal.etapa, dueno: deal.ownerNombre }));
   return {
     ficha: {
-      ...ficha,
+      ...sinCedulaSiNoLaVe(ficha, sujeto.rol),
       deals: ficha.deals.filter((deal) => !dealsAjenos.has(deal.id)),
       compras: ficha.compras.filter((compra) => !dealsAjenos.has(compra.dealId)),
     },
@@ -60,7 +93,7 @@ export async function fichaDeDealVisible(
   const ficha = await fichaDeDeal(db, programId, dealId, veDetalleTecnico(rol), actor);
   if (!ficha) return null;
   // El rol llega del llamador (rolDeVista en la app, contexto.rol en el MCP): aquí no se leen cookies (ADR 0119 punto 8).
-  return abreFichaDeDeal(actor, { ownerUserId: ficha.owner?.id ?? null }) ? { ficha, actor } : null;
+  return abreFichaDeDeal(actor, { ownerUserId: ficha.owner?.id ?? null }) ? { ficha: fichaDeDealParaRol(ficha, rol), actor } : null;
 }
 
 /**

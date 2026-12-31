@@ -1,12 +1,18 @@
 import type { Session } from "next-auth";
-import { leeOperacion, veTodosLosDuenos, type Rol, type SujetoDeCapacidad } from "./roles";
+import { leeOperacion, veCedula, veTodosLosDuenos, type Rol, type SujetoDeCapacidad } from "./roles";
 import { rolDeVista } from "./vista";
 
-/** El alcance operativo de las listas de deals (ADR 0075), imposible de omitir. */
-export type AlcanceDeals = { tipo: "todos" } | { tipo: "dueno"; userId: string };
+/**
+ * El alcance operativo de las listas de deals (ADR 0075), imposible de omitir. `sinCedula` viaja aquí para que la búsqueda
+ * de toda lista que ya lo recibe deje de casar por documento (`veCedula`) sin que cada una lo pregunte.
+ */
+export type AlcanceDeals = ({ tipo: "todos" } | { tipo: "dueno"; userId: string }) & { sinCedula?: true };
 
 export function alcanceDeDealsDeRol(rol: Rol | null, userId: string): AlcanceDeals {
-  return veTodosLosDuenos(rol) ? { tipo: "todos" } : { tipo: "dueno", userId };
+  return {
+    ...(veTodosLosDuenos(rol) ? { tipo: "todos" as const } : { tipo: "dueno" as const, userId }),
+    ...(veCedula(rol) ? {} : { sinCedula: true as const }),
+  };
 }
 
 export async function alcanceDeDeals(session: Session): Promise<AlcanceDeals> {

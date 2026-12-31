@@ -41,12 +41,13 @@ type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
  * closer, notas, transcripciones, comprobantes); nula si no `veEquipoComercial`, salvo en las filas propias (su deal, su
  * cita). `programa`: solo la muestra la ficha del programa; nula si no `leePrograma`. `comision`: la ficha del programa la
  * muestra solo a quien ve al equipo comercial (`muestraComision`); nula si no tiene las dos. `ficha`: solo la muestra la
- * ficha del lead o del deal (el documento de identidad); nula si no `abreFichaDeLead` en ese programa. `cartera`: como
+ * ficha del lead o del deal (el documento de identidad, sus notas y archivos); nula si no `abreFichaDeLead` en ese
+ * programa o no `veCedula`. `comprobante`: como `cartera`, y nula también si no `abreArchivosDelLead`. `cartera`: como
  * `equipo`, pero Students también la muestra a customer success en sus students (el dueño del deal y el comprobante).
  * `operacion`: lo que ninguna pantalla muestra (la transcripción, el envío crudo de la cita); como `equipo`, menos para quien
  * solo consulta lo comercial (ADR 0167). `developer`: solo quien tiene acceso total; ninguna pantalla la muestra. `todos`: la ve todo el que lee la fila.
  */
-export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "cartera", "operacion", "developer"] as const;
+export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "comprobante", "cartera", "operacion", "developer"] as const;
 export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
@@ -1009,6 +1010,7 @@ const EQUIPO = "equipo" satisfies Audiencia;
 const PROGRAMA = "programa" satisfies Audiencia;
 const COMISION = "comision" satisfies Audiencia;
 const FICHA = "ficha" satisfies Audiencia;
+const COMPROBANTE = "comprobante" satisfies Audiencia;
 const CARTERA = "cartera" satisfies Audiencia;
 const OPERACION = "operacion" satisfies Audiencia;
 const DEVELOPER = "developer" satisfies Audiencia;
@@ -1017,7 +1019,7 @@ const DEVELOPER = "developer" satisfies Audiencia;
  * Quién lee cada columna de las tablas compartidas, por tipo: una columna o una tabla compartida nueva no compila sin su
  * audiencia. Lo que pauta no ve sigue su proyección de listas (ADR 0138: persona y etapa, sin closer ni lo que escribió el
  * equipo); lo que solo muestra la ficha del programa (cupos, Calendly, plantillas, umbrales) no lo ven closer, customer
- * success ni media, y la comisión tampoco pauta. La cédula solo la ven quienes abren la ficha del lead. Lo que el closer usa al trabajar queda a la vista: el selector de SKU (nombre, código, precio),
+ * success ni media, y la comisión tampoco pauta. La cédula solo la ven quienes abren la ficha del lead y `veCedula`. Lo que el closer usa al trabajar queda a la vista: el selector de SKU (nombre, código, precio),
  * los enlaces de pago que envía, Recursos y los motivos que elige.
  */
 const AUDIENCIA: {
@@ -1040,7 +1042,7 @@ const AUDIENCIA: {
   },
   abonos: {
     id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, montoCop: TODOS, plataformaId: TODOS,
-    enlacePagoId: TODOS, comprobanteUrl: CARTERA, comprobanteArchivoId: CARTERA, registradoPorUserId: EQUIPO, closerId: EQUIPO,
+    enlacePagoId: TODOS, comprobanteUrl: COMPROBANTE, comprobanteArchivoId: COMPROBANTE, registradoPorUserId: EQUIPO, closerId: EQUIPO,
     origen: TODOS, referenciaExterna: TODOS, nota: CARTERA, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
     // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
     huellaMigracion: TODOS,
@@ -1048,7 +1050,7 @@ const AUDIENCIA: {
   },
   devoluciones: {
     id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, montoCop: TODOS,
-    motivo: EQUIPO, comprobanteUrl: CARTERA, comprobanteArchivoId: CARTERA, registradoPorUserId: EQUIPO,
+    motivo: EQUIPO, comprobanteUrl: COMPROBANTE, comprobanteArchivoId: COMPROBANTE, registradoPorUserId: EQUIPO,
     anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
   },
   submissions: {

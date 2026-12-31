@@ -116,8 +116,8 @@ export interface FichaDeLead {
   nombre: string | null;
   email: string;
   telefono: string | null;
-  /** Documento de identidad normalizado (ticket 517), o `null`. */
-  cedula: string | null;
+  /** Documento de identidad normalizado (ticket 517), o `null` si falta. Ausente para quien no lo ve (`veCedula`). */
+  cedula?: string | null;
   entrada: "formulario" | "crm";
   leadQuality: string | null;
   leadValue: string | null;

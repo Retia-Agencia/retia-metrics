@@ -112,6 +112,22 @@ export function esDeSoloLectura({ rol, soloLectura }: { rol: Rol | undefined | n
   return soloConsultaLoComercial(rol) || (soloLectura && admiteSoloLectura(rol));
 }
 
+/**
+ * **¿Ve el documento de identidad de una persona?** Todo el que abre su ficha, menos quien solo consulta lo
+ * comercial. Quien no lo ve tampoco lo busca: encontrar a alguien por su cédula ya la confirma.
+ */
+export function veCedula(rol: Rol | undefined | null): boolean {
+  return !soloConsultaLoComercial(rol);
+}
+
+/**
+ * **¿Abre los archivos y las notas de una persona, y los comprobantes de sus pagos?** Un RUT o un pantallazo
+ * traen el documento que `veCedula` oculta: quien no ve lo uno no abre lo otro.
+ */
+export function abreArchivosDelLead(rol: Rol | undefined | null): boolean {
+  return veCedula(rol);
+}
+
 /** Los roles donde la marca «Solo lectura» cambia algo: `consulta` ya lo es siempre y el developer no la admite. */
 export function admiteSoloLectura(rol: Rol | undefined | null): boolean {
   return esRolValido(rol) && !esAccesoTotal(rol) && !soloConsultaLoComercial(rol);

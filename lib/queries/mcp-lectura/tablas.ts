@@ -254,15 +254,21 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         lectores: capacidadesDe(puertasDeLlamada(llamadaDeTabla("c"), { tablero: false, sueltas: false })),
         propia: llamadaPropia(llamadaDeTabla("c")),
       };
-    case "comprobante":
-      // El comprobante se abre desde el abono que lo cita: quien abre ese deal (sin el tablero de pauta).
+    case "comprobante": {
+      // El comprobante se abre desde el abono que lo cita: quien trabaja ese deal (sin el tablero de pauta ni quien solo
+      // consulta, `abreArchivosDelLead`: por eso «todos» exige además `deals_propios`).
+      const puertas: Puerta[] = [
+        { capacidad: "deals_propios", y: `(al.deals_todos OR ${DEAL_DE_TABLA.dueno} = al.persona OR ${DEAL_DE_TABLA.dueno} IS NULL)` },
+        { capacidad: "estudiantes", y: dealDeStudent(DEAL_DE_TABLA) },
+      ];
       return {
         joins: [], programa: "t.program_id", nulable: !obligatoria(tabla.nombre, "program_id"),
         filtro: `EXISTS (SELECT 1 FROM public.abonos ab JOIN public.deals d ON d.id = ab.deal_id
-  WHERE ab.comprobante_archivo_id = t.id AND ${filtroDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: true })})`,
-        lectores: capacidadesDe(puertasDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: true })),
+  WHERE ab.comprobante_archivo_id = t.id AND ${sqlDePuertas(puertas)})`,
+        lectores: capacidadesDe(puertas),
         propia: null,
       };
+    }
     case "propia":
       return { ...caminoAlPrograma(tabla), filtro: "(al.administra OR t.user_id = al.persona)", lectores: "todos", propia: "t.user_id = al.persona" };
     case "persona":
@@ -341,8 +347,13 @@ export function condicionDeAudiencia(audiencia: Exclude<Audiencia, "todos">, pro
       return al("lee_programa");
     case "comision":
       return `(${al("ve_equipo")} AND ${al("lee_programa")})`;
+    case "comprobante": {
+      const equipo = condicionDeAudiencia("operacion", propia);
+      return estudiante ? `(${equipo} OR (${al("estudiantes")} AND ${estudiante}))` : equipo;
+    }
     case "ficha":
-      return al("ficha_de_lead");
+      // `veCedula` con las capacidades que ya guarda la base: abre la ficha porque trabaja leads o students, no porque solo consulta.
+      return `(${al("ficha_de_lead")} AND (${al("deals_propios")} OR ${al("estudiantes")}))`;
     case "operacion":
       return propia ? `((${al("ve_equipo")} AND ${al("deals_propios")}) OR ${propia})` : `(${al("ve_equipo")} AND ${al("deals_propios")})`;
     case "developer":
@@ -501,7 +512,8 @@ const AUDIENCIA_EN_PALABRAS: Record<Exclude<Audiencia, "todos">, string> = {
   cartera: "Nula si no ves al equipo comercial, salvo en tus propios deals y, en Customer Success, en los students.",
   programa: "Nula si no lees la ficha del programa.",
   comision: "Nula si no ves al equipo comercial en la ficha del programa.",
-  ficha: "Nula si no abres la ficha del lead en ese programa.",
+  comprobante: "Como la de la cartera, y nula también si solo consultas lo comercial.",
+  ficha: "Nula si no abres la ficha del lead en ese programa, y también si solo consultas lo comercial.",
   operacion: "Como las del equipo comercial, y nula también si solo consultas lo comercial.",
   developer: "Nula salvo para desarrollo.",
 };

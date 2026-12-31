@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { queryConNombresVigentes, traeNombresViejos } from "@/lib/filtros-alias";
 import { paginaDeLecturaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esAdministrador, esDeSoloLectura, trabajaLeads } from "@/lib/auth/roles";
+import { esAdministrador, esDeSoloLectura, trabajaLeads, veCedula } from "@/lib/auth/roles";
 import { permisosDeTarjetas } from "@/lib/deals/tablero-por-columna";
 import { programaDeOperacion } from "@/lib/auth/page-guards";
 import { db } from "@/lib/db";
@@ -103,7 +103,7 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
           <div className="shrink-0">
             <FiltroKanban
               total={tablero.total}
-              buscador={<BuscadorUrl />}
+              buscador={<BuscadorUrl sinCedula={!veCedula(rol)} />}
               mostrarDueno={alcanceDeals.tipo === "todos"}
               antiguedadMinima={filtros.antiguedadMinima ?? null}
               owners={opciones.owners}

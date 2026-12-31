@@ -79,7 +79,7 @@ export default async function FichaDelLeadPage({ params, searchParams }: Props) 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
           <FichaLeadEnvios ficha={ficha} />
           <div className="space-y-4">
-            <ArchivosYNotas leadId={ficha.id} slug={programa.slug} anexos={anexos} puedeEscribir={puedeEscribir} />
+            {anexos ? <ArchivosYNotas leadId={ficha.id} slug={programa.slug} anexos={anexos} puedeEscribir={puedeEscribir} /> : null}
             <FichaLeadDeals ficha={ficha} slug={programa.slug} origen={origenDeEstaFicha} dealsQueAbre={dealsQueAbre} dealsDeOtros={dealsDeOtros} />
             <FichaLeadCompras ficha={ficha} slug={programa.slug} origen={origenDeEstaFicha} dealsQueAbre={dealsQueAbre} />
             {abonos.length > 0 ? <FichaLeadAbonos abonos={abonos} slug={programa.slug} /> : null}

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { abreFichaDeLead, veEquipoComercial, veTableroDelPrograma, veTodosLosDuenos } from "@/lib/auth/roles";
+import { abreArchivosDelLead, abreFichaDeLead, veCedula, veEquipoComercial, veTableroDelPrograma, veTodosLosDuenos } from "@/lib/auth/roles";
 import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { DEAL_AUSENTE } from "@/lib/deals/alcance";
 import { ErrorDeApp } from "@/lib/errors";
@@ -25,7 +25,7 @@ import { MOTIVOS_DE_ATENCION } from "@/lib/queries/inbox";
 import { leadsDelPrograma } from "@/lib/queries/leads";
 import { TAMANO_PAGINA } from "@/lib/queries/metricas-con-filas";
 import { opcionesDeFiltrosDeSku } from "@/lib/queries/filtros-de-sku";
-import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor } from "@/lib/queries/operacion";
+import { bandejaParaActor, fichaDeDealVisible, fichaDeLeadParaActor, sinComprobanteSiNoLoAbre } from "@/lib/queries/operacion";
 import { lineasVisiblesDelDeal } from "@/lib/queries/lineas-de-deal";
 import { devolucionesDeLaFicha } from "@/lib/deals/ficha/devoluciones-de-ficha";
 import { campoPrograma, programaOperativoMcp, programaOperativoOVisible, programasOperativosMcp } from "./programa";
@@ -117,7 +117,7 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar, typeof salidaDeBu
   nombre: "buscar_leads",
   titulo: "Buscar personas",
   descripcion:
-    "Úsala cuando necesites encontrar a una persona dentro de un programa por nombre, correo, teléfono o cédula, o listar la base del programa como la pantalla Leads. Aplica los mismos filtros de Leads: deal, calidad, abandono, duplicado, fecha y orden. " +
+    "Úsala cuando necesites encontrar a una persona dentro de un programa por nombre, correo, teléfono o cédula (si tu rol la ve), o listar la base del programa como la pantalla Leads. Aplica los mismos filtros de Leads: deal, calidad, abandono, duplicado, fecha y orden. " +
     "Sin texto lista la base con los demás filtros (por ejemplo, los leads de esta semana sin deal). El texto, cuando viene, requiere al menos dos caracteres y no se guarda en la bitácora. Devuelve 50 filas por página (tamano_de_pagina cambia cuántas) y dice si hay otra página; cada fila incluye el enlace a la ficha.",
   entrada: entradaBuscar,
   salida: salidaDeBuscarLeads,
@@ -128,7 +128,7 @@ export const buscarLeadsMcp: Herramienta<typeof entradaBuscar, typeof salidaDeBu
     const visible = await programaOperativoOVisible(contexto, entrada.programa);
     const hoy = hoyEnBogota();
     const { filtro, filtroDeFecha } = filtrosDeLeads(entrada, entrada.pagina - 1, hoy, await inicioDeDesdeElInicio(contexto.db, visible.id, entrada, hoy));
-    const resultado = await leadsDelPrograma(contexto.db, visible.id, { ...filtro, porPagina: entrada.tamano_de_pagina });
+    const resultado = await leadsDelPrograma(contexto.db, visible.id, { ...filtro, porPagina: entrada.tamano_de_pagina, sinCedula: !veCedula(contexto.rol) });
     const { haySiguiente } = cortarPagina(entrada.pagina, entrada.tamano_de_pagina, resultado.total);
     const estructurado = aSalidaDeBuscarLeads(resultado, { nombre: visible.nombre, slug: visible.slug }, entrada.pagina, haySiguiente, (id) => enlaceDeLead(visible.slug, id), filtrosAplicadosDe(entrada, filtroDeFechaAplicado(filtroDeFecha, entrada.fecha)));
     return {
@@ -158,7 +158,7 @@ export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead, typeof salid
   nombre: "ficha_de_lead",
   titulo: "Ficha de una persona",
   descripcion:
-    "Úsala cuando ya tengas el identificador opaco de una persona y necesites su detalle. Devuelve contactos, envíos, deals y los archivos y notas que el equipo guardó en la persona (el RUT, por ejemplo) con la misma proyección de la pantalla; Customer Success recibe solo el detalle básico. La persona incluye enlace al CRM, y cada deal el suyo si quien consulta puede abrirlo. No modifica la ficha.",
+    "Úsala cuando ya tengas el identificador opaco de una persona y necesites su detalle. Devuelve contactos, envíos, deals y los archivos y notas que el equipo guardó en la persona (el RUT, por ejemplo; si tu rol los abre) con la misma proyección de la pantalla; Customer Success recibe solo el detalle básico. La persona incluye enlace al CRM, y cada deal el suyo si quien consulta puede abrirlo. No modifica la ficha.",
   entrada: entradaFichaDeLead,
   salida: salidaDeFichaDeLead,
   puede: (contexto) => abreFichaDeLead({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser }),
@@ -171,7 +171,7 @@ export const fichaDeLeadMcp: Herramienta<typeof entradaFichaDeLead, typeof salid
       operaComoCloser: contexto.session.user.operaComoCloser,
     });
     if (!resultado) throw new ErrorDeApp("No existe ese lead", 404, "lead");
-    const anexos = await anexosDelLead(contexto.db, resultado.ficha.id);
+    const anexos = abreArchivosDelLead(contexto.rol) ? await anexosDelLead(contexto.db, resultado.ficha.id) : undefined;
     const estructurado = aSalidaDeFichaDeLead({ ...resultado, anexos }, { nombre: visible.nombre, slug: visible.slug }, { persona: (id) => enlaceDeLead(visible.slug, id), archivo: (id) => enlaceDeArchivo(visible.slug, id), deal: (id) => resultado.dealsQueAbre.has(id) ? enlaceDeDeal(visible.slug, id) : null }, entrada.detalle);
     return {
       texto: `${resultado.ficha.nombre ?? resultado.ficha.email} · ${resultado.ficha.email}\n${num(resultado.ficha.envios.length)} envíos · ${num(resultado.ficha.deals.length)} deals${resultado.dealsDeOtros.length > 0 ? ` y ${num(resultado.dealsDeOtros.length)} de otro closer` : ""}\n${estructurado.ficha.enlace}`,
@@ -198,7 +198,7 @@ export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal, typeof salid
       lineasVisiblesDelDeal(contexto.db, resultado.ficha.dealId),
       devolucionesDeLaFicha(contexto.db, resultado.ficha.dealId),
     ]);
-    const estructurado = aSalidaDeFichaDeDeal(resultado.ficha, alertas, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) }, lineas, devoluciones);
+    const estructurado = aSalidaDeFichaDeDeal(resultado.ficha, alertas, { nombre: visible.nombre, slug: visible.slug }, { deal: (id) => enlaceDeDeal(visible.slug, id), persona: (id) => enlaceDeLead(visible.slug, id) }, lineas, sinComprobanteSiNoLoAbre(devoluciones, contexto.rol));
     const vendido = resultado.ficha.valorVendidoUsd === null ? "—" : monto(resultado.ficha.valorVendidoUsd, "USD");
     return {
       texto: `${resultado.ficha.lead.nombre ?? resultado.ficha.lead.email} · ${resultado.ficha.etapa}\nVendido: ${vendido}\nAlertas: ${num((alertas?.urgentes.length ?? 0) + (alertas?.alertas.length ?? 0))}\n${estructurado.ficha.enlace}`,

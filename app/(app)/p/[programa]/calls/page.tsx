@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { paginaDeLecturaDeOperacion, programaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esAdministrador, esDeSoloLectura, esRolValido, trabajaLeads } from "@/lib/auth/roles";
+import { esAdministrador, esDeSoloLectura, esRolValido, trabajaLeads, veCedula } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import {
   LLAMADAS_POR_PAGINA,
@@ -112,7 +112,7 @@ export default async function CallsDelProgramaPage({ params, searchParams }: Pro
             total={llamadas.length}
             sustantivo={{ singular: "llamada", plural: "llamadas" }}
             filtros={filtrosCalls}
-            buscador={<BuscadorUrl />}
+            buscador={<BuscadorUrl sinCedula={!veCedula(rol)} />}
             clavesCompuestas={CLAVES_DE_FECHA_LISTA}
             compuestosPopover={
               <FiltroFechaLista campos={CAMPOS_DE_FECHA} filtro={filtro.filtroDeFecha} />

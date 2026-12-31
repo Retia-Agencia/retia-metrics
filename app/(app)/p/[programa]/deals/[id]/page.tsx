@@ -162,7 +162,7 @@ export default async function FichaDelDealPage({ params, searchParams }: Props) 
               rutaDelLead={enlaceConVuelta(`/p/${programa.slug}/leads/${ficha.lead.id}`, origenDeEstaFicha)}
               puedeEscribir={puedeEscribir}
             />
-            <ArchivosYNotas leadId={ficha.lead.id} slug={programa.slug} anexos={anexos} puedeEscribir={puedeEscribir} />
+            {anexos ? <ArchivosYNotas leadId={ficha.lead.id} slug={programa.slug} anexos={anexos} puedeEscribir={puedeEscribir} /> : null}
             <FichaOrigen ficha={ficha} />
             {ubicacionDeCierre ? (
               <FichaCierre

@@ -9,8 +9,9 @@ export interface AbonoDelLead {
   fecha: string;
   monto: string;
   moneda: string;
-  comprobanteUrl: string | null;
-  comprobanteArchivoId: string | null;
+  /** Los dos ausentes para quien no abre archivos (`abreArchivosDelLead`): no es «sin comprobante». */
+  comprobanteUrl?: string | null;
+  comprobanteArchivoId?: string | null;
 }
 
 /**
