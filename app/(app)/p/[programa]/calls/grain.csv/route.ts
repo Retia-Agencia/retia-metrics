@@ -1,6 +1,6 @@
 import { alcanceDeDeals, dealVisiblePara } from "@/lib/auth/alcance-deals";
 import { programaOperativoPorSlug } from "@/lib/auth/operacion";
-import { requireOperacion, respuestaDeError } from "@/lib/auth/guards";
+import { requireConsultaDeOperacion, respuestaDeError } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
@@ -18,7 +18,7 @@ export async function GET(
   { params }: { params: Promise<{ programa: string }> },
 ) {
   try {
-    const session = await requireOperacion();
+    const session = await requireConsultaDeOperacion();
     const { programa: slug } = await params;
     const rol = await rolDeVista(session);
     const programa = esRolValido(rol)

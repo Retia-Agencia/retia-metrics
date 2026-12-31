@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { paginaDeOperacion, programaDeOperacion } from "@/lib/auth/page-guards";
+import { paginaDeLecturaDeOperacion, programaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esAdministrador, esRolValido, trabajaLeads } from "@/lib/auth/roles";
+import { esAdministrador, esDeSoloLectura, esRolValido, trabajaLeads } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import {
   LLAMADAS_POR_PAGINA,
@@ -35,7 +35,7 @@ function uno(value: string | string[] | undefined): string | undefined {
 }
 
 export default async function CallsDelProgramaPage({ params, searchParams }: Props) {
-  const session = await paginaDeOperacion();
+  const session = await paginaDeLecturaDeOperacion();
   const { programa: slug } = await params;
   const rol = await rolDeVista(session);
   const programa = await programaDeOperacion(session, rol, slug);
@@ -142,7 +142,8 @@ export default async function CallsDelProgramaPage({ params, searchParams }: Pro
           llamadas={llamadasDeLaPagina}
           programaSlug={programa.slug}
           motivosReagenda={opcionesFicha.motivos}
-          puedeTrabajar={trabajaLeads({ rol, operaComoCloser: session.user.operaComoCloser }) || esAdministrador(rol)}
+          puedeTrabajar={!esDeSoloLectura({ rol, soloLectura: session.user.soloLectura })
+            && (trabajaLeads({ rol, operaComoCloser: session.user.operaComoCloser }) || esAdministrador(rol))}
           origen={origenDeLaPagina(`/p/${programa.slug}/calls`, query)}
           paginacion={{
             pagina,

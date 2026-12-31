@@ -65,6 +65,8 @@ export interface TableroKanbanProps {
   userId: string;
   /** Administra (gerente o developer, `esAdministrador`): mueve cualquier deal. */
   administra: boolean;
+  /** Una cuenta de solo lectura (ADR 0167) no mueve ninguno. Proyección: la reja es el servidor. */
+  soloLectura: boolean;
   /** Los deals donde quien mira puede registrar un abono (`puedeRegistrarAbono`, decidido en el servidor). */
   dealsQueRegistranAbono: readonly string[];
   /** El origen de la lista para los enlaces a la ficha (ticket 174). */
@@ -101,6 +103,7 @@ export function TableroKanban({
   inicioDeLaCohorteActiva,
   userId,
   administra,
+  soloLectura,
   dealsQueRegistranAbono,
   origen,
 }: TableroKanbanProps) {
@@ -281,7 +284,7 @@ export function TableroKanban({
                   programaSlug={programaSlug}
                   origen={origen}
                   arrastrando={arrastrando?.dealId === tarjeta.dealId}
-                  puedeMover={administra || tarjeta.ownerUserId === userId}
+                  puedeMover={!soloLectura && (administra || tarjeta.ownerUserId === userId)}
                   puedeRegistrarAbono={registraAbono.has(tarjeta.dealId)}
                   onArrastrarInicio={() => setLevantada({ tarjeta, desde: columna.clave })}
                   onArrastrarFin={() => {

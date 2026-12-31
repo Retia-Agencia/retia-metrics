@@ -31,7 +31,8 @@ export function FichaCierre({
   grupo: GrupoDeCierre;
   dias: number | null;
   nombreDelEscalon: string;
-  hrefInfo: string;
+  /** Nulo para quien no abre el Hub. */
+  hrefInfo: string | null;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3">
@@ -39,7 +40,7 @@ export function FichaCierre({
       <Badge variant={TONO_DE_CIERRE[grupo]} title={nombreDelEscalon}>
         {textoDeCierre(grupo, dias)}
       </Badge>
-      <EnlaceAInfo etiqueta="Cómo cerró" href={hrefInfo} />
+      {hrefInfo ? <EnlaceAInfo etiqueta="Cómo cerró" href={hrefInfo} /> : null}
     </div>
   );
 }

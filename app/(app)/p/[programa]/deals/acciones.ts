@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { Session } from "next-auth";
-import { requireOperacion, requireOperacionDeLectura } from "@/lib/auth/guards";
+import { requireConsultaDeOperacion, requireOperacion, requireOperacionDeLectura } from "@/lib/auth/guards";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
@@ -137,7 +137,7 @@ export type EntradaMasDeLaColumna = z.input<typeof esquemaMasDeLaColumna>;
  * Las siguientes tarjetas de UNA columna del Kanban, cuando la pantalla baja cerca del final de lo cargado
  * (la primera página llega con la página, `primerasPaginasDelTablero`).
  *
- * La misma cadena de la página, en su forma de acción: la operación (`abreOperacion`, aquí sin redirigir),
+ * La misma cadena de la página, en su forma de acción: quien lee la operación (`leeOperacion`, aquí sin redirigir),
  * el rol de vista y el programa operativo (`programaOperativoPorSlug`, que es lo que decide
  * `programaDeOperacion`; un programa ajeno responde 404). El alcance sale de la sesión (`alcanceDeDeals`),
  * nunca del cliente; los filtros se vuelven a leer de la query string con `parsearFiltros`, la vista es la que la
@@ -150,7 +150,7 @@ export type EntradaMasDeLaColumna = z.input<typeof esquemaMasDeLaColumna>;
  */
 export async function masTarjetasDeColumnaAccion(entrada: EntradaMasDeLaColumna): Promise<ResultadoMasDeLaColumna> {
   try {
-    const session = await requireOperacionDeLectura();
+    const session = await requireConsultaDeOperacion();
     const pedido = await normalizando(async () => esquemaMasDeLaColumna.parse(entrada));
     const rol = await rolDeVista(session);
     const actor = { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser };

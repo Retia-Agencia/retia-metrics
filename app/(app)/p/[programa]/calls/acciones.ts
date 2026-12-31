@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { requireOperacion } from "@/lib/auth/guards";
+import { requireConsultaDeOperacion, requireOperacion } from "@/lib/auth/guards";
 import { programaOperativoPorSlug } from "@/lib/auth/operacion";
 import { esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
@@ -29,7 +29,7 @@ export async function detalleDeLlamadaAccion(
   try {
     return await normalizando(async () => {
       const { programaSlug, callId } = esquema.parse(entrada);
-      const session = await requireOperacion();
+      const session = await requireConsultaDeOperacion();
       const rol = await rolDeVista(session);
       const programa = await programaOperativoPorSlug(db, { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser }, programaSlug);
       if (!programa) return { ok: false, error: "Esa llamada no existe." };

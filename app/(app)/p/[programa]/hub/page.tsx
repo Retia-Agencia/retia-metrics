@@ -9,7 +9,7 @@ import { Pestanas, pestanaActiva, urlConSeccion, type Pestana } from "@/componen
 import { PantallaFija, clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
 import { VamosALlegar } from "@/components/metas/vamos-a-llegar";
 import { PageShell } from "@/components/page-shell";
-import { esAdministrador, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
+import { esAdministrador, esDeSoloLectura, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
 import { paginaConCapacidad, programaDeTabOConfigurar } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
@@ -181,7 +181,7 @@ export default async function HubDelProgramaPage({ params, searchParams }: Props
 
   const { cohorteId, elegida, opciones } = contexto.filtroDeCohorte;
   const origen = origenDeLaPagina(base, busqueda);
-  const configurar = esAdministrador(rol)
+  const configurar = esAdministrador(rol) && !esDeSoloLectura({ rol, soloLectura: session.user.soloLectura })
     ? { hrefBase: `/p/${encodeURIComponent(programa.slug)}/programa?seccion=ventas`, origen }
     : null;
   const datosDelPrograma = { id: programa.id, slug: programa.slug, nombre: programa.nombre };

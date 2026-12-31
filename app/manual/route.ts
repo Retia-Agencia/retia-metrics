@@ -2,15 +2,15 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { requireSession, respuestaDeError } from "@/lib/auth/guards";
-import { AuthorizationError, soloAbreSuPantalla } from "@/lib/auth/roles";
+import { AuthorizationError, leeManual } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 
 export const dynamic = "force-dynamic";
 
-/** Sirve el manual comercial a quien tiene sesión, menos a quien solo abre su propia pantalla. */
+/** Sirve el manual comercial a quien tiene sesión y `leeManual`. */
 export async function GET() {
   try {
-    if (soloAbreSuPantalla(await rolDeVista(await requireSession()))) throw new AuthorizationError();
+    if (!leeManual(await rolDeVista(await requireSession()))) throw new AuthorizationError();
     const manual = await readFile(
       path.join(process.cwd(), "docs/manuales/operacion-comercial.html"),
       "utf8",

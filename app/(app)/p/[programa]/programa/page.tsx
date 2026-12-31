@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { paginaConCapacidad } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { administraUsuarios, configuraPrograma, editaObjetivo, leePrograma, manejaPauta, veEquipoComercial, type Rol } from "@/lib/auth/roles";
+import { administraUsuarios, configuraPrograma, editaObjetivo, esDeSoloLectura, leePrograma, manejaPauta, veEquipoComercial, type Rol } from "@/lib/auth/roles";
 import { programaDeLaFichaPorSlug } from "@/lib/auth/alcance";
 import { db } from "@/lib/db";
 import type { CohorteVista } from "@/lib/queries/ficha-programa";
@@ -102,6 +102,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
 
   const presentacion = presentacionDeLaFicha(rol);
   const { configura } = presentacion;
+  const soloLectura = esDeSoloLectura({ rol, soloLectura: session.user.soloLectura });
   // ADR 0118: todo gerente agrega existentes; la lista de candidatos ya sale filtrada por su alcance.
   const puedeAgregarMiembros = administraUsuarios(rol);
   const query = await searchParams;
@@ -222,7 +223,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
     metrica,
     ...DEFINICION_METRICAS_OBJETIVO[metrica],
     ofrecida: METRICAS_OFRECIDAS.includes(metrica),
-    puedeEditar: editaObjetivo(rol, DEFINICION_METRICAS_OBJETIVO[metrica].dePauta),
+    puedeEditar: !soloLectura && editaObjetivo(rol, DEFINICION_METRICAS_OBJETIVO[metrica].dePauta),
   }));
   const umbralesEditables = METRICAS_CON_UMBRAL.map((metrica) => {
     const fila = umbrales.find((u) => u.metrica === metrica);
@@ -607,7 +608,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
                     programId={programa.id}
                     cuentas={cuentasDelPlan.map(({ id, nombre, moneda, activo }) => ({ id, nombre, moneda, activo }))}
                     tramos={tramosDelPlan}
-                    editable={manejaPauta(rol)}
+                    editable={!soloLectura && manejaPauta(rol)}
                   />
                 </CardContent>
               </Card>
