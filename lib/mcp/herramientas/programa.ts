@@ -9,7 +9,7 @@ import {
 import { programaOperativoPorSlug, programasOperativos, type ActorDeOperacion } from "@/lib/auth/operacion";
 import { ErrorDeApp } from "@/lib/errors";
 import { sinTildes } from "@/lib/busqueda-sin-tildes";
-import { abreOperacionMcp, type ContextoMcp } from "./tipos";
+import { leeOperacionMcp, type ContextoMcp } from "./tipos";
 
 /** Anota en la bitácora el programa que resolvió la llamada (ticket 529); si resuelve otro distinto, no atribuye ninguno. */
 function anotarPrograma<P extends ProgramaVisible>(contexto: ContextoMcp, programa: P): P {
@@ -99,8 +99,8 @@ export function programasOperativosMcp(contexto: ContextoMcp): Promise<ProgramaV
 
 /**
  * Para lo que abre también quien NO opera (opciones de filtros del tablero, la ficha básica del lead
- * del customer success): quien abre la operación pide el programa operativo; los demás, el visible.
+ * del customer success): quien lee la operación pide el programa operativo; los demás, el visible.
  */
 export function programaOperativoOVisible(contexto: ContextoMcp, slug: string): Promise<ProgramaVisible> {
-  return abreOperacionMcp(contexto) ? programaOperativoMcp(contexto, slug) : programaVisible(contexto, slug);
+  return leeOperacionMcp(contexto) ? programaOperativoMcp(contexto, slug) : programaVisible(contexto, slug);
 }

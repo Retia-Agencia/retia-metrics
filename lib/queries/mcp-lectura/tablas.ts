@@ -215,6 +215,9 @@ interface Rama {
   estudiante?: string | null;
 }
 
+/** Los recursos los lee todo rol de la casa. Quien solo consulta lo comercial (ADR 0167) no tiene ninguna de estas. */
+const RECURSOS: readonly Puerta[] = (["deals_propios", "estudiantes", "pauta", "contenido"] as const).map((capacidad) => ({ capacidad }));
+
 const soloCon = (capacidad: CapacidadDeLectura) => ({ filtro: `al.${capacidad}`, lectores: [capacidad] });
 
 function armar(tabla: Tabla & { lectura: Lectura }): Rama {
@@ -251,21 +254,29 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         lectores: capacidadesDe(puertasDeLlamada(llamadaDeTabla("c"), { tablero: false, sueltas: false })),
         propia: llamadaPropia(llamadaDeTabla("c")),
       };
-    case "comprobante":
-      // El comprobante se abre desde el abono que lo cita: quien abre ese deal (sin el tablero de pauta).
+    case "comprobante": {
+      // El comprobante se abre desde el abono que lo cita: quien trabaja ese deal (sin el tablero de pauta ni quien solo
+      // consulta, `abreArchivosDelLead`: por eso «todos» exige además `deals_propios`).
+      const puertas: Puerta[] = [
+        { capacidad: "deals_propios", y: `(al.deals_todos OR ${DEAL_DE_TABLA.dueno} = al.persona OR ${DEAL_DE_TABLA.dueno} IS NULL)` },
+        { capacidad: "estudiantes", y: dealDeStudent(DEAL_DE_TABLA) },
+      ];
       return {
         joins: [], programa: "t.program_id", nulable: !obligatoria(tabla.nombre, "program_id"),
         filtro: `EXISTS (SELECT 1 FROM public.abonos ab JOIN public.deals d ON d.id = ab.deal_id
-  WHERE ab.comprobante_archivo_id = t.id AND ${filtroDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: true })})`,
-        lectores: capacidadesDe(puertasDeDeal(DEAL_DE_TABLA, { tablero: false, estudiantes: true })),
+  WHERE ab.comprobante_archivo_id = t.id AND ${sqlDePuertas(puertas)})`,
+        lectores: capacidadesDe(puertas),
         propia: null,
       };
+    }
     case "propia":
-      return { ...caminoAlPrograma(tabla), filtro: "(al.deals_todos OR t.user_id = al.persona)", lectores: "todos", propia: "t.user_id = al.persona" };
+      return { ...caminoAlPrograma(tabla), filtro: "(al.administra OR t.user_id = al.persona)", lectores: "todos", propia: "t.user_id = al.persona" };
     case "persona":
       return { ...caminoAlPrograma(tabla), ...soloCon("personas"), propia: null };
     case "catalogo":
       return { ...caminoAlPrograma(tabla), filtro: "true", lectores: "todos", propia: null };
+    case "recurso":
+      return { ...caminoAlPrograma(tabla), ...accesoDe(RECURSOS), propia: null };
     case "plataforma":
       return {
         joins: [],
@@ -336,8 +347,15 @@ export function condicionDeAudiencia(audiencia: Exclude<Audiencia, "todos">, pro
       return al("lee_programa");
     case "comision":
       return `(${al("ve_equipo")} AND ${al("lee_programa")})`;
+    case "comprobante": {
+      const equipo = condicionDeAudiencia("operacion", propia);
+      return estudiante ? `(${equipo} OR (${al("estudiantes")} AND ${estudiante}))` : equipo;
+    }
     case "ficha":
-      return al("ficha_de_lead");
+      // `veCedula` con las capacidades que ya guarda la base: abre la ficha porque trabaja leads o students, no porque solo consulta.
+      return `(${al("ficha_de_lead")} AND (${al("deals_propios")} OR ${al("estudiantes")}))`;
+    case "operacion":
+      return propia ? `((${al("ve_equipo")} AND ${al("deals_propios")}) OR ${propia})` : `(${al("ve_equipo")} AND ${al("deals_propios")})`;
     case "developer":
       return al("acceso_total");
   }
@@ -423,7 +441,7 @@ function cuerpoDeLaBitacora(tabla: Tabla): string[] {
  * Las lecturas que muestran sus filas sin programa: un recurso global, un creador sin programa, y la entrega que llegó a una
  * fuente que no existe, que Salud muestra aparte.
  */
-const SIN_PROGRAMA_A_LA_VISTA: ReadonlySet<LecturaDeTabla> = new Set(["catalogo", "contenido", "salud"]);
+const SIN_PROGRAMA_A_LA_VISTA: ReadonlySet<LecturaDeTabla> = new Set(["catalogo", "recurso", "contenido", "salud"]);
 
 function vistaDe(tabla: Tabla & { lectura: Lectura }, esquemaDestino: string): string {
   const cuerpo = tabla.lectura === "change_log"
@@ -478,6 +496,7 @@ const LECTURA_EN_PALABRAS: Record<Lectura, string> = {
   persona: "Todas las personas de tus programas, como la pantalla Leads.",
   comprobante: "Los comprobantes de los abonos de los deals que abres (todos si administras; los tuyos y los sin dueño si eres closer; los students en Customer Success).",
   catalogo: "Las de tus programas; las que no tienen programa, todos.",
+  recurso: "Los de tus programas y los que no tienen programa, si trabajas leads, pauta, students o contenido.",
   plataforma: "Todas si administras; si no, las de tus programas.",
   change_log: "Los cambios de los deals que abres; los que no son de un deal, solo desarrollo.",
   salud: "Como Salud: solo gerencia sin alcance limitado y desarrollo, en sus programas; también lo que llegó sin programa.",
@@ -493,7 +512,9 @@ const AUDIENCIA_EN_PALABRAS: Record<Exclude<Audiencia, "todos">, string> = {
   cartera: "Nula si no ves al equipo comercial, salvo en tus propios deals y, en Customer Success, en los students.",
   programa: "Nula si no lees la ficha del programa.",
   comision: "Nula si no ves al equipo comercial en la ficha del programa.",
-  ficha: "Nula si no abres la ficha del lead en ese programa.",
+  comprobante: "Como la de la cartera, y nula también si solo consultas lo comercial.",
+  ficha: "Nula si no abres la ficha del lead en ese programa, y también si solo consultas lo comercial.",
+  operacion: "Como las del equipo comercial, y nula también si solo consultas lo comercial.",
   developer: "Nula salvo para desarrollo.",
 };
 

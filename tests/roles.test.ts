@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROLES, administraGlobal, administraUsuarios, editaObjetivo, esAdministrador, leePrograma, manejaPauta, manejaPautaGlobal, marcaOnboarding, puedeAcceder, esRolValido, puedeSerMiembro, puedeTocarMembresia, soloAbreSuPantalla, trabajaLeads, trabajaContenido, puedeConfigurarOperaComoCloser, tieneAlcanceConfigurable, veDetalleTecnico, veEquipoComercial, veSoloLoBasicoDelLead, veStudents, veTableroDelPrograma, configuraPrograma, type Rol } from "@/lib/auth/roles";
+import { ROLES, abreFichaDeLead, abreOperacion, administraGlobal, administraUsuarios, editaObjetivo, esAdministrador, esDeSoloLectura, leeManual, leeOperacion, leePrograma, manejaPauta, manejaPautaGlobal, marcaOnboarding, puedeAcceder, esRolValido, puedeSerMiembro, puedeTocarMembresia, soloAbreSuPantalla, trabajaLeads, trabajaContenido, puedeConfigurarOperaComoCloser, tieneAlcanceConfigurable, veDetalleTecnico, veEquipoComercial, veLeadsDePauta, veSoloLoBasicoDelLead, veStudents, veTableroDelPrograma, configuraPrograma, type Rol } from "@/lib/auth/roles";
 import { VALOR_PROGRAMA_TODOS, navParaRol, programaDeRuta, rutaAlCambiarDePrograma, rutaInicial } from "@/lib/nav";
 import { authConfig } from "@/lib/auth/config";
 
@@ -187,7 +187,7 @@ describe("marcaOnboarding (ticket 145)", () => {
 describe("veSoloLoBasicoDelLead", () => {
   it("solo la cumple customer_success", () => {
     expect(veSoloLoBasicoDelLead(sujeto("customer_success"))).toBe(true);
-    for (const rol of ["gerente", "closer", "developer", "paid_trafficker", "media", "editor", "audiovisual"] as const) {
+    for (const rol of ["gerente", "closer", "developer", "paid_trafficker", "media", "editor", "audiovisual", "consulta"] as const) {
       expect(veSoloLoBasicoDelLead(sujeto(rol))).toBe(false);
     }
   });
@@ -475,7 +475,7 @@ describe("navegacion por rol", () => {
 
   // Bug (9-dic): con la marca, customer success dejaba de entrar a Students y caía en Mi espacio.
   it("«Opera como closer» no cambia la pantalla de entrada de ningún rol (ADR 0154)", () => {
-    for (const rol of ["developer", "gerente", "closer", "customer_success", "paid_trafficker", "media", "editor", "audiovisual"] as const) {
+    for (const rol of ["developer", "gerente", "closer", "customer_success", "paid_trafficker", "media", "editor", "audiovisual", "consulta"] as const) {
       for (const programa of ["programa-a", null]) {
         expect(rutaInicial(sujeto(rol, true), programa), rol).toBe(rutaInicial(sujeto(rol), programa));
       }
@@ -650,7 +650,7 @@ describe("el Hub reemplaza al Dashboard y a Metas (ticket 250, ADR 0086)", () =>
 });
 
 describe("media y trabajaContenido (ADR 0107, ticket 315)", () => {
-  const TODOS: Rol[] = ["gerente", "closer", "developer", "paid_trafficker", "customer_success", "media", "editor", "audiovisual"];
+  const TODOS: Rol[] = ["gerente", "closer", "developer", "paid_trafficker", "customer_success", "media", "editor", "audiovisual", "consulta"];
 
   it("trabajaContenido la cumplen media, gerente y developer; nadie más", () => {
     for (const rol of TODOS) {
@@ -727,5 +727,31 @@ describe.each([["editor", "/edicion"], ["audiovisual", "/grabaciones"]] as const
       expect(navParaRol(sujeto(rol, true), programa).map((item) => item.href)).toEqual([pantalla]);
       expect(rutaInicial(sujeto(rol, true), programa?.slug ?? null)).toBe(pantalla);
     }
+  });
+});
+
+describe("cuentas de solo lectura (ADR 0167)", () => {
+  // Falla si una pregunta escrita por descarte le abre a `consulta` algo fuera de Leads, Deals y Calls. Con la marca «Opera
+  // como closer» encendida, que es lo que conserva quien antes tuvo otro rol.
+  it("consulta lee lo comercial y no cumple ninguna otra pregunta", () => {
+    const conMarca = sujeto("consulta", true);
+    for (const pregunta of [abreFichaDeLead, leeOperacion]) expect(pregunta(conMarca), pregunta.name).toBe(true);
+    for (const pregunta of [abreOperacion, trabajaLeads, puedeSerMiembro, veSoloLoBasicoDelLead]) expect(pregunta(conMarca), pregunta.name).toBe(false);
+    for (const alcanceLimitado of [false, true]) expect(administraGlobal({ rol: "consulta", alcanceLimitado })).toBe(false);
+    for (const pregunta of [administraUsuarios, configuraPrograma, esAdministrador, leeManual, leePrograma, manejaPauta, marcaOnboarding, puedeConfigurarOperaComoCloser, soloAbreSuPantalla, trabajaContenido, veDetalleTecnico, veEquipoComercial, veLeadsDePauta, veStudents, veTableroDelPrograma]) {
+      expect(pregunta("consulta"), pregunta.name).toBe(false);
+    }
+  });
+
+  it("su menú son Mi espacio, Leads, Deals y Calls, y entra por Leads", () => {
+    expect(navParaRol(sujeto("consulta", true), { slug: "programa-a", activo: true }).map((item) => item.href))
+      .toEqual(["/mi-espacio", "/p/programa-a/leads", "/p/programa-a/deals", "/p/programa-a/calls"]);
+    expect(rutaInicial(sujeto("consulta"), "programa-a")).toBe("/p/programa-a/leads");
+    expect(rutaInicial(sujeto("consulta"), null)).toBe("/mi-espacio");
+  });
+
+  it("solo lee quien tiene el rol consulta o la marca; el developer no la admite", () => {
+    expect(ROLES.filter((rol) => esDeSoloLectura({ rol, soloLectura: false }))).toEqual(["consulta"]);
+    expect(ROLES.filter((rol) => !esDeSoloLectura({ rol, soloLectura: true }))).toEqual(["developer"]);
   });
 });

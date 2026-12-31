@@ -20,7 +20,7 @@ type FilasDeTabla = (typeof FILAS_DE_TABLA)[number];
  * la vista la genera `lib/queries/mcp-lectura/tablas.ts`; `nadie` no tiene vista.
  */
 export const LECTURAS_DE_TABLA = [
-  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "plataforma",
+  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "recurso", "plataforma",
   "change_log", "salud", "gerencia", "equipo", "pauta", "contenido", "developer", "nadie",
 ] as const;
 export type LecturaDeTabla = (typeof LECTURAS_DE_TABLA)[number];
@@ -31,7 +31,7 @@ export type LecturaDeTabla = (typeof LECTURAS_DE_TABLA)[number];
  * `AUDIENCIA` quién lee cada columna.
  */
 export const LECTURAS_COMPARTIDAS = [
-  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "plataforma",
+  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "recurso", "plataforma",
   "change_log", "salud",
 ] as const satisfies readonly LecturaDeTabla[];
 type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
@@ -41,11 +41,13 @@ type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
  * closer, notas, transcripciones, comprobantes); nula si no `veEquipoComercial`, salvo en las filas propias (su deal, su
  * cita). `programa`: solo la muestra la ficha del programa; nula si no `leePrograma`. `comision`: la ficha del programa la
  * muestra solo a quien ve al equipo comercial (`muestraComision`); nula si no tiene las dos. `ficha`: solo la muestra la
- * ficha del lead o del deal (el documento de identidad); nula si no `abreFichaDeLead` en ese programa. `cartera`: como
+ * ficha del lead o del deal (el documento de identidad, sus notas y archivos); nula si no `abreFichaDeLead` en ese
+ * programa o no `veCedula`. `comprobante`: como `cartera`, y nula también si no `abreArchivosDelLead`. `cartera`: como
  * `equipo`, pero Students también la muestra a customer success en sus students (el dueño del deal y el comprobante).
- * `developer`: solo quien tiene acceso total; ninguna pantalla la muestra. `todos`: la ve todo el que lee la fila.
+ * `operacion`: lo que ninguna pantalla muestra (la transcripción, el envío crudo de la cita); como `equipo`, menos para quien
+ * solo consulta lo comercial (ADR 0167). `developer`: solo quien tiene acceso total; ninguna pantalla la muestra. `todos`: la ve todo el que lee la fila.
  */
-export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "cartera", "developer"] as const;
+export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "comprobante", "cartera", "operacion", "developer"] as const;
 export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
@@ -408,7 +410,7 @@ const COLUMNAS = {
   },
   recursos: {
     filas: "programa",
-    lectura: "catalogo",
+    lectura: "recurso",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), titulo: accion("crear_recurso"), url: accion("reemplazar_recurso"),
       vigente: accion("reemplazar_recurso"), reemplazaA: fija(RAZON.identidad), activo: accion("desactivar_recurso", "borrar_recurso"), createdAt: fija(RAZON.automatica),
@@ -587,7 +589,7 @@ const COLUMNAS = {
     lectura: "equipo",
     columnas: {
       id: fija(RAZON.identidad), email: fija(RAZON.acceso), nombre: fija(RAZON.acceso), rol: fija(RAZON.acceso),
-      closerId: fija(RAZON.une), operaComoCloser: fija(RAZON.acceso), activo: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
+      closerId: fija(RAZON.une), operaComoCloser: fija(RAZON.acceso), soloLectura: fija(RAZON.acceso), activo: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
     },
   },
   miembrosProgramaCalendlyExtra: {
@@ -700,7 +702,7 @@ const COLUMNAS = {
     lectura: "salud",
     columnas: {
       id: fija(RAZON.identidad), sourceId: fija(RAZON.deAfuera), programId: fija(RAZON.deAfuera), origen: fija(RAZON.identidad),
-      cuerpo: fija(RAZON.deAfuera), error: fija(RAZON.deAfuera), recibidoEn: fija(RAZON.deAfuera), reprocesadoEn: accion("reprocesar_envio"),
+      cuerpo: fija(RAZON.deAfuera), eventoId: fija(RAZON.deAfuera), prueba: fija(RAZON.deAfuera), error: fija(RAZON.deAfuera), recibidoEn: fija(RAZON.deAfuera), reprocesadoEn: accion("reprocesar_envio"),
     },
   },
   avisosPendientesCloserEnvios: {
@@ -1008,14 +1010,16 @@ const EQUIPO = "equipo" satisfies Audiencia;
 const PROGRAMA = "programa" satisfies Audiencia;
 const COMISION = "comision" satisfies Audiencia;
 const FICHA = "ficha" satisfies Audiencia;
+const COMPROBANTE = "comprobante" satisfies Audiencia;
 const CARTERA = "cartera" satisfies Audiencia;
+const OPERACION = "operacion" satisfies Audiencia;
 const DEVELOPER = "developer" satisfies Audiencia;
 
 /**
  * Quién lee cada columna de las tablas compartidas, por tipo: una columna o una tabla compartida nueva no compila sin su
  * audiencia. Lo que pauta no ve sigue su proyección de listas (ADR 0138: persona y etapa, sin closer ni lo que escribió el
  * equipo); lo que solo muestra la ficha del programa (cupos, Calendly, plantillas, umbrales) no lo ven closer, customer
- * success ni media, y la comisión tampoco pauta. La cédula solo la ven quienes abren la ficha del lead. Lo que el closer usa al trabajar queda a la vista: el selector de SKU (nombre, código, precio),
+ * success ni media, y la comisión tampoco pauta. La cédula solo la ven quienes abren la ficha del lead y `veCedula`. Lo que el closer usa al trabajar queda a la vista: el selector de SKU (nombre, código, precio),
  * los enlaces de pago que envía, Recursos y los motivos que elige.
  */
 const AUDIENCIA: {
@@ -1034,11 +1038,11 @@ const AUDIENCIA: {
     id: TODOS, dealId: TODOS, programId: TODOS, closerUserId: EQUIPO, setterUserId: EQUIPO, linkCalendly: EQUIPO,
     linkGrain: EQUIPO, calendlyHostEmail: EQUIPO, emailLead: TODOS, fechaAgenda: TODOS, fechaLlamada: TODOS, resultado: TODOS,
     confirmacion: TODOS, confirmacionEn: TODOS, fechaSeguimiento: TODOS, motivoId: TODOS, notas: EQUIPO, origen: TODOS,
-    huellaFila: TODOS, raw: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
+    huellaFila: TODOS, raw: OPERACION, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
   },
   abonos: {
     id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, montoCop: TODOS, plataformaId: TODOS,
-    enlacePagoId: TODOS, comprobanteUrl: CARTERA, comprobanteArchivoId: CARTERA, registradoPorUserId: EQUIPO, closerId: EQUIPO,
+    enlacePagoId: TODOS, comprobanteUrl: COMPROBANTE, comprobanteArchivoId: COMPROBANTE, registradoPorUserId: EQUIPO, closerId: EQUIPO,
     origen: TODOS, referenciaExterna: TODOS, nota: CARTERA, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO,
     // eslint-disable-next-line no-restricted-syntax -- clasifica la columna, no la escribe
     huellaMigracion: TODOS,
@@ -1046,7 +1050,7 @@ const AUDIENCIA: {
   },
   devoluciones: {
     id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, montoCop: TODOS,
-    motivo: EQUIPO, comprobanteUrl: CARTERA, comprobanteArchivoId: CARTERA, registradoPorUserId: EQUIPO,
+    motivo: EQUIPO, comprobanteUrl: COMPROBANTE, comprobanteArchivoId: COMPROBANTE, registradoPorUserId: EQUIPO,
     anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
   },
   submissions: {
@@ -1096,7 +1100,7 @@ const AUDIENCIA: {
     creadoPor: EQUIPO, createdAt: TODOS,
   },
   transcripcionesLlamada: {
-    id: TODOS, callId: TODOS, linkLeido: EQUIPO, crudo: EQUIPO, leidoEn: TODOS, error: EQUIPO, intentos: TODOS,
+    id: TODOS, callId: TODOS, linkLeido: EQUIPO, crudo: OPERACION, leidoEn: TODOS, error: EQUIPO, intentos: TODOS,
     ultimoIntentoEn: TODOS, createdAt: TODOS,
   },
   cuotasPactadas: {
@@ -1143,7 +1147,8 @@ const AUDIENCIA: {
     id: TODOS, programId: TODOS, sourceId: TODOS, sobreId: TODOS, leadId: TODOS, codigoHttp: TODOS, motivo: TODOS, recibidoEn: TODOS,
   },
   sobresCrudos: {
-    id: TODOS, sourceId: TODOS, programId: TODOS, origen: TODOS, cuerpo: DEVELOPER, error: TODOS, recibidoEn: TODOS, reprocesadoEn: TODOS,
+    id: TODOS, sourceId: TODOS, programId: TODOS, origen: TODOS, cuerpo: DEVELOPER, eventoId: TODOS, prueba: TODOS, error: TODOS,
+    recibidoEn: TODOS, reprocesadoEn: TODOS,
   },
 };
 

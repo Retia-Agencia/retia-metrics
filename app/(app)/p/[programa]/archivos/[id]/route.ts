@@ -4,7 +4,7 @@ import { almacenDeArchivos, archivoDelPrograma, urlParaVer } from "@/lib/archivo
 import { programaVisiblePorSlug } from "@/lib/auth/alcance";
 import { requireFichaDeLead, respuestaDeError } from "@/lib/auth/guards";
 import { programaDeFichaDeLead } from "@/lib/auth/operacion";
-import { esRolValido } from "@/lib/auth/roles";
+import { abreArchivosDelLead, esRolValido } from "@/lib/auth/roles";
 import { rolDeVista } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { ErrorDeApp } from "@/lib/errors";
@@ -19,7 +19,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prog
     const session = await requireFichaDeLead();
     const { programa: slug, id } = await params;
     const rol = await rolDeVista(session);
-    const programa = esRolValido(rol) ? await programaVisiblePorSlug(session.user.id, rol, slug, db) : null;
+    const programa = esRolValido(rol) && abreArchivosDelLead(rol) ? await programaVisiblePorSlug(session.user.id, rol, slug, db) : null;
     const actor = { userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser };
     if (!programa || !ES_UUID.test(id) || !(await programaDeFichaDeLead(db, actor, programa.id))) throw new ErrorDeApp("No existe el archivo.", 404);
 

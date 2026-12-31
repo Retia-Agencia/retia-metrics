@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { paginaDeFichaDeLead, programaDeFichaDeLeadPorSlug } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esRolValido } from "@/lib/auth/roles";
+import { esDeSoloLectura, esRolValido } from "@/lib/auth/roles";
 import { esIdOpaco } from "@/lib/identificadores";
 import { db } from "@/lib/db";
 import { cargarDatosDeFichaDeLead } from "@/lib/leads/ficha/cargar-datos";
@@ -49,7 +49,10 @@ export default async function FichaDelLeadPage({ params, searchParams }: Props) 
     programId: programa.id, leadId: id, userId: session.user.id, rol, operaComoCloser: session.user.operaComoCloser,
   });
   if (!datos) notFound();
-  const { resultado: { ficha, basico }, otros, visibles, abonos, anexos, puedeEscribir, puedeCorregir, dealsQueAbre, dealsDeOtros } = datos;
+  const { resultado: { ficha, basico }, otros, visibles, abonos, anexos, dealsQueAbre, dealsDeOtros } = datos;
+  const soloLectura = esDeSoloLectura({ rol, soloLectura: session.user.soloLectura });
+  const puedeEscribir = datos.puedeEscribir && !soloLectura;
+  const puedeCorregir = datos.puedeCorregir && !soloLectura;
 
   // El aviso de otros programas (091): la funcion da el hecho; que se ve de cada programa lo
   // decide el alcance de ESTA sesion (ADR 0048). De un programa que no ve, solo que existe.
@@ -76,7 +79,7 @@ export default async function FichaDelLeadPage({ params, searchParams }: Props) 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
           <FichaLeadEnvios ficha={ficha} />
           <div className="space-y-4">
-            <ArchivosYNotas leadId={ficha.id} slug={programa.slug} anexos={anexos} puedeEscribir={puedeEscribir} />
+            {anexos ? <ArchivosYNotas leadId={ficha.id} slug={programa.slug} anexos={anexos} puedeEscribir={puedeEscribir} /> : null}
             <FichaLeadDeals ficha={ficha} slug={programa.slug} origen={origenDeEstaFicha} dealsQueAbre={dealsQueAbre} dealsDeOtros={dealsDeOtros} />
             <FichaLeadCompras ficha={ficha} slug={programa.slug} origen={origenDeEstaFicha} dealsQueAbre={dealsQueAbre} />
             {abonos.length > 0 ? <FichaLeadAbonos abonos={abonos} slug={programa.slug} /> : null}

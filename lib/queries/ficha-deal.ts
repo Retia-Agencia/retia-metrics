@@ -99,8 +99,9 @@ export interface FichaDeAbono {
   plataformaNombre: string | null;
   enlacePagoId: string | null;
   enlacePagoNombre: string | null;
-  comprobanteUrl: string | null;
-  comprobanteArchivoId: string | null;
+  /** Los dos ausentes para quien no abre archivos (`abreArchivosDelLead`): no es «sin comprobante». */
+  comprobanteUrl?: string | null;
+  comprobanteArchivoId?: string | null;
   closerId: string | null;
   anuladoEn: Date | null;
   motivoAnulacion: string | null;
@@ -197,8 +198,8 @@ export interface FichaDeDeal {
     nombre: string | null;
     email: string;
     telefono: string | null;
-    /** Documento de identidad normalizado (ticket 517), o `null`. */
-    cedula: string | null;
+    /** Documento de identidad normalizado (ticket 517), o `null` si falta. Ausente para quien no lo ve (`veCedula`). */
+    cedula?: string | null;
   };
   /**
    * El origen del deal: los UTM del envio que lo abrio, completos (ADR 0060). `null` = el

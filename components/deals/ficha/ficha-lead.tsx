@@ -37,7 +37,7 @@ export function FichaLead({ ficha, rutaDelLead, puedeEscribir }: { ficha: FichaD
           <Dato etiqueta="Nombre">{lead.nombre}</Dato>
           <Dato etiqueta="Correo">{lead.email}</Dato>
           <Dato etiqueta="Teléfono">{lead.telefono}</Dato>
-          <CampoCedula leadId={lead.id} cedula={lead.cedula} puedeEditar={puedeEscribir} />
+          {lead.cedula === undefined ? null : <CampoCedula leadId={lead.id} cedula={lead.cedula} puedeEditar={puedeEscribir} />}
         </dl>
         {ficha.contactos.length === 0 ? (
           <Vacio>Este lead no tiene contactos adicionales.</Vacio>

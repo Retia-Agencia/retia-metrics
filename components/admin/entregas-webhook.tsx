@@ -33,6 +33,7 @@ export interface EntregaVista {
   leadNombre: string | null;
   sobreId: string | null;
   errorSobre: string | null;
+  prueba: boolean;
   reprocesable: boolean;
 }
 
@@ -47,11 +48,14 @@ const TEXTO_MOTIVO: Record<string, string> = {
   firma_ausente: "Firma ausente",
   firma_invalida: "Firma inválida",
   evento_de_otro_programa: "Evento de otro programa",
+  recibido_sin_aplicar: "Recibido, sin aplicar",
+  repetido: "Repetido, ya estaba guardado",
 };
 
-/** El tono de cada codigo HTTP: 200 bien, 401/404 mal. Un fallo con firma buena, alerta. */
-function tonoDe(entrega: EntregaVista): "exito" | "alerta" | "peligro" {
+/** El tono de cada codigo HTTP: 200 bien, 401/404 mal. Un fallo con firma buena, alerta; lo que no movio nada, neutro. */
+function tonoDe(entrega: EntregaVista): "exito" | "alerta" | "peligro" | "neutro" {
   if (entrega.codigoHttp !== 200) return "peligro";
+  if (entrega.motivo === "recibido_sin_aplicar" || entrega.motivo === "repetido") return "neutro";
   return entrega.motivo === "procesado" ? "exito" : "alerta";
 }
 
@@ -120,6 +124,7 @@ export function EntregasWebhook({
                   {e.codigoHttp}
                 </Badge>
                 <span className="font-medium">{TEXTO_MOTIVO[e.motivo] ?? e.motivo}</span>
+                {e.prueba ? <Badge variant="neutro">Prueba</Badge> : null}
                 <span className="cifra text-muted-foreground">{fechaHoraEnBogota(e.recibidoEn)}</span>
                 {e.fuenteNombre ? (
                   <span className="text-muted-foreground">· {e.fuenteNombre}</span>

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z, ZodError } from "zod";
-import { requireSession } from "@/lib/auth/guards";
+import { requireSession, requireSessionDeCuentaPropia } from "@/lib/auth/guards";
 import { AuthorizationError, esRolValido, puedeConectarIa, puedeCrearTokenPersonal, trabajaLeads } from "@/lib/auth/roles";
 import { rolDeVista, rolRealDeSesion } from "@/lib/auth/vista";
 import { exigirMembresiaParaCuenta } from "@/lib/calendly/eventos-de-membresia";
@@ -43,14 +43,6 @@ function aResultado(error: unknown): { ok: false; error: string } {
 function aResultadoMcp(error: unknown): { ok: false; error: string } {
   if (error instanceof ZodError) return { ok: false, error: error.issues[0]?.message ?? "Revisa los datos." };
   return aResultado(error);
-}
-
-async function exigirConexionIa() {
-  const session = await requireSession();
-  if (!puedeConectarIa(rolRealDeSesion(session))) {
-    throw new AuthorizationError("No tienes permiso para administrar conexiones de IA.");
-  }
-  return session;
 }
 
 async function exigirTokenPersonal() {
@@ -108,7 +100,10 @@ export async function revocarMiTokenAccion(tokenId: string): Promise<ResultadoAc
 
 export async function desconectarMiConexionAccion(tokenId: string): Promise<ResultadoAccion> {
   try {
-    const session = await exigirConexionIa();
+    const session = await requireSessionDeCuentaPropia();
+    if (!puedeConectarIa(rolRealDeSesion(session))) {
+      throw new AuthorizationError("No tienes permiso para administrar conexiones de IA.");
+    }
     const id = z.string().uuid("La conexion no es valida.").parse(tokenId);
     await revocarConexionOauthPropia(db, { tokenId: id, userId: session.user.id });
     revalidatePath("/mi-espacio");

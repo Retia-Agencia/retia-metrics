@@ -185,6 +185,10 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   pregúntate si se lo quita a un rol al encenderla. La tabla rol × marca × dueño está en el ADR.
   **El editor solo abre su cola, `/edicion`, y audiovisual sus grabaciones, `/grabaciones` (ADR 0164):** lo que se abra por descarte («cualquier rol menos…», una sesión
   sin más) pregunta `soloAbreSuPantalla`: ni leads, ni programas, ni manual, ni IA, aunque conserve marcas de un rol anterior.
+  **Solo lectura (ADR 0167):** qué ve una persona lo dice su rol; si escribe, `esDeSoloLectura`, y la reja es `requireSession`: una acción
+  nueva nace cubierta y ninguna lo pregunta por su cuenta. Lo que solo lee va con una guarda de lectura y su nombre en
+  `ACCIONES_DE_SOLO_LECTURA`; lo propio de la cuenta, en `ACCIONES_DE_CUENTA_PROPIA`. `leeOperacion` abre Leads, Deals y Calls al rol
+  `consulta`; nunca cuida una escritura, el Inbox ni Recursos, que siguen con `abreOperacion`.
 <a id="developer-dueno"></a>
 - 👑 **El developer es el DUEÑO: no se le restringe NADA, en lo absoluto** (desarrollo, 18-sep; ADR 0025
   punto 5). La proyeccion por rol existe para que una pantalla no le salga vacia, **nunca para
@@ -256,6 +260,9 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   Sin token, 401 sin cuerpo; con token, la persona dueña del token con su rol y su alcance, revalidados en cada
   llamada, y nada que la app no le muestre.
   **`POST /api/webhooks/pagos/[fuente]`** recibe Hotmart: el `hottok` de `X-HOTMART-HOTTOK` se compara en tiempo constante; sin él responde 401 y nada se mueve. Con firma válida guarda el cuerpo crudo y la respuesta no expone datos personales.
+  **`POST /api/webhooks/fluxi`** (ticket 591) recibe los avisos de Fluxi de toda la cuenta: HMAC-SHA256 de `<X-Fluxi-Timestamp>.<cuerpo crudo>` en
+  `X-Fluxi-Signature`, con `FLUXI_WEBHOOK_SECRET` y en tiempo constante; sin firma buena responde 401 y no guarda el cuerpo. Con ella guarda
+  el aviso una sola vez, sin programa, y no mueve nada; la respuesta no expone datos personales.
 <a id="ids-opacos"></a>
 - **Los identificadores en rutas son ids opacos, nunca datos personales.** La UNICA informacion personal
   permitida en un query string es el texto libre `q` del buscador de una lista (ADR 0116); correos,

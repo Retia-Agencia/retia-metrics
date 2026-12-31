@@ -71,7 +71,8 @@ Si algo falla:
 - **Google dice que la cuenta no tiene acceso:** está usando otra cuenta, o su usuario no está activo en el CRM. Que
   pruebe con la cuenta con la que entra al CRM; si sigue igual, gerencia lo activa en Ajustes › Usuarios.
 - **La pantalla de permiso dice «Solo podrá consultar lo que tú ya ves en el CRM»:** puede consultar, pero no marcar onboardings. Que lo reporte a quien
-  administra el CRM.
+  administra el CRM. Si gerencia le dio una cuenta de solo lectura, es lo esperado: la app se lo dice arriba. Sáltate todo
+  lo que prepare o confirme un cambio.
 
 ## Paso 2 · Qué es y qué gana (3 minutos)
 

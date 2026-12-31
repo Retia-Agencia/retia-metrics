@@ -65,14 +65,14 @@ describe("leadsQueCasan (búsqueda centralizada de leads)", () => {
   it("casa por nombre (sin importar mayúsculas)", async () => {
     const id = await crearLead({ email: "ana@correo.co", nombre: "Ana María" });
     await crearLead({ email: "beto@correo.co", nombre: "Beto" });
-    const casan = await leadsQueCasan(db, programId, "maría");
+    const casan = await leadsQueCasan(db, programId, "maría", { porCedula: true });
     expect(casan).toEqual(new Set([id]));
   });
 
   it("casa por correo normalizado", async () => {
     const id = await crearLead({ email: "carlos@empresa.com", nombre: "Carlos" });
     await crearLead({ email: "diana@otra.com", nombre: "Diana" });
-    const casan = await leadsQueCasan(db, programId, "empresa.com");
+    const casan = await leadsQueCasan(db, programId, "empresa.com", { porCedula: true });
     expect(casan).toEqual(new Set([id]));
   });
 
@@ -85,14 +85,14 @@ describe("leadsQueCasan (búsqueda centralizada de leads)", () => {
       valor: "elena.trabajo@firma.io",
       confirmado: false,
     });
-    const casan = await leadsQueCasan(db, programId, "firma.io");
+    const casan = await leadsQueCasan(db, programId, "firma.io", { porCedula: true });
     expect(casan).toEqual(new Set([id]));
   });
 
   it("casa por los dígitos del teléfono (ignora formato), con 4 o más dígitos", async () => {
     const id = await crearLead({ email: "fabio@correo.co", nombre: "Fabio", telefono: "+57 300 123 4567" });
     await crearLead({ email: "gina@correo.co", nombre: "Gina", telefono: "+57 301 000 0000" });
-    const casan = await leadsQueCasan(db, programId, "300-1234");
+    const casan = await leadsQueCasan(db, programId, "300-1234", { porCedula: true });
     expect(casan).toEqual(new Set([id]));
   });
 
@@ -100,8 +100,8 @@ describe("leadsQueCasan (búsqueda centralizada de leads)", () => {
   it("un texto con letras o @ no busca por teléfono aunque traiga 4 o más dígitos", async () => {
     await crearLead({ email: "ines@correo.co", nombre: "Inés", telefono: "+57 300 123 4567" });
     const dueno = await crearLead({ email: "juan1234@correo.co", nombre: "Juan" });
-    expect(await leadsQueCasan(db, programId, "juan1234@correo.co")).toEqual(new Set([dueno]));
-    expect(await leadsQueCasan(db, programId, "ana 1234")).toEqual(new Set());
+    expect(await leadsQueCasan(db, programId, "juan1234@correo.co", { porCedula: true })).toEqual(new Set([dueno]));
+    expect(await leadsQueCasan(db, programId, "ana 1234", { porCedula: true })).toEqual(new Set());
   });
 
   it("casa por un contacto teléfono del lead", async () => {
@@ -113,20 +113,20 @@ describe("leadsQueCasan (búsqueda centralizada de leads)", () => {
       valor: "(315) 987-6543",
       confirmado: false,
     });
-    const casan = await leadsQueCasan(db, programId, "9876543");
+    const casan = await leadsQueCasan(db, programId, "9876543", { porCedula: true });
     expect(casan).toEqual(new Set([id]));
   });
 
   it("nunca casa un lead de otro programa (el programa es frontera)", async () => {
     await crearLead({ programa: otroProgramId, email: "intruso@correo.co", nombre: "Intruso Único" });
-    const casan = await leadsQueCasan(db, programId, "Intruso Único");
+    const casan = await leadsQueCasan(db, programId, "Intruso Único", { porCedula: true });
     expect(casan).toEqual(new Set());
   });
 
   it("devuelve null con texto más corto que el mínimo (no filtra)", async () => {
     await crearLead({ email: "ivan@correo.co", nombre: "Iván" });
-    expect(await leadsQueCasan(db, programId, "")).toBeNull();
-    expect(await leadsQueCasan(db, programId, "a")).toBeNull();
-    expect(await leadsQueCasan(db, programId, "  ")).toBeNull();
+    expect(await leadsQueCasan(db, programId, "", { porCedula: true })).toBeNull();
+    expect(await leadsQueCasan(db, programId, "a", { porCedula: true })).toBeNull();
+    expect(await leadsQueCasan(db, programId, "  ", { porCedula: true })).toBeNull();
   });
 });

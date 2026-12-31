@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { creadores, miembrosPrograma, mcpTokens, oauthCodigos, programs, sources, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
+import { creadores, leads, miembrosPrograma, mcpTokens, oauthCodigos, programs, sources, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
 import { consumirCodigoYEmitirParOauth } from "@/lib/oauth/emision";
@@ -10,6 +10,7 @@ import { revocarConexionOauthAdministrada, revocarConexionOauthPropia } from "@/
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { piezaEnRedes } from "./helpers/pieza-en-redes";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 
 const estado = vi.hoisted(() => ({ db: null as Db | null }));
 vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
@@ -24,8 +25,8 @@ type Actor = { id: string; rol: Rol; token: string; limitado: boolean };
 let actores: Actor[];
 
 
-/** Un usuario con su par OAuth de lectura, como lo deja el flujo de conexión. */
-async function emitirActor(email: string, rol: Rol, limitado: boolean, indice: number): Promise<Actor & { userId: string }> {
+/** Un usuario con su par OAuth, como lo deja el flujo de conexión. */
+async function emitirActor(email: string, rol: Rol, limitado: boolean, indice: number, scope: "lectura" | "escritura" = "lectura"): Promise<Actor & { userId: string }> {
   const [usuario] = await db.insert(users).values({ email, rol }).returning();
   const [codigo] = await db.insert(oauthCodigos).values({
     hash: `codigo-${indice}`,
@@ -33,16 +34,16 @@ async function emitirActor(email: string, rol: Rol, limitado: boolean, indice: n
     clientId: "https://cliente.example/oauth.json",
     redirectUri: "http://localhost/callback",
     codeChallenge: "a".repeat(43),
-    scope: "lectura",
+    scope,
     resource: "http://localhost:3000/api/mcp",
     venceEn: new Date(Date.now() + 60_000),
   }).returning();
-  const par = (await consumirCodigoYEmitirParOauth(db, { userId: usuario.id, clientId: "https://cliente.example/oauth.json", resource: "http://localhost:3000/api/mcp", scope: "lectura", codigoId: codigo.id }))!;
+  const par = (await consumirCodigoYEmitirParOauth(db, { userId: usuario.id, clientId: "https://cliente.example/oauth.json", resource: "http://localhost:3000/api/mcp", scope, codigoId: codigo.id }))!;
   return { id: usuario.id, userId: usuario.id, rol, token: par.accessToken, limitado };
 }
 
 // Los tests de lectura (herramientas por rol, forja, alcance) no escriben: los actores se siembran una vez.
-// Los dos que sí escriben crean su propio usuario, para no cambiar el rol de un actor compartido.
+// Los que sí escriben crean su propio usuario, para no cambiar el rol de un actor compartido.
 beforeAll(async () => {
   ({ db, cerrar, vaciar } = await crearBaseReutilizable());
   estado.db = db;
@@ -62,6 +63,7 @@ beforeAll(async () => {
     { email: "pauta@retia.test", rol: "paid_trafficker", limitado: true },
     { email: "students@retia.test", rol: "customer_success", limitado: true, membresia: true },
     { email: "media@retia.test", rol: "media", limitado: true },
+    { email: "consulta@retia.test", rol: "consulta", limitado: true },
   ];
   actores = [];
   for (const [indice, dato] of datos.entries()) {
@@ -99,7 +101,7 @@ function contexto(actor: Actor) {
     tokenId: "test",
     escritura: false,
     rol: actor.rol,
-    session: { expires: new Date(Date.now() + 60_000).toISOString(), user: { id: actor.id, rol: actor.rol, operaComoCloser: false, closerId: null, alcanceLimitado: actor.limitado } },
+    session: { expires: new Date(Date.now() + 60_000).toISOString(), user: { id: actor.id, rol: actor.rol, operaComoCloser: false, soloLectura: false, closerId: null, alcanceLimitado: actor.limitado } },
   };
 }
 
@@ -116,6 +118,34 @@ describe("MCP por rol y alcance", () => {
     expect((await post("tools/list", {}, persona.token)).status).toBe(200);
     await db.update(users).set({ rol: "editor" }).where(eq(users.id, persona.id));
     expect((await post("tools/list", {}, persona.token)).status).toBe(403);
+  });
+
+  // Falla si la marca de solo lectura solo cuenta al conectar: un token de escritura anterior seguiría cambiando el CRM (ADR 0167).
+  it("un token de escritura deja de escribir en la llamada siguiente a la marca de solo lectura", async () => {
+    const persona = await emitirActor("paso-a-solo-lectura@retia.test", "gerente", false, 201, "escritura");
+    const [lead] = await db.insert(leads).values({ programId: programaA, emailNormalizado: "sin-cambios@correo.test", nombre: "Antes", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA }).returning();
+    const previa = await json(await post("tools/call", { name: "preparar_accion", arguments: { programa: "visible-a", accion: "corregir_persona", argumentos: { persona_id: lead.id, nombre: "Después" } } }, persona.token));
+    const { id: vistaPrevia, filas } = (previa.result as { structuredContent: { id: string; filas: unknown[] } }).structuredContent;
+    expect(filas).toEqual([expect.objectContaining({ se_puede_aplicar: true })]);
+    const nombres = async () => ((await json(await post("tools/list", {}, persona.token))).result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name);
+    expect(await nombres()).toEqual(expect.arrayContaining(["preparar_accion", "confirmar_cambio"]));
+    await db.update(users).set({ soloLectura: true }).where(eq(users.id, persona.id));
+    const despues = await nombres();
+    expect(despues).toContain("tablero_de_deals");
+    expect(despues).not.toContain("preparar_accion");
+    expect(despues).not.toContain("confirmar_cambio");
+    // La herramienta ya no existe para esa cuenta: una vista previa preparada antes de la marca tampoco se aplica.
+    const forjada = await json(await post("tools/call", { name: "confirmar_cambio", arguments: { id: vistaPrevia } }, persona.token));
+    expect("error" in forjada || (forjada.result as { isError?: boolean }).isError).toBe(true);
+    expect((await db.select().from(leads).where(eq(leads.id, lead.id)))[0].nombre).toBe("Antes");
+  });
+
+  // Falla si `consulta` recibe Inbox, Students, comisiones, pauta o cifras del Hub, o pierde una lectura de sus tres pantallas.
+  it("consulta solo recibe las lecturas de Leads, Deals y Calls", () => {
+    const actor = actores.find((item) => item.rol === "consulta")!;
+    expect(herramientasPara({ ...contexto(actor), escritura: true }).map((tool) => tool.nombre).sort()).toEqual([
+      "buscar", "buscar_leads", "capacidades", "definiciones_de_metricas", "ficha_de_deal", "ficha_de_lead", "opciones_de_filtros", "programas_visibles", "tablero_de_deals",
+    ]);
   });
 
   it("tools/list de cada actor sale del mismo registro que el servidor", async () => {

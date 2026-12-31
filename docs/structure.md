@@ -273,6 +273,7 @@ pantallas en `components/`: la columna dice cuáles son de cada componente.
 | 2 · Deal y motor | `deals/` (`etapas.ts`, `requisitos.ts`, `mover-etapa.ts`, `mapa-transiciones.ts`, `editar-deal.ts`, `anular-deal.ts`, `crear-a-mano.ts`, `actividades.ts`, `permiso.ts`, `duenos.ts`, `nota-del-sistema.ts`), `crm/rastro.ts` | `kanban.ts`, `ficha-deal.ts`, `ultima-actividad.ts`, `sin-grain.ts` | `deals/` (tablero, tarjeta, ficha, `dialogo-mover`, `pregunta-de-etapa`, `transiciones`) |
 | 3 · Inbox | `deals/reclamar.ts` | `inbox.ts`, `inbox-sin-dueno.ts`, `urgencias.ts` | `deals/inbox-*.tsx`, `urgencias.tsx` |
 | 4 · Llamadas y Calendly | `calendly/` (webhook, `colgar-llamada.ts`, `emparejar-llamada.ts`, `suelta.ts`, `cuentas.ts`, `link-de-agenda.ts`), `deals/llamadas.ts`, `deals/handoff.ts` | `llamadas.ts` | `deals/llamadas-programa.tsx`, `calendly-membresias.tsx`; `app/api/webhooks/calendly/` |
+| Avisos de Fluxi (591) | `fluxi/aviso.ts` (su firma y qué se lee de un aviso para guardarlo una vez); se guardan sin programa en la caja negra de `ingesta/` y no mueven nada | `entregas-webhook.ts` | `admin/entregas-webhook.tsx`; `app/api/webhooks/fluxi/` |
 | 5 · Dinero | `deals/abonos.ts`, `deals/valor-vendido.ts`, `deals/pago.ts`, `deals/abono-sin-comprobante.ts`, `abonos/`, `comision/` (la cuenta y la escritura de la regla de cada closer, ADR 0165) | `saldo.ts`, `cartera.ts`, `comision.ts` | la ficha del deal (Facturación) |
 | 6 · Students | `deals/estudiante.ts` | `estudiantes.ts`, `cohortes.ts` | `app/(app)/p/[programa]/students/` |
 | 7 · Origen y atribución | `atribucion/` (`canal.ts`, `emparejar.ts`, `link-de-captacion.ts`, `utm-del-envio.ts`) | `origen-declarado.ts`, `registros-agendas-canal.ts`, `pauta-interina.ts` | `admin/areas-admin.tsx`, `pauta-interina.tsx`, `registros-agendas-canal.tsx` |
@@ -458,21 +459,27 @@ la §4.1.
 
 Products se retiró con el 134 (el precio es de la cohorte). Personas salió con el 170; Urgencias, `/programas/<slug>`, `/documentos` y Orígenes con el 175.
 
-| Pantalla | Closer (y setter) | Gerente | Paid Trafficker | Customer Success ⛔ | Developer |
-|---|---|---|---|---|---|
-| Mi espacio | Pendientes, Mis deals, Mis llamadas, Mis students y su Calendly | Salud (id `por-decidir`): sin dueño, por settear, sueltas, hosts sin cuenta, Conexión de formularios | Canales: pares sin clasificar y envíos por canal | · | según su vista; en `todo`, un mensaje |
-| Inbox | lo suyo + sin dueño de sus programas | todo el programa | · | · | todo |
-| Hub de un programa | · (la ruta responde 404; ticket 224, ADR 0082) | todos | sus programas, menos el trabajo del equipo comercial (`veEquipoComercial`, ADR 0052) | · | todo |
-| Hub "todos los programas" | · (404; ADR 0082, enmienda del 30-oct) | todos | · | · | todo |
-| Leads | sus programas | todos | · | sus programas, sin la sección «Posibles duplicados» | todo |
-| Calls | sus programas | todos | · | · | todo |
-| Deals | **solo sus deals** (ADR 0075) | todos | · | · | todo |
-| Students | sus programas | todos | · | sus programas, marca el onboarding (145) | todo |
-| Campañas | "Mi link" (086) | todo | árbol, embudo, links de orgánico, conexión con Meta | · | todo |
-| Programa | lectura de los suyos | edita | · | · | todo |
-| Recursos | lee y crea en sus programas | edita | · | · | todo |
-| Ajustes | catálogos permitidos | usuarios de su alcance; el gerente global ve todo | · (Canales pasó a Hub › Origen) | · | todo |
-| Nerd Stats | · | · | · | · | solo él |
+| Pantalla | Closer (y setter) | Gerente | Paid Trafficker | Customer Success ⛔ | Developer | Consulta comercial (589) |
+|---|---|---|---|---|---|---|
+| Mi espacio | Pendientes, Mis deals, Mis llamadas, Mis students y su Calendly | Salud (id `por-decidir`): sin dueño, por settear, sueltas, hosts sin cuenta, Conexión de formularios | Canales: pares sin clasificar y envíos por canal | · | según su vista; en `todo`, un mensaje | sus conexiones de IA |
+| Inbox | lo suyo + sin dueño de sus programas | todo el programa | · | · | todo | · (404) |
+| Hub de un programa | · (la ruta responde 404; ticket 224, ADR 0082) | todos | sus programas, menos el trabajo del equipo comercial (`veEquipoComercial`, ADR 0052) | · | todo | · (404) |
+| Hub "todos los programas" | · (404; ADR 0082, enmienda del 30-oct) | todos | · | · | todo | · (404) |
+| Leads | sus programas | todos | · | sus programas, sin la sección «Posibles duplicados» | todo | todos, sin escribir |
+| Calls | sus programas | todos | · | · | todo | todos, sin escribir |
+| Deals | **solo sus deals** (ADR 0075) | todos | · | · | todo | todos los dueños, sin escribir |
+| Students | sus programas | todos | · | sus programas, marca el onboarding (145) | todo | · (404) |
+| Campañas | "Mi link" (086) | todo | árbol, embudo, links de orgánico, conexión con Meta | · | todo | · |
+| Programa | lectura de los suyos | edita | · | · | todo | · (404) |
+| Recursos | lee y crea en sus programas | edita | · | · | todo | · (404) |
+| Ajustes | catálogos permitidos | usuarios de su alcance; el gerente global ve todo | · (Canales pasó a Hub › Origen) | · | todo | · (404) |
+| Nerd Stats | · | · | · | · | solo él | · (404) |
+
+**Solo lectura (ADR 0167).** `consulta` nunca escribe, y a cualquier otro rol, menos al developer, se le puede poner la marca «Solo
+lectura» en Ajustes › Usuarios: ve lo mismo que su rol y no cambia nada, ni desde la app ni desde su IA. La pregunta es
+`esDeSoloLectura` y la reja, `requireSession`, la misma de «Ver como». Cerrar sesión, el tema y conectar o desconectar su IA
+siguen funcionando. `consulta` tampoco recibe la cédula ni busca por ella (`veCedula`), ni abre los archivos y notas de la persona o
+los comprobantes (`abreArchivosDelLead`).
 
 Esconder una tab no es seguridad: cada ruta y cada server action valida en el servidor, y se prueba
 forjando la petición.

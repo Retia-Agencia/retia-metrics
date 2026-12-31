@@ -108,6 +108,7 @@ comentarios; esta tabla es la que los resuelve.
 | [0163](./0163-una-devolucion-no-es-una-anulacion.md) | Una devolución es una fila propia (`devoluciones`), no un abono negativo ni una anulación: resta de la caja en su fecha, lo abonado es neto, no se devuelve más de lo abonado y una total pasa el deal a Cierre Perdido con la regla vigente (sin descuento aparte de venta ni comisión) |
 | [0165](./0165-la-comision-es-del-closer-y-paga-sobre-lo-recaudado.md) | La comisión es de cada closer (un %, un fijo mensual o los dos, por programa y desde un mes) y paga sobre lo recaudado, en el mes en que entra; el SKU solo dice si paga; una cuenta y un lector. Reemplaza el punto 7 del 0065 y la comisión del 0137 y del 0139; enmienda el 0163 |
 | [0166](./0166-una-pieza-sale-en-varias-redes-y-el-motivo-es-libre.md) | Una pieza es una sola y sale en varias redes, cada una con su link y el mismo código; el motivo de no grabar es texto libre y aparte se dice si se vuelve a ofrecer. Enmienda el 0108, el 0110 y el punto 3 del 0164 |
+| [0167](./0167-solo-lectura-es-una-marca-y-una-sola-reja.md) | Qué ve una persona lo decide su rol; si puede escribir, la marca `users.solo_lectura`, con una sola reja en la sesión y en el MCP; el rol `consulta` lee la operación de todos los dueños, sin cédula ni archivos |
 
 **Origen y atribución**
 

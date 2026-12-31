@@ -14,8 +14,9 @@ export interface FichaDeDevolucion {
   /** Los pesos que dice el comprobante si se devolvió en COP; nunca se suman al USD (ADR 0161). */
   montoCop: string | null;
   motivo: string;
-  comprobanteUrl: string | null;
-  comprobanteArchivoId: string | null;
+  /** Los dos ausentes para quien no abre archivos (`abreArchivosDelLead`): no es «sin comprobante». */
+  comprobanteUrl?: string | null;
+  comprobanteArchivoId?: string | null;
   registradoPorNombre: string | null;
   anuladoEn: Date | null;
   motivoAnulacion: string | null;

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import type { Session } from "next-auth";
 import { sesionDelRequest } from "./sesion";
-import { abreFichaDeLead, abreOperacion, administraGlobal, administraUsuarios, manejaPautaGlobal, puedeAcceder, type Rol } from "./roles";
+import { abreFichaDeLead, abreOperacion, administraGlobal, administraUsuarios, leeOperacion, manejaPautaGlobal, puedeAcceder, soloConsultaLoComercial, type Rol } from "./roles";
 import { operaEnPrograma } from "./operacion";
 import { db } from "@/lib/db";
 import { rolDeVista, sesionEfectiva } from "./vista";
@@ -46,6 +46,15 @@ export async function destinoInicial(
     programaPreferidoDeCookie(),
   ]);
   return rutaInicial({ rol, operaComoCloser }, elegirPrograma(visibles, preferido)?.slug ?? null);
+}
+
+/**
+ * La salida de quien no puede ver una página: va a donde sí puede estar. Quien solo consulta lo comercial recibe 404
+ * (ADR 0167): para una cuenta externa, las demás pantallas no existen.
+ */
+async function sacarDeAqui(session: Session, rol: Rol | null): Promise<never> {
+  if (soloConsultaLoComercial(rol)) notFound();
+  redirect(await destinoInicial(session.user.id, rol, session.user.operaComoCloser));
 }
 
 export async function paginaConSesion(): Promise<Session> {
@@ -91,13 +100,13 @@ export async function paginaConRol(...permitidos: Rol[]): Promise<Session> {
   // usuario, que no depende de la vista.
   const rol = await rolDeVista(session);
   if (!puedeAcceder(rol, permitidos)) {
-    redirect(await destinoInicial(session.user.id, rol, session.user.operaComoCloser));
+    await sacarDeAqui(session, rol);
   }
   return session;
 }
 
 /**
- * Las pantallas de trabajar leads (Inbox, Deals y su ficha, Calls, Recursos; ADR 0149): entra
+ * Las pantallas de trabajar leads (Inbox, Recursos; ADR 0149): entra
  * quien `abreOperacion` contra el ROL DE VISTA, no una lista de roles. Así un customer success con
  * «Opera como closer» abre la operación sin dejar de ser customer success. Quien no la abre va a
  * donde sí puede estar, igual que con `paginaConRol`. El programa se decide aparte, con
@@ -107,8 +116,16 @@ export async function paginaDeOperacion(): Promise<Session> {
   const session = await paginaConSesion();
   const rol = await rolDeVista(session);
   if (!abreOperacion({ rol, operaComoCloser: session.user.operaComoCloser })) {
-    redirect(await destinoInicial(session.user.id, rol, session.user.operaComoCloser));
+    await sacarDeAqui(session, rol);
   }
+  return session;
+}
+
+/** Deals, su ficha y Calls: entra quien `leeOperacion`, es decir, quien las trabaja y quien solo las consulta (ADR 0167). */
+export async function paginaDeLecturaDeOperacion(): Promise<Session> {
+  const session = await paginaConSesion();
+  const rol = await rolDeVista(session);
+  if (!leeOperacion({ rol, operaComoCloser: session.user.operaComoCloser })) await sacarDeAqui(session, rol);
   return session;
 }
 
@@ -138,7 +155,7 @@ export async function paginaDeFichaDeLead(): Promise<Session> {
   const session = await paginaConSesion();
   const rol = await rolDeVista(session);
   if (!abreFichaDeLead({ rol, operaComoCloser: session.user.operaComoCloser })) {
-    redirect(await destinoInicial(session.user.id, rol, session.user.operaComoCloser));
+    await sacarDeAqui(session, rol);
   }
   return session;
 }
@@ -154,7 +171,7 @@ export async function programaDeFichaDeLeadPorSlug(
   rol: Rol | null,
   slug: string,
 ): Promise<ProgramaVisible> {
-  return abreOperacion({ rol, operaComoCloser: session.user.operaComoCloser })
+  return leeOperacion({ rol, operaComoCloser: session.user.operaComoCloser })
     ? programaDeOperacion(session, rol, slug)
     : programaDeTabOConfigurar(session.user.id, rol, slug);
 }
@@ -164,7 +181,7 @@ export async function paginaConAdministracionGlobal(): Promise<Session> {
   const session = await paginaConSesion();
   const rol = await rolDeVista(session);
   if (!administraGlobal({ rol, alcanceLimitado: session.user.alcanceLimitado })) {
-    redirect(await destinoInicial(session.user.id, rol, session.user.operaComoCloser));
+    await sacarDeAqui(session, rol);
   }
   return session;
 }
@@ -174,7 +191,7 @@ export async function paginaConAdministracionDeUsuarios(): Promise<Session> {
   const session = await paginaConSesion();
   const rol = await rolDeVista(session);
   if (!administraUsuarios(rol)) {
-    redirect(await destinoInicial(session.user.id, rol, session.user.operaComoCloser));
+    await sacarDeAqui(session, rol);
   }
   return session;
 }
@@ -184,7 +201,7 @@ export async function paginaConPautaGlobal(): Promise<Session> {
   const session = await paginaConSesion();
   const rol = await rolDeVista(session);
   if (!manejaPautaGlobal({ rol, alcanceLimitado: session.user.alcanceLimitado })) {
-    redirect(await destinoInicial(session.user.id, rol, session.user.operaComoCloser));
+    await sacarDeAqui(session, rol);
   }
   return session;
 }

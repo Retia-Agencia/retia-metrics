@@ -132,16 +132,17 @@ beforeAll(async () => {
     { sourceId: fuenteB.id, leadId: lB.id, token: "envio-b" },
   ]).returning();
   Object.assign(id, { sX: sX.id, sB: sB.id });
-  const [soA, soB] = await db.insert(sobresCrudos).values([
+  const [soA, soB, soSin] = await db.insert(sobresCrudos).values([
     { programId: id.A, sourceId: fuenteA.id, cuerpo: "Cuerpo de prueba", error: "Error de prueba" },
     { programId: id.B, sourceId: fuenteB.id, cuerpo: "Cuerpo de prueba" },
+    { origen: "fluxi", cuerpo: "Cuerpo de prueba" },
   ]).returning();
   const [enA, enB, enSin] = await db.insert(entregasWebhook).values([
     { programId: id.A, sourceId: fuenteA.id, sobreId: soA.id, codigoHttp: 200, motivo: "fallo_ingesta" },
     { programId: id.B, sourceId: fuenteB.id, sobreId: soB.id, codigoHttp: 200, motivo: "procesado" },
     { codigoHttp: 404, motivo: "fuente_no_encontrada" },
   ]).returning();
-  Object.assign(id, { soA: soA.id, soB: soB.id, enA: enA.id, enB: enB.id, enSin: enSin.id });
+  Object.assign(id, { soA: soA.id, soB: soB.id, soSin: soSin.id, enA: enA.id, enB: enB.id, enSin: enSin.id });
   const [ctX, ctB] = await db.insert(leadContactos).values([
     { leadId: lX.id, programId: id.A, tipo: "telefono", valor: "+570000000001" },
     { leadId: lB.id, programId: id.B, tipo: "telefono", valor: "+570000000002" },
@@ -215,7 +216,7 @@ const ENVIOS = ["sX", "sB"];
 const CONTACTOS = ["ctX", "ctB"];
 const TIPOS = ["tp"];
 const PLATAFORMAS = ["pA", "pB"];
-const SOBRES = ["soA", "soB"];
+const SOBRES = ["soA", "soB", "soSin"];
 const ENTREGAS = ["enA", "enB", "enSin"];
 const ordenadas = (claves: string[]) => [...claves].sort();
 
@@ -278,14 +279,14 @@ describe("cada rol lee las filas de su pantalla", () => {
       "mcp_tablas.creadores": ["crA", "crSin"], "mcp_tablas.plataformas_pago": ["pA", "pB"], "mcp_tablas.archivos": ["arV", "arX"],
       "mcp_tablas.transcripciones_llamada": ["tSuelta", "tX", "tY"], "mcp_tablas.deal_actividades": ["acX", "acY"],
       "mcp_tablas.submissions": ["sX"], "mcp_tablas.lead_contactos": ["ctX"], "mcp_tablas.tipos_pieza": ["tp"],
-      "mcp_tablas.entregas_webhook": ["enA", "enSin"], "mcp_tablas.sobres_crudos": ["soA"],
+      "mcp_tablas.entregas_webhook": ["enA", "enSin"], "mcp_tablas.sobres_crudos": ["soA", "soSin"],
     }],
     ["gerente con alcance limitado", () => perfil("gerenteLim", "gerente", { alcanceLimitado: true }), {
       "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
     }],
     ["developer", () => perfil("dev", "developer"), {
       "mcp_tablas.change_log": ["logUsuario", "logX", "logY"], "mcp_tablas.users": ordenadas(EQUIPO),
-      "mcp_tablas.entregas_webhook": ["enA", "enSin"], "mcp_tablas.sobres_crudos": ["soA"],
+      "mcp_tablas.entregas_webhook": ["enA", "enSin"], "mcp_tablas.sobres_crudos": ["soA", "soSin"],
     }],
     ["customer success", () => perfil("cs", "customer_success"), {
       "mcp_tablas.deals": ["dV", "dX"], "mcp_tablas.calls": [], "mcp_tablas.abonos": ["aV", "aX"], "mcp_tablas.change_log": [],
@@ -298,6 +299,13 @@ describe("cada rol lee las filas de su pantalla", () => {
       "mcp_tablas.change_log": [], "mcp_tablas.users": [], "mcp_tablas.creadores": [], "mcp_tablas.plataformas_pago": ["pA"],
       "mcp_tablas.archivos": [], "mcp_tablas.transcripciones_llamada": [], "mcp_tablas.deal_actividades": [],
       "mcp_tablas.submissions": ["sX"], "mcp_tablas.lead_contactos": ["ctX"], "mcp_tablas.tipos_pieza": [],
+      "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
+    }],
+    // Los deals y citas de todos, como sus pantallas, y nada de equipo, comisiones, recursos ni pauta (ADR 0167).
+    ["consulta", () => perfil("paid", "consulta"), {
+      "mcp_tablas.deals": ["dSin", "dV", "dX", "dY"], "mcp_tablas.calls": ["cHoja", "cSin", "cSuelta", "cX", "cY", "cYconX"],
+      "mcp_tablas.abonos": ["aV", "aX"], "mcp_tablas.leads": ["lSin", "lV", "lX", "lY"], "mcp_tablas.submissions": ["sX"],
+      "mcp_tablas.archivos": [], "mcp_tablas.users": [], "mcp_tablas.creadores": [], "mcp_tablas.recursos": [], "mcp_tablas.tipos_pieza": [],
       "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
     }],
     ["media", () => perfil("media", "media"), {
@@ -399,22 +407,25 @@ describe("cada rol lee las filas de su pantalla", () => {
     expect((await leer(perfil("gerente", "gerente"), sku)).some((f) => f.paga_comision !== null)).toBe(true);
   });
 
-  // Falla si un closer lee lo que gana otro, o si pauta, media o customer success leen lo que gana el equipo comercial.
+  // Falla si un closer lee lo que gana otro, o si pauta, media, customer success o consulta leen lo que gana el equipo comercial.
   it("cada closer lee solo su regla de comisión, y gerencia las del programa", async () => {
     const reglas = (quien: Perfil) => visibles(quien, "mcp_tablas.reglas_comision", ["rcX", "rcY", "rcB"]);
     expect(await reglas(perfil("gerente", "gerente"))).toEqual(["rcX", "rcY"]);
     expect(await reglas(perfil("closerX", "closer"))).toEqual(["rcX"]);
     expect(await leer(perfil("closerX", "closer"), "select porcentaje from mcp_tablas.reglas_comision")).toEqual([{ porcentaje: 10 }]);
-    for (const [clave, rol] of [["paid", "paid_trafficker"], ["media", "media"], ["cs", "customer_success"]] as const) {
+    for (const [clave, rol] of [["paid", "paid_trafficker"], ["media", "media"], ["cs", "customer_success"], ["paid", "consulta"]] as const) {
       expect(await reglas(perfil(clave, rol)), rol).toEqual([]);
     }
   });
 
-  // Falla si alguien que no abre la ficha del lead en ese programa lee su documento de identidad.
-  it("la cédula llega solo a quien abre la ficha del lead", async () => {
+  // Falla si alguien que no abre la ficha del lead en ese programa, o el rol `consulta`, lee su documento de identidad o lo
+  // confirma filtrando por él.
+  it("la cédula llega solo a quien abre la ficha del lead y no solo consulta", async () => {
     const cedula = `select cedula from mcp_tablas.leads where id = '${id.lX}'`;
     expect(await leer(perfil("paid", "paid_trafficker"), cedula)).toEqual([{ cedula: null }]);
     expect(await leer(perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.B] }), cedula)).toEqual([{ cedula: null }]);
+    expect(await leer(perfil("paid", "consulta"), cedula)).toEqual([{ cedula: null }]);
+    expect(await leer(perfil("paid", "consulta"), "select id from mcp_tablas.leads where cedula = 'DOC-PRUEBA-X'")).toEqual([]);
     for (const quien of [perfil("gerente", "gerente"), perfil("closerX", "closer"), perfil("cs", "customer_success"),
       perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.A] })]) {
       expect(await leer(quien, cedula)).toEqual([{ cedula: "DOC-PRUEBA-X" }]);
@@ -492,7 +503,9 @@ describe("paridad con las pantallas", () => {
   it("customer success ve el dueño y el comprobante de sus students, como en Students", async () => {
     const cs = perfil("cs", "customer_success");
     expect(await leer(cs, `select owner_user_id from mcp_tablas.deals where id = '${id.dX}'`)).toEqual([{ owner_user_id: id.closerX }]);
-    expect(await leer(cs, `select comprobante_archivo_id from mcp_tablas.abonos where id = '${id.aX}'`)).toEqual([{ comprobante_archivo_id: id.arX }]);
+    const comprobante = `select comprobante_archivo_id from mcp_tablas.abonos where id = '${id.aX}'`;
+    expect(await leer(cs, comprobante)).toEqual([{ comprobante_archivo_id: id.arX }]);
+    expect(await leer(perfil("paid", "consulta"), comprobante)).toEqual([{ comprobante_archivo_id: null }]);
     expect(await leer(cs, `select dueno from mcp_lectura.deals where id_del_deal = '${id.dX}'`)).toEqual([{ dueno: id.closerX }]);
     expect(await leer(cs, `select dueno from mcp_lectura.abonos where id_del_abono = '${id.aX}'`)).toEqual([{ dueno: id.closerX }]);
     const pauta = perfil("paid", "paid_trafficker");

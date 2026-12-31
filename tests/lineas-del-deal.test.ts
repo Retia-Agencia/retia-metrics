@@ -260,7 +260,7 @@ describe("líneas como fuente de verdad: el valor, el cupo y la comisión viven 
     const { comisionPorLineaMcp } = await import("@/lib/mcp/herramientas/comision");
     const pagina = async (numero: number) => comisionPorLineaMcp.salida.parse((await ejecutarHerramienta(comisionPorLineaMcp, {
       db, tokenId: "test", escritura: false, rol: "gerente",
-      session: { expires: "2099-01-01T00:00:00.000Z", user: { id: gerente.id, rol: "gerente", operaComoCloser: false, closerId: null, alcanceLimitado: false } },
+      session: { expires: "2099-01-01T00:00:00.000Z", user: { id: gerente.id, rol: "gerente", operaComoCloser: false, soloLectura: false, closerId: null, alcanceLimitado: false } },
     }, { programa: "lineas-376", tamano_de_pagina: 1, periodo: "este_mes", pagina: numero })).estructurado);
 
     const paginas = [await pagina(1), await pagina(2)];

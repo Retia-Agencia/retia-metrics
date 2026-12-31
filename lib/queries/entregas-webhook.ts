@@ -24,7 +24,9 @@ export type MotivoEntrega =
   | "sin_secreto"
   | "firma_ausente"
   | "firma_invalida"
-  | "evento_de_otro_programa";
+  | "evento_de_otro_programa"
+  | "recibido_sin_aplicar"
+  | "repetido";
 
 /** Los 200 con firma buena tienen sobre crudo y pueden reprocesarse si fallaron. */
 const MOTIVOS_CON_SOBRE: MotivoEntrega[] = ["procesado", "sin_correo", "contenido_invalido", "fallo_ingesta"];
@@ -118,6 +120,8 @@ export interface EntregaListada {
   sobreId: string | null;
   /** El error del sobre, si lo hay: por que fallo el procesamiento con firma buena. */
   errorSobre: string | null;
+  /** El proveedor la mando como prueba. */
+  prueba: boolean;
   /** Si esta entrega se puede reprocesar (tiene sobre, y el sobre esta con error). */
   reprocesable: boolean;
 }
@@ -239,6 +243,7 @@ export async function entregasDePrograma(
       leadEmail: leads.emailNormalizado,
       sobreId: entregasWebhook.sobreId,
       errorSobre: sobresCrudos.error,
+      prueba: sobresCrudos.prueba,
       reprocesadoEn: sobresCrudos.reprocesadoEn,
     })
     .from(entregasWebhook)
@@ -255,8 +260,8 @@ export async function entregasDePrograma(
 }
 
 /**
- * Las entregas HUERFANAS: las que no resolvieron ni una fuente ni un programa
- * (`program_id` nulo). Son los 404 por id inexistente o mal formado. Se muestran aparte
+ * Las entregas HUERFANAS: las que no tienen programa (`program_id` nulo). Son los 404 por id
+ * inexistente o mal formado y todo lo de Fluxi, que llega sin programa (591). Se muestran aparte
  * porque no caben en la vista por programa. No se filtra por `source_id` nulo: una
  * entrega de Calendly (0039) tampoco tiene fuente y SI es de un programa. Pagina igual
  * que la vista por programa (keyset, nunca `OFFSET`).
@@ -274,16 +279,19 @@ export async function entregasHuerfanas(
       recibidoEn: entregasWebhook.recibidoEn,
       codigoHttp: entregasWebhook.codigoHttp,
       motivo: entregasWebhook.motivo,
-      fuenteNombre: sql<string | null>`null`,
+      // Sin programa, solo Fluxi pasa del 404: los demas ya lo tienen cuando se mira la firma.
+      fuenteNombre: sql<string | null>`case when ${entregasWebhook.codigoHttp} <> 404 then 'Fluxi' end`,
       sourceId: entregasWebhook.sourceId,
       leadId: entregasWebhook.leadId,
       leadNombre: sql<string | null>`null`,
       leadEmail: sql<string | null>`null`,
       sobreId: entregasWebhook.sobreId,
-      errorSobre: sql<string | null>`null`,
-      reprocesadoEn: sql<Date | null>`null`,
+      errorSobre: sobresCrudos.error,
+      prueba: sobresCrudos.prueba,
+      reprocesadoEn: sobresCrudos.reprocesadoEn,
     })
     .from(entregasWebhook)
+    .leftJoin(sobresCrudos, eq(sobresCrudos.id, entregasWebhook.sobreId))
     .where(filtro)
     .orderBy(desc(entregasWebhook.recibidoEn), desc(entregasWebhook.id))
     .limit(ENTREGAS_POR_PAGINA + 1);
@@ -292,7 +300,7 @@ export async function entregasHuerfanas(
 }
 
 /**
- * El sobre sigue con error y aun nadie lo reproceso. Uno sin fuente (Calendly, un pago) no
+ * El sobre sigue con error y aun nadie lo reproceso. Uno sin fuente (Calendly, un pago, Fluxi) no
  * pasa por el adaptador de formularios y no se reprocesa. La comparten Salud y el MCP.
  */
 export function sobreReprocesable(sobre: { sourceId: string | null; error: string | null; reprocesadoEn: Date | null }): boolean {
@@ -311,6 +319,7 @@ function aEntregaListada(f: {
   leadEmail: string | null;
   sobreId: string | null;
   errorSobre: string | null;
+  prueba: boolean | null;
   reprocesadoEn: Date | null;
 }, huerfana: boolean): EntregaListada {
   return {
@@ -326,6 +335,7 @@ function aEntregaListada(f: {
     leadNombre: f.leadNombre ?? f.leadEmail,
     sobreId: f.sobreId,
     errorSobre: f.errorSobre,
+    prueba: f.prueba === true,
     reprocesable:
       MOTIVOS_CON_SOBRE.includes(f.motivo) &&
       sobreReprocesable({ sourceId: f.sourceId, error: f.errorSobre, reprocesadoEn: f.reprocesadoEn }),

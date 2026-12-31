@@ -247,11 +247,11 @@ export default async function SaludPage({
             </CardContent>
           </Card>
 
-          {/* Las entregas huerfanas: sin fuente resuelta, no son de ningun programa. */}
+          {/* Las que no son de ningun programa: los avisos de Fluxi y las que llegaron a una direccion que no existe. */}
           {huerfanasVista.length > 0 ? (
             <EntregasWebhook
               entregas={huerfanasVista}
-              titulo="Entregas huérfanas (sin fuente reconocida)"
+              titulo="Entregas sin programa"
               cursorInicial={paginaHuerfanas.cursor}
             />
           ) : null}

@@ -23,6 +23,17 @@ describe("proxy: rutas de maquina del semaforo", () => {
     for (const ruta of encontradas) expect(proxy).toContain(`pathname === "${ruta}"`);
   });
 
+  // Falla si un proveedor nuevo recibe para siempre el 401 del login en vez de llegar a la verificacion de su firma.
+  it("toda route.ts bajo /api/webhooks esta en la lista publica del proxy", () => {
+    const proxy = readFileSync(join(process.cwd(), "proxy.ts"), "utf8");
+    const encontradas = rutas(join(process.cwd(), "app/api/webhooks"), "/api/webhooks");
+    expect(encontradas.length).toBeGreaterThanOrEqual(4);
+    for (const ruta of encontradas) {
+      const [fija, id] = ruta.split("[");
+      expect(proxy).toContain(id ? `pathname.startsWith("${fija}")` : `pathname === "${fija}"`);
+    }
+  });
+
   it("deja pasar el endpoint de alertas que valida su propio secreto", () => {
     const proxy = readFileSync(join(process.cwd(), "proxy.ts"), "utf8");
     expect(proxy).toContain('pathname === "/api/salud/alertas"');

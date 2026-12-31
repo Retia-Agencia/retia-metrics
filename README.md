@@ -11,6 +11,7 @@ deals, las llamadas, los pagos y la plata cobrada, con las métricas calculándo
 | Documento | Qué tiene |
 |---|---|
 | [`AGENTS.md`](./AGENTS.md) | el contrato para trabajar en este repo: reglas que no se pueden violar, contratos, comandos y convenciones |
+| [`docs/tecnica/`](./docs/tecnica/README.md) | la documentación técnica completa, para quien llega de afuera o recibe el sistema |
 | [`docs/overview.md`](./docs/overview.md) | qué es la herramienta de principio a fin, y el vocabulario del negocio |
 | [`docs/structure.md`](./docs/structure.md) | diagramas y componentes, técnicos y operacionales, y el sistema de diseño |
 | [`docs/operations.md`](./docs/operations.md) | entornos, URLs de cada programa, variables, base de datos, scripts, despliegue |
@@ -62,6 +63,6 @@ administrador.
 
 ## Roles
 
-`gerente`, `closer`, `developer`, `paid_trafficker`, `customer_success` y `media` (`lib/auth/roles.ts`). Qué ve y qué puede cada uno:
+`gerente`, `closer`, `developer`, `paid_trafficker`, `customer_success`, `media`, `editor`, `audiovisual` y `consulta` (`lib/auth/roles.ts`). Qué ve y qué puede cada uno:
 [`docs/structure.md`](./docs/structure.md) §8. Gerente y closer son disjuntos (ADR 0003) y la
 validación es de servidor en cada ruta: esconder un botón no es seguridad.

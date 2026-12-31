@@ -19,7 +19,8 @@ export async function cargarDatosDeStudents(db: Db, entrada: { programId: string
   const trmDeCadaPago = vistaCop && uno(entrada.busqueda.trm) === "pago";
   const opcionesSku = await opcionesDeSkuYCiclo(db, entrada.programId, hoyEnBogota());
   const ciclos = [...new Map(opcionesSku.map((opcion) => [opcion.cicloId, { id: opcion.cicloId, codigo: opcion.cicloCodigo }])).values()];
-  const leadsCasan = await leadsQueCasan(db, entrada.programId, uno(entrada.busqueda.q) ?? "");
+  // Students no la abre quien no ve la cédula (`veStudents`).
+  const leadsCasan = await leadsQueCasan(db, entrada.programId, uno(entrada.busqueda.q) ?? "", { porCedula: true });
   const pedido = { cohorte: uno(entrada.busqueda.cohorte), nombreSku: uno(entrada.busqueda.nombre_sku), sku: uno(entrada.busqueda.sku) };
   if (entrada.resolverPara !== undefined) {
     const programa = entrada.resolverPara;

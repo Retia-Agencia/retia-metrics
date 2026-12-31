@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { manejaPauta, veStudents, veTableroDelPrograma } from "@/lib/auth/roles";
+import { manejaPauta, veCedula, veStudents, veTableroDelPrograma } from "@/lib/auth/roles";
 import { abreFichaDeDeal } from "@/lib/auth/alcance-deals";
 import { listarCohortes } from "@/lib/catalogo/cohortes";
 import { cohorteParaStudents } from "@/lib/queries/resolver-filtros";
@@ -64,7 +64,7 @@ export const carteraVencidaMcp: Herramienta<typeof entradaCartera, typeof salida
     const visible = await programaVisibleConCapacidad(contexto, entrada.programa, veStudents);
     const [cohortes, leadsCasan] = await Promise.all([
       listarCohortes(contexto.db, visible.id),
-      leadsQueCasan(contexto.db, visible.id, entrada.q ?? ""),
+      leadsQueCasan(contexto.db, visible.id, entrada.q ?? "", { porCedula: veCedula(contexto.rol) }),
     ]);
     // La cohorte por nombre o id; una que no existe falla con sus opciones en vez de traer toda la cartera (ADR 0119 punto 16).
     const cohorte = entrada.cohorte === undefined ? undefined

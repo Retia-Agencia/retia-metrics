@@ -28,6 +28,7 @@ export const authConfig = {
         // el `id` vacio, no por el rol.
         session.user.rol = esRolValido(token.rol) ? token.rol : null;
         session.user.operaComoCloser = token.operaComoCloser ?? false;
+        session.user.soloLectura = token.soloLectura ?? false;
         session.user.closerId = token.closerId ?? null;
         session.user.alcanceLimitado = token.alcanceLimitado ?? false;
       }

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { esAccesoTotal, esAdministrador, etiquetaDeRol, puedeConfigurarOperaComoCloser, puedeSerMiembro, recibeAvisosDeEstudianteNuevo, ROLES, tieneAlcanceConfigurable, trabajaLeads, type Rol } from "@/lib/auth/roles";
+import { admiteSoloLectura, esAccesoTotal, esAdministrador, etiquetaDeRol, puedeConfigurarOperaComoCloser, puedeSerMiembro, recibeAvisosDeEstudianteNuevo, ROLES, tieneAlcanceConfigurable, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { sinTildes } from "@/lib/busqueda-sin-tildes";
 import { cn } from "@/lib/utils";
 import { fecha, fechaDeInstanteEnBogota } from "@/lib/format";
@@ -59,6 +59,7 @@ interface Borrador {
   nombre: string;
   rol: Rol;
   operaComoCloser: boolean;
+  soloLectura: boolean;
   closerId: string;
   alcance: "todos" | "solo";
   programasQueVe: string[];
@@ -73,6 +74,7 @@ const BORRADOR_VACIO: Borrador = {
   nombre: "",
   rol: "closer",
   operaComoCloser: false,
+  soloLectura: false,
   closerId: "",
   alcance: "todos",
   programasQueVe: [],
@@ -86,6 +88,7 @@ function aBorrador(u: UsuarioVista): Borrador {
     nombre: u.nombre ?? "",
     rol: u.rol,
     operaComoCloser: u.operaComoCloser,
+    soloLectura: u.soloLectura,
     closerId: u.closerId ?? "",
     alcance: u.programasQueVe.length > 0 ? "solo" : "todos",
     programasQueVe: u.programasQueVe,
@@ -328,6 +331,7 @@ export function UsuariosAdmin({
                       <Badge variant={u.rol === "gerente" ? "secondary" : "outline"}>
                         {etiquetaDeRol(u.rol)}
                       </Badge>
+                      {u.soloLectura ? <Badge variant="outline">Solo lectura</Badge> : null}
                       {!u.activo ? (
                         <Badge variant="outline" className="text-muted-foreground">
                           inactivo
@@ -448,6 +452,7 @@ function aEntrada(b: Borrador, alCrear: boolean) {
     nombre: b.nombre,
     rol: b.rol,
     operaComoCloser: b.operaComoCloser,
+    soloLectura: b.soloLectura,
     closerId: b.closerId,
   };
 }
@@ -567,6 +572,22 @@ function FormularioUsuario({
                   setBorrador({ ...borrador, operaComoCloser })
                 }
                 aria-label="Opera como closer"
+              />
+            </label>
+          ) : null}
+
+          {admiteSoloLectura(borrador.rol) ? (
+            <label className="flex items-center justify-between gap-3 text-sm">
+              <span>
+                <span className="block text-muted-foreground">Solo lectura</span>
+                <span className="block text-xs text-muted-foreground">
+                  Ve lo mismo que su rol y no puede cambiar nada, tampoco desde su IA.
+                </span>
+              </span>
+              <Switch
+                checked={borrador.soloLectura}
+                onCheckedChange={(soloLectura) => setBorrador({ ...borrador, soloLectura })}
+                aria-label="Solo lectura"
               />
             </label>
           ) : null}

@@ -19,12 +19,15 @@ import { DialogoDeshacer, type CambioParaDeshacer, type EventoParaDeshacer } fro
 export function FichaHistorial({
   dealId,
   log,
+  puedeDeshacer,
   destinosDeCorreccion,
   nombreDeEtapa,
   tonoDeEtapa,
 }: {
   dealId: string;
   log: FichaDeEvento[];
+  /** Falso en una cuenta de solo lectura (ADR 0167). Proyección: la reja es el servidor. */
+  puedeDeshacer: boolean;
   destinosDeCorreccion: { etapa: EtapaDeal; nombre: string }[];
   nombreDeEtapa: Record<EtapaDeal, string>;
   tonoDeEtapa: Record<EtapaDeal, TonoEtapa>;
@@ -104,7 +107,7 @@ export function FichaHistorial({
                   </span>
                 ) : null}
                 {evento.deshacer?.razon && evento.tipo === "cambio" && evento.gesto === "anulacion" ? <span className="text-xs text-muted-foreground">{evento.deshacer.razon}</span> : null}
-                {evento.deshacer?.puede ? (
+                {puedeDeshacer && evento.deshacer?.puede ? (
                   <Button
                     type="button"
                     variant="ghost"

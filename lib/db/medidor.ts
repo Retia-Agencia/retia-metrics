@@ -67,6 +67,7 @@ export const SEGMENTOS_DE_RUTA = new Set([
   "edicion",
   "envios",
   "estudiantes-nuevos",
+  "fluxi",
   "formularios",
   "grabaciones",
   "grain",

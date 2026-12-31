@@ -95,7 +95,7 @@ export async function filtroDeLlamadasDesdeUrl(
       ? filtroDeFechaDeLaUrl({ periodo: "custom", a_desde: desdeViejo, a_hasta: hastaViejo }, FECHAS_LLAMADAS, hoy)
       : null
     : filtroDeFechaDeLaUrl(registro, FECHAS_LLAMADAS, hoy);
-  const leadsCasan = await leadsQueCasan(db, programId, valorDeParametro(parametros, "q") ?? "");
+  const leadsCasan = await leadsQueCasan(db, programId, valorDeParametro(parametros, "q") ?? "", { porCedula: !alcance.sinCedula });
 
   return {
     closerUserId: alcance.tipo === "todos" ? valorDeParametro(parametros, "closer") || null : null,

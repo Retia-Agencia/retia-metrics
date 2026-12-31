@@ -28,12 +28,14 @@ const ESCRITO_COMO_TELEFONO = /^[\d\s+()-]+$/;
  * El texto casa sin importar tildes (`casaSinTildes`); el teléfono, por dígitos, solo con
  * 4 o más y solo si el texto se escribe como número (dígitos, espacios, `+`, `(`, `)`, `-`). La cédula casa con el texto normalizado igual que se guarda
  * (`normalizarCedula`: "1.020.304.050" encuentra "1020304050"), solo con 4 o más caracteres y
- * al menos un dígito, para que un nombre corto no la confunda con un pasaporte.
+ * al menos un dígito, para que un nombre corto no la confunda con un pasaporte. Sin `porCedula` no casa por documento:
+ * lo dice `veCedula`, y es obligatorio para que ninguna lista lo olvide.
  */
 export async function leadsQueCasan(
   db: Db,
   programId: string,
   texto: string,
+  { porCedula }: { porCedula: boolean },
 ): Promise<Set<string> | null> {
   const termino = texto.trim();
   if (termino.length < MINIMO_TEXTO_BUSQUEDA) return null;
@@ -53,7 +55,7 @@ export async function leadsQueCasan(
 
   const cedula = normalizarCedula(termino);
   const coincidenciaCedula =
-    cedula.length >= 4 && /\d/.test(cedula)
+    porCedula && cedula.length >= 4 && /\d/.test(cedula)
       ? sql`${leads.cedula} like ${`%${cedula.replace(/[\\%_]/g, "\\$&")}%`}`
       : undefined;
 

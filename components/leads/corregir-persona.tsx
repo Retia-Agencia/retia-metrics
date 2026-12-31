@@ -12,7 +12,7 @@ interface DatosDeLaFicha {
   nombre: string | null;
   email: string;
   telefono: string | null;
-  cedula: string | null;
+  cedula?: string | null;
 }
 
 const CAMPOS = [

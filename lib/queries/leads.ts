@@ -33,6 +33,8 @@ import { fechaDeEntradaDelLead } from "@/lib/queries/metricas-filtros";
 export interface FiltroLeads {
   /** Texto de búsqueda de la lista; menos de dos caracteres no filtran. */
   q?: string;
+  /** Quien no ve la cédula (`veCedula`) tampoco busca por ella. */
+  sinCedula?: boolean;
   deal?: "con" | "sin" | null;
   /** High, Mid o Low (sin importar mayúsculas), o "sin_calidad". */
   calidad?: CalidadDeLead | null;
@@ -144,7 +146,7 @@ export async function leadsDelPrograma(
   const fechaDeActividad = leads.fechaUltimaAplicacion;
   const fechaDeCreacion = fechaDeEntradaDelLead();
   const condiciones: (SQL | undefined)[] = [eq(leads.programId, programId)];
-  const leadsCasan = await leadsQueCasan(db, programId, filtro.q ?? "");
+  const leadsCasan = await leadsQueCasan(db, programId, filtro.q ?? "", { porCedula: !filtro.sinCedula });
   if (leadsCasan !== null) {
     condiciones.push(leadsCasan.size > 0 ? inArray(leads.id, [...leadsCasan]) : sql`false`);
   }

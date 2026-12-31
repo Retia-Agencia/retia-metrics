@@ -5,10 +5,10 @@ import { leadsDelPrograma, posiblesDuplicadosDelPrograma, preguntasDisponiblesDe
 
 type Busqueda = Record<string, string | string[] | undefined>;
 
-export async function cargarDatosDeLeads(db: Db, entrada: { programId: string; busqueda: Busqueda; pagina: number; paginaDuplicados: number; duenoUserId?: string; /** La vista básica del lead no ve los enlaces que llegaron como respuesta, igual que en la ficha. */ ocultarEnlaces?: boolean }) {
+export async function cargarDatosDeLeads(db: Db, entrada: { programId: string; busqueda: Busqueda; pagina: number; paginaDuplicados: number; duenoUserId?: string; /** La vista básica del lead no ve los enlaces que llegaron como respuesta, igual que en la ficha. */ ocultarEnlaces?: boolean; sinCedula?: boolean }) {
   const { filtro, filtroDeFecha } = filtrosDeLeads(entrada.busqueda, entrada.pagina);
   const [{ total, filas }, duplicados, preguntasFormulario] = await Promise.all([
-    leadsDelPrograma(db, entrada.programId, filtro),
+    leadsDelPrograma(db, entrada.programId, { ...filtro, sinCedula: entrada.sinCedula }),
     posiblesDuplicadosDelPrograma(db, entrada.programId, { duenoUserId: entrada.duenoUserId, pagina: entrada.paginaDuplicados }),
     preguntasDisponiblesDelPrograma(db, entrada.programId),
   ]);

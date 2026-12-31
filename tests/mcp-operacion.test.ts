@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "next-auth";
-import { archivos, calls, changeLog, deals, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { abonos, archivos, calls, changeLog, deals, leadAnexos, leads, miembrosPrograma, programs, sources, submissions, users, usuariosProgramasAlcance } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { ContextoMcp } from "@/lib/mcp/herramientas";
 import { bandejaMcp, buscarLeadsMcp, buscarMcp, fichaDeDealMcp, fichaDeLeadMcp, opcionesDeFiltrosMcp, tableroDeDealsMcp } from "@/lib/mcp/herramientas/operacion";
@@ -171,6 +172,36 @@ describe("herramientas MCP de operación", () => {
     const delOtro = await enlaceDelDeal(otroCloserId);
     expect(delOtro.enlaces).toEqual([]);
     expect(delOtro.deOtros).toEqual([expect.not.objectContaining({ enlace: expect.anything() })]);
+  });
+
+  // Falla si la cédula, un anexo o un comprobante salen del servidor hacia el rol `consulta` por una ficha, o si buscar unos
+  // dígitos de la cédula le confirma de quién es. La ficha del MCP y la de la app leen la misma función.
+  it("consulta no recibe la cédula ni los archivos en ninguna ficha, ni encuentra a nadie por su cédula; gerencia sí", async () => {
+    const enlace = "https://comprobantes.retia.test/recibo";
+    await db.update(leads).set({ cedula: "1020304050" }).where(eq(leads.id, leadId));
+    await db.insert(leadAnexos).values({ leadId, programId: programaA, nota: "Nota con el RUT", creadoPor: gerenteId });
+    await abonoDePrueba(db, [{ dealId, programId: programaA, fecha: "2026-10-01", monto: "100", moneda: "USD", comprobanteUrl: enlace }]);
+    const [abono] = await db.select().from(abonos).where(eq(abonos.dealId, dealId));
+    await db.insert(changeLog).values({ tabla: "abonos", registroId: abono.id, campo: "comprobanteUrl", valorNuevo: enlace, userId: gerenteId });
+    const [externo] = await db.insert(users).values({ email: "consulta-operacion@retia.test", nombre: "Consulta", rol: "consulta" }).returning();
+    const recibe = async (ctx: ContextoMcp) => {
+      const programa = "operacion-a";
+      const actor = { userId: ctx.session.user.id, rol: ctx.rol, operaComoCloser: false };
+      const fichas = JSON.stringify([
+        await ejecutarHerramienta(fichaDeLeadMcp, ctx, fichaDeLeadMcp.entrada.parse({ programa, id: leadId })),
+        await ejecutarHerramienta(fichaDeDealMcp, ctx, fichaDeDealMcp.entrada.parse({ programa, id: dealId })),
+        await fichaDeLeadParaActor(db, programaA, leadId, actor),
+        await fichaDeDealVisible(db, programaA, dealId, ctx.session, ctx.rol),
+      ]);
+      const busquedas = JSON.stringify([
+        (await ejecutarHerramienta(buscarMcp, ctx, buscarMcp.entrada.parse({ programa, texto: "020304" }))).estructurado,
+        (await ejecutarHerramienta(buscarLeadsMcp, ctx, buscarLeadsMcp.entrada.parse({ programa, q: "020304" }))).estructurado,
+        (await ejecutarHerramienta(tableroDeDealsMcp, ctx, tableroDeDealsMcp.entrada.parse({ programa, q: "020304" }))).estructurado,
+      ]);
+      return ["1020304050", "Nota con el RUT", enlace].map((dato) => fichas.includes(dato)).concat(busquedas.includes(leadId));
+    };
+    expect(await recibe(contexto(gerenteId, "gerente"))).toEqual([true, true, true, true]);
+    expect(await recibe(contexto(externo.id, "consulta"))).toEqual([false, false, false, false]);
   });
 
   // Falla si un closer vuelve a recibir el detalle del deal de otro closer (llamadas, compras) o deja de saber de quién es,

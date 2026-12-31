@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { sobresCrudos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 
@@ -8,6 +8,8 @@ import type { Db } from "@/lib/db/tipos";
  * procesar, esa MISMA fila se actualiza con el error y la ruta responde 200. La usan las
  * rutas que reciben webhooks: formularios (una fuente), Calendly y pagos (estos dos del
  * programa, sin fuente).
+ *
+ * Los avisos de Fluxi (591) entran por `guardarAviso`: no son de un programa y guardarlos es todo el trabajo.
  *
  * Guardar el sobre NUNCA tumba el procesamiento: si la escritura falla se loguea y se
  * sigue. Si ademas el procesamiento falla, la ruta responde 503 (`recepcion.ts`).
@@ -36,6 +38,44 @@ export async function guardarSobre(db: Db, dueno: DuenoDelSobre, cuerpo: string)
     return fila?.id ?? null;
   } catch (e) {
     console.error(`[webhook] no se pudo registrar el sobre crudo (${dueno.canal}, programa ${dueno.programId})`, e);
+    return null;
+  }
+}
+
+/** Lo que se lee de un aviso para guardarlo una sola vez, sin interpretarlo. */
+export interface AvisoLeido {
+  /** `null` si no trae un id que sirva: se guarda igual, sin poder reconocer un repetido. */
+  eventoId: string | null;
+  prueba: boolean;
+  /** Por que el cuerpo no es un aviso completo; `null` si lo es. */
+  error: string | null;
+}
+
+/**
+ * Guarda, sin programa, un aviso cuyo unico trabajo es quedar guardado. El repetido lo decide el indice unico, no una
+ * lectura previa: dos entregas simultaneas dejan un sobre. `null` SOLO si no se pudo guardar; un repetido devuelve el
+ * sobre que ya estaba.
+ */
+export async function guardarAviso(
+  db: Db,
+  origen: "fluxi",
+  cuerpo: string,
+  { eventoId, prueba, error }: AvisoLeido,
+): Promise<{ sobreId: string | null; repetido: boolean } | null> {
+  try {
+    const [nuevo] = await db
+      .insert(sobresCrudos)
+      .values({ origen, programId: null, sourceId: null, cuerpo, eventoId, prueba, error })
+      .onConflictDoNothing({ target: [sobresCrudos.origen, sobresCrudos.eventoId], where: isNotNull(sobresCrudos.eventoId) })
+      .returning();
+    if (nuevo) return { sobreId: nuevo.id, repetido: false };
+    const [previo] = await db
+      .select({ id: sobresCrudos.id })
+      .from(sobresCrudos)
+      .where(and(eq(sobresCrudos.origen, origen), eq(sobresCrudos.eventoId, eventoId!)));
+    return { sobreId: previo?.id ?? null, repetido: true };
+  } catch (e) {
+    console.error(`[webhook] no se pudo guardar el aviso (${origen})`, e);
     return null;
   }
 }

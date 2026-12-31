@@ -66,7 +66,7 @@ function uno(value: string | string[] | undefined): string | undefined {
  * secciones propias en el registro, así que nunca cae en el camino de las tabs.
  */
 export default async function MiEspacioPage({ searchParams }: Props) {
-  const session = await paginaConRol("gerente", "closer", "paid_trafficker", "customer_success", "media");
+  const session = await paginaConRol("gerente", "closer", "paid_trafficker", "customer_success", "media", "consulta");
   const rol = await rolDeVista(session);
   if (!esRolValido(rol)) notFound();
 
