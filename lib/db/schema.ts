@@ -187,7 +187,7 @@ export const motivoEntregaEnum = pgEnum("motivo_entrega", [
 export const proveedorFormularioEnum = pgEnum("proveedor_formulario", ["typeform", "dapta"]);
 export const nivelPautaEnum = pgEnum("nivel_pauta", ["campana", "conjunto", "anuncio"]);
 
-/** Para qué es una campaña (ticket 314): nulo = sin clasificar, y cuenta como agenda. */
+/** Para qué es una campaña (ticket 314): nulo = sin clasificar, y no entra al costo por agenda hasta que alguien la clasifique. */
 export const propositoCampanaEnum = pgEnum("proposito_campana", ["agenda", "lanzamiento", "otro"]);
 export const origenGastoEnum = pgEnum("origen_gasto", ["meta_api", "manual"]);
 export const estadoSincronizacionPautaEnum = pgEnum("estado_sincronizacion_pauta", [
