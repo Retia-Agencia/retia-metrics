@@ -1,6 +1,6 @@
 # 0081: Mover o anotar; los pendientes salen de lo anotado
 
-- **Estado:** aceptado, 9-oct-2026 (Mani, grill tras la reunión con Michael, Andre y el equipo de Tactical). Se
+- **Estado:** aceptado, 9-oct-2026 (desarrollo, grill tras la reunión con operaciones, closer A y el equipo de Tactical). Se
   construye en los tickets 215 a 220.
 - **Enmienda:** ADR 0071 (los intentos y la alerta de los tres intentos se retiran), ADR 0072 punto 1 (En gestión
   ya no anota un intento; el No es una anotación) y punto 6 (el origen declarado se retira, ver 216), ADR 0070 (un
@@ -14,7 +14,7 @@
 En la reunión del 9-oct los closers registraron llamadas reales de la víspera en el CRM. La tarjeta de Transición
 tenía tres bloques ("Mover a", "Registrar actividad", "Dejar en espera") y las acciones vivían además en las
 tarjetas Llamadas y Pago: botones de varios tamaños y colores en varios lugares. Nadie tenía claro qué botón
-usar, y un cambio que hacía el sistema (Show → Atendido) pasaba sin que nadie lo notara. Mani: *"o se mueve de
+usar, y un cambio que hacía el sistema (Show → Atendido) pasaba sin que nadie lo notara. Desarrollo: *"o se mueve de
 etapa o no se mueve, pero se le hace una anotación"*.
 
 ## Decisión
@@ -46,5 +46,5 @@ etapa o no se mueve, pero se le hace una anotación"*.
 
 - Toda acción del closer sobre un deal se aprende con una sola pregunta: ¿cambia la etapa o no?
 - El reporte de motivos de reagenda sigue agrupando por motivo; "Otro" exige texto, que va al comentario.
-- Las métricas de contacto pierden los intentos fallidos. Mani lo decidió: no se usaban.
+- Las métricas de contacto pierden los intentos fallidos. Desarrollo lo decidió: no se usaban.
 - Si un día vuelve un pendiente nuevo, entra como dato de la anotación que lo pone, no como un botón más.

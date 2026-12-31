@@ -37,7 +37,7 @@ calculado, sin ver nunca un dato de una persona.
 
 ---
 
-## Enmienda 14-oct (Mani, tras la primera sincronización real del 120)
+## Enmienda 14-oct (desarrollo, tras la primera sincronización real del 120)
 
 - **El Hub también dispara la sincronización al abrirse**, además de este endpoint: si la última corrida de
   `pauta_sincronizaciones` tiene más de 1 hora, la página muestra lo último y sincroniza de fondo con `after()` de
@@ -50,7 +50,7 @@ calculado, sin ver nunca un dato de una persona.
 
 ---
 
-## Enmienda 15-oct (Mani, ADR 0089 enmendado): el endpoint responde "qué mandar ahora"
+## Enmienda 15-oct (desarrollo, ADR 0089 enmendado): el endpoint responde "qué mandar ahora"
 
 - **Depende además del 265** (la configuración del reporte por programa).
 - La respuesta deja de ser "el semáforo de todos los programas": es **la lista de envíos que tocan en este instante**
@@ -66,7 +66,7 @@ calculado, sin ver nunca un dato de una persona.
 
 ---
 
-## El contrato Juanito ↔ CRM (15-oct, Mani: "la conexión es lo más crucial de definir")
+## El contrato Juanito ↔ CRM (15-oct, desarrollo: "la conexión es lo más crucial de definir")
 
 **La dirección:** Juanito llama al CRM; el CRM nunca llama al VPS. Una llamada HTTPS saliente desde el VPS a Vercel:
 sin puertos abiertos ni IP fija. El grupo, las horas y las métricas viven en el CRM (265); en el `.env` de Juanito

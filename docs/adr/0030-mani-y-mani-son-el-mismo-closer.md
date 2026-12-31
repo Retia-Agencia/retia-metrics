@@ -1,13 +1,13 @@
-# 0030 — La identidad del closer: FK para lo nativo, nombre normalizado solo para el histórico (`Mani` y `mani` son el mismo closer)
+# 0030 — La identidad del closer: FK para lo nativo, nombre normalizado solo para el histórico (`desarrollo` y `mani` son el mismo closer)
 
 **Fecha:** 2026-09-18 · **Reescrito:** 2026-09-27 (consolida el ADR retirado 0011 y el modelo del
 deal) · **Estado:** aceptado
 
 ## El problema
 
-Las hojas escriben al closer como texto a mano (`Andrea`, `Andrea `, `juanse`, `Juanjo`), y en el MVP
+Las hojas escriben al closer como texto a mano (`closer A`, `closer A `, `closer G`, `customer success A`), y en el MVP
 el CRM copiaba ese mismo texto a sus registros. El 18-sep, en el primer recorrido real, el
-`closer_id` de Mani quedó en `mani` y el de otra closer en `Maru`. Comparado como texto crudo, `Mani`
+`closer_id` de desarrollo quedó en `mani` y el de otra closer en `closer B`. Comparado como texto crudo, `desarrollo`
 y `mani` son **dos closers en todas las métricas, sin un solo error**: el comparativo muestra dos
 filas, el filtro devuelve la mitad y la reja de la anulación le dice "lo registró otro" a quien lo
 registró.
@@ -30,9 +30,9 @@ la hoja es suya, ADR 0004), pero la pregunta *"¿son el mismo closer?"* la conte
 | ¿esta columna es este closer? (en SQL) | `igualCloser(columna, valor)` |
 | clave para agrupar | `claveDeCloser` / `claveDeCloserSql` |
 
-**El `closer_id` de una cuenta solo lo edita quien administra; el closer lo ve en lectura** (Mani,
+**El `closer_id` de una cuenta solo lo edita quien administra; el closer lo ve en lectura** (desarrollo,
 18-sep, ticket 031). El momento de riesgo es el primer valor: una cuenta nueva con el campo vacío que
-se pusiera `Andrea` heredaría el histórico de otra closer.
+se pusiera `closer A` heredaría el histórico de otra closer.
 
 **3. Que dos cuentas no reclamen el mismo closer lo garantiza la base:** índice único
 `users_closer_id_normalizado_idx` sobre la forma normalizada (migración 0015), parcial porque
@@ -53,5 +53,5 @@ por dos capas de escape; pruébalo contra la base.
 
 ## Lo que no resuelve
 
-Que alguien escriba `Andre` en vez de `Andrea` en una hoja: eso no es de mayúsculas. En el histórico
+Que alguien escriba `closer A` en vez de `closer A` en una hoja: eso no es de mayúsculas. En el histórico
 se resuelve a mano al mapear (etapa 7); en lo nativo no puede pasar, porque es FK.

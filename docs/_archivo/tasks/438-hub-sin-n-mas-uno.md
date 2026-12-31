@@ -3,7 +3,7 @@ id: 438
 etapa: rendimiento
 serves: "docs/estudio-rendimiento-y-conexion.md §13.3 (N+1 del Hub) · C-2 (docs/hub.md §8) · contrato de rendimiento"
 depends: [437]
-status: done  # 8-dic: cerrado en consultas por decisión de Mani; el p95 de Pauta (11,5 a 13,8 s, CPU del render y no consultas) pasó al 524
+status: done  # 8-dic: cerrado en consultas por decisión de desarrollo; el p95 de Pauta (11,5 a 13,8 s, CPU del render y no consultas) pasó al 524
 ---
 
 # 438 — El Hub consulta por conjunto, no por elemento
@@ -15,21 +15,21 @@ programa) y de `/hub/reporte`. Después del 437 quedan las consultas con paráme
 ## Por qué (medido el 14-nov, base local con 3 programas; estudio §13.3)
 | Ruta | Consultas | N+1 |
 |---|---:|---:|
-| `/p/[programa]/hub?seccion=pauta` | 846 | **219** |
+| `/p/[programa]/hub?seccion=pauta` | [n] | [n] |
 | `/hub?seccion=comercial` | 278 | 90 |
 | `/hub` | 286 | 78 |
-| `/hub?seccion=pauta` | 202 | 69 |
+| `/hub?seccion=pauta` | [n] | [n] |
 | `/hub?seccion=dinero` | 154 | 52 |
-| `/p/[programa]/hub?seccion=comercial` | 234 | 42 |
+| `/p/[programa]/hub?seccion=comercial` | [n] | [n] |
 
-Con 30 personas abriendo Hub › Pauta a la vez, el servidor local tardó 18 s (0,7 s una sola): crece lineal porque
+Con varias personas abriendo Hub › Pauta a la vez, el servidor local tardó 18 s (0,7 s una sola): crece lineal porque
 25.000 consultas hacen fila en el pool. En producción cada consulta suma además una ida y vuelta de red.
 
 Firmas vistas en el registro (sentencia y veces por render):
-- `select "deal_id","moneda",sum("monto") … from "abonos" where "deal_id" in ($1)` ×18 y
-  `select "id","valor_vendido_usd" from "deals" where "id" in ($1)` ×18: `saldosDeDeals` (`lib/queries/saldo.ts`)
+- `select "deal_id","moneda",sum("monto") … from "abonos" where "deal_id" in ([monto])` ×18 y
+  `select "id","valor_vendido_usd" from "deals" where "id" in ([monto])` ×18: `saldosDeDeals` (`lib/queries/saldo.ts`)
   llamada **con un deal a la vez** desde un bucle. La función ya acepta una lista.
-- `select ("created_at" AT TIME ZONE 'America/Bogota')::date, count(*) from "calls" where program_id = $1 …` ×12: una
+- `select ("created_at" AT TIME ZONE 'America/Bogota')::date, count(*) from "calls" where program_id = [monto] …` ×12: una
   serie por closer o por tipo.
 - `select null::text, … min(coalesce("users"."closer_id", …))` ×12 y la de comisión
   (`deals left join users … comision_porcentaje`) ×8 a ×10: una por closer o por cohorte.
@@ -93,7 +93,7 @@ No cambies qué muestra ninguna pantalla ni ninguna definición de `docs/metrica
       programa. Si un tope no se alcanza, se escribe por qué y cuál consulta lo impide.
       (7-dic: tabla y porqué en «Avance 7-dic, cierre del Done»; el cargador de Pauta cumple, el resto no y dice por qué.)
 - [x] ~~30 peticiones concurrentes a Hub › Pauta contra `next start` y la base local: p95 ≤ 3 s (hoy 18 s).~~
-      Pasa al [524](./524-p95-de-pauta.md) (Mani, 8-dic). Medido el 7-dic: 11,5 a 13,8 s; el perfil de CPU mostró que la
+      Pasa al [524](./524-p95-de-pauta.md) (desarrollo, 8-dic). Medido el 7-dic: 11,5 a 13,8 s; el perfil de CPU mostró que la
       causa no son las consultas sino el render (43 % en crear formateadores de fecha), fuera del tema de este ticket.
 - [x] Las cifras del Hub son idénticas antes y después (tests de paridad y comparación visual de un programa en
       `dev:local`, en claro y oscuro).
@@ -169,7 +169,7 @@ Falta: corte 3 (ROAS y costo por agenda de cada columna) y `escalaConProgramas: 
 Hecho:
 - `cargarRoasDeRangos(db, pedidos)` (`lib/queries/roas-de-pauta.ts`) lee el ROAS de todas las columnas de Pauta sin corte en una tanda: envíos, parejas, deals y citas con el OR de cada programa y su rango, y el gasto con `cuentasDeProgramas`. `cargarRoasDePauta` es su caso de uno, con la misma clave de memoria. Con corte de pauta sigue por columna (`cargarRoasDePautaConCorte`): el corte solo vive en la página de un programa.
 - `costoPorAgendaDeVentanas(db, pedidos)` (`lib/semaforo/costo-por-agenda.ts`) calcula el costo por agenda de todas las columnas en una tanda; cada pedido trae las agendas del CRM que `leerPautasSemanales` ya leyó (`lib/queries/hechos/pauta-semanal.ts`). `costoPorAgendaDeVentana` es su caso de uno y lee sus propias agendas.
-- Orden fijo por registro en las lecturas del ROAS (envíos por id, parejas por id del parcial y del completo, deals y citas por id). Antes dependía del orden físico de la tabla, y con él el orden de las filas «por canal» y «por cuenta» cuando empatan. Decisión de Mani del 7-dic a las 18:54 (Bogotá): eligió «Fijo por registro» cuando se le preguntó qué orden quería para la tabla «por canal» (sesión del 438, transcript `896ee2fb-abd0-4545-9862-8a3c0b8268b4.jsonl`, líneas 6610 y 6611).
+- Orden fijo por registro en las lecturas del ROAS (envíos por id, parejas por id del parcial y del completo, deals y citas por id). Antes dependía del orden físico de la tabla, y con él el orden de las filas «por canal» y «por cuenta» cuando empatan. Decisión de desarrollo del 7-dic a las 18:54 (Bogotá): eligió «Fijo por registro» cuando se le preguntó qué orden quería para la tabla «por canal» (sesión del 438, transcript `896ee2fb-abd0-4545-9862-8a3c0b8268b4.jsonl`, líneas 6610 y 6611).
 - Paridad (conjunto = cada columna sola): `tests/roas-de-pauta.test.ts` y `tests/gasto-paridad.test.ts` (con un programa sin pauta).
 - `/hub?seccion=pauta` en `tests/consultas-por-pagina.test.ts`: `escalaConProgramas: false`, con seis programas lee lo mismo que con tres. Topes con tres programas, fijados con el CI: `/hub?seccion=pauta` de 87 a 29 (meta 70), `/p/[programa]/hub?seccion=pauta` de 22 a 20 (meta 60) y `/ajustes/salud` de 22 a 20.
 - Foto de cifras (342 combinaciones) contra `main` (f1d3c38f): mismos valores; cambian el orden de las filas empatadas por canal y por cuenta (por el orden fijo) y el último decimal de algunas sumas en USD (otro orden de suma).
@@ -223,8 +223,8 @@ peso de letra, ancho, alto y texto propio, y se compararon antes y después como
 |---|---|---|
 | `/hub?seccion=comercial` | idéntica (574 elementos) | idéntica |
 | `/p/comunicarte-local/hub?seccion=comercial` | idéntica (491) | idéntica |
-| `/hub?seccion=pauta` | 2 diferencias (2.980) | las mismas 2 |
-| `/p/comunicarte-local/hub?seccion=pauta` | 2 diferencias (2.878) | las mismas 2 |
+| `/hub?seccion=pauta` | 2 diferencias ([n]) | las mismas 2 |
+| `/p/comunicarte-local/hub?seccion=pauta` | 2 diferencias ([n]) | las mismas 2 |
 
 Las dos diferencias de Pauta vienen de otros tickets:
 - Sale la alerta «La última sincronización con Meta falló» con su etiqueta «Problema»: el 523 (#194, `18fed5be`) la
@@ -242,14 +242,14 @@ meta del Hub de todos ahí es 60.
 
 | Página | Tope del test | `dev:local` | Meta | Qué lo impide |
 |---|---:|---:|---:|---|
-| `/hub?seccion=pauta` | 29 | 293 | 70 | El cargador cumple. La página no: la tabla semanal lee dentro del componente (`components/pauta/tabla-semanal.tsx:118`, desde `components/hub/cuerpo-del-hub.tsx:289`), 7 consultas por columna × 29 columnas más saldos, ~234. Sin la tabla serían ~59. Crece con las columnas del periodo, no con los programas, y el guardián no la ve. |
-| `/p/[programa]/hub?seccion=pauta` | 20 | 299 | 60 | Igual: ~234 de la tabla y ~65 el resto. |
-| `/hub?seccion=comercial` | 160 | 118 | 70 | `lib/hub-todos/cargar-datos.ts:122` corre el cargador de un programa por programa: 12 fijas y 53 por programa. Esas lecturas aceptan un solo `programId`: `armarVistaDelDashboard` (`lib/queries/vista-dashboard.ts:288`, ~22), `detallesDelDashboard` (`lib/queries/vista-metrica.ts:219`, una consulta por cada una de sus 18 cifras), comparativo, embudo y escalera. |
-| `/hub?seccion=dinero` | 126 | 95 | 70 | `cargar-datos.ts:141`: 13 fijas y ~41 por programa. Lo mismo que Comercial, más `detallesPorCohorte` (`lib/hub-programa/cargar-datos.ts:202`), una lectura por cohorte con ventas: el único N+1 que queda, pendiente desde el 17-nov. |
-| `/hub?seccion=objetivos` | 93 | 86 | 70 | `cargar-datos.ts:149`: 13 fijas y ~36 por programa. Además `armarDatosDeObjetivos` (`lib/queries/objetivos.ts:51`) y `listaDelDia` (`lib/hub-programa/cargar-datos.ts:75`) leen el mismo periodo con otra clave de memoria: 9 formas de sentencia corren dos veces. |
-| `/p/[programa]/hub?seccion=comercial` | 63 | 66 | 40 | Costo fijo por cifra, no N+1 (con 1 y con 4 closers cuesta lo mismo, lo vigila el guardián de variedad): las 18 cifras, la vista del periodo, comparativo, embudo comercial, escalera y 7 listas de evidencia. Bajarlo pide leer varias cifras en una consulta, un rediseño de `lib/queries/metricas-con-filas.ts` que este ticket no planteó. |
-| `/p/[programa]/hub?seccion=dinero` | 54 | 54 | 40 | Lo mismo que Comercial, más `detallesPorCohorte`. |
-| `/p/[programa]/hub?seccion=objetivos` | 37 | 52 | 40 | El test cumple. En `dev:local` suben la lectura doble de Objetivos (~9) y ramas con datos que el test no siembra. |
+| `/hub?seccion=pauta` | [n] | [n] | [n] | El cargador cumple. La página no: la tabla semanal lee dentro del componente (`components/pauta/tabla-semanal.tsx:118`, desde `components/hub/cuerpo-del-hub.tsx:289`), 7 consultas por columna × 29 columnas más saldos, ~234. Sin la tabla serían ~59. Crece con las columnas del periodo, no con los programas, y el guardián no la ve. |
+| `/p/[programa]/hub?seccion=pauta` | [n] | [n] | [n] | Igual: ~234 de la tabla y ~65 el resto. |
+| `/hub?seccion=comercial` | 160 | 118 | [n] | `lib/hub-todos/cargar-datos.ts:122` corre el cargador de un programa por programa: 12 fijas y 53 por programa. Esas lecturas aceptan un solo `programId`: `armarVistaDelDashboard` (`lib/queries/vista-dashboard.ts:288`, ~22), `detallesDelDashboard` (`lib/queries/vista-metrica.ts:219`, una consulta por cada una de sus 18 cifras), comparativo, embudo y escalera. |
+| `/hub?seccion=dinero` | 126 | 95 | [n] | `cargar-datos.ts:141`: 13 fijas y ~41 por programa. Lo mismo que Comercial, más `detallesPorCohorte` (`lib/hub-programa/cargar-datos.ts:202`), una lectura por cohorte con ventas: el único N+1 que queda, pendiente desde el 17-nov. |
+| `/hub?seccion=objetivos` | 93 | 86 | [n] | `cargar-datos.ts:149`: 13 fijas y ~36 por programa. Además `armarDatosDeObjetivos` (`lib/queries/objetivos.ts:51`) y `listaDelDia` (`lib/hub-programa/cargar-datos.ts:75`) leen el mismo periodo con otra clave de memoria: 9 formas de sentencia corren dos veces. |
+| `/p/[programa]/hub?seccion=comercial` | [n] | [n] | [n] | Costo fijo por cifra, no N+1 (con 1 y con 4 closers cuesta lo mismo, lo vigila el guardián de variedad): las 18 cifras, la vista del periodo, comparativo, embudo comercial, escalera y 7 listas de evidencia. Bajarlo pide leer varias cifras en una consulta, un rediseño de `lib/queries/metricas-con-filas.ts` que este ticket no planteó. |
+| `/p/[programa]/hub?seccion=dinero` | [n] | [n] | [n] | Lo mismo que Comercial, más `detallesPorCohorte`. |
+| `/p/[programa]/hub?seccion=objetivos` | [n] | [n] | [n] | El test cumple. En `dev:local` suben la lectura doble de Objetivos (~9) y ramas con datos que el test no siembra. |
 
 `dev:local` no coincide con el test por cuatro razones: la página completa suma sesión, menú, filtros y semáforo
 (12 a 15 consultas); las listas vacías del test no consultan; el Hub de todos local tiene 2 programas y no 3; y el
@@ -260,6 +260,6 @@ Falta para `done`: el p95 (punto 1).
 
 ## Cierre (8-dic)
 El perfil de CPU de un render de Pauta (sesión del 438, 7-dic) mostró que el p95 no depende de las consultas: el 43 %
-del hilo es crear un `Intl.DateTimeFormat` en cada llamada, y la evidencia de la tabla semanal pesa 72 ms de hilo. Mani
+del hilo es crear un `Intl.DateTimeFormat` en cada llamada, y la evidencia de la tabla semanal pesa 72 ms de hilo. Desarrollo
 eligió el 8-dic cerrar este ticket en consultas y llevar el p95 al [524](./524-p95-de-pauta.md), con dos pasos medidos:
 formateadores reutilizados (11 a 5,7 s) y evidencia leída al abrir la celda (con los dos, 2,2 a 2,5 s).

@@ -13,7 +13,7 @@ status: done
 Que la meta repartida por canal y los umbrales de Pauta (meta y aceptable) sean datos de la cohorte, y que
 una sola función diga si algo va "en ruta" o "atrasado".
 
-> ✅ Todo decidido (Mani, 29-sep): reparto en cupos, tabla `objetivos` (DP-23) y semáforo (DP-24).
+> ✅ Todo decidido (desarrollo, 29-sep): reparto en cupos, tabla `objetivos` (DP-23) y semáforo (DP-24).
 
 ## Alcance
 
@@ -42,7 +42,7 @@ Sí. La migración, la sesión principal.
 
 ---
 
-## Respuestas de Mani, 29-sep
+## Respuestas de desarrollo, 29-sep
 
 - Métricas adicionales: **`conversion_agenda_venta`** (declarada por cohorte y área; la usa el 124) y **`costo_por_venta`** (cierres).
 

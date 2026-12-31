@@ -1,10 +1,10 @@
 # 0104: Próxima cohorte es una pantalla del programa, y el deal se muda cuando su cohorte se activa
 
-- **Estado:** reemplazado por el ADR 0153 (9-dic-2026). Antes: aceptado, 22-oct-2026 (Mani), ticket 297.
+- **Estado:** reemplazado por el ADR 0153 (9-dic-2026). Antes: aceptado, 22-oct-2026 (desarrollo), ticket 297.
 - **Enmienda:** ticket 231 (Próxima cohorte ya no muda el deal en el acto) y ticket 293 (la bandeja "Esperando corte"
   de Programa se retira; su lugar es esta pantalla). **Confirma:** ADR 0070 (Próxima Cohorte es un pendiente, no una
   etapa), ADR 0103 (el Kanban no gana etapas), ADR 0077 (cada dato en la pantalla de su objeto).
-- **Fuentes:** conversación con Mani del 22-oct, después del 296.
+- **Fuentes:** conversación con desarrollo del 22-oct, después del 296.
 
 ## Contexto
 

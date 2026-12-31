@@ -8,7 +8,7 @@ status: reemplazado
 
 # 021 — Snapshot descargable del dashboard
 
-> **23-oct: REEMPLAZADO por el [300](./300-reporte-del-dia-imprimible-y-fotos.md)** (Mani): vista imprimible de
+> **23-oct: REEMPLAZADO por el [300](./300-reporte-del-dia-imprimible-y-fotos.md)** (desarrollo): vista imprimible de
 > Hub › Hoy guardada como PDF desde el navegador, sin librería, y una foto del reporte por día. Lo de abajo es historia.
 
 > ⚠️ **21-sep: CONGELADO hasta la etapa 5 de [plan-crm-v2](../plan.md).** No por bloqueo,
@@ -20,15 +20,15 @@ Quien lo necesite descarga lo que ve en el dashboard para compartirlo fuera de l
 
 ## Ya NO está bloqueado (19-sep)
 
-Lo que lo bloqueaba era **quién puede tomarlo**, y Mani lo cerró el 19-sep: **los dos roles, igual
+Lo que lo bloqueaba era **quién puede tomarlo**, y desarrollo lo cerró el 19-sep: **los dos roles, igual
 que el dashboard**. Coherente con el ADR 0009 ("todos ven todo"): si un closer ya ve la caja y el
 comparativo en pantalla, impedirle bajar en PDF lo que tiene enfrente es una reja que no protege
 nada, y el PDF recibe el mismo objeto que pintó la pantalla (ADR 0024), así que no expone nada
 nuevo.
 
-**Sigue siendo el último de la fila por prioridad, no por bloqueo** (Mani, 16-sep).
+**Sigue siendo el último de la fila por prioridad, no por bloqueo** (desarrollo, 16-sep).
 
-## ✅ Formato decidido por Mani el 18-sep: **PDF**
+## ✅ Formato decidido por desarrollo el 18-sep: **PDF**
 
 Descartados en el mismo momento: texto copiable (la recomendación de la sesión, por cero
 dependencias), PNG y CSV.
@@ -51,10 +51,10 @@ dependencias), PNG y CSV.
   respuesta sea "cualquiera que pueda ver el dashboard", pero se escribe, no se asume.
 
 Queda una pregunta sin responder que conviene resolver ANTES de codear: **cómo es el reporte
-diario de Mike que este PDF viene a reemplazar.** La sesión del 18-sep no lo pudo mirar (el
+diario de operaciones que este PDF viene a reemplazar.** La sesión del 18-sep no lo pudo mirar (el
 clasificador de permisos bloqueó la lectura del grupo *Ventas ComunicArte*, con razón: esos grupos
 tienen credenciales). Sin ese formato a la vista, el PDF se va a inventar una estructura y el
-equipo va a seguir mandando el de Mike.
+equipo va a seguir mandando el de operaciones.
 
 ## Done cuando
 - [ ] Refleja exactamente los números en pantalla, sin recalcular.
@@ -62,19 +62,19 @@ equipo va a seguir mandando el de Mike.
 
 ---
 
-## ✅ El reporte de Mike YA SE PUEDE MIRAR (20-sep)
+## ✅ El reporte de operaciones YA SE PUEDE MIRAR (20-sep)
 
 La pregunta que este ticket marcaba como "conviene resolver ANTES de codear" esta resuelta.
-Mani entrego **seis reportes diarios reales** (1, 4, 8, 9, 14 y 15 de septiembre de 2026),
+Desarrollo entrego **seis reportes diarios reales** (1, 4, 8, 9, 14 y 15 de septiembre de 2026),
 guardados en su second brain en
 `02 Projects/retia/notebook/reportes-diarios-mike/` con una nota que explica la estructura.
 
-**No tiene que quedar igual.** Mani lo dijo explicito: es un punto de partida.
+**No tiene que quedar igual.** Desarrollo lo dijo explicito: es un punto de partida.
 
 ### Estructura del reporte
 
 Encabezado: fecha, dia de la semana habil, dia del mes habil, dia del corte por programa, y la
-meta proyectada a 50 cupos **recalculada cada dia** (lo que falta dividido por los dias habiles
+meta proyectada a varios cupos **recalculada cada dia** (lo que falta dividido por los dias habiles
 que quedan).
 
 1. **El dia** — meta vs real vs cumplimiento (cupos y leads por programa); narrativa de los cupos
@@ -103,7 +103,7 @@ ventana de la cohorte (ADR 0022). Incluso el comparativo por closer, que ya esta
 **Consecuencia para el alcance:** este PDF reemplaza el **esqueleto numerico** del reporte, no el
 reporte entero. Quien lo mande sigue escribiendo la narrativa y los masivos aparte. Decirlo ahora
 evita la trampa que el propio ticket senalaba: *"el PDF se va a inventar una estructura y el
-equipo va a seguir mandando el de Mike"*. Va a seguir mandando **parte** del de Mike, y eso esta
+equipo va a seguir mandando el de operaciones"*. Va a seguir mandando **parte** del de operaciones, y eso esta
 bien siempre que se decida a proposito.
 
 
@@ -111,11 +111,11 @@ bien siempre que se decida a proposito.
 
 ## Enmienda 2026-09-29 (reunión con Pauta, [`docs/analytics.md`](../analytics.md))
 
-- Michael sale en octubre y el Dashboard reemplaza su reporte (reunión con Alfredo y Dani, 29-sep). El PDF toma también las secciones de Pauta (123) y el cumplimiento (124), con el mismo objeto que pinta la pantalla.
+- Operaciones sale en octubre y el Dashboard reemplaza su reporte (reunión con un contacto de EstadoX y gerencia, 29-sep). El PDF toma también las secciones de Pauta (123) y el cumplimiento (124), con el mismo objeto que pinta la pantalla.
 
 ---
 
 ## 14-oct: sigue congelado (audit del Hub)
 
-El reporte de Michael lo cubren Hub › Hoy (**252**) y el resumen de las 18 h de Juanito (**260**). El PDF se decide
+El reporte de operaciones lo cubren Hub › Hoy (**252**) y el resumen de las 18 h de Juanito (**260**). El PDF se decide
 después de verlos funcionando (`docs/hub.md` §6).

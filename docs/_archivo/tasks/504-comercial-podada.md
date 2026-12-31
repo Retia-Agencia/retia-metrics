@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-Comercial repite cifras de Hoy y de sí misma (Citas en cuatro lugares, la escalera dos veces). Mani pidió que una métrica
+Comercial repite cifras de Hoy y de sí misma (Citas en cuatro lugares, la escalera dos veces). Desarrollo pidió que una métrica
 viva en un solo lugar (D-12) y que el rendimiento del equipo tenga su apartado (D-11).
 
 ## Qué se hace
@@ -23,7 +23,7 @@ Comercial queda con cinco bloques, en este orden (`docs/hub-simple.md` §5.2). L
    asistir** (era Cierre de ventas), **Personas con cita que compraron** (era De cita a venta) y Citas sin resultado. Sin
    fila total; sin citas, llamadas ni ventas (eso es El día con el filtro de closer, D-17). Cada celda es la `Cifra` en
    tamaño celda, con su panel. **Citas sin resultado cuenta citas**, con la misma función que «N sin resultado» de El
-   día (Mani, 2-dic: en pantalla se habla de citas; antes Cifras clave mostraba 27 personas junto a 31 citas y no se
+   día (desarrollo, 2-dic: en pantalla se habla de citas; antes Cifras clave mostraba varias personas junto a varias citas y no se
    entendía). Las tres tasas siguen contando personas por dentro (regla de dedup), y su aviso de parcial lo dice así.
 3. **¿Dónde se pierden?:** el embudo, con Origen y Área.
 4. **¿Cuánto tardan en pagar?:** la escalera, una vez.
@@ -39,7 +39,7 @@ aparecen (Mi espacio, MCP, Juanito) y se dice en el PR qué pantallas cambian de
 
 **O-7:** ya resuelto en el 503e (`lib/escalones.ts:34` dice «Cerró días después»). No se toca.
 
-## Decisiones de Mani (3-dic), sobre lo que el inventario no decía
+## Decisiones de desarrollo (3-dic), sobre lo que el inventario no decía
 
 - **Motivos de pérdida se queda en Comercial**, como bloque propio después de la escalera (sale de Detalle de auditoría,
   que desaparece). Es la única vista de por qué se pierden los deals.

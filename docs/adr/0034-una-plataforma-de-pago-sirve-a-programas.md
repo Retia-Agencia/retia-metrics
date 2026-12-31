@@ -1,11 +1,11 @@
 # 0034 — Una plataforma de pago sirve a programas, por tabla puente
 
-**Fecha:** 2026-09-20 · **Estado:** aceptado (Mani, 20-sep; enmendado el 30-oct y el 12-nov) · **Implementacion:** enmienda del
+**Fecha:** 2026-09-20 · **Estado:** aceptado (desarrollo, 20-sep; enmendado el 30-oct y el 12-nov) · **Implementacion:** enmienda del
 ticket 013 · **Aplica:** ADR 0012, ADR 0016 · **Toca:** ADR 0005
 
 ## El problema
 
-Mani, 20-sep, textual:
+Desarrollo, 20-sep, textual:
 
 > *"Quiero que las plataformas de pago si tengan programa mejor, cada link se asocia a un programa
 > para que al registrar una venta en un programa solo se muestren los de ese."*
@@ -31,7 +31,7 @@ ningun error: la cifra se ve creible.
 
 ## Decidimos
 
-**1. Tabla puente `plataformas_programa`, no una columna** (Mani eligio B el 20-sep).
+**1. Tabla puente `plataformas_programa`, no una columna** (desarrollo eligio B el 20-sep).
 
 Una plataforma sigue siendo UNA fila con UN nombre, y el indice unico sobre `lower(nombre)` queda
 intacto. La relacion con los programas vive aparte. PayPal sirviendo a los dos programas son dos
@@ -42,16 +42,16 @@ Es la forma normal de "una cosa sirve a varios programas" y ya hay precedente en
 
 **2. Una plataforma SI puede existir sin programa. Queda invisible hasta que se asocie.**
 
-⚠️ **Corregido por Mani el mismo 20-sep, unas horas despues.** La primera version de este ADR
+⚠️ **Corregido por desarrollo el mismo 20-sep, unas horas despues.** La primera version de este ADR
 decia lo contrario ("solo existe si esta asociada al menos a un programa") por una mala lectura:
-lo que Mani dijo es que **un METODO de pago** no existe sin programa, y metodo de pago es el
+lo que desarrollo dijo es que **un METODO de pago** no existe sin programa, y metodo de pago es el
 *enlace* (el link concreto de PayPal por USD 1.350 de Comunicarte), no la plataforma.
 
 Y ese requisito **ya estaba cumplido**: `enlaces_pago.program_id` es `NOT NULL` desde el ticket
 022. No habia nada que construir ahi.
 
 La plataforma es catalogo global, como hoy. Crear una no pide programa. Sin vinculos no le sale a
-nadie en ningun selector, y eso esta bien: *"esta bien dejarlos invisible"* (Mani, textual).
+nadie en ningun selector, y eso esta bien: *"esta bien dejarlos invisible"* (desarrollo, textual).
 **Y se pueden crear plataformas nuevas cuando haga falta**, desde el formulario del enlace de pago,
 que es donde nace la necesidad.
 
@@ -59,7 +59,7 @@ que es donde nace la necesidad.
 
 Esta es la pregunta que decide si esta tabla merece existir, porque
 `select distinct plataforma_id, program_id from enlaces_pago` da lo mismo **gratis** y sin
-esquema nuevo. La respuesta la dio Mani:
+esquema nuevo. La respuesta la dio desarrollo:
 
 > *"La tabla si puede ser necesaria para poder registrar abonos que no necesariamente se hayan
 > hecho por un enlace."*
@@ -94,12 +94,12 @@ un humano mirando, no una migracion adivinando a partir de cinco filas.
 
 ## Consecuencias
 
-- **A favor:** el selector se acota al programa, que es lo que Mani pidio, sin tocar la garantia
+- **A favor:** el selector se acota al programa, que es lo que desarrollo pidio, sin tocar la garantia
   de que una plataforma es una fila.
 - **A favor:** la migracion no cambia lo que nadie ve. El primer cambio de comportamiento lo hace
   una persona en la app, con su fila en `change_log`.
 - **En contra:** una plataforma sin vinculos no le sale a nadie y nada avisa. Es el estado que
-  Mani acepto a proposito, pero la pantalla de catalogos deberia mostrar a cuantos programas
+  desarrollo acepto a proposito, pero la pantalla de catalogos deberia mostrar a cuantos programas
   sirve cada una, o "recien creada, sin programa" se ve igual que "funcionando".
 - **En contra:** el vinculo es dato propio y no derivado, asi que se puede desincronizar de
   `enlaces_pago`. Crear un enlace tiene que crear el vinculo si falta, en la misma operacion.
@@ -118,7 +118,7 @@ programa). Recursos se queda como vista de lectura. Migración 0112.
 
 ## Enmienda (12-nov, ticket 423): el abono vuelve a la plataforma, y es obligatoria
 
-Reemplaza la del 30-oct. Michael (11-nov) y Mani (12-nov): el abono **no pide link**, pide la **plataforma** por la
+Reemplaza la del 30-oct. Operaciones (11-nov) y desarrollo (12-nov): el abono **no pide link**, pide la **plataforma** por la
 que entró el pago, y sin ella no se guarda (400 en el servidor; el comprobante sigue igual de obligatorio). El
 selector lista las plataformas vinculadas al programa y, si la que se usó no está, el closer la crea ahí mismo
 (`crearOVincularPlataforma`: la crea por el molde con `change_log` y la vincula, o vincula la existente). El abono

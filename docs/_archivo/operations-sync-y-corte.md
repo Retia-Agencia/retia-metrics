@@ -10,8 +10,8 @@ fueron el cron, la corrida manual, `lib/sheets/sync.ts` y `plan-sync.ts`, sus sc
 (`git show bfeea2a:<ruta>` los recupera). Queda en `lib/sheets/` lo que lee una hoja una sola vez, para
 el traslado y la migración de la etapa 7. `sync_runs` se borró de la base el 13-nov (401 M13; estaba vacía).
 
-- 🩸 La primera corrida del cron contra Supabase (28-sep, 7:52 a.m.) metió **5.343 leads sin envíos** en
-  producción por la puerta descartada, y se borraron con el ok de Mani. **Lección:** cambiar el
+- 🩸 La primera corrida del cron contra Supabase (28-sep, 7:52 a.m.) metió **varios leads sin envíos** en
+  producción por la puerta descartada, y se borraron con el ok de desarrollo. **Lección:** cambiar el
   `DATABASE_URL` de producción también redirige a los crons; revisar `vercel.json` cuando se cambia la
   base.
 - Ya no queda ningún route handler que mute con sesión: el único, `POST /api/sync/[programa]`, se fue
@@ -37,12 +37,12 @@ ejecuta para ComunicArte ni Tactical; queda como referencia para otro programa q
 |---|---|---|---|
 | 1 | **S1 decidido.** Sin Supabase Pro no hay respaldos: la migración escribe en la única base y desde ese día la historia vive solo ahí | equipo | Pro pagado, o el respaldo manual de 12.3 paso 1 como regla fija |
 | 2 | **La C3 de cada programa existe y está activa** (O-5). Sin cohorte activa, el primer abono no tiene a qué cohorte asignarse | gerente | `/p/[programa]/programa` (el ciclo nace con su primer SKU) |
-| 3 | **Cada closer tiene cuenta, rol y membresía** en sus programas, y su correo de Calendly vinculado (096) | gerente o Mani | Ajustes → Usuarios. El dueño de un deal migrado sale del nombre de la hoja solo si ese nombre es un usuario del CRM (ADR 0030); si no, el deal nace sin dueño y va al Inbox |
+| 3 | **Cada closer tiene cuenta, rol y membresía** en sus programas, y su correo de Calendly vinculado (096) | gerente o desarrollo | Ajustes → Usuarios. El dueño de un deal migrado sale del nombre de la hoja solo si ese nombre es un usuario del CRM (ADR 0030); si no, el deal nace sin dueño y va al Inbox |
 | 4 | **Los montos de comisión cargados** (062) | hecho el 29-sep | la comisión es un porcentaje del SKU, en `/p/[programa]/programa` (ya no son montos fijos) |
 | 5 | **Los 12 "cohorte pasada" de ComunicArte marcados** en el template (`movidoDesde`, 080) | quien conozca la hoja | el template de CA los trae |
-| 6 | **Ensayo contra producción** de los dos programas, sin `--aplicar` (078). Transacción corta que se deshace sola | Alejo, con el ok de Mani | conteos coherentes con el ensayo local |
-| 7 | **Revisión a mano** de los encabezados corridos del `Registro de llamadas` de CA (080) | Alejo | una muestra de filas del template contra la hoja |
-| 8 | **La capacitación de 12.4 hecha** | Alejo o Mani | cada closer completó el recorrido una vez |
+| 6 | **Ensayo contra producción** de los dos programas, sin `--aplicar` (078). Transacción corta que se deshace sola | Desarrollo B, con el ok de desarrollo | conteos coherentes con el ensayo local |
+| 7 | **Revisión a mano** de los encabezados corridos del `Registro de llamadas` de CA (080) | Desarrollo B | una muestra de filas del template contra la hoja |
+| 8 | **La capacitación de 12.4 hecha** | Desarrollo B o desarrollo | cada closer completó el recorrido una vez |
 
 ### 12.2 El día, en orden
 
@@ -58,7 +58,7 @@ ejecuta para ComunicArte ni Tactical; queda como referencia para otro programa q
    `--aplicar`). Los conteos tienen que coincidir con el ensayo del día anterior, salvo lo que se movió ese
    día. Si no coinciden, se para y se entiende por qué.
 5. **Respaldo** (12.3 paso 1) y revisión de `pg_stat_activity`: ninguna transacción larga abierta.
-6. **Aplicar**, un programa a la vez, con el ok de Mani:
+6. **Aplicar**, un programa a la vez, con el ok de desarrollo:
    `SCRIPT_ACTOR_EMAIL=<tu correo de developer> npm run migracion:importar -- <template> --aplicar`.
    Cada programa entra en **una sola transacción**: si algo falla a la mitad, no queda nada escrito.
 7. **Conciliar** (12.5). Si algo no cuadra, se decide ahí si se corrige o se revierte (12.3).
@@ -83,7 +83,7 @@ tocar lo que entró por el webhook.
 3. **Aplicado pero mal, antes de abrir a los closers:** nadie tocó todavía los deals migrados, así que
    deshacerlos es borrar lo que lleva huella de ese programa, con
    `npm run migracion:deshacer -- --programa <slug>` (ticket 127). Sin `--aplicar` es un ensayo que solo
-   imprime conteos; con `--aplicar` y el ok de Mani borra los deals migrados (con su historial y sus
+   imprime conteos; con `--aplicar` y el ok de desarrollo borra los deals migrados (con su historial y sus
    notas), sus abonos, las llamadas `sheets:` y las rarezas del programa, y deja una fila
    `reversa_migracion` por registro en `change_log`. Leads, envíos y lo que entró por el webhook o
    Calendly no se tocan. **Se niega sin borrar nada** si alguien ya trabajó encima (un reclamo, una

@@ -30,7 +30,7 @@ que tenga duda queda suelto en el Inbox para que un closer lo asigne.
 - **Dentro:** el emparejador de llamadas como **módulo puro** con su guardián: nadie cuelga una Call de
   un deal por fuera de él.
 - **Dentro:** asignar una llamada suelta a un deal, a mano, con rastro.
-- ✅ **Decidido (Mani, 28-sep, A5): webhook.** Recibe cualquier evento de Calendly y lo refleja. Exige plan
+- ✅ **Decidido (desarrollo, 28-sep, A5): webhook.** Recibe cualquier evento de Calendly y lo refleja. Exige plan
   Standard o superior en cada cuenta. No hace falta cron ni Vercel Pro por esto.
 - **Fuera:** crear deals desde Calendly. El deal lo abre el envío.
 
@@ -40,7 +40,7 @@ que tenga duda queda suelto en el Inbox para que un closer lo asigne.
       la opción "más parecida".
 - [x] Una llamada suelta aparece en el Inbox y se asigna a mano, con su fila de `change_log`.
 - [x] Una segunda llamada sobre un deal Atendido no lo hace retroceder.
-- [x] ~~El dueño nunca se pisa si ya existía.~~ Reemplazado por la decisión de Mani del 28-sep: el deal
+- [x] ~~El dueño nunca se pisa si ya existía.~~ Reemplazado por la decisión de desarrollo del 28-sep: el deal
       es de la closer host si está registrada en el programa; si tenía otro dueño, pasa a la host y se avisa.
 
 ## Kiro
@@ -49,7 +49,7 @@ Sí, con revisión. El emparejador es donde un bug es silencioso.
 
 ---
 
-## ✅ Decisión 2026-09-24 (Mani, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
+## ✅ Decisión 2026-09-24 (desarrollo, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
 
 - **Seguimiento es una etapa propia (la 11)**, después de Atendido: la llamada ocurrió y hay que volver a
   contactarlo. Separa lo que salió bien (Compromiso, pago) de lo que hay que re-contactar. Reemplaza la
@@ -67,18 +67,18 @@ Sí, con revisión. El emparejador es donde un bug es silencioso.
 
 ## ✅ Reunión con los closers 2026-09-24 ([reunión con los closers del 24-sep](../../overview.md), resumen en la propuesta §0)
 
-- **Cada closer tiene su propia cuenta de Calendly y es dueño de sus llamadas.** Andrea y Maru tienen
+- **Cada closer tiene su propia cuenta de Calendly y es dueño de sus llamadas.** Closer A y closer B tienen
   **un correo distinto por programa**: la cuenta vive en la **membresía** (closer × programa), como dice
   el ADR 0049. El closer la configura en su perfil, por programa.
 - **Todas las llamadas se graban con Grain.**
 - Evidencia a favor de emparejar **solo por correo**: hay leads que ponen **un teléfono en el formulario
   y otro en la agenda**. Emparejar por teléfono habría colgado llamadas de la persona equivocada.
-- ✅ **Decidido por Mani el 28-sep:** si el lead agenda con otra closer, el deal es de esa closer (la que
+- ✅ **Decidido por desarrollo el 28-sep:** si el lead agenda con otra closer, el deal es de esa closer (la que
   es host de la cita).
 
 ---
 
-## Pedido de Mani (28-sep, al decidir el 052)
+## Pedido de desarrollo (28-sep, al decidir el 052)
 
 *"No debería ser que no encuentra y luego nunca le llega llamada."* Cuando el form dice `con_calendly`
 pero la cita no aparece (o está cancelada), el 052 deja el deal en Pendiente Setteo con una nota. Este
@@ -99,7 +99,7 @@ deal (`agregar_llamada`), sin tocar la vieja. Cuando este ticket escuche las can
 reprogramaciones de Calendly, la llamada vieja se marca ahí; mientras tanto el deal puede mostrar dos
 llamadas `agendada`. Y cancelar una cita en Calendly hoy no cambia su llamada en el CRM.
 
-## Avance 28-sep (Alejo)
+## Avance 28-sep (desarrollo B)
 
 **Hecho, sin migración ni A5:** el emparejador, `lib/calendly/emparejar-llamada.ts`, puro.
 `emparejarLlamada(llamada, candidatos, closers)` devuelve `colgada` (lead, deal y el dueño antes y
@@ -108,7 +108,7 @@ después, con `cambio` para avisar) o `suelta` con su motivo: `sin_correo`, `sin
 - Empareja **solo por correo confirmado** (`lead_contactos.confirmado`): un correo que entró unido por
   teléfono no decide, o el teléfono estaría emparejando por la puerta de atrás (ADR 0035).
 - Normaliza con `normalizarEmail`, la misma función de la llave del lead.
-- El dueño sigue la decisión de Mani del 28-sep (la host registrada se queda el deal). Un correo de
+- El dueño sigue la decisión de desarrollo del 28-sep (la host registrada se queda el deal). Un correo de
   Calendly que reclaman dos closers se trata como host no registrada: no se inventa dueño.
 - `tests/calendly-emparejador.test.ts` (20): cada regla en los dos sentidos y el orden de los
   candidatos; mordido rompiendo a propósito la regla del correo confirmado y la de varios leads.
@@ -116,7 +116,7 @@ después, con `cambio` para avisar) o `suelta` con su motivo: `sin_correo`, `sin
 **Falta el guardián** ("nadie cuelga una Call de Calendly por fuera del emparejador"): se escribe con
 el escritor, que necesita la migración.
 
-**Propuesta de migración de arranque de E2 (la revisa y la aplica Mani):**
+**Propuesta de migración de arranque de E2 (la revisa y la aplica desarrollo):**
 - `miembros_programa.calendly_email text` nulo, con índice único parcial
   `(program_id, lower(calendly_email)) WHERE calendly_email IS NOT NULL`: dos closers no pueden reclamar
   la misma cuenta en un programa (el emparejador ya lo trata como duda, pero la garantía va en la base,
@@ -128,9 +128,9 @@ el escritor, que necesita la migración.
   suelta es la única Call sin deal).
 - `users.calendly_email` (global) queda sin lector y se retira después.
 
-**A5 decidida por Mani el 28-sep: WEBHOOK.** Ver "Diseño del webhook" al final; de eso depende quién llama al emparejador.
+**A5 decidida por desarrollo el 28-sep: WEBHOOK.** Ver "Diseño del webhook" al final; de eso depende quién llama al emparejador.
 
-## Avance 28-sep, noche (Alejo): lo que no espera a A5
+## Avance 28-sep, noche (desarrollo B): lo que no espera a A5
 
 **La primera cita ya llega por el Typeform** (Calendly embebido). El 052 la lee en la API al entrar el
 envío, así que A5 (webhook o consulta periódica) solo hace falta para lo que pasa **después**:
@@ -143,7 +143,7 @@ cancelaciones, reprogramaciones, no-shows y citas agendadas fuera del formulario
   duplican) y el mismo motor. Si no está vigente, **no escribe nada** y devuelve el motivo. Lo puede
   usar cualquier sesión que vea el programa (lo que decide es un hecho de Calendly, y el movimiento lo
   hace el sistema); si el programa queda fuera de su alcance, 404. **No lo llama nadie todavía**: el
-  botón va en la ficha del deal (074, carril de Mani). Tests: `tests/calendly-buscar-llamada.test.ts`
+  botón va en la ficha del deal (074, carril de desarrollo). Tests: `tests/calendly-buscar-llamada.test.ts`
   (7), mordido quitando la reja de alcance.
 - **El host de la cita:** `citaDeCalendly` devuelve `correoHost` (de `event_memberships`; `null` si no
   viene o si hay varios hosts) y `resolverCitaDeEnvio` lo pasa en la cita vigente. **Todavía no se
@@ -154,7 +154,7 @@ cancelaciones, reprogramaciones, no-shows y citas agendadas fuera del formulario
 
 ---
 
-## ✅ A5: webhook (Mani, 28-sep) — diseño para quien lo construya
+## ✅ A5: webhook (desarrollo, 28-sep) — diseño para quien lo construya
 
 > *"Por webhook, más fácil; nos permite recibir cualquier evento de Calendly (agendas, reagendas,
 > cancelaciones, etc.) y reflejar acordemente."*
@@ -192,18 +192,18 @@ tratan como dos hechos independientes, la reagenda se ve como cancelación y no 
 - **Cómo se conecta:** un botón "Conectar Calendly" en la configuración del programa (gerente y developer) que,
   con el token del programa (ADR 0057), crea la suscripción por la API con la URL de producción y guarda el
   `signing_key`; y otro para ver/rehacer la suscripción. Necesita el dominio público de producción.
-- **Pendiente de Mani:** confirmar que las cuentas de Calendly de **los dos programas** son plan Standard o
+- **Pendiente de desarrollo:** confirmar que las cuentas de Calendly de **los dos programas** son plan Standard o
   superior; sin eso la API rechaza la suscripción.
 - **Migración de arranque:** la propuesta de arriba (`miembros_programa.calendly_email`,
   `calls.calendly_host_email`, el CHECK de la suelta) más la columna del `signing_key` del programa. La genera y
-  aplica la sesión principal con el ok de Mani.
+  aplica la sesión principal con el ok de desarrollo.
 
 ---
 
-## ✅ Migración 0038 aplicada (28-sep, sesión 43, ok de Mani): Alejo puede empujar el 096
+## ✅ Migración 0038 aplicada (28-sep, sesión 43, ok de desarrollo): desarrollo B puede empujar el 096
 
-`drizzle/0038_calendly-por-membresia-y-webhook.sql`, aplicada en producción (ref `hfqmiyiuyqapdsbywrag`) y en `main`.
-Es aditiva y se validó contra los datos reales antes (las 15 llamadas de producción tienen deal).
+`drizzle/0038_calendly-por-membresia-y-webhook.sql`, aplicada en producción (ref `<ref-del-proyecto>`) y en `main`.
+Es aditiva y se validó contra los datos reales antes (las llamadas de producción tienen deal).
 
 - `miembros_programa.calendly_email` (texto, nulo) e índice único parcial `miembros_programa_calendly_idx` sobre
   `(program_id, lower(calendly_email)) WHERE calendly_email IS NOT NULL`. Guardar **en minúsculas y sin espacios**.
@@ -213,7 +213,7 @@ Es aditiva y se validó contra los datos reales antes (las 15 llamadas de produc
   excepción nombrada de secretos: solo la escribe una función, sin molde ni `change_log`, ninguna lectura la devuelve).
 - **CHECK `calls_crm_con_deal`** (`deal_id IS NOT NULL OR origen <> 'crm'`): una llamada NATIVA del CRM nunca existe
   sin deal. 🩸 **Se aflojó respecto a la propuesta** ("la suelta es la única Call sin deal"): ese CHECK estricto
-  rompía fixtures y, sobre todo, chocaba con la migración E7 (las llamadas históricas de leads que Mani decidió
+  rompía fixtures y, sobre todo, chocaba con la migración E7 (las llamadas históricas de leads que desarrollo decidió
   dejar sin deal —No interesado y Cerrado— no tendrían a qué colgarse). Se aprieta a `origen = 'calendly'` cuando
   termine E7 (082), con una migración; los datos ya lo cumplirían. La suelta de Calendly y `sheets` siguen pudiendo
   no tener deal.
@@ -223,18 +223,18 @@ Es aditiva y se validó contra los datos reales antes (las 15 llamadas de produc
 membresía y guarda `calendly_host_email`), la ruta del webhook con la firma, el guardián "nadie cuelga una Call de
 Calendly por fuera del emparejador", el botón "Conectar Calendly" que crea la suscripción por API y guarda la
 `calendly_signing_key`, la pantalla de la llamada suelta (asignar a mano, con rastro) y la lectura de `calendly_email`
-en el perfil de la closer, por programa. Y confirmar con Michael que las dos cuentas son plan Standard o superior.
+en el perfil de la closer, por programa. Y confirmar con operaciones que las dos cuentas son plan Standard o superior.
 
-## Estado consolidado (29-sep, Mani)
+## Estado consolidado (29-sep, desarrollo)
 
 El código está completo y live; el webhook fue verificado en ambos programas y las migraciones 0038 y 0039 están
-aplicadas. Mani creó a Maru y vinculó en producción sus cuentas por programa desde `/ajustes/usuarios`:
-`soymarumarquez@gmail.com` para ComunicArte y `equipo@ttrading.co` para Tactical Investor. La pantalla confirmó
+aplicadas. Desarrollo creó a closer B y vinculó en producción sus cuentas por programa desde `/ajustes/usuarios`:
+`<correo-de-closer-B>` para ComunicArte y `<correo-del-equipo-de-Tactical>` para Tactical Investor. La pantalla confirmó
 ambos guardados. K1 (retirar `buscarLlamadaDelDeal`) y K2 (asignar la llamada suelta desde Inbox) están resueltas.
 
-## Avance 28-sep, noche (Alejo): el escritor, la migración y la cuenta por membresía
+## Avance 28-sep, noche (desarrollo B): el escritor, la migración y la cuenta por membresía
 
-**Migración:** la mía se descartó al rebasar; manda la **0038 de Mani** (`0038_calendly-por-membresia-y-webhook.sql`,
+**Migración:** la mía se descartó al rebasar; manda la **0038 de desarrollo** (`0038_calendly-por-membresia-y-webhook.sql`,
 arriba), con los mismos nombres de columna y además `programs.calendly_signing_key`. El código de abajo calza
 con ella sin cambios.
 
@@ -251,7 +251,7 @@ con ella sin cambios.
 **El 052** guarda `calendly_host_email` y el deal es de la closer host registrada (al abrir, mover o
 agregar la llamada).
 
-**La cuenta de Calendly por membresía** (decisión de Alejo, 28-sep: solo administrador, elegida de la
+**La cuenta de Calendly por membresía** (decisión de desarrollo B, 28-sep: solo administrador, elegida de la
 lista que da el PAT):
 - `lib/calendly/cuentas.ts`: `cuentasDeCalendly` (`GET /organization_memberships` con el token del
   programa) y `cuentasPorPrograma` para la pantalla (el token no sale del servidor; sin token o token
@@ -266,16 +266,16 @@ lista que da el PAT):
 **Tests:** `calendly-colgar-llamada` (20), `calendly-colgar-guardian` (4, con helper nuevo
 `tests/helpers/codigo-fuente.ts`), `calendly-cuentas` (8). Mordidos quitando la frontera de programa y el
 cambio de dueño. Excepción nombrada en `tests/alcance-de-sesion.test.ts` para `colgar-llamada.ts` (lee
-membresías para saber quién es la host, no para acotar una sesión). Suite 1.285, typecheck, lint y build
+membresías para saber quién es la host, no para acotar una sesión). Suite [n], typecheck, lint y build
 limpios.
 
 **No se vio en navegador:** recorrido pendiente de `/ajustes/usuarios` contra producción.
 
 **Falta del 096:** el webhook (A5) para cancelaciones, reprogramaciones y citas fuera del
-formulario; el dropdown y el botón "buscar llamada" en pantalla (Inbox 071 y ficha 074, carril de Mani);
+formulario; el dropdown y el botón "buscar llamada" en pantalla (Inbox 071 y ficha 074, carril de desarrollo);
 la suelta que se reintenta cuando llega el envío.
 
-## Cierre de la sesión del 28-sep, noche (Alejo): qué falta para cerrar el 096
+## Cierre de la sesión del 28-sep, noche (desarrollo B): qué falta para cerrar el 096
 
 **Placeholders de los PAT (uno por programa):** en producción los dos viven en `programs.calendly_token`
 y ya están cargados (verificado sin leer el valor); se cambian en `/ajustes/programas`. Para la base
@@ -284,20 +284,20 @@ y documentados en `.env.example` y `docs/operations.md` §3 y §4.1; `scripts/se
 `.env.local` solo esas dos llaves.
 
 **Para cerrar, en orden:**
-1. ✅ Mani aplicó su **0038** y el trabajo de Alejo quedó empujado a `main`.
+1. ✅ desarrollo aplicó su **0038** y el trabajo de desarrollo B quedó empujado a `main`.
 2. Recorrido de `/ajustes/usuarios` en navegador (consola abierta, abrir cada selector) y vincular la
    cuenta de Calendly de cada closer en cada programa. Hasta entonces nadie es host registrada.
-3. **El webhook** (A5 decidida por Mani: ver "A5: webhook" arriba), lo único de código que bloquea: sin él
+3. **El webhook** (A5 decidida por desarrollo: ver "A5: webhook" arriba), lo único de código que bloquea: sin él
    nadie llama a `registrarLlamadaDeCalendly`. La columna `programs.calendly_signing_key` ya existe (0038),
    falta quien la escriba ("Conectar Calendly"); cancelaciones y no-show, la reagenda que
    **mueve la fecha de la misma llamada** (hoy el escritor crea una llamada por uuid de invitado: el
    webhook tiene que reconocer la reagenda antes de llamarlo) y la suelta que se reintenta cuando llega
-   el envío. Confirmar con Michael el plan Standard de las dos cuentas.
-4. Decidir con Mani si "la suelta aparece en el Inbox", el dropdown y el botón "buscar llamada" se
+   el envío. Confirmar con operaciones el plan Standard de las dos cuentas.
+4. Decidir con desarrollo si "la suelta aparece en el Inbox", el dropdown y el botón "buscar llamada" se
    cierran aquí o pasan al 071 y al 074 (los backends ya existen: `asignarLlamadaSuelta`,
    `buscarLlamadaDelDeal`).
 
-## Avance 28-sep, noche (Alejo): el webhook (A5) construido y la 0039 aplicada
+## Avance 28-sep, noche (desarrollo B): el webhook (A5) construido y la 0039 aplicada
 
 - **Ruta** `POST /api/webhooks/calendly/<id del programa>` (en la lista pública de `proxy.ts`). Firma con
   `programs.calendly_signing_key`; sin firma buena, 404/401 sin tocar nada. Con firma buena el cuerpo va a
@@ -317,44 +317,44 @@ y documentados en `.env.example` y `docs/operations.md` §3 y §4.1; `scripts/se
   de `AUTH_URL` (solo https). Un 403 de Calendly dice "plan Standard".
 - 🩸 **Fuga tapada:** `sinToken` (`lib/catalogo/programas.ts`) no quitaba `calendly_signing_key`; ahora sí, y
   expone `webhookCalendlyConectado`.
-- **Migración 0039** (ok de Mani, aplicada en producción): `sobres_crudos.source_id` nulo, `program_id` (rellenado
-  desde la fuente: 37 sobres) y `origen`, con CHECK. Los sobres de Calendly todavía no se reprocesan desde la
+- **Migración 0039** (ok de desarrollo, aplicada en producción): `sobres_crudos.source_id` nulo, `program_id` (rellenado
+  desde la fuente: varios sobres) y `origen`, con CHECK. Los sobres de Calendly todavía no se reprocesan desde la
   pantalla.
 - **Tests:** `calendly-evento-webhook`, `calendly-webhook-ruta` (ruta real firmada contra PGlite; mordido quitando
-  la huella de la reagenda y la adopción), `calendly-suscripcion`. Suite 1.335.
+  la huella de la reagenda y la adopción), `calendly-suscripcion`. Suite [n].
 
 **Para cerrar:** apretar "Conectar Calendly" en los dos programas en producción, agendar una cita de prueba y
-confirmar firma y payload; vincular las cuentas de las closers en `/ajustes/usuarios`; decidir con Mani si la
+confirmar firma y payload; vincular las cuentas de las closers en `/ajustes/usuarios`; decidir con desarrollo si la
 pantalla de la suelta y "buscar llamada" pasan al 071/074.
 
-## ✅ Verificado en producción (29-sep, madrugada, Alejo)
+## ✅ Verificado en producción (29-sep, madrugada, desarrollo B)
 
 - "Conectar Calendly" corrió en los **dos programas** (las cuentas admiten webhooks: el plan alcanza).
 - **Firma y payload confirmados con entregas reales** (lo que el diseño pedía antes de fiarse): una cita de
-  prueba en Comunicarte (`prueba.webhook+1@tucorreo.com`, host `info@eventoscomunicarte.com`) entró como
+  prueba en Comunicarte (`prueba.webhook+1@tucorreo.com`, host `<correo-de-ComunicArte>`) entró como
   `invitee.created` → 200 procesado, sobre sin error, llamada **suelta** `agendada` con fecha y host. Cancelada por
   la API con el PAT del programa → `invitee.canceled` (`rescheduled: false`) → 200 procesado y **la misma**
   llamada pasó a `cancelada`, sin crear otra.
 - **Sin probar con una cita real:** reagenda y no-show (cubiertos por `tests/calendly-webhook-ruta.test.ts`).
 - Queda en producción esa llamada suelta cancelada, de prueba; no cuenta en ninguna métrica (sin deal). Borrarla
-  pide el ok de Mani.
+  pide el ok de desarrollo.
 
-## ✅ Decisión 29-sep (Mani y Alejo): quién vincula la cuenta de Calendly
+## ✅ Decisión 29-sep (desarrollo y desarrollo B): quién vincula la cuenta de Calendly
 
 - La cuenta de Calendly de cada closer, por programa, **la asigna un administrador** en `/ajustes/usuarios` (como
   ya está construido). Puede ser una cuenta **compartida o personal**: la que la closer tiene registrada para
-  recibir llamadas. Así se sabe de quién es la cita y el deal queda a esa closer (Mani).
+  recibir llamadas. Así se sabe de quién es la cita y el deal queda a esa closer (desarrollo).
 - Consecuencia: una cuenta solo puede ser de **una** closer por programa (índice `miembros_programa_calendly_idx`).
-- Maru no tiene usuario todavía; se crea desde la app (no por código) con su correo.
+- Closer B no tiene usuario todavía; se crea desde la app (no por código) con su correo.
 
-## Estado consolidado (29-sep, sesión de Mani)
+## Estado consolidado (29-sep, sesión de desarrollo)
 
 **Código: completo y live.** El webhook trae las citas solo (agenda, reagenda, cancelación, no-show); no hay
 que apretar nada para actualizar llamadas. Verificado en producción con una cita y una cancelación reales.
 
 **Para marcarlo done (en orden):**
 1. Decidir con qué cuenta de Calendly recibe llamadas cada closer en cada programa (closers, `plan.md` §7.B).
-2. Crear el usuario de Maru desde `/ajustes/usuarios` y vincular las cuentas ahí (administrador). Mientras
+2. Crear el usuario de closer B desde `/ajustes/usuarios` y vincular las cuentas ahí (administrador). Mientras
    no estén, toda cita entra **suelta**.
 3. Decidir K2: dónde se asigna la llamada suelta (aquí, 071 o 074).
 4. Opcional: una reagenda y un no-show con una cita real (hoy solo en tests).
@@ -362,14 +362,14 @@ que apretar nada para actualizar llamadas. Verificado en producción con una cit
 **Decisiones abiertas que lo tocan** (`plan.md` §7): K1 ("buscar llamada" en la Ficha del Deal como respaldo
 o se retira), K2 y K3 (la llamada de prueba en producción).
 
-## ⏸️ En pausa (29-sep, sesión 46 de Alejo): sin acceso a Calendly
+## ⏸️ En pausa (29-sep, sesión 46 de desarrollo B): sin acceso a Calendly
 
 Lo que se aclaró, para retomarlo:
 - **Cuentas dueñas de cada organización** (las del token del programa, no de una closer):
-  Tactical `jvieira@ttrading.co` · ComunicArte `info@eventoscomunicarte.com`. No se vinculan a ninguna
+  Tactical `<correo-de-creador-D>` · ComunicArte `<correo-de-ComunicArte>`. No se vinculan a ninguna
   closer, salvo que una atienda desde ahí.
-- **Andrea** es la closer que ya está en el CRM. **Maru** usa `soymarumarquez@gmail.com`.
-- **Pendiente de confirmar:** Alejo cree que el correo de Calendly de cada closer es **distinto** del de su
+- **Closer A** es la closer que ya está en el CRM. **Closer B** usa `<correo-de-closer-B>`.
+- **Pendiente de confirmar:** desarrollo B cree que el correo de Calendly de cada closer es **distinto** del de su
   usuario en el CRM. El selector de `/ajustes/usuarios` ofrece los miembros de la organización del programa
   (`GET /organization_memberships`); si la cuenta de una closer no aparece, primero hay que invitarla a esa
   organización desde la cuenta dueña. Falta: en qué programa(s) atiende cada una y con qué cuenta host.

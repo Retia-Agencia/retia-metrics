@@ -48,8 +48,8 @@ más reciente, en `leads.calificacion`, que es lo único que lee la regla de dea
 - Un envío **completo** sin `estado`, o con un valor fuera de los tres: entra sin calificación y se
   cuenta en `sinCalificar` con el motivo (error visible).
 - Un envío **parcial** sin `estado`: entra sin calificación y **no** es error. 🟡 Lectura de este
-  ticket, no decisión de Mani: un parcial nunca abre deal, así que marcarlo como error llenaría el
-  reporte con los ~1.150 parciales de Tactical.
+  ticket, no decisión de desarrollo: un parcial nunca abre deal, así que marcarlo como error llenaría el
+  reporte con los ~varios parciales de Tactical.
 
 ## Done cuando
 

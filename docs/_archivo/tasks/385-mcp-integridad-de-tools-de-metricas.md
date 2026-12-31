@@ -1,18 +1,18 @@
 ---
 id: 385
 etapa: mcp
-serves: "Auditoría COMPLETA de métricas y datos del CRM (obligatoria, Mani 7-nov) · ADR 0115 (N1 a N9) · ADR 0012 · C-1 y C-2 de docs/hub.md §8 · ADR 0119"
+serves: "Auditoría COMPLETA de métricas y datos del CRM (obligatoria, desarrollo 7-nov) · ADR 0115 (N1 a N9) · ADR 0012 · C-1 y C-2 de docs/hub.md §8 · ADR 0119"
 depends: [348]
 status: done
 ---
 
 # 385 — Auditoría completa de métricas y datos del CRM: una definición por cifra, modelo de datos justificado, consultas centralizadas y contrato de mantenimiento
 
-> **Decisión de Mani, 7-nov (no se re-abre): esto se hace sí o sí, y a nivel de TODO el CRM.** El MCP no es el alcance, es
+> **Decisión de desarrollo, 7-nov (no se re-abre): esto se hace sí o sí, y a nivel de TODO el CRM.** El MCP no es el alcance, es
 > lo que lo dejó en evidencia: una IA que lee el CRM sin que nadie le explique nada repite sus ambigüedades en voz alta.
 > El ticket nació como "integridad de las tools del MCP" (6-nov); se ensancha. Las tools del MCP pasan a ser **una más de
 > las superficies** que se auditan, junto con el Hub, Metas, Students, Mi día, Deals, Leads, los CSV, las gráficas y el
-> mensaje de WhatsApp. El orden que pidió Mani: **(1) depurar métricas, (2) normalizar y verificar la base,
+> mensaje de WhatsApp. El orden que pidió desarrollo: **(1) depurar métricas, (2) normalizar y verificar la base,
 > (3) centralizar queries y fórmulas con su detalle, (4) contrato del repo para mantenerlas y ampliarlas.**
 >
 > **Para una sesión sin contexto.** Es un ticket grande y de investigación: **no lo implementes de corrido.** Las fases F0
@@ -23,14 +23,14 @@ status: done
 ## 1. Por qué (la evidencia, con sus fechas)
 
 **30-oct: la primera auditoría.** El CRM no tenía un error de fórmula aislado: tenía varias respuestas para la misma
-pregunta y la suite en verde (ROAS ×2,2 del real, % de show sobre una de cada cinco citas, comisión corta en un 40 %,
+pregunta y la suite en verde (ROAS ×[n] del real, % de show sobre una de cada cinco citas, comisión corta en un 40 %,
 "vendidos de la cohorte" en 32 y 27 en la misma pantalla). De ahí salieron los tickets 351 a 362 y el ADR 0115 con las
 nueve reglas de norte (N1 a N9).
 
-**7-nov: la primera prueba real del MCP** (Mani, Claude Code contra producción, Tactical, octubre). La IA devolvió
-17 ventas, USD 25.350 vendidos, 18.175 recaudados, 7.175 por cobrar, y escribió esto de su cuenta, sin que nadie se lo
-pidiera: *"el desglose por grupo de deals muestra 11 vendidos frente a las 17 ventas de arriba. No sé explicar la
-diferencia con lo que devolvió el CRM."* También: *"de las 360 agendas, 290 siguen sin resultado marcado; solo el 20 %
+**7-nov: la primera prueba real del MCP** (desarrollo, Claude Code contra producción, Tactical, octubre). La IA devolvió
+varias ventas, [monto] vendidos, [n] recaudados, [n] por cobrar, y escribió esto de su cuenta, sin que nadie se lo
+pidiera: *"el desglose por grupo de deals muestra varios vendidos frente a las ventas de arriba. No sé explicar la
+diferencia con lo que devolvió el CRM."* También: *"de las agendas, 290 siguen sin resultado marcado; solo el [%]
 está cubierto."*
 
 Qué sabemos y qué no, sin inventar:
@@ -38,14 +38,14 @@ Qué sabemos y qué no, sin inventar:
 - **La diferencia 17 contra 11 no es necesariamente un error de cálculo; es un nombre.** Por el diccionario
   (`docs/metricas.md` §3.1, filas "Ventas" y "% de cierre") **Ventas** son los deals vendidos *en el rango* (por la fecha
   de la venta, `ventasConDiaEn`), y **% de cierre** es *deals con show que hoy están vendidos ÷ deals con show*. Con 33
-  shows, 11/33 = 33,3 %, que es justo el % que mostró. Quien divide 17/33 obtiene 51,5 % y cree que el CRM se equivoca.
+  shows, 11/33 = [%], que es justo el % que mostró. Quien divide 17/33 obtiene [%] y cree que el CRM se equivoca.
   Las dos cifras se llaman "cierres" en la salida, y miden cosas distintas (N4: *un nombre por concepto*). **Inferido de
   las cifras y del diccionario; se confirma en F2 reconstruyéndolo desde la base.**
-- **Las unidades del embudo no son la misma.** 360 agendas (citas agendadas en el rango), 290 sin resultado, cobertura
-  del 20 % y 33 shows con 44,6 % de show (implica un grupo de ~74) **no se reconcilian con una suma simple**: las agendas
+- **Las unidades del embudo no son la misma.** varias agendas (citas agendadas en el rango), 290 sin resultado, cobertura
+  del [%] y varios shows con [%] de show (implica un grupo de ~74) **no se reconcilian con una suma simple**: las agendas
   cuentan citas y el grupo de las tasas cuenta deals con cita ya ocurrida. Es parte de F2 reconstruirlo desde las tablas.
-- **El hueco de datos es real y es de captura, no de fórmula:** 290 citas de octubre sin resultado marcado hacen que el
-  % de show y de cierre estén subestimados o incompletos. Ya estaba medido en la auditoría del 30-oct (C-02, 19 a 21 %).
+- **El hueco de datos es real y es de captura, no de fórmula:** varias citas de octubre sin resultado marcado hacen que el
+  % de show y de cierre estén subestimados o incompletos. Ya estaba medido en la auditoría del 30-oct (C-02, 19 a [%]).
 - **Una de las dos llamadas del MCP falló y no quedó en la bitácora.** La captura dice "Used retia-crm 2 times (1
   failed)" y `mcp_llamadas` solo tiene las dos llamadas buenas. Causa probable: el modelo mandó un `periodo` que no existe
   ("octubre"; los atajos son hoy, ayer, mañana, esta/semana pasada, este/mes pasado y desde el inicio), el esquema lo
@@ -80,7 +80,7 @@ producción con ids opacos, sin escribir, mirando el ref de la connection string
 1. **Congelar las cifras de hoy ("números dorados").** Para cada programa activo y cada uno de tres periodos (el último mes
    cerrado, el mes en curso al día de hoy, un rango personalizado de 14 días), guardar las cifras que el Hub, Metas,
    Students y el MCP devuelven. Se guardan en `docs/` con fecha y hash del commit: sirven de comparación en cada fase y,
-   si Mani decide, de test de regresión (ver F6).
+   si desarrollo decide, de test de regresión (ver F6).
 2. **Reclasificar los tickets 351 a 362** (tabla: id, estado real, qué falta, vigente u obsoleto por el 352/357, a qué
    hallazgo nuevo se parece). Cerrar los que ya están hechos (356, 351 si sus dos casillas son de verificación) con su
    evidencia. Resolver las contradicciones del tracker que aún queden (N9).
@@ -168,7 +168,7 @@ primero el código que no usa lo que se quita, y la migración la aplica la sesi
 
 ### F4. Centralización de consultas y fórmulas
 
-Solo después de F1 a F3, con la lista de duplicados y divergencias delante. Principios (a decidir con Mani en un grill, ver
+Solo después de F1 a F3, con la lista de duplicados y divergencias delante. Principios (a decidir con desarrollo en un grill, ver
 "Decisiones abiertas"):
 
 1. **Los hechos son consultas reutilizables (C-2).** Hechos: envío, agenda, cita, venta, abono, gasto. Cada métrica es una
@@ -215,7 +215,7 @@ seguimiento opcional. Contiene como mínimo:
 3. **Agregar una tabla o una columna:** justificación de forma normal, `NOT NULL` y `CHECK` donde corresponda, `vigente()` si
    se anula, programa como frontera, índice justificado con `EXPLAIN`, rastro en `change_log`, qué métricas toca. Regla de
    denormalización: solo con justificación escrita, con un test que compare la copia con su fuente.
-4. **Cómo se prueba una cifra:** los números dorados como regresión (si Mani lo aprueba en el grill), contra una base
+4. **Cómo se prueba una cifra:** los números dorados como regresión (si desarrollo lo aprueba en el grill), contra una base
    sembrada determinista y no contra producción; la paridad entre superficies como test, no como revisión.
 5. **Cómo se retira algo:** reemplazar es borrar, cada función que cita el diccionario tiene un llamador fuera de `tests/`.
 6. **Dónde vive el contrato:** un documento propio enlazado desde `AGENTS.md` (junto a `docs/mcp.md`) y guardianes en
@@ -230,7 +230,7 @@ Al cerrar F3 se escribe el plan: tickets hijos por causa (con dependencias y arc
 `docs/plan-reparto.md`), orden sugerido (primero lo que da cifras falsas hoy, luego duplicados, luego nombres, luego
 limpieza), y la cola de migraciones con su ADR cada una. Los siete tickets abiertos del 30-oct se reubican aquí.
 
-## 4. Decisiones (resueltas con Mani el 7-nov, tras F2; el texto de cada una es la pregunta original)
+## 4. Decisiones (resueltas con desarrollo el 7-nov, tras F2; el texto de cada una es la pregunta original)
 
 **Resolución:** (1) **registro tipado en código** como fuente de verdad, con test de que `docs/metricas.md` no diverge;
 (2) **números dorados como test sobre base sembrada determinista**, con los casos que producción no tiene (F2 midió 7 de 11
@@ -268,14 +268,14 @@ de operación) comparte método con F5 y se coordina con este.
       columnas, §1 el catálogo por concepto, §2 las superficies del alcance y 29 hallazgos.
 - [x] F2: matriz de paridad con las divergencias clasificadas por severidad y clase; el caso 0 (17 contra 11 y las
       unidades del embudo) explicado desde la base. — `f2-paridad.md` (`d2d6e259`): F2-01 a F2-07 con severidad y clase,
-      F2-01 es el caso 0 (11 de las 17 ventas de Tactical tienen cita ocurrida; 6 no tienen ninguna) con su consulta de
+      F2-01 es el caso 0 (parte de las ventas de Tactical tienen cita ocurrida; 6 no tienen ninguna) con su consulta de
       reproducción; lo no cubierto lo cerró el 388 (`f2b-paridad.md`, `d4a3caf2`, sin divergencias críticas).
 - [x] F3: informe por tabla con forma normal, cada denormalización justificada o con ticket para quitarla, los conteos de
       integridad de producción y la lista de lo muerto con sus llamadores. — `f3-modelo-de-datos.md` (`bf971141`,
       `98b75a18`): §2 forma normal y denormalizaciones con las tres preguntas, §3 registro por tabla de hechos con
       conteos de producción, §4 lo muerto con conteo de lecturas, §6 migraciones propuestas (hoy hijos 389, 391, 394 a 396
       y 401).
-- [x] F4: decisiones abiertas resueltas con Mani y el diseño de la centralización escrito (ADR si cambia una regla). —
+- [x] F4: decisiones abiertas resueltas con desarrollo y el diseño de la centralización escrito (ADR si cambia una regla). —
       §4 de este ticket (resueltas el 7-nov), ADR 0120 (registro tipado) y `docs/diseno-registro-de-metricas.md`;
       construido: `lib/metricas/registro.ts` con el trinquete `PENDIENTES_DE_REGISTRO` en 0 (`lib/metricas/pendientes.ts`,
       403).
@@ -283,7 +283,7 @@ de operación) comparte método con F5 y se coordina con este.
       validación auditados; mes concreto aceptado; `EXPLAIN` y paridad por tool. — 397 (glosario y rótulos), 399
       (`outputSchema`, descripciones, paridad por tool y `tests/mcp-volumen.test.ts` a 10× con `MEDIR_VOLUMEN=1`), 400
       (rechazos en la bitácora y `AAAA-MM`), los tres `done` con casillas marcadas. La segunda medición de descubrimiento
-      pasó al 387 por decisión de Mani (9-nov).
+      pasó al 387 por decisión de desarrollo (9-nov).
 - [x] F6: el contrato de métricas y datos escrito con fuentes verificadas, enlazado desde `AGENTS.md`, con sus guardianes.
       — `docs/contrato-metricas-y-datos.md`, con fuentes (`f6-investigacion.md`) y enlazado (`AGENTS.md` punto 2c); puesto al
       día el 12-nov (hija H4) verificando cada guardián en `tests/`: pasaron a 🔒 el registro contra el diccionario con el

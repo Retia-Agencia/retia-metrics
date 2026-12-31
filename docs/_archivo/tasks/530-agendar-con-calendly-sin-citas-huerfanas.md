@@ -16,7 +16,7 @@ llamada que el CRM no tiene. Es la misma función para la ficha del deal y para 
 equipo agendando desde Claude, la probabilidad sube.
 
 ## Decisión
-**No se cancela; el webhook es la fuente de verdad (Mani, 9-dic).** La revisión del PR #256 confirmó que el webhook de
+**No se cancela; el webhook es la fuente de verdad (desarrollo, 9-dic).** La revisión del PR #256 confirmó que el webhook de
 Calendly registra TODA reserva que hace el CRM y la cuelga de su deal (`registrarLlamadaDeCalendly` en
 `lib/calendly/colgar-llamada.ts`, idempotente por la huella; el deal sale del código en `utm_content` en el round robin, si
 no del correo). Así que una reserva cuya escritura falló no queda huérfana mientras el webhook funcione. Cancelarla hace daño:

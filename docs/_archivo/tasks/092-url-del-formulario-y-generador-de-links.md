@@ -8,7 +8,7 @@ status: done
 
 # 092 — La URL del formulario y el generador de links
 
-> **29-sep (Mani, tras la reunión con Pauta):** Pauta ya define y estandariza sus UTM. El generador se
+> **29-sep (desarrollo, tras la reunión con Pauta):** Pauta ya define y estandariza sus UTM. El generador se
 > **integra con la forma en que ya lo hacen**, no la reemplaza: el alcance se reescribe en la sesión que
 > mapea esa reunión, antes de construir. Choca en parte con el ADR 0051 ("el link sale del CRM").
 
@@ -99,16 +99,16 @@ Replica el builder de 30X, adaptado:
   La pantalla de fuentes los edita.
 - El generador usa la principal por defecto y deja escoger otra fuente activa del programa. "Un programa sin
   `form_url` no deja generar links" pasa a ser "sin principal".
-- `programs.form_url` se retira en dos pasos (ADR 0068 punto 5): el valor de hoy se copia a la fuente que Mani
+- `programs.form_url` se retira en dos pasos (ADR 0068 punto 5): el valor de hoy se copia a la fuente que desarrollo
   diga, y la columna y su parte del CHECK de la 0031 se quitan con el código ya desplegado sin ellas.
 
 ---
 
-## Avance 2026-10-02 (Alejo + Claude): paso 1 del ADR 0068 en código, falta aplicar la 0060
+## Avance 2026-10-02 (desarrollo B + Claude): paso 1 del ADR 0068 en código, falta aplicar la 0060
 
 - **Migración `0060_fuente-principal`** (aditiva, con `lock_timeout`): `sources.url_publica`, `sources.principal`,
   `sources_una_principal_por_programa_idx` (único parcial) y el CHECK `sources_principal_repartible`. No marca ninguna
-  principal: cuál es la de cada programa la decide Mani desde `/ajustes/fuentes`.
+  principal: cuál es la de cada programa la decide desarrollo desde `/ajustes/fuentes`.
 - **Catálogo (`lib/catalogo/fuentes.ts`):** `urlPublica` en el esquema (https; vacío la quita; omitida se conserva).
   `marcarFuentePrincipal` es el único escritor de `principal`: bloquea las fuentes del programa, cambia la principal y
   deja el rastro de las dos filas en la misma transacción. Rejas (422, sin tocar la fila): desactivar la principal,
@@ -129,10 +129,10 @@ el test lo hace `emparejar`) · punto 3 ✅ · punto 4: el generador es uno y el
 importe se verifica cuando se construya el 086.
 
 **Falta, en este orden:**
-1. ✅ **0060 aplicada en producción el 2-oct** (ok de Mani; verificada: columnas, índice y CHECK; 61 migraciones; 0 principales). Era ANTES de empujar el código: drizzle pide las columnas
+1. ✅ **0060 aplicada en producción el 2-oct** (ok de desarrollo; verificada: columnas, índice y CHECK; 61 migraciones; 0 principales). Era ANTES de empujar el código: drizzle pide las columnas
    por nombre, y el código en `main` sin la columna rompería toda lectura de `sources` en producción.
 2. Push y checkpoint.
-3. Mani marca la principal de cada programa (ComunicArte: ¿Typeform o Dapta?) y carga su URL.
+3. Desarrollo marca la principal de cada programa (ComunicArte: ¿Typeform o Dapta?) y carga su URL.
 4. **Paso 2 del ADR 0068** (otro commit, otra migración): `reactivarPrograma` exige principal en vez de `form_url`,
    se quitan `programs.form_url`, su campo en `/ajustes/programas` y su parte del CHECK de la 0031.
 5. Fuera de este ticket: la pantalla del builder vive en la tab Campañas (125) y el enlace del closer en el 086;
@@ -140,7 +140,7 @@ importe se verifica cuando se construya el 086.
 
 ---
 
-## Avance 2026-10-06 (Alejo + Claude): paso 2 del ADR 0068 en código, la 0069 sin aplicar
+## Avance 2026-10-06 (desarrollo B + Claude): paso 2 del ADR 0068 en código, la 0069 sin aplicar
 
 - **Código sin `programs.form_url`:** fuera del esquema de drizzle, del zod del programa, de la ficha, del formulario
   "Editar" y del seed local. `reactivarPrograma` exige **fuente principal** y token (`exigirPrincipalYToken`, 422 sin
@@ -161,7 +161,7 @@ importe se verifica cuando se construya el 086.
 - **Cadenero** (otra sesión, solo lectura): aprobado. Arreglados sus menores: docs y comentarios que aún hablaban del
   Forms Link, y el test "la principal de OTRO programa" ahora comprueba que la fila y `change_log` no se mueven.
   `crearProgramaAccion` queda documentada (ninguna pantalla la llama; la creación usa `crearProgramaInactivoAccion`).
-- **Principales marcadas en producción** con el ok de Mani (ComunicArte: Typeform), por el molde desde un script
+- **Principales marcadas en producción** con el ok de desarrollo (ComunicArte: Typeform), por el molde desde un script
   desechable: `url_publica` = el `form_url` de cada programa y `principal`, con su rastro en `change_log` (4 filas,
   con actor). Mapeos intactos. Los tres programas activos tienen principal.
 

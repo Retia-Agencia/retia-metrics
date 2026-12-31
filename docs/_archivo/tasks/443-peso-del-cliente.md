@@ -1,9 +1,9 @@
 ---
 id: 443
 etapa: rendimiento
-serves: "Mani, 14-nov: revisar el lado cliente · docs/_archivo/estudio-rendimiento-y-conexion.md §13.6"
+serves: "desarrollo, 14-nov: revisar el lado cliente · docs/_archivo/estudio-rendimiento-y-conexion.md §13.6"
 depends: [436]
-status: descartado  # 25-dic (Mani): mejora técnica que nadie del equipo pidió. Revierte la decisión del 8-dic
+status: descartado  # 25-dic (desarrollo): mejora técnica que nadie del equipo pidió. Revierte la decisión del 8-dic
 ---
 
 # 443 — El navegador recibe solo lo que la pantalla usa
@@ -16,8 +16,8 @@ abajo, y listas largas que no mandan cientos de nodos de una vez.
 | Ruta | JS | JS comprimido | HTML | Nodos |
 |---|---:|---:|---:|---:|
 | `/mi-espacio` (sin gráficas) | 925 KB | 286 KB | 64 KB | 320 |
-| `/p/[programa]/deals` (Kanban) | 959 KB | 301 KB | 531 KB | 2.807 |
-| `/p/[programa]/hub?seccion=pauta` | 949 KB | 297 KB | 663 KB | 1.802 |
+| `/p/[programa]/deals` (Kanban) | 959 KB | 301 KB | 531 KB | [n] |
+| `/p/[programa]/hub?seccion=pauta` | 949 KB | 297 KB | 663 KB | [n] |
 | `/login` | 508 KB | 159 KB | 4 KB | — |
 
 - Toda ruta carga ~290 KB comprimidos, tenga o no gráficas: el JavaScript no se reparte por pantalla.
@@ -57,9 +57,9 @@ contenedor. Por cada componente cliente de más de ~150 líneas, separa la parte
 interactúa (cliente), y pasa datos ya proyectados por props: nunca la fila completa de la base. Los props de un
 componente cliente se serializan dos veces en el HTML.
 
-**4. Listas largas.** El Kanban manda 114 tarjetas y 2.807 nodos de una vez. Aplica el contrato que ya existe para
+**4. Listas largas.** El Kanban manda 114 tarjetas y [n] nodos de una vez. Aplica el contrato que ya existe para
 las listas ("pagina en el servidor"): cada columna muestra las primeras N tarjetas y un "ver más" que pide las
-siguientes. N se decide mirando la pantalla con Mani (interfaz: `docs/structure.md` §9 y el boceto de referencia).
+siguientes. N se decide mirando la pantalla con desarrollo (interfaz: `docs/structure.md` §9 y el boceto de referencia).
 No cambia qué deals existen ni sus conteos por columna.
 
 **5. Presupuesto.** `tests/peso-de-cliente.test.ts` lee el manifiesto del build (`.next/`) y falla si el JavaScript
@@ -67,7 +67,7 @@ de primera carga de una ruta pasa de su tope; corre en el job de build del CI.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** ya no bloquea el 445; sigue como ticket propio.
+- **8-dic (decisión de desarrollo):** ya no bloquea el 445; sigue como ticket propio.
 
 ## Done cuando
 - [ ] Lista de los 10 módulos más pesados, pegada aquí, antes de cambiar nada.

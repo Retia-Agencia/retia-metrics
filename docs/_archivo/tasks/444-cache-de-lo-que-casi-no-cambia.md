@@ -3,7 +3,7 @@ id: 444
 etapa: rendimiento
 serves: "docs/_archivo/estudio-rendimiento-y-conexion.md §6.3 y §8.6 · decisión 3 de la §10"
 depends: [437, 438]
-status: descartado  # 25-dic (Mani): mejora técnica que nadie del equipo pidió. Revierte la decisión del 8-dic
+status: descartado  # 25-dic (desarrollo): mejora técnica que nadie del equipo pidió. Revierte la decisión del 8-dic
 ---
 
 # 444 — Lo que casi no cambia se lee de caché, con dueño e invalidación
@@ -18,7 +18,7 @@ hacer trabajo de más; después se guarda lo que queda.
 - Toda petición paga 4 consultas de sesión, alcance y layout, y los catálogos (programas activos, cohortes, tasas de
   cambio, árbol de pauta) se releen en cada render aunque cambian pocas veces al día.
 
-## Qué sí y qué no (decisión 3; Mani la confirma al aprobar el ticket)
+## Qué sí y qué no (decisión 3; desarrollo la confirma al aprobar el ticket)
 | Dato | Caché | Se invalida cuando |
 |---|---|---|
 | Programas activos, cohortes y su configuración | Sí | El molde de `lib/catalogo/` escribe esa tabla |
@@ -70,7 +70,7 @@ valor nuevo.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** ya no bloquea el 445; sigue como ticket propio.
+- **8-dic (decisión de desarrollo):** ya no bloquea el 445; sigue como ticket propio.
 
 ## Done cuando
 - [ ] Mecanismo elegido y justificado con la documentación de `node_modules/next/dist/docs/`, escrito aquí.

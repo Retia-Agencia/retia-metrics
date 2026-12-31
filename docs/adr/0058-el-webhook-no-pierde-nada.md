@@ -1,6 +1,6 @@
 # 0058 — El webhook no pierde nada
 
-- **Estado:** aceptada · 28-sep-2026 (Mani)
+- **Estado:** aceptada · 28-sep-2026 (desarrollo)
 - **Relacionadas:** ADR 0004 (se guarda como llegó), ADR 0012 (instancias en la base), ADR 0036
   (qué se promueve), ADR 0054 (el Estado lo manda el formulario), ADR 0055 (el webhook estándar),
   ADR 0057 (la cita de Calendly), tickets 052, 096 y 106
@@ -20,7 +20,7 @@ perdían datos **sin lanzar un error**:
 - el Forms Link trae `utm_*=xxxxx` como plantilla, y ese texto habría entrado como un origen real;
 - una re-agenda con otra cita sobre un deal ya en Agendado **perdía la fecha nueva**.
 
-Mani: *"toca que TODOS los campos del envío lleguen al CRM sin fallo"* y *"testear todos los casos
+Desarrollo: *"toca que TODOS los campos del envío lleguen al CRM sin fallo"* y *"testear todos los casos
 posibles para encontrar fallas rápido, así en producción no se pierden leads"*.
 
 ## Decisión
@@ -28,7 +28,7 @@ posibles para encontrar fallas rápido, así en producción no se pierden leads"
 1. **Caja negra.** Todo envío con firma buena guarda su cuerpo crudo en `sobres_crudos` apenas la
    firma cuadra (`error` nulo = se procesó bien). Si algo falla después, esa misma fila guarda el
    error y la ruta responde 200. Guardar el sobre nunca tumba la ingesta del lead (migración 0034).
-   **Única excepción (Mani, 9-dic): 503** cuando falla el proceso y tampoco se pudo escribir el error en la
+   **Única excepción (desarrollo, 9-dic): 503** cuando falla el proceso y tampoco se pudo escribir el error en la
    caja negra. Con 200, ese envío se perdía sin que nadie lo supiera; con 503 el proveedor puede reintentar y la
    ingesta es idempotente. Esa respuesta no deja fila en `entregas_webhook`: solo va al log.
 2. **Capturar es genérico; entender es configuración.** Toda respuesta, campo oculto y **variable**

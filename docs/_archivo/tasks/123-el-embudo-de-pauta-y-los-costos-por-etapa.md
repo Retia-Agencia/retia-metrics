@@ -8,11 +8,11 @@ status: reemplazado  # 2-dic: por 412, 420 y 458 (¿Qué trae ventas? por campa�
 
 # 123 — El embudo de Pauta y los costos por etapa
 
-> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** por 412, 420 y 458 (¿Qué trae ventas? por campaña y anuncio).
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** por 412, 420 y 458 (¿Qué trae ventas? por campaña y anuncio).
 
 ## Objetivo
 
-Las dos vistas que Anderson dijo que le bastan: el panel de atribución por área (captura 1 de
+Las dos vistas que pauta A dijo que le bastan: el panel de atribución por área (captura 1 de
 `docs/analytics.md`) y el de costos por etapa (captura 2), sobre los datos del CRM y el gasto de Meta.
 
 ## Alcance
@@ -54,7 +54,7 @@ con `entrada = 'formulario'` de área Comercial (link del closer) y uno orgánic
 denominador del costo de Pauta. El área sale de `emparejar` (085), el conteo es por token (DP-11), y
 `leads.entrada` no se lee (ADR 0044 punto 5).
 
-> ⚠️ **1-oct: abierto.** La migración 0057 quita `cohorts.trm_cohorte` (Mani). De dónde sale la TRM del ROAS es
+> ⚠️ **1-oct: abierto.** La migración 0057 quita `cohorts.trm_cohorte` (desarrollo). De dónde sale la TRM del ROAS es
 > la decisión A12 de `docs/plan.md` §7, y se toma antes de E7. Hasta entonces, lo que este documento dice de la
 > "TRM de la cohorte" describe la intención, no una columna que exista.
 
@@ -74,7 +74,7 @@ denominador del costo de Pauta. El área sale de `emparejar` (085), el conteo es
 
 ## Enmienda 19-oct: se adelanta al Hub
 
-Anderson pidió (mensaje de Michael, 19-oct) "embudo de agendas por canal, creativo y UTM". Decidido con Mani: el 123 y
+Pauta A pidió (mensaje de operaciones, 19-oct) "embudo de agendas por canal, creativo y UTM". Decidido con desarrollo: el 123 y
 el 125 se construyen **antes del 250**, sobre la capa de hechos (262), en una ruta de Programa; el 250 los mueve al Hub
 sin rehacerlos. "Creativo" es el anuncio de Meta (`utm_id`, ADR 0062). El 244 y el 247 están integrados.
 

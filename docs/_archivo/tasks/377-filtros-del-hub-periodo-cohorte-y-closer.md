@@ -1,7 +1,7 @@
 ---
 id: 377
 etapa: hub
-serves: "Weekly con Daniel Tovar del 3-nov (docs/hub.md §0, G-1, G-2) · ADR 0067, 0106 · absorbe lo que le faltaba al 251 y la parte del Hub del 360"
+serves: "Weekly con gerencia del 3-nov (docs/hub.md §0, G-1, G-2) · ADR 0067, 0106 · absorbe lo que le faltaba al 251 y la parte del Hub del 360"
 depends: [352]
 status: done
 ---
@@ -13,7 +13,7 @@ lee estos filtros.
 
 ## Por qué
 
-Daniel Tovar, weekly del 3-nov, mirando el filtro de periodo de Tactical:
+Gerencia, weekly del 3-nov, mirando el filtro de periodo de Tactical:
 
 > "Estás mezclando filtros en uno solo. Porque me estás poniendo periodo y SKU en un solo filtro. (...) O es el periodo
 > o es el SKU, o son ambas cosas pero separadas."
@@ -42,7 +42,7 @@ lado, sin tocar este: los dos componen y el URL que se guardó hoy sigue sirvien
    - **Periodo:** Hoy, Ayer, Esta semana, Semana pasada, Este mes, Mes pasado, **Desde el inicio**, Rango. Se quitan
      "Cohorte actual" y "Cohorte anterior" de aquí. "Desde el inicio" = desde la primera venta de la cohorte elegida
      (o, con "Todas", desde el primer hecho del programa) hasta hoy. Por defecto: Desde el inicio (DH-1, decidido por
-   Mani el 3-nov: se abre en la cohorte activa y desde el inicio).
+   desarrollo el 3-nov: se abre en la cohorte activa y desde el inicio).
    - **Closer:** el de hoy, con el parámetro `closer` (nombre único de la 360). Solo para quien `veEquipoComercial`.
    - **Comparar con:** lo del 251 que ya está en `main` ("mismo punto del periodo anterior", "cohorte anterior al mismo
      día hábil", "un rango", "no comparar"). Con una cohorte elegida y "Desde el inicio", "cohorte anterior" compara C3
@@ -53,7 +53,7 @@ lado, sin tocar este: los dos componen y el URL que se guardó hoy sigue sirvien
    histórico de toda la vida del programa. Ninguna consulta nueva: los hechos del 262 ya tienen la dimensión cohorte
    (`hechosDelEmbudo`); el filtro se pasa a la consulta, nunca se filtra en memoria (C-2).
 3. **El texto debajo del filtro Cohorte**, en una línea, siempre visible:
-   "C3 · se vende del 1-oct al 30-nov · primera venta: 3-oct · última: 2-nov · 32 vendidos de 50".
+   "C3 · se vende del 1-oct al 30-nov · primera venta: 3-oct · última: 2-nov · varios vendidos de 50".
    Las fechas salen de la cohorte (`fecha_inicio_ventas`, `fecha_cierre_ventas`) y de la primera y última venta
    reales (la función de venta del 352). Sin ventas: "aún sin ventas". Con "Todas": "Todas las cohortes · primera venta
    del programa: 12-may". Si una venta es anterior al inicio de ventas (los 5 de ComunicArte C3, C-08), la línea lo dice.
@@ -91,11 +91,11 @@ lado, sin tocar este: los dos componen y el URL que se guardó hoy sigue sirvien
 
 - **Deuda previa, no del 377:** `test:humo` falla con closer, paid_trafficker y media por dos errores de consola en `/login · descubrir programas` (un 404 de recurso y la advertencia «script tag while rendering React component»). Reproducido idéntico en un worktree limpio de `main` (`a24320cb`), solo con el rol media. Con gerente y developer el humo pasa en escritorio y celular.
 - Recorrido a 375 px hecho en Comercial y Dinero con cohorte (todas y una) × periodo × comparar: sin desborde ni errores.
-- Pendiente de Mani: las decisiones de «Desde el inicio» (arranca en lo más temprano entre el inicio de ventas y la primera venta; termina en hoy) y las casillas del recorrido y del humo, que quedan sin marcar mientras el humo no esté en verde.
+- Pendiente de desarrollo: las decisiones de «Desde el inicio» (arranca en lo más temprano entre el inicio de ventas y la primera venta; termina en hoy) y las casillas del recorrido y del humo, que quedan sin marcar mientras el humo no esté en verde.
 
 
 ## Cierre (9-nov)
 
-- Recorrido hecho por la sesión padre con gerente en `dev:local` (base local, comunicarte-local): barra con Cohorte, Periodo, Closer y Comparar con; línea de la cohorte («C1 · se vende del 1-sep al 20-nov · primera venta: 10-sep · última: 3-nov · 12 vendidos de 30»); `cohorte=todas` («Todas las cohortes · primera venta del programa: 10-sep»); el enlace viejo `rango=cohorte` abre con C1 activa y Desde el inicio; cifra de Citas (57) y su lista (57 registros, «Cohorte filtrada»); consola limpia; a 375 px sin desborde (scrollWidth = clientWidth).
+- Recorrido hecho por la sesión padre con gerente en `dev:local` (base local, comunicarte-local): barra con Cohorte, Periodo, Closer y Comparar con; línea de la cohorte («C1 · se vende del 1-sep al 20-nov · primera venta: 10-sep · última: 3-nov · varios vendidos de 30»); `cohorte=todas` («Todas las cohortes · primera venta del programa: 10-sep»); el enlace viejo `rango=cohorte` abre con C1 activa y Desde el inicio; cifra de Citas (57) y su lista (varios registros, «Cohorte filtrada»); consola limpia; a 375 px sin desborde (scrollWidth = clientWidth).
 - Observado, sin arreglar: a 763 px de ancho la cifra «Cierre de ventas» se recorta («28,9% (parcial, 38 de 4…»). No lo causa el filtro (la cifra sale igual sin él); sin atribuir a un ticket, queda para la próxima sesión de UI.
 - `test:humo` no se corrió el 9-nov (máquina con swap lleno); la falla previa de roles no gerente en `/login` sigue como deuda, documentada arriba.

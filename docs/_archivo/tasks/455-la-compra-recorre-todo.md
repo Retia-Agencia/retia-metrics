@@ -13,6 +13,6 @@ Conectar las piezas: el sobre guardado (448) se traduce (449), se empareja (450)
 no cruza, va a la bandeja (450) y, al asignarla, sigue el mismo camino. Una compra repetida no hace nada dos veces.
 
 ## Done cuando
-- [ ] Test de punta a punta con el fixture real: deal sin dueño → Students en Parcial (USD 99 contra ticket de USD 149);
+- [ ] Test de punta a punta con el fixture real: deal sin dueño → Students en Parcial ([monto] contra ticket de [monto]);
       deal con dueño → venta del closer; sin lead → bandeja y alerta; mismo evento dos veces → un solo abono.
 - [ ] Un fallo de cualquier paso deja el sobre con su error y no a medias (todo en una transacción por compra).

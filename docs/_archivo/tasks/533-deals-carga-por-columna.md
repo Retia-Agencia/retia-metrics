@@ -9,8 +9,8 @@ status: done  # 19-dic: p95 del servidor medido en producción tras el deploy; e
 # 533 · Deals carga por columna y monta solo lo visible
 
 ## Por qué
-Medido el 9-dic: la pantalla Deals de comunicarte y tactical-investor construía ~2.200 tarjetas (solo Registrado tenía
-1.144), mandaba ~2,1 MB de props (~1 KB por tarjeta) y montaba cada `TarjetaDealCard` con su menú y su arrastre. El
+Medido el 9-dic: la pantalla Deals de comunicarte y tactical-investor construía ~[n] tarjetas (solo Registrado tenía
+[n]), mandaba ~2,1 MB de props (~1 KB por tarjeta) y montaba cada `TarjetaDealCard` con su menú y su arrastre. El
 navegador se saturaba. El servidor iba bien (p50 0,16 s, p95 1,4 a 3,1 s, 22 consultas).
 
 ## Decisión
@@ -43,16 +43,16 @@ normalizado), no una columna.
 - [x] `tests/kanban-paginado.test.ts`: cifras de la columna entera, páginas que reproducen la columna, búsqueda por
       teléfono y cédula por la consulta paginada; tope de `/p/[programa]/deals` en 23. CI verde.
 - [x] Recorrido en `dev:local`: bajar una columna larga, arrastrar a una columna vacía, mover y ver el refresco.
-      9-dic, gerente, 354 deals en Registrado: 349/349 por páginas, 9 a 12 tarjetas montadas por columna (92 en el
-      tablero de 524), ~22 nodos por tarjeta (página ~2.400 nodos), orden por nombre igual a `localeCompare` es,
+      9-dic, gerente, varios deals en Registrado: 349/349 por páginas, 9 a 12 tarjetas montadas por columna (92 en el
+      tablero de 524), ~22 nodos por tarjeta (página ~[n] nodos), orden por nombre igual a `localeCompare` es,
       arrastre a A futuro vacía y movimiento con refresco. Destapó el crash del motivo libre (PR #265, aparte).
 - [x] Medición en producción del peso de la página y del p95 tras el deploy.
       9-dic, gerente, comunicarte, vista Todo, deploy `dpl_4D1K…` (29ea7fce):
       | | Antes (main 8-dic) | Después |
       |---|---|---|
-      | Deals en el tablero | 2.201 | 2.204 |
+      | Deals en el tablero | [n] | [n] |
       | Tarjetas en el HTML | todas (~2,1 MB de props, medido con `tableroKanban`) | 40 por columna: 420 KB el documento entero (44 KB comprimido) |
-      | Tarjetas montadas | 2.201 (~48.000 nodos solo en tarjetas, a ~22 por tarjeta) | 59; la página entera tiene 1.791 nodos |
+      | Tarjetas montadas | [n] (~[n] nodos solo en tarjetas, a ~22 por tarjeta) | 59; la página entera tiene [n] nodos |
       | Memoria JS | sin medir | 22 MB al cargar; 18 MB tras bajar 281 tarjetas de Registrado |
       | DOMContentLoaded | sin medir | ~1,0 s |
       | Página siguiente al bajar | no existía | 200 a 420 ms, ~5 KB comprimido |

@@ -1,6 +1,6 @@
 # 0136 — La venta cuenta por el día del primer pago, no por el día de la etapa
 
-- **Estado:** aceptada · 18-nov-2026 (Mani). Reemplaza la decisión de fechar la venta por la primera entrada del deal a Abonado o Completo (tickets 352 y 392, ADR 0024 y ADR 0115 N1).
+- **Estado:** aceptada · 18-nov-2026 (desarrollo). Reemplaza la decisión de fechar la venta por la primera entrada del deal a Abonado o Completo (tickets 352 y 392, ADR 0024 y ADR 0115 N1).
 - **Relacionadas:** ADR 0013 (caja y ventas separadas: se conservan separadas), ADR 0113 (el abono `adicional` no vende), ADR 0038 (anular no es perder), ADR 0026 (vigencia), ticket 456, hallazgo D-1 de la auditoría de coherencia del 18-nov.
 
 ## Contexto

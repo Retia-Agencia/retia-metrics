@@ -1,7 +1,7 @@
 # 0164: La pieza recorre seis hechos, se agenda por normas con fecha y su salud se mide en días
 
-- **Estado:** aceptado, 24-dic-2026, en lo que pidió Gerencia (Daniel Tovar, F7 en `docs/media/crudo/`). Lo marcado **(propuesta)** es
-  de tech y lo confirma Mani antes de la migración del ticket que lo use.
+- **Estado:** aceptado, 24-dic-2026, en lo que pidió Gerencia (gerencia, F7 en `docs/media/crudo/`). Lo marcado **(propuesta)** es
+  de tech y lo confirma desarrollo antes de la migración del ticket que lo use.
 - **Enmendado por:** ADR 0166 (29-dic): el punto 3 ya no tiene dos motivos fijos; el motivo es texto y aparte se marca si se vuelve a proponer.
 - **Enmienda:** ADR 0110 (puntos 3, 5 y 6), ADR 0107 (punto 5) y ADR 0111 (qué hace la pantalla de guiones).
 - **Confirma:** ADR 0108 (todo link de pieza sale del generador), 0024 (derivado, nunca guardado), 0026 (se anula, no se borra),
@@ -26,13 +26,13 @@ saber cuándo se queda sin trabajo un editor y cuándo queda vacío un espacio. 
 4. **Los archivos no entran al CRM.** Crudo en el Drive de audiovisual, editado en Frame: la base guarda links.
 5. **Las normas de la parrilla son filas con «rige desde».** Una norma nueva no edita la anterior: la releva desde su fecha. Lo
    publicado no se mueve; lo movido a mano se respeta **(propuesta)**. **Los espacios de cada creador (cuántos, nombre y hora), el tipo de
-   cada uno y los tipos mismos son filas que media edita** (Mani, 24-dic); un cambio de un solo día es una excepción con su fecha y no
+   cada uno y los tipos mismos son filas que media edita** (desarrollo, 24-dic); un cambio de un solo día es una excepción con su fecha y no
    toca la norma. El código solo conoce la clase del tipo: se edita, se diseña o la sube el creador.
 6. **Dos saludes, dos funciones.** Edición (días hábiles con trabajo) y publicación (días con espacios llenos), por creador. La
    capacidad es un dato de cada pareja editor y creador, en videos por día, con los días que trabaja y «rige desde»: un cambio futuro no
    reescribe la cuenta de hoy. Los tiempos entre pasos también son datos.
 7. **Entran el editor y audiovisual, cada uno solo a lo suyo.** No ven leads, dinero ni el trabajo de otros. Son dos
-   roles nuevos, `editor` y `audiovisual`, porque los roles no heredan (ADR 0003); no conectan su IA al CRM (Mani, 24-dic, ticket 580).
+   roles nuevos, `editor` y `audiovisual`, porque los roles no heredan (ADR 0003); no conectan su IA al CRM (desarrollo, 24-dic, ticket 580).
 
 ## Por qué
 

@@ -3,8 +3,8 @@ id: 561
 etapa: mcp
 serves: "Restricciones «Capacidades por rol» y «Deal central»: lo que cada rol ve y lo que el CRM permite es una decisión escrita, igual en la pantalla, en el MCP y en SQL"
 depends: []
-status: done  # 14-dic: respondidas por Mani y ejecutadas en el 556, 558, 560 y 562
-pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
+status: done  # 14-dic: respondidas por desarrollo y ejecutadas en el 556, 558, 560 y 562
+pedido_por: "desarrollo, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "todos los roles"
 pantalla: "las respuestas pueden cambiar Leads, Students, la lista «No agendaron» del Hub y lo que acepta el registro de abonos y líneas"
 medida_de_uso: "no aplica: son decisiones; cada una se mide en el ticket que la ejecuta"
@@ -50,7 +50,7 @@ Recomendación (sin decidir):
 - 8: aceptar hasta hoy y pedir confirmación explícita para una fecha futura, como el sobrepago.
 - 10: documentarla como intencional y guardar en la bitácora el rol de la vista, porque es como se prueban las acciones de otro rol.
 
-## Respuestas (Mani, 14-dic-2026)
+## Respuestas (desarrollo, 14-dic-2026)
 
 | # | Decisión | La ejecuta |
 |---|---|---|
@@ -63,7 +63,7 @@ Recomendación (sin decidir):
 | 7 | Un deal no tiene dos líneas vigentes del mismo SKU: se rechaza. Lo que se pague de más es sobrepago. | 558 punto 3 |
 | 8 | El abono acepta la fecha que elija quien lo registra, también futura: se queda como hoy, sin regla nueva. | Nadie: el 558 punto 1 sale |
 | 9 | No se vende a valor 0: una venta sin cobro es cortesía (`marcar_cortesia`). Una sola regla para `asignar_sku` y `editar_valor_linea`. | 558 punto 4 |
-| 10 | La vista de rol escribe con la identidad del developer, a propósito. No se guarda el rol de la vista en la bitácora: `user_id_vista` solo lo llena «Ver como» a una persona (Mani, 14-dic: «da igual», sin migración). | 562 punto 2 |
+| 10 | La vista de rol escribe con la identidad del developer, a propósito. No se guarda el rol de la vista en la bitácora: `user_id_vista` solo lo llena «Ver como» a una persona (desarrollo, 14-dic: «da igual», sin migración). | 562 punto 2 |
 
 ## Done cuando
 - [x] Las diez respuestas están aquí con fecha y quién decidió, y `docs/mcp.md` §3 refleja las de rol.

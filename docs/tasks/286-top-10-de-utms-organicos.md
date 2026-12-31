@@ -1,18 +1,18 @@
 ---
 id: 286
 etapa: origen
-serves: "Cada 15 días Anderson recibe el top 10 de orígenes orgánicos por agendas y ventas, y el mismo ranking vive en Hub › Origen (Michael, 19-oct)"
+serves: "Cada 15 días pauta A recibe el top 10 de orígenes orgánicos por agendas y ventas, y el mismo ranking vive en Hub › Origen (operaciones, 19-oct)"
 depends: [246, 262, 260]
-status: todo  # 8-dic (decisión de Mani): se mantiene, frente de Mani con Juanito
+status: todo  # 8-dic (decisión de desarrollo): se mantiene, frente de desarrollo con Juanito
 ---
 
 # 286 — El top 10 de UTMs orgánicos cada 15 días
 
-> **2-dic ([hub-simple](../_archivo/hub-simple.md) §6, aprobado por Mani):** se descarta la parte del Hub; queda solo lo de Juanito.
+> **2-dic ([hub-simple](../_archivo/hub-simple.md) §6, aprobado por desarrollo):** se descarta la parte del Hub; queda solo lo de Juanito.
 
 ## Por qué
 
-En el mensaje de Michael (19-oct): *"compártele a Anderson el top 10 orgánico cada 15 días"*. El orgánico con UTM ya
+En el mensaje de operaciones (19-oct): *"compártele a pauta A el top 10 orgánico cada 15 días"*. El orgánico con UTM ya
 está en el CRM: el área Orgánico de la regla de `resolverCanal` (ADR 0087), con su canal y su cuenta (`instagram
 rosario`).
 
@@ -29,7 +29,7 @@ rosario`).
 
 ## Avance
 
-- **8-dic (decisión de Mani):** se mantiene, es su frente con Juanito.
+- **8-dic (decisión de desarrollo):** se mantiene, es su frente con Juanito.
 
 ## Done cuando
 

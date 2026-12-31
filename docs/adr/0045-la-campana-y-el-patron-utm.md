@@ -19,7 +19,7 @@ la regla que reconoce sus envíos (ADR 0051): el link y la regla no pueden discr
 
 **2. Un patrón UTM se expresa con dos catálogos:** el **Canal** (`utm_source` + `utm_medium`, con su
 Área) y la **Campaña** (`utm_campaign`). Es lo único que traduce el origen crudo de un envío a un
-dueño. No hay niveles debajo de la campaña: **conjunto y anuncio quedaron fuera de alcance** (Mani,
+dueño. No hay niveles debajo de la campaña: **conjunto y anuncio quedaron fuera de alcance** (desarrollo,
 21-sep), así que *"qué anuncio está vendiendo"* deja de ser contestable a cambio de un modelo que se
 decide donde de verdad se mueve presupuesto, en la campaña.
 

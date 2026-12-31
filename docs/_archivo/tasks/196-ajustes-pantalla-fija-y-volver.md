@@ -12,7 +12,7 @@ Sesión **P4**, frente de pantallas de la ola O6. **No depende del 193**: arranc
 
 ## Por qué existe
 
-**A-100 (Mani, 4-oct).** Cada pantalla que se abre desde una tarjeta de Ajustes crece en scroll de página, y ninguna
+**A-100 (desarrollo, 4-oct).** Cada pantalla que se abre desde una tarjeta de Ajustes crece en scroll de página, y ninguna
 tiene cómo volver a Ajustes.
 
 ## Alcance

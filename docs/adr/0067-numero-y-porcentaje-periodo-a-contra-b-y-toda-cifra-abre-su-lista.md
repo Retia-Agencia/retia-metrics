@@ -1,6 +1,6 @@
 # 0067 — Número y porcentaje siempre, periodo A contra B, y toda cifra abre su lista
 
-- **Estado:** aceptado · 1-oct-2026 (Mani, `/grill-with-docs` del lote 1). Generaliza a todo el dashboard el
+- **Estado:** aceptado · 1-oct-2026 (desarrollo, `/grill-with-docs` del lote 1). Generaliza a todo el dashboard el
   comparativo al mismo día hábil (DP-16) y el selector del 089. Se vuelve contrato de pantalla en
   `docs/structure.md` §9.
 - **Relacionadas:** ADR 0023 (el filtro sale de la URL), ADR 0024 (una cifra, una definición), ADR 0043 y
@@ -10,7 +10,7 @@
 ## Contexto
 
 El dashboard de 30X compara *"this month so far"* el día 1 contra el mes entero, da porcentajes sin base y
-cifras sin variación, usa ejes logarítmicos y no deja entrar al detalle. Dani: *"me toca calcular en la
+cifras sin variación, usa ejes logarítmicos y no deja entrar al detalle. Gerencia: *"me toca calcular en la
 cabeza"*, *"yo poder decidir contra qué periodo quiero contrastar"*, *"clic, clic, clic hasta la minucia"*.
 
 ## Decisión
@@ -44,5 +44,5 @@ cabeza"*, *"yo poder decidir contra qué periodo quiero contrastar"*, *"clic, cl
 |---|---|
 | Comparar por día calendario | La cifra se movería por cuántos fines de semana caen en el rango, no por el negocio |
 | Toda cifra abre una lista de deals | La caja abriría deals y la suma de la lista no daría la cifra |
-| La lista completa de una vez, inline | Miles de filas encima de la gráfica; Mani pidió ver primero el resumen |
+| La lista completa de una vez, inline | Miles de filas encima de la gráfica; desarrollo pidió ver primero el resumen |
 | En "todos", obligar a elegir programa antes | Un paso de más para una vista que ya está partida por programa |

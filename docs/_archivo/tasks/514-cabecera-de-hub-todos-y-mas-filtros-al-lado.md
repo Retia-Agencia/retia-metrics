@@ -1,7 +1,7 @@
 ---
 id: 514
 etapa: hub
-serves: "docs/hub-simple.md §7 · D-12 (una cifra en un solo lugar) · pedido de Mani del 5-dic tras ver el 511 y el 508"
+serves: "docs/hub-simple.md §7 · D-12 (una cifra en un solo lugar) · pedido de desarrollo del 5-dic tras ver el 511 y el 508"
 depends: [508, 511]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-Mani, 5-dic, tras ver el 511 y el 508: el Hub de todos los programas tiene que tener la misma cabecera que el Hub de un
+Desarrollo, 5-dic, tras ver el 511 y el 508: el Hub de todos los programas tiene que tener la misma cabecera que el Hub de un
 programa, y «Más filtros» debe abrirse hacia el lado, no como una fila debajo.
 
 Hoy las dos cabeceras no se parecen (fuente: `app/(app)/hub/page.tsx:79-82` y `:132-139` frente a
@@ -51,7 +51,7 @@ Hoy las dos cabeceras no se parecen (fuente: `app/(app)/hub/page.tsx:79-82` y `:
   como máximo dos líneas en Pauta y una en Comercial y Dinero.
 - Recorrido en claro, oscuro y 375 px como gerente y paid trafficker, en ambos Hubs; lint y build limpios.
 
-## Decisiones de Mani durante el recorrido (6-dic)
+## Decisiones de desarrollo durante el recorrido (6-dic)
 
 - **«Más filtros» en la misma fila** (no panel lateral), con entrada deslizada corta hacia la derecha
   (`slide-in-from-left-2`, 200 ms, sin animación con `prefers-reduced-motion`). A ~1340 px, Pauta del programa con el

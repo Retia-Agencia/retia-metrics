@@ -1,29 +1,29 @@
 ---
 id: 424
 etapa: pauta
-serves: "Dani Rodríguez (Paid Media), audio del 11-nov, «top 1 prioridades»: ver y descargar la traza completa de cada lead (formulario, campaña, agenda, compra, programa) · Mani, 12-nov"
+serves: "media B (Paid Media), audio del 11-nov, «top 1 prioridades»: ver y descargar la traza completa de cada lead (formulario, campaña, agenda, compra, programa) · desarrollo, 12-nov"
 depends: []
-status: done  # 9-dic (decisión de Mani): Mani lo cierra sin esperar la confirmación de Dani Rodríguez
+status: done  # 9-dic (decisión de desarrollo): desarrollo lo cierra sin esperar la confirmación de media B
 ---
 
 # 424 — La historia del lead se descarga desde la lista que ya abre cada cifra
 
-> ⚠️ **Ticket delicado: es ensamblaje, no construcción (Mani, 12-nov).** El repo ya tiene casi todas las piezas
+> ⚠️ **Ticket delicado: es ensamblaje, no construcción (desarrollo, 12-nov).** El repo ya tiene casi todas las piezas
 > después de los refactors de métricas (385, 403) y de UI (419, boceto aprobado). Este ticket **no crea ninguna métrica,
 > ningún universo, ningún hecho nuevo, ninguna pantalla nueva ni ninguna forma visual nueva**. Si al implementarlo
-> aparece la necesidad de algo de eso, se para y se pregunta a Mani; no se resuelve dentro del ticket. Lo que falta
+> aparece la necesidad de algo de eso, se para y se pregunta a desarrollo; no se resuelve dentro del ticket. Lo que falta
 > por definir en métricas (DM-8, 421, 385) tampoco se decide aquí.
 
 ## El pedido
 
-Dani Rodríguez, textual: *«necesito ver la traza… de todos los pasos del formulario, de dónde llegó… van a haber
+Media B, textual: *«necesito ver la traza… de todos los pasos del formulario, de dónde llegó… van a haber
 compradores, entonces la compra, el programa… necesito toda la traza del formulario y de las campañas de publicidad
-del lead. Necesito poder visualizar y descargar la información así.»* Mani: la historia del lead de punta a punta,
+del lead. Necesito poder visualizar y descargar la información así.»* Desarrollo: la historia del lead de punta a punta,
 descargable con filtros de fecha, programa y demás.
 
 ## Las piezas que ya existen (medido el 12-nov)
 
-| Lo que pide Dani | Pieza existente | Dónde |
+| Lo que pide media B | Pieza existente | Dónde |
 |---|---|---|
 | **Qué leads** (fecha, programa, cohorte, canal, campaña, anuncio, paso del embudo, calidad) | La lista detrás de cada cifra: el universo de cada métrica con sus filtros, paginada en el servidor (ADR 0067, C-2) | `lib/queries/metricas-con-filas.ts` (`FiltrosDeMetrica`), `lib/queries/metricas-filtros.ts`, `app/(app)/p/[programa]/hub/lista/page.tsx` |
 | **Qué ve cada rol** | Proyección por rol ya decidida: el paid trafficker ve persona y etapa, sin closer, deal ni monto (350, enmienda del 29-oct a DP-12 y ADR 0052) | `proyectarParaPauta` / `proyectarListaSegunRol` (`metricas-con-filas.ts:233`), `veLeadsDePauta` y `veEquipoComercial` en `lib/auth/roles.ts` |
@@ -55,7 +55,7 @@ cada lead que ya arman las fichas.
 
 ## Fuera de este ticket, a propósito
 
-- Una métrica, un universo o un filtro nuevo en `metricas-con-filas.ts` o `filtros-de-lista.ts`. Si Dani pide un corte
+- Una métrica, un universo o un filtro nuevo en `metricas-con-filas.ts` o `filtros-de-lista.ts`. Si media B pide un corte
   que la lista no tiene, se anota como pedido aparte.
 - Una pantalla de "historia" nueva o una línea de tiempo nueva en la ficha.
 - Cambiar qué ve el paid trafficker (ver D-1).
@@ -63,24 +63,24 @@ cada lead que ya arman las fichas.
 
 ## Decisiones
 
-- **D-1. Dani pide «la compra».** Lo vigente le oculta el monto. Recomendación: el archivo respeta la proyección de hoy
+- **D-1. Media B pide «la compra».** Lo vigente le oculta el monto. Recomendación: el archivo respeta la proyección de hoy
   (el evento dice «compró, en Abonado», sin monto); verlo con monto exige el sí de Gerencia y la enmienda del ADR 0052
   en el mismo commit (N8), en otro ticket.
 - **D-2. Datos personales en el archivo.** El CSV del 350 es anónimo a propósito. Recomendación: el archivo lleva lo que
   la pantalla ya le muestra a ese rol (nombre para quien lo ve) más el link a la ficha; **nunca correo ni teléfono**.
-  Confirmar con Mani.
-- **D-3. Si la lista que usa Dani hoy no es la de una cifra concreta** (quiere "todos los leads de la semana"), se usa la
-  cifra Registros con sus filtros de origen, que ya existe. Confirmar con Dani que le basta.
+  Confirmar con desarrollo.
+- **D-3. Si la lista que usa media B hoy no es la de una cifra concreta** (quiere "todos los leads de la semana"), se usa la
+  cifra Registros con sus filtros de origen, que ya existe. Confirmar con media B que le basta.
 
-### Respuestas (Mani, 12-nov)
+### Respuestas (desarrollo, 12-nov)
 
 - **D-1 → con monto, en este ticket.** El archivo lleva el monto de la compra y de cada abono también para el paid
   trafficker. Sigue sin closer ni deal para quien no cumple `veEquipoComercial`. Se enmienda el ADR 0052 en el mismo
   diff (N8). La pantalla de la lista no cambia: la enmienda es del archivo.
-- **D-2 → nombre, correo y teléfono, para todo rol que abre la lista; sin links al CRM.** Mani: *«poco ton de links del
+- **D-2 → nombre, correo y teléfono, para todo rol que abre la lista; sin links al CRM.** Desarrollo: *«poco ton de links del
   CRM que nadie va a abrir es solamente fricción»*. Reemplaza la recomendación (nunca correo ni teléfono) y la casilla
   correspondiente del "Done cuando". Misma enmienda del ADR 0052, dentro de este ticket.
-- **D-3 → Registros con sus filtros de origen.** Mani le confirma a Dani Rodríguez; la casilla queda abierta hasta su sí.
+- **D-3 → Registros con sus filtros de origen.** Desarrollo le confirma a media B; la casilla queda abierta hasta su sí.
 
 ## Done cuando
 
@@ -96,4 +96,4 @@ cada lead que ya arman las fichas.
 - [x] Test: la ficha del lead y la del deal siguen dando lo mismo después de generalizar sus funciones.
 - [x] `npm run build`; recorrido en `dev:local` con gerente y paid trafficker, claro, oscuro y 375 px, lado a lado con el
       boceto.
-- [x] **9-dic (decisión de Mani): Mani lo cierra sin esperar la confirmación de Dani Rodríguez.** Dani Rodríguez descargó una semana real y dijo que le sirve.
+- [x] **9-dic (decisión de desarrollo): desarrollo lo cierra sin esperar la confirmación de media B.** Media B descargó una semana real y dijo que le sirve.

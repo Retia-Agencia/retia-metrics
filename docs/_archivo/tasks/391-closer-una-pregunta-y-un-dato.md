@@ -16,7 +16,7 @@ Hay 3 abonos con `closer_id` (texto) sin usuario resoluble, que aparecen como cl
 
 ## Alcance
 
-**Cubre:** F3-05 (los 3 abonos) y F3-07 (las 3 ventas). Escritura de producción con el ok de Mani, por `crearConRastro`/`editarConRastro` y no por `UPDATE` a mano. Sin código de métricas: puede ir en la ola 1.
+**Cubre:** F3-05 (los 3 abonos) y F3-07 (las 3 ventas). Escritura de producción con el ok de desarrollo, por `crearConRastro`/`editarConRastro` y no por `UPDATE` a mano. Sin código de métricas: puede ir en la ola 1.
 
 **Archivos calientes:** ninguno de métricas (solo la escritura de datos y `lib/db/schema.ts` para el `CHECK`).
 
@@ -26,13 +26,13 @@ Hay 3 abonos con `closer_id` (texto) sin usuario resoluble, que aparecen como cl
 
 Una sola definición de "closer" por métrica y `embudoPorCloser` sobre `embudoDelRango`: es el [404](./404-closer-una-pregunta-y-una-definicion.md).
 
-## Decisión de Mani (8-nov)
+## Decisión de desarrollo (8-nov)
 
-Las 3 ventas históricas de Comunicarte quedan **sin dueño** a propósito (sus closers, Juanjo Gaitan y Alejo Carvajal, ya no son dueños posibles de ese programa: dárselos cruzaría la frontera de programa). Los 3 abonos conservan su texto. El CHECK exceptúa los deals con `huella_migracion` (ADR 0122). La presentación de esos abonos en el comparativo es del 404.
+Las 3 ventas históricas de Comunicarte quedan **sin dueño** a propósito (sus closers, customer success A y gerencia comercial, ya no son dueños posibles de ese programa: dárselos cruzaría la frontera de programa). Los 3 abonos conservan su texto. El CHECK exceptúa los deals con `huella_migracion` (ADR 0122). La presentación de esos abonos en el comparativo es del 404.
 
 ## Done cuando
 
-- [x] Decidido sin escribir datos: 0 escrituras en producción; el script de corrección se borró (decisión de Mani, ADR 0122).
-- [x] `CHECK` (migración 0120) aplicado en producción el 8-nov con el ok de Mani, validado, y probado (una venta sin dueño se rechaza; una anulada o histórica migrada no).
+- [x] Decidido sin escribir datos: 0 escrituras en producción; el script de corrección se borró (decisión de desarrollo, ADR 0122).
+- [x] `CHECK` (migración 0120) aplicado en producción el 8-nov con el ok de desarrollo, validado, y probado (una venta sin dueño se rechaza; una anulada o histórica migrada no).
 - [x] Rutas E6, E11 y E12 de `moverEtapa` exigen `dueno` (hoy un deal sin dueño revienta contra el CHECK con un 23514 crudo, no con el 409 «El deal no tiene dueño»; `lib/deals/requisitos.ts:94-100`).
 - [x] Regla N8 (ADR 0115): fila de `docs/metricas.md`, vocabulario de `overview.md` §11 y ADR 0122 reescritos en el mismo commit, título e índice incluidos.

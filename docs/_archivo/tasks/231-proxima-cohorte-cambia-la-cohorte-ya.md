@@ -1,7 +1,7 @@
 ---
 id: 231
 etapa: corte
-serves: "Mani, 12-oct: Próxima cohorte mueve el deal ya, para no dejar deals muertos"
+serves: "desarrollo, 12-oct: Próxima cohorte mueve el deal ya, para no dejar deals muertos"
 depends: [227]
 status: done
 ---
@@ -12,7 +12,7 @@ status: done
 
 Hoy "Próxima cohorte" deja el pendiente `proxima_cohorte` con `cohorte_destino_id` y el deal sigue en la cohorte
 vieja hasta que alguien lo toque después del inicio de ventas de la destino (RET y `mudaDeCohorte` en
-`lib/deals/mover-etapa.ts`). Un deal que nadie toca se queda muerto en la cohorte vieja. Mani (12-oct) decide:
+`lib/deals/mover-etapa.ts`). Un deal que nadie toca se queda muerto en la cohorte vieja. Desarrollo (12-oct) decide:
 **elegir Próxima cohorte cambia la cohorte del deal ya.** Enmienda lo decidido en el 227 (Próxima cohorte "espera").
 
 ## Qué se construye
@@ -28,7 +28,7 @@ vieja hasta que alguien lo toque después del inicio de ventas de la destino (RE
   §3 (PC y RET) actualizada. El valor del enum `proxima_cohorte` y la columna `cohorte_destino_id` se quedan hasta
   una migración aparte (no se quitan aquí).
 - Deals que hoy tienen el pendiente `proxima_cohorte`: el ticket deja un script que los muda a su
-  `cohorte_destino_id` por la misma función, en seco primero; se corre en producción solo con el ok de Mani (la
+  `cohorte_destino_id` por la misma función, en seco primero; se corre en producción solo con el ok de desarrollo (la
   sesión principal lo corre, no el agente).
 
 ## Done cuando

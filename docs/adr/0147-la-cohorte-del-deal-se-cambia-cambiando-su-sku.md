@@ -1,13 +1,13 @@
 # 0147 — La cohorte del deal se cambia cambiando su SKU
 
-- **Estado:** aceptada · 2-dic-2026 (Mani).
+- **Estado:** aceptada · 2-dic-2026 (desarrollo).
 - **Resuelve:** D-5 de `docs/norte-del-sku.html`, con la decisión de pasar o descartar abonos.
 - **Confirma:** ADR 0140: las líneas son la fuente de verdad del ciclo del deal.
 - **Enmendado por:** ADR 0157 (10-dic-2026): el sistema también cambia el SKU, solo cuando el lead vuelve y el suyo ya cerró ventas.
 
 ## Contexto
 
-Maru necesitaba mover un deal a otra cohorte, pero «Cambiar cohorte» solo mostraba C1. El diálogo filtraba destinos por la ventana
+Closer B necesitaba mover un deal a otra cohorte, pero «Cambiar cohorte» solo mostraba C1. El diálogo filtraba destinos por la ventana
 de fechas aunque el ciclo del deal ya se deriva de sus líneas. Eso permitía cambiar una cohorte por fuera del SKU y
 dejaba dos fuentes de verdad para la misma pertenencia.
 

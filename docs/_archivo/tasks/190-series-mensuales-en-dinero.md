@@ -22,7 +22,7 @@ status: done
 - Test: la serie del mes cuadra con la tarjeta del mismo mes del dashboard y con la página de Metas.
 - Typecheck, lint, tests, `npm run build`; recorrido en `dev:local`, 375 px.
 
-## Nota de cierre (5-oct, Alejo + Claude; Codex empezó y se quedó sin cuota)
+## Nota de cierre (5-oct, desarrollo B + Claude; Codex empezó y se quedó sin cuota)
 
 - `lib/queries/series-dinero.ts` (`leerSeriesDeDinero`): seis meses hasta el mes del final de A (el último corta en
   hoy, Bogotá). Cupos por `ventasConDiaEn`, contratado por `contratadoDeDeals` en lotes por mes (por día solo en los dos

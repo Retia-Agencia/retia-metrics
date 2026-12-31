@@ -57,9 +57,9 @@ Si, con revision.
 - **"Con Calendly" ya no crea la Call sin fecha para que el closer la complete:** el deal nace en
   Agendado y la Call llega de Calendly con su fecha real (ticket 096). Si la integración no existe
   todavía, el closer crea la Call a mano.
-- **Deals históricos (decidido por Mani):** esta regla abre deals **solo para leads nuevos desde el
+- **Deals históricos (decidido por desarrollo):** esta regla abre deals **solo para leads nuevos desde el
   corte**. Los leads viejos de Setteo entran con la migración de la etapa 7 respetando su estado de
-  gestión (ticket 080), no como ~2.400 deals iguales en Pendiente Setteo.
+  gestión (ticket 080), no como ~varios deals iguales en Pendiente Setteo.
 - "Re-envío con deal en 4 o más" se lee con la lista explícita: deal en 4, 5, 6 o 7 (ninguna regla
   compara números de etapa).
 
@@ -78,7 +78,7 @@ Si, con revision.
   Agendado (o mueve a Agendado desde 1, 2 o 9). Sin calificación: no abre nada.
 - **La llama la ingesta, no "el sync":** `ingerirEntradas` aplica la regla solo cuando se lo pide su
   llamador. El webhook (106) la pide; el traslado desde Sheets **no**, porque los leads viejos entran
-  por el 080 con su estado de gestión (decisión de Mani del 24-sep, arriba).
+  por el 080 con su estado de gestión (decisión de desarrollo del 24-sep, arriba).
 - "Los 9 casos de Setteo → Calendly de `dev`" del Done se prueban con envíos sintéticos: sin sync vivo,
   en `dev` ya no llegan envíos nuevos que los produzcan.
 
@@ -101,12 +101,12 @@ Si, con revision.
 - **La fecha no viene en el link** (verificado el 28-sep en la hoja de Tactical, columna "Agenda aquí tu
   entrevista"): es `https://calendly.com/d/<evento>/<nombre>/invitees/<uuid>`, sin fecha. Se lee
   preguntándole a la API de Calendly por ese invitado, que pide un token (decisión A5, ticket 096).
-  Mani (28-sep) quiere usar la fecha de Calendly; falta el token. Opción descartada por ahora: dejar que
+  Desarrollo (28-sep) quiere usar la fecha de Calendly; falta el token. Opción descartada por ahora: dejar que
   el sistema entre a Agendado sin fecha (afloja una regla del motor).
 
 > **28-sep, más tarde: resuelto el camino.** Los tokens de Calendly de los dos programas funcionan (rol
 > `owner`, ven todas las citas) y los 10 ids de invitado probados de la hoja de Tactical aparecieron en la
-> API con su fecha. Mani: el token vive en la base, en el programa (ADR 0057, ticket **109**). Con el 109
+> API con su fecha. Desarrollo: el token vive en la base, en el programa (ADR 0057, ticket **109**). Con el 109
 > hecho, la regla crea la llamada con su fecha y el movimiento Setteo → Agendado pasa el motor.
 
 ---
@@ -138,7 +138,7 @@ Si, con revision.
   Además, tras el primer envío el deal queda en Agendado (avanzado), así que un reenvío del mismo
   `con_calendly` cae en `notificar_reenvio` y ni siquiera intenta crear la llamada.
 
-**La NOTA (resuelto por la sesión principal, 28-sep, con el ok de Mani).** Kiro la dejó solo en el
+**La NOTA (resuelto por la sesión principal, 28-sep, con el ok de desarrollo).** Kiro la dejó solo en el
 resultado de la ingesta porque `deal_actividades.user_id` era NOT NULL. Así se perdía: el resultado solo
 viaja en la respuesta del webhook. **Migración 0032** (aplicada en producción): `deal_actividades.user_id`
 acepta nulo = el sistema (como `deal_etapa_historial.user_id` y `deals.creado_por`), y el CHECK
@@ -146,7 +146,7 @@ acepta nulo = el sistema (como `deal_etapa_historial.user_id` y `deals.creado_po
 habilita En Contacto): el sistema solo deja notas. `aplicarReglaDeDeal` escribe la nota con
 `dejarNota()` por `crearConRastro`, sobre el deal nuevo o el deal en 1/2/9 que se queda donde está.
 
-**Verificación (revisión de la sesión principal):** `npm test` **1.017** pasando, `npm run typecheck`,
+**Verificación (revisión de la sesión principal):** `npm test` **[n]** pasando, `npm run typecheck`,
 `npm run lint` y `npm run build` limpios. `resolverCitaDeEnvio` probado contra **Calendly real** con el
 token de Tactical guardado en la base: una cita activa sale `vigente` con la fecha exacta, una cancelada
 sale `cancelada`, un uuid falso `no_encontrada` y un token malo `error`.
@@ -156,7 +156,7 @@ sale `cancelada`, un uuid falso `no_encontrada` y un token malo `error`.
 - **La prueba de punta a punta con un envío real** llega con el 106 (fuente webhook creada, URL y
   secreto en Typeform, un envío de prueba). Hasta entonces el payload de los tests es inventado.
 - **Nadie ve todavía la nota ni el aviso de re-envío:** no existe pantalla de deal. El botón "buscar
-  llamada" y el dropdown de llamadas de Calendly son del 096 (pedido de Mani anotado ahí).
+  llamada" y el dropdown de llamadas de Calendly son del 096 (pedido de desarrollo anotado ahí).
 - ⚠️ Caso raro sin test: un lead con el deal CERRADO que reenvía el MISMO envío abre un deal nuevo en
   Agendado, y su llamada choca con la huella `calendly:<uuid>` de la del deal viejo: el deal nuevo
   queda en Agendado sin llamada. Hace falta el mismo uuid de invitado dos veces; se revisa si aparece.

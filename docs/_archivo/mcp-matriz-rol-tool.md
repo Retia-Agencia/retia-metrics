@@ -2,13 +2,13 @@
 
 > Nota del 9-dic-2026: esta matriz es una foto histórica tomada en `bb465175`; sus cifras («20 herramientas / 18 acciones», 102 pendientes) ya no son las vivas; `proxima_cohorte` y `asignar_proxima_cohorte` se retiraron en el 534 (ADR 0153) y sus filas salieron de esta foto. Hoy son 23 herramientas, 66 acciones y 0 pendientes (ticket 532). La fuente de verdad son los registros (`lib/mcp/herramientas/index.ts`, `lib/mcp/acciones/index.ts`, `lib/mcp/cobertura.ts`) y la herramienta `capacidades`.
 
-Estado: revisada con Mani el 8-dic-2026 (ver «Decisiones de Mani del 8-dic-2026»). Borrador original: Fecha: 21-nov-2026. Base: `origin/main` en `bb465175`.
+Estado: revisada con desarrollo el 8-dic-2026 (ver «Decisiones de desarrollo del 8-dic-2026»). Borrador original: Fecha: 21-nov-2026. Base: `origin/main` en `bb465175`.
 Todo sale del código; donde no se pudo derivar dice "sin fuente verificada". No cambia código.
 
 Convención de citas: `archivo:línea`, líneas de `bb465175`. Regla de fondo: la capacidad del MCP es la de la app
 por rol (ADR 0129) y la decide `lib/auth/roles.ts`, nunca un rol escrito a mano en la herramienta.
 
-## Decisiones de Mani del 8-dic-2026 (matriz revisada)
+## Decisiones de desarrollo del 8-dic-2026 (matriz revisada)
 
 - **Requerimientos por rol (§2): aprobados** tal como están, con los cambios de abajo (pregunta 1 cerrada).
 - **Se cuentan capacidades, no entradas de `cobertura.ts`** (pregunta 3): 28 de operación; las 32 entradas cuentan dos veces
@@ -28,7 +28,7 @@ por rol (ADR 0129) y la decide `lib/auth/roles.ts`, nunca un rol escrito a mano 
   como closer» abre la operación del MCP en el programa operativo) y pregunta 10 (la ficha del MCP lee
   `lib/queries/operacion.ts`, que aplica `veSoloLoBasicoDelLead` por rol).
 
-## Decisiones de Mani del 7-dic-2026
+## Decisiones de desarrollo del 7-dic-2026
 
 Regla de fondo: el MCP queda listo para que cada rol haga desde una IA lo que hace en la UI, con las acciones de su
 alcance según el rol asignado a cada usuario.
@@ -170,7 +170,7 @@ como "sin fuente verificada por acción" salvo `reasignar_deal`, que se corta en
 
 El ticket 386 enumera cinco roles (closer, gerente, paid trafficker, customer success, developer; `docs/tasks/386-...md:17-19`) y no menciona a `media`, que sí existe en `ROLES` (`roles.ts:8-15`). Los requerimientos
 vienen de tres fuentes: lo que el 386 dice que cada rol "necesita hacer", las capacidades que declara `roles.ts` por rol, y las rutas de la app
-(`app/(app)/...`). El 386 no los lista uno por uno: el listado de abajo es una derivación mía, para que Mani lo corrija (pregunta 1).
+(`app/(app)/...`). El 386 no los lista uno por uno: el listado de abajo es una derivación mía, para que desarrollo lo corrija (pregunta 1).
 
 ### closer (propios deals, programas con membresía)
 
@@ -305,7 +305,7 @@ inferencia a partir del flujo (sin fuente verificada); la medición real se har�
 
 ### 3.3 Operación, prioridad baja (10)
 
-> 7-dic: `pedirSubidaParaAbonoAccion` y `pedirSubidaComprobanteAccion` pasan a `fuera` (decisión: subir archivo queda fuera). Agendar, reagendar y crear persona o deal entran por decisión de Mani; los hacen otras tandas.
+> 7-dic: `pedirSubidaParaAbonoAccion` y `pedirSubidaComprobanteAccion` pasan a `fuera` (decisión: subir archivo queda fuera). Agendar, reagendar y crear persona o deal entran por decisión de desarrollo; los hacen otras tandas.
 
 | Acción | Argumento |
 |---|---|
@@ -328,19 +328,19 @@ Quién las hace en la app: administrador (`configuraPrograma`, `roles.ts:271`) s
 | Familia (archivo) | Entradas | Prioridad | Argumento |
 |---|---|---|---|
 | Media: creadores, tipos, piezas, enlaces (`media/acciones.ts`) | 8 | media | Es la única vía de escritura de `media`; sin ella el rol no tiene nada que hacer en el MCP. |
-| Objetivos del programa (`acciones-objetivos.ts`) | 3 | media | Los toca gerencia cada periodo y paid trafficker en pauta; riesgo bajo. |
+| Objetivos del programa (`acciones-objetivos.ts`) | [n] | media | Los toca gerencia cada periodo y paid trafficker en pauta; riesgo bajo. |
 | Umbrales (`acciones-umbrales.ts`) | 1 | media | El 465 ya los hereda entre ciclos (ADR 0141); falta editarlos. |
 | Programa, cohortes y setter (`acciones-programa.ts`) | 12 (8 sin H1; 2 ya en el MCP) | media | Baja frecuencia, alto impacto sobre todo el programa. **C2 (8-dic, hecha):** `editar_programa` (nombre y parámetros, nunca el slug) y `marcar_setter_por_defecto`, con `configuraPrograma` y puerta `"ficha"` (ADR 0150). La ventana de la cohorte NO entra mientras se define si las cohortes salen del CRM (decisión del 8-dic). |
 | Fuentes y mapeo (`acciones-fuentes.ts`) | 6 | baja | Tocan el ingreso de leads; un mapeo malo falla ruidoso (`MapeoInvalidoError`). |
-| Plataformas y enlaces de pago (`programa/acciones.ts` y una en la ficha del deal) | 7 | baja | Tocan caja; son configuración de arranque. |
+| Plataformas y enlaces de pago (`programa/acciones.ts` y una en la ficha del deal) | [n] | baja | Tocan caja; son configuración de arranque. |
 | Integraciones y reporte WhatsApp (`acciones-integraciones.ts`, `acciones-reporte-whatsapp.ts`) | 6 | baja | Secretos y efectos externos; mejor en la app (`restricciones.md#secretos`). |
-| Cuentas de Meta (`acciones-meta.ts`) | 3 | baja | Igual: secretos y efecto externo. |
+| Cuentas de Meta (`acciones-meta.ts`) | [n] | baja | Igual: secretos y efecto externo. |
 | Catálogos globales (`ajustes/catalogos/acciones.ts`) | 9 | baja | Un valor malo contamina todo; el rastro con actor es obligatorio (`restricciones.md#catalogo-por-molde`). |
 | Calendly y perfil (`acciones-calendly.ts`, `ajustes/usuarios`, `perfil`, `mi-espacio`) | 6 | baja | Pertenecen al perfil de cada persona. |
-| Recursos del programa (`recursos/acciones.ts`) | 4 | baja | Archivos; poco frecuentes. |
+| Recursos del programa (`recursos/acciones.ts`) | [n] | baja | Archivos; poco frecuentes. |
 | Reprocesar entregas (`ajustes/salud/acciones.ts`) | 1 | baja | Soporte técnico. |
 
-## 4. Preguntas abiertas para Mani
+## 4. Preguntas abiertas para desarrollo
 
 Respondidas el 7-dic (ver las decisiones al inicio):
 
@@ -350,9 +350,9 @@ Respondidas el 7-dic (ver las decisiones al inicio):
 - ~~9. ¿La carga de comprobantes como archivo se queda en la app?~~ Sí: subir archivo queda fuera; el MCP solo recibe el enlace.
 - ~~7. ¿Se mide la frecuencia real antes de fijar las altas?~~ Superada: la regla es paridad con la UI por rol, operación primero y configuración después, no una priorización por frecuencia.
 
-Respondidas el 8-dic: 1, 3, 4, 6, 10 y 11 (ver «Decisiones de Mani del 8-dic-2026»). Texto original de las preguntas:
+Respondidas el 8-dic: 1, 3, 4, 6, 10 y 11 (ver «Decisiones de desarrollo del 8-dic-2026»). Texto original de las preguntas:
 
-1. ¿Los requerimientos de la sección 2 son los que quieres por rol? El 386 pide la matriz "revisada con Mani" y no los enumera.
+1. ¿Los requerimientos de la sección 2 son los que quieres por rol? El 386 pide la matriz "revisada con desarrollo" y no los enumera.
 3. ¿Cuenta cada entrada de `cobertura.ts` o cada capacidad distinta? Son 32 contra 28 de operación (duplicados entre pantallas).
 4. ¿Qué closers necesitan ver sus propias cifras (ventas, comisión) por el MCP? Hoy no tienen `resumen_del_hub` ni `consultar_hechos`; solo `consultar_metrica` con `no_agendaron`. Es el hueco más grande del closer en lectura.
 6. ¿`operaComoCloser` debe abrir las herramientas de operación a un customer_success o paid_trafficker? Las herramientas piden `puedeVerOperacion` (por rol), no `trabajaLeads` (por capacidad); la app sí respeta la bandeja (ADR 0084).

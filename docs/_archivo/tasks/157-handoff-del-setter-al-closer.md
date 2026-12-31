@@ -12,7 +12,7 @@ status: done  # 8-dic: recorrido en dev:local con webhook firmado
 
 Que un deal con llamada sea siempre de quien da la llamada, que el setter quede con su crédito, que ningún deal
 quede quieto sin que alguien lo vea y que cada camino por el que entra una llamada esté mapeado y probado. Lo
-decide el ADR 0076 (aceptado por Mani el 2-oct). Listo cuando el 156 esté en `main` (comparten la Transición).
+decide el ADR 0076 (aceptado por desarrollo el 2-oct). Listo cuando el 156 esté en `main` (comparten la Transición).
 
 ## Alcance
 
@@ -65,7 +65,7 @@ Como `mani.closer` y gerente en `comunicarte-local` (hija de la orquestadora «O
   `t=<ts>,v1=hmac-sha256("<ts>.<cuerpo>")` como `verificarFirmaCalendly`, clave local guardada en `integraciones.secretos`):
   - **Sin firma → 401** (`entregas_webhook` registra `firma_ausente`); **firma mala → 401** (`firma_invalida`). Ninguno
     crea llamada ni sobre.
-  - **Camino A (correo) → 200:** host `mani.closer`; el deal de Andrea Morales pasa de Carlos a Mani y de Registrado a
+  - **Camino A (correo) → 200:** host `mani.closer`; el deal de Andrea Morales pasa de Carlos a desarrollo y de Registrado a
     Agendado, la llamada queda colgada; setter vacío porque Carlos no tenía trabajo en el deal (regla de evidencia de
     `colgar-llamada.ts:500-541`).
   - **Camino B (`utm_content` = id del deal sin guiones) con correo ajeno → 200:** host `maria.closer`; el deal pasa de

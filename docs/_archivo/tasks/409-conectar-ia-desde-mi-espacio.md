@@ -1,7 +1,7 @@
 ---
 id: 409
 etapa: mi-espacio
-serves: "A-175 (Michael, 9-nov) · ADR 0119 (MCP del CRM) · ticket 383"
+serves: "A-175 (operaciones, 9-nov) · ADR 0119 (MCP del CRM) · ticket 383"
 depends: [383]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-Michael (gerente) no encontró cómo crear la «key» del MCP. No hay key: la conexión es por OAuth con la cuenta de Google
+Operaciones (gerente) no encontró cómo crear la «key» del MCP. No hay key: la conexión es por OAuth con la cuenta de Google
 (ticket 383, todos los roles). Pero la tarjeta «Conexiones de IA» de Mi espacio dice «agrega la dirección del CRM» y **no
 muestra la dirección**: quien no es técnico no sabe qué pegar ni dónde. Anotación A-175.
 

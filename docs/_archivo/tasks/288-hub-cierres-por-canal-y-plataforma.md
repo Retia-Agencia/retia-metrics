@@ -1,18 +1,18 @@
 ---
 id: 288
 etapa: hub
-serves: "Gerencia ve las ventas por canal y plataforma, semana a semana y por programa, con la atribución explicada y los conflictos a la vista (modelo de Daniel Tovar, artifact '30X Cierres por Programa y Plataforma', 19-oct)"
+serves: "Gerencia ve las ventas por canal y plataforma, semana a semana y por programa, con la atribución explicada y los conflictos a la vista (modelo de gerencia, artifact '30X Cierres por Programa y Plataforma', 19-oct)"
 depends: [123, 250, 262]
 status: descartado  # 2-dic: lo contesta Pauta › ¿Qué trae ventas? (D-12) (docs/hub-simple.md §6)
 ---
 
 # 288 — Hub › Cierres: las ventas por canal y plataforma
 
-> **2-dic, descartado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** lo contesta Pauta › ¿Qué trae ventas? (D-12).
+> **2-dic, descartado ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** lo contesta Pauta › ¿Qué trae ventas? (D-12).
 
 ## Por qué
 
-Daniel Tovar mandó el 19-oct, para "pulir" el CRM, un tablero de 30X hecho sobre un export de HubSpot (cierres del
+Gerencia mandó el 19-oct, para "pulir" el CRM, un tablero de 30X hecho sobre un export de HubSpot (cierres del
 1-sep al 19-oct). Es el modelo de cómo quiere leer las ventas. Las piezas existen repartidas (regla de canal 246,
 área declarada 121, 123, 125, 248, 284); falta la vista que las arme **como venta**.
 
@@ -33,7 +33,7 @@ Daniel Tovar mandó el 19-oct, para "pulir" el CRM, un tablero de 30X hecho sobr
 
 ## Abierto
 
-- Confirmar con Dani que "fecha de cierre" es la entrada a ganado (`deal_etapa_historial`), como ya cuenta el CRM.
+- Confirmar con gerencia que "fecha de cierre" es la entrada a ganado (`deal_etapa_historial`), como ya cuenta el CRM.
 
 ## Done cuando
 

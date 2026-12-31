@@ -1,6 +1,6 @@
 # 0029 — Una fila de catalogo se crea por el molde, tambien desde un script
 
-**Fecha:** 2026-09-18 · **Reescrito:** 2026-09-27 (el estado de los scripts pasa a `docs/operations.md`) · **Estado:** aceptado (Mani, 18-sep) · **Enmienda:** ADR 0012, ADR 0024
+**Fecha:** 2026-09-18 · **Reescrito:** 2026-09-27 (el estado de los scripts pasa a `docs/operations.md`) · **Estado:** aceptado (desarrollo, 18-sep) · **Enmienda:** ADR 0012, ADR 0024
 
 ## El problema
 

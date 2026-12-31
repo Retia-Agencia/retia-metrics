@@ -1,12 +1,12 @@
 # 0038 — Anular no es Cierre Perdido
 
-**Fecha:** 2026-09-21 · **Reescrito:** 2026-09-27 (referencias al dia) · **Estado:** aceptado (Mani, 21-sep; decision **D3** del plan del 21-sep) ·
+**Fecha:** 2026-09-21 · **Reescrito:** 2026-09-27 (referencias al dia) · **Estado:** aceptado (desarrollo, 21-sep; decision **D3** del plan del 21-sep) ·
 **Implementacion:** migracion 0020 · **Amplia:** ADR 0026 (la anulacion llega a `deals`) ·
 **Aplica:** ADR 0037
 
 ## El problema
 
-Lo pregunto Mani el 21-sep: si un deal se puede marcar Cierre Perdido, **¿para que existe ademas
+Lo pregunto desarrollo el 21-sep: si un deal se puede marcar Cierre Perdido, **¿para que existe ademas
 anular?** Con diez etapas y una de ellas terminal-negativa, parece que sobra una.
 
 No sobra: son dos hechos distintos, y confundirlos rompe la metrica que el CRM existe para
@@ -23,7 +23,7 @@ producir.
 miente.** Un closer que crea un deal duplicado y lo "cierra perdido" para limpiarlo esta metiendo
 un no del cliente que nunca ocurrio. Es exactamente la clase de bug del que este repo ya sangro
 tres veces: **una cifra creible, equivocada, que no lanza ningun error** (el centinela del ano 1,
-la subconsulta correlacionada, `Mani` vs `mani`).
+la subconsulta correlacionada, `desarrollo` vs `mani`).
 
 El ADR 0026 existe justo para separar *"esto paso y salio mal"* de *"esto nunca paso"*. Lo unico
 que faltaba era extenderlo al objeto nuevo.
@@ -76,7 +76,7 @@ Student que no pago es la cifra inflada de esta familia.
 
 ## Alternativas descartadas
 
-**Fundir las dos en Cierre Perdido con un motivo "error de registro".** Es la propuesta que Mani
+**Fundir las dos en Cierre Perdido con un motivo "error de registro".** Es la propuesta que desarrollo
 puso sobre la mesa y la que este ADR rechaza. Pone la correccion **dentro** del embudo: el deal
 sigue contando como cerrado-perdido en toda consulta que no filtre por ese motivo, y basta que una
 consulta lo olvide para que la tasa mienta. Es el mismo error que el ADR 0026 previno en `calls`.

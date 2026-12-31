@@ -19,7 +19,7 @@ sola campaña de origen (ADR 0060).
   que disparó la regla (`submissionOrigenId`). El alta manual y el importador histórico (078) pasan el
   envío más reciente del lead, o nulo si no hay.
 - **Dentro:** relleno de los deals vivos sin origen (58 al 29-sep): el envío del lead más reciente con
-  `fecha_envio` anterior o igual a la creación del deal. Por script, con `actorDelScript()` y el ok de Mani
+  `fecha_envio` anterior o igual a la creación del deal. Por script, con `actorDelScript()` y el ok de desarrollo
   antes de escribir en producción.
 - **Dentro:** `lib/queries/kanban.ts` y `lib/queries/inbox-sin-dueno.ts` leen el origen del deal (join
   por `submission_origen_id`), no `leads.utm_*`.
@@ -28,7 +28,7 @@ sola campaña de origen (ADR 0060).
   aplica; se lee el SQL).
 - **Fuera:** el emparejador (084, 085) y las métricas de pauta (088, 093): ya nacen leyendo envíos.
 - **Fuera:** la pantalla de separar o confirmar duplicados (050, 072). Anotado para ese ticket: la usa
-  también el closer (Mani, 29-sep).
+  también el closer (desarrollo, 29-sep).
 
 ## Done cuando
 
@@ -43,7 +43,7 @@ sola campaña de origen (ADR 0060).
 ## Kiro
 
 Sí para el código y los tests. La migración y el relleno en producción, la sesión principal con el ok de
-Mani.
+desarrollo.
 
 
 ---
@@ -55,19 +55,19 @@ Mani.
 
 ---
 
-## Avance 2026-09-29 (Mani, sesión principal)
+## Avance 2026-09-29 (desarrollo, sesión principal)
 
 - En `main` (`0413c67`, `625795e`): la regla de deals pasa el envío más reciente del lote que la disparó;
   `abrirDeal` rechaza un envío de otro lead; Kanban, Inbox sin dueño y Ficha leen el origen del deal; la
-  ingesta dejó de escribir `leads.utm_*`. El importador del 078 ya pasaba su origen (Alejo, `8898ff1`).
-- Relleno aplicado en producción con el ok de Mani: 69 de 69 deals vivos rellenados, 0 sin envíos previos.
+  ingesta dejó de escribir `leads.utm_*`. El importador del 078 ya pasaba su origen (desarrollo B, `8898ff1`).
+- Relleno aplicado en producción con el ok de desarrollo: parte de los deals vivos rellenados, 0 sin envíos previos.
   Verificado: 0 deals vivos sin origen de 71, 71 filas en `change_log`, 0 cruzados de lead o programa.
-- **Falta:** la migración que quita `leads.utm_source/medium/campaign` (con el ok de Mani, SQL leído).
+- **Falta:** la migración que quita `leads.utm_source/medium/campaign` (con el ok de desarrollo, SQL leído).
 - Nota: el Inbox sin dueño muestra "Sin UTM" también para un deal sin envío de origen; hoy no hay ninguno.
 
-## Cierre 2026-09-29 (Mani, sesión principal)
+## Cierre 2026-09-29 (desarrollo, sesión principal)
 
-- Migración **0043** (`quitar-utm-del-lead`) aplicada en producción con el ok de Mani: `leads` ya no tiene
+- Migración **0043** (`quitar-utm-del-lead`) aplicada en producción con el ok de desarrollo: `leads` ya no tiene
   `utm_source`, `utm_medium` ni `utm_campaign`. Se desplegó primero el código sin las columnas (el anterior
   las pedía por nombre en cada `select` de `leads`) y después se aplicó.
 - 🩸 Los dos primeros intentos esperaron el candado exclusivo de `leads` detrás de una transacción de ensayo
@@ -75,4 +75,4 @@ Mani.
   el `ALTER` dejó en fila toda lectura de `leads` (~22:45 y ~22:50). La 0043 lleva ahora
   `SET lock_timeout = '5s'`: un DDL que no consigue el candado falla rápido en vez de congelar la tabla.
   **Molde para toda migración con DDL sobre una tabla caliente.**
-- Verificado: 44 migraciones, 0 columnas UTM en `leads`, 5.697 envíos con UTM intactos, la app lee `leads`.
+- Verificado: 44 migraciones, 0 columnas UTM en `leads`, varios envíos con UTM intactos, la app lee `leads`.

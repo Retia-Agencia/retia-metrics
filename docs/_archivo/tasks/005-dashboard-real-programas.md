@@ -28,7 +28,7 @@ el mes, con filtro por fecha y closer.
 ## Cómo quedó (17-sep)
 
 **El filtro por closer vive dentro de las consultas del 004, no en un módulo aparte.**
-Decisión de Mani en esta sesión: quería todas las métricas a nivel individual, no solo el
+Decisión de desarrollo en esta sesión: quería todas las métricas a nivel individual, no solo el
 comparativo. `lib/queries/dashboard.ts` pasó de `(programId, rango, db)` a un objeto
 `Alcance = { programId, rango, closerId? }`, y cada consulta agrega una condición de closer
 (`abonos.closerId`, `calls.closerId`, `sales.closerId`, `people.responsableCloserId`). Así la
@@ -46,7 +46,7 @@ Tres cosas quedaron explícitas porque la base no las puede responder:
   admite `closerId`, no es una convención que haya que recordar.
 
 **El rango vive en la URL** (`?rango=&desde=&hasta=&closer=`), resuelto por `lib/rangos.ts`
-(puro). "Esta semana" y "este mes" van hasta hoy, no hasta el fin del periodo (decisión de Mani):
+(puro). "Esta semana" y "este mes" van hasta hoy, no hasta el fin del periodo (decisión de desarrollo):
 el dashboard es el reporte del día y los días futuros en cero ensucian las tasas. Un preset que
 no se puede cumplir (cohorte sin ventana, fechas inválidas, rango invertido) cae a "hoy" y el
 selector muestra "hoy": nunca dice que estás viendo algo distinto de lo que ves.

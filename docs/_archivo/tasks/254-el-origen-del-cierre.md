@@ -19,7 +19,7 @@ reparto, porque es la palanca que más pesaba en los reportes de septiembre.
 
 - **Dentro:** una dimensión nueva del hecho venta (262), derivada al leer: **agenda del día** (el deal tuvo un show el
   mismo día de Bogotá en que entró a ganado), **seguimiento** (su último show fue un día anterior) y **sin llamada**
-  (ningún show vigente). La definición vive en un módulo y es una propuesta de Mani por confirmar (`plan.md` §7 E,
+  (ningún show vigente). La definición vive en un módulo y es una propuesta de desarrollo por confirmar (`plan.md` §7 E,
   HQ-7): si cambia, cambia el módulo.
 - **Dentro:** el reparto en Hoy (las ventas del día y de la semana por origen) y en Comercial (por closer y por
   periodo), con número y %; cada cifra abre la lista de ventas.

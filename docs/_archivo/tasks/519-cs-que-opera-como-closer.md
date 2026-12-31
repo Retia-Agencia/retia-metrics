@@ -1,20 +1,20 @@
 ---
 id: 519
 etapa: roles
-serves: "pedido de Juanjo Gaitán (Customer Success) del 7-dic por WhatsApp · decisión de Mani del 7-dic · ADR 0084 y 0148 · restricciones capacidades-por-rol, rol-en-servidor, gerente-y-closer-disjuntos"
+serves: "pedido de customer success A (Customer Success) del 7-dic por WhatsApp · decisión de desarrollo del 7-dic · ADR 0084 y 0148 · restricciones capacidades-por-rol, rol-en-servidor, gerente-y-closer-disjuntos"
 depends: []
-status: done  # 9-dic (decisión de Mani): cerrado con el recorrido local como CS, sin esperar la confirmación de Juanjo
+status: done  # 9-dic (decisión de desarrollo): cerrado con el recorrido local como CS, sin esperar la confirmación de customer success A
 ---
 
 # 519 · Cualquier rol con «Opera como closer» trabaja como closer sin perder lo suyo
 
 ## Por qué
 
-Juanjo Gaitán (Customer Success), 7-dic: quiere "todo lo del closer normal": cerrar ventas por WhatsApp, hacer seteo en
-diciembre para llenar cupos, ser dueño de deals y registrar la venta con su soporte. Alejo le preguntó si esas ventas
+Customer success A (Customer Success), 7-dic: quiere "todo lo del closer normal": cerrar ventas por WhatsApp, hacer seteo en
+diciembre para llenar cupos, ser dueño de deals y registrar la venta con su soporte. Gerencia comercial le preguntó si esas ventas
 quedaban en el CRM y no quedan: hoy el CS solo ve Students y marca onboarding.
 
-Mani, 7-dic: no se le cambia el rol; se le marca «Opera como closer» y puede adueñarse de deals. Cambiarle el rol a
+Desarrollo, 7-dic: no se le cambia el rol; se le marca «Opera como closer» y puede adueñarse de deals. Cambiarle el rol a
 closer no sirve: perdería el onboarding de todos los students (`puedeMarcarOnboarding`, `lib/deals/permiso.ts:57-63`) y
 los avisos de estudiante nuevo, que son del CS (`recibeAvisosDeEstudianteNuevo`, `lib/auth/roles.ts:335`).
 
@@ -55,10 +55,10 @@ La capacidad ya existe a medias:
 sigue siendo del dueño o de gerencia (`puedeTrabajarDeal`). Si Retia lo necesita, es otro ticket con su propia regla de
 atribución.
 
-## Antes de encender la bandera a Juanjo
+## Antes de encender la bandera a customer success A
 
-- Daniel Tovar o Alejo Carvajal confirman que Juanjo aparece como closer en el Hub, Mi espacio y comisiones.
-- Juanjo tiene membresía activa en los programas donde va a vender.
+- Gerencia o gerencia comercial confirman que customer success A aparece como closer en el Hub, Mi espacio y comisiones.
+- Customer success A tiene membresía activa en los programas donde va a vender.
 
 ## Done cuando
 
@@ -69,8 +69,8 @@ atribución.
 - Ningún `rol === "customer_success"` nuevo fuera de `lib/auth/roles.ts`.
 - Recorrido como CS con la bandera (vista de developer) en claro, oscuro y 375 px: menú, Inbox, ficha del deal,
   Students.
-- Lint, typecheck y CI en verde. Después del merge, Mani enciende la bandera de Juanjo en Ajustes › Usuarios.
+- Lint, typecheck y CI en verde. Después del merge, desarrollo enciende la bandera de customer success A en Ajustes › Usuarios.
 
-**8-dic (noche), lectura de producción:** Juanjo tiene la bandera encendida y membresía activa solo en Comunicarte; no
+**8-dic (noche), lectura de producción:** customer success A tiene la bandera encendida y membresía activa solo en Comunicarte; no
 es dueño de ningún deal y no ha hecho ninguna acción en el CRM desde el 7-dic. Falta su confirmación; mensaje en el handoff
-(entrada «Students, roles y configuración»). 9-dic: Mani ya le mandó el mensaje; espera su respuesta.
+(entrada «Students, roles y configuración»). 9-dic: desarrollo ya le mandó el mensaje; espera su respuesta.

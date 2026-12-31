@@ -41,7 +41,7 @@ dentro de una pantalla, de `lib/mcp/` o de un script.
 
 ## 0. Estado de este documento (leer primero)
 
-- **Decisiones de Mani del 7-nov** (ticket 385 §4, no se reabren): (1) **registro tipado de métricas en código** como fuente
+- **Decisiones de desarrollo del 7-nov** (ticket 385 §4, no se reabren): (1) **registro tipado de métricas en código** como fuente
   de verdad, con test de que `docs/metricas.md` no diverge; (2) **números dorados como test sobre una base sembrada
   determinista**, no sobre producción; (3) **tablas de hechos primero**; (4) **cifras antes de F4** (353, 354 y lo que queda
   del 351), **forma después de F5** (358 a 361).
@@ -159,7 +159,7 @@ agrupa (ADR 0012). Checklist:
 4. **No se prueban agregaciones triviales por separado**; sí cada borde que haga divergir dos implementaciones correctas
    (anulados, 7 p. m. a medianoche, cohorte, moneda).
 5. **Reconciliación contra producción = auditoría puntual (F2), no test de CI:** un `SELECT` independiente que no importe nada
-   de `lib/queries/`, solo lectura, con ids opacos, mirando el ref de la connection string (`hfqmiyiuyqapdsbywrag`).
+   de `lib/queries/`, solo lectura, con ids opacos, mirando el ref de la connection string (`<ref-del-proyecto>`).
 6. **Un test de paridad solo caza la divergencia que su fixture contiene.** La defensa es acumular cada divergencia hallada
    como fixture. Y una función de `lib/` que nadie llama puede estar mal desde el día que se escribió: antes de darla por
    probada, `grep` de sus llamadores (AGENTS.md, recorrido del 20-sep).

@@ -3,8 +3,8 @@ id: 582
 etapa: media
 serves: "docs/media/norte.md §2, paso 3 · F7"
 depends: [579, 325]
-status: en curso  # 29-dic (Mani): vuelve; «el cruce es una de las funcionalidades principales». Primero se mide con una grabación real
-pedido_por: "Daniel Tovar, 24-dic: «la cereza del pastel sería que se transcribe el video ahí en línea y se cortan los crudos»"
+status: en curso  # 29-dic (desarrollo): vuelve; «el cruce es una de las funcionalidades principales». Primero se mide con una grabación real
+pedido_por: "gerencia, 24-dic: «la cereza del pastel sería que se transcribe el video ahí en línea y se cortan los crudos»"
 usuarios: "2 de coordinación de media; el corte y las marcas les sirven a los editores"
 pantalla: "Media › Grabaciones, con la marca ya puesta para confirmar; en la cola del editor, su parte del crudo"
 medida_de_uso: "marcas automáticas que media deja sin corregir"
@@ -109,7 +109,7 @@ anuncios como tipos propios. Con esa lista corta el cruce solo escoge entre 30 o
 
 ## El motor (30-dic)
 
-Apagado mientras no esté `GROQ_API_KEY`: sin ella la pantalla no muestra botones ni avance. Mani, 30-dic: «Motor ya. Construyo la transcripción y el
+Apagado mientras no esté `GROQ_API_KEY`: sin ella la pantalla no muestra botones ni avance. Desarrollo, 30-dic: «Motor ya. Construyo la transcripción y el
 cruce; la pantalla espera a Grabaciones».
 
 | Pieza | Qué hace |
@@ -146,7 +146,7 @@ su máximo con 12 lecturas, y con más se pone lento. Por eso se oye un tramo a 
 - Un guion de menos de 20 palabras no se busca y sale como `muy_corto`: tan corto coincide por azar.
 - Lo que se dijo sin guion sale con su texto y su minuto, si pasa de 20 palabras.
 
-**Quién transcribe: Groq, `whisper-large-v3`** (Mani, 30-dic: «Sí a las tres, pero confirma primero lo del entrenamiento»).
+**Quién transcribe: Groq, `whisper-large-v3`** (desarrollo, 30-dic: «Sí a las tres, pero confirma primero lo del entrenamiento»).
 
 - **Por qué:** 0,111 USD por hora con la hora de cada palabra, unos 0,17 por cámara de 93 min. ElevenLabs cuesta 0,20 y guarda el audio salvo en
   Enterprise; Deepgram, 0,258.

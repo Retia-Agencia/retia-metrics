@@ -1,6 +1,6 @@
 # Plan de ataque: dejar el MCP listo sin abrir errores nuevos
 
-Lo lee la sesión que implementa los tickets 556 a 562. Objetivo de Mani (14-dic): cerrar el MCP de una vez, sin errores de lógica
+Lo lee la sesión que implementa los tickets 556 a 562. Objetivo de desarrollo (14-dic): cerrar el MCP de una vez, sin errores de lógica
 nuevos. Corregir un ADR, una regla o un bug de lógica del CRM está permitido, siempre midiendo antes a qué más afecta. El MCP tiene
 que quedar fácil de extender. Al final, como plus, entran los hallazgos de «No se hace».
 
@@ -10,13 +10,13 @@ Antes de empezar, la sesión lee `AGENTS.md`, `docs/mcp.md` (§4 a §6) y `00-in
 - **Un PR por ticket contra main, sin rama de plan.** Cada fase se verifica en producción antes de abrir la siguiente, y un ticket que
   rompa algo se revierte solo. Una rama de plan juntaría todo en un merge grande que no se puede verificar por partes.
 - Los subagentes implementan y no corren tests (`docs/agents/feedback-loops.md`); el CI del PR verifica. La sesión principal revisa el
-  diff, espera el CI verde y mergea. Las migraciones y cualquier escritura en producción las hace la sesión principal, con el sí de Mani.
+  diff, espera el CI verde y mergea. Las migraciones y cualquier escritura en producción las hace la sesión principal, con el sí de desarrollo.
 
 ## Fases (cada una arranca cuando la anterior está en main)
 
 | Fase | Tickets | Por qué en este orden |
 |---|---|---|
-| 0 | [561](../tasks/561-decisiones-de-producto-del-mcp.md) | Diez decisiones de Mani, unos 20 minutos. Sin ellas, una regla nueva puede bloquear un uso legítimo |
+| 0 | [561](../tasks/561-decisiones-de-producto-del-mcp.md) | Diez decisiones de desarrollo, unos 20 minutos. Sin ellas, una regla nueva puede bloquear un uso legítimo |
 | 1 | [556](../tasks/556-lo-que-rompe-un-flujo-del-mcp.md), en paralelo con la fase 0 | Daña hoy. Su punto 7 (causa de los «Error interno») deja ver lo que falle después |
 | 2 | [562](../tasks/562-cimientos-del-mcp.md) | Los cimientos: lo que toda herramienta y acción hereda. Lo que viene se apoya en ellos |
 | 3 | [558](../tasks/558-escrituras-que-dejan-datos-incoherentes.md) y [560](../tasks/560-lecturas-del-mcp.md) A | Archivos distintos (`lib/deals` y `lib/catalogo` frente a `kanban`, `inbox` y `students`): van en paralelo |

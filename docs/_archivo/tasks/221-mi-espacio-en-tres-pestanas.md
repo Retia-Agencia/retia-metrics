@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Mani, 9-oct: Mi espacio se reorganiza. Info se queda con el perfil, Métricas con las métricas, y Notificaciones
+Desarrollo, 9-oct: Mi espacio se reorganiza. Info se queda con el perfil, Métricas con las métricas, y Notificaciones
 es el hub nuevo (222).
 
 ## Alcance

@@ -1,6 +1,6 @@
 # 0111: El cockpit se migra al CRM por estrangulamiento; el motor sigue en n8n
 
-- **Estado:** aceptado · 28-oct-2026 (Mani, grill del plan de media).
+- **Estado:** aceptado · 28-oct-2026 (desarrollo, grill del plan de media).
 - **Confirma:** ADR 0012, ADR 0029 (las filas de negocio entran por el molde), ADR 0043.
 
 ## Contexto
@@ -36,7 +36,7 @@ el cockpit en el CRM no permite la frontera de programa en el tipo ni cruzar ref
   repunte, y el cockpit queda de solo lectura desde ese día.
 - Los secretos de n8n (Apify, Supadata, Anthropic) siguen en n8n; el CRM solo guarda el de la fachada.
 
-## Enmienda del 8-dic-2026 (grill de Mani)
+## Enmienda del 8-dic-2026 (grill de desarrollo)
 
 - **Orden:** el punto 2 deja de ser «traslado → fachada → pantallas». Primero la parrilla de media (326, no depende
   del cockpit); después, cada pantalla viva del cockpit se porta y su bloque se traslada el día que sale. La fachada
@@ -49,6 +49,6 @@ el cockpit en el CRM no permite la frontera de programa en el tipo ni cruzar ref
 
 ## Enmienda del 24-dic-2026 (ADR 0164)
 
-- El cockpit completo entra al módulo Media de la app de Retia, en la pantalla **Guiones** (Mani, 24-dic).
+- El cockpit completo entra al módulo Media de la app de Retia, en la pantalla **Guiones** (desarrollo, 24-dic).
 - El guion limpio deja de salir como un solo archivo de 40 o 50 reels: cada video tiene el suyo.
 - La búsqueda de referentes recibe lo que no se grabó y por qué, para no volver a traerlo.

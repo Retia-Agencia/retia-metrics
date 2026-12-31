@@ -48,7 +48,7 @@ Si.
 
 ---
 
-## ✅ Decisión 2026-09-24 (Mani, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
+## ✅ Decisión 2026-09-24 (desarrollo, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
 
 - **Seguimiento es una etapa propia (la 11)**, después de Atendido: la llamada ocurrió y hay que volver a
   contactarlo. Separa lo que salió bien (Compromiso, pago) de lo que hay que re-contactar. Reemplaza la
@@ -75,6 +75,6 @@ Si.
   va ninguno.
 - Migración **0036** (`closer_user_id`, `link_calendly`, `link_grain`), aditiva. **Sin aplicar en
   producción**: se aplica al abrir E1, junto con la tabla del 110.
-- `tests/llamadas-del-deal.test.ts`: 23 casos. Suite completa: 1.091 en verde, typecheck y lint limpios.
+- `tests/llamadas-del-deal.test.ts`: 23 casos. Suite completa: [n] en verde, typecheck y lint limpios.
 - Queda: un test del rechazo del motor dentro de `agregarLlamada` (hoy no se puede provocar: las cinco
   flechas a Agendado existen). Sin pantalla: la usa el 069/074.

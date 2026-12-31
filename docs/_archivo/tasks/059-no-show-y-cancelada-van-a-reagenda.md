@@ -51,7 +51,7 @@ tampoco lo devuelve a Agendado.
 
 ---
 
-## ✅ Decisión 2026-09-24 (Mani, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
+## ✅ Decisión 2026-09-24 (desarrollo, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
 
 - **Seguimiento es una etapa propia (la 11)**, después de Atendido: la llamada ocurrió y hay que volver a
   contactarlo. Separa lo que salió bien (Compromiso, pago) de lo que hay que re-contactar. Reemplaza la

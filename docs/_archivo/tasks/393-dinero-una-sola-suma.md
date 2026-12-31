@@ -12,9 +12,9 @@ Hijo del [385](./385-mcp-integridad-de-tools-de-metricas.md) (plan F7 en [`docs/
 
 ## Por qué
 
-El mismo conjunto de ventas se suma varias veces: `contratadoDelRango` y `dineroDeVentas` (`vista-dashboard.ts` 233, 260), la suma de la lista (`metricas-con-filas.ts:369,374`) y los componentes (`hoy/dinero.tsx:30`, `secciones.tsx:73`, `tabla-de-origen.tsx:41`). Students trata la venta sin valor distinto del Hub (F2-06, latente: hoy 0 ventas sin valor). Requiere el ok de Mani sobre qué hace Students con una venta sin valor vendido (el Hub la excluye; Students suma su abonado).
+El mismo conjunto de ventas se suma varias veces: `contratadoDelRango` y `dineroDeVentas` (`vista-dashboard.ts` 233, 260), la suma de la lista (`metricas-con-filas.ts:369,374`) y los componentes (`hoy/dinero.tsx:30`, `secciones.tsx:73`, `tabla-de-origen.tsx:41`). Students trata la venta sin valor distinto del Hub (F2-06, latente: hoy 0 ventas sin valor). Requiere el ok de desarrollo sobre qué hace Students con una venta sin valor vendido (el Hub la excluye; Students suma su abonado).
 
-**Decisión de Mani, 8-nov: no debe existir un Student sin valor; todo Student tiene valor vendido.** Es la regla N6 (se exige al
+**Decisión de desarrollo, 8-nov: no debe existir un Student sin valor; todo Student tiene valor vendido.** Es la regla N6 (se exige al
 escribir, no se parcha al leer): el diseño (reja en `moverEtapa` al pasar a Abonado o Completo, como la comisión del 356, o
 `CHECK`) se define aquí; Students y Hub dejan de tener un caso "sin valor" y la prueba de paridad lo cubre.
 
@@ -40,4 +40,4 @@ Lo que pertenece a otro hijo del 385 (ver `docs/auditoria-datos-2026-11/f7-plan.
 
 ## Resultado (8-nov)
 
-Diseño de la decisión de Mani («todo Student tiene valor vendido»): **reja, sin `CHECK`**. `requisitos.ts` ya exige `valor_vendido` en E6, E11, E12 y E13 y nadie usa la exención histórica; el valor se recalcula, no se anula; en producción los 70 deals vendidos tienen valor. Un `CHECK` habría obligado a tocar ~39 archivos de tests sin cerrar un hueco real. Queda `DineroDeVentas.sinValorVendido` como alarma de integridad (debe dar 0). Se borraron `contratadoDeDeals`, `ContratadoDeDeals` y `contratadoDelRango` (hecho por Codex, revisado); nota: la suma antigua incluía ventas con abonos en otra moneda y la nueva las deja fuera de `vendido` y las cuenta en `sinSaldoCalculable` (hoy 0 casos). Registro: `comision` registrada. **`cupos_con_caja` no se migró aquí** (su prosa y su función `leerVentana` no encajan con el registro; queda para el 403).
+Diseño de la decisión de desarrollo («todo Student tiene valor vendido»): **reja, sin `CHECK`**. `requisitos.ts` ya exige `valor_vendido` en E6, E11, E12 y E13 y nadie usa la exención histórica; el valor se recalcula, no se anula; en producción los deals vendidos tienen valor. Un `CHECK` habría obligado a tocar ~39 archivos de tests sin cerrar un hueco real. Queda `DineroDeVentas.sinValorVendido` como alarma de integridad (debe dar 0). Se borraron `contratadoDeDeals`, `ContratadoDeDeals` y `contratadoDelRango` (hecho por Codex, revisado); nota: la suma antigua incluía ventas con abonos en otra moneda y la nueva las deja fuera de `vendido` y las cuenta en `sinSaldoCalculable` (hoy 0 casos). Registro: `comision` registrada. **`cupos_con_caja` no se migró aquí** (su prosa y su función `leerVentana` no encajan con el registro; queda para el 403).

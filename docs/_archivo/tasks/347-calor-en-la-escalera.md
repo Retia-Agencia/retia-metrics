@@ -1,7 +1,7 @@
 ---
 id: 347
 etapa: media
-serves: "propuesta.md §3.1 y §3.6 · lectura visual de la escalera (Mani, 29-oct) · prepara el 335"
+serves: "propuesta.md §3.1 y §3.6 · lectura visual de la escalera (desarrollo, 29-oct) · prepara el 335"
 depends: [320]
 status: done
 ---
@@ -27,10 +27,10 @@ no aplica, pero el color sí sale de Tinta. Si en la revisión se prefiere EChar
 ## Alcance
 
 - `lib/queries/calor-escalera.ts` (puro, sin base): `intensidadesDeFila(fila)` devuelve 0 a 1 por celda, el porcentaje de la
-  celda sobre los deals de SU fila. **Continuo: ni cortes ni mínimos escritos en el código** (Mani, 29-oct). La tarjeta del
+  celda sobre los deals de SU fila. **Continuo: ni cortes ni mínimos escritos en el código** (desarrollo, 29-oct). La tarjeta del
   320 y, después, el 335 lo importan.
-- **Se normaliza por fila**: sin eso, «Sin closer» (515 deals, 100 % en «Dejó datos») y la columna «Dejó datos» (91 % del
-  total) se comen todo el color y no se puede comparar a Nicolás con Juan José.
+- **Se normaliza por fila**: sin eso, «Sin closer» (varios deals, 100 % en «Dejó datos») y la columna «Dejó datos» ([%] del
+  total) se comen todo el color y no se puede comparar a closer C con closer D.
 - **«Sin closer» sale del calor** (`esSinDueno` en la fila): es un cubo de deals sin dueño, no una persona a comparar.
 - La fila de total por escalón (arriba) conserva su forma: es una distribución, no una matriz.
 - Un solo acento morado de Tinta (`color-mix` sobre `var(--primary)`, hasta 40 % en la celda del 100 %); texto en foreground.

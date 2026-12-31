@@ -27,7 +27,7 @@ ninguna pantalla la usara: **el dato es el instante del cambio y no se puede rec
 - **Dentro:** las cuatro consultas, con su rango de fechas y su filtro por programa.
 - **Dentro:** los deals **anulados** no cuentan en ninguna (ADR 0038).
 - **Dentro:** un deal que retrocede y vuelve a avanzar cuenta su tiempo **en cada paso**, no solo
-  el ultimo. **Decidido (Mani, 4-oct): el tiempo en etapa es el TIEMPO REAL, la suma de todos los
+  el ultimo. **Decidido (desarrollo, 4-oct): el tiempo en etapa es el TIEMPO REAL, la suma de todos los
   tramos** que el deal paso en esa etapa (sale de `deal_etapa_historial`). Solo el ultimo tramo haria
   ver rapido a un deal que rebota. La pantalla lo dice en una linea ("suma todas las veces que el deal
   estuvo en esta etapa").
@@ -35,7 +35,7 @@ ninguna pantalla la usara: **el dato es el instante del cambio y no se puede rec
 
 ## La pregunta abierta que esto destapa
 
-🟡 **Si "Setteo No Calificado" es etapa o salida** cambia la conversion de **0,9% a 2,6%**. Lo
+🟡 **Si "Setteo No Calificado" es etapa o salida** cambia la conversion de **[%] a [%]**. Lo
 contestan los closers. Mientras tanto la consulta **reporta las dos** y dice cual es cual, en vez
 de elegir una y que nadie sepa cual esta mirando.
 
@@ -63,7 +63,7 @@ Si.
 
 ---
 
-## ✅ Decisión 2026-09-24 (Mani, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
+## ✅ Decisión 2026-09-24 (desarrollo, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
 
 - **Seguimiento es una etapa propia (la 11)**, después de Atendido: la llamada ocurrió y hay que volver a
   contactarlo. Separa lo que salió bien (Compromiso, pago) de lo que hay que re-contactar. Reemplaza la
@@ -86,7 +86,7 @@ Si.
 
 - 🟡 Prioridad baja (sale de la captura de Adpulze, nadie lo pidió de palabra): ranking de motivos de pérdida con los deals perdidos y el ticket estimado, como las "objeciones" de Adpulze (PT-34).
 
-- ✅ 29-sep (Mani): el ranking de objeciones **entra**, sin prioridad baja.
+- ✅ 29-sep (desarrollo): el ranking de objeciones **entra**, sin prioridad baja.
 
 ---
 
@@ -108,7 +108,7 @@ consultas) y le pasa todo a `calcularEmbudoEtapas`, que es puro. Devuelve `conve
 - **Con y sin "Setteo No Calificado":** esa etapa ya no existe. Con el ADR 0069 los no calificados entran por
   Potencial (parcial) y Registrado (completo sin High), así que salen dos lecturas, `todas` y
   `sinNoCalificados` (sin esas dos puertas), más `porPuerta`.
-- **Tiempo en etapa (Mani, 4-oct):** suma de todos los tramos que el deal pasó en la etapa. Un cambio solo de
+- **Tiempo en etapa (desarrollo, 4-oct):** suma de todos los tramos que el deal pasó en la etapa. Un cambio solo de
   pendiente no parte el tramo. Para el promedio cuenta el deal que ya salió de la etapa y cuya última salida cae
   en el rango; el que sigue ahí está en `abiertos`. Días calendario, como "días en etapa" del Kanban. La línea
   para la pantalla es `REGLA_TIEMPO_EN_ETAPA`. Ejemplo con retroceso: Calificado → Agendado → Calificado → Agendado

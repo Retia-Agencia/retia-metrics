@@ -1,6 +1,6 @@
 # 0165: La comisión es de cada closer y paga sobre lo recaudado
 
-- **Estado:** aceptado, 28-dic-2026 (Mani, a partir de lo que pidió Daniel Tovar).
+- **Estado:** aceptado, 28-dic-2026 (desarrollo, a partir de lo que pidió gerencia).
 - **Reemplaza:** el punto 7 del ADR 0065 (% del valor vendido, congelado en la venta), la comisión del punto 9 del ADR 0137 y su
   enmienda del 20-nov (el % es de cada SKU), y el % de comisión del SKU del ADR 0139.
 - **Enmienda:** ADR 0163 punto 4, solo en la comisión: una devolución total resta en su mes, no borra la de meses anteriores.

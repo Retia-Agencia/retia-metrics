@@ -57,5 +57,5 @@ Si.
   `tests/paginas.test.ts`.
 - **Tests:** `tests/nerd-stats.test.ts` (12) y el mock de `tests/paginas.test.ts`.
 
-**Para Mani:** `sources.estado = 'rota'` (039/055) no lo escribe nadie desde que el 055 quedó reemplazado.
+**Para desarrollo:** `sources.estado = 'rota'` (039/055) no lo escribe nadie desde que el 055 quedó reemplazado.
 ¿Se retira la columna en una migración futura? No la toqué.

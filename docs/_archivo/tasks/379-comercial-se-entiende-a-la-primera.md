@@ -1,7 +1,7 @@
 ---
 id: 379
 etapa: hub
-serves: "Recorrido de Mani por Hub › Comercial (4-nov) · weekly con Daniel Tovar (3-nov) · contrato de entendimiento (docs/structure.md §9) · ADR 0067 · ADR 0109 · ADR 0115 (N3, N5)"
+serves: "Recorrido de desarrollo por Hub › Comercial (4-nov) · weekly con gerencia (3-nov) · contrato de entendimiento (docs/structure.md §9) · ADR 0067 · ADR 0109 · ADR 0115 (N3, N5)"
 depends: [372]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-Mani, 4-nov, en Hub › Comercial de Comunícate con Confianza, closer Nicolás, C1 desde el inicio: "sigue horrible".
+Desarrollo, 4-nov, en Hub › Comercial de Comunícate con Confianza, closer closer C, C1 desde el inicio: "sigue horrible".
 
 1. **Todo pesa igual y todo es tabla y texto.** El embudo es una tabla de cinco columnas con un párrafo de tres líneas
    debajo; ninguna cifra manda.
@@ -19,9 +19,9 @@ Mani, 4-nov, en Hub › Comercial de Comunícate con Confianza, closer Nicolás,
    hay comparación. Son filas y columnas enteras que no dicen nada.
 3. **Conversión por etapa no dice dónde se perdieron ni dónde se quedaron.** Muestra cuántos llegaron a cada paso y
    el %, pero no cuántos siguen abiertos en ese paso ni cuántos se perdieron ahí. Tiempo en etapa igual, y los dos
-   viven dentro del plegable "Diagnóstico", que Mani no quiere.
-4. **Ventas por escalón** es lo que pidió Daniel Tovar el 3-nov y no explica cómo se calcula, desde cuándo, con
-   qué fecha ni dónde ver el sustento. Daniel nombró tres tipos de cierre (weekly, transcript): *"las que se cerraron
+   viven dentro del plegable "Diagnóstico", que desarrollo no quiere.
+4. **Ventas por escalón** es lo que pidió gerencia el 3-nov y no explica cómo se calcula, desde cuándo, con
+   qué fecha ni dónde ver el sustento. Gerencia nombró tres tipos de cierre (weekly, transcript): *"las que se cerraron
    durante la llamada, las que no se cerraron en la call sino que ya después el closer haciendo follow-up les vendió, y
    las que de verdad no se cerraron"*. Hoy la tarjeta muestra siete escalones en una tabla con calor.
 5. **Trazabilidad:** la lista que abre cada cifra es la prueba de todo lo que se ve; tiene que alcanzarse desde cada
@@ -29,8 +29,8 @@ Mani, 4-nov, en Hub › Comercial de Comunícate con Confianza, closer Nicolás,
 
 ## Decisiones
 
-- **D1. Los tres de Daniel arriba, los siete abajo.** La tarjeta abre con los tres grupos de Daniel, sobre los deals
-  con una llamada atendida (es la pregunta de Daniel: qué pasó con cada llamada):
+- **D1. Los tres de gerencia arriba, los siete abajo.** La tarjeta abre con los tres grupos de gerencia, sobre los deals
+  con una llamada atendida (es la pregunta de gerencia: qué pasó con cada llamada):
   - **Cerró en la llamada** = escalón 1.
   - **Cerró con seguimiento** = escalones 2 + 3 (con los días hábiles medianos de la cita al pago).
   - **No cerró** = escalón 5.
@@ -62,7 +62,7 @@ Mani, 4-nov, en Hub › Comercial de Comunícate con Confianza, closer Nicolás,
    cada fila (venta o creación), qué es "mismo día" (Bogotá), el corte de pago rápido del programa y dónde se edita
    (Programa), y enlaza la lista de cada grupo.
 4. **"¿Cómo va cada closer?"** — el comparativo con barra junto a % show y % cierre. Dinero con los tres nombres de
-   Daniel (Vendido · Recaudado · Por cobrar) del módulo del 369, nunca "monto" ni "entró a caja" suelto.
+   gerencia (Vendido · Recaudado · Por cobrar) del módulo del 369, nunca "monto" ni "entró a caja" suelto.
 5. **"¿En qué etapa se quedan y cuánto tardan?"** — fuera del plegable. Por etapa, una barra con tres tramos:
    **pasaron** al siguiente, **siguen aquí** (abiertos hoy en esa etapa) y **se perdieron aquí** (Cierre Perdido
    cuya etapa anterior fue esta), cada tramo abrible; al lado, el promedio de días en la etapa como barra horizontal.
@@ -90,7 +90,7 @@ no se tocan `hoy.tsx`, `reporte-diario.tsx`, `dinero*.tsx` ni sus ramas de `page
 ## Done cuando
 
 - [x] Con closer elegido no hay ninguna fila ni columna entera en "—"; sin comparación no hay columnas de comparación.
-- [x] Los tres grupos de Daniel suman sus escalones (test), y su "Cómo se calcula" enlaza la lista de cada grupo.
+- [x] Los tres grupos de gerencia suman sus escalones (test), y su "Cómo se calcula" enlaza la lista de cada grupo.
 - [x] Pasaron + siguen aquí + se perdieron aquí = llegaron, por etapa (test), y cada tramo abre su lista con el mismo
       número que muestra (`tests/metricas-con-filas.test.ts`).
 - [x] No queda el plegable "Diagnóstico"; ningún párrafo explicativo suelto.

@@ -1,10 +1,10 @@
 # 0069 — La etapa de entrada la decide el CRM con la agenda y la calidad; el formulario ya no manda `estado`
 
-- **Estado:** aceptado · 1-oct-2026 (Mani: *"terminar de usar estado por completo, definir las etapas desde el
+- **Estado:** aceptado · 1-oct-2026 (desarrollo: *"terminar de usar estado por completo, definir las etapas desde el
   CRM y no el formulario; estandarizado para todos los programas"*). **Reemplaza** al ADR 0061 cuando se construya con las etapas de 30X; hasta entonces rige el código del 117.
 - **Enmendado por el [ADR 0073](./0073-un-reenvio-sube-el-deal-a-su-mejor-etapa-de-entrada.md)** (2-oct): la tabla vale
   para cada envío y sube un deal abierto que sigue en una puerta (S1 a S3); el parcial Low nace en Potencial.
-- **Enmendado el 16-oct-2026 (Mani): un parcial nace en Potencial venga con la calidad que venga.** Un parcial es
+- **Enmendado el 16-oct-2026 (desarrollo): un parcial nace en Potencial venga con la calidad que venga.** Un parcial es
   alguien que se fue a mitad del formulario, y Calificado le dice al closer que está listo. Se destapó al conectar AI
   Second Brain Jurídico por Form30x, donde casi todo llega `High`. Las cuatro puertas quedan como un paso más del
   embudo cada una: agendó → Agendado; parcial sin agenda → Potencial; completo High → Calificado; completo Low, Mid o
@@ -50,14 +50,14 @@ hay razón para que cada programa enrute distinto.
 4. **`lead_value` no cambia la etapa:** se guarda y ordena el trabajo, pero no enruta.
 5. **La variable `estado` deja de leerse.** `estados_llegada` y su pantalla se retiran cuando el código nuevo esté
    desplegado; lo que llegue con `estado` se ignora sin error.
-6. **El puntaje es UN estándar para todo formulario de todo programa** (Mani, 1-oct): las mismas preguntas que
+6. **El puntaje es UN estándar para todo formulario de todo programa** (desarrollo, 1-oct): las mismas preguntas que
    puntúan, los mismos puntos, los mismos descalificantes y los mismos tramos de `lead_value` y `lead_quality`.
    Solo cambian por programa los rangos de ingreso. El estándar está escrito en `docs/dapta/README.md`
    ("Estándar de puntaje"); un formulario que se aparte es un bug, no una variante.
 
 ## Cuándo se construye
 
-- Mani (1-oct) aprobó la regla y pidió alinearla con la migración a 30X: se construye junto con las etapas
+- Desarrollo (1-oct) aprobó la regla y pidió alinearla con la migración a 30X: se construye junto con las etapas
   nuevas (`docs/_archivo/comercial.md`), no antes, para no migrar los deals dos veces.
 - 30X tiene tres calidades (Low, Mid, High) y nuestros formularios dos (Low, High). Mid cae en Registrado.
 

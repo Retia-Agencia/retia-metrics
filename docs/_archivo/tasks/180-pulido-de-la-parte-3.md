@@ -52,6 +52,6 @@ En `dev:local`, escritorio y 375 px, consola sin errores, sin scroll horizontal:
 4. Kanban: soltar un deal Potencial en En gestión abre el diálogo con "Registrar contacto", "Registrar intento" y
    "Cancelar", sin el botón muerto.
 
-Visto de paso, sin arreglar (chico, para un ticket futuro si Mani quiere): el campo de Grain guarda al pegar o al salir,
+Visto de paso, sin arreglar (chico, para un ticket futuro si desarrollo quiere): el campo de Grain guarda al pegar o al salir,
 no con Enter; su ayuda ("Al pegarlo, la llamada queda como show…") sobra cuando la llamada ya es Show; y la llamada
 del seed queda "Sin closer" aunque la marcó el dueño del deal.

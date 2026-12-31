@@ -250,9 +250,9 @@ El reparto está en [`plan-de-ataque.md`](./plan-de-ataque.md). Los archivos nue
 - **Llaves en dos lugares:** desde R1 el CRM y n8n gastan de Supadata y Anthropic. Hace falta mirar el saldo en un solo sitio.
 - **Repo público:** ni prompts con nombres de clientes ni ids de proyecto.
 ### 7.3 Dudas abiertas
-1. ¿Virlo se construye en el cockpit o en el CRM? Mani y Alejo. Frena R1 y R4.
+1. ¿Virlo se construye en el cockpit o en el CRM? Desarrollo y gerencia comercial. Frena R1 y R4.
 2. ¿Un cuerpo con dos finales es un guion o dos? (pregunta 8 del 336) Coordinación de media. Frena la tabla `guiones`.
-3. ¿Quién ve un guion o una colección sin creador? Mani. Frena R2.
+3. ¿Quién ve un guion o una colección sin creador? Desarrollo. Frena R2.
 4. ¿Qué pantallas usan de verdad? (pregunta 13 del 336) Coordinación de media. Frena R4 y qué se retira.
-5. ¿`pool_crudo` y `runs` se quedan en la base vieja? Mani. Frena R4 y el 327.
+5. ¿`pool_crudo` y `runs` se quedan en la base vieja? Desarrollo. Frena R4 y el 327.
 6. ¿Qué workflows están activos hoy en n8n? **Sin verificar.** Quien tenga acceso. Frena R4.

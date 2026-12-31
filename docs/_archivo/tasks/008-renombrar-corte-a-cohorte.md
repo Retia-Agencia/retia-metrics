@@ -20,7 +20,7 @@ No queda la palabra "corte" en el código, la UI ni la base (salvo insumos hist�
 - Dentro: textos de UI (`ajustes/page.tsx`, páginas de programa), `scripts/seed-datos.ts`,
   `README.md` (`AGENTS.md` y los docs ya se actualizaron el 16-sep).
 - Fuera: **aplicar** la migración contra Neon. Producción y preview comparten base (S-14): la
-  aplica Mani a mano con `npm run db:migrate`.
+  aplica desarrollo a mano con `npm run db:migrate`.
 
 ## Done cuando
 - [x] `grep -rni corte lib app components scripts tests` no devuelve nada.

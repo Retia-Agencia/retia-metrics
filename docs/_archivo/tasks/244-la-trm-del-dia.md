@@ -23,7 +23,7 @@ pauta y cruzarlo con las ventas sin convertir nunca en silencio.
 - **Dentro:** la lectura del día al cierre (el mismo cron diario del 120 o uno propio, sin pasar el límite de
   Vercel Hobby, R3) y un relleno hacia atrás desde la primera fecha con gasto.
 - **Dentro:** `tasaDelDia(fecha)` y `tasasDelRango(desde, hasta)` en un módulo; las importan 123 y 258. Devuelven
-  también la etiqueta a mostrar ("TRM 3.912 (13-oct)" o "TRM 3.880 a 3.950").
+  también la etiqueta a mostrar ("TRM [n] (13-oct)" o "TRM [n] a [n]").
 - **Fuera:** convertir cifras (lo hace cada consulta con este módulo); otras monedas.
 
 ## Done cuando
@@ -40,7 +40,7 @@ Los tests no llaman a la fuente: usan respuestas grabadas. La regla dura de fech
 ## Nota de cierre (14-oct, parcial)
 
 Codex implementó; la sesión revisó e integró (`c3efa1f` a `02ee0d6`). Migración **0082 aplicada en producción** con
-el ok de Mani (sin transacciones largas antes; `tasas_cambio` con RLS, vacía). Decisiones de la sesión:
+el ok de desarrollo (sin transacciones largas antes; `tasas_cambio` con RLS, vacía). Decisiones de la sesión:
 
 - Una fila por **publicación** (`vigente_desde` a `vigente_hasta`), no por día: el viernes cubre el fin de semana y el
   festivo, y la consulta lo resuelve por el rango. Fuente `datos.gov.co/resource/32sa-8pi3.json`, confirmada con una
@@ -55,5 +55,5 @@ el ok de Mani (sin transacciones largas antes; `tasas_cambio` con RLS, vacía). 
 primer gasto (8-oct). **Arreglo posterior:** un gasto cargado tarde con fecha anterior a la primera tasa guardada baja el
 relleno hasta su fecha (antes quedaba sin tasa para siempre), con test.
 
-**Falta:** cuadrar tres fechas contra la TRM publicada (8-oct 3.238,88 · 10-oct 3.194,44 · 14-oct 3.181,74) y marcar el
+**Falta:** cuadrar tres fechas contra la TRM publicada (8-oct [n] · 10-oct [n] · 14-oct [n]) y marcar el
 último criterio.

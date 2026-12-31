@@ -1,7 +1,7 @@
 # 0121: El lead nace con su fecha y sus contactos; un solo ancla de fecha
 
 - **Estado:** aceptado · 7-nov-2026 (ticket 389, hijo del 385; auditoría F3-01). Código construido; el relleno (M1) y el
-  `CHECK` (M2) los aplica la sesión principal con ok de Mani, M1 antes que M2.
+  `CHECK` (M2) los aplica la sesión principal con ok de desarrollo, M1 antes que M2.
 - **Concreta:** ADR 0115 N1 (un concepto, un módulo) y N6 (lo que una métrica necesita se exige al escribir, no se parcha al
   leer). **Enmienda el 0035** (el alta manual también escribe sus contactos).
 

@@ -1,6 +1,6 @@
 # 0106: La comparación es opcional y pueden ser varias; la gráfica no dibuja la meta
 
-- **Estado:** aceptado · 24-oct-2026 (Mani, recorrido del Hub; anotaciones A-164 a A-166).
+- **Estado:** aceptado · 24-oct-2026 (desarrollo, recorrido del Hub; anotaciones A-164 a A-166).
 - **Enmienda:** ADR 0067, punto 3 ("la comparación por defecto es contra el mismo punto del periodo anterior") y
   punto 2 (un solo B). ADR 0091 en lo que dice del tooltip y de la meta dentro de la gráfica.
 - **Confirma:** ADR 0067 puntos 1, 4, 5 y 6 (número y porcentaje, Bogotá, toda cifra abre su lista, "todos" se
@@ -8,7 +8,7 @@
 
 ## Contexto
 
-Recorriendo el Hub el 24-oct, Mani encontró que toda cifra llega ya con un B al lado aunque nadie lo haya pedido:
+Recorriendo el Hub el 24-oct, desarrollo encontró que toda cifra llega ya con un B al lado aunque nadie lo haya pedido:
 la pantalla se llena de flechas y porcentajes que no se leen, y para mirar "cómo va la cohorte" hay que quitar la
 comparación a mano. Cuando sí quiere comparar, quiere poder poner la cohorte anterior **y** un rango suyo a la vez.
 Las gráficas, además, tienen un tooltip de párrafos y una línea punteada de meta que aplana la serie real.
@@ -45,7 +45,7 @@ Las gráficas, además, tienen un tooltip de párrafos y una línea punteada de 
 
 | Alternativa | Por qué no |
 |---|---|
-| Dejar la comparación por defecto y solo hacerla quitable | Es lo que había: Mani la quiere fuera hasta que la pida |
+| Dejar la comparación por defecto y solo hacerla quitable | Es lo que había: desarrollo la quiere fuera hasta que la pida |
 | Una clave por comparación (`b1_desde`, `b2_desde`...) | Multiplica claves y validaciones; una lista en una clave se valida con un solo esquema |
 | `comparar` repetido en la query | Next entrega un arreglo o un texto según cuántas haya, y los filtros de la URL escriben un valor por clave |
 | Sin tope de comparaciones | Cada una es otra corrida de consultas y otra columna; tres ya cubre "anterior, cohorte y un rango mío" |
@@ -53,7 +53,7 @@ Las gráficas, además, tienen un tooltip de párrafos y una línea punteada de 
 
 ## Enmienda del 16-dic (ticket 575): se dibuja el ritmo esperado, no la meta
 
-Estado: **aceptada · 16-dic-2026 (Mani).** Enmienda el punto 6.
+Estado: **aceptada · 16-dic-2026 (desarrollo).** Enmienda el punto 6.
 
 - La meta plana sigue sin dibujarse: va como número al lado del título, en acumulado.
 - Cupos vendidos y Vendido dibujan el **ritmo esperado** a puntos y tenue, con el color de su serie: cuánto debería ir a cada día.

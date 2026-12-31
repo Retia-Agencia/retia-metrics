@@ -3,8 +3,8 @@ id: 548
 etapa: mcp
 serves: "ADR 0119 punto 1: Media escribe por el MCP, en lote"
 depends: [326, 543]
-status: todo  # 10-dic: mapa aprobado por Mani; va de último, después de la parrilla (326)
-pedido_por: "Mani, 10-dic: sí, en lote y de último. Cambia la decisión del 7-dic"
+status: todo  # 10-dic: mapa aprobado por desarrollo; va de último, después de la parrilla (326)
+pedido_por: "desarrollo, 10-dic: sí, en lote y de último. Cambia la decisión del 7-dic"
 usuarios: "el equipo de Media y gerencia"
 pantalla: "ninguna: el cambio se ve en Media"
 medida_de_uso: "`mcp_vistas_previas` por acción de Media"

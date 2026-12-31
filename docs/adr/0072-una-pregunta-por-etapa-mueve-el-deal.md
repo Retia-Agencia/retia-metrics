@@ -1,10 +1,10 @@
 # 0072 — Una pregunta por etapa mueve el deal, también al arrastrar
 
-- **Estado:** aceptado · 2-oct-2026 (Mani, preguntas M-1 a M-6 del manual de gestión comercial §0). Se construye
+- **Estado:** aceptado · 2-oct-2026 (desarrollo, preguntas M-1 a M-6 del manual de gestión comercial §0). Se construye
   con el 142 (preguntas y flechas), el 143 (lo que tiene que tener cada etapa), el 128 (alertas) y el hub del
   closer (orden de la cola).
 - **Enmendado por el ADR 0081 (9-oct):** Mover o Anotar; los pendientes salen de lo anotado, se retiran los intentos y la alerta de tres intentos, y el origen declarado.
-- **Enmienda del punto 6 (2-oct, Mani, ticket 143):** el área no se pide al ENTRAR a Atendido (a Atendido lo
+- **Enmienda del punto 6 (2-oct, desarrollo, ticket 143):** el área no se pide al ENTRAR a Atendido (a Atendido lo
   mueve el sistema al pegar el Grain y ahí no hay a quién preguntar) sino al contestar "¿Cómo terminó?": toda
   salida de Atendido la exige, menos E9, que es la cita nueva moviendo el deal sola. Las flechas a Compromiso Verbal
   y ganado la conservan, así que la venta por chat la sigue pidiendo.
@@ -17,7 +17,7 @@
 ## Contexto
 
 En 30X cada etapa tiene una sola propiedad que el comercial llena, y su respuesta mueve el deal. Retia solo
-tenía esa pregunta en Atendido ("¿Cómo terminó?", seis botones). Mani quiere que mover un deal sea intuitivo
+tenía esa pregunta en Atendido ("¿Cómo terminó?", seis botones). Desarrollo quiere que mover un deal sea intuitivo
 para los closers, sin perder el arrastre del Kanban.
 
 ## Decisión
@@ -29,7 +29,7 @@ para los closers, sin perder el arrastre del Kanban.
    |---|---|---|
    | Potencial, Registrado | ninguna | registrar la primera actividad → En gestión (ADR 0071) |
    | En gestión | ¿Se logró el contacto? | Sí → Contactado · No → se anota el intento y se queda (al tercero, alerta, ADR 0071) |
-   | Contactado | ¿Califica? | Sí → Calificado · Negocia → Compromiso Verbal (Mani, 2-oct) · No → Cierre perdido (motivo) |
+   | Contactado | ¿Califica? | Sí → Calificado · Negocia → Compromiso Verbal (desarrollo, 2-oct) · No → Cierre perdido (motivo) |
    | Calificado | ¿Qué pasó? | Agendó → Agendado (la cita) · Negocia → Compromiso Verbal · Pagó → registrar abono (ganado) · Interesado, más adelante → Seguimiento (fecha) · Próxima cohorte · Descartado → Cierre perdido |
    | Agendado | ¿Cómo va la cita? | Terminó → Atendido · Se movió → nueva fecha, se queda · No asistió o canceló → Re-agenda (ADR 0070) · Descartar → Cierre perdido |
    | Atendido | ¿Cómo terminó? | los seis botones (ADR 0071) |

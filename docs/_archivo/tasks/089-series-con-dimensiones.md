@@ -10,7 +10,7 @@ status: done
 
 ## Objetivo
 
-Que el dashboard se pueda filtrar y agrupar **sin reescribir las consultas**. Pedido de Mani: *"creo
+Que el dashboard se pueda filtrar y agrupar **sin reescribir las consultas**. Pedido de desarrollo: *"creo
 que seria bueno si no fuese estatico sino que deja crear vistas y filtros a gusto."*
 
 ## La decision, y por que ahora
@@ -37,7 +37,7 @@ admitirlo** (ADR 0043 punto 4), igual que el comparativo entre closers del ADR 0
 
 ## ⚠️ Y la tension que hay que resolver con el ORDEN
 
-Alejo dijo que lo tedioso es *"no saber que decisiones tomar"*. **Un lienzo en blanco de filtros es
+Gerencia comercial dijo que lo tedioso es *"no saber que decisiones tomar"*. **Un lienzo en blanco de filtros es
 exactamente lo contrario:** le entrega el trabajo de averiguar que mirar.
 
 Se resuelve con el orden, no eligiendo uno: **el dashboard abre con la vista opinada** —las metricas
@@ -67,7 +67,7 @@ Si, con revision del contrato de salida.
 
 ---
 
-## Enmienda 2026-09-30: acotado (Mani)
+## Enmienda 2026-09-30: acotado (desarrollo)
 
 **Por qué.** La ventana de "gratis" se cerró a medias: el 064 ya escribió `lib/queries/dashboard.ts` con
 escalares (`EmbudoDelRango`, `LeadsDelRango`), probado. Reescribirlo es justo el costo que este ticket
@@ -104,12 +104,12 @@ valor del 089 hoy es fijar el contrato **antes** de que se escriban. El molde ya
       ventas sumadas dan lo mismo que `embudoDelRango`, con test.
 - [x] Un envío con UTM de un canal cae en su área; uno sin UTM y uno sin clasificar caen en sus dos valores
       separados; un deal de otro programa no aparece; un deal anulado no cuenta. Con test.
-- [x] Una venta de un dueño `mani` y otra de `Mani` son UN solo dueño en la serie, con test.
+- [x] Una venta de un dueño `mani` y otra de `desarrollo` son UN solo dueño en la serie, con test.
 - [x] El filtro por área en la URL recorta la serie sin tocar la consulta, y el link abre igual en otra sesión.
 
 ---
 
-## Cierre 2026-09-30 (Mani, sesión 58)
+## Cierre 2026-09-30 (desarrollo, sesión 58)
 
 **Qué se hizo.** Lo implementó Codex y lo revisó Claude.
 - `lib/queries/serie.ts`: `Serie<D, M>` (cada fila lleva `programId`), `AlcanceDeSerie` con `programId` obligatorio y
@@ -122,7 +122,7 @@ valor del 089 hoy es fijar el contrato **antes** de que se escriban. El molde ya
   con las mismas piezas (`esMovimientoDeVenta`, `diaDeVenta`, `vendidoEnElRango`).
 - Dashboard: `?area=<uuid>` recorta la serie en la página, sin tocar la consulta; tarjeta mínima "Serie del embudo".
 
-**Qué se decidió (Mani).** Agendas y shows por la fecha de la llamada (`coalesce(fechaAgenda, fechaLlamada)`), la
+**Qué se decidió (desarrollo).** Agendas y shows por la fecha de la llamada (`coalesce(fechaAgenda, fechaLlamada)`), la
 misma del embudo, para que cuadren; la fecha en que se agendó queda como otra medida cuando la pida el 123. Dueño =
 `deals.owner_user_id`; una llamada suelta sale "sin dueño". Cohorte = la del deal; un envío no tiene cohorte.
 
@@ -130,7 +130,7 @@ misma del embudo, para que cuadren; la fecha en que se agendó queda como otra m
 - 🧪 El guardián de vigencia no lee subconsultas (`.as(...)`) y las marca: por eso las ventas no se leen desde una
   subconsulta y el día de la venta se une en memoria.
 - Los envíos se agrupan en SQL también por `respuestas` (jsonb), así que en la práctica sale una fila por envío. A
-  ~5.000 envíos no pesa; revisar si el volumen crece ×10.
+  ~varios envíos no pesa; revisar si el volumen crece ×10.
 - La tarjeta es solo la demostración del filtro; la pantalla de verdad es del 095.
 - Verificado: 1.685 tests, typecheck, lint y build limpios; recorrido en la base local (3 ventas cuadran con el
   comparativo de closers; `?area=` con un uuid recorta a 0, uno inválido se ignora; consola limpia).

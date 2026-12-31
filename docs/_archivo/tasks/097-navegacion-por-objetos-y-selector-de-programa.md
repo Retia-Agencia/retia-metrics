@@ -41,9 +41,9 @@ Sí, con revisión visual obligatoria.
 
 ---
 
-## Avance 28-sep (Alejo)
+## Avance 28-sep (desarrollo B)
 
-**Decisiones (Alejo, 28-sep):**
+**Decisiones (desarrollo B, 28-sep):**
 - El programa va como **segmento de ruta**: `/p/<programa>/<tab>`. El Dashboard de "todos los
   programas" (095) será `/dashboard`, sin segmento; Ajustes y Nerd Stats no tienen programa.
 - **Solo se muestran las tabs que ya tienen pantalla.** Cada ticket que construye una tab la agrega a
@@ -62,7 +62,7 @@ Sí, con revisión visual obligatoria.
   navegar o con Escape. `PageShell` deja de ser `sticky` en móvil, para no quedar debajo de esa barra.
 - `rutaInicial`: gerente y developer aterrizan en `/p/<primero>/dashboard`.
 - Tests: `tests/roles.test.ts` (nav y funciones puras) y `tests/paginas.test.ts` (ruta nueva y
-  redirecciones). Suite completa (1.156), lint y build limpios.
+  redirecciones). Suite completa ([n]), lint y build limpios.
 
 **Desviaciones del ticket:**
 - **El closer sigue aterrizando en Mi día**, y Mi día sigue en la barra: el Inbox (071) no existe.
@@ -72,7 +72,7 @@ Sí, con revisión visual obligatoria.
 - **Productos y Recursos siguen fuera del segmento de programa:** hoy muestran la unión de los
   programas visibles, y cambiar eso es cambiar su contenido (fuera de alcance).
 
-**Recorrido en el navegador (28-sep, Alejo, sesión de developer contra producción, solo lectura):**
+**Recorrido en el navegador (28-sep, desarrollo B, sesión de developer contra producción, solo lectura):**
 - `/` aterriza en `/p/comunicarte/dashboard`; el selector muestra el nombre del programa, no el slug.
 - Selector: Comunicarte → Tactical cambia la URL y mantiene la tab. Desde `/ajustes` lleva al
   Dashboard del programa elegido.
@@ -94,7 +94,7 @@ le falta `items`, igual que al selector antes de este ticket.
 
 **Falta para cerrar:** ver el marco a 390 px en un teléfono real o en el modo dispositivo de DevTools.
 
-## Cierre (29-sep, Alejo): el aspecto en celular
+## Cierre (29-sep, desarrollo B): el aspecto en celular
 
 Recorrido en producción con la sesión de developer, solo lectura. Chrome no baja una ventana de ~658 px de
 ancho, así que se probó a 658 px (ya es el diseño de celular: el corte del marco es `md`, 768 px) y además con el

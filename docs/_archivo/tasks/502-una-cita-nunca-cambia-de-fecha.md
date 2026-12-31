@@ -50,12 +50,12 @@ recordatorios, Juanito) y confirmar que sigue encontrando la fila correcta.
 ## Quién aplica qué
 
 Codex implementa y no corre nada contra producción. Si hace falta migración, la genera y la aplica la sesión principal con
-el OK de Mani. El relleno: la sesión principal corre el ensayo en seco, se lo muestra a Mani y lo aplica solo con su sí.
+el OK de desarrollo. El relleno: la sesión principal corre el ensayo en seco, se lo muestra a desarrollo y lo aplica solo con su sí.
 
 ## Done cuando
 
 - Una reagenda de prueba por Calendly deja dos filas: la vieja en reagendada (o con su no show) y la nueva en agendada.
 - Una cita en no show que el lead reagenda conserva su no show.
-- El ensayo del relleno dice cuántas filas crea por programa; aplicado con el OK de Mani, las citas del 25 y el 27-nov
+- El ensayo del relleno dice cuántas filas crea por programa; aplicado con el OK de desarrollo, las citas del 25 y el 27-nov
   vuelven a su día.
-- ADR aceptado por Mani.
+- ADR aceptado por desarrollo.

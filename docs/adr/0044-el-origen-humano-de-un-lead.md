@@ -24,7 +24,7 @@ CRM y **calculado, nunca guardado** (el mismo generador de los links de campaña
   &utm_campaign=<campaña de referidos del programa>&utm_content=<código opaco del closer>
 ```
 
-El código es opaco, nunca el nombre (`Maru`, `maru` y `Maru Marquez` serían tres closers, ADR 0030).
+El código es opaco, nunca el nombre (`closer B`, `maru` y `closer B` serían tres closers, ADR 0030).
 El formulario ya captura `utm_content`: cero cambios en Typeform. El lead que entra así trae sus
 respuestas del formulario, que es lo que el closer necesita para trabajarlo.
 
@@ -37,7 +37,7 @@ un evento o un amigo: el closer lo crea con correo obligatorio, queda marcado
 (`leads.entrada = 'crm'`) y su deal nace en Pendiente Setteo, En Contacto o Compromiso Verbal, con él
 como dueño. Si después aplica por el formulario, la ingesta lo encuentra por correo.
 
-**4. Traerlo no lo hace dueño.** Mani: *"los closers definen eso; supongo que deben revisar bien el
+**4. Traerlo no lo hace dueño.** Desarrollo: *"los closers definen eso; supongo que deben revisar bien el
 UTM"*. Por eso el origen (área, canal, campaña y quién lo trajo) tiene que estar a la vista en el
 Inbox, donde se reclama.
 
@@ -46,7 +46,7 @@ el formulario. Con el link del closer, un lead de Comercial también entra por e
 abarataría el CPL de una campaña mala sin lanzar un error. Esta regla va en el mismo movimiento que la
 clasificación (ticket 087), nunca después.
 
-> **Cerrado el 30-sep (ticket 087, Mani).** El área la resuelve `emparejar` (`lib/atribucion/emparejar.ts`,
+> **Cerrado el 30-sep (ticket 087, desarrollo).** El área la resuelve `emparejar` (`lib/atribucion/emparejar.ts`,
 > 085), y el denominador cuenta **tokens**, no filas (DP-11: el parcial y su completa cuentan una vez). La
 > consulta del costo no existía al cerrar (ni gasto: `ad_spend` estaba vacía); nace en el 123 con
 > `gasto_pauta` (120), con la fórmula de `docs/_archivo/analytics.md` §6. `leads.entrada` queda solo como "por dónde

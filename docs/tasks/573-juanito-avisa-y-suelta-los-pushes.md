@@ -4,7 +4,7 @@ etapa: avisos
 serves: "docs/pushes/plan.md"
 depends: [572]
 status: todo
-pedido_por: "Mani, 15-dic: «Me gustaría que Juanito sea como el que informa a nivel interno»"
+pedido_por: "desarrollo, 15-dic: «Me gustaría que Juanito sea como el que informa a nivel interno»"
 usuarios: "los closers de Comunicarte y su grupo de ventas"
 pantalla: "ninguna: es el repo de Juanito y llega por WhatsApp"
 medida_de_uso: "select count(*) filter (where entregado_en is not null), count(*) from push_avisos"
@@ -12,7 +12,7 @@ medida_de_uso: "select count(*) filter (where entregado_en is not null), count(*
 
 # 573 · Juanito entrega los avisos y deja de mandar los pushes de Comunicarte
 
-Toca el repo de Juanito; cada cambio en el VPS lo aprueba Mani. Se puede construir a la vez que el 572 con su contrato fijo.
+Toca el repo de Juanito; cada cambio en el VPS lo aprueba desarrollo. Se puede construir a la vez que el 572 con su contrato fijo.
 
 ## Qué queda
 

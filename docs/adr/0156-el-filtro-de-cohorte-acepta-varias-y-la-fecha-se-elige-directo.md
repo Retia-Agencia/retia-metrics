@@ -1,6 +1,6 @@
 # 0156: El filtro de cohorte acepta varias, y la fecha se elige directo
 
-- **Estado:** aceptado, 10-dic-2026 (Mani: «en Calls (y esto aplica a cualquier pantalla), solo me dejan elegir una sola cohorte o
+- **Estado:** aceptado, 10-dic-2026 (desarrollo: «en Calls (y esto aplica a cualquier pantalla), solo me dejan elegir una sola cohorte o
   todas, debería elegir varias cohortes»; «filtrar por fecha no tiene sentido intuitivo porque antes de poner una fecha pide
   elegir Agendada o Llamada»).
 - **Completa:** ADR 0155 (el Hub abre sin filtro) y 0147 (`dealEnCiclo`).

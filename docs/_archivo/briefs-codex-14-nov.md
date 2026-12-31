@@ -6,7 +6,7 @@
 | B-2 · 411 F5 | hecho (8 pasan, 1 `it.todo` A-177) | `ad503ef0` |
 | B-6 · 429 | hecho; Envíos provisional (D-1 contradice el código) | `f2372cc3` |
 | B-3 · 358 WhatsApp | hecho; costo por agenda del semáforo = Meta | `13bb32d8`, `f939b581` |
-| B-4 · 427 | hecho; falta validar con Michael | `f24c3502` |
+| B-4 · 427 | hecho; falta validar con operaciones | `f24c3502` |
 | B-5 · 428 | lado CRM hecho; falta Juanito | `374ef920`, `dc7ba64b` (migración 0144 aplicada) |
 | B-7 · Form30x | código fuera; migración 0145 aplicada | `21643ccc`, `50afa32d` |
 
@@ -17,7 +17,7 @@
 
 Reglas comunes a todos: leer `AGENTS.md`; effort `medium`; **no corre `db:generate` ni `db:migrate` ni la suite completa**
 (si hace falta una migración, para y lo dice); commits con archivos nombrados; no toca `lib/hub/` ni los componentes de
-Comercial, Dinero y Hoy (carril P, Alejo); al terminar: typecheck, lint y los tests de su ticket, y un resumen de qué cambió y
+Comercial, Dinero y Hoy (carril P, desarrollo B); al terminar: typecheck, lint y los tests de su ticket, y un resumen de qué cambió y
 qué no verificó. Claude revisa el diff y marca el ticket.
 
 ## B-1 · 411 F4, medición del MCP (la migración 0143 ya está aplicada)
@@ -34,28 +34,28 @@ anterior sin valores no rompe el informe).
 **Listo cuando:** casilla "F4 Medición" del ticket 411 marcada con el comando del informe y su salida.
 
 ## B-2 · 411 F5, evaluaciones de preguntas reales
-**Hacer:** `tests/mcp-evaluaciones.test.ts` con 8 a 10 preguntas reales (la de Alexander del 9-nov, la cesión de A-177, ventas de la
+**Hacer:** `tests/mcp-evaluaciones.test.ts` con 8 a 10 preguntas reales (la de lead M del 9-nov, la cesión de A-177, ventas de la
 semana por closer, cartera vencida, ROAS de un programa, deal por etapa…) sobre una base sembrada; cada una declara las
 herramientas esperadas y el **número máximo de llamadas** (la pregunta del 9-nov: 1). El test ejecuta la secuencia mínima contra los
 handlers reales y falla si hace falta más de lo declarado. `capacidades()` ya existe (F3): solo se verifica que cada pregunta se
 descubra desde ahí.
-**No hace:** conectar un cliente real (lo hace Mani, ver abajo), herramientas nuevas.
+**No hace:** conectar un cliente real (lo hace desarrollo, ver abajo), herramientas nuevas.
 **Listo cuando:** casilla "F5 Descubrimiento y evaluaciones" marcada.
-**Lo que NO es de Codex (Mani con Claude):** `claude mcp add` contra producción y comparar una cifra (ventas de un programa en un mes
+**Lo que NO es de Codex (desarrollo con Claude):** `claude mcp add` contra producción y comparar una cifra (ventas de un programa en un mes
 cerrado) en MCP, Hub y mensaje de WhatsApp.
 
 ## B-3 · 358 formato y nombres de las cifras del mensaje de WhatsApp (DM-1 resuelta: los colores 🟢🟡🔴 se quedan)
-**Los rótulos de estado NO cambian** (Mani, 14-nov): el mensaje sigue con 🟢🟡🔴 y "verde/amarillo/rojo".
+**Los rótulos de estado NO cambian** (desarrollo, 14-nov): el mensaje sigue con 🟢🟡🔴 y "verde/amarillo/rojo".
 **Hacer:** cada cifra de `lib/reporte-whatsapp/mensaje.ts` toma su rótulo de `lib/vocabulario-metricas.ts` y su formato de
 `lib/format.ts`; claves nuevas en `lib/reporte-whatsapp/conceptos.ts` para gasto y agendas (con 429 D-2: `agendas_meta` tiene clave
 propia); dorado: el mismo día sembrado da el mismo número en el mensaje y en Hub › Pauta (`tests/numeros-dorados-pauta.test.ts` es el molde).
 **No hace:** cambia el cálculo, ni toca Juanito (manda el texto tal cual).
 
-## B-4 · 427 página propia del reporte diario, todos los programas (Mani, 14-nov: no es un Ctrl+P del Hub)
+## B-4 · 427 página propia del reporte diario, todos los programas (desarrollo, 14-nov: no es un Ctrl+P del Hub)
 **Hacer:** ruta `/hub/reporte` (`app/(app)/hub/reporte/page.tsx`), pensada como documento corto: **1. El día** (meta contra real de cupos y leads;
 caja del día; por programa agendas, realizadas, show, ventas y % de cierre; y lo mismo por closer), **3. La semana** (meta de la semana, a la fecha y
 real; meta diaria para llegar a la del corte) y **4. El corte** (vendidos contra meta de la cohorte y cumplimiento), un programa al lado del otro,
-con el pie "Datos del CRM al <fecha y hora> (Bogotá)". Referencia visual y de contenido: `/Users/mani/Desktop/mani/work/retia/reportes diarios/Reporte-Diario-Retia-2026-09-15-v5.pdf`.
+con el pie "Datos del CRM al <fecha y hora> (Bogotá)". Referencia visual y de contenido: `~/work/retia/reportes diarios/Reporte-Diario-Retia-2026-09-15-v5.pdf`.
 Botón "Guardar como PDF" = `window.print()` sobre esta página, con `@media print` (sin librerías, ADR 0006). **Cero cálculo nuevo**: cada cifra sale de lo que Hub › Hoy
 y Comercial ya calculan (módulos de `lib/queries/`), solo magnitudes sumables en el total; tasas, meta y ROAS por programa, nunca sumadas (ADR 0048).
 Solo programas activos y visibles para la sesión. El paid trafficker no ve el equipo comercial (`sinListas`).

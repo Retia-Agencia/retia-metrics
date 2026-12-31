@@ -1,6 +1,6 @@
 # 0120: Un registro tipado de métricas, con las fichas en código y la prosa en el diccionario
 
-- **Estado:** aceptado · 7-nov-2026 (Mani, grill de la hija B del ticket 385, F4). Esqueleto construido con cinco conceptos;
+- **Estado:** aceptado · 7-nov-2026 (desarrollo, grill de la hija B del ticket 385, F4). Esqueleto construido con cinco conceptos;
   el resto migra por el trinquete de `lib/metricas/pendientes.ts`.
 - **Concreta:** ADR 0115 N1 (un concepto, un módulo), N4 (un nombre por concepto), N7 (reemplazar es borrar) y N8 (código >
   ADR > ticket > reunión), y la decisión 1 del ticket 385 (registro tipado como fuente de verdad).

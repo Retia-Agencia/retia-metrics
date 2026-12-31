@@ -13,7 +13,7 @@ status: done
 Que quien maneja la pauta vea la ficha del programa que alimenta su semáforo (cohortes, fuentes, Calendly, cuentas de
 Meta, reporte por WhatsApp) y escriba él mismo la meta y el aceptable de las métricas de pauta, sin tocar lo comercial.
 
-## Decisiones (Mani, 15-oct)
+## Decisiones (desarrollo, 15-oct)
 
 1. **Abre Programa** el gerente, el developer y el paid trafficker. Pregunta nueva en `lib/auth/roles.ts`:
    `leePrograma(rol) = configuraPrograma(rol) || manejaPauta(rol)`. La página, el menú (`lib/nav.ts`) y la guarda de
@@ -43,4 +43,4 @@ Meta, reporte por WhatsApp) y escriba él mismo la meta y el aceptable de las m�
 
 ## Fuera
 
-Que el paid trafficker edite el reporte por WhatsApp (destino, horas): sigue siendo de Mani y Gerencia (HQ-2, HQ-3).
+Que el paid trafficker edite el reporte por WhatsApp (destino, horas): sigue siendo de desarrollo y Gerencia (HQ-2, HQ-3).

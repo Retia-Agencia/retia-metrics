@@ -1,14 +1,14 @@
 ---
 id: 526
 etapa: rendimiento
-serves: "docs/_archivo/estudio-rendimiento-y-conexion.md §14.6 (inventario de Vercel del 8-dic) · contrato de rendimiento (docs/agents/contratos.md) · brecha que el 445 dejó para decisión de Mani"
+serves: "docs/_archivo/estudio-rendimiento-y-conexion.md §14.6 (inventario de Vercel del 8-dic) · contrato de rendimiento (docs/agents/contratos.md) · brecha que el 445 dejó para decisión de desarrollo"
 depends: [445, 436]
 status: en curso  # 19-dic: fase 1 medida en producción (ninguna petición con consultas idénticas en ~30 h tras #367; sin tráfico del Hub ni de /media en la ventana). Siguen la fase 2 (tope y medidor comparables, cada ruta bajo su tope) y la fase 3 (p95)
 ---
 
 # 526 · Cero consultas repetidas, y cada pantalla lo más rápida posible
 
-> Pedido de Mani, 8-dic: «No puede haber redundancia, ineficiencia y duplicación. Todo tiene que ser lo más rápido posible».
+> Pedido de desarrollo, 8-dic: «No puede haber redundancia, ineficiencia y duplicación. Todo tiene que ser lo más rápido posible».
 
 ## Por qué
 El inventario de producción del 8-dic (§14.6, medidor del 436, 391 peticiones) encontró dos cosas que el guardián local no ve:
@@ -42,7 +42,7 @@ JavaScript de primera carga y prefetch (443). Rutas sin tráfico en la ventana: 
 - [ ] p95 de cada ruta con tráfico bajo la meta del contrato, medido en producción.
 
 ## Avance
-- **8-dic:** abierto por Mani.
+- **8-dic:** abierto por desarrollo.
 - **8-dic, fase 1 en main (#237, `b9f90bc9`).** Causa principal: `unaVezPorSolicitud` y `memoizadaPorSolicitud` apagaban la
   memoria con la cabecera `next-action`, que sigue presente en el re-render posterior a la acción: ese render entero leía
   sin memoria. Ahora decide solo `cache` de React. Causas menores quitadas: programas visibles y alcance (layout y página por

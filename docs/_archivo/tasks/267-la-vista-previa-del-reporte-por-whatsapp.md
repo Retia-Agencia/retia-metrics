@@ -1,7 +1,7 @@
 ---
 id: 267
 etapa: hub
-serves: "ADR 0089 (el CRM calcula, Juanito manda) · pedido de Mani del 15-oct: la pantalla deja claro qué sale en las alertas"
+serves: "ADR 0089 (el CRM calcula, Juanito manda) · pedido de desarrollo del 15-oct: la pantalla deja claro qué sale en las alertas"
 depends: [259, 260, 266]
 status: done
 ---
@@ -11,10 +11,10 @@ status: done
 ## Objetivo
 
 Que quien configura el reporte en Programa › General vea **el mensaje exacto** que Juanito va a mandar, armado con
-las cifras de ahora, y que ese texto y el del WhatsApp salgan de **la misma función** (Mani, 15-oct: *"el UI del CRM
+las cifras de ahora, y que ese texto y el del WhatsApp salgan de **la misma función** (desarrollo, 15-oct: *"el UI del CRM
 debe dejar claro qué sale en las alertas"*).
 
-## Decisiones (Mani, 15-oct)
+## Decisiones (desarrollo, 15-oct)
 
 1. **El texto lo arma el CRM.** Función pura nueva `armarMensaje(envio, sincronizacion)` en
    `lib/reporte-whatsapp/mensaje.ts`, portada tal cual de `src/semaforo/mensaje.js` de Juanito (§18.CR de su handoff):

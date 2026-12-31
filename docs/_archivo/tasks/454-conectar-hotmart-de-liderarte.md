@@ -3,18 +3,18 @@ id: 454
 etapa: operacion
 serves: "ADR 0133 · primer programa con checkout"
 depends: [455]
-status: descartado  # 8-dic (decisión de Mani): LiderArte no vende por Hotmart
+status: descartado  # 8-dic (decisión de desarrollo): LiderArte no vende por Hotmart
 ---
 
 # 454 — Conectar el Hotmart de LiderArte y recuperar las compras que ya pasaron
 
 ## Qué
-La parte de operación, sesión principal con Mani. Mani pide acceso a Hotmart (Alejo, Daniel Tovar).
+La parte de operación, sesión principal con desarrollo. Desarrollo pide acceso a Hotmart (gerencia comercial, gerencia).
 
 ## Lo que hay que pedir en Hotmart
 - Acceso a la cuenta productora de LiderArte con permiso para configurar webhooks (Herramientas › Webhook).
 - El `hottok` de la cuenta (lo muestra la configuración del webhook; se pega a mano en el CRM, nunca por chat).
-- El producto y los códigos de oferta en uso: hoy `1nkyoolc` (USD 99) y `743p8ruw` (USD 49), producto `F108462688J`.
+- El producto y los códigos de oferta en uso: hoy `1nkyoolc` ([monto]) y `743p8ruw` ([monto]), producto `F108462688J`.
 - Para recuperar compras pasadas: credenciales de la API de Hotmart (historial de ventas). Que esa API exista y qué
   devuelve está **por verificar**.
 
@@ -29,7 +29,7 @@ La parte de operación, sesión principal con Mani. Mani pide acceso a Hotmart (
 
 ## Avance
 
-- **8-dic (decisión de Mani):** LiderArte no seguirá vendiendo por Hotmart; el checkout directo no se necesita por ahora.
+- **8-dic (decisión de desarrollo):** LiderArte no seguirá vendiendo por Hotmart; el checkout directo no se necesita por ahora.
 
 ## Done cuando
 - [ ] Una compra real de LiderArte llega sola a Students.

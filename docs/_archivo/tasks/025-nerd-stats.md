@@ -29,7 +29,7 @@ Un developer ve la salud de la herramienta sin abrir la base.
       datos de lead y verifica que no aparezcan en la fila entera serializada, no columna
       por columna: una columna nueva con datos personales tambien hace fallar el test.
 - [x] Carga en menos de 1 segundo con los datos actuales.
-      Medido contra `production` (4.497 personas): las cinco lecturas en paralelo tardan
+      Medido contra `production` (varias personas): las cinco lecturas en paralelo tardan
       **356 ms**, contra **347 ms** que cuesta un `select 1` vacio desde la misma maquina.
       El trabajo de base son ~9 ms; el resto es latencia de red, y en Vercel la funcion
       corre en la region de la base. **Salvedad:** el primer golpe despues de que el

@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Mani (2-oct): *"cuando se registra un abono pide una plataforma, ¿eso es por programa? ¿En dónde?"*. Sí: la tabla
+Desarrollo (2-oct): *"cuando se registra un abono pide una plataforma, ¿eso es por programa? ¿En dónde?"*. Sí: la tabla
 puente `plataformas_programa` (ADR 0034). Hoy se vincula en `/ajustes/catalogos` (solo quien administra) o sola al
 crear un enlace de pago en Recursos. Nada en la ficha del programa ni en el abono lo dice, y un programa sin
 plataformas vinculadas muestra un selector vacío sin avisar. Para un programa nuevo (Memorable, frente A) es fácil
@@ -62,5 +62,5 @@ closer vincula PayPal desde la ficha, queda la fila con su `change_log` y el abo
 vincular, forjada desde un closer sin membresía en Tactical, responde "No puedes gestionar las plataformas de un
 programa donde no vendes." y la base sigue igual (0 vínculos en Tactical, 1 fila de `change_log`).
 
-**Detalle para Mani:** los dos avisos (este y el de Próxima cohorte del [165]) dicen "Programs", como el ticket,
+**Detalle para desarrollo:** los dos avisos (este y el de Próxima cohorte del [165]) dicen "Programs", como el ticket,
 pero la pestaña del menú se llama **"Programa"**. Si se prefiere el nombre del menú, es cambiar dos textos.

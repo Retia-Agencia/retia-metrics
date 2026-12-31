@@ -1,6 +1,6 @@
 # 0099: La traza de un envío pago, de punta a punta, y la alarma cuando se corta
 
-- **Estado:** aceptado, 20-oct-2026 (Mani). Se construye en el 290; lo operativo lo hacen Pauta y quien mantiene cada
+- **Estado:** aceptado, 20-oct-2026 (desarrollo). Se construye en el 290; lo operativo lo hacen Pauta y quien mantiene cada
   landing.
 - **Enmienda:** ADR 0062 (la plantilla de Pauta pasa a ser LA plantilla de los tres programas, con los ids de Meta y
   el `fbclid`), ADR 0097 (el `fbc` de CAPI depende de este mismo camino).
@@ -38,7 +38,7 @@ anuncio (123, 125, 288), el árbol (247) y la librería de anuncios (284) quedan
    |---|---|---|
    | Anuncio | Una sola plantilla de parámetros de URL para todos los programas (punto 2) | Pauta |
    | Landing | Copia **todos** los parámetros de su URL al link del formulario, sin lista fija | Quien mantiene la landing |
-   | Formulario | Declara el set completo de campos ocultos (punto 3); sin campo declarado, Typeform lo ignora | Retia (ok de Mani para editar) |
+   | Formulario | Declara el set completo de campos ocultos (punto 3); sin campo declarado, Typeform lo ignora | Retia (ok de desarrollo para editar) |
    | Ingesta | Guarda todo como llegó (ADR 0058); el emparejador resuelve el nivel N3 a N0 | CRM (ya cumple) |
    | Deal | Hereda el origen del envío que lo abrió (`deals.submission_origen_id`, ADR 0060) | CRM (ya cumple) |
 
@@ -48,7 +48,7 @@ anuncio (123, 125, 288), el árbol (247) y la librería de anuncios (284) quedan
    histórica (`facebook / cpc`), así que migrar un programa no rompe nada; mientras convivan dos, se miden dos.
 3. **El set de campos ocultos de todo formulario de un programa con pauta:** `utm_source`, `utm_medium`,
    `utm_campaign`, `utm_term`, `utm_content`, `utm_id`, `ad_id`, `adset_id`, `campaign_id`, `fbclid`. Es el mismo en
-   Typeform, Dapta y Form30x. Editar un formulario sigue pidiendo el ok de Mani; quitar uno de estos campos es romper la
+   Typeform, Dapta y Form30x. Editar un formulario sigue pidiendo el ok de desarrollo; quitar uno de estos campos es romper la
    traza.
 4. **La landing pasa todo, no una lista.** Una lista fija es lo que rompió Tactical y Confianza: cada parámetro nuevo
    exigiría volver a editar la página. Es un requisito de operación, no código del CRM; se comprueba abriendo la
@@ -71,13 +71,13 @@ anuncio (123, 125, 288), el árbol (247) y la librería de anuncios (284) quedan
 - Lo que ya entró sin id es **irrecuperable** (igual que "Sin UTM"): el arreglo cuenta desde el primer envío después
   de cada corrección. Por eso la alarma importa más que el arreglo de hoy.
 - Arreglar Tactical y Confianza depende de tres personas fuera del código: Pauta (plantilla), quien edita cada landing
-  en Lovable y Mani (campos del Typeform). El 247 no se cierra hasta ver el primer envío de cada programa en N3.
+  en Lovable y desarrollo (campos del Typeform). El 247 no se cierra hasta ver el primer envío de cada programa en N3.
 - La plantilla única hace que `utm_content` y `utm_term` signifiquen lo mismo en los tres programas (ADR 0087): el
   error medido el 21-sep (anuncio en un programa, conjunto en otro) deja de ser posible para la pauta nueva.
 - CAPI (281) no necesita el id del anuncio (Meta atribuye por su cuenta), pero su calidad de coincidencia depende del
   `fbclid`, que viaja por el mismo camino: la misma corrección sirve a las dos cosas.
 
-## Enmienda 21-oct (reunión con Pauta: Michael, César y Mani)
+## Enmienda 21-oct (reunión con Pauta: operaciones, pauta B y desarrollo)
 
 Medido y corregido el 21-oct. Las cuatro landings con pauta copiaban una lista fija: Tactical y Confianza (A
 `programapowertalk.lovable.app` y B `powertalkprograma.lovable.app`) botaban `utm_id`, `ad_id`, `adset_id`,
@@ -86,18 +86,18 @@ Medido y corregido el 21-oct. Las cuatro landings con pauta copiaban una lista f
 rellenan nada) y se verificaron en las páginas publicadas, interceptando el clic sin enviar el formulario. Los primeros
 envíos pagos posteriores resolvieron a N3 en los tres programas (cierra el 247).
 
-1. **La plantilla única es la de Confianza** (la de Pauta, compartida por Anderson), sin los tres ids extra del punto 2:
+1. **La plantilla única es la de Confianza** (la de Pauta, compartida por pauta A), sin los tres ids extra del punto 2:
    `utm_source={{site_source_name}}&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{placement}}&utm_id={{ad.id}}`.
    `ad_id` era redundante (el mismo `{{ad.id}}` que `utm_id`). `adset_id` y `campaign_id` quedan **opcionales**: el
    emparejador los usa como respaldo (N2/N1) cuando el anuncio todavía no está en el árbol. Pauta pasa a esta plantilla
    los anuncios vivos de ComunicArte y Tactical y la usa en todo anuncio nuevo; el emparejador sigue leyendo la
    histórica (`facebook / cpc`, `ad_id`).
-2. **Sin UTM es Sin UTM, nunca orgánico** (Michael: no se le atribuyen leads ni ventas a un canal que no se sabe si
+2. **Sin UTM es Sin UTM, nunca orgánico** (operaciones: no se le atribuyen leads ni ventas a un canal que no se sabe si
    los trajo). Una landing no rellena valores por defecto. Confirma el ADR 0087.
-3. **Los links orgánicos salen de un generador**, no se escriben a mano: César consigue las reglas de Ander y Michael
-   con Mani arman la propuesta. No se construye otro: el generador que ya tiene el CRM (`generarLink`, ADR 0051) se
+3. **Los links orgánicos salen de un generador**, no se escriben a mano: pauta B consigue las reglas de pauta A y operaciones
+   con desarrollo arman la propuesta. No se construye otro: el generador que ya tiene el CRM (`generarLink`, ADR 0051) se
    ajusta a las reglas que defina Pauta. Lo usan quienes
-   hoy crean links: Maju, Ander, César y Daniela.
+   hoy crean links: media A, pauta A, pauta B y media B.
 
 Consecuencia medible: desde el 21-oct el orgánico de ComunicArte baja (unos 75 envíos por semana, medido sobre los 154
 `direct / organic` de los 14 días previos) y su Sin UTM sube lo mismo. No es tráfico perdido: es la clasificación

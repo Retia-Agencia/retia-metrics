@@ -1,6 +1,6 @@
 # 0130 — Toda alerta técnica sale por un solo contrato: el CRM la evalúa, Juanito la entrega
 
-- **Estado:** aceptada · 13-nov-2026 (Mani, tras la caída del 12-nov)
+- **Estado:** aceptada · 13-nov-2026 (desarrollo, tras la caída del 12-nov)
 - **Relacionadas:** ADR 0089 (Juanito consulta al CRM), ADR 0128 (avisos a CS por Juanito), ADR 0058 (caja negra del webhook), ticket 107 (salud de fuentes), ticket 425
 
 ## Contexto
@@ -11,7 +11,7 @@ señales existían a medias: la pantalla de Webhook Health marca una fuente sile
 el aviso de caída del semáforo (`avisarCaida` en Juanito) sale solo a la hora de un semáforo y al grupo de Pauta,
 con un texto que no dice "el CRM está caído".
 
-Mani pidió que cualquier falla grave le llegue por WhatsApp a él y a los devs, al grupo **CRM Retia - Health**, y que
+Desarrollo pidió que cualquier falla grave le llegue por WhatsApp a él y a los devs, al grupo **CRM Retia - Health**, y que
 toda alerta futura se construya de la misma manera.
 
 ## Decisión
@@ -38,7 +38,7 @@ toda alerta futura se construya de la misma manera.
 5. **No se repite una alerta abierta.** Una alerta que sigue abierta no vuelve a sonar; si hace falta recordatorio,
    se decide después con datos de uso.
 
-6. **Enmienda del 13-nov (Mani, ticket 426): silencio global y cierre del día.**
+6. **Enmienda del 13-nov (desarrollo, ticket 426): silencio global y cierre del día.**
    - **Silencio global.** El umbral por fuente con 3 h habría sonado 72 veces en 14 días (noches y horas flojas);
      "ninguna fuente activa recibió envíos en 3 h" solo pasó 3 veces (la caída del 12-nov y dos madrugadas). Por eso la
      caída de ingesta la vigila un tipo `sin_envios_global` (3 h, clave `sin_envios_global:todas`) y el umbral por
@@ -57,4 +57,4 @@ toda alerta futura se construya de la misma manera.
 - Los umbrales de silencio de cada fuente son datos editables (`umbral_sin_respuesta_horas`, hoy 48 h por defecto):
   para que una caída de ingesta suene en horas y no en días, se bajan desde Webhook Health, no en el código.
 - Las alertas que hoy viven sueltas en Juanito (`avisarCaida` del semáforo) siguen como están; migrarlas al registro
-  es un ticket aparte si Mani lo pide.
+  es un ticket aparte si desarrollo lo pide.

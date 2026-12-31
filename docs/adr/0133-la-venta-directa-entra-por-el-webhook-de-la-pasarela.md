@@ -1,6 +1,6 @@
 # 0133 — La venta directa entra por el webhook de la pasarela y cae en Students sin dueño
 
-- **Estado:** aceptada · 16-nov-2026 (Mani respondió D1 a D6). Falta una sola cosa menor: la fecha límite de un parcial (D2).
+- **Estado:** aceptada · 16-nov-2026 (desarrollo respondió D1 a D6). Falta una sola cosa menor: la fecha límite de un parcial (D2).
 - **Relacionadas:** ADR 0013 (caja y ventas separadas), ADR 0065 (el valor vendido lo escribe el closer: este ADR lo
   enmienda para la venta directa), ADR 0053 (acuerdo de pago y fecha límite), ADR 0035 (el lead y sus contactos),
   ADR 0029 (catálogo por molde), ADR 0058 (caja negra de webhooks), tickets 448 a 453,
@@ -8,7 +8,7 @@
 
 ## Contexto
 
-Desde noviembre, un formulario puede terminar en un checkout en vez de una agenda: LiderArte (Majo Sánchez, Dapta)
+Desde noviembre, un formulario puede terminar en un checkout en vez de una agenda: LiderArte (creador E, Dapta)
 manda a Hotmart a quien escoge la oferta Black Friday (USD 99) o separar cupo (USD 49). Esas personas nunca hablan con
 un closer ni con un setter. Hoy el CRM las trata como cualquier envío: nacen en Calificado o Registrado, sin dueño y
 sin abono, y para entrar a Students alguien tendría que reclamarlas, inventarse una llamada y registrar el abono a mano.
@@ -50,7 +50,7 @@ Dos cosas que no se pueden hacer:
    la cohorte, no entra en la tasa de cierre ni en la comisión de ningún closer, y en Students se lee "Venta directa", no
    "Sin dueño".
 
-## Decisiones (Mani, 16-nov)
+## Decisiones (desarrollo, 16-nov)
 
 - **D1. El sistema no adivina descuentos.** La venta directa entra con valor vendido = ticket de la cohorte (descuento
   0, ADR 0065). Si la venta iba con descuento, gerencia lo revisa con el link de pago que usó y lo escribe en el deal;

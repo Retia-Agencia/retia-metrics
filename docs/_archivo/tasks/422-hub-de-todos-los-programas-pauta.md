@@ -8,9 +8,9 @@ status: reemplazado
 
 # 422 — Hub de todos los programas: la Pauta con la misma forma, sin cruzar programas
 
-> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** sigue dentro del 508.
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** sigue dentro del 508.
 
-Nace del 403 (decisión de Mani, 10-nov): el `/hub` de «todos los programas» quedó con la Pauta vieja cuando el 412 fundió Origen
+Nace del 403 (decisión de desarrollo, 10-nov): el `/hub` de «todos los programas» quedó con la Pauta vieja cuando el 412 fundió Origen
 y Pauta y construyó la tabla semanal, el cumplimiento y la traza **solo en el Hub de un programa**. No entra al 403 porque no cambia
 ninguna cifra: es una pantalla distinta y su forma depende del 419 y el 420. Este ticket no inventa nada: cada punto del alcance
 cita de dónde sale.
@@ -35,7 +35,7 @@ las sumables.
 | Rótulos | Uno por concepto, del vocabulario; el bloque de Pauta con el subtítulo «solo Paid»; Comercial con «todas las áreas» | D-C (`docs/audit-hub-2026-11-10.md` §8), ya en `main` (403 F2) |
 | Agendas diarias por programa con interruptores | **«Falta decidir»**; solo cantidades, nunca tasas entre programas | `docs/diseno-cifra-y-pauta.md` (tabla de pedidos), `docs/paid-media-2026-11-09.md` X-4 |
 
-## Decisiones (contestadas por Mani el 10-nov, con la recomendación)
+## Decisiones (contestadas por desarrollo el 10-nov, con la recomendación)
 
 | # | Pregunta | Recomendación | Por qué |
 |---|---|---|---|
@@ -57,7 +57,7 @@ las sumables.
    distintas, y con un programa sin gasto cargado: da «—», no cero).
 
 **Archivos calientes:** `app/(app)/hub/pauta.tsx`, `app/(app)/hub/page.tsx`, `lib/queries/vista-todos.ts`, `components/pauta/*`. Los
-mismos del 420 y 419 (carril P, Alejandro): **no se empieza hasta que el 420 esté en `main`**, para no pisarse.
+mismos del 420 y 419 (carril P, desarrollo B): **no se empieza hasta que el 420 esté en `main`**, para no pisarse.
 
 **Migración:** Ninguna.
 
@@ -70,7 +70,7 @@ mismos del 420 y 419 (carril P, Alejandro): **no se empieza hasta que el 420 est
 
 ## Done cuando
 
-- [x] DT-1 a DT-3 contestadas por Mani (10-nov): las tres con la recomendación (franja de totales sumables; gráfica de agendas diarias por programa; Resultados por programa y Origen y calidad con enlace al Hub del programa).
+- [x] DT-1 a DT-3 contestadas por desarrollo (10-nov): las tres con la recomendación (franja de totales sumables; gráfica de agendas diarias por programa; Resultados por programa y Origen y calidad con enlace al Hub del programa).
 - [ ] `/hub` Pauta: la misma forma que el Hub de un programa, comparada lado a lado con el boceto en claro, oscuro y 375 px. *(18-nov: la pantalla solo enlaza a cada programa; falta la forma completa.)*
 - [ ] Ninguna tasa, ROAS ni costo combinado entre programas. *(Hoy la pantalla no muestra ninguna; `FILAS_SUMABLES_DE_PAUTA` y su test lo muerden para cuando se conecte.)*
 - [ ] Test de paridad: total de «todos» = suma de los programas y un programa sin gasto no aporta cero. *(El módulo y su test existen; falta conectarlo cuando haya cargador por conjunto.)*
@@ -98,11 +98,11 @@ vez**. Orden: primero este 422 (Pauta), después E-4 del 419; quien termine avis
 - **Listo y sin conectar:** `lib/hub/cifras-de-pauta-de-todos.ts` (franja: Inversión COP, Agendadas, Ventas y Vendido USD, con test
   `tests/cifras-de-pauta-de-todos.test.ts`) y `components/pauta/agendas-por-programa.tsx` (una línea por programa, Paso y Forma en
   la URL). La gráfica no tiene aún test propio.
-- **Decisiones de Mani (18-nov), vigentes:** un programa sin dato no aporta cero: no suma y deja la cifra «Parcial» (N3, N5); la
+- **Decisiones de desarrollo (18-nov), vigentes:** un programa sin dato no aporta cero: no suma y deja la cifra «Parcial» (N3, N5); la
   gráfica de agendas no ofrece Unidad (agendas es la única unidad que cruza programas). En Pauta todo envío es completo, así que
   cada rótulo dice su universo: la columna y el diagnóstico dicen «Envíos completos» (`VOCABULARIO_PAUTA_SEMANAL.envios`, la tabla de
   origen, «¿Qué llega sin origen?» y la descripción del ROAS por campaña).
-- **Fila nueva de Mani:** «Vendido de esta cohorte de registro» (el numerador del ROAS) la expone la sesión de arreglos de la auditoría
+- **Fila nueva de desarrollo:** «Vendido de esta cohorte de registro» (el numerador del ROAS) la expone la sesión de arreglos de la auditoría
   en `pauta-semanal.ts`; esta sesión solo la pinta cuando exista.
 - **Verificado:** typecheck, tests de páginas, consultas por página, registro de métricas, rótulos, vocabulario, tracker, ROAS y
   frontera; lint. **No verificado:** la pantalla final de `/hub` Pauta tras la reversión (en el navegador solo vi la versión con

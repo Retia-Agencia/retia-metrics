@@ -8,7 +8,7 @@ lo que importa de el vive en Postgres (el indice unico del nombre, que nunca se 
 las filas de `change_log`). Lo mismo va a pasar con productos, abonos y el registro de llamadas
 (tickets 012, 017, 018, 002, 019).
 
-Opciones que se pesaron (decision de Mani, 16 de septiembre):
+Opciones que se pesaron (decision de desarrollo, 16 de septiembre):
 
 | Opcion | Por que no / por que si |
 |---|---|

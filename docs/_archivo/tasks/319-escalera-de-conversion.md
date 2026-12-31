@@ -16,7 +16,7 @@ status: done
   ADR 0109; días hábiles de Retia y fechas de Bogotá; `vigente()` en `calls`, `deals` y `abonos`. Corte nulo: une 2 y 3
   en "pagó después" y lo marca.
 - **Medición antes de mostrar** (solo lectura en producción): por programa, cuántas ventas caen en el escalón 1 y una
-  muestra para que Mani o gerencia confirmen que son "pagó en la llamada". El resultado va al archivo de este ticket; si
+  muestra para que desarrollo o gerencia confirmen que son "pagó en la llamada". El resultado va al archivo de este ticket; si
   no cuadra, se para y se enmienda el ADR 0109.
 - `docs/metricas.md`: la escalera, en el mismo commit.
 
@@ -34,7 +34,7 @@ corte editable en Programa (campo `cortePagoRapidoDias` en `esquemaPrograma`, fo
 `tests/escalera.test.ts` (los siete escalones, anulados, corte nulo, cambio de escalón al pagar y la suma 1 a 4
 contra la lista `cierres`) y el caso del corte en `tests/acciones-programas.test.ts`.
 
-**Decisión de universo (a confirmar con Mani, no está en el ADR 0109):** los escalones 1 a 4 son las ventas del periodo
+**Decisión de universo (a confirmar con desarrollo, no está en el ADR 0109):** los escalones 1 a 4 son las ventas del periodo
 y los 5 a 7 los deals creados en el periodo que nunca se han vendido; así la suma 1 a 4 cuadra con las ventas del Hub.
 
 ## Medición en producción (solo lectura, 28-oct)
@@ -44,9 +44,9 @@ Hecha con SQL de solo lectura que NO lee `corte_pago_rapido_dias` (la 0105 no es
 
 | Programa | Ventas | Escalón 1 (mismo día) | Pagó 1 día hábil después | Resto después | Sin llamada registrada |
 |---|---|---|---|---|---|
-| comunicarte | 32 | 10 | 1 | 3 (4, 7 y 10+ hábiles) | **18** |
-| tactical-investor | 18 | 9 | 2 | 0 | **7** |
-| comunicate-confianza | 2 | 1 | 1 | 0 | 0 |
+| comunicarte | [n] | 10 | 1 | 3 (4, 7 y 10+ hábiles) | **18** |
+| tactical-investor | [n] | 9 | 2 | 0 | **7** |
+| comunicate-confianza | [n] | 1 | 1 | 0 | 0 |
 
 Muestra de escalón 1 (cita y primer abono el mismo día; ids de deal completos):
 - comunicarte: `ad6a8676-c2a4-4692-8b62-c02040ac7fc0` (7-oct), `ca323819-024e-4326-946c-d4710b020e40` (8-oct),
@@ -58,10 +58,10 @@ Muestra de escalón 1 (cita y primer abono el mismo día; ids de deal completos)
 - comunicate-confianza: `498ae234-665e-4841-8ff9-1aa36e6ea29c` (20-oct).
 (Los scripts desechables de la medición se borraron; la consulta es la de `ventasConDiaEn` + primer abono de ticket + última cita atendida no posterior.)
 
-**Hallazgo y decisión (Mani, 28-oct):** 25 de las 52 ventas (**48 %**) no tienen NINGUNA llamada registrada: 20 vienen de
+**Hallazgo y decisión (desarrollo, 28-oct):** parte de las ventas (**[%]**) no tienen NINGUNA llamada registrada: 20 vienen de
 la migración de las hojas (deal y abonos, sin llamadas) y 5 se crearon a mano en octubre sin cita; ninguna tiene llamadas
 anuladas ni sueltas con su correo. No hay contra qué medirlas, así que son un **escalón aparte, «Pagó sin llamada
 registrada»** (ADR 0109 enmendado): las ventas son los escalones 1 a 4 y los sin venta, 5 a 7.
 
-**Pendiente (Mani / sesión principal):** (1) aplicar la 0105 (con el ok de Mani); (2) que Mani o gerencia confirmen
+**Pendiente (desarrollo / sesión principal):** (1) aplicar la 0105 (con el ok de desarrollo); (2) que desarrollo o gerencia confirmen
 que la muestra de escalón 1 es de verdad «pagó en la llamada»; (3) que gerencia cargue el corte de cada programa en Programa. Mientras no haya corte la tarjeta junta 2 y 3.

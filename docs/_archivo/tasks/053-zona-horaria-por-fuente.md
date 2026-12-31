@@ -65,9 +65,9 @@ Si, con revision. Es un cambio chico con radio grande.
   checkout no tenía `.env.local`). `flujo-de-leads-y-closers-retia.md:251-256` cita una fila con
   `Submitted At` 16/9 23:05 sellada por el Apps Script a las 18:08 de Bogotá, y los consolidados
   C2 solo cuadran con Urgencias restando cinco horas.
-- ⏳ **Falta, y pide el ok de Mani porque escribe en `production`:** poner `tz_fechas = 'UTC'` en
+- ⏳ **Falta, y pide el ok de desarrollo porque escribe en `production`:** poner `tz_fechas = 'UTC'` en
   las dos fuentes reales. **El código es inerte hasta ese UPDATE.** Después, el sync siguiente
-  corrige solo, con bitácora, las fechas de ~4.800 leads, porque las fechas están en
+  corrige solo, con bitácora, las fechas de ~varios leads, porque las fechas están en
   `CAMPOS_COMPARABLES`. Conviene hacerlo primero en `dev` y medir que se muevan exactamente las
   cinco horas.
 - ⏳ **Falta:** que el botón **Probar** muestre el último envío convertido.

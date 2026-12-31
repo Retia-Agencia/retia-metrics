@@ -1,7 +1,7 @@
 ---
 id: 364
 etapa: crm
-serves: "Pregunta de Mani, 30-oct, al cerrar el arreglo del arrastre a Re-agenda · ADR 0057 (Calendly) · A-137"
+serves: "Pregunta de desarrollo, 30-oct, al cerrar el arreglo del arrastre a Re-agenda · ADR 0057 (Calendly) · A-137"
 depends: []
 status: done  # 7-dic: limpieza (README §28)
 ---

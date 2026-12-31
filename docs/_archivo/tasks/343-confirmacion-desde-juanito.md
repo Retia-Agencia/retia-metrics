@@ -3,7 +3,7 @@ id: 343
 etapa: avisos
 serves: "ADR 0114 punto 7"
 depends: []
-status: descartado  # 25-dic (Mani): la respuesta del lead entra por los pushes (572); mantener los dos sería hacerlo dos veces. Revierte la decisión del 8-dic
+status: descartado  # 25-dic (desarrollo): la respuesta del lead entra por los pushes (572); mantener los dos sería hacerlo dos veces. Revierte la decisión del 8-dic
 ---
 
 # 343 — La confirmación de la llamada llega desde Juanito
@@ -27,7 +27,7 @@ que la respuesta al corte entre aquí, y el 366 (cancelar a quien no confirmó) 
 
 ## Avance
 
-- **8-dic (decisión de Mani):** Absorbe el 345: el aviso cuando Juanito no consulta va con la confirmación (no hay ticket de alertas). Es el padre del 346.
+- **8-dic (decisión de desarrollo):** Absorbe el 345: el aviso cuando Juanito no consulta va con la confirmación (no hay ticket de alertas). Es el padre del 346.
 
 ## Done cuando
 

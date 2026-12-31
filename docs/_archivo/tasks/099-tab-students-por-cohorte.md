@@ -11,7 +11,7 @@ status: done
 ## Objetivo
 
 Reemplazar las pestañas `Estudiantes <cohorte>` de las hojas. **La cohorte es por programa y define la
-lista de estudiantes**: un estudiante confirmado pertenece a una cohorte de un programa (Mani, 24-sep).
+lista de estudiantes**: un estudiante confirmado pertenece a una cohorte de un programa (desarrollo, 24-sep).
 
 ## Alcance
 
@@ -46,7 +46,7 @@ onboarding sea una marca operativa del CRM, no una lista de tareas.
 
 ---
 
-## Construido (29-sep, Alejo)
+## Construido (29-sep, desarrollo B)
 
 - `/p/<programa>/students` con su tab en la nav (`lib/nav.ts`, ícono `GraduationCap`). Mismo alcance que Deals
   (ADR 0048): un programa fuera del alcance es 404.
@@ -62,11 +62,11 @@ onboarding sea una marca operativa del CRM, no una lista de tareas.
   frontera) y `tests/roles.test.ts` (la tab). Probada en la base local (render del servidor, filtros, cohorte
   inválida, slug inexistente 404).
 
-**Recorrido visual (30-sep, Alejo, base local):** claro, oscuro, 390 px sin desborde (medido con `zoom` 500/390: Chrome no baja de 500 px en Windows), consola limpia. Filtros de cohorte y onboarding (incluido el vacío), la fila lleva a la ficha con el mismo saldo, y una fecha límite pasada sale como "Vencida el 20 sep 2026 · 10 días" con el KPI en 1. Arreglo: un deal en Completo ya no muestra su fecha límite (`e5cb64e`). **Cerrado.**
+**Recorrido visual (30-sep, desarrollo B, base local):** claro, oscuro, 390 px sin desborde (medido con `zoom` 500/390: Chrome no baja de 500 px en Windows), consola limpia. Filtros de cohorte y onboarding (incluido el vacío), la fila lleva a la ficha con el mismo saldo, y una fecha límite pasada sale como "Vencida el 20 sep 2026 · 10 días" con el KPI en 1. Arreglo: un deal en Completo ya no muestra su fecha límite (`e5cb64e`). **Cerrado.**
 
 ---
 
-## Ampliación (10-nov, pedido de Michael Castellanos): toda la información de pago en Students
+## Ampliación (10-nov, pedido de operaciones): toda la información de pago en Students
 
 Customer Success necesita ver los pagos de cada estudiante sin abrir la ficha del deal (que rechaza su rol) y sin
 bloqueos. **Construido:** columna **Pagos** en la tab, un botón ("3 abonos") que abre un diálogo de solo lectura con

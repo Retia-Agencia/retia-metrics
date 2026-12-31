@@ -55,7 +55,7 @@ Que un closer nuevo mueva un deal sin memorizar el flujo. Sale de la llamada de 
 ## Fuera de alcance
 
 - El handoff setter → closer y el link de agenda (157).
-- Los parciales fuera de la cola del setter: Mani lo deja como está hasta hablarlo con Michael y Gerencia (A-41).
+- Los parciales fuera de la cola del setter: desarrollo lo deja como está hasta hablarlo con operaciones y Gerencia (A-41).
 
 ## Done cuando
 
@@ -73,7 +73,7 @@ Que un closer nuevo mueva un deal sin memorizar el flujo. Sale de la llamada de 
 Recorrido como `mani.closer` y `gerente@retia.local` en `comunicarte-local` (hija de la orquestadora «Operación del closer»).
 Consola sin errores. Por anotación:
 - **A-34 ✅** Los formularios de llamada dicen «Link de la reunión (opcional)» con la ayuda «Calendly, Meet, Zoom o el que acordaron».
-- **A-35, reemplazada después:** el comprobante volvió a ser obligatorio al registrar el pago (pedido de Michael el 11-nov,
+- **A-35, reemplazada después:** el comprobante volvió a ser obligatorio al registrar el pago (pedido de operaciones el 11-nov,
   ticket 423, `18c897d4`, ADR 0034 enmendado: «Obligatorio. Pega un link o sube el archivo», `components/deals/formulario-abono.tsx:186`).
   Lo que sigue vivo del 156 se comprobó: un abono sin comprobante (hay 52 migrados) da la alerta «Hay un abono sin comprobante»
   (hoy en el bloque «Urgente»), y «Agregar comprobante» (antes «Pegar comprobante») lo escribe con rastro
@@ -82,8 +82,8 @@ Consola sin errores. Por anotación:
   y sin alertas el bloque desaparece; «Nada pendiente» se quitó el 9-oct (`8e8a9379`) y la ficha se rehízo en el 168 y el 176.
 - **A-37 ✅** Un botón por etapa destino, con su descripción; «Ganado · registrar pago» es uno solo; Anotar, Corregir etapa y A futuro
   aparte. Movidos desde la ficha: Agendado → Atendido («¿Cómo va la cita? · Terminó») y Contactado → Cierre perdido (exige motivo).
-- **A-38 ✅** Soltar una tarjeta en otra columna del Kanban abre el mismo pop-up que el botón de la ficha. Matiz (anotado para Mani,
+- **A-38 ✅** Soltar una tarjeta en otra columna del Kanban abre el mismo pop-up que el botón de la ficha. Matiz (anotado para desarrollo,
   sin ticket): Registrado → En gestión por arrastre ofrece dos respuestas («Registrar contacto» y «Lo estoy trabajando») y el
   botón de la ficha abre directo la segunda.
 - **A-39 ✅ forjada:** como `mani.closer`, la ficha de un deal de Carlos da 404; el Kanban con `?owner=<Carlos>` redirige a
-  `?closer=` y muestra solo los 72 de Mani; como gerente, la misma ficha abre.
+  `?closer=` y muestra solo los 72 de desarrollo; como gerente, la misma ficha abre.

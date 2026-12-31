@@ -3,8 +3,8 @@ id: 326
 etapa: media
 serves: "docs/media/norte.md §4 · F6 y F7"
 depends: [333, 334]
-status: en curso  # 24-dic: en producción (#406), vista por Daniel Tovar; falta que Majo y Dani la usen una semana. El PR 375 se cerró
-pedido_por: "Daniel Tovar, 24-dic: «una vista por creador y una vista por persona de media que maneja varios creadores»"
+status: en curso  # 24-dic: en producción (#406), vista por gerencia; falta que media A y media B la usen una semana. El PR 375 se cerró
+pedido_por: "gerencia, 24-dic: «una vista por creador y una vista por persona de media que maneja varios creadores»"
 usuarios: "2 de coordinación de media, a diario, y gerencia"
 pantalla: "Media › Parrilla, y lo de hoy en Media › Inicio"
 medida_de_uso: "porcentaje de piezas del mes marcadas Publicado el día que tocaba"
@@ -46,10 +46,10 @@ medida_de_uso: "porcentaje de piezas del mes marcadas Publicado el día que toca
 - **Se deja así:** si se cierra el espacio de una pieza y pasa su fecha, Piezas la marca «Atrasada» mientras la parrilla ya le busca otro.
 - **24-dic:** el PR 375 se cerró sin unir. De ahí sale la idea de armar el link con la fila ya leída, sin volver a la base por cada pieza.
 
-- **21-dic:** Alejandro construyó «Hoy» en el PR 375, antes de los estados y las normas del 24-dic. Sirven `lib/media/parrilla.ts` (dos
+- **21-dic:** desarrollo B construyó «Hoy» en el PR 375, antes de los estados y las normas del 24-dic. Sirven `lib/media/parrilla.ts` (dos
   consultas) y el cambio en `link-de-pieza.ts`; va a una ruta propia y lee los estados del 333.
 
-- **8-dic (grill de Mani):** va antes que las pantallas del cockpit. Media no ha creado ninguna pieza real.
+- **8-dic (grill de desarrollo):** va antes que las pantallas del cockpit. Media no ha creado ninguna pieza real.
 - **24-dic:** «El creador no dejó» sale de este ticket: el creador no revisa siempre (F6). Si hay que anotar cuándo pide quitar algo lo
   responde la pregunta 9 del 336. El costo del editor sale de la fila (pregunta 14).
 
@@ -57,4 +57,4 @@ medida_de_uso: "porcentaje de piezas del mes marcadas Publicado el día que toca
 
 - [ ] En 375 px, con el usuario `media`: copiar el link y marcar publicada en menos de tres toques.
 - [x] El mes da los mismos publicados que la lista de Piezas con el mismo filtro.
-- [ ] Majo y Dani dejan de usar sus notas del celular para publicar.
+- [ ] Media A y media B dejan de usar sus notas del celular para publicar.

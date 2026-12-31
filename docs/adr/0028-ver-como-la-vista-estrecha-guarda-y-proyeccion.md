@@ -1,6 +1,6 @@
 # 0028 — "Ver como": la vista estrecha la proyeccion Y la guarda
 
-**Fecha:** 2026-09-18 · **Reescrito:** 2026-09-27 (consecuencias al dia) · **Estado:** aceptado (Mani, ticket 028) · **Enmienda:** ADR 0025
+**Fecha:** 2026-09-18 · **Reescrito:** 2026-09-27 (consecuencias al dia) · **Estado:** aceptado (desarrollo, ticket 028) · **Enmienda:** ADR 0025
 
 El ADR 0025 dejo dos cosas escritas que este ADR toca:
 
@@ -51,7 +51,7 @@ punto 3).
 **4. La vista estrecha tambien la GUARDA, no solo la proyeccion.** `requireRole` y `paginaConRol`
 evaluan contra `rolDeVista`, no contra `session.user.rol`. Un developer en vista `closer` no entra
 a `/ajustes`; en vista `gerente` vuelve a tener prohibido `/mi-dia` (ADR 0003). Tres razones, todas
-de Mani el 18-sep:
+de desarrollo el 18-sep:
 
 - **Estrechar nunca otorga** (punto 2): el unico efecto es que un developer pierda acceso, asi que
   es seguro.

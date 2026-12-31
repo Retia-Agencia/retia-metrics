@@ -1,6 +1,6 @@
 # 0083: Las pantallas se prueban con un humo de Playwright que abre todo, no con tests de componente
 
-- **Estado:** aceptado, 9-oct-2026 (Alejo). Se construye en el ticket 075.
+- **Estado:** aceptado, 9-oct-2026 (desarrollo B). Se construye en el ticket 075.
 - **Confirma:** la convención de `AGENTS.md` "cargar una pantalla no es probarla" (hay que hacer clic en todo lo que se
   abre y mirar la consola) y la de "para una regla de permiso hay que forjar la petición".
 

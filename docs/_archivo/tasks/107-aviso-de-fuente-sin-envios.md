@@ -1,7 +1,7 @@
 ---
 id: 107
 etapa: E3
-serves: "ADR 0055, por decidir 2 (cerrado por Mani el 27-sep) · reemplaza al 055 para las fuentes webhook"
+serves: "ADR 0055, por decidir 2 (cerrado por desarrollo el 27-sep) · reemplaza al 055 para las fuentes webhook"
 depends: [106]
 status: done
 ---
@@ -18,7 +18,7 @@ otro, webhook borrado en Typeform) antes de que se note en las ventas.
 - La fuente muestra **"último envío hace X"**, calculado desde `submissions`, no guardado (ADR 0024).
 - Pasado un umbral sin envíos, la fuente se marca en la app. **El umbral es configurable por fuente**
   (ADR 0012): no tiene el mismo ritmo un programa con pauta prendida que uno sin ella. Los valores por
-  defecto los decidió Mani el 28-sep (abajo).
+  defecto los decidió desarrollo el 28-sep (abajo).
 - También cuentan los sobres crudos (106) sin reprocesar: una fuente que recibe pero no procesa está
   igual de rota.
 - **Fuera:** el canal (correo, WhatsApp). Es de la etapa 6.
@@ -35,14 +35,14 @@ Sí, con revisión.
 
 ---
 
-## Decisión de Mani, 2026-09-28: los umbrales
+## Decisión de desarrollo, 2026-09-28: los umbrales
 
 - **48 horas sin envíos:** la fuente se marca "sin respuestas".
 - **5 días sin envíos:** la fuente se marca "muerta". Se marca, no se apaga (ADR 0055).
 - **Si llega un envío después de la primera marca y antes de los 5 días:** la marca se quita y hay un
   aviso de que la fuente volvió.
 - Configurables por fuente (ADR 0012); 48 h y 5 días son los valores por defecto.
-- **Canal: solo dentro de la app por ahora** (Mani, 28-sep). Queda anotado para después: revisar si
+- **Canal: solo dentro de la app por ahora** (desarrollo, 28-sep). Queda anotado para después: revisar si
   las alertas se mandan también por correo, de forma estandarizada y simple (`docs/plan.md` §7).
 
 ---
@@ -64,6 +64,6 @@ Sí, con revisión.
 - **Pantalla:** `/ajustes/fuentes` pinta la marca por fuente (tono `exito`/`info`/`alerta`/`peligro`) y
   los envíos sin procesar; el formulario de la fuente edita los dos umbrales. El 110 reusa el módulo.
 - Tests: `tests/salud-fuentes.test.ts` y el bloque "umbrales de silencio" de `tests/fuentes.test.ts`.
-- **Migración 0035 aplicada en producción** (ok de Mani, 28-sep): las cinco fuentes quedaron en 48/120.
+- **Migración 0035 aplicada en producción** (ok de desarrollo, 28-sep): las cinco fuentes quedaron en 48/120.
   Pantalla vista con datos reales: "recibiendo · último hace 36 min" y el formulario con los dos umbrales.
   No se guardó ninguna edición desde el navegador (escribiría en producción).

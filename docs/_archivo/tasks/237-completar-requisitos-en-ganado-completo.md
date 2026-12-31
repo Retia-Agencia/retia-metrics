@@ -1,7 +1,7 @@
 ---
 id: 237
 etapa: llamadas
-serves: "Michael, 13-oct: pegar el Grain y completar lo que levanta alertas en un deal ya ganado (A-147); Nicolás, 13-oct: reagenda duplicada (A-148)"
+serves: "operaciones, 13-oct: pegar el Grain y completar lo que levanta alertas en un deal ya ganado (A-147); closer C, 13-oct: reagenda duplicada (A-148)"
 depends: []
 status: done
 ---
@@ -13,7 +13,7 @@ status: done
 - **A-147.** Un deal en Ganado completo rechazaba pegar el Grain o marcar el resultado de una llamada que ya pasó
   ("El deal está cerrado: no se le agregan llamadas nuevas", 409): la reja que impide CREAR llamadas sobre un deal
   cerrado también impedía COMPLETAR las que ya tiene, y la alerta de Grain quedaba sin forma de apagarse.
-- **A-148.** Andrey Siabato (Comunícate con Confianza, deal de Nicolás): Nicolás reagendó en el CRM (9:42) y luego
+- **A-148.** Lead F (Comunícate con Confianza, deal de closer C): closer C reagendó en el CRM (9:42) y luego
   la misma cita se reagendó en Calendly (9:54). El webhook revivió la llamada vieja con la fecha nueva y quedaron
   dos llamadas agendadas para el 16-oct 17:00.
 

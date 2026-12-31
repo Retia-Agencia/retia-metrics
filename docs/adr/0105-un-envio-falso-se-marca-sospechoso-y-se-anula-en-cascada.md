@@ -1,6 +1,6 @@
 # 0105: Un envío falso se marca Sospechoso y se anula en cascada; nada se borra ni se anula solo
 
-- **Estado:** retirado el 7-dic-2026 (Mani descarta el frente de envíos falsos; no se construyó nada: tickets 301 a 307 descartados). Antes: aceptado, 23-oct-2026 (Mani, grill del filtro de envíos falsos).
+- **Estado:** retirado el 7-dic-2026 (desarrollo descarta el frente de envíos falsos; no se construyó nada: tickets 301 a 307 descartados). Antes: aceptado, 23-oct-2026 (desarrollo, grill del filtro de envíos falsos).
 - **Confirma:** ADR 0026 (anular, nunca borrar lo que ya se usó), ADR 0038 (anulado es una marca ortogonal, no una
   etapa), ADR 0058 (un envío con firma buena nunca se pierde), ADR 0096 (cancelar en el CRM cancela en Calendly).
 - **Amplía:** ADR 0026 y 0038: la vigencia pasa a cubrir también envíos y leads.
@@ -43,10 +43,10 @@ Medido en producción el 23-oct (envíos de los últimos 90 días, solo lectura)
    orden del ADR 0096. Todo queda con quién, cuándo y por qué, y se puede deshacer.
 6. **El juicio corre después de guardar, fuera de `lib/ingesta/`.** La ingesta no cambia (ADR 0058, y el guardián que
    le prohíbe calificar). Al terminar, `after()` juzga ese envío **y cualquier otro que haya quedado sin veredicto
-   o sin revisar por IA** (API caída, timeout). Sin cron (Mani, 23-oct): con ~28 envíos al día, el siguiente envío
+   o sin revisar por IA** (API caída, timeout). Sin cron (desarrollo, 23-oct): con ~28 envíos al día, el siguiente envío
    recoge lo pendiente. Un pendiente puede esperar un fin de semana sin envíos, y eso se acepta.
 
-7. **Una cita suelta también se juzga** (Mani, 23-oct). La cita viva del troll no colgaba de ningún deal: era una
+7. **Una cita suelta también se juzga** (desarrollo, 23-oct). La cita viva del troll no colgaba de ningún deal: era una
    llamada suelta de Calendly con su segundo correo (`voy_por_tuhijo.estafadorhp@`), y la del deal estaba cancelada.
    Juzgar solo envíos no la habría cazado. El juicio corre sobre dos entradas: el envío del formulario y la cita que
    llega suelta por el webhook de Calendly (nombre, correo, teléfono y respuestas del invitado, de `calls.raw`). Una

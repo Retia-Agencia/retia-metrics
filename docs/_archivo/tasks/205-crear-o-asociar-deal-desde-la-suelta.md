@@ -10,12 +10,12 @@ status: done
 
 ## Por qué existe
 
-El 8-oct, después del reinicio en cero (203), Santiago Sierra agendó en Calendly de ComunicArte **sin enviar
+El 8-oct, después del reinicio en cero (203), lead I agendó en Calendly de ComunicArte **sin enviar
 nunca el formulario**. La llamada entró suelta (`sin_lead`) con su host como dueña, y no tenía salida: el
 Inbox solo deja **asociar** una suelta a un deal abierto que ya exista, y para alguien que solo tiene la
 cita no existe ninguno. La única ruta era crear el lead a mano en otra pantalla y volver.
 
-## Decisión (Mani, 8-oct)
+## Decisión (desarrollo, 8-oct)
 
 La suelta sigue siendo suelta, sin deal y con la host como dueña (como hoy). En "Sin deal" del Inbox cada
 suelta ofrece **dos acciones, al mismo nivel**:

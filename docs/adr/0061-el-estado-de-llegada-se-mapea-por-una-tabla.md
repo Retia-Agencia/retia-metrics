@@ -1,6 +1,6 @@
 # 0061 — El Estado de llegada lo manda el formulario y una tabla por programa lo lleva a su etapa
 
-- **Estado:** reemplazado por el [ADR 0069](./0069-la-etapa-de-entrada-la-decide-el-crm.md). Antes: aceptado · 29-sep-2026 (Mani, en la sesión que mapeó la reunión con Pauta). **Reemplaza el
+- **Estado:** reemplazado por el [ADR 0069](./0069-la-etapa-de-entrada-la-decide-el-crm.md). Antes: aceptado · 29-sep-2026 (desarrollo, en la sesión que mapeó la reunión con Pauta). **Reemplaza el
   ADR 0054** (queda en la tabla de retirados de `README.md`).
 - **Relacionadas:** ADR 0004 (se guarda como llegó), ADR 0012 (instancias en la base), ADR 0036 (el
   envío, parcial y completo), ADR 0037 (dónde nace un deal), ADR 0055 y 0058 (el webhook), ADR 0060 (el
@@ -18,7 +18,7 @@ Tres hechos del 29-sep:
 2. **Pauta quiere llamar en minutos a quien llegó al Calendly y no agendó.** De quienes ven el Calendly no
    agenda el 43% (Tactical) y el 51% (ComunicArte). El Calendly es obligatorio, así que esa persona no
    envía nada y hoy se pierde entera.
-3. **Mani:** *"todo el que llene el form es potencial de contacto"*; el Estado solo decide dónde empieza el
+3. **Desarrollo:** *"todo el que llene el form es potencial de contacto"*; el Estado solo decide dónde empieza el
    deal, lo que importa después es `lead_quality` y `lead_value`; y el CRM no tiene que pensar: *"si en
    algún futuro agregamos otros valores posibles, el CRM solo tiene que recibirlos"*. La variable se sigue
    llamando `estado`, para no romper nada.
@@ -60,7 +60,7 @@ Tres hechos del 29-sep:
 
 ## Nota del 29-sep: la variable `etapa`
 
-Con el ok de Mani, los dos Typeform mandan además una variable `etapa`: `Setteo` por defecto y `Agendado`
+Con el ok de desarrollo, los dos Typeform mandan además una variable `etapa`: `Setteo` por defecto y `Agendado`
 al salir de la pregunta del Calendly. Es una previsión para cuando haya más estados de llegada; **hoy el
 CRM no la usa** y el punto 4 sigue siendo la fuente de verdad de "agendó" (el link del Calendly). Si un
 día `etapa` y el link discrepan, gana el link (punto 4).
@@ -75,7 +75,7 @@ día `etapa` y el link discrepan, gana el link (punto 4).
   manda.** Al revés se repite el hecho 1.
 - El parche del 29-sep (Tactical pone `setteo_no_calificado` a todos) queda obsoleto con el 117, sin
   tocarlo.
-- Los 23 envíos de Tactical sin estado (11:40 a 20:11) se reprocesan con la regla nueva, con el ok de Mani.
+- Los 23 envíos de Tactical sin estado (11:40 a 20:11) se reprocesan con la regla nueva, con el ok de desarrollo.
 
 ## Alternativas descartadas
 
@@ -84,4 +84,4 @@ día `etapa` y el link discrepan, gana el link (punto 4).
 | Sin estado: el CRM infiere de "¿es parcial?" y "¿trae cita?" | Con dos puntos parciales, "parcial" no dice si llegó al Calendly; solo el formulario sabe el camino |
 | Valores fijos en el código (lo del ADR 0054) | Es lo que se rompió en silencio el 29-sep; cada programa nuevo pediría código |
 | Un valor `con_calendly` puesto por el formulario | Duplicaría el hecho que el CRM ya lee del link; con dos fuentes de la misma verdad, un día discrepan |
-| Mantener `descartado` sin deal | Mani: todo el que llena el formulario es contacto |
+| Mantener `descartado` sin deal | Desarrollo: todo el que llena el formulario es contacto |

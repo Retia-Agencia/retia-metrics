@@ -81,7 +81,7 @@ Parcial. Los tests si, con revision. El diseno del contrato, no.
   y `deals.motivo_id` al perder (hoy el motivo queda solo en el historial).
 - `tests/mover-etapa.test.ts`: 14 tests.
 
-## ⚠️ Decisiones de Mani del 27-sep que CORRIGEN lo cerrado arriba (van al ticket 103)
+## ⚠️ Decisiones de desarrollo del 27-sep que CORRIGEN lo cerrado arriba (van al ticket 103)
 
 Se tomaron en otra sesión, en paralelo, sin saber que el 045 ya estaba cerrado. **Mandan sobre lo de
 arriba** donde chocan: A contradice "cohorte destino sin columna"; C y los permisos no están en el motor.

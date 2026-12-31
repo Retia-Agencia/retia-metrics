@@ -1,7 +1,7 @@
 ---
 id: 535
 etapa: sku
-serves: "Mani, 9-dic: que no quede código muerto ni partes del CRM inconsistentes con el estado del repositorio"
+serves: "desarrollo, 9-dic: que no quede código muerto ni partes del CRM inconsistentes con el estado del repositorio"
 depends: [534]
 status: done  # 9-dic: PR #267 mergeado; es_la_activa_sugerida se conserva en el MCP (siempre false) para no romper clientes
 ---
@@ -34,7 +34,7 @@ Barrido con el compilador de TypeScript (exportaciones y archivos sin lector fue
 - Estado del ciclo (futuro, activo, cerrado): el ADR 0151 lo mantiene como espejo de las ventanas de sus SKUs, y lo
   leen el Hub, la proyección, Hoy y el semáforo.
 - Venta directa de la pasarela (`registrarVentaDeLaPasarela`, `cohortesVendiendo`): la fase 3 del 525 la difirió hasta
-  el primer enlace de Hotmart; retirarla es decisión de Mani.
+  el primer enlace de Hotmart; retirarla es decisión de desarrollo.
 - Acciones de Media sin pantalla: el módulo se está rediseñando.
 - Scripts de backfill de una sola vez (`scripts/376-*`, `rellenar-*`): son la evidencia de lo que se corrió en
   producción.

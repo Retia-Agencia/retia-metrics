@@ -1,6 +1,6 @@
 # 0159: Un cupo vendido es una línea del deal, no un deal
 
-- **Estado:** aceptado, 16-dic-2026 (Mani).
+- **Estado:** aceptado, 16-dic-2026 (desarrollo).
 - **Enmienda:** ADR 0151 punto 4 y su precisión (una venta con varios SKUs con cupo ocupaba uno en el total) y ADR 0137 (el
   día de una línea sin abono propio, y cómo la meta cuenta los cupos del punto 9).
 - **Confirma:** ADR 0136 (el día de la venta es el de su primer abono), 0155 (la cifra y su lista son la misma población) y 0023

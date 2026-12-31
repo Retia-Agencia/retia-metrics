@@ -8,7 +8,7 @@ status: descartado
 
 # 081 — COP → USD a la tasa del dia de la migracion
 
-> ❌ **DESCARTADO el 28-sep por Mani: *"nada de tasa COP → USD, solo usamos USD aquí"*.** No hay tasa de
+> ❌ **DESCARTADO el 28-sep por desarrollo: *"nada de tasa COP → USD, solo usamos USD aquí"*.** No hay tasa de
 > migración, ni conversión, ni marca de abono convertido. La app ya solo acepta USD (`esquemaAbono`). Si al
 > barrer las pestañas (077) aparece un monto en COP, **se lista como rareza (080) y no se convierte**: lo que no
 > se puede clasificar queda visible. El texto de abajo se conserva como historia.
@@ -19,7 +19,7 @@ Traer los cobros historicos que se hicieron en pesos, sin inventar una TRM histo
 existe.
 
 🩸 **La caja real se mueve en COP:** el bloque de totales de `Estudiantes Septiembre` dice
-`$49.423.529`. Los tickets son en USD (spec §7).
+`[monto]`. Los tickets son en USD (spec §7).
 
 ## La regla
 

@@ -20,7 +20,7 @@ pierde.
   al revés.
 - **Pagado completo** = la suma de los abonos llega al precio del producto del deal. Es un derivado
   (ADR 0024), nunca una columna.
-- **Moneda:** los abonos van en **USD** (Michael, 16-sep). Si el pago entró en COP, el closer lo
+- **Moneda:** los abonos van en **USD** (operaciones, 16-sep). Si el pago entró en COP, el closer lo
   convierte al registrarlo; el sistema no convierte solo, y la moneda va siempre al lado del número.
 - **Sobrepago:** un abono que dejaría el saldo negativo se rechaza salvo que el closer lo confirme de
   forma explícita, y la confirmación queda en el rastro (ADR 0042).

@@ -1,7 +1,7 @@
 ---
 id: 405
 etapa: hub
-serves: "Auditoría 385 · decisión de Mani 8-nov (392) · ADR 0115 N3, N6"
+serves: "Auditoría 385 · decisión de desarrollo 8-nov (392) · ADR 0115 N3, N6"
 depends: [392]
 status: done
 ---
@@ -12,7 +12,7 @@ Hijo del [385](./385-mcp-integridad-de-tools-de-metricas.md). Reglas: ADR 0115.
 
 ## Por qué
 
-Desde el 392 la ficha del deal y Students dicen "vendido" solo por la etapa. Un deal en Cierre Perdido que conserva abonos vigentes es una **inconsistencia** (plata cobrada sobre una venta perdida), no un caso de negocio: Mani, 8-nov. Hoy hay **0** en producción (medido el 8-nov, solo lectura), así que el trabajo es que, si aparece uno, se vea en vez de quedar callado.
+Desde el 392 la ficha del deal y Students dicen "vendido" solo por la etapa. Un deal en Cierre Perdido que conserva abonos vigentes es una **inconsistencia** (plata cobrada sobre una venta perdida), no un caso de negocio: desarrollo, 8-nov. Hoy hay **0** en producción (medido el 8-nov, solo lectura), así que el trabajo es que, si aparece uno, se vea en vez de quedar callado.
 
 ## Alcance
 

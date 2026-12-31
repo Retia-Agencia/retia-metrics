@@ -39,7 +39,7 @@ que dos corridas se pisen.
 
 ## La escala, medida
 
-El sync completo procesa 4.791 leads en ~3,2 s y tiene que caber en el `maxDuration` de una
+El sync completo procesa varios leads en ~3,2 s y tiene que caber en el `maxDuration` de una
 funcion de Vercel. **Toda operacion sobre el set completo se escribe por lotes desde el principio**
 (`TAMANO_DE_LOTE` = 200): fila por fila tardaba 161 s y se pasaba.
 
@@ -81,6 +81,6 @@ Si, **con revision cercana**: aqui un bug es silencioso.
 
 ---
 
-## Enmienda 2026-09-28 (plan de reparto §3, ok de Mani)
+## Enmienda 2026-09-28 (plan de reparto §3, ok de desarrollo)
 
 El sync se retiró el 28-sep (108). Este ticket cierra con el traslado desde Sheets (111), que llama a `ingerirEntradas`; los criterios que hablan del sync o de `tests/sync-candado.test.ts` se leen como "el traslado".

@@ -4,7 +4,7 @@ etapa: mcp
 serves: "ADR 0115 N3 a N5: cada cifra dice qué cuenta, sobre qué universo y con qué filtros; dos cifras con el mismo nombre miden lo mismo"
 depends: [556, 562]  # y no en paralelo con la parte B del 560: los dos tocan la salida de pauta_roas
 status: done  # 14-dic: #333 (`25bb21de`) y #337 (`1d989c80`), cuadrado en producción
-pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
+pedido_por: "desarrollo, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "gerencia y pauta"
 pantalla: "ninguna nueva; el punto 6 también arregla Mi espacio › Métricas"
 medida_de_uso: "`mcp_llamadas`: menos llamadas repetidas a resumen_del_hub y pauta_roas para rodear una cifra (comparar los 10 días antes y después)"

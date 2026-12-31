@@ -1,7 +1,7 @@
 ---
 id: 179
 etapa: O3
-serves: "Decisión de Mani (3-oct): Mi espacio curado por rol; ADR 0077 punto 1; cierra la decisión abierta del 172"
+serves: "Decisión de desarrollo (3-oct): Mi espacio curado por rol; ADR 0077 punto 1; cierra la decisión abierta del 172"
 depends: [172, 173]
 status: done
 ---
@@ -11,10 +11,10 @@ status: done
 Sesión **S12**, ola O3 parte 3. Sin migración. Toca `app/(app)/mi-espacio/` y `components/mi-espacio/`: va **después**
 del 177 (que cambia el texto del developer en la misma página) o rebasa sobre él.
 
-## La decisión (Mani, 3-oct)
+## La decisión (desarrollo, 3-oct)
 
 El 172 dejó las tabs de Mi espacio filtradas por el **usuario** (lo mío como dueño) y preguntó si debían ir por el
-**alcance del rol** (todo lo que el rol puede ver, por ejemplo un gerente vería los deals de todos). Mani: **ninguna de
+**alcance del rol** (todo lo que el rol puede ver, por ejemplo un gerente vería los deals de todos). Desarrollo: **ninguna de
 las dos sola. Mi espacio muestra SOLO lo que le corresponde a esa persona, y QUÉ se muestra depende de su rol**: lo que
 hace un Paid Trafficker no lo hace un Closer, y lo que hace un Gerente no lo hace un Customer Success.
 
@@ -33,7 +33,7 @@ Dos ejes que no se mezclan:
    - Quien `trabajaLeads` (closer, setter): Pendientes, Mis deals, Mis llamadas, Mis students (lo que ya hay).
    - Quien `manejaPauta` sin trabajar leads (paid trafficker): sus canales y los pares sin clasificar de sus
      programas. **Su `rutaInicial` pasa a Mi espacio** (hoy aterriza en `/ajustes/canales`).
-   - Quien administra (gerente): **a definir con Mani en la sesión antes de construir.** Propuesta: lo que le toca
+   - Quien administra (gerente): **a definir con desarrollo en la sesión antes de construir.** Propuesta: lo que le toca
      decidir a él (deals sin dueño, llamadas sueltas, hosts sin cuenta, Webhook Health con alarma), no los deals de
      los closers.
    - El developer: ve las secciones de la vista que tenga ("Ver como" un closer muestra lo del closer); en `todo`, un
@@ -50,7 +50,7 @@ Dos ejes que no se mezclan:
 
 ## Estado S12 (3-oct)
 
-Decisión de Mani para el gerente: sección **Por decidir** (deals sin dueño y por settear, llamadas sueltas, hosts sin cuenta,
+Decisión de desarrollo para el gerente: sección **Por decidir** (deals sin dueño y por settear, llamadas sueltas, hosts sin cuenta,
 Webhook Health con alarma), sin Calendly; las métricas siguen siendo del Dashboard. Paid trafficker: sección **Canales** (pares
 sin clasificar y envíos por canal, sin filtrar por membresía: no tiene), su `rutaInicial` es Mi espacio.
 

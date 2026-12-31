@@ -1,11 +1,11 @@
 # 0126 — ROAS proyectado
 
-- **Estado:** aceptada · 9-nov-2026 (Mani decidió las cinco reglas en chat) · **enmendada el 9-dic-2026 (Mani): se retira la confirmación automática (punto 4)**
+- **Estado:** aceptada · 9-nov-2026 (desarrollo decidió las cinco reglas en chat) · **enmendada el 9-dic-2026 (desarrollo): se retira la confirmación automática (punto 4)**
 - **Relacionadas:** ADR 0115 (N3 cobertura), ticket 351 (cobertura del gasto), 352 (muestra mínima), 355 (madurez del ROAS), 375, `docs/_archivo/weekly-2026-11-03.md`
 
 ## Contexto
 
-Daniel Tovar (weekly del 3-nov): el gasto del viernes puede agendar una llamada el lunes, así que un ROAS cortado el viernes no ve el retorno de ese gasto. Pidió dos cosas: avisar cuántas agendas faltan por ocurrir y proyectar el ROAS con la tasa de show y de cierre de las últimas semanas por closer, para confirmar después si la proyección fue cierta.
+Gerencia (weekly del 3-nov): el gasto del viernes puede agendar una llamada el lunes, así que un ROAS cortado el viernes no ve el retorno de ese gasto. Pidió dos cosas: avisar cuántas agendas faltan por ocurrir y proyectar el ROAS con la tasa de show y de cierre de las últimas semanas por closer, para confirmar después si la proyección fue cierta.
 
 ## Decisión
 

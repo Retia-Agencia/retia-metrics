@@ -1,13 +1,13 @@
 # 0047 — La base usa Supabase con `pg`, un pool por proceso y transacciones de verdad
 
-**Fecha:** 2026-09-22 · **Estado:** aceptado (Alejandro y Mani, chat del 22-sep) ·
+**Fecha:** 2026-09-22 · **Estado:** aceptado (desarrollo B y desarrollo, chat del 22-sep) ·
 **Reemplaza:** ADR 0018 (ramas de Neon) · **Enmienda:** ADR 0042 (la razón por la que se
 descartaron los triggers ya no existe), la convención de AGENTS.md sobre `neon-http` ·
 **Origen:** revisión del modelo del 22-sep, fichas R1, R11, S1 y S2
 
 ## Por qué
 
-1. **Archivos.** Mani: *"todo CRM debe poder tener archivos; lo básico son los comprobantes de cada
+1. **Archivos.** Desarrollo: *"todo CRM debe poder tener archivos; lo básico son los comprobantes de cada
    venta"*. El comprobante en foto (ticket 035) deja de ser opcional, y Supabase trae Storage al lado
    de la base. Neon no tiene almacenamiento de archivos.
 2. **Transacciones.** Con `drizzle-orm/neon-http` cada consulta era una petición HTTP suelta: no
@@ -42,7 +42,7 @@ inclinó la decisión fue el punto 1.
    nacen sin datos, así que no dan lo que daban las de Neon (copia instantánea de producción).
    ⚠️ **Riesgo aceptado:** en plan gratis un proyecto **se pausa tras 7 días sin uso**. Pasar
    producción a Pro es la primera compra cuando haya operación real.
-4. **Se arranca con la base vacía** (Mani, 22-sep: *"vale mierda ahorita"*). No se copian los datos
+4. **Se arranca con la base vacía** (desarrollo, 22-sep: *"vale mierda ahorita"*). No se copian los datos
    de Neon. La base se levanta con las migraciones de `drizzle/` y se siembra con los scripts que ya
    existen para una base vacía (`seed:users`, `seed:datos`, `cargar-enlaces-pago`, excepción nombrada
    del ADR 0029). Los leads vuelven con el traslado desde Sheets, por la misma puerta de
@@ -67,7 +67,7 @@ inclinó la decisión fue el punto 1.
   acordarse de soltarlo si la función muere a la mitad.
 - **Los tests siguen en PGlite** (ADR 0020), con todas las migraciones reales aplicadas.
 - **El SQL de `drizzle-kit` se lee antes de aplicarlo**, y **toda escritura en producción pide el ok
-  de Mani**.
+  de desarrollo**.
 
 ## Consecuencias
 
@@ -88,16 +88,16 @@ inclinó la decisión fue el punto 1.
 
 ---
 
-## Enmienda 2026-09-28 (Mani): un solo proyecto
+## Enmienda 2026-09-28 (desarrollo): un solo proyecto
 
 *"No necesitamos 2 proyectos. Todo el backend dentro de ese."* El proyecto "CRM Retia" (ref
-`hfqmiyiuyqapdsbywrag`), que hacía de `dev`, **es producción**. Estaba limpio (solo configuración: dos
+`<ref-del-proyecto>`), que hacía de `dev`, **es producción**. Estaba limpio (solo configuración: dos
 programas, cuatro cohortes, tres productos, 13 motivos, cuatro usuarios, tres fuentes; cero leads, deals,
 llamadas o abonos), así que no hubo nada que vaciar. Vercel Production apunta a él desde el 28-sep (antes
 seguía en Neon); los previews quedaron **sin** `DATABASE_URL` y se trabaja en `main`.
 
 Lo que se pierde es probar una migración contra un Postgres real antes de producción. Lo reemplaza la
-regla de Mani, *"asegurar integridad antes de publicar"*: la migración pasa primero por PGlite (que
+regla de desarrollo, *"asegurar integridad antes de publicar"*: la migración pasa primero por PGlite (que
 aplica todas en cada `npm test`), su SQL se lee, y nada llega a `main` sin test, typecheck, lint y
 build limpios (AGENTS.md, convenciones). El plan gratis permite dos proyectos por organización y el otro
 cupo lo usa `pipeline-creacion-contenido`, que no es de este repo. `DB_PROD` deja de tener uso.

@@ -1,7 +1,7 @@
 ---
 id: 159
 etapa: después del corte
-serves: "ADR 0030, ADR 0011; pregunta de Mani del 2-oct; alcance remedido el 15-oct"
+serves: "ADR 0030, ADR 0011; pregunta de desarrollo del 2-oct; alcance remedido el 15-oct"
 depends: [203, 167]
 status: todo  # 8-dic: paso 1 hecho (relleno de 26 abonos en producción); pasos 2 a 4 sin decidir
 ---
@@ -10,7 +10,7 @@ status: todo  # 8-dic: paso 1 hecho (relleno de 26 abonos en producción); pasos
 
 ## Por qué existe
 
-Mani preguntó el 2-oct si `closer_id` es solo para las hojas. **Hoy no**: es texto copiado (ADR 0030) y el CRM
+Desarrollo preguntó el 2-oct si `closer_id` es solo para las hojas. **Hoy no**: es texto copiado (ADR 0030) y el CRM
 todavía decide con él en vivo:
 
 - `lib/deals/abonos.ts` sella cada abono con el `closer_id` de la cuenta (`abonos.closer_id`, texto). `abonos`
@@ -27,7 +27,7 @@ como herencia del MVP y de las hojas.
 **Mientras tanto:** todo closer nuevo se da de alta con `closer_id` (su nombre, una vez). Sin él, sus abonos
 salen sin closer y su caja no aparece en el comparativo.
 
-**2-oct (Mani): se parte en dos.** La primera mitad (FK en abonos, lecturas por la FK y alta sin `closer_id`)
+**2-oct (desarrollo): se parte en dos.** La primera mitad (FK en abonos, lecturas por la FK y alta sin `closer_id`)
 va YA como el [167](../_archivo/tasks/167-quien-cobro-es-una-fk.md). Este ticket queda con lo que espera al corte: borrar
 `users.closer_id`, su índice y el guardián que ya no tenga objeto.
 
@@ -72,10 +72,10 @@ de decidir nada y se retira.
 La columna FK ya existe (0065, 167). Lo que falta, en este orden:
 
 1. **Relleno de los 26 abonos sin FK**, con `mismoCloser` contra `users.closer_id` y sin adivinar: lo que no
-   case se lista y lo asigna Mani a mano (pide su ok: es escritura en producción). Después, ningún abono
+   case se lista y lo asigna desarrollo a mano (pide su ok: es escritura en producción). Después, ningún abono
    vigente sin FK.
 2. **El histórico escribe la FK**: `historico.ts` resuelve el closer a `users.id` al escribir (ya tiene la
-   búsqueda en la línea 42) y deja de guardar el texto, o se retira si Mani decide que no habrá otro traslado.
+   búsqueda en la línea 42) y deja de guardar el texto, o se retira si desarrollo decide que no habrá otro traslado.
 3. **Lecturas sin texto**: `abonos.ts` deja de sellar `closer_id` y la anulación decide solo por la FK;
    `claveCloserSql` y `porClaveConFk` pierden la rama del texto; comisión y embudo etiquetan por nombre/correo.
 4. **Migración aparte** cuando nada lo lea: salen `abonos.closer_id`, `calls.closer_id`, `users.closer_id` y su
@@ -83,12 +83,12 @@ La columna FK ya existe (0065, 167). Lo que falta, en este orden:
    cambia de propósito o se retira. Lleva `lock_timeout` y se despliega primero el código sin las columnas.
 
 **No es un quick win:** lleva relleno de datos y migración, así que lo aplica la sesión principal con el ok de
-Mani (AGENTS.md). El orden 1 → 4 permite cortar después del 3 sin migración.
+desarrollo (AGENTS.md). El orden 1 → 4 permite cortar después del 3 sin migración.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** Mani aprueba el relleno del paso 1: los 26 abonos vigentes sin `registrado_por_user_id` vienen de la migración de la hoja del 9-oct (huella_migracion, abonos del 16-sep al 8-oct). En 23 el texto `closer_id` casa con un usuario que además es el dueño del deal, y esos se rellenan con ese usuario; los 3 que no casan los asigna Mani a mano. Es escritura en producción, con vista previa y ok de Mani. Los pasos 2 a 4 (histórico, lecturas sin texto, DROP) no se deciden ahora.
-- **8-dic (relleno hecho, paso 1):** escrito en producción con el ok de Mani, en una transacción con guardas (26 filas, 23 que casan texto y dueño, ninguna sin usuario; si no, rollback). Quedó: Andrea Machado 19, Maru Marquez 4 (los 23 automáticos: `closer_id` normalizado igual a `users.closer_id` y ese usuario es el dueño del deal); a mano por decisión de Mani, «Juanjo» (bd7ed231, 18-sep, 700 USD) a Juanjo Gaitan y «Alejo» (759aeb98 y 9a391db3, 24-sep y 5-oct, 797 USD c/u) a Alejo Carvajal. Después: 0 abonos vigentes sin `registrado_por_user_id`. Siguen sin decidir los pasos 2 a 4.
+- **8-dic (decisión de desarrollo):** desarrollo aprueba el relleno del paso 1: los 26 abonos vigentes sin `registrado_por_user_id` vienen de la migración de la hoja del 9-oct (huella_migracion, abonos del 16-sep al 8-oct). En 23 el texto `closer_id` casa con un usuario que además es el dueño del deal, y esos se rellenan con ese usuario; los 3 que no casan los asigna desarrollo a mano. Es escritura en producción, con vista previa y ok de desarrollo. Los pasos 2 a 4 (histórico, lecturas sin texto, DROP) no se deciden ahora.
+- **8-dic (relleno hecho, paso 1):** escrito en producción con el ok de desarrollo, en una transacción con guardas (26 filas, 23 que casan texto y dueño, ninguna sin usuario; si no, rollback). Quedó: closer A 19, closer B 4 (los 23 automáticos: `closer_id` normalizado igual a `users.closer_id` y ese usuario es el dueño del deal); a mano por decisión de desarrollo, «customer success A» (bd7ed231, 18-sep, 700 USD) a customer success A y «gerencia comercial» (759aeb98 y 9a391db3, 24-sep y 5-oct, 797 USD c/u) a gerencia comercial. Después: 0 abonos vigentes sin `registrado_por_user_id`. Siguen sin decidir los pasos 2 a 4.
 
 ## Done cuando
 

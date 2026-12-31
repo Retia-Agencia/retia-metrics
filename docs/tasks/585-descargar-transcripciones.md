@@ -1,18 +1,18 @@
 ---
 id: 585
 etapa: comercial
-serves: "weekly del 4-nov (F8), Daniel Tovar · docs/reportes/weekly-2026-11-04-transcripcion.md, líneas 114 a 123"
+serves: "weekly del 4-nov (F8), gerencia · docs/reportes/weekly-2026-11-04-transcripcion.md, líneas 114 a 123"
 depends: [328]
-status: por grill  # 22-dic: el boceto espera a Daniel, con las preguntas de abajo
-pedido_por: "Daniel Tovar, 4-nov: «que yo hunda un botón y pueda descargar las transcripciones»"
-usuarios: "Daniel Tovar (gerencia); si alguien más, por confirmar"
+status: por grill  # 22-dic: el boceto espera a gerencia, con las preguntas de abajo
+pedido_por: "gerencia, 4-nov: «que yo hunda un botón y pueda descargar las transcripciones»"
+usuarios: "gerencia; si alguien más, por confirmar"
 pantalla: "Calls del programa, junto a la descarga de links de Grain"
 medida_de_uso: "descargas por mes en los logs de la ruta"
 ---
 
 # 585 · Descargar las transcripciones de las llamadas por tipo de cierre
 
-Lo escribió Alejandro el 22-dic en el PR 376 (allá era el 580). Usarlas para generar guiones, Daniel lo dejó para «mucho después»: por
+Lo escribió desarrollo B el 22-dic en el PR 376 (allá era el 580). Usarlas para generar guiones, gerencia lo dejó para «mucho después»: por
 eso va antes que los insights (329 a 332).
 
 ## Alcance
@@ -28,7 +28,7 @@ eso va antes que los insights (329 a 332).
 - **Datos personales:** el texto trae nombres y conversaciones de leads. Lo descarga gerencia; `media` no lee transcripciones
   (ADR 0107 y 0112).
 
-## Preguntas para Daniel
+## Preguntas para gerencia
 
 1. «No cerraron», ¿son solo los perdidos o también los que siguen abiertos? El CRM los separa.
 2. ¿Un PDF por grupo o uno por llamada?
@@ -37,8 +37,8 @@ eso va antes que los insights (329 a 332).
 
 ## Avance
 
-- **22-dic:** boceto de Alejandro con la pantalla y un PDF de muestra: https://claude.ai/artifact/6rS3DSiwGxjFH32MxdYHP9 (privado
-  hasta que lo comparta). Rigen las [pausas con Daniel](../media/plan-de-ataque.md#pausas-con-daniel).
+- **22-dic:** boceto de desarrollo B con la pantalla y un PDF de muestra: https://claude.ai/artifact/6rS3DSiwGxjFH32MxdYHP9 (privado
+  hasta que lo comparta). Rigen las [pausas con gerencia](../media/plan-de-ataque.md#pausas-con-daniel).
 
 ## Done cuando
 

@@ -16,7 +16,7 @@ sesion: M1 (ola O5, 4-oct)
 Armar el dashboard en las secciones de `comercial.md` §9.8, con la versión mejorada de cada gráfica de §9.7.
 Pauta y origen queda después de v1 (R-9). Todo con el selector del 136, número y % y clic a la lista (137).
 
-## Alcance (aprobado por Mani el 4-oct, sesión M1)
+## Alcance (aprobado por desarrollo el 4-oct, sesión M1)
 
 El dashboard es producto central: tiene que dar a gerencia visibilidad de TODA la operación. Por eso el 148
 también audita lo que ya existe y arregla lo que esté mal.
@@ -96,13 +96,13 @@ qué es, por qué importa y dónde vive. Las referencias de HubSpot (#n) son de 
    cierres, caja). El código opaco del closer ya existe (`codigoDeCloser`).
 3. **Definir el % de cierre.** Hoy divide cierres por fecha de venta entre shows por fecha de llamada: son dos
    universos y puede pasar de 100%. Por closer es peor, porque los cierres van por el dueño del deal y los shows por
-   quien tomó la llamada (la tabla lo dice, pero no lo resuelve). Hay que decidir con Mani o Dani: ¿tasa por
+   quien tomó la llamada (la tabla lo dice, pero no lo resuelve). Hay que decidir con desarrollo o gerencia: ¿tasa por
    cohorte de llamadas (de los shows del periodo, cuántos terminaron vendidos) o por periodo? Afecta también a
    `mi-espacio-metricas.ts`.
 4. **La lista abierta desde un dashboard "sin comparación" muestra una B propia**: `vistaDeLista` vuelve a resolver
    el periodo y le calcula una B. Ya pasaba antes del 148.
 5. **Cartera por próxima fecha de pago (GC-15, #4).** Hoy solo hay total, vencida y "sin saldo calculable". Falta
-   la cartera del mes por fecha de cobro. En la base local, 6 de 7 deals salen "sin saldo calculable" por no tener
+   la cartera del mes por fecha de cobro. En la base local, parte de los deals salen "sin saldo calculable" por no tener
    valor vendido: revisar cuántos hay así en producción antes de confiar en el total.
 6. **Las etiquetas del comparativo** salen de `coalesce(closer_id, nombre, email)`. Si una cuenta no tiene
    `closer_id`, la etiqueta es su nombre, distinto del que muestran las listas (que usan `users.closer_id`).

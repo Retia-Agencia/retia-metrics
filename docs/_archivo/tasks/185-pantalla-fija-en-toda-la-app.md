@@ -13,22 +13,22 @@ migración.
 
 ## Por qué existe
 
-- **A-86 (Mani, 3-oct noche).** Lo del tablero de Deals (181) debería ser la regla general: la página tiene el alto de
+- **A-86 (desarrollo, 3-oct noche).** Lo del tablero de Deals (181) debería ser la regla general: la página tiene el alto de
   la ventana, nada empuja la página hacia abajo y el scroll vive dentro de cada sub-sección. Hay que decidir, pantalla
   por pantalla, si se reacomoda para que todo quepa o si una parte pasa a una sub-página o a un pop-up. Es el A-06
   ("ninguna pantalla crece en scroll infinito") hecho sistema.
-- **A-88 (Mani).** En Programa, "Sin fuente principal" y "Rehacer webhook" no se entienden.
+- **A-88 (desarrollo).** En Programa, "Sin fuente principal" y "Rehacer webhook" no se entienden.
 
 ## Alcance
 
-**Acotado por Mani (3-oct, noche):** las pantallas son **Leads, Calls, Inbox y Students**. Mani va a **reorganizar
+**Acotado por desarrollo (3-oct, noche):** las pantallas son **Leads, Calls, Inbox y Students**. Desarrollo va a **reorganizar
 cómo se muestra la información** en cada una, así que este ticket **no arranca con código**: arranca con la propuesta
-de Mani por pantalla, y la tabla de abajo la llena la sesión con él. Mi espacio, Dashboard, la ficha del deal y Ajustes
+de desarrollo por pantalla, y la tabla de abajo la llena la sesión con él. Mi espacio, Dashboard, la ficha del deal y Ajustes
 quedan fuera (si después se quieren, es otro ticket).
 
-1. **Primero la reorganización de Mani, después el código.** Por cada una de las cuatro pantallas, la tabla dice qué
+1. **Primero la reorganización de desarrollo, después el código.** Por cada una de las cuatro pantallas, la tabla dice qué
    bloques tiene, cuál hace scroll por dentro y qué pasa a **sub-página** o a **pop-up**. La sesión central la revisa
-   con Mani **antes** de codear. Students probablemente también crece sin fin (sin datos reales todavía): se mide
+   con desarrollo **antes** de codear. Students probablemente también crece sin fin (sin datos reales todavía): se mide
    con la base local sembrada.
 2. **Aplicar** `components/layout/pantalla-fija.tsx` (del 181) a lo decidido. Las listas largas paginan en el
    servidor o hacen scroll dentro de su tarjeta; ningún scroll anidado sin necesidad; a 375 px se vale volver al
@@ -42,9 +42,9 @@ quedan fuera (si después se quieren, es otro ticket).
      `conectarCalendly`, `lib/calendly/suscripcion.ts`).
 4. La regla queda en `docs/structure.md` §9 (cuándo pantalla fija, cuándo sub-página, cuándo pop-up).
 
-## Decisiones (aprobadas por Mani el 4-oct)
+## Decisiones (aprobadas por desarrollo el 4-oct)
 
-Medido en `dev:local` (ComunicArte local: 175 leads, 77 llamadas, 17 students; 1440×900, gerente): Leads 9.518 px,
+Medido en `dev:local` (ComunicArte local: varios leads, varias llamadas, varios students; 1440×900, gerente): Leads 9.518 px,
 Calls 8.940 px, Inbox 5.370 px (6 secciones sin tope), Students 2.273 px (113 px por fila).
 
 | Pantalla | Fijo arriba (`shrink-0`) | Scroll por dentro | Sub-página o pop-up |
@@ -69,7 +69,7 @@ donde el reacomodo lo pida.
 
 ## Done cuando
 
-- La tabla de decisiones está en el ticket y la aprobó Mani.
+- La tabla de decisiones está en el ticket y la aprobó desarrollo.
 - Ninguna pantalla de la tabla crece con cada registro nuevo; el scroll vive en su sub-sección.
 - Programa explica "Sin fuente principal" y "Reconectar Calendly".
 - `npm run build` en verde; recorrido en `dev:local` de cada pantalla como closer y gerente, escritorio y 375 px,
@@ -78,7 +78,7 @@ donde el reacomodo lo pida.
 ## Nota de cierre (S5, 4-oct)
 
 Implementado por Codex (effort medium) y revisado contra la tabla. Medido en `dev:local` a 1440×900, como gerente y
-como closer: Leads, Calls, Inbox y Students ocupan 900 px (antes 9.518, 8.940, 5.370 y 2.273) y el scroll vive en la
+como closer: Leads, Calls, Inbox y Students ocupan 900 px (antes [n], [n], [n] y [n]) y el scroll vive en la
 lista. Calls pagina de a 50 (`LLAMADAS_POR_PAGINA`, el corte se hace en la página sobre el resultado de
 `llamadasDelPrograma`, que no cambió). Inbox: el gerente ve 13 · 10 · 2 · 1 · 25; la closer, 5 · 10 · 2 · 1 · 8;
 "Volver" desde un deal regresa a la pestaña. Students: filas de 34 px (antes 113). A 375 px vuelve el scroll de página

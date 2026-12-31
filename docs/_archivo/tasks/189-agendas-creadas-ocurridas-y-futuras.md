@@ -27,7 +27,7 @@ agendaron** en el periodo, cuántas **ocurrieron** y su resultado (show, no-show
   octubre; una futura no entra al no-show; anuladas y otro programa no cuentan.
 - Typecheck, lint, tests, `npm run build`; recorrido en `dev:local`.
 
-## Nota de cierre (5-oct, Alejo + Claude; Codex sin cuota)
+## Nota de cierre (5-oct, desarrollo B + Claude; Codex sin cuota)
 
 - **Agendas por semana** en Operación, junto al embudo: semanas de lunes a domingo en Bogotá (`semanasDelRango` en
   `lib/rangos.ts`), recortadas al rango. Creadas por la fecha de creación de la cita (la lista `agendas_creadas` de

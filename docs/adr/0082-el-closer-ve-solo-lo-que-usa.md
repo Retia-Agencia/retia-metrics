@@ -1,6 +1,6 @@
 # 0082: El closer abre solo lo que usa
 
-- **Estado:** aceptado, 9-oct-2026 (Mani, grill tras la reunión del 9-oct). Se construye en el ticket 224.
+- **Estado:** aceptado, 9-oct-2026 (desarrollo, grill tras la reunión del 9-oct). Se construye en el ticket 224.
 - **Enmienda:** ADR 0048 (la política "todos ven todo": el closer deja de ver el Dashboard y las Metas del
   programa) y la nota del 20-sep en `lib/nav.ts` (Ajustes para los tres roles).
 - **Confirma:** ADR 0025 (el developer pasa toda guarda; el rol de vista solo estrecha), ADR 0003 (el rol se
@@ -10,7 +10,7 @@
 
 El closer veía once entradas en el menú, cuatro sin uso para su trabajo: Ajustes (solo plataformas de pago, que
 el ticket 212 ya deja crear al registrar el abono), Programa (lo lee y no edita), Dashboard y Metas (sus cifras ya
-están en Mi espacio → Métricas). Mani: que al closer *"solo le salgan las pantallas que realmente va a usar"*.
+están en Mi espacio → Métricas). Desarrollo: que al closer *"solo le salgan las pantallas que realmente va a usar"*.
 
 ## Decisión
 
@@ -29,14 +29,14 @@ están en Mi espacio → Métricas). Mani: que al closer *"solo le salgan las pa
 - Si Gerencia quiere que los closers vuelvan a ver el tablero del programa, se reabre este ADR, no se agrega un
   link suelto.
 
-## Enmienda 15-oct (Mani): el paid trafficker abre Programa
+## Enmienda 15-oct (desarrollo): el paid trafficker abre Programa
 
 La ficha deja de ser solo de quien la configura. El paid trafficker la **lee** (General y Ventas, sin la comisión ni
 el equipo) porque ahí viven las piezas de su semáforo, y **escribe** la meta y el aceptable de las métricas de pauta
 (costo por agenda, por lead, por venta y ROAS), nunca los cupos ni lo comercial. Dos preguntas nuevas en
 `lib/auth/roles.ts`: `leePrograma` y `editaObjetivo`. El closer sigue sin abrir Programa. Se construye en el 266.
 
-## Enmienda 30-oct (Mani, decisión HUB-1): tampoco el Hub de "todos los programas"
+## Enmienda 30-oct (desarrollo, decisión HUB-1): tampoco el Hub de "todos los programas"
 
 El punto 1 le quitó al closer el Dashboard, pero al pasar al Hub (ADR 0086) la vista de "todos los programas" (`/hub`,
 `/hub/lista` y sus rutas viejas `/dashboard` y `/dashboard/lista`) siguió guardada con `paginaConRol("gerente",

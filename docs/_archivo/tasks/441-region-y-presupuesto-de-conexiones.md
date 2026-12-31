@@ -9,7 +9,7 @@ status: reemplazado  # 7-dic: fusionado en 471
 # 441 — La función corre junto a la base y las conexiones tienen una cuenta escrita
 
 ## Qué
-Dos cambios de operación (los hace la sesión principal con el ok de Mani, no Codex) y una cuenta escrita:
+Dos cambios de operación (los hace la sesión principal con el ok de desarrollo, no Codex) y una cuenta escrita:
 mover las funciones de Vercel a la región de la base, ajustar el tamaño del pool del pooler, y dejar en AGENTS.md el
 presupuesto de conexiones.
 
@@ -44,7 +44,7 @@ max_connections de Postgres                       60
 = backends disponibles para el pooler             ~45  → Pool Size ≤ 40
 
 Clientes: instancias de función × MAX_CONEXIONES_POR_PROCESO (435: 5)
-  hoy: 5 personas, picos de ~4 instancias → 20 clientes
+  hoy: 5 personas, picos de ~4 instancias → varios clientes
   tope del pooler (Max client connections): anotar
 ```
 

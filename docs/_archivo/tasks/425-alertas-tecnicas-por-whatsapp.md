@@ -1,7 +1,7 @@
 ---
 id: 425
 etapa: operacion
-serves: "Mani, 13-nov: que una falla grave (como la caída del 12-nov) avise por WhatsApp al grupo CRM Retia - Health, y que toda alerta se construya igual (ADR 0130)"
+serves: "desarrollo, 13-nov: que una falla grave (como la caída del 12-nov) avise por WhatsApp al grupo CRM Retia - Health, y que toda alerta se construya igual (ADR 0130)"
 depends: []
 status: done
 ---

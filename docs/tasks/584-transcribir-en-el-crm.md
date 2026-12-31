@@ -4,7 +4,7 @@ etapa: media
 serves: "ADR 0111 punto 2d · docs/media/cockpit-mapa-y-migracion.md §3.2, §5.4 y R1"
 depends: [322]
 status: en curso  # 24-dic: la pantalla y su cola están en producción (#408) y el traslado (#407) corrió por primera vez en producción. Probado con los servicios reales. Falta que el equipo pase del cockpit al CRM y repetir el traslado ese día
-pedido_por: "Mani, 24-dic: el cockpit entra completo a la app. Uso medido el 8-dic: 238 transcripciones y 32 tandas en 30 días"
+pedido_por: "desarrollo, 24-dic: el cockpit entra completo a la app. Uso medido el 8-dic: 238 transcripciones y 32 tandas en 30 días"
 usuarios: "2 de coordinación de media"
 pantalla: "Media › Guiones › Transcribir"
 medida_de_uso: "links transcritos por semana en el CRM contra los que siguen entrando al cockpit"

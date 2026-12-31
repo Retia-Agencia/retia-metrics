@@ -1,7 +1,7 @@
 ---
 id: 232
 etapa: llamadas
-serves: "Michael/Andrea, 12-oct: 'La hora debe ser HH:MM' al marcar Terminó sobre una cita de Calendly (A-142)"
+serves: "operaciones/closer A, 12-oct: 'La hora debe ser HH:MM' al marcar Terminó sobre una cita de Calendly (A-142)"
 depends: [230]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Andrea marcó "¿Cómo va la cita? · Terminó" sobre una cita de Calendly ya registrada y le salió **"La hora debe ser
+Closer A marcó "¿Cómo va la cita? · Terminó" sobre una cita de Calendly ya registrada y le salió **"La hora debe ser
 HH:MM."**. Causa: `dialogo-mover.tsx` arranca la llamada con `{ dia: hoy, hora: "", linkGrain: "" }`; cuando el deal
 ya tiene llamada no muestra el campo de hora, pero `responder-pregunta.tsx:181` igual manda `dia` y `hora: ""` junto
 al `callId`. En el borde (`app/(app)/p/[programa]/deals/[id]/acciones.ts`, rama `atendido` de `esquemaHecho`) `hora`

@@ -1,24 +1,24 @@
 ---
 id: 281
 etapa: pauta
-serves: "Cada venta de un programa le llega a Meta como Purchase con su valor, una sola vez por deal, para que la pauta optimice por ventas (Michael y Anderson, 19-oct; ADR 0097)"
+serves: "Cada venta de un programa le llega a Meta como Purchase con su valor, una sola vez por deal, para que la pauta optimice por ventas (operaciones y pauta A, 19-oct; ADR 0097)"
 depends: [278]
-status: done  # 9-dic (decisión de Mani): 113 Purchase enviados bastan como evidencia; el dataset vive en el portafolio de ComunicArte y Mani no tiene acceso (ADR 0097)
+status: done  # 9-dic (decisión de desarrollo): 113 Purchase enviados bastan como evidencia; el dataset vive en el portafolio de ComunicArte y desarrollo no tiene acceso (ADR 0097)
 ---
 
 # 281 — La venta vuelve a Meta (API de Conversiones)
 
 ## Por qué
 
-Michael (19-oct, llamada): *"el CRM pueda devolverle a Meta el evento de conversión con el valor de cada venta y de
-dónde vino"*, prioridad por encima del resto de la lista de Anderson. Hoy Meta solo ve el `Lead` del pixel del
+Operaciones (19-oct, llamada): *"el CRM pueda devolverle a Meta el evento de conversión con el valor de cada venta y de
+dónde vino"*, prioridad por encima del resto de la lista de pauta A. Hoy Meta solo ve el `Lead` del pixel del
 formulario. Decisiones en el ADR 0097.
 
 ## Requisitos de operación (antes de encender un programa)
 
 1. **Acceso al portafolio cliente.** Alguien con acceso total en el portafolio entra a Configuración del negocio ›
-   Usuarios › Personas › Agregar, pone el correo de Mani con acceso total (o acceso parcial con la opción avanzada
-   Desarrollador) y le asigna el **dataset** con control total. Uno por portafolio: ComunicArte, Tactical (Vieira) y
+   Usuarios › Personas › Agregar, pone el correo de desarrollo con acceso total (o acceso parcial con la opción avanzada
+   Desarrollador) y le asigna el **dataset** con control total. Uno por portafolio: ComunicArte, Tactical (creador D) y
    Comunícate con Confianza (Powertalk, portafolio nuevo).
 2. **El token.** Events Manager › el dataset › Configuración › API de Conversiones › Generar token (Meta crea la app y
    el usuario del sistema; sin App Review). Se pega en Programa › Integraciones › Meta CAPI con el id del dataset.
@@ -77,7 +77,7 @@ El `fbc` depende de que el `fbclid` sobreviva la landing y el formulario (ADR 00
 
 ## Avance 22-oct
 
-- **ComunicArte encendida** en producción (dataset `974573078957944`, prueba exitosa). Confianza y Tactical, pendientes
+- **ComunicArte encendida** en producción (dataset `<id-del-pixel>`, prueba exitosa). Confianza y Tactical, pendientes
   de pegar el token. Pixeles medidos: uno por programa (handoff, 22-oct).
 - **La tarjeta de conexión se rehízo** (A-155): conectar en un diálogo (dataset y token juntos), evento de prueba y
   después el interruptor. `configurarMetaCapi` ya no edita el dataset; reconectar apaga el envío y pide prueba nueva.

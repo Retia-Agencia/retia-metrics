@@ -36,5 +36,5 @@ dashboard salgan de un dato y no de una regla inventada.
 
 ## Notas
 La migración la genera y aplica la sesión principal, no un subagente (`AGENTS.md`). Primero `dev`,
-después `production` con el ok de Mani; la corrección del cierre de Comunicarte C2 toca datos que
+después `production` con el ok de desarrollo; la corrección del cierre de Comunicarte C2 toca datos que
 ya existen en las dos ramas.

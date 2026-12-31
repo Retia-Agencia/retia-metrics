@@ -8,7 +8,7 @@ ADR retirados 0008 y 0032) · **Estado:** aceptado
 En agosto Google Sheets era la fuente de verdad de todo: el formulario escribía en la hoja, un Apps
 Script clasificaba, los closers registraban llamadas y ventas a mano en otras pestañas, y el CRM
 solo reflejaba. Se fue estrechando: las llamadas y ventas pasaron al CRM (15-sep), el responsable y
-el alta manual también (16-sep), y el 21-sep Mani lo dijo entero:
+el alta manual también (16-sep), y el 21-sep desarrollo lo dijo entero:
 
 > *"Cuando el CRM se vuelva el centro, las llamadas, etc. solo van a vivir aquí. Lo único que va a
 > entrar de afuera son Leads crudos que llenan un forms de un programa."*
@@ -39,7 +39,7 @@ las pestañas de gestión (etapa E7) y su apagado (ticket 082).
 ## Lo que queda abierto
 
 ✅ **Cerrado el 27-sep por el ADR 0054** (el formulario manda el Estado y el CRM lo valida; el webhook, ADR 0055). Contexto previo: **Quién calcula el `Estado` de llegada** (Descartado, Setteo, Con Calendly). El 22-sep se decidió
-que lo calcula el CRM con las reglas del Apps Script (T2, construido); el 27-sep Mani pidió que lo
+que lo calcula el CRM con las reglas del Apps Script (T2, construido); el 27-sep desarrollo pidió que lo
 asigne el formulario con su scoring. Está en `docs/_archivo/plan.md` §7 (A1). Mientras tanto, el traslado
 guarda el Estado de la hoja tal como vino (`submissions.estado_hoja`) y la calificación del CRM al
 lado, para compararlas.

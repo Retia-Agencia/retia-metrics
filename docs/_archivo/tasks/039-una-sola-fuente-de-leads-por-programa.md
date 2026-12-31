@@ -1,7 +1,7 @@
 ---
 id: 039
 etapa: E1
-serves: "plan v2 §6 etapa 1 · tarea E1-4 · ADR 0039 (decidido por Mani el 21-sep)"
+serves: "plan v2 §6 etapa 1 · tarea E1-4 · ADR 0039 (decidido por desarrollo el 21-sep)"
 depends: [036]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 > Parte de la etapa 1: **una rama, una migracion** (`0020`).
 
-## La decision que este ticket ejecuta (Mani, 21-sep)
+## La decision que este ticket ejecuta (desarrollo, 21-sep)
 
 > *"Borrar todas. Porque eso era solo para la migracion inicial ya que todo se manejaba manual en
 > Sheets... Pero cuando el CRM se vuelva el centro, las llamadas, etc. solo van a vivir aqui. Lo
@@ -40,7 +40,7 @@ ComunicArte). La decision no cambia.
 
 - **Dentro:** borrar las **7** filas con `destino != people` y **eliminar la columna `destino`**.
 - **Dentro:** desactivar `Formulario anterior` (`Forms viejo`). **No se borra**: la etapa 7 va a
-  recuperar sus 55 personas con sus envios, y esos `submissions.source_id` tienen que apuntar a
+  recuperar sus personas con sus envios, y esos `submissions.source_id` tienen que apuntar a
   algo que diga la verdad.
 - **Dentro:** el indice unico **parcial** `unique (program_id) WHERE activo`. ⚠️ **Se crea DESPUES
   de desactivar `Forms viejo`, en la misma migracion**, o falla: hoy ComunicArte tiene dos fuentes

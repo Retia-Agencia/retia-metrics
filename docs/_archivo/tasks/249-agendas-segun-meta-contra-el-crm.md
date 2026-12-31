@@ -8,7 +8,7 @@ status: reemplazado  # 2-dic: por la tabla de Pauta, filas Agendadas y Agendas d
 
 # 249 — Las agendas según Meta contra las del CRM: el control
 
-> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** por la tabla de Pauta, filas Agendadas y Agendas de Meta (414).
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** por la tabla de Pauta, filas Agendadas y Agendas de Meta (414).
 
 ## Objetivo
 

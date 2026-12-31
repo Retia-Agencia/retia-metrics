@@ -12,7 +12,7 @@ Sesión **S3**, ola O4 parte 1. Sin migración.
 
 ## Por qué existe
 
-Mani (3-oct, noche): las tabs de abajo de Mi espacio (Mis llamadas, Mis deals, Mis students) repiten lo que ya está
+Desarrollo (3-oct, noche): las tabs de abajo de Mi espacio (Mis llamadas, Mis deals, Mis students) repiten lo que ya está
 en las tabs del programa, que desde el 156 y el 170 le muestran al closer solo lo suyo. Mi espacio tiene que ser lo
 que **agrupa las alertas y lo que necesita atención**, y donde el closer ve **sus métricas**.
 

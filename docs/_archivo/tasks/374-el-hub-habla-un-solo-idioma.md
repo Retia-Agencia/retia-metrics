@@ -1,7 +1,7 @@
 ---
 id: 374
 etapa: hub
-serves: "Weekly con Daniel Tovar del 3-nov (docs/hub.md §0, G-3, G-11: 'sé más específico') · ADR 0115 N4, N5 · reemplaza al 357 y absorbe la parte del Hub del 358 y del 359"
+serves: "Weekly con gerencia del 3-nov (docs/hub.md §0, G-3, G-11: 'sé más específico') · ADR 0115 N4, N5 · reemplaza al 357 y absorbe la parte del Hub del 358 y del 359"
 depends: []
 status: done
 ---
@@ -12,7 +12,7 @@ Entrega del Hub a Gerencia, fase 1 (`docs/hub.md` §0). Va primero porque 369 a 
 
 ## Por qué
 
-Daniel Tovar, weekly del 3-nov: "No le pongas monto, sé más específico (...) asigna tres nombres distintos para esas
+Gerencia, weekly del 3-nov: "No le pongas monto, sé más específico (...) asigna tres nombres distintos para esas
 cosas", y frente a la gráfica acumulada: "No entiendo esa gráfica (...) ni los datos que dicen abajo."
 
 La auditoría del 30-oct ya lo había medido (G-01 a G-13): la misma cifra con varios nombres según la pantalla, formatos

@@ -84,7 +84,7 @@ hasta que los closers la validen.** Resumen de lo que cambia:
 
 ---
 
-## ✅ Decisión 2026-09-24 (Mani, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
+## ✅ Decisión 2026-09-24 (desarrollo, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
 
 - **Seguimiento es una etapa propia (la 11)**, después de Atendido: la llamada ocurrió y hay que volver a
   contactarlo. Separa lo que salió bien (Compromiso, pago) de lo que hay que re-contactar. Reemplaza la
@@ -104,7 +104,7 @@ hasta que los closers la validen.** Resumen de lo que cambia:
 
 - **Las 11 etapas quedan validadas** (incluida Seguimiento): nadie pidió quitar ni agregar. Ya no
   hace falta esperar a los closers para tomar este ticket.
-- ✅ **Mani adoptó la tabla propuesta tal cual el 24-sep** (cierra D2). La tabla de arriba es la que se
+- ✅ **desarrollo adoptó la tabla propuesta tal cual el 24-sep** (cierra D2). La tabla de arriba es la que se
   construye, incluidos T5, T7, T9, T14, T15, T17, T19-T21, T28, A1, A2 y R hacia 2, 4 o 9.
 - ✅ **ADR 0053:** la "fecha prometida" de T12 y T25 es `deals.fecha_limite_pago`, no la primera cuota
   pactada. El requisito de Compromiso Verbal es producto + fecha límite de pago.

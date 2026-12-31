@@ -1,7 +1,7 @@
 # 0114: El CRM decide los avisos al equipo y Juanito los entrega
 
-- **Estado:** aceptado · 28-oct-2026 (Mani, grill sobre llevar el CRM a resultados y decisiones con Juanito). Se
-  construye en los tickets 340 a 346. **Enmendado el 3-nov-2026** (Mani, PUSH-1): el punto 7 ya no prohíbe cancelar;
+- **Estado:** aceptado · 28-oct-2026 (desarrollo, grill sobre llevar el CRM a resultados y decisiones con Juanito). Se
+  construye en los tickets 340 a 346. **Enmendado el 3-nov-2026** (desarrollo, PUSH-1): el punto 7 ya no prohíbe cancelar;
   el CRM cancela en Calendly a quien no confirmó, solo en los casos seguros (punto 10, ticket 366).
 - **Amplía:** ADR 0089 (el semáforo): el mismo molde de máquina, secreto y "¿qué mando ahora?" pasa de un reporte de
   pauta a avisos para closers y para el grupo de ventas de cada programa.
@@ -12,9 +12,9 @@
 
 ## Contexto
 
-Leímos los cuatro grupos de ventas de Retia (Ventas ComunicArte, Ventas JP Vieira, Ventas Francisco y Retia Wha
+Leímos los cuatro grupos de ventas de Retia (Ventas ComunicArte, Ventas creador D, Ventas creador C y Retia Wha
 Closing, del 25-sep al 29-oct). Gerencia pregunta a mano, casi todos los días, lo mismo: *¿cómo estamos de calls hoy?,
-¿cuántas confirmadas?, ¿cómo vemos los 3 cupos de hoy?, ¿qué pasó con el show?* Los closers contestan a mano y Michael
+¿cuántas confirmadas?, ¿cómo vemos los 3 cupos de hoy?, ¿qué pasó con el show?* Los closers contestan a mano y operaciones
 calcula el show rate a mano. El CRM ya sabe casi todo eso, pero solo lo muestra a quien entra.
 
 Además: a los closers de Retia Juanito les sigue mandando el link del Google Sheet después de cada llamada (Push 5),
@@ -71,7 +71,7 @@ en su propia SQLite) y le pregunta quiénes le confirmaron (18.CN, desde el 13-o
 - Los endpoints de avisos son excepciones nombradas a "nada es público", con el mismo molde del semáforo: secreto en
   cabecera comparado en tiempo constante, 401 sin cuerpo, respuesta validada con un esquema `.strict()` sin campos de
   persona del lead.
-- 🩸 **Techo aceptado (Mani):** nadie avisa a nadie cuando Juanito muere; solo el banner del Hub, que hay que abrir. En
+- 🩸 **Techo aceptado (desarrollo):** nadie avisa a nadie cuando Juanito muere; solo el banner del Hub, que hay que abrir. En
   la práctica, el pulso de las 8 a. m. que no llega al grupo es el aviso. Mejora cuando duela: un monitor de latidos
   externo al que Juanito le hace ping, o Vercel Pro con un cron corto (R3).
 - El correo de Calendly de un closer (el que conoce Juanito) y su correo de Google (el del CRM) pueden ser distintos:

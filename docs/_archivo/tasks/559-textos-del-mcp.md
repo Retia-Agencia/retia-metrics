@@ -4,7 +4,7 @@ etapa: mcp
 serves: "docs/mcp.md §4 y ADR 0119 punto 16: lo que el MCP dice en cada vista previa, rechazo e índice basta para decidir y corregir sin otra vuelta"
 depends: [557, 558, 560]
 status: done  # 14-dic: #334 (`7b1e86ab`) y #338 (`41b10721`), repetido en producción
-pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
+pedido_por: "desarrollo, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "todos los roles con Claude conectado"
 pantalla: "ninguna; solo texto de lib/mcp (vistas previas, rechazos e índice de capacidades)"
 medida_de_uso: "`mcp_llamadas`: vistas previas sin confirmar y errores seguidos de otro error de la misma acción, 30 días antes y después"

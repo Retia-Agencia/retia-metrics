@@ -8,14 +8,14 @@ status: done
 
 # 104 — Qué motivos lleva cada lista: lo que los closers ya usan, estandarizado
 
-> ✅ **Hecho el 27-sep.** Mani decidió cargar la lista ya, sin esperar a los closers: *"traigamos las que usan,
+> ✅ **Hecho el 27-sep.** Desarrollo decidió cargar la lista ya, sin esperar a los closers: *"traigamos las que usan,
 > estandarizadas, agreguemos las necesarias, todas descriptivas para que no haya confusión, y reduzcamos
 > si se puede"*. Los closers pueden ajustarla después desde el catálogo, porque son filas editables.
 
 ## De dónde sale hoy cada cosa
 
 - **Las cuatro LISTAS** (perdida, reagenda, retroceso, recuperación) salen de la tabla de transiciones:
-  son las cuatro flechas que exigen motivo (P, T29, T15 y R en `structure.md` §3.1). Las decidió Mani el
+  son las cuatro flechas que exigen motivo (P, T29, T15 y R en `structure.md` §3.1). Las decidió desarrollo el
   27-sep (ADR 0056).
 - **Los MOTIVOS dentro de cada lista NO tienen fundamento todavía.** Los 8 que hay en `dev` (Dinero,
   Horario, Sin fit, Viaje, Otro programa, Decisión de un tercero, Sin respuesta, Sin motivo) se sembraron
@@ -110,7 +110,7 @@ modelo nuevo necesita.
 
 ## Done
 
-- [x] Listas cargadas en `dev` por el molde (`scripts/cargar-motivos.ts`), con `change_log` a nombre de Mani.
+- [x] Listas cargadas en `dev` por el molde (`scripts/cargar-motivos.ts`), con `change_log` a nombre de desarrollo.
       La segunda corrida no cambió nada: el script es idempotente.
 - [x] Ninguna lista quedó vacía: T29, T15 y R ya se pueden tomar.
 - [x] Arreglado de paso: `motivos` no declaraba quién lo referencia, así que borrar un motivo usado

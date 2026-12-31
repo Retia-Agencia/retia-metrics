@@ -41,7 +41,7 @@ Si, con revision visual obligatoria.
 
 ---
 
-## Enmienda 2026-09-28 (plan de reparto §3, ok de Mani)
+## Enmienda 2026-09-28 (plan de reparto §3, ok de desarrollo)
 
 La ficha del deal es del paso 4 y colgaba de dos pantallas del paso 6. Depende del Kanban (069) y de los abonos (060).
 

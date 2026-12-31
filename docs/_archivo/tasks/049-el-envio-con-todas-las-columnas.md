@@ -30,21 +30,21 @@ el**; lo demas es contenido.
   el estado, la parcial es el evento "inicio el form". **El CRM recalcula cuando llega la
   hermana**, no decide una sola vez (el script de hoy decide una vez cada 10 minutos).
 - **Fuera:** rellenar `submissions` desde `people.raw`. **No aplica** (ADR 0036): `raw` tiene una
-  fila por persona y produciria 4.791 envios donde hubo 6.233. Un historial completo y equivocado.
+  fila por persona y produciria varios envios donde hubo [n]. Un historial completo y equivocado.
 - **Fuera:** los parciales huerfanos (236 en Tactical). Quedan como Leads sin deal, visibles con
   filtro; se atienden despues.
 
 ## ⚠️ El centinela, otra vez
 
 `parsearFecha` tiene piso de plausibilidad (ano 2000) porque una hoja mandaba `1/1/0001` como
-"vacio", y eso **borraba fechas reales en el dedup**: 839 de 1.034 personas. **Cada campo que se
+"vacio", y eso **borraba fechas reales en el dedup**: parte de las personas. **Cada campo que se
 promueva responde la misma pregunta: ¿cual es el valor que esta fuente escribe cuando no sabe?**
 🩸 Y aqui hay uno conocido: **los parciales llevan esa fecha placeholder**, por eso el orden de los
 envios se decide por `posicion_en_hoja` y nunca por `fecha_envio`.
 
 ## Done cuando
 
-- [ ] Una corrida completa sobre `dev` produce **~6.233 envios** y **4.791 leads**.
+- [ ] Una corrida completa sobre `dev` produce **~varios envios** y **varios leads**.
 - [ ] Ninguna llave del `jsonb` coincide con una columna promovida. Hay un test que lo verifica
       sobre datos reales, no sobre un ejemplo fabricado.
 - [ ] Una columna nueva en la hoja aparece en `respuestas` sin tocar codigo.
@@ -88,9 +88,9 @@ problema de captacion en una atribucion falsa.
   son columnas de `submissions`), así que su texto crudo se queda en `respuestas`. Es el único
   rastro de qué correo trajo **ese** envío cuando un lead tiene varios.
 - ⚠️ **Supuesto a medir contra `dev`:** un envío es parcial si su fecha es nula (vacía o el
-  placeholder `1/1/0001`). En Tactical se midió que los 1.152 parciales traen ese placeholder;
+  placeholder `1/1/0001`). En Tactical se midió que los parciales traen ese placeholder;
   falta confirmar que ninguna fila completa venga sin fecha.
-- ⏳ **Falta:** la escritura por lotes, el conteo de ~6.233 envíos sobre datos reales y el test
+- ⏳ **Falta:** la escritura por lotes, el conteo de ~varios envíos sobre datos reales y el test
   de "ninguna llave promovida en el jsonb" **sobre datos reales**. Los tests de hoy usan filas
   fabricadas.
 
@@ -118,7 +118,7 @@ problema de captacion en una atribucion falsa.
 
 ## Nota 2026-09-24: las cifras del "Done cuando" ya no se pueden medir en `dev`
 
-`dev` es ahora Supabase y arranca vacía (ADR 0047, S2). Las cifras de 6.233 envíos y 4.791 leads son
+`dev` es ahora Supabase y arranca vacía (ADR 0047, S2). Las cifras de varios envíos y varios leads son
 de la hoja completa vista el 21-sep; se comprueban cuando se haga el traslado desde Sheets (T3), no
 contra `dev`. Y por el ADR 0051, `utm_content` y `utm_term` **se promueven también**: se capturan
 siempre, aunque solo `utm_content` se lea, y solo en el canal Closer.
@@ -126,6 +126,6 @@ siempre, aunque solo `utm_content` se lea, y solo en el canal Closer.
 
 ---
 
-## Enmienda 2026-09-28 (plan de reparto §3, ok de Mani)
+## Enmienda 2026-09-28 (plan de reparto §3, ok de desarrollo)
 
 El sync se retiró el 28-sep (108). Este ticket cierra con el traslado desde Sheets (111).

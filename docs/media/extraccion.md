@@ -1,9 +1,9 @@
 # Media: la operación de contenido de Retia y su centralización
 
 > **Qué es este documento.** La extracción del subproyecto de media ([índice](./README.md)): el mapa de la sesión "Creación Media Ops Machine" (martes 20-oct-2026) y de
-> sus dos continuaciones: lo que se dijo, lo que se le pidió a Manu, lo que ya existe en el CRM y en el
+> sus dos continuaciones: lo que se dijo, lo que se le pidió a desarrollo, lo que ya existe en el CRM y en el
 > cockpit, la propuesta para gerencia y una evaluación crítica con roadmap inicial. Es el insumo de la
-> sesión de roadmap y del daily con Michael Castellanos y Daniel Tovar. **No es todavía un plan
+> sesión de roadmap y del daily con operaciones y gerencia. **No es todavía un plan
 > aprobado**: §8 lista lo que hay que decidir antes de abrir tickets.
 >
 > Escrito el 26-oct-2026 desde los transcripts completos, no desde los resúmenes. Donde el resumen
@@ -15,15 +15,15 @@
 
 | # | Fuente | Qué cubre | Límite que hay que saber |
 |---|---|---|---|
-| F1 | Wispr Flow, "Creación Media Ops Machine (Presencial Oficina)", 20-oct, 8:00 a 10:30 (Bogotá). Asistentes: Daniel Tovar (organizador), Michael Castellanos, Alejandro Carpa, María José Duarte (Majo), Daniela Rodríguez (Dani), Manu (remoto) | El método (MECE), el árbol orgánico / paid media y la primera mitad de stories de venta | La diarización falla: casi todo el texto sale atribuido a "María José Duarte". Por el contenido, quien facilita **no es Majo** (le habla a "Dani y Majo" en tercera persona y dice "Alejo y yo no estamos involucrados"). Sin fuente verificada de quién es: probablemente Daniel Tovar |
-| F2 | Wispr Flow, "Story Production Workflow Planning", grabada el 24-oct desde el video que dejaron (sesión del 20-oct, después de que Manu salió) | Stories de venta completo (8 pasos), carruseles orgánicos y el inicio de reels / cockpit | Speakers sin nombre. Se corta en un "break de dos minutos" y repite un fragmento: **lo que se habló de reels después del break no está en F2** |
-| F3 | `~/Downloads/2026-10-20_planificacion-calendario-de-contenido-y-reels-organicos.md` (Grain, 13 min, capturado por Michael) | Reels orgánicos en el cockpit y **las reglas del calendario del equipo** | Speaker 1 / Speaker 2 sin nombre (Speaker 2 es de media: habla de "el flujo de Dani" en tercera persona, o sea que es Majo). **El archivo termina a mitad de frase** ("Pues o sea, deberíamos como tener"): falta el final |
+| F1 | Wispr Flow, "Creación Media Ops Machine (Presencial Oficina)", 20-oct, 8:00 a 10:30 (Bogotá). Asistentes: gerencia (organizador), operaciones, gerencia comercial, media A, media B, desarrollo (remoto) | El método (MECE), el árbol orgánico / paid media y la primera mitad de stories de venta | La diarización falla: casi todo el texto sale atribuido a "media A". Por el contenido, quien facilita **no es media A** (le habla a "media B y media A" en tercera persona y dice "gerencia comercial y yo no estamos involucrados"). Sin fuente verificada de quién es: probablemente gerencia |
+| F2 | Wispr Flow, "Story Production Workflow Planning", grabada el 24-oct desde el video que dejaron (sesión del 20-oct, después de que desarrollo salió) | Stories de venta completo (8 pasos), carruseles orgánicos y el inicio de reels / cockpit | Speakers sin nombre. Se corta en un "break de dos minutos" y repite un fragmento: **lo que se habló de reels después del break no está en F2** |
+| F3 | `~/Downloads/2026-10-20_planificacion-calendario-de-contenido-y-reels-organicos.md` (Grain, 13 min, capturado por operaciones) | Reels orgánicos en el cockpit y **las reglas del calendario del equipo** | Speaker 1 / Speaker 2 sin nombre (Speaker 2 es de media: habla de "el flujo de media B" en tercera persona, o sea que es media A). **El archivo termina a mitad de frase** ("Pues o sea, deberíamos como tener"): falta el final |
 
 **Orden probable (inferencia):** F1 → F2 → F3, todo el 20-oct. F3 retoma "calificaciones fuego y producción", que es donde F2 se corta.
 
-**Dos "Dani".** Daniela Rodríguez (media) y Daniel Tovar (gerencia). En F2, "Dani nos avisó que vamos a tener lanzamiento" es casi seguro Daniel Tovar; "el flujo de Dani" en F3 es Daniela. Cuando el texto no lo deja claro, este documento lo dice.
+**Dos "media B".** Media B (media) y gerencia. En F2, "media B nos avisó que vamos a tener lanzamiento" es casi seguro gerencia; "el flujo de media B" en F3 es media B. Cuando el texto no lo deja claro, este documento lo dice.
 
-**Personas que aparecen:** Majo y Dani (media, operan el cockpit y las cuentas); Alejandro "Alejo" Carpa; Luisca / Luis K (grabación con teleprompter); Diego y su equipo (edición; se le paga y se le recibe cobro); creadores Milena "Mile", Rosario "Rochi", Francisco, Juan Pablo "Juanpa / Pablo" y Vieira (cliente activo del cockpit).
+**Personas que aparecen:** media A y media B (media, operan el cockpit y las cuentas); gerencia comercial; audiovisual A (grabación con teleprompter); edición A y su equipo (edición; se le paga y se le recibe cobro); creadores creador A, creador B, creador C, creador D y creador D (cliente activo del cockpit).
 
 ---
 
@@ -35,17 +35,17 @@ La operación de media **reacciona**: se apagan incendios en vez de prever. Text
 
 Lo que se vio en las tres sesiones, agrupado:
 
-1. **Todo depende del criterio y la memoria de cada persona.** Los ángulos de las historias salen de la creatividad de cada una; la parrilla de Francisco existe porque él la pidió y *"no fue bajo un criterio específico"*; el dinamismo en las grabaciones de Mile y Rochi se metió porque la cuenta de Mile se estancó, *"cuando hay ganas"*. Cuando algo funciona no se vuelve proceso para todos.
+1. **Todo depende del criterio y la memoria de cada persona.** Los ángulos de las historias salen de la creatividad de cada una; la parrilla de creador C existe porque él la pidió y *"no fue bajo un criterio específico"*; el dinamismo en las grabaciones de creador A y creador B se metió porque la cuenta de creador A se estancó, *"cuando hay ganas"*. Cuando algo funciona no se vuelve proceso para todos.
 2. **El loop de aprendizaje no existe en orgánico.** Con pauta se usa lo que vendió para producir más; con historias *"eso nunca lo hemos hecho"*.
 3. **No se puede medir qué historia vendió.** Un mismo link con UTM todo el mes, guardado en las notas del celular. Una historia dura 24 h y se solapa con la del día siguiente; el conteo de Instagram no cuadra con el del botón y sacarlo es manual.
 4. **Lo que no depende del equipo se persigue a diario.** Fotos y videos de los creadores llegan tarde; *"todos los días: ¿ya la puedes subir?"*.
-5. **Los creadores ponen sus propios links sin UTM** (Juanpa) y a veces bajan historias.
+5. **Los creadores ponen sus propios links sin UTM** (creador D) y a veces bajan historias.
 6. **La herramienta tiene fricciones que nadie reporta.** En el cockpit se revisa por transcript con solo la carátula; la calificación es subjetiva; el guion limpio a veces sale en inglés o peor que el crudo. *"Ustedes lo sufren todos los días y no alzan la mano."*
-7. **La agenda del equipo choca sola.** Grabaciones (dependen de Luisca y del creador), revisiones de Diego, scripts y carruseles compiten sin reglas escritas.
+7. **La agenda del equipo choca sola.** Grabaciones (dependen de audiovisual A y del creador), revisiones de edición A, scripts y carruseles compiten sin reglas escritas.
 
 ### 1.2 El objetivo
 
-Convertir la operación de media en **rutinas parametrizadas y calendarizadas, apoyadas en tecnología, que se pueden repetir igual para cada creador**, y que se miden contra los leads que traen. La frase que lo resume (F2): *"más que complejizarlo, es centralizar"*: que todo el pipeline de Majo y Dani se vea en un solo lugar, *"como ya sabemos que aquí pides, acá te entregan, cumpliste, no cumpliste, esto ya lo cargaste"*.
+Convertir la operación de media en **rutinas parametrizadas y calendarizadas, apoyadas en tecnología, que se pueden repetir igual para cada creador**, y que se miden contra los leads que traen. La frase que lo resume (F2): *"más que complejizarlo, es centralizar"*: que todo el pipeline de media A y media B se vea en un solo lugar, *"como ya sabemos que aquí pides, acá te entregan, cumpliste, no cumpliste, esto ya lo cargaste"*.
 
 Lo que se busca, en sus palabras:
 
@@ -86,7 +86,7 @@ Social media (contenido audiovisual: equipo de media + editores + creador)
     └── BSL
 ```
 
-**Estado del desglose:** Stories de venta ✅ completo · Carruseles orgánicos ✅ · Reels (orgánico y venta) 🟡 parcial (F2 y F3) · Calendario del equipo 🟡 (F3, cortado al final) · Stories orgánicas ⬜ · Carruseles de venta ⬜ (decidido no hacerlos aún) · **Paid media ⬜ completo** · El cobro y pago a Diego ⬜ (se anunció al inicio y no se cubrió).
+**Estado del desglose:** Stories de venta ✅ completo · Carruseles orgánicos ✅ · Reels (orgánico y venta) 🟡 parcial (F2 y F3) · Calendario del equipo 🟡 (F3, cortado al final) · Stories orgánicas ⬜ · Carruseles de venta ⬜ (decidido no hacerlos aún) · **Paid media ⬜ completo** · El cobro y pago a edición A ⬜ (se anunció al inicio y no se cubrió).
 
 La publicación orgánica de los creadores hoy es libre; *"en una siguiente pasadita vamos a tener que definirles qué día pueden subir cosas"*.
 
@@ -96,7 +96,7 @@ La publicación orgánica de los creadores hoy es libre; *"en una siguiente pasa
 
 ### 3.1 Stories de venta: los 8 pasos
 
-**Hoy (F1):** se intercala. Juanpa sube casi todos los días; con Mile y Rochi un día ellas suben con link y otro día el equipo sube una estática; con Francisco igual, más una parrilla que alterna estáticas y videos por temática. Los ángulos salen de clases (transcripts con IA en lanzamientos), de guiones virales ya grabados, de IA y de referentes de historias (estos solo para la estructura). Ante "cada cliente es distinto", la respuesta fue: *"la psicología humana es la misma"*; si algo funciona, se aplica a todos.
+**Hoy (F1):** se intercala. Creador D sube casi todos los días; con creador A y creador B un día ellas suben con link y otro día el equipo sube una estática; con creador C igual, más una parrilla que alterna estáticas y videos por temática. Los ángulos salen de clases (transcripts con IA en lanzamientos), de guiones virales ya grabados, de IA y de referentes de historias (estos solo para la estructura). Ante "cada cliente es distinto", la respuesta fue: *"la psicología humana es la misma"*; si algo funciona, se aplica a todos.
 
 **El proceso nuevo (F2):**
 
@@ -106,9 +106,9 @@ La publicación orgánica de los creadores hoy es libre; *"en una siguiente pasa
 | 2. Formato | Banco de **estructuras** de historias que venden | Dos entradas: un agente (Grok Bot u otro) que recorre las stories de los referentes desde las cuentas de nicho y las transcribe en estructura (*"historia 1 dijo esto, historia 2 esto"*), y pantallazos manuales que el equipo sube durante el mes. Look **orgánico con fotos reales**, no historias "hechas en Canva" como las de EstadoX: es una ventaja de Retia. Extraer patrones de la parrilla del referente (qué CTA usa los martes) = siguiente pasada |
 | 3. Cruce | Temas × estructuras, **con un botón** | Teórico 10 × 10 = 100; real ~5 o 6 × 5 o 6 = ~30 al mes. Sale **15 secuencias estáticas + 15 scripts de video** (un script = los textos de una secuencia unidos). Antes de cruzar pregunta: **¿el CTA es de llamada o de lanzamiento, y en qué proporción?** (los lanzamientos se saben 1 o 2 meses antes; ej.: media semana de lanzamiento en un mes de 4 = 12,5%) y mezcla por default **link y comentar (ManyChat)**. Pasada posterior: **niveles de conciencia** (el prompt lo deja listo el facilitador) |
 | 4. Producción audiovisual | Pedir el material al creador | **10 selfies + 15 videos en selfie** por creador al mes (la cuenta inicial fue 20 selfies con distintos outfits: 10 secuencias × 3 a 4 fotos, con la mitad repetidas). También sirven clips con texto. **Golden rule: la secuencia abre y cierra con la cara del creador** (rompe el scroll; en medio, algo de experiencia: un video, gente anotando) |
-| 5. Edición | Recortar inicio y fin, texto y link | Una sola sentada al mes (Majo y Dani lo prefieren así). Todo queda **encarpetado** y listo |
+| 5. Edición | Recortar inicio y fin, texto y link | Una sola sentada al mes (media A y media B lo prefieren así). Todo queda **encarpetado** y listo |
 | 6. Parrilla | Una carpeta por día | La plataforma funciona *"como si fuera un drive"*: a diario se descarga la carpeta del día |
-| 7. UTM | **Una UTM distinta por día, generada sola** | Ej.: "Historias Milena, día 1, enero". La parrilla muestra *"link para hoy"* y marca muy visible si el CTA del día es **link** o **ManyChat** (en ManyChat la UTM va en el botón y hay que cambiarlo ese día) |
+| 7. UTM | **Una UTM distinta por día, generada sola** | Ej.: "Historias creador A, día 1, enero". La parrilla muestra *"link para hoy"* y marca muy visible si el CTA del día es **link** o **ManyChat** (en ManyChat la UTM va en el botón y hay que cambiarlo ese día) |
 | 8. Publicar | Una secuencia (3 a 6 historias, según el formato) o un video al día | **Entre las 12:00 y la 1:00**, con marca de **"ya publiqué"**. Si no se marca, alerta roja |
 
 **El calendario del mes (fechas relativas al cierre, en días hábiles):**
@@ -119,7 +119,7 @@ La publicación orgánica de los creadores hoy es libre; *"en una siguiente pasa
 | **30 − 6 hábiles** (empezó como "el último lunes del mes") | Corte de fuentes, cruce, y solicitud de fotos y videos a los creadores. *"El pipeline debería decir: hoy es 30 − 6, estas son tus tareas de hoy"* |
 | 30 − 3 | Presionar lo que no ha llegado. **A los creadores se les da un plazo 2 o 3 días antes del real** |
 | 30 − 0 | Fecha real de entrega |
-| **Día 1 del mes, en la mañana** | **Golden rule: sin grabaciones.** Majo y Dani editan todas las historias del mes (4 a 5 h) |
+| **Día 1 del mes, en la mañana** | **Golden rule: sin grabaciones.** Media A y media B editan todas las historias del mes (4 a 5 h) |
 
 **Medición (F2):**
 
@@ -129,16 +129,16 @@ La publicación orgánica de los creadores hoy es libre; *"en una siguiente pasa
 - **Control de links, primera pasada:** un solo link con UTM para cada creador, para cuando publique por su cuenta. Mide de paso si el método le gana a la improvisación del creador. La UTM diaria para el creador queda para después (*"por ahora no los jodamos"*).
 - **Banco de fotos con alarma** (*"tienes 10 fotos este mes"*); si no llegan, se toman fotos en las grabaciones.
 
-**Cómo se le vende al creador:** *"vamos a tener más predictibilidad de la cantidad de leads a lo largo del mes, y eso repercute en tus ventas"*. Pendiente una sentada con Milena y Rosario, con el diagrama. Decisión abierta: si Milena sigue publicando sola (hoy le funciona) o el equipo publica todo.
+**Cómo se le vende al creador:** *"vamos a tener más predictibilidad de la cantidad de leads a lo largo del mes, y eso repercute en tus ventas"*. Pendiente una sentada con creador A y creador B, con el diagrama. Decisión abierta: si creador A sigue publicando sola (hoy le funciona) o el equipo publica todo.
 
 ### 3.2 Carruseles orgánicos
 
-- **Hoy:** solo Milena, uno a la semana en vez de un reel (*"ha funcionado full"*), sacado del referente más viral; Majo lo publica el sábado en la mañana. Rochi: uno. Vieira: ninguno.
+- **Hoy:** solo creador A, uno a la semana en vez de un reel (*"ha funcionado full"*), sacado del referente más viral; media A lo publica el sábado en la mañana. Creador B: uno. Creador D: ninguno.
 - **Decisión:** **un carrusel orgánico por semana por creador**, intercalando **un viral del propio creador** (cada 15 días, cuando hay) y **un referente gringo**.
-- **Tiempo:** 20 min con plantilla (Majo) a 1 h (Dani).
+- **Tiempo:** 20 min con plantilla (media A) a 1 h (media B).
 - **Cuándo:** miércoles en la mañana, sagrado, sin grabaciones; se publica el jueves. ⚠️ **Contradicción entre fuentes:** F2 dice *una hora* (se discutió 9, 10 y 11 a.m.; el resumen dice 11 a.m.); F3 dice *medio día desde las 11, unas 4 horas* para carruseles.
-- **CTA:** "sígueme" por default. Cambia a **"comenta la palabra"** si en lo corrido de **al menos las últimas 3 semanas** los leads de stories van **20% o más por debajo de la meta**. La regla la ve Majo sola en el dashboard: no depende de que alguien le diga.
-- Aprobación previa del creador: abierta, depende de cada uno (Milena revisa; Juanpa no lo va a leer).
+- **CTA:** "sígueme" por default. Cambia a **"comenta la palabra"** si en lo corrido de **al menos las últimas 3 semanas** los leads de stories van **20% o más por debajo de la meta**. La regla la ve media A sola en el dashboard: no depende de que alguien le diga.
+- Aprobación previa del creador: abierta, depende de cada uno (creador A revisa; creador D no lo va a leer).
 - Carruseles de venta: **por ahora no**, hasta tener diseñador o más tiempo.
 
 ### 3.3 Reels (orgánicos y de venta)
@@ -150,29 +150,29 @@ La publicación orgánica de los creadores hoy es libre; *"en una siguiente pasa
 3. Los top van a una **colección por creador**, se **limpia el guion** (quitar lo propio del creador, adaptar a la voz) con un botón, y se genera el documento.
 4. Revisión uno a uno → documento para grabar con el teléfono. Se marcan como grabados.
 
-**Lo que se le pidió cambiar (detalle en §4):** vista previa del video con sonido al lado del transcript; calificación casi binaria (fuego / bueno pero necesita más producción / malo, sin "dedo arriba") porque el 🔥 de Dani no es el 🔥 de Majo; un banco de "difíciles de producir" para probar formatos dinámicos (Luisca con estabilizador después de 3 h de teleprompter); guion limpio que salga siempre en español y mejor que el crudo; rutina de **~30 referentes nuevos por creador al mes** (el día 2, si no es miércoles ni día de grabación), porque *"llega un momento en que los referentes se acaban"*.
+**Lo que se le pidió cambiar (detalle en §4):** vista previa del video con sonido al lado del transcript; calificación casi binaria (fuego / bueno pero necesita más producción / malo, sin "dedo arriba") porque el 🔥 de media B no es el 🔥 de media A; un banco de "difíciles de producir" para probar formatos dinámicos (audiovisual A con estabilizador después de 3 h de teleprompter); guion limpio que salga siempre en español y mejor que el crudo; rutina de **~30 referentes nuevos por creador al mes** (el día 2, si no es miércoles ni día de grabación), porque *"llega un momento en que los referentes se acaban"*.
 
 **Reels de venta:** salen del mismo momento de grabación; son un Frankenstein para orgánico (se graba otro CTA). No se desglosó más.
 
 ### 3.4 El calendario del equipo (F3): las reglas
 
-El pedido: **un calendario del mes con todos los eventos, que se reacomoda solo cuando Majo cambia una fecha de grabación**, y que tenga *"la menor cantidad de días en rojo"* (choques). Instrucción explícita a Manu: **no inventar ninguna regla**; ante una duda o excepción, preguntarle a quien habla (Speaker 1 de F3).
+El pedido: **un calendario del mes con todos los eventos, que se reacomoda solo cuando media A cambia una fecha de grabación**, y que tenga *"la menor cantidad de días en rojo"* (choques). Instrucción explícita a desarrollo: **no inventar ninguna regla**; ante una duda o excepción, preguntarle a quien habla (Speaker 1 de F3).
 
 | # | Regla | Detalle |
 |---|---|---|
-| R1 | **Grabaciones lunes y viernes** | Prioridad 1. Dependen de Luisca y del creador. Las fechas se cambian a mano |
-| R2 | **Revisión de reels: máximo 1 h al día** | Se empezó en 4 h y se corrigió: Dani revisa 3 videos en 30 min |
-| R3 | **Revisión de Diego: 5:00 a 5:30 p.m., todos los días** (Majo y Dani) | Golden rule. Diego sube comentarios hasta las 4:00 para no corregir a las 5. Si choca con una grabación: justo después de la grabación o al día siguiente temprano |
+| R1 | **Grabaciones lunes y viernes** | Prioridad 1. Dependen de audiovisual A y del creador. Las fechas se cambian a mano |
+| R2 | **Revisión de reels: máximo 1 h al día** | Se empezó en 4 h y se corrigió: media B revisa 3 videos en 30 min |
+| R3 | **Revisión de edición A: 5:00 a 5:30 p.m., todos los días** (media A y media B) | Golden rule. Edición A sube comentarios hasta las 4:00 para no corregir a las 5. Si choca con una grabación: justo después de la grabación o al día siguiente temprano |
 | R4 | **Daily del equipo** | 8:00 a 8:30 o 8:30 a 9:00 a.m. ⚠️ El transcript dice las dos |
 | R5 | **Miércoles: carruseles** | Desde las 11, unas 4 h dejando el almuerzo (⚠️ contradice la 1 h de F2) |
-| R6 | **Día de scripts: martes o jueves** que no choque con nada de lo anterior (ni día 1 del mes, etc.) | ~3 h por creador (lo que más demora es la corrección). Respeta el daily y deja 3 a 4 p.m. para dejarle listos los ajustes a Diego a las 4. Cada persona tiene 3 o 4 creadores (9 a 12 h): se reparten 2 el martes y 2 el jueves |
+| R6 | **Día de scripts: martes o jueves** que no choque con nada de lo anterior (ni día 1 del mes, etc.) | ~3 h por creador (lo que más demora es la corrección). Respeta el daily y deja 3 a 4 p.m. para dejarle listos los ajustes a edición A a las 4. Cada persona tiene 3 o 4 creadores (9 a 12 h): se reparten 2 el martes y 2 el jueves |
 | R7 | **El evento de scripts va atado a su grabación** | Nunca después de la grabación; si choca, se mueve antes |
 | R8 | (de F2) **Día 1 del mes sin grabaciones**: historias del mes | 4 a 5 h en la mañana |
 | R9 | (de F3) **Día 2 del mes: ~30 referentes nuevos por creador** | Si no es miércoles ni grabación |
 
 ---
 
-## 4. Lo que le pidieron a Manu (puntual)
+## 4. Lo que le pidieron a desarrollo (puntual)
 
 Agrupado por dónde viviría. "Quién lo pidió" es el facilitador salvo que se diga otra cosa.
 
@@ -180,10 +180,10 @@ Agrupado por dónde viviría. "Quién lo pidió" es el facilitador salvo que se 
 
 | # | Pedido | Cita | Fuente |
 |---|---|---|---|
-| M1 | **Perfil para Majo y Dani en el CRM** | *"Manu, también clave que ya le creemos un perfil a Majo y a Dani en el CRM"* | F2 |
+| M1 | **Perfil para media A y media B en el CRM** | *"Desarrollo, también clave que ya le creemos un perfil a media A y a media B en el CRM"* | F2 |
 | M2 | **Los transcripts de las llamadas suben solos al CRM al terminar la llamada** (hoy las closers suben el Grain a mano) | *"deberían subirse automáticamente después de acabar la llamada al CRM"* | F2 |
 | M3 | **Que se sepa si la venta fue en la llamada o por follow-up** | *"ahí los vendedores mismo marcan si se vendió durante la llamada o después"* | F2 |
-| M4 | **Reporte de las llamadas cerradas con el análisis de dolores, deseos y objeciones más repetidos**, que llegue por default a Majo y Dani | F1: *"todas las semanas"*. F2: *"el último día del mes"*, luego al corte (30 − 6). ⚠️ Cadencia sin cerrar | F1, F2 |
+| M4 | **Reporte de las llamadas cerradas con el análisis de dolores, deseos y objeciones más repetidos**, que llegue por default a media A y media B | F1: *"todas las semanas"*. F2: *"el último día del mes"*, luego al corte (30 − 6). ⚠️ Cadencia sin cerrar | F1, F2 |
 | M5 | **Leads por historia, cumplimiento y semáforo relativo** en un dashboard | §3.1 | F2 |
 | M6 | **Meta de leads de stories** y la regla del −20% en 3 semanas | Implícito: la regla del carrusel la necesita y hoy no existe esa meta | F2 |
 | M7 | **El CRM en el celular** | *"golden rule: tener la aplicación en el celular"*, para bajar las carpetas del día directo al teléfono | F2 |
@@ -197,14 +197,14 @@ Agrupado por dónde viviría. "Quién lo pidió" es el facilitador salvo que se 
 | M10 | **Guion limpio confiable**: siempre en español, y no peor que el crudo. *"Puedes revisarlo y nos dices qué es lo que pasa"* (queda pendiente) | F3 |
 | M11 | **Rutina de ~30 referentes nuevos por creador al mes** | F3 |
 | M12 | **Agente que recorre las stories de los referentes** (Grok Bot, Claude en Chrome u otro) desde las cuentas de nicho, y averiguar si cuesta | F1, F2 |
-| M13 | **Un lugar para subir los pantallazos manuales** de historias: subirlos a la plataforma o mandarlos por WhatsApp y que pasen solos. *"Manuel, ahí hay que ver qué es más fácil"* | F2 |
-| M14 | **El cruce con un botón**: 15 secuencias + 15 scripts, con las preguntas de CTA (llamada / lanzamiento, proporción; link / ManyChat). **Los prompts los arma Manu con el facilitador**; el de niveles de conciencia lo deja listo el facilitador | F2 |
+| M13 | **Un lugar para subir los pantallazos manuales** de historias: subirlos a la plataforma o mandarlos por WhatsApp y que pasen solos. *"Desarrollo, ahí hay que ver qué es más fácil"* | F2 |
+| M14 | **El cruce con un botón**: 15 secuencias + 15 scripts, con las preguntas de CTA (llamada / lanzamiento, proporción; link / ManyChat). **Los prompts los arma desarrollo con el facilitador**; el de niveles de conciencia lo deja listo el facilitador | F2 |
 | M15 | **La parrilla del mes**: carpetas por día descargables, UTM del día generada sola, marca de CTA link / ManyChat, "ya publiqué", "el creador no dejó", alarma del banco de fotos | F2 |
-| M16 | **El pipeline de tareas de Majo y Dani**, calendarizado con las fechas relativas (30 − 6, 30 − 3, día 1) y su cumplimiento | F2 |
+| M16 | **El pipeline de tareas de media A y media B**, calendarizado con las fechas relativas (30 − 6, 30 − 3, día 1) y su cumplimiento | F2 |
 | M17 | **El calendario del equipo** que se arma solo con las reglas de §3.4 y se reacomoda al mover una grabación | F3 |
 | M18 | **Un link con UTM por creador** para cuando publique por su cuenta | F2 |
 
-### 4.3 Lo que anotó Manu (sus notas de la sesión) y queda como pregunta
+### 4.3 Lo que anotó desarrollo (sus notas de la sesión) y queda como pregunta
 
 Grain: cómo integrarlo · ManyChat: para qué lo usan, ¿se integra por API? · prompts para crear scripts · qué métricas de las stories con UTM sirven · el cockpit de búsqueda *"se puede convertir en manejador de contenido"*.
 
@@ -260,13 +260,13 @@ Next.js + Supabase propio + n8n, **multi-tenant**: clientes `retia`, `estadox`, 
 
 | Opción | Qué es | A favor | En contra |
 |---|---|---|---|
-| A. Todo dentro del CRM | Se construye media como módulos de `retia-metrics` | Una app, un login, los leads ahí mismo | El cockpit es multi-tenant y sirve a **30X y EstadoX**: meterlo al CRM de Retia rompe eso o duplica el producto. Se reescribe lo que ya funciona y Majo ya usa |
+| A. Todo dentro del CRM | Se construye media como módulos de `retia-metrics` | Una app, un login, los leads ahí mismo | El cockpit es multi-tenant y sirve a **30X y EstadoX**: meterlo al CRM de Retia rompe eso o duplica el producto. Se reescribe lo que ya funciona y media A ya usa |
 | B. Dos sistemas sueltos | Cada uno crece por su lado | Nada se toca | Es justo el problema de hoy: no hay loop |
 | **C. Dos sistemas con contrato (recomendada)** | El **CRM** es el registro de lo comercial y de la atribución; el **cockpit** pasa de buscador a **manejador de contenido** (producción, parrilla, publicación, calendario). Se hablan por **dos contratos** y comparten la puerta de entrada | Respeta lo construido y el multi-tenant; la atribución sigue teniendo **un solo generador de UTM** (regla dura del repo); cada equipo trabaja en su herramienta; la gerencia ve todo en el Hub | Dos apps que mantener; hay que cuidar que "centralizado" se sienta como un solo lugar (enlace cruzado, mismo login de Google, la vista móvil) |
 
 **Los dos contratos (la pieza que hay que diseñar bien, porque todo lo demás cuelga de ahí):**
 
-1. **CRM → cockpit: "la fuente de información del mes".** Por programa, los insights de las llamadas cerradas (dolores, deseos, objeciones, con su frecuencia y si vienen de pago en llamada o de follow-up). Respeta la frontera de programa: una historia de Milena se alimenta solo de las llamadas de su programa.
+1. **CRM → cockpit: "la fuente de información del mes".** Por programa, los insights de las llamadas cerradas (dolores, deseos, objeciones, con su frecuencia y si vienen de pago en llamada o de follow-up). Respeta la frontera de programa: una historia de creador A se alimenta solo de las llamadas de su programa.
 2. **Cockpit → CRM: "lo que se publicó".** Por día y creador, la UTM usada, el tipo (secuencia / video), el CTA (link / ManyChat), si se publicó y si "el creador no dejó". **La llave del cruce es la UTM**, generada por el CRM. Con eso el Hub calcula leads por historia, cumplimiento y semáforo sin que nadie copie números.
 
 **Por qué esta es la base que escala:** un creador nuevo, un programa nuevo o un cliente nuevo de contenido (30X, EstadoX) entran como datos, no como código (ADR 0012, contrato C-1); la métrica de stories es una consulta más sobre los envíos (C-2); y el día que se quiera paid media o carruseles de venta, se agregan como tipos de contenido en la misma parrilla, sin otro sistema.
@@ -275,7 +275,7 @@ Next.js + Supabase propio + n8n, **multi-tenant**: clientes `retia`, `estadox`, 
 
 | Rol | Hoy | Con el sistema |
 |---|---|---|
-| Media (Majo, Dani) | Persigue fotos a diario, inventa ángulos, arma UTMs a mano, agenda a pulso | Una sentada al mes para producir, una carpeta por día con su link, tareas del día con fecha, el ángulo ya probado en ventas |
+| Media (media A, media B) | Persigue fotos a diario, inventa ángulos, arma UTMs a mano, agenda a pulso | Una sentada al mes para producir, una carpeta por día con su link, tareas del día con fecha, el ángulo ya probado en ventas |
 | Gerencia / producer | No sabe qué historia vendió ni si se publicó | Cumplimiento, leads por historia y semáforo en el Hub; las decisiones (CTA del carrusel) salen de una regla |
 | Comercial (closers) | Sube el Grain a mano | El Grain se sube solo; su llamada exitosa vuelve como contenido que le trae leads más calientes |
 | Creadores | Persecución diaria, links propios sin UTM | Un pedido al mes con fecha clara; una cifra de cuántos leads trajo su contenido |
@@ -291,13 +291,13 @@ Tamaño: **S** = días · **M** = 1 a 2 semanas · **L** = 3 semanas o más (est
 | C1 | Rol de media y su pregunta en `lib/auth/roles.ts`; qué ve | CRM | S | Decidir qué ve (§8 D3) | Migración de enum; alcance por programa (ADR 0094) |
 | C2 | Link con UTM por creador (M18) | CRM | S | Convención de UTM de stories (§8 D4) | Casi cero código: `generarLink` existe |
 | C3 | Cockpit: vista previa con sonido, calificación binaria, navegación (M8, M9) | Cockpit | S a M | Qué pasa con las 🔥/👍 históricas (alimentan el aprendizaje, ADR-012) | Cambiar la calificación toca la señal de aprendizaje del motor |
-| C4 | Diagnóstico del guion limpio en inglés (M10) | Cockpit | S | Casos reales de Majo | Puede ser el prompt o el idioma de entrada |
+| C4 | Diagnóstico del guion limpio en inglés (M10) | Cockpit | S | Casos reales de media A | Puede ser el prompt o el idioma de entrada |
 | C5 | Transcripts de Grain al CRM, solos (M2) | CRM | M | **API o webhook de Grain** y su plan (sin fuente verificada) | Datos personales de los leads; quién puede leerlos; costo |
 | C6 | "Pagó en la llamada" derivado (M3) | CRM | S | Validar que el abono del mismo día lo representa | Si no cuadra, hay que pedir la marca a la closer (más trabajo para ellas) |
 | C7 | Análisis de dolores / deseos / objeciones por programa (M4) | CRM | M | C5, C6; el prompt | LLM sobre conversaciones con datos personales; privacidad y costo |
 | C8 | Banco de formatos: subida manual de pantallazos (M13) | Cockpit | S a M | D6 (plataforma o WhatsApp) | Por WhatsApp hay que montar un número y un flujo (Kapso / Juanito ya existen en Retia) |
 | C9 | Agente que recorre stories de referentes (M12) | Cockpit | M | Cuentas de nicho; herramienta | **Riesgo alto**: Instagram exige sesión, puede bloquear la cuenta, y los términos de uso lo restringen. Empezar manual (C8) y medir antes |
-| C10 | El cruce con un botón: 15 + 15, preguntas de CTA (M14) | Cockpit | M | C7, C8; los prompts con el facilitador | La calidad depende del prompt: hay que medirla con Majo, como se hizo con el guion |
+| C10 | El cruce con un botón: 15 + 15, preguntas de CTA (M14) | Cockpit | M | C7, C8; los prompts con el facilitador | La calidad depende del prompt: hay que medirla con media A, como se hizo con el guion |
 | C11 | Parrilla del mes: carpetas por día, link del día, CTA link / ManyChat, "ya publiqué", "el creador no dejó", banco de fotos (M15) | Cockpit (UTM del CRM) | L | C2, contrato 2 | Es el centro del manejador de contenido. Almacenamiento de fotos y video (costo) |
 | C12 | Pipeline de tareas con fechas relativas en hábiles (M16) | Cockpit | M | C11 | El día hábil ya tiene regla en Retia (festivos cuentan como hábiles, `AGENTS.md`) |
 | C13 | Hub: leads por historia, cumplimiento, semáforo relativo, meta de stories y regla del −20% (M5, M6) | CRM | M | Contrato 2, D4, D7 | Necesita meta de leads de stories, que hoy nadie definió |
@@ -310,29 +310,29 @@ Tamaño: **S** = días · **M** = 1 a 2 semanas · **L** = 3 semanas o más (est
 1. **Paid media no se desglosó.** Si es parte de la centralización, falta una sesión entera (Frankenstein, teleprompter, selfie, BSL, estáticos).
 2. **Reglas que se contradicen** (§3.2, §3.4): duración del miércoles, hora del daily, cadencia del reporte.
 3. **No hay meta de leads de stories**, y sin ella la regla del −20% y el semáforo no tienen contra qué medir.
-4. **Quién es dueño de las reglas.** F3 dice *"me avisas a mí"*, y Speaker 1 de F3 está sin nombre. Si es Michael, su salida deja la regla sin dueño.
-5. **El cobro y pago a Diego** se anunció y no se habló.
+4. **Quién es dueño de las reglas.** F3 dice *"me avisas a mí"*, y Speaker 1 de F3 está sin nombre. Si es operaciones, su salida deja la regla sin dueño.
+5. **El cobro y pago a edición A** se anunció y no se habló.
 6. **Volumen real:** creadores por persona (3 o 4) × 30 historias + 4 carruseles + reels. Define almacenamiento y costo de IA.
 
 ### 7.1 Roadmap inicial (propuesta, para cerrar en la sesión de roadmap)
 
 | Fase | Meta (cómo se sabe que salió) | Capacidades |
 |---|---|---|
-| **0. Esta semana** | Decisiones de §8 cerradas; Majo y Dani entran al CRM; cada creador tiene su link; el cockpit revisa con video y sonido | D1 a D8, C1, C2, C3, C4 |
-| **1. El loop de ventas** | El primer reporte de dolores / deseos / objeciones de un programa, sacado de llamadas reales, en manos de Majo y Dani | C5, C6, C7 |
+| **0. Esta semana** | Decisiones de §8 cerradas; media A y media B entran al CRM; cada creador tiene su link; el cockpit revisa con video y sonido | D1 a D8, C1, C2, C3, C4 |
+| **1. El loop de ventas** | El primer reporte de dolores / deseos / objeciones de un programa, sacado de llamadas reales, en manos de media A y media B | C5, C6, C7 |
 | **2. La máquina de stories (un creador piloto)** | Un mes completo de stories de un creador salido del cruce, publicado desde la parrilla con su UTM diaria | C8, C10, C11, C12 |
 | **3. La medición** | En el Hub: cumplimiento y leads por historia del piloto, con su semáforo | C13, C14 |
 | **4. Escalar y el resto del árbol** | Todos los creadores; carruseles con su regla; calendario con alertas de choque; agente de stories si C8 lo justificó | C9, C15, C16, carruseles, paid media |
 
-El piloto de la fase 2 sigue la regla de la sesión (*"que funcione la ruedita"*) y la del repo (medir antes de reorganizar): un creador que ya funciona bien (Milena) da una base de comparación limpia.
+El piloto de la fase 2 sigue la regla de la sesión (*"que funcione la ruedita"*) y la del repo (medir antes de reorganizar): un creador que ya funciona bien (creador A) da una base de comparación limpia.
 
 ---
 
-## 8. Preguntas para el daily (con Michael y Daniel)
+## 8. Preguntas para el daily (con operaciones y gerencia)
 
 Cada una cambia lo que se construye. Recomendación entre paréntesis.
 
-> **26-oct (F4, daily con Michael, y respuestas de Mani):** quedaron cerradas D1 a D12, D14 y D15; D13 queda para
+> **26-oct (F4, daily con operaciones, y respuestas de desarrollo):** quedaron cerradas D1 a D12, D14 y D15; D13 queda para
 > cuando concierna. **Lo cerrado cambia la arquitectura de §6.2**: todo se centraliza en el CRM y el cockpit se migra
 > (ya no sirve a 30X ni EstadoX). La visión vigente está en [`propuesta.md`](./propuesta.md).
 
@@ -346,13 +346,13 @@ Cada una cambia lo que se construye. Recomendación entre paréntesis.
 | D6 | Pantallazos: ¿se suben a la plataforma o por WhatsApp? | C8 |
 | D7 | ¿Cuál es la meta de leads de stories, por creador y por mes? | Semáforo y regla del −20% |
 | D8 | Cadencia del reporte de ventas: ¿semanal (F1) o al corte del mes (F2)? | C7 |
-| D9 | ¿Quién es dueño de las reglas del calendario y de las excepciones? (Sobre todo si Michael sale) | C15 |
+| D9 | ¿Quién es dueño de las reglas del calendario y de las excepciones? (Sobre todo si operaciones sale) | C15 |
 | D10 | Miércoles de carruseles: ¿1 h o 4 h? Daily: ¿8:00 o 8:30? | Reglas del calendario |
-| D11 | ¿Milena sigue publicando sola o el equipo publica todo? | Cumplimiento y control de links |
+| D11 | ¿Creador A sigue publicando sola o el equipo publica todo? | Cumplimiento y control de links |
 | D12 | Paid media: ¿entra en esta primera centralización? | Alcance y esfuerzo |
 | D13 | ¿Hay presupuesto para Grok Bot u otra herramienta de scraping y para el almacenamiento de fotos y video? | C9, C11 |
-| D14 | El cobro y pago a Diego: ¿se mapea también? | Alcance |
-| D15 | Creador piloto para la fase 2 (recomiendo Milena) | Fase 2 |
+| D14 | El cobro y pago a edición A: ¿se mapea también? | Alcance |
+| D15 | Creador piloto para la fase 2 (recomiendo creador A) | Fase 2 |
 
 ---
 
@@ -363,20 +363,20 @@ F3 además llevan minuto en el crudo, F2 no.
 
 | Código | Archivo | Original |
 |---|---|---|
-| F1 | [`crudo/2026-10-20-media-ops-machine-wispr.md`](./crudo/2026-10-20-media-ops-machine-wispr.md) | [Wispr](https://notes.wisprflow.ai/shared/dXB-Sod89Utev7sCSPA7YtZLg5F2l0J7WFDzosaa2JA) |
-| F2 | [`crudo/2026-10-20-story-production-wispr.md`](./crudo/2026-10-20-story-production-wispr.md) | [Wispr](https://notes.wisprflow.ai/shared/nR-x977LsjMWWIAEqLTgsS1AcX6vHuSxKd3YZ-xjbl8) |
-| F3 | [`crudo/2026-10-20-calendario-reels-grain.md`](./crudo/2026-10-20-calendario-reels-grain.md) | [Grain](https://grain.com/note/8d2b60d7-edc0-46ea-8db3-c45f1d9d0cb4/S426U4RLVmLPfNb5hIQVFlRhYeyQoYmX532oYAHA) |
+| F1 | `crudo/2026-10-20-media-ops-machine-wispr.md` (insumo fuera del repo) | Wispr (`<enlace-a-la-grabacion>`) |
+| F2 | `crudo/2026-10-20-story-production-wispr.md` (insumo fuera del repo) | Wispr (`<enlace-a-la-grabacion>`) |
+| F3 | `crudo/2026-10-20-calendario-reels-grain.md` (insumo fuera del repo) | Grain (`<enlace-a-la-grabacion>`) |
 
 | Tema (sección de este documento) | Fuente | Dónde buscarlo |
 |---|---|---|
 | Objetivo: rutinas, recordatorios desde tech, varias cuentas sin incendios (§1.1, §1.2) | F1 | La apertura, antes del método |
 | Método MECE, cinco formas de partir, prueba de un buen árbol (§1.3) | F1 | Primer tercio: ejercicios del banco, la ropa y la cafetería |
 | Árbol orgánico / paid media, Frankenstein, landing fuera (§2) | F1 | "¿Qué frentes tenemos?" |
-| Stories de venta hoy: intercalado, parrilla de Francisco (§3.1) | F1 | "¿En qué momentos se están produciendo esas stories de venta?" |
+| Stories de venta hoy: intercalado, parrilla de creador C (§3.1) | F1 | "¿En qué momentos se están produciendo esas stories de venta?" |
 | El loop de las llamadas, pago en llamada vs follow-up, reporte por default (§3.1 paso 1, M4) | F1 | "Debería salir de las llamadas de venta que fueron exitosas" |
-| Agente con sesión de Instagram (M12) | F1 | "Manu, ¿hay alguna forma de que Grokbot…" |
+| Agente con sesión de Instagram (M12) | F1 | "Desarrollo, ¿hay alguna forma de que Grokbot…" |
 | Los 8 pasos, el cruce 15 + 15 (§3.1) | F2 | "Dentro de Venta y Stories, vamos a desmenuzarlo" |
-| Transcripts al CRM, perfil de Majo y Dani (M1, M2, M3) | F2 | "Comercial nos debería mandar transcripts" |
+| Transcripts al CRM, perfil de media A y media B (M1, M2, M3) | F2 | "Comercial nos debería mandar transcripts" |
 | Niveles de conciencia (§3.1 paso 3) | F2 | "¿Qué es un nivel de conciencia?" |
 | Fotos, videos, 30 − 6 y 30 − 3 (§3.1 pasos 4, calendario) | F2 | "Banco de fotos", "30 menos seis" |
 | CTA de llamada o lanzamiento (§3.1 paso 3) | F2 | "¿Qué cambia cuando tenemos lanzamiento?" |

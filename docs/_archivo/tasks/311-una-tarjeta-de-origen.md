@@ -1,7 +1,7 @@
 ---
 id: 311
 etapa: hub
-serves: "Mani, 24-oct (recorrido de Hub › Origen): 'origen del lead y cómo cuenta cada UTM es la misma vaina' · AGENTS.md: una pregunta, un módulo · C-2 (docs/hub.md §8)"
+serves: "desarrollo, 24-oct (recorrido de Hub › Origen): 'origen del lead y cómo cuenta cada UTM es la misma vaina' · AGENTS.md: una pregunta, un módulo · C-2 (docs/hub.md §8)"
 depends: [248, 309]
 status: done
 ---
@@ -19,7 +19,7 @@ cuántos agendan?") a distinto detalle, cada una con su propia consulta (`app/(a
 - **Origen del lead por canal** (`embudoPorCanal(hechosDelEmbudo(...))`).
 - **Registros contra agendas por canal** (`registrosYAgendasPorCanal`, `lib/queries/registros-agendas-canal.ts`).
 
-Mani no entendió cuál mirar, y son tres conteos que pueden separarse sin un error. Además, la columna "Traza" (N3 a N0)
+Desarrollo no entendió cuál mirar, y son tres conteos que pueden separarse sin un error. Además, la columna "Traza" (N3 a N0)
 es vocabulario interno: "eso no lo entiende nadie".
 
 ## Alcance
@@ -32,7 +32,7 @@ es vocabulario interno: "eso no lo entiende nadie".
 - **Dentro:** **una sola consulta** detrás de la tarjeta, sobre el hecho de envío del 262 (agrupada por canal y por par
   en SQL); `registrosYAgendasPorCanal` y `embudoPorCanal` de Origen se borran si nadie más los llama (`grep` antes).
 - **Dentro:** cada cifra abre la lista unificada del 309 con su filtro (canal o par).
-- **Dentro:** sale la columna "Traza" de la tabla. La tarjeta "Traza de envíos Paid" queda como está (Mani no la pidió
+- **Dentro:** sale la columna "Traza" de la tabla. La tarjeta "Traza de envíos Paid" queda como está (desarrollo no la pidió
   en este ticket).
 - **Dentro:** `docs/metricas.md` (sección de Origen) nombra la única función y retira las filas de las que se borran.
 - **Fuera:** Plantillas en uso por cuenta y el embudo del formulario (312, 313).

@@ -12,7 +12,7 @@ Hijo del [385](./385-mcp-integridad-de-tools-de-metricas.md) (plan F7 en [`docs/
 
 ## Por qué
 
-Columnas, tablas e índices que el código ya no lee o que nunca se llenaron (N7: reemplazar es borrar). Decisión previa de Mani: F3-08, `leads.pais` lo lee `lib/meta-capi/enviar.ts:30` y está vacío en 3.760 leads: ¿se llena en la ingesta o se quita la lectura? Define si `pais` entra a la lista de columnas muertas.
+Columnas, tablas e índices que el código ya no lee o que nunca se llenaron (N7: reemplazar es borrar). Decisión previa de desarrollo: F3-08, `leads.pais` lo lee `lib/meta-capi/enviar.ts:30` y está vacío en varios leads: ¿se llena en la ingesta o se quita la lectura? Define si `pais` entra a la lista de columnas muertas.
 
 ## Alcance
 
@@ -34,4 +34,4 @@ Lo que pertenece a otro hijo del 385 (ver `docs/auditoria-datos-2026-11/f7-plan.
 - [x] `columnas-sin-lector-guardian` sin excepciones zombi de este ticket (quedan tres de F7 que no son del 401: `abonos.origen`, `cohorts.notas`, `deals.creadoPor`, con su decisión pendiente).
 - [x] Regla N8 (ADR 0115): la fila de `docs/metricas.md`, el vocabulario de `overview.md` §11 y el ADR afectado quedan reescritos en el mismo commit, título e índice incluidos.
 
-**14-nov.** Las seis migraciones (0137 a 0142) están aplicadas en producción, una por una y con el ok de Mani; detalle y respaldo en el ADR 0131. Ninguna fila del diccionario ni del vocabulario cambia (no toca métricas). Falta solo el checkpoint verde que las incluya para pasar a `done`.
+**14-nov.** Las seis migraciones (0137 a 0142) están aplicadas en producción, una por una y con el ok de desarrollo; detalle y respaldo en el ADR 0131. Ninguna fila del diccionario ni del vocabulario cambia (no toca métricas). Falta solo el checkpoint verde que las incluya para pasar a `done`.

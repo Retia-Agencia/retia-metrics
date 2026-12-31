@@ -1,13 +1,13 @@
 # 0051 — La convención de UTM de Retia, y el CRM como generador de todos los links
 
 **Fecha:** 2026-09-24 · **Reescrito:** 2026-09-27 (consolida el ADR retirado 0046) · **Estado:**
-aceptado en la estructura; el catálogo inicial de canales y su área se cierran con Pauta y Alejo ·
+aceptado en la estructura; el catálogo inicial de canales y su área se cierran con Pauta y gerencia comercial ·
 **Implementación:** tickets 092, 101, 084, 085, 086 · **Referencia:** el builder de 30X
 (`campaigns.oracle30x.co/utm-builder`)
 
-Mani, 24-sep: *"lo más importante es definir claramente las convenciones de UTMs que vamos a trabajar
+Desarrollo, 24-sep: *"lo más importante es definir claramente las convenciones de UTMs que vamos a trabajar
 en Retia para que TODO quede estándar y tracked"*. Los closers lo marcaron como prioridad altísima el
-mismo día, y Jero consigue la reunión con Pauta.
+mismo día, y setter A consigue la reunión con Pauta.
 
 ## Decidimos
 
@@ -30,7 +30,7 @@ canal, no se reescriben (ADR 0004).
 
 **2. El Canal es el "Origen" del builder:** un par `utm_source + utm_medium` con su Área (ADR 0043).
 Se llama Canal porque ya existe la tabla `origenes`, con otro significado. **El mapeo UTM → área que
-pidió Alejo es este catálogo.**
+pidió gerencia comercial es este catálogo.**
 
 **3. El CRM es el registro y el GENERADOR de los links**, no el administrador de Meta. Cada programa
 tiene sus **destinos**: la URL pública de su formulario (`programs.form_url`, que hoy no existe en el
@@ -81,7 +81,7 @@ mientras tanto el closer registra el abono.
 
 ---
 
-## Enmienda 2026-09-30 (Mani, ticket 101)
+## Enmienda 2026-09-30 (desarrollo, ticket 101)
 
 - **Punto 2:** el catálogo de Canales es **uno solo para todos los programas** (la convención es la misma). Un canal
   con `utm_source` nulo es el **comodín** de su medium (para `paid_social`, cuyo source lo llena Meta); el par exacto

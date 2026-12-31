@@ -1,6 +1,6 @@
 # 0100: Un deal tiene una sola cita activa; la reserva más reciente reemplaza a la anterior
 
-- **Estado:** aceptado, 20-oct-2026 (Mani).
+- **Estado:** aceptado, 20-oct-2026 (desarrollo).
 - **Enmienda:** ADR 0049 (una cita nueva sobre un deal con otra cita futura ya no se agrega como una llamada más).
 - **Confirma:** ADR 0076 (un deal con llamada es de quien da la llamada), ADR 0096 (Calendly manda el orden; el CRM
   cancela en Calendly), ADR 0043 (el programa es frontera).
@@ -11,9 +11,9 @@ Medido el 20-oct en producción. Dos leads llenaron el formulario **dos veces**,
 reservaron en el Calendly que trae el formulario. Ninguno usó el enlace "Reschedule" (`old_invitee` vacío), así que
 para Calendly fueron dos citas sueltas y las dos quedaron activas:
 
-- Veronica Palacio (Comunicarte): una cita con Maru (reservada el 16-oct) y otra con Andrea (reservada el 17-oct),
-  las dos el 21-oct. El deal pasó a Andrea, pero la cita de Maru siguió viva: dos closers iban a llamar al mismo lead.
-- Adriana Arango (Tactical): dos citas con Maru, el 21-oct y el 22-oct.
+- Lead N (Comunicarte): una cita con closer B (reservada el 16-oct) y otra con closer A (reservada el 17-oct),
+  las dos el 21-oct. El deal pasó a closer A, pero la cita de closer B siguió viva: dos closers iban a llamar al mismo lead.
+- Adriana Arango (Tactical): dos citas con closer B, el 21-oct y el 22-oct.
 
 Hoy el CRM agrega la segunda cita como otra llamada `agendada`, le pasa el deal al host nuevo y no toca la vieja. La
 cita vieja sigue bloqueando la agenda de un closer, Juanito le manda su push antes de la llamada, y en el Inbox

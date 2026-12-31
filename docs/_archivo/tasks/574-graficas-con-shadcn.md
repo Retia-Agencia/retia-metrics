@@ -4,7 +4,7 @@ etapa: hub
 serves: "docs/graficas/plan.md · reemplaza el ADR 0091 · docs/structure.md §9"
 depends: []
 status: done # 16-dic: en main (PR 356) y abierto en producción
-pedido_por: "Mani, 16-dic: «olvida ese ADR de la librería; creo que shadcn se ve mejor». Problema: las gráficas no se parecen al resto del Hub y la pestaña nueva las multiplicaría"
+pedido_por: "desarrollo, 16-dic: «olvida ese ADR de la librería; creo que shadcn se ve mejor». Problema: las gráficas no se parecen al resto del Hub y la pestaña nueva las multiplicaría"
 usuarios: "gerencia, developer y paid trafficker: quienes abren Dinero y Pauta"
 pantalla: "Hub, pestañas Dinero y Pauta (las tres gráficas de hoy)"
 medida_de_uso: "no agrega una capacidad; se mide con la pestaña del 575"
@@ -20,7 +20,7 @@ mismas cifras antes y después.
 - Confirmar que Recharts funciona con el React del repo: `npm view recharts peerDependencies` (el 16-dic, la 3.11.3 acepta React 19 y
   pide `react-is`) y una gráfica real abierta en el navegador, sin errores en la consola. Si falla, parar y decirlo.
 - Leer [shadcn › Chart](https://ui.shadcn.com/docs/components/chart) y su [galería de áreas](https://ui.shadcn.com/charts/area), que es
-  la referencia visual de Mani.
+  la referencia visual de desarrollo.
 - Guardar capturas y el peso del JavaScript de Dinero y Pauta **antes**, para comparar.
 
 ## Qué queda

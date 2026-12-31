@@ -13,10 +13,10 @@
 
 ### Tests
 
-- 🩸 **Ningún test corre en local** (Mani, 20-nov): ni la suite, ni un archivo suelto, ni `test:cambios`, ni `test:humo`, en
+- 🩸 **Ningún test corre en local** (desarrollo, 20-nov): ni la suite, ni un archivo suelto, ni `test:cambios`, ni `test:humo`, en
   ninguna sesión, hija o agente. Compiten por la memoria de la máquina. **Excepción:** cuando el CI marca archivos en rojo, la
   sesión que los arregla puede correr solo esos, uno por uno (`npm test -- tests/x.test.ts`).
-- **Todo cambio de código entra por PR.** La sesión hija abre el PR y no mergea. Mani no aprueba PRs: la sesión padre lee el diff
+- **Todo cambio de código entra por PR.** La sesión hija abre el PR y no mergea. Desarrollo no aprueba PRs: la sesión padre lee el diff
   contra el ticket, espera el CI verde del último commit (con `main` traído si otro PR tocó sus archivos) y mergea. Un cambio solo
   de docs va directo a `main`.
 - **CI** (`.github/workflows/ci.yml`): typecheck y lint, build y 6 shards de tests, 8 jobs; es verde solo si los 8 lo son. Corre en
@@ -44,9 +44,9 @@
 
 ### Mirar producción
 
-- **Datos (Mani, 27-nov):** `psql "${DATABASE_URL_DIRECTA%%\?*}"` con las variables de `.env.local` (psql no acepta el
+- **Datos (desarrollo, 27-nov):** `psql "${DATABASE_URL_DIRECTA%%\?*}"` con las variables de `.env.local` (psql no acepta el
   `?pgbouncer=`), y cada consulta dentro de `begin read only; … rollback;`. `consultar_datos` y el resto del MCP son para los usuarios, no para
-  diagnosticar: la sesión usa los tokens de `.env.local` (convenciones.md, «Acceso directo primero»). Escribir en producción pide el ok de Mani. Logs de Storage y de la API: conector de Supabase, proyecto `CRM Retia`.
+  diagnosticar: la sesión usa los tokens de `.env.local` (convenciones.md, «Acceso directo primero»). Escribir en producción pide el ok de desarrollo. Logs de Storage y de la API: conector de Supabase, proyecto `CRM Retia`.
 - **Costo de una pantalla:** cada petición escribe `{"costo":{"ruta","consultas","identicas","nMasUno","msEnBase","ms"}}`. Se lee con
   `vercel logs --query costo --json --environment production --since 2h --until 1h --limit 1000`; la CLI 59 devuelve máximo 50 líneas,
   así que se parte la ventana hasta bajar de 50. Método y tabla: `docs/_archivo/estudio-rendimiento-y-conexion.md` §14.6. Tope de

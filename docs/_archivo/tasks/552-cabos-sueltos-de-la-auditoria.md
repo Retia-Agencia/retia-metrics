@@ -3,8 +3,8 @@ id: 552
 etapa: mcp
 serves: "ADR 0119: operar el CRM sin que una falla ajena lo trabe ni deje datos a medias"
 depends: [545, 549, 550]
-status: done  # 19-dic: los 15 puntos en main (#312, #313, #314); el «Queda abierto» se soltó (Mani, 19-dic)
-pedido_por: "Mani, 10-dic: el MCP debe ser rápido y confiable"
+status: done  # 19-dic: los 15 puntos en main (#312, #313, #314); el «Queda abierto» se soltó (desarrollo, 19-dic)
+pedido_por: "desarrollo, 10-dic: el MCP debe ser rápido y confiable"
 usuarios: "closers y gerencia"
 pantalla: "ninguna nueva"
 medida_de_uso: "errores de `mcp_llamadas` y de los webhooks de Calendly"
@@ -56,7 +56,7 @@ Casos poco frecuentes o que hoy pesan poco. Cada uno es independiente.
 - **9:** anular un abono no mueve un deal en A futuro (ADR 0143). Recuperar un abono hacia A futuro sigue rechazado (ticket 545: ahí el
   deal no recibe pagos); solo una cortesía que pasó a A futuro vuelve sin la marca y sin moverse.
 
-## Riesgo conocido, soltado (Mani, 19-dic)
+## Riesgo conocido, soltado (desarrollo, 19-dic)
 - Calendly reenvía la cita de una llamada **anulada** cuyo deal sigue vigente: vuelve a correr los efectos sobre el deal
   (reemplaza citas, reasigna dueño, puede mover a Agendado). Al 19-dic ninguna llamada de Calendly anulada tiene el deal vigente,
   así que no hay caso que lo dispare. No se construye: si pasa, se ve en el rastro del deal (dueño o etapa) y se corrige a mano.

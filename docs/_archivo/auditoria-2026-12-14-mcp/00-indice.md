@@ -1,6 +1,6 @@
 # Barrido del MCP contra producción, 14-dic-2026
 
-Mani pidió probar todo el MCP del CRM contra producción y dejar la lista de arreglos, antes del onboarding de Claude por rol y de
+Desarrollo pidió probar todo el MCP del CRM contra producción y dejar la lista de arreglos, antes del onboarding de Claude por rol y de
 su salida en enero. Aquí está qué se probó, qué no, qué se encontró y en qué orden se arregla. No hay cifras de negocio ni nombres:
 el repo es público.
 
@@ -27,7 +27,7 @@ el repo es público.
 ## Resultado
 145 hallazgos: 5 de severidad alta, unos 70 media y unos 70 baja. 12 son de datos y no de código. Unos 30 son la misma falla
 repetida en muchas herramientas, y se arreglan una sola vez en el centro (562). 22 de pulido quedan en [02-hallazgos.md](02-hallazgos.md)
-§ «No se hace», con su reproducción, como plus para cuando todo lo demás esté cerrado (Mani, 14-dic). Lo que ya funciona bien,
+§ «No se hace», con su reproducción, como plus para cuando todo lo demás esté cerrado (desarrollo, 14-dic). Lo que ya funciona bien,
 también ahí, sirve de prueba de regresión.
 
 ## Tickets y orden

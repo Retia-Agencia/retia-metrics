@@ -12,7 +12,7 @@ Sesión **S3** de la ola O3. Sin migración.
 
 ## Por qué existe
 
-Mani (3-oct): en Calls no se sabe que una llamada se abre; los filtros piden un botón; un closer ve llamadas de otros
+Desarrollo (3-oct): en Calls no se sabe que una llamada se abre; los filtros piden un botón; un closer ve llamadas de otros
 (en Deals no, ADR 0075); Leads necesita una vista tipo hoja; y Personas sigue ahí aunque Leads la reemplaza (A-11).
 
 ## Alcance
@@ -31,7 +31,7 @@ Mani (3-oct): en Calls no se sabe que una llamada se abre; los filtros piden un 
 3. **Calls se ve clicable (A-60).** Toda la fila abre el detalle (`DetalleDeLlamada`, 163): hover con fondo, cursor de
    mano, foco con teclado. Lo mismo en las filas de Leads y Students.
 4. **Leads en tabla (A-68).** Arriba a la derecha, un toggle de dos opciones (Tarjetas / Tabla) con el layout de la
-   captura de Mani: dos segmentos en una cápsula, el elegido con un tono más claro; colores de Tinta, iconos de
+   captura de desarrollo: dos segmentos en una cápsula, el elegido con un tono más claro; colores de Tinta, iconos de
    `lucide-react`. La vista va en la URL (`?vista=tabla`). La tabla es tipo hoja: filas delgadas, una celda por
    columna (nombre, correo, teléfono, calidad, etapa del deal, canal, fecha del último envío), encabezado fijo,
    scroll horizontal dentro de la tabla (nunca de la página), misma paginación del servidor. Clic en la fila abre
@@ -51,7 +51,7 @@ Mani (3-oct): en Calls no se sabe que una llamada se abre; los filtros piden un 
 Suyos: `components/filtros/` (nuevo), las páginas de Calls, Leads, Students, `components/deals/llamadas-programa.tsx`,
 `filtro-kanban.tsx`, `filtro-dashboard.tsx`, `selector-periodo.tsx`, `lib/queries/llamadas.ts`, `lib/queries/leads.ts`,
 `lib/queries/personas.ts`, `components/deals/nuevo-deal.tsx`, `components/admin/entregas-webhook.tsx` (solo el
-enlace), `lib/nav.ts` (solo quitar Personas; avisar a Alejo), `app/(app)/personas/` (se borra).
+enlace), `lib/nav.ts` (solo quitar Personas; avisar a desarrollo B), `app/(app)/personas/` (se borra).
 **No toca** `components/deals/detalle-de-llamada.tsx` (168), `lib/queries/inbox.ts` (168, 169), la tab Programa ni
 Recursos (171).
 
@@ -89,7 +89,7 @@ Tests: `tests/llamadas-programa.test.ts` (alcance por dueño, mordido en los dos
 - **Personas fuera (A-65, A-11).** `buscarLeads` (nombre, correo o teléfono, dentro del programa) en
   `lib/queries/leads.ts` + `buscarLeadsAccion`; `BuscadorDeLeads` arriba de Leads (400 ms o Enter). `nuevo-deal.tsx` usa
   esa acción. Borrados `app/(app)/personas/`, `components/personas-buscador.tsx`, `lib/queries/personas.ts`, el item de
-  `lib/nav.ts` (aviso para Alejo, dueño de nav en la parte 2) y `slugDelLeadVisible`, que quedó huérfana. Los enlaces
+  `lib/nav.ts` (aviso para desarrollo B, dueño de nav en la parte 2) y `slugDelLeadVisible`, que quedó huérfana. Los enlaces
   de Webhook Health y Migración van a `/p/<slug>/leads/<id>` (las entregas huérfanas, sin programa, quedan sin enlace).
   El grep del "Done cuando" solo devuelve `lib/mutations/personas` (la creación manual de un lead, otra cosa).
   `tests/personas.test.ts` no cambió: prueba esa mutación, no la pantalla.
@@ -101,6 +101,6 @@ Tests: `tests/llamadas-programa.test.ts` (alcance por dueño, mordido en los dos
   Leads y Kanban; período A contra B; fila de Calls abre el detalle y "Pegar Grain" abre su diálogo; Students y la tabla
   de Leads abren su destino; buscador por teléfono; `/personas` 404; a 375 px la página mide 375 y la tabla hace scroll
   por dentro. Consola limpia. Bitácora y Migración no se recorrieron. **Mordido forjando la petición:** como Carlos
-  (closer), Calls lista 28 llamadas, las mismas que cuenta la base para él, y con `?closer=<María>` sigue en 28; la
-  acción del detalle, invocada a mano con el id de una llamada de Mani, devuelve lo mismo que con un id inexistente.
+  (closer), Calls lista varias llamadas, las mismas que cuenta la base para él, y con `?closer=<María>` sigue en 28; la
+  acción del detalle, invocada a mano con el id de una llamada de desarrollo, devuelve lo mismo que con un id inexistente.
 

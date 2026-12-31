@@ -4,7 +4,7 @@ etapa: mcp
 serves: "Restricciones «Deal central» y «Caja y ventas separadas»: una escritura válida no deja la base en un estado que ninguna pantalla produciría"
 depends: [561, 562]
 status: done  # 14-dic: #331 (c6fda795), repetido en producción; siguen tres seguimientos al final
-pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
+pedido_por: "desarrollo, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "closers, gerencia y quien administra catálogos, desde la app y desde Claude"
 pantalla: "ninguna nueva; las reglas viven en lib/ y protegen también a la app"
 medida_de_uso: "en la base: 0 registros fuera de las reglas que fijen las decisiones 7 a 9 del 561 y 0 objetivos en porcentaje sobre 100, revisado 30 días después"
@@ -20,11 +20,11 @@ de efecto colateral: cada PR abre la pantalla que usa la función que cambió y 
 
 Los lotes que se contradicen (la misma llamada en dos deals, el mismo comprobante en dos filas) los resuelve el 562 punto 7.
 
-**Decisiones del 561 (Mani, 14-dic):** 7, no se permiten dos líneas vigentes del mismo SKU (se rechaza en `insertarLinea`); 9, no se
+**Decisiones del 561 (desarrollo, 14-dic):** 7, no se permiten dos líneas vigentes del mismo SKU (se rechaza en `insertarLinea`); 9, no se
 vende a valor 0, una venta sin cobro es cortesía; 8, el abono acepta la fecha que se elija, también futura: el punto 1 no se hace.
 
 **Dinero**
-1. ~~**Abono con fecha futura** (H-ACM-2).~~ No se hace (561 #8, Mani, 14-dic): la fecha la elige quien registra. `registrar_abono` con una fecha del año siguiente sale aplicable. El esquema solo valida
+1. ~~**Abono con fecha futura** (H-ACM-2).~~ No se hace (561 #8, desarrollo, 14-dic): la fecha la elige quien registra. `registrar_abono` con una fecha del año siguiente sale aplicable. El esquema solo valida
    que el día exista (`registrar-abono.ts:25`) y `registrarAbono` (`lib/deals/abonos.ts:278`) no compara con hoy. Arreglo según la
    decisión 8 del 561, en `registrarAbono`.
 2. **Bajar el valor por debajo de lo abonado** (H-ACM-3). `editar_valor_linea` con un valor menor que lo ya abonado mueve el deal
@@ -44,7 +44,7 @@ vende a valor 0, una venta sin cobro es cortesía; 8, el abono acepta la fecha q
 6. **Programa con el nombre de otro** (H-ACC-2). `programs` no tiene nombre único y las herramientas aceptan el programa por nombre,
    así que dos iguales lo vuelven ambiguo (`lib/mcp/acciones/programa.ts:38`). Arreglo: `editarPrograma` (`lib/catalogo/programas.ts:230`,
    la que usa también la app) rechaza un nombre que ya usa otro programa, sin distinguir mayúsculas. Sin migración: son cinco programas que administra gerencia.
-7. **Conversión de 150 %** (H-ACC-5). `guardar_objetivo` acepta `conversion_agenda_venta` mayor que 100 (`lib/catalogo/objetivos.ts`).
+7. **Conversión de [%]** (H-ACC-5). `guardar_objetivo` acepta `conversion_agenda_venta` mayor que 100 (`lib/catalogo/objetivos.ts`).
    Arreglo: tope de 100 en toda métrica en porcentaje, como ya tiene `guardar_umbral`.
 
 ## Done cuando

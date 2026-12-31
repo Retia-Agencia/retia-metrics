@@ -8,7 +8,7 @@ status: reemplazado  # 2-dic: por 412, 420 y 458 (¿Qué trae ventas? por campa�
 
 # 125 — La tab Campañas: el árbol de Meta con su embudo
 
-> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** por 412, 420 y 458 (¿Qué trae ventas? por campaña y anuncio).
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** por 412, 420 y 458 (¿Qué trae ventas? por campaña y anuncio).
 
 ## Objetivo
 
@@ -49,7 +49,7 @@ Sí, con revisión visual.
 ## Enmienda 19-oct: se adelanta al Hub
 
 Igual que el 123: se construye antes del 250, sobre la capa de hechos, y el 250 lo mueve a Hub › Pauta. Es la vista
-de "embudo de agendas por canal, creativo y UTM" que pidió Anderson (19-oct). La librería de anuncios (284) es su
+de "embudo de agendas por canal, creativo y UTM" que pidió pauta A (19-oct). La librería de anuncios (284) es su
 hermana: la misma fila de anuncio, vista como tarjeta con el creativo.
 
 

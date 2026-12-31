@@ -3,7 +3,7 @@ id: 308
 etapa: agendamiento
 serves: "Evaluación de dCal como reemplazo de Calendly (23-oct) · ADR 0049 · ADR 0057 · ADR 0096 · ADR 0098 · ADR 0100"
 depends: []
-status: descartado  # 8-dic (decisión de Mani): cerrado con su veredicto del 23-oct
+status: descartado  # 8-dic (decisión de desarrollo): cerrado con su veredicto del 23-oct
 ---
 
 # 308 — Piloto de dCal: verificar lo que los docs no responden antes de decidir si reemplaza a Calendly
@@ -13,7 +13,7 @@ status: descartado  # 8-dic (decisión de Mani): cerrado con su veredicto del 23
 Dapta sacó dCal (app.dcal.ai, MIT, gratis; docs en https://docs.dapta.ai/dcal/dcal, código en
 https://github.com/Dapta-Tech/dapta-calendars-slate). Los tres programas pagan Calendly Teams (ADR 0096). El 23-oct se
 evaluó con los docs y el código, sin crear nada. Veredicto: **sirve para el lado del CRM (round robin, API,
-webhooks), pero no reemplaza hoy el flujo del formulario**. Mani pidió verificar con un piloto antes de decidir.
+webhooks), pero no reemplaza hoy el flujo del formulario**. Desarrollo pidió verificar con un piloto antes de decidir.
 
 Lo que gana frente a Calendly (docs de dCal):
 - Reagendar nativo (`PATCH /v1/machine/bookings/{uid}`, `POST /v2/bookings/{uid}/reschedule`); Calendly no lo tiene
@@ -40,8 +40,8 @@ cada team event; producto en piloto (renombre en curso, repo público de un solo
 ## Alcance
 
 Bloqueado hasta que el MCP de Dapta Calendars (`https://mcp.dcal.ai/mcp`) esté conectado en la sesión, o haya una
-API key de dCal en `.env.local` (`DCAL_API_KEY`, que pone Mani; nunca por chat). Toda escritura en dCal pide el ok
-de Mani antes y se nombra qué se crea.
+API key de dCal en `.env.local` (`DCAL_API_KEY`, que pone desarrollo; nunca por chat). Toda escritura en dCal pide el ok
+de desarrollo antes y se nombra qué se crea.
 
 1. Un team de prueba (`piloto-retia`) con dos hosts que tengan calendario conectado, y un team event round robin.
 2. Un webhook a un receptor de prueba (no al CRM de producción) con `booking.created`, `booking.rescheduled` y
@@ -55,9 +55,9 @@ de Mani antes y se nombra qué se crea.
 
 ## Resultados
 
-### Fase 1 (23-oct): la API, sobre el evento personal de Mani
+### Fase 1 (23-oct): la API, sobre el evento personal de desarrollo
 
-Con `DAPTA_CALENDARS_API_KEY` (en `~/.zshrc` de Mani, no en `.env.local`). El workspace tenía un solo evento
+Con `DAPTA_CALENDARS_API_KEY` (en `~/.zshrc` de desarrollo, no en `.env.local`). El workspace tenía un solo evento
 personal (`manuel/30-min-meeting`), ningún calendario conectado, ningún team y ninguna reserva. Invitado ficticio
 `piloto-dcal@example.com`. Todo lo creado quedó cancelado (`GET /v1/machine/bookings?status=accepted` vacío).
 
@@ -80,14 +80,14 @@ escriban (sin no-show, como decían los docs).
 ### Fase 2 (23-oct): el round robin del team
 
 Teams, team events, webhooks y conexión de calendarios **solo se crean en el dashboard**, nunca por API key ni MCP
-(docs de API keys y MCP). Mani creó en app.dcal.ai el team `piloto-retia` ("Piloto") con dos hosts y el team event
-`piloto-round-robin` (id `1701768201235104`, round robin, 30 min, conferencing). No creó webhook. Cuatro reservas de
+(docs de API keys y MCP). Desarrollo creó en app.dcal.ai el team `piloto-retia` ("Piloto") con dos hosts y el team event
+`piloto-round-robin` (id `<id-de-meta>`, round robin, 30 min, conferencing). No creó webhook. Cuatro reservas de
 prueba el 27-oct (9:00 a 10:30), mismo invitado ficticio; todas canceladas al terminar.
 
 | Pregunta | Medido |
 |---|---|
 | `POST /v2/bookings` con `teamSlug` | 201; `hosts` trae al host asignado con su correo, y `metadata` intacta |
-| Reparto entre los dos hosts | **No se pudo medir:** las 4 cayeron en el mismo host (`manuelmejiaarana@gmail.com`). Al reservarlas, esas horas desaparecieron de `/v2/slots`, así que el segundo host nunca estuvo libre ahí. Lo más probable (docs de scheduling methods): no ha aceptado la invitación o su horario no cubre esas horas |
+| Reparto entre los dos hosts | **No se pudo medir:** las 4 cayeron en el mismo host (`<correo-de-desarrollo>`). Al reservarlas, esas horas desaparecieron de `/v2/slots`, así que el segundo host nunca estuvo libre ahí. Lo más probable (docs de scheduling methods): no ha aceptado la invitación o su horario no cubre esas horas |
 | `GET /v2/bookings/{uid}` de una cita de team | Trae `eventTypeId` y `eventType.slug`, **no el team**. La frontera de programa va por un mapa `eventTypeId`→programa, como `programs.calendly_event_type` (ADR 0098) |
 | `PATCH /v1/machine/bookings/{uid}` en una cita de team | **Funciona** (200, conserva el `uid`), aunque los docs dicen que `/v1` es solo para eventos personales. Eso aplica a reservar, no a reagendar |
 | `/v2/.../reschedule` en una cita de team | 201, `uid` nuevo, se queda el mismo host (como dicen los docs) |
@@ -96,11 +96,11 @@ prueba el 27-oct (9:00 a 10:30), mismo invitado ficticio; todas canceladas al te
 
 ### Lo que falta medir
 
-- El reparto real del round robin, con el segundo host con horario activo. Michael (`michaelcast533`) ya entró al
+- El reparto real del round robin, con el segundo host con horario activo. Operaciones (`<usuario-de-github>`) ya entró al
   workspace y al team (23-oct).
 - El Meet. El team event ya tiene `locations: [{kind: "conferencing"}]` (Online meeting); falta que **cada host**
   tenga en su página **Calendars** un calendario con **Add new events here** (docs `connect-a-calendar`, "Add an
-  online meeting link"). Los de Mani salen `readOnly: true`, `source: "shared"`, `canCreate: false` en
+  online meeting link"). Los de desarrollo salen `readOnly: true`, `source: "shared"`, `canCreate: false` en
   `GET /v2/calendars`: llegan compartidos desde la app de Dapta. Sin fuente verificada: si ahí no deja marcar
   destino, hay que conectar Google directo en dCal (**Connect another**) dando permiso de escritura.
   **Medido el 23-oct:** con el destino puesto, una reserva desde la página pública con un Gmail real creó el evento
@@ -131,12 +131,12 @@ prueba el 27-oct (9:00 a 10:30), mismo invitado ficticio; todas canceladas al te
 
 ## Avance
 
-- **8-dic (auditoría del tracker):** el estado real es `en curso`, no `todo`: el piloto empezó (fases 1 y 2 del 23-oct, caminos desde el formulario del 24-oct, ver «Resultados»; `docs/agents/handoff.md` §«2026-10-23: dCal»). No hay commits ni notas de dCal posteriores al 24-oct y el repo no usa dCal en producción. Falta lo que pedía el propio ticket: reparto real con el segundo host activo, el webhook y su `postMessage`, y la recomendación a Mani. El conector `dapta-calendar` de esta sesión falla con 401, así que no se pudo medir nada nuevo.
-- **8-dic (decisión de Mani):** cerrado con su propio veredicto del 23-oct: dCal sirve del lado del CRM pero no reemplaza el flujo del formulario; Calendly sigue. Las mediciones quedan en el archivo.
+- **8-dic (auditoría del tracker):** el estado real es `en curso`, no `todo`: el piloto empezó (fases 1 y 2 del 23-oct, caminos desde el formulario del 24-oct, ver «Resultados»; `docs/agents/handoff.md` §«2026-10-23: dCal»). No hay commits ni notas de dCal posteriores al 24-oct y el repo no usa dCal en producción. Falta lo que pedía el propio ticket: reparto real con el segundo host activo, el webhook y su `postMessage`, y la recomendación a desarrollo. El conector `dapta-calendar` de esta sesión falla con 401, así que no se pudo medir nada nuevo.
+- **8-dic (decisión de desarrollo):** cerrado con su propio veredicto del 23-oct: dCal sirve del lado del CRM pero no reemplaza el flujo del formulario; Calendly sigue. Las mediciones quedan en el archivo.
 
 ## Done cuando
 
 - [ ] Cada pregunta de los pasos 3 a 6 tiene respuesta medida, escrita en este ticket.
-- [ ] Recomendación para Mani: migrar (con qué frente de trabajo), esperar a que Dapta conecte dForms con dCal, o
+- [ ] Recomendación para desarrollo: migrar (con qué frente de trabajo), esperar a que Dapta conecte dForms con dCal, o
   quedarse en Calendly.
-- [ ] Nada de lo creado en dCal queda activo sin que Mani lo sepa.
+- [ ] Nada de lo creado en dCal queda activo sin que desarrollo lo sepa.

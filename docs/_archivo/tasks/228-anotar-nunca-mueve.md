@@ -1,7 +1,7 @@
 ---
 id: 228
 etapa: O8
-serves: "A-136; decisión de Mani del 9-oct"
+serves: "A-136; decisión de desarrollo del 9-oct"
 depends: []
 status: done
 ---
@@ -13,7 +13,7 @@ status: done
 La tarjeta Transición dice que Anotar *"deja un comentario o el próximo paso sin cambiar la etapa"*, pero en
 **Potencial y Registrado** `anotar()` mueve el deal a En gestión (`lib/deals/anotar.ts`, la rama
 `etapa === "potencial" || etapa === "registrado"`). El botón dice una cosa y el motor hace otra.
-Mani (9-oct): *"anotar NUNCA mueve. Tiene que ser parte del pop up de transición en Mover a de su respectiva etapa"*.
+Desarrollo (9-oct): *"anotar NUNCA mueve. Tiene que ser parte del pop up de transición en Mover a de su respectiva etapa"*.
 
 ## Alcance
 

@@ -3,7 +3,7 @@ id: 325
 etapa: media
 serves: "ADR 0111 punto 2d · propuesta.md §4.2 (reels: colección del creador → guion limpio)"
 depends: [322, 584]
-status: en curso  # 25-dic: lo tomó Alejandro; ya no espera al 324
+status: en curso  # 25-dic: lo tomó desarrollo B; ya no espera al 324
 ---
 
 # 325 — Banco II: colecciones y guiones limpios
@@ -20,11 +20,11 @@ status: en curso  # 25-dic: lo tomó Alejandro; ya no espera al 324
 
 ## Avance
 
-- **25-dic (Mani):** lo hace Alejandro. D3 decidida: lo que no tiene creador lo ven media y gerencia hasta que se le asigne uno.
+- **25-dic (desarrollo):** lo hace desarrollo B. D3 decidida: lo que no tiene creador lo ven media y gerencia hasta que se le asigne uno.
 
 - **25-dic, primera parte (sin migración):** Media › Guiones abre en Por grabar y suma Colecciones. Falta la segunda: el perfil de
-  limpieza por creador, que pide migración (avisar antes a Mani), y limpiar con IA.
-- **28-dic, la primera parte en main** ([#411](https://github.com/Retia-Agencia/retia-metrics/pull/411)): Daniel Tovar vio las pantallas y dio el sí (lo confirmó Mani). Pasar videos a
+  limpieza por creador, que pide migración (avisar antes a desarrollo), y limpiar con IA.
+- **28-dic, la primera parte en main** ([#411](https://github.com/Retia-Agencia/retia-metrics/pull/411)): gerencia vio las pantallas y dio el sí (lo confirmó desarrollo). Pasar videos a
   guiones y verlos disponibles en una grabación se probó en local. Sin probar: «Transcribir los que faltan». Las colecciones
   del cockpit llegaron el 29-dic, sin creador ([322](./322-esquema-y-traslado-del-cockpit.md)).
 

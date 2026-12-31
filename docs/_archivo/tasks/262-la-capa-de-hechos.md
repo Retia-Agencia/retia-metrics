@@ -1,7 +1,7 @@
 ---
 id: 262
 etapa: hub
-serves: "docs/hub.md §8, contratos C-1 y C-2 (Mani, 14-oct: métricas como consultas bien construidas, reutilizables y escalables; nada escrito a mano para el estado de hoy)"
+serves: "docs/hub.md §8, contratos C-1 y C-2 (desarrollo, 14-oct: métricas como consultas bien construidas, reutilizables y escalables; nada escrito a mano para el estado de hoy)"
 depends: [246]
 status: done
 ---
@@ -16,7 +16,7 @@ cifra sea la misma consulta sin agregar.
 
 ## Alcance
 
-- **Dentro:** un hecho por cosa que se cuenta, como builder tipado de drizzle (Mani, 14-oct): **envío** (registro,
+- **Dentro:** un hecho por cosa que se cuenta, como builder tipado de drizzle (desarrollo, 14-oct): **envío** (registro,
   por token), **agenda** (llamada creada), **cita** (llamada en su fecha, con show o no), **venta** (deal que entró a
   ganado), **abono**. El de **gasto** se agrega con el 120. Cada uno aplica `vigente()` y la frontera de programa.
 - **Dentro:** las **dimensiones** de cada hecho, las que apliquen: día, semana y mes de Bogotá; programa
@@ -58,7 +58,7 @@ hecho o la dimensión aquí, nunca una consulta suelta.
   abono), la gemela SQL en `lib/atribucion/canal-sql.ts` y `hechosDelEmbudo` reescrito encima con la misma salida.
 - Decidido en la revisión: agenda y cita unen el deal con `incluyendoAnulados(deals)`, como antes; `incluyendoAnulados`
   acepta una subconsulta (nunca filtra) para marcar `ventasConDiaEn`.
-- Medido a 10x (25.000 envíos por programa): un mes por día y área en 82,8 ms; Bitmap Index Scan sobre
+- Medido a 10x (varios envíos por programa): un mes por día y área en 82,8 ms; Bitmap Index Scan sobre
   `submissions_fuente_token_idx`, sin índice nuevo. `tests/capa-hechos-volumen.test.ts` corre con `MEDIR_VOLUMEN=1`.
 - Pendiente menor: `Pagina` acepta dos formas (offset y número); sobra una. El hecho del gasto lo agrega quien lo
   necesite primero (123 o 258) sobre `gasto_pauta`.

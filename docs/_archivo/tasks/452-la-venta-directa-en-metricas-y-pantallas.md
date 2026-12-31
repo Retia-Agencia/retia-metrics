@@ -3,12 +3,12 @@ id: 452
 etapa: metricas
 serves: "ADR 0133 punto 7 · N1 a N9"
 depends: [451]
-status: descartado  # 8-dic (decisión de Mani): LiderArte no vende por Hotmart
+status: descartado  # 8-dic (decisión de desarrollo): LiderArte no vende por Hotmart
 ---
 
 # 452 — La venta directa se lee como tal en el Hub, Students y Deals
 
-> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** sigue; la venta directa se ve dentro de Ventas, como «Sin llamada».
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** sigue; la venta directa se ve dentro de Ventas, como «Sin llamada».
 
 ## Qué
 Que una venta directa cuente donde debe y no ensucie lo de los closers: venta y caja de la cohorte sí; tasa de cierre,
@@ -26,7 +26,7 @@ reclamar · `docs/metricas.md`.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** LiderArte no seguirá vendiendo por Hotmart; el checkout directo no se necesita por ahora.
+- **8-dic (decisión de desarrollo):** LiderArte no seguirá vendiendo por Hotmart; el checkout directo no se necesita por ahora.
 
 ## Done cuando
 - [ ] Test por cada métrica que cambia, con un deal de venta directa en el fixture.

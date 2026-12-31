@@ -17,7 +17,7 @@ Que **toda escritura del CRM** deje fila con quien, cuando y que cambio de que a
 
 ## Por que AHORA y no "de lo ultimo"
 
-Mani dijo *"eso puede ser de lo ultimo que configuramos"*. **Lo ultimo es la PANTALLA (ticket 076),
+Desarrollo dijo *"eso puede ser de lo ultimo que configuramos"*. **Lo ultimo es la PANTALLA (ticket 076),
 no el rastro.** 🩸 Si se retrofitea al final, todo lo escrito antes no tiene historia y **no hay
 manera honesta de fabricarla**: los 5 enlaces de PayPal entraron a `production` el 18-sep con
 `change_log` en 0 y siguen sin rastro a proposito, porque un historial de auditoria fabricado se ve

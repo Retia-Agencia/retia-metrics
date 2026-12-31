@@ -41,7 +41,7 @@ todo lo que hace útil al semáforo de 30X, y lo muestre en Hub › Pauta.
 
 ---
 
-## Enmienda 14-oct (Mani): v1 por programa, v2 por campaña
+## Enmienda 14-oct (desarrollo): v1 por programa, v2 por campaña
 
 Para que el semáforo llegue por WhatsApp sin esperar el embudo completo (123), el ticket se parte en dos. Del 123 el
 semáforo solo necesita la definición del costo por agenda (`docs/hub.md` §5.2: gasto de Paid ÷ agendas del CRM de
@@ -76,8 +76,8 @@ Paid, por el envío que abrió el deal, ADR 0060), no el embudo ni sus pantallas
   la cohorte activa; 0 agendas con gasto = rojo. Los días seguidos en rojo usan el umbral de hoy (simplificación).
 - **Bug cazado en la revisión:** el cierre de las 18 h leía `gasto_pauta`, que de hoy no existe hasta el cron
   diario: salía "sin pauta". Ahora hoy siempre sale de las fotos.
-- **Recorrido con clic** (base local, gerente, escritorio y celular, sin errores de consola): con 150.000 COP y 2
-  agendas hoy contra 100.000/1 ayer a la misma hora, la tarjeta dice COP 75.000 (umbral 70.000), "En meta", 2 días
+- **Recorrido con clic** (base local, gerente, escritorio y celular, sin errores de consola): con [monto] y 2
+  agendas hoy contra [n]/1 ayer a la misma hora, la tarjeta dice [monto] (umbral [n]), "En meta", 2 días
   hábiles seguidos en rojo y las notas.
 - **Tests:** `tests/semaforo-color.test.ts`, `tests/semaforo-programa.test.ts` (incluido el caso de 30X del 19-sep),
   `diaHabilAnterior` en `tests/dias-habiles.test.ts`.

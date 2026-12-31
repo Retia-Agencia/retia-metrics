@@ -11,7 +11,7 @@ status: done
 ## Por qué existe
 
 Al salir de Atendido el motor exige `area_declarada` y los closers no saben si el lead vino de Paid, Orgánico o
-Referido: eligen cualquiera para poder avanzar, así que el dato además es malo. Mani eligió quitarlo del todo
+Referido: eligen cualquiera para poder avanzar, así que el dato además es malo. Desarrollo eligió quitarlo del todo
 (no dejarlo opcional). El origen de verdad sigue saliendo del UTM y del link del closer (ADR 0044, 0045).
 
 ## Alcance
@@ -23,7 +23,7 @@ Referido: eligen cualquiera para poder avanzar, así que el dato además es malo
      `inbox.ts`, `ficha-deal.ts` y de las acciones de Deals.
    - Fuera la burbuja "sin UTM · según el comercial": `lib/queries/origen-declarado.ts` y su uso en
      `lib/queries/metricas-filtros.ts` y el dashboard.
-2. **Migración después** (la genera y aplica la sesión principal, con el ok de Mani): `DROP COLUMN
+2. **Migración después** (la genera y aplica la sesión principal, con el ok de desarrollo): `DROP COLUMN
    deals.area_declarada_id`, con `SET lock_timeout = '5s';`. Antes, contar cuántos deals la tienen llena y dejar
    ese número en el resultado del ticket (se pierde a propósito).
 3. `lib/catalogo/areas.ts` se queda: las Áreas siguen agrupando Canales.

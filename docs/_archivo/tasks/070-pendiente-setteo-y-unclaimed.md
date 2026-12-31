@@ -51,7 +51,7 @@ Si, con revision visual y de permisos.
 
 ## ⚠️ Ampliacion 2026-09-21 (ADR 0044 punto 5): el ORIGEN va a la vista
 
-Mani decidio que **un lead traido por un closer NO se auto-asigna**: *"los closers definen eso;
+Desarrollo decidio que **un lead traido por un closer NO se auto-asigna**: *"los closers definen eso;
 supongo que deben revisar bien el UTM."*
 
 🎯 **La segunda mitad de esa frase es un requisito de esta pantalla, no una suposicion.** Si el closer
@@ -73,13 +73,13 @@ Este ticket deja de ser una pantalla propia: sus dos listas son las secciones "s
 dueño**; Unclaimed queda para los Agendados cuyo host no está registrado. Todo lo demás de este ticket
 (la reja del reclamo, el origen a la vista) sigue igual.
 
-## ✅ Decisión 2026-09-24/29 (Mani): el Setteo viene ordenado por el score del formulario
+## ✅ Decisión 2026-09-24/29 (desarrollo): el Setteo viene ordenado por el score del formulario
 
 - **Reparto:** el primero que ve el lead lo toma. El turno fijo de la hoja está desactualizado y se
   retira. Reclamar desde el Inbox es exactamente lo que hacen hoy.
 - **Prioridad:** el formulario calcula el score con su propia lógica por programa; el CRM no interpreta
   ingreso, moneda, periodo ni bandas, y no agrega lógica de cálculo que tendría que variar por programa.
-- **Contrato:** el formulario manda `score`; el adaptador de Alejo lo lee mediante la llave `puntaje`
+- **Contrato:** el formulario manda `score`; el adaptador de desarrollo B lo lee mediante la llave `puntaje`
   del mapeo de la fuente y el CRM lo copia a `submissions.puntaje` y `leads.puntaje`. El Setteo
   ordena score descendente, luego envío más reciente; sin score va al final por recencia.
 - **Pendiente operativo:** configurar la variable de score en ambos Typeform. Sin ella, el Setteo
@@ -102,7 +102,7 @@ exactos:
 CRM. `hvm_points` y `hvm_tier` llegan en el payload, pero no se promueven porque no son parte del
 alcance solicitado.
 
-## ✅ Implementación 2026-09-29 (Mani)
+## ✅ Implementación 2026-09-29 (desarrollo)
 
 El CRM ya recibe y persiste, sin recalcular, los valores configurables `leadQuality` y `leadValue`
 que llegan como variables de Typeform. Se promueven a `submissions` y `leads` (migración 0041), se
@@ -114,13 +114,13 @@ siguen siendo pendientes operativos.
 
 ---
 
-## Enmienda 2026-09-28 (plan de reparto §3, ok de Mani)
+## Enmienda 2026-09-28 (plan de reparto §3, ok de desarrollo)
 
 Se quita el 085: el closer ve el origen con los UTM tal como llegaron (ADR 0044); la etiqueta de área se enciende sola cuando exista el 085.
 
 ---
 
-## ✅ Decisión 2026-09-29 (Mani): el orden del Setteo lo da un SCORE que calcula el formulario
+## ✅ Decisión 2026-09-29 (desarrollo): el orden del Setteo lo da un SCORE que calcula el formulario
 
 *"Sería más fácil solo leer el campo de score; falta es configurarlo bien en los forms."* Es la misma
 regla de A8 (28-sep, *"el CRM no calcula NADA"*): el Estado ya llega calculado, y el puntaje también.
@@ -138,7 +138,7 @@ regla de A8 (28-sep, *"el CRM no calcula NADA"*): el Estado ya llega calculado, 
 - 🩸 Medido el 29-sep (solo lectura): ComunicArte tiene dos escalas de ingreso en su historia (641
   respuestas con la de Tactical). Con el score del formulario eso deja de ser problema del CRM: lo viejo
   no trae score y se ordena por recencia.
-- **Pendiente (Mani):** configurar la variable de score en los dos Typeform. Sin eso el Setteo funciona
+- **Pendiente (desarrollo):** configurar la variable de score en los dos Typeform. Sin eso el Setteo funciona
   igual, ordenado solo por recencia.
 - Descartado: bandas de ingreso configuradas en el CRM (`programs.bandas_ingreso`). Era el CRM
   calificando, contra A8.

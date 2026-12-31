@@ -15,8 +15,8 @@ decisor ausente. Y cuando ninguno sirve, el closer necesita escribir el porqué.
 
 ## Alcance
 
-- **Datos** (con el ok de Mani, por el molde de `lib/catalogo/` y `actorDelScript()`, ADR 0029): filas de
-  `motivos` tipo `reagenda` con lo que Andre dijo que pasa (transcript del 9-oct), de más a menos frecuente:
+- **Datos** (con el ok de desarrollo, por el molde de `lib/catalogo/` y `actorDelScript()`, ADR 0029): filas de
+  `motivos` tipo `reagenda` con lo que closer A dijo que pasa (transcript del 9-oct), de más a menos frecuente:
   "Imprevisto, va a dar otra fecha" (la fecha nueva no llega de inmediato), "Sin comunicación" (no respondió
   ningún mensaje ni a la hora de la llamada), "Falta quien decide" (el jefe, la pareja), "Faltó tiempo para
   terminar la llamada", "Se cayó la llamada (luz, señal)". Antes, listar las que ya existen para no duplicar (el

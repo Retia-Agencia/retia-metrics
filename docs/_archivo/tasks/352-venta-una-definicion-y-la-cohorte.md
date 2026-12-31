@@ -24,9 +24,9 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 - **C-17 / C-18:** `MUESTRA_MINIMA_CONVERSION = 20` y `DIAS_PARA_MADURAR = 30` en código; "leads requeridos por día"
   divide agendas de la cohorte entre registros del programa entero.
 
-## Decisiones (cerradas por Mani el 3-nov)
+## Decisiones (cerradas por desarrollo el 3-nov)
 
-- **DA-1: una venta que pasa a Cierre Perdido deja de ser venta y cuenta como pérdida.** Mani: "si se perdió cuenta
+- **DA-1: una venta que pasa a Cierre Perdido deja de ser venta y cuenta como pérdida.** Desarrollo: "si se perdió cuenta
   como pérdida, ya está". Venta = deal **hoy** en Abonado o Completo; su día sigue siendo el primero en que entró a
   una etapa vendida. Consecuencia aceptada: si una venta de octubre se pierde en noviembre, octubre baja en uno (la
   cifra del mes pasado se recalcula, como toda cifra del CRM). En la práctica solo pasa con una devolución (242).
@@ -55,7 +55,7 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 - [x] Test de paridad: un deal Abonado → Cierre Perdido deja de contar como venta (y cuenta como perdido) en Mes,
   Cohorte, alertas, % de cierre, escalera y ROAS, todos a la vez.
 - [x] Test: una venta anterior al inicio de ventas cuenta para la cohorte, igual en Cupos y en Proyección.
-- [x] Test: vender 4 con meta de apertura 2 da cumplimiento 200 %, no 333 %.
+- [x] Test: vender 4 con meta de apertura 2 da cumplimiento [%], no [%].
 - [x] Test: el último día hábil, meta de hoy y ventas requeridas por día dan lo mismo.
 - [x] Guardián del predicado de venta mordido en los dos sentidos.
 - [x] Regla N8 (ADR 0115): la fila de `docs/metricas.md`, el vocabulario de `overview.md` §11 y cualquier ADR que cambie quedan reescritos en el mismo commit, título e índice incluidos.

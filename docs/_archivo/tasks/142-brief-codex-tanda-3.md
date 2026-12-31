@@ -1,4 +1,4 @@
-Repo: /Users/mani/Desktop/mani/work/retia/repos/retia-metrics-mani/.claude/worktrees/142 (branch 142-etapas-30x). Work ONLY in this folder. Commit your work on this branch at the end (message in Spanish, `git add` naming files, never -A). Do not push.
+Repo: ~/work/retia/repos/retia-metrics-mani/.claude/worktrees/142 (branch 142-etapas-30x). Work ONLY in this folder. Commit your work on this branch at the end (message in Spanish, `git add` naming files, never -A). Do not push.
 
 Goal: TANDA 3 de 3 del ticket 142. ADR 0072 points 1 and 2: each etapa has ONE question whose answer is an engine arrow. The deal ficha shows the question of its current etapa instead of the generic "mover" menu, and dropping a card on a Kanban column opens that same question with the answer preselected, showing what the deal has (green) and lacks (red) to enter. Tandas 1 and 2 already built the engine (lib/deals/etapas.ts, requisitos.ts, mover-etapa.ts), the serializable map (components/deals/transiciones.ts) and made everything compile. You only build the question layer.
 

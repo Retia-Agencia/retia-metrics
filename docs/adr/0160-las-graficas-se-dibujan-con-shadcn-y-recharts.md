@@ -1,6 +1,6 @@
 # 0160: Las gráficas del CRM se dibujan con shadcn Chart sobre Recharts, en una sola pieza
 
-- **Estado:** aceptado, 16-dic-2026 (Mani: «olvida ese ADR de la librería; creo que shadcn se ve mejor»).
+- **Estado:** aceptado, 16-dic-2026 (desarrollo: «olvida ese ADR de la librería; creo que shadcn se ve mejor»).
 - **Reemplaza:** ADR 0091 (ECharts con una pieza propia).
 - **Confirma:** ADR 0106 (la meta no se dibuja, el tooltip es corto) y ADR 0006 (un paquete entra con su código).
 

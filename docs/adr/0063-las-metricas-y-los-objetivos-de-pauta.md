@@ -1,7 +1,7 @@
 # 0063 — Las métricas y los objetivos de Pauta: qué cuenta, sobre qué ingreso y contra qué meta
 
-- **Estado:** aceptado · 29-sep-2026 (Mani), todos los puntos (el 5 y el 6 aprobados esa noche). **Enmendado el
-  10-nov-2026 (Mani, audit del Hub 403 F1, D-B):** en toda la pestaña Pauta el ROAS es el de la cohorte de registro (abajo).
+- **Estado:** aceptado · 29-sep-2026 (desarrollo), todos los puntos (el 5 y el 6 aprobados esa noche). **Enmendado el
+  10-nov-2026 (desarrollo, audit del Hub 403 F1, D-B):** en toda la pestaña Pauta el ROAS es el de la cohorte de registro (abajo).
 - **Relacionadas:** ADR 0013 (caja y ventas), 0022 (ventana de la cohorte), 0023 (la meta no se reparte
   entre closers), 0024 (una definición por pregunta), 0043 y 0048 (frontera y agregado), 0045 (regla del
   cero), 0060 (pauta cuenta envíos, venta cuenta deals); tickets 067, 088, 090, 122, 123, 124;
@@ -59,17 +59,17 @@ umbrales.
 
 | Alternativa | Por qué no |
 |---|---|
-| Que el closer marque si la llamada fue calificada | Suma un clic al cierre de llamada, el dolor N2 de los closers; Mani prefirió el scoring |
+| Que el closer marque si la llamada fue calificada | Suma un clic al cierre de llamada, el dolor N2 de los closers; desarrollo prefirió el scoring |
 | ROAS sobre caja | Castiga a la pauta mientras los estudiantes terminan de pagar; se muestra la caja aparte |
 | Pedir la cuenta de Meta en USD | Suele exigir abrir otra cuenta publicitaria |
 | Reparto por porcentaje | Esconde un redondeo (60% de 70 es 42) |
 | Umbrales en el código | Cambian por cohorte y por programa (ADR 0012) |
 
-> ⚠️ **1-oct: abierto.** La migración 0057 quita `cohorts.trm_cohorte` (Mani). De dónde sale la TRM del ROAS es
+> ⚠️ **1-oct: abierto.** La migración 0057 quita `cohorts.trm_cohorte` (desarrollo). De dónde sale la TRM del ROAS es
 > la decisión A12 de `docs/_archivo/plan.md` §7, y se toma antes de E7. Hasta entonces, lo que este documento dice de la
 > "TRM de la cohorte" describe la intención, no una columna que exista.
 
-## Enmienda 10-nov-2026 (Mani, audit del Hub 403 F1, D-B): un solo ROAS, el de la cohorte de registro
+## Enmienda 10-nov-2026 (desarrollo, audit del Hub 403 F1, D-B): un solo ROAS, el de la cohorte de registro
 
 La tabla semanal de Pauta (412) calculaba el ROAS con las ventas por **fecha de venta** de la semana, mientras la tabla por
 campaña, el MCP (`pauta_roas`) y el ROAS proyectado (ADR 0126) lo calculan por cohorte de registro. Dos respuestas con el mismo

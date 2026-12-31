@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-09-21 · **Reescrito:** 2026-09-27 (consolida las decisiones del 22 y el 24-sep y los
 ADR retirados 0010, 0021 y 0027) · **Estado:** aceptado; las once etapas y la tabla de transiciones
-se validaron con los closers y Mani las adoptó el 24-sep
+se validaron con los closers y desarrollo las adoptó el 24-sep
 
 ## El problema
 
@@ -102,4 +102,4 @@ cuando falla, mueve la cosa equivocada sin avisar. Si dos hechos están relacion
 | Conservar `sales` y colgarle la etapa | Dos objetos donde el negocio ve uno |
 | Etapas como catálogo editable | El código sí decide con ellas: sería un enum sin garantía |
 | Un pipeline por programa | Un embudo comparable vale más; si un programa necesita otro, se abre con su ADR |
-| El setteo como cola antes del deal (D1-B) | Mani decidió el 22-sep que vive en el deal |
+| El setteo como cola antes del deal (D1-B) | Desarrollo decidió el 22-sep que vive en el deal |

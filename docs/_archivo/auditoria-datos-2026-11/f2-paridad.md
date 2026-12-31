@@ -8,7 +8,7 @@
 
 ## 1. Lo que cuadra exactamente
 
-Ventas, valor vendido, caja (por moneda), agendas, canceladas, shows y leads dan **idénticos** a Hub, MCP y `consultar_metrica` en los 4 programas y los 2 periodos (32 cifras por programa y periodo, 0 diferencias). Students también: el recaudado de cada programa es la suma de abonos de ticket vigentes de sus ventas (Comunicarte 25.505, Confianza 3.946 USD; Tactical 20.425 más un abono de 375 registrado después de la línea base).
+Ventas, valor vendido, caja (por moneda), agendas, canceladas, shows y leads dan **idénticos** a Hub, MCP y `consultar_metrica` en los 4 programas y los 2 periodos (32 cifras por programa y periodo, 0 diferencias). Students también: el recaudado de cada programa es la suma de abonos de ticket vigentes de sus ventas (Comunicarte [n], Confianza [monto]; Tactical [n] más un abono de 375 registrado después de la línea base).
 
 Con esto, **ninguna de las divergencias de abajo es un error de cálculo**: son definiciones distintas con el mismo nombre o con nombres distintos.
 
@@ -18,13 +18,13 @@ Escala: crítica, alta, media, baja. Clases del ticket: *dos conceptos con el mi
 
 | Id | Severidad | Clase | Qué | Cifras (octubre) | Hallazgo de F1 |
 |---|---|---|---|---|---|
-| F2-01 | **Alta** | A | **Caso 0 resuelto.** "Ventas" (17) y "% de cierre" (33,3 % = 11 ÷ 33) miden universos distintos con casi el mismo rótulo. De las 17 ventas de Tactical, **11 tienen una cita ocurrida en octubre** (entran al grupo) y **6 no tienen ninguna cita registrada** (ventas sin llamada). El grupo: 33 deals con cita ocurrida, 11 vendidos hoy. | Tactical: 17 contra 11 de 33 | H-01 |
-| F2-02 | **Alta** | B | **"Leads" tiene tres universos con cifras muy distintas.** Hub: personas con `entrada = formulario` por `fecha_primera_aplicacion`. Lista Leads: sin filtro de entrada y con `coalesce(primera aplicación, created_at)`. Registros: envíos completos. | Comunicarte 927 / 1.108 / 985; Confianza **428 / 664 / 442 (+55 %)**; Tactical 764 / 932 / 809 | H-04 |
-| F2-03 | Media | A | **"Agendas": por fecha de cita contra creadas.** Mismo rótulo en superficies distintas del mismo periodo. | Comunicarte 313 / 348; Confianza 108 / 123; Tactical 360 / 406 (+11 % a +14 %) | H-02 |
-| F2-04 | Media | B | **"Cita sin resultado" excluye lo que el Hub no mira.** El Hub (`citaVencidaSinResultado`) deja fuera citas sin deal y de deals ya cerrados. Reconstrucción sin ese filtro: Confianza 38 contra 34 del Hub (3 en deals perdidos, 1 suelta); Tactical 304 contra 303 (1 en un deal ya completo). Es el subconteo que se infería en F1; la cita suelta sin resultado es justamente un dato por marcar y el Hub no la cuenta. | Confianza 34 / 38; Tactical 303 / 304 | H-07 |
-| F2-05 | Media | E | **Cobertura del resultado de la cita.** La captura es el problema de fondo, no el predicado: Comunicarte 265 de 313 citas sin resultado; Tactical 303 de 360. Los % de show y de cierre salen sobre el 15 al 20 % restante, y el Hub los marca "parcial". | Comunicarte 85 %; Tactical 84 %; Confianza 31 % sin resultado | F3-02 |
-| F2-06 | Baja | B | **Dinero: Hub contra Students.** Hoy coinciden porque no hay ventas sin valor vendido (0). La diferencia de tratamiento que describe H-05 (el Hub las excluye, Students suma su abonado) es **latente**: aparece con la primera venta sin valor. | Sin efecto hoy | H-05 |
-| F2-07 | Baja | E | **Doc desfasado:** AGENTS.md y el ADR 0048 dicen "5 correos de 4.818 están en los dos programas". Hoy son **49 correos** con leads en más de un programa. Son dos leads distintos, como debe ser; lo que cambió es la magnitud que justifica el aviso `otrosProgramasDelCorreo`. | 49 correos | — |
+| F2-01 | **Alta** | A | **Caso [n] resuelto.** "Ventas" ([n]) y "% de cierre" ([%] = [n] ÷ [n]) miden universos distintos con casi el mismo rótulo. De las ventas de Tactical, **[n] tienen una cita ocurrida en octubre** (entran al grupo) y **[n] no tienen ninguna cita registrada** (ventas sin llamada). El grupo: varios deals con cita ocurrida, varios vendidos hoy. | Tactical: [n] contra [n] de [n] | H-01 |
+| F2-02 | **Alta** | B | **"Leads" tiene tres universos con cifras muy distintas.** Hub: personas con `entrada = formulario` por `fecha_primera_aplicacion`. Lista Leads: sin filtro de entrada y con `coalesce(primera aplicación, created_at)`. Registros: envíos completos. | Comunicarte [n]; Confianza **[n] (+[%])**; Tactical 764 / [n] / [n] | H-04 |
+| F2-03 | Media | A | **"Agendas": por fecha de cita contra creadas.** Mismo rótulo en superficies distintas del mismo periodo. | Comunicarte [n] / [n]; Confianza [n] / [n]; Tactical 360 / [n] (+[%] a +[%]) | H-02 |
+| F2-04 | Media | B | **"Cita sin resultado" excluye lo que el Hub no mira.** El Hub (`citaVencidaSinResultado`) deja fuera citas sin deal y de deals ya cerrados. Reconstrucción sin ese filtro: Confianza [n] contra [n] del Hub ([n] en deals perdidos, [n] suelta); Tactical 304 contra [n] ([n] en un deal ya completo). Es el subconteo que se infería en F1; la cita suelta sin resultado es justamente un dato por marcar y el Hub no la cuenta. | Confianza [n] / [n]; Tactical 303 / [n] | H-07 |
+| F2-05 | Media | E | **Cobertura del resultado de la cita.** La captura es el problema de fondo, no el predicado: Comunicarte parte de las citas sin resultado; Tactical 303 de [n]. Los % de show y de cierre salen sobre el 15 al [%] restante, y el Hub los marca "parcial". | Comunicarte [%]; Tactical [%]; Confianza [%] sin resultado | F3-02 |
+| F2-06 | Baja | B | **Dinero: Hub contra Students.** Hoy coinciden porque no hay ventas sin valor vendido ([n]). La diferencia de tratamiento que describe H-05 (el Hub las excluye, Students suma su abonado) es **latente**: aparece con la primera venta sin valor. | Sin efecto hoy | H-05 |
+| F2-07 | Baja | E | **Doc desfasado:** AGENTS.md y el ADR 0048 dicen "[n] correos de [n] están en los dos programas". Hoy son **[n] correos** con leads en más de un programa. Son dos leads distintos, como debe ser; lo que cambió es la magnitud que justifica el aviso `otrosProgramasDelCorreo`. | [n] correos | — |
 
 ### Reproducción
 
@@ -55,20 +55,20 @@ where c.program_id=:programa and c.anulado_en is null and c.resultado='agendada'
 
 | Caso | Dato en producción | Resultado |
 |---|---|---|
-| Registros anulados | 2 abonos anulados (1.494 USD), 0 ventas anuladas, 0 abonos de deals anulados | Caja y ventas excluyen los anulados en las 3 superficies. **Cuadra.** |
-| Reversa de venta (Abonado a etapa abierta) | 2 movimientos de reversa | Las ventas del periodo cuadran con la regla de reversa. **Cuadra.** |
-| Borde de fecha, 7 p. m. a medianoche | 3 ventas cuyo día en Bogotá difiere del día en UTC | Ninguna cambia las cifras de los periodos medidos. **Cuadra.** |
-| Mismo correo en dos programas | 49 correos | Los leads por programa cuadran; no se cruzan. **Cuadra.** (ver F2-07) |
-| Venta que pasa de Abonado a Cierre Perdido | **0** | No hay datos: no se puede probar con producción. |
-| Venta sin cohorte, sin valor vendido, sin abono vigente, cortesía vendida | **0** de cada una | Sin datos. Las rejas de escritura (N6) están funcionando. |
-| Abonos en otra moneda, abono adicional, devolución | **0** (los 76 abonos son USD y de concepto ticket) | Sin datos: la conversión con TRM no se ejerce con ningún registro real. |
+| Registros anulados | [n] abonos anulados ([monto]), [n] ventas anuladas, [n] abonos de deals anulados | Caja y ventas excluyen los anulados en las [n] superficies. **Cuadra.** |
+| Reversa de venta (Abonado a etapa abierta) | [n] movimientos de reversa | Las ventas del periodo cuadran con la regla de reversa. **Cuadra.** |
+| Borde de fecha, 7 p. m. a medianoche | [n] ventas cuyo día en Bogotá difiere del día en UTC | Ninguna cambia las cifras de los periodos medidos. **Cuadra.** |
+| Mismo correo en dos programas | [n] correos | Los leads por programa cuadran; no se cruzan. **Cuadra.** (ver F2-07) |
+| Venta que pasa de Abonado a Cierre Perdido | **[n]** | No hay datos: no se puede probar con producción. |
+| Venta sin cohorte, sin valor vendido, sin abono vigente, cortesía vendida | **[n]** de cada una | Sin datos. Las rejas de escritura (N6) están funcionando. |
+| Abonos en otra moneda, abono adicional, devolución | **[n]** (los abonos son USD y de concepto ticket) | Sin datos: la conversión con TRM no se ejerce con ningún registro real. |
 | Rango que cruza cohortes, cohorte cerrada sin `fechaInicioVentas` | No reconstruido | **Pendiente.** |
 
 **Consecuencia para F6:** 7 de los 11 casos adversariales que pide el ticket no existen en producción. Solo se pueden probar con una base sembrada, no con un volcado. Esto respalda la decisión abierta 2 (números dorados sobre base sembrada determinista).
 
 ## 4. Lo que F2 no cubrió
 
-Metas del mes y de la cohorte, Pauta y ROAS, gasto convertido, Origen, el reporte de WhatsApp y el semáforo, los CSV, Mi espacio, las otras 9 herramientas del MCP, los filtros por closer y por cohorte, y el periodo `mes_en_curso`. Son la siguiente tanda de F2 si Mani la quiere antes de F4; ninguna cifra principal del Hub, Dinero o Students la necesita.
+Metas del mes y de la cohorte, Pauta y ROAS, gasto convertido, Origen, el reporte de WhatsApp y el semáforo, los CSV, Mi espacio, las otras 9 herramientas del MCP, los filtros por closer y por cohorte, y el periodo `mes_en_curso`. Son la siguiente tanda de F2 si desarrollo la quiere antes de F4; ninguna cifra principal del Hub, Dinero o Students la necesita.
 
 ## 5. Qué cambia para lo que sigue
 

@@ -8,7 +8,7 @@ status: reemplazado  # 7-dic: fusionado en 154
 
 # 153 — La base local para operar como closer, y la lista de pruebas de la operación comercial
 
-**Origen:** Mani, 2-oct: antes de la migración quiere operar él mismo TODO el flujo de 30X como closer en local y
+**Origen:** desarrollo, 2-oct: antes de la migración quiere operar él mismo TODO el flujo de 30X como closer en local y
 verificar que todo está en orden y se ve.
 
 ## Objetivo
@@ -29,7 +29,7 @@ verificar que todo está en orden y se ve.
 ## Done cuando
 
 - [x] `npm run db:local` + `npm run dev:local` levantan con todas las etapas pobladas.
-- [ ] La lista está escrita y recorrida una vez por la sesión (sin errores en consola), y Mani la recorre como closer.
+- [ ] La lista está escrita y recorrida una vez por la sesión (sin errores en consola), y desarrollo la recorre como closer.
 - [ ] No toca producción.
 
 ## Estado al 15-oct
@@ -42,6 +42,6 @@ verificar que todo está en orden y se ve.
   limpio (292) por recorridos y humo de otras sesiones. Para que la lista dé lo que dice, conviene recorrerla
   sobre una base recién sembrada: borrar el volumen del contenedor y correr `npm run db:local` (solo datos
   locales; avisar antes si otra sesión la está usando).
-- **Lo único que falta** es que Mani recorra la lista como closer. Ojo al recorrerla: desde el 2-oct cambiaron
+- **Lo único que falta** es que desarrollo recorra la lista como closer. Ojo al recorrerla: desde el 2-oct cambiaron
   el Inbox (205: Crear deal desde una suelta; 206: adopción por correo), la barra de lista (207) y el Dashboard
   pasó a ser el Hub (250); una prueba que hable de lo viejo se anota, no se da por fallida.

@@ -72,13 +72,13 @@ amplía: falla si alguien lee `utm_content` por fuera de este módulo.
 ## Enmienda 2026-09-29 (reunión con Pauta, [`docs/analytics.md`](../analytics.md))
 
 - El emparejador resuelve también el **anuncio** por `utm_id` (y de ahí conjunto y campaña, 120), y lee `utm_content` y `utm_term` según lo que declara el canal (DP-22): en `paid_social`, anuncio y placement; en el `facebook / cpc` histórico, conjunto y anuncio.
-- **Una macro sin expandir (`{{...}}`) es un centinela** (DP-21): ausente en ese nivel y contada aparte. Medido el 29-sep: 20 envíos con `{{campaign.name}}`.
+- **Una macro sin expandir (`{{...}}`) es un centinela** (DP-21): ausente en ese nivel y contada aparte. Medido el 29-sep: varios envíos con `{{campaign.name}}`.
 - Devuelve además el **nivel de la traza** (N3 anuncio, N2 campaña, N1 canal, N0 sin UTM) que usa el 123.
 
 
 ---
 
-## Cierre 2026-09-30 (sesión 55, Mani)
+## Cierre 2026-09-30 (sesión 55, desarrollo)
 
 Reescrito por DP-25 antes de construir: sin `utm_patron` ni especificidad (084 reemplazado), así que las "tres
 reglas" de arriba se cumplen de otra forma: el canal es único por par (índice `canales_par_idx`), el id de Meta es
@@ -91,14 +91,14 @@ reglas" de arriba se cumplen de otra forma: el canal es único por par (índice 
   `sin_clasificar`), campaña (de Meta por el anuncio o por nombre exacto único; de orgánico, el texto crudo),
   anuncio por `utm_id`, contenido según el formato del canal, macros aparte, avisos y **nivel** (N3, N2, N1, N0 y
   `sin_clasificar` aparte).
-- **Decisión de Mani:** el árbol de Meta (`ArbolDePauta`) entra como **dato**; el 120 lo carga desde
+- **Decisión de desarrollo:** el árbol de Meta (`ArbolDePauta`) entra como **dato**; el 120 lo carga desde
   `pauta_objetos`. Hasta entonces nada llega a N3 en producción y todo `utm_id` sale como `anuncio_desconocido`.
 - **Guardián:** `tests/atribucion-emparejador.test.ts`, fuera de `lib/atribucion/` nadie lee `utmContent`,
   `utmTerm`, `utmId` ni las llaves `"utm_content"`, `"utm_term"`, `"utm_id"`. Excepciones: `lib/db/schema.ts`
   (define) y `lib/ingesta/envio.ts` (captura). Mordido en los dos sentidos.
 - `lib/queries/pauta-interina.ts` pasa por el módulo; su salida no cambió.
-- Implementó Codex; la sesión principal corrió la suite (1.643), quitó dos `sort` defensivos y movió un import.
+- Implementó Codex; la sesión principal corrió la suite ([n]), quitó dos `sort` defensivos y movió un import.
 
 **Queda:** nadie llama `emparejar` todavía (lo conectan 087, 088, 123). Un envío que solo trae `utm_id` queda en N0
-aunque su anuncio exista: revisarlo con el 123. Medido el 30-sep: 21 envíos de ComunicArte traen `utm_id` (los
+aunque su anuncio exista: revisarlo con el 123. Medido el 30-sep: varios envíos de ComunicArte traen `utm_id` (los
 recientes con el mismo id, como `facebook / cpc`) y 0 de Tactical: O-1 y O-2 de la ola 0 siguen pendientes.

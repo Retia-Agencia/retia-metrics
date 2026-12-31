@@ -18,7 +18,7 @@ status: done  # 9-dic: PR #254, #257 y #261 mergeados; 0178, 0179 y 0180 aplicad
 | D | La vista previa guarda los argumentos completos, notas incluidas, 90 días tras vencer (`lib/retencion/retencion.ts:15`), contra el ADR 0119 punto 12 | Bajar a 7 días tras vencer. El reintento de una confirmación ocurre dentro de los 10 minutos de la vista previa, y el rastro de lo aplicado vive en `change_log`; 7 días alcanzan para revisar una escritura dudosa de la semana | No |
 | E | No hay forma de bloquear un cliente OAuth salvo SQL (`oauth_clientes.bloqueado_en` solo se lee) | Sin pantalla: es raro y de emergencia. Se documenta el procedimiento en `docs/operations.md` (bloquear el cliente y revocar sus conexiones) | No |
 
-Las migraciones (B y C) se aplican con el ok de Mani, después del deploy del código (regla de migraciones en dos tiempos).
+Las migraciones (B y C) se aplican con el ok de desarrollo, después del deploy del código (regla de migraciones en dos tiempos).
 
 ## Límites conocidos
 
@@ -34,4 +34,4 @@ Las migraciones (B y C) se aplican con el ok de Mani, después del deploy del c�
 - [x] C: ningún token personal sin vencimiento en producción (consulta de solo lectura anotada aquí). 9-dic: consulta de solo lectura en producción, 0 tokens personales sin vence_en tras la 0178.
 - [x] D: retención de 7 días con su test en `retencion`.
 - [x] E: procedimiento en `docs/operations.md`.
-- [x] **9-dic: #261 dejó de nombrarla; con ese deploy vivo se aplicó la 0180 en producción (0 filas con valor).** Borrar `mcp_tokens.refresh_anterior_hash` (0178, sin uso desde la 0179) en dos tiempos: primero el deploy que deja de nombrarla en el esquema, después el `DROP COLUMN` con el ok de Mani.
+- [x] **9-dic: #261 dejó de nombrarla; con ese deploy vivo se aplicó la 0180 en producción (0 filas con valor).** Borrar `mcp_tokens.refresh_anterior_hash` (0178, sin uso desde la 0179) en dos tiempos: primero el deploy que deja de nombrarla en el esquema, después el `DROP COLUMN` con el ok de desarrollo.

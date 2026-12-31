@@ -1,7 +1,7 @@
 ---
 id: 367
 etapa: hub
-serves: "ADR 0086 punto 3 (Hub › Hoy), ADR 0115 N1, N3 y N5; Mani, 3-nov"
+serves: "ADR 0086 punto 3 (Hub › Hoy), ADR 0115 N1, N3 y N5; desarrollo, 3-nov"
 depends: []
 status: done
 ---
@@ -10,13 +10,13 @@ status: done
 
 ## Por qué
 
-El 3-nov Dani preguntó en el grupo de ventas "¿cómo vamos hoy de calls por programa?" y nadie pudo leerlo de Hub › Hoy
+El 3-nov gerencia preguntó en el grupo de ventas "¿cómo vamos hoy de calls por programa?" y nadie pudo leerlo de Hub › Hoy
 sin hacer cuentas. Medido ese día en Tactical: **"Citas de hoy" decía 9 y una estaba cancelada en Calendly**; el CRM
 lo sabía (`calls.resultado = 'cancelada'`) y la contaba igual, porque la definición de `docs/metricas.md` §1.3 era
 "cualquier resultado". La pantalla además estaba ordenada por cómo se calcula cada cifra, no por la pregunta del día,
 con párrafos de nota bajo cada tarjeta.
 
-Decisión de Mani (3-nov): **una cita cancelada no es una cita de hoy.** Se muestra aparte. Y lo que importa son las
+Decisión de desarrollo (3-nov): **una cita cancelada no es una cita de hoy.** Se muestra aparte. Y lo que importa son las
 agendas creadas **hoy** (desde la medianoche de Bogotá), no las de las últimas 24 h.
 
 ## Alcance

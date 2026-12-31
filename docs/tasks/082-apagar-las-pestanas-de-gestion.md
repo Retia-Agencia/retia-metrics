@@ -3,7 +3,7 @@ id: 082
 etapa: E7
 serves: "plan v2 §6 etapa 7 · tarea E7-6 · ADR 0004 (enmendado), ADR 0069; reescrito el 15-oct tras el corte en cero (203)"
 depends: [203]
-status: todo  # 8-dic (decisión de Mani): Mani lo hace en diciembre, a mano
+status: todo  # 8-dic (decisión de desarrollo): desarrollo lo hace en diciembre, a mano
 ---
 
 # 082 — Apagar las pestañas de gestión de la hoja
@@ -22,7 +22,7 @@ Que el equipo deje de trabajar en Sheets y opere solo en el CRM. Es el último p
 
 - **Los closers siguen usando las hojas.** Medido el 15-oct (`docs/operations.md` §9, incidente del 14-oct):
   los campos ocultos de Meta corrieron 3 columnas en las dos hojas y el enrutador de CA dejó de clasificar.
-  Se notó porque había gente mirando `Setteo` y `Descartados`. Mani había dado por hecho que ya no se usaban.
+  Se notó porque había gente mirando `Setteo` y `Descartados`. Desarrollo había dado por hecho que ya no se usaban.
 - **El Apps Script ya no le importa al CRM.** El CRM no lee el `Estado` de la hoja ni la hoja en sí: los
   leads entran por el webhook (ADR 0004, sync retirado el 28-sep con el 108) y el 15-oct tenía 0 errores en
   `sobres_crudos` con las hojas rotas. La advertencia vieja ("apagar el Apps Script deja de crear deals") ya
@@ -33,7 +33,7 @@ Que el equipo deje de trabajar en Sheets y opere solo en el CRM. Es el último p
 
 ## Alcance
 
-- **Dentro:** confirmar con los closers de ComunicArte y Tactical Investor (y con Jero) que ya no
+- **Dentro:** confirmar con los closers de ComunicArte y Tactical Investor (y con setter A) que ya no
   necesitan `Setteo`, `Descartados`, `Registro de llamadas` ni `Estudiantes`, o qué les falta en el CRM para
   dejarlas. Lo que falte se anota en `docs/anotaciones.md` y bloquea este ticket.
 - **Dentro:** dejar esas pestañas en **solo lectura** (protección de rango de Google Sheets), con un aviso
@@ -48,7 +48,7 @@ Que el equipo deje de trabajar en Sheets y opere solo en el CRM. Es el último p
 
 ## Avance
 
-- **8-dic (decisión de Mani):** Mani lo hace en diciembre, a mano (confirmar con closers, solo lectura con aviso, apagar activadores).
+- **8-dic (decisión de desarrollo):** desarrollo lo hace en diciembre, a mano (confirmar con closers, solo lectura con aviso, apagar activadores).
 
 ## Done cuando
 
@@ -59,4 +59,4 @@ Que el equipo deje de trabajar en Sheets y opere solo en el CRM. Es el último p
 
 ## Quién
 
-**Mani, a mano.** Es la hoja de producción del equipo y una conversación con los closers. Ningún agente.
+**Desarrollo, a mano.** Es la hoja de producción del equipo y una conversación con los closers. Ningún agente.

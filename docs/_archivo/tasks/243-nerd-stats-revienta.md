@@ -1,7 +1,7 @@
 ---
 id: 243
 etapa: plataforma
-serves: "Mani, 14-oct: /nerd-stats responde como 404 en producción (A-150)"
+serves: "desarrollo, 14-oct: /nerd-stats responde como 404 en producción (A-150)"
 depends: []
 status: reemplazado  # 7-dic: fusionado en 435
 ---
@@ -10,14 +10,14 @@ status: reemplazado  # 7-dic: fusionado en 435
 
 ## Por qué existe
 
-Mani (developer) abre `/nerd-stats` en producción y la página no carga (la ve como 404). No es un 404 de ruta: la
+Desarrollo (developer) abre `/nerd-stats` en producción y la página no carga (la ve como 404). No es un 404 de ruta: la
 página existe (`app/(app)/nerd-stats/page.tsx`, guarda `paginaDeAccesoTotal`, que a quien no es developer lo
 **redirige**, no le da 404). Es un error del servidor al renderizar.
 
 ## Lo medido (14-oct, solo lectura)
 
 - **Log de Vercel, 14-oct 00:20:** `GET /nerd-stats` → error en `ultimasCorridasDeSync` (`lib/queries/fuentes.ts:25`):
-  `invalid input syntax for type bigint: "f"` (22P02) sobre `limit $1`, con `params: [8]` del lado de la app. Es
+  `invalid input syntax for type bigint: "f"` (22P02) sobre `limit [monto]`, con `params: [8]` del lado de la app. Es
   decir: a Postgres le llegó `"f"` (un booleano `false`) donde la app mandó el `8`.
 - **La consulta sola funciona:** corrida 3 veces desde un script contra producción por el mismo pooler → ok, 0 filas
   (`sync_runs` está vacía).
@@ -31,7 +31,7 @@ página existe (`app/(app)/nerd-stats/page.tsx`, guarda `paginaDeAccesoTotal`, q
 ## Hipótesis, por orden
 
 1. **Parámetros cruzados entre consultas concurrentes en el pooler** (Supavisor en modo transaction, puerto 6543,
-   `prepare: false`, ADR 0047): el `false` de otra consulta del mismo `Promise.all` termina como `$1` de esta. Si es
+   `prepare: false`, ADR 0047): el `false` de otra consulta del mismo `Promise.all` termina como `[monto]` de esta. Si es
    eso, **no es un bug de Nerd Stats sino de la conexión**, y cualquier pantalla con `Promise.all` puede fallar de
    forma intermitente. Es lo primero que hay que confirmar o descartar (reproducir con las seis juntas, mirar la
    configuración de `lib/db`).
@@ -65,8 +65,8 @@ A-150.
 ### 14-nov: SÍ falla, y la causa es la conexión (hipótesis 1 confirmada)
 
 Primera lectura de los logs (7 días) dio `/nerd-stats` en 200 todo el día y ningún `22P02`; se concluyó que ya no fallaba.
-**Era falso:** Mani la abrió a las 21:04 y se quedó cargando; abierta desde el navegador del agente, **504
-`FUNCTION_INVOCATION_TIMEOUT` a los 300 s**. `/nerd-stats/bitacora` entrando directo cargó (72.818 escrituras).
+**Era falso:** desarrollo la abrió a las 21:04 y se quedó cargando; abierta desde el navegador del agente, **504
+`FUNCTION_INVOCATION_TIMEOUT` a los 300 s**. `/nerd-stats/bitacora` entrando directo cargó ([n] escrituras).
 Lección: "200 en los logs de hoy" no prueba nada en un fallo intermitente; el 504 por tiempo no deja mensaje de error.
 
 **Lo medido** (solo lectura contra producción, scripts desechables ya borrados):
@@ -74,7 +74,7 @@ Lección: "200 en los logs de hoy" no prueba nada en un fallo intermitente; el 5
 | Prueba | Resultado |
 |---|---|
 | Cada consulta de la página, una por una, por el pooler (6543) | Todas terminan; la más lenta `saludDeFuentes`, 6 a 8 s |
-| Las cinco juntas (`Promise.all` de la página), por el pooler | Ronda 1 ok; luego **cuelgue** (5 de 5 corridas) y una vez **`22P02 invalid input syntax for type uuid: "calendly"`**: el parámetro de otra consulta como `$1` (el mismo síntoma del 14-oct) |
+| Las cinco juntas (`Promise.all` de la página), por el pooler | Ronda 1 ok; luego **cuelgue** (5 de 5 corridas) y una vez **`22P02 invalid input syntax for type uuid: "calendly"`**: el parámetro de otra consulta como `[monto]` (el mismo síntoma del 14-oct) |
 | Lo mismo con `max_pipeline: 1` | Cuelga igual: el pipelining no es la causa |
 | **Una sola conexión, consultas en serie** (`max: 1`), por el pooler | **Cuelga en la ronda 1**: no es la concurrencia de la página |
 | Las cinco juntas por la conexión en modo sesión (5432, `DATABASE_URL_DIRECTA`) | 5 de 5 ok; y **dos páginas a la vez, 6 rondas: 0 fallos** |
@@ -94,8 +94,8 @@ haga. Explica los 504 de 7 días en `/p/[programa]/programa`, `/api/salud/alerta
 
 ### Pendiente
 
-El arreglo pide una decisión de Mani porque enmienda el ADR 0047 (la app entra hoy por el pooler en modo transaction).
-Mani se inclina por el driver `pg` (14-nov) y lo manda a una sesión propia de estudio, junto con la optimización de
+El arreglo pide una decisión de desarrollo porque enmienda el ADR 0047 (la app entra hoy por el pooler en modo transaction).
+Desarrollo se inclina por el driver `pg` (14-nov) y lo manda a una sesión propia de estudio, junto con la optimización de
 consultas y navegación y el contrato de rendimiento: **todo el detalle, el arnés que lo reproduce y cómo retomar viven en
 `docs/estudio-rendimiento-y-conexion.md`** (§0). Este ticket se cierra cuando ese arreglo esté en producción y
 `/nerd-stats` cargue varias veces seguidas.

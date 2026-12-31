@@ -8,7 +8,7 @@
 > cabe en el CRM y qué tan bien se sostiene cuando se mira con ojo crítico. **No es el plan de
 > implementación**: ese sale en otra sesión, acotado y con grill, construido sobre este documento.
 > Fuentes: las tres sesiones del 20-oct (F1, F2, F3, en [`crudo/`](./crudo/)), el daily del 26-oct (F4) y las
-> respuestas de Mani del 26-oct (R). La [`extraccion.md`](./extraccion.md) sigue siendo el detalle de lo que se
+> respuestas de desarrollo del 26-oct (R). La [`extraccion.md`](./extraccion.md) sigue siendo el detalle de lo que se
 > dijo; donde choca con esto, manda esto.
 >
 > **v1 → v2.** La v1 dejaba el cockpit afuera como servicio (ya no sirve a 30X ni EstadoX: se migra), pedía
@@ -19,7 +19,7 @@
 
 ## 1. El norte
 
-Dos frases lo dicen. Michael (F4): *"que toda la información esté en un solo sitio, y que con esa información se
+Dos frases lo dicen. Operaciones (F4): *"que toda la información esté en un solo sitio, y que con esa información se
 puedan alimentar todos los procesos, y que vaya funcionando solo, sin tanta intervención humana"*. Y el criterio
 que decide: *"el objetivo de Retia finalmente es vender"*.
 
@@ -47,7 +47,7 @@ Para media eso significa dos cosas, que son los dos componentes:
 | Tema | Decisión | Fuente |
 |---|---|---|
 | Dónde vive | **Todo en el CRM.** Media tiene su propia vista. El cockpit se migra al CRM: solo lo usa Retia | F4, R |
-| Dueños de media | La coordinación de media y la gerencia (hoy: Majo y Daniel Tovar). Las reglas del calendario son de coordinación de media | F4, R |
+| Dueños de media | La coordinación de media y la gerencia (hoy: media A y gerencia). Las reglas del calendario son de coordinación de media | F4, R |
 | Qué ve media de las llamadas | **Solo insights**, nunca el transcript | R |
 | Cadencia del reporte de insights | Semanal | R, F1 |
 | Grain | Se queda gratis; las closers pegan el link de cada llamada en la Call del CRM | F4 |
@@ -57,13 +57,13 @@ Para media eso significa dos cosas, que son los dos componentes:
 | Paid media | Fuera: es otro equipo. Crear contenido para pauta sí entra | F4 |
 | Pago al editor | No se mapea; solo "¿terminó de editar?" | F4 |
 | Calificación de referentes | Fuego / producción dispendiosa / no sirve | F4 |
-| Piloto | Un creador primero (acordado: Milena), pero diseñado para todos desde el día uno | R |
+| Piloto | Un creador primero (acordado: creador A), pero diseñado para todos desde el día uno | R |
 | Referente de producto para el componente 2 | Metricool | F4 |
 | Corte de "pagó rápido" y rótulos del calor (alto, medio, bajo) | Los define gerencia y son **datos del programa**, nunca código (el corte ya es `programs.corte_pago_rapido_dias`, ADR 0109) | F5 |
 | Calidad, no solo volumen | Cada origen se muestra con su volumen **y** la forma de su escalera: pocos leads que pagan en la llamada valen más que muchos que llenan agenda | F5 |
 | Creadores y el CRM | No entran: reciben su link fijo por WhatsApp una vez. Los closers pegan siempre el link de Grain | F5 |
 | Qué se extrae de cada llamada | Lo define media (lista exacta), no un prompt libre; se guarda por programa en un banco que cada link alimenta | F5 |
-| Las clases como fuente de ángulos | Sí: Michael las pasa como MD y entran al banco de insumos como "clase de programa X". Sin escalón | F5 |
+| Las clases como fuente de ángulos | Sí: operaciones las pasa como MD y entran al banco de insumos como "clase de programa X". Sin escalón | F5 |
 | Cómo se le da vida al CRM | En orden: **MCP del CRM**, después **Juanito ampliado**, después IA interna. La IA dentro del CRM sale cara (API contra suscripción) | F5 |
 | Tablero por lanzamiento | Útil, no es prioridad | F5 |
 | Primer hito con fecha | Empezar a medir (generador de links y escalera): sábado 31-oct. El paso 2 se habla el lunes 2-nov. La parrilla completa no se promete | F5 |
@@ -310,13 +310,13 @@ Las prioridades en orden están en [`mapa-mece.md`](./mapa-mece.md) §7.
 | 6 | El corte de "pagó rápido" en días | Gerencia | La escalera |
 | 7 | ¿Se quieren datos de Instagram (vistas de historias) en el CRM? | Gerencia | §3.6, punto 6 |
 | 8 | Presupuesto de IA y del agente de referentes | Gerencia, cuando concierna | Pasos 3 y 6 |
-| 9 | ~~¿Las clases también son fuente de ángulos?~~ **Respondida (F5):** sí, Michael las pasa como MD; entran por el banco de insumos (338) como segunda fuente del 329 | Michael | Pasarlas |
-| 10 | ¿Cuánto pesa cada escalón al resumir los insights? **(F5: Michael la piensa y responde)** | Gerencia | El reporte semanal (ticket 330) |
-| 11 | ¿Cómo está montado ManyChat, quién cambia la palabra o el botón y cómo se mide el lead que entra por "comenta la palabra"? **(F5: Michael la lleva con Majo)** | Coordinación de media | Que esos leads no lleguen sin pieza; el aviso del ticket 334 |
+| 9 | ~~¿Las clases también son fuente de ángulos?~~ **Respondida (F5):** sí, operaciones las pasa como MD; entran por el banco de insumos (338) como segunda fuente del 329 | Operaciones | Pasarlas |
+| 10 | ¿Cuánto pesa cada escalón al resumir los insights? **(F5: operaciones la piensa y responde)** | Gerencia | El reporte semanal (ticket 330) |
+| 11 | ¿Cómo está montado ManyChat, quién cambia la palabra o el botón y cómo se mide el lead que entra por "comenta la palabra"? **(F5: operaciones la lleva con media A)** | Coordinación de media | Que esos leads no lleguen sin pieza; el aviso del ticket 334 |
 | 12 | ~~¿Se quiere un tablero por lanzamiento?~~ **Respondida (F5):** útil, no es prioridad; después del paso 5 | Gerencia | Después del paso 5 |
-| 14 | ¿Quién es el dueño de las reglas del calendario si Michael sale? **(F4: Michael la responde)** | Gerencia | 334 |
+| 14 | ¿Quién es el dueño de las reglas del calendario si operaciones sale? **(F4: operaciones la responde)** | Gerencia | 334 |
 | 15 | ¿Cuántos días hábiles es "pagó rápido", por programa? Y, si se quieren rótulos del calor, qué es alto, medio, bajo y casi nada **(F5: es de gerencia)** | Gerencia | Los valores de 319, 320 y 335 |
-| 16 | ¿Quién presenta el método a los creadores (sentada con Milena y Rosario)? **(F5: sin respuesta)** | Gerencia | La adopción del piloto |
+| 16 | ¿Quién presenta el método a los creadores (sentada con creador A y creador B)? **(F5: sin respuesta)** | Gerencia | La adopción del piloto |
 | 17 | Cuántos reels salen de una sesión de grabación y cuántos scripts por creador | Coordinación de media | La plantilla (334) y la cantidad de las hojas de reels |
 
 > **Qué se pide a quién y dónde entra en el plan, hoja por hoja:** [`mapa-mece.md`](./mapa-mece.md) §2 y §4. El 7 de arriba

@@ -21,11 +21,11 @@ agrega su línea.
 | [`analytics.md`](./analytics.md) | Reunión con Pauta del 29-sep: pedidos y decisiones DP | ADR 0061 a 0063 y 0069; fórmulas en `docs/metricas.md` |
 | [`comercial.md`](./comercial.md) | Reunión con Gerencia del 30-sep: el norte comercial | ADR 0065 a 0071; `docs/manual-gestion-comercial.md` |
 | [`hub.md`](./hub.md) | Plan del Hub (14-oct) | ADR 0086 a 0090; contratos C-1 y C-2 en `contratos.md` |
-| [`hub-simple.md`](./hub-simple.md) | Lo que pidió Alejo para el Hub (2-dic) | ADR 0146; tickets 500 a 510 |
+| [`hub-simple.md`](./hub-simple.md) | Lo que pidió gerencia comercial para el Hub (2-dic) | ADR 0146; tickets 500 a 510 |
 | [`paid-media-2026-11-09.md`](./paid-media-2026-11-09.md) | Reunión con Paid Media y plan de la ola del 412 | `docs/metricas.md` y `docs/diseno-cifra-y-pauta.md` |
 | [`paid-media-excels-2026-11-10.md`](./paid-media-excels-2026-11-10.md) | Los Excels de Pauta contra el CRM | tickets 412 a 421; el 418 sigue abierto |
-| [`weekly-2026-11-03.md`](./weekly-2026-11-03.md) | Weekly con Daniel Tovar del 3-nov | ADR 0137 y 0139 (SKUs) y sus tickets |
-| [`weekly-2026-11-13.md`](./weekly-2026-11-13.md) | Weekly con Daniel Tovar del 13-nov | tickets que cita |
+| [`weekly-2026-11-03.md`](./weekly-2026-11-03.md) | Weekly con gerencia del 3-nov | ADR 0137 y 0139 (SKUs) y sus tickets |
+| [`weekly-2026-11-13.md`](./weekly-2026-11-13.md) | Weekly con gerencia del 13-nov | tickets que cita |
 | [`insumos/`](./insumos/) | Material crudo: 30X, HubSpot de 30X, transcripciones y notas | ADR 0071 y `docs/manual-gestion-comercial.md` |
 
 ## Auditorías y estudios

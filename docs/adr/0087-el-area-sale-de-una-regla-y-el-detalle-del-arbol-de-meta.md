@@ -1,6 +1,6 @@
 # 0087: El área sale de una regla, el detalle de pauta sale del árbol de Meta, y los canales se definen solos
 
-- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/_archivo/hub.md` H-3 y H-11). Se construye en los tickets
+- **Estado:** aceptado, 14-oct-2026 (desarrollo, audit del Hub, `docs/_archivo/hub.md` H-3 y H-11). Se construye en los tickets
   119, 120, 246, 247 y 248.
 - **Enmienda:** ADR 0051 (el catálogo de canales deja de decidir el área), ADR 0045 (la cubeta "sin clasificar"
   desaparece), ADR 0062 puntos 1, 2, 4 y 6 (la llave es cualquier id de Meta que exista en el árbol; la plantilla
@@ -15,7 +15,7 @@
 Lo medido el 14-oct (`docs/_archivo/hub.md` §2.4 y §2.5):
 
 - El catálogo `canales` tiene 26 filas y 22 son combinaciones de orgánico. Cada creadora nueva suma unas cinco, y
-  `instagram francisco` ya llega sin clasificar. Mani: *"no sé si la manera en la que lo manejamos con canales que
+  `instagram francisco` ya llega sin clasificar. Desarrollo: *"no sé si la manera en la que lo manejamos con canales que
   toca mantener de manera manual sea lo más sostenible"*.
 - La plantilla de Pauta del 29-sep (`utm_id={{ad.id}}`) solo la usa Power Talk. TI y CA siguen con la vieja, que
   manda el id del anuncio en `ad_id`, y el Typeform lo bota porque no lo declara. En CA el `utm_id` que llega es
@@ -36,12 +36,12 @@ Lo medido el 14-oct (`docs/_archivo/hub.md` §2.4 y §2.5):
    5. no trae ninguno → **Sin UTM**.
    La lista de medios pagos es un tipo en el código (el código decide con ella, ADR 0012), no una fila.
 2. **El canal se define solo:** es la primera palabra de `utm_source`, normalizada (`ig` = Instagram, `fb` =
-   Facebook), y la segunda es la cuenta (`instagram rosario` = Instagram · Rosario). Nadie lo crea ni lo mantiene.
+   Facebook), y la segunda es la cuenta (`instagram rosario` = Instagram · creador B). Nadie lo crea ni lo mantiene.
 3. **El detalle de Paid sale del árbol de Meta.** Cualquier id que llegue se busca en el árbol y se sabe su nivel:
    un id de anuncio da anuncio, conjunto y campaña; uno de campaña da solo la campaña. Sin id, la campaña se busca
    por su nombre exacto y único en las cuentas del programa (ADR 0062 punto 6, sigue igual).
 4. **Se capturan los ids que los anuncios ya mandan:** `ad_id`, `adset_id` y `campaign_id` entran como campos
-   ocultos en los Typeform (configuración, con el ok de Mani; el webhook ya guarda todo campo oculto, ADR 0058).
+   ocultos en los Typeform (configuración, con el ok de desarrollo; el webhook ya guarda todo campo oculto, ADR 0058).
    Pedirle a Pauta la plantilla única queda como mejora, no como requisito.
 5. **"Sin clasificar" desaparece.** Todo envío con UTM tiene un área. El riesgo es un par pago mal escrito que cae
    en Orgánico sin error, y por eso:

@@ -12,11 +12,11 @@ Hijo del [385](./385-mcp-integridad-de-tools-de-metricas.md) (plan F7 en [`docs/
 
 ## Por qué
 
-Tres conceptos compartían rótulo con dos universos (ventas contra Cierre de ventas, leads y envíos, citas y citas agendadas) y el vocabulario solo lo usaban Hoy, Dinero y Metas; la lista detrás de la cifra, Comercial, Pauta, Origen, Mi espacio, WhatsApp y MCP tenían rótulos propios (H-24). Mani decidió que el Objetivo de leads por día se mide contra Leads (personas distintas del día), no contra Envíos.
+Tres conceptos compartían rótulo con dos universos (ventas contra Cierre de ventas, leads y envíos, citas y citas agendadas) y el vocabulario solo lo usaban Hoy, Dinero y Metas; la lista detrás de la cifra, Comercial, Pauta, Origen, Mi espacio, WhatsApp y MCP tenían rótulos propios (H-24). Desarrollo decidió que el Objetivo de leads por día se mide contra Leads (personas distintas del día), no contra Envíos.
 
 ## Alcance
 
-**Cubre:** F2-01, F2-02, F2-03; H-01 a H-06, H-09 a H-11; la columna "Valor" del CSV de deals (que es `leads.lead_value`); **alcance 3 del 354** (decisión de Mani del 7-nov: dos cifras con nombre propio, "Envíos" por `hechos/envio.ts` y "Leads" por personas; `leadsDelRango` deja de llamarse así en pantalla).
+**Cubre:** F2-01, F2-02, F2-03; H-01 a H-06, H-09 a H-11; la columna "Valor" del CSV de deals (que es `leads.lead_value`); **alcance 3 del 354** (decisión de desarrollo del 7-nov: dos cifras con nombre propio, "Envíos" por `hechos/envio.ts` y "Leads" por personas; `leadsDelRango` deja de llamarse así en pantalla).
 
 **Archivos calientes** (donde chocan dos sesiones): `lib/vocabulario-metricas.ts`, `docs/overview.md` §11, `app/(app)/p/[programa]/hub/lista/page.tsx` (mapa `titulos`), `components/dashboard/operacion.tsx`, `lib/reporte-whatsapp/mensaje.ts`, `lib/mcp/herramientas/metricas.ts`, `lib/deals/deals-para-csv.ts`.
 

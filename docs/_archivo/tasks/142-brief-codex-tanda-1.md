@@ -1,4 +1,4 @@
-Repo: /Users/mani/Desktop/mani/work/retia/repos/retia-metrics-mani/.claude/worktrees/142 (branch 142-etapas-30x). Work ONLY in this folder. Commit your work on this branch at the end (message in Spanish, `git add` naming files, never -A). Do not push.
+Repo: ~/work/retia/repos/retia-metrics-mani/.claude/worktrees/142 (branch 142-etapas-30x). Work ONLY in this folder. Commit your work on this branch at the end (message in Spanish, `git add` naming files, never -A). Do not push.
 
 Goal: TANDA 1 de 3 del ticket 142. Rewrite the deal stage ENGINE in lib/deals/ for the eleven 30X stages plus the deal "Pendiente" (ADR 0070-0072), with its tests. Schema and migration 0058 are ALREADY done and committed (lib/db/schema.ts, drizzle/0058_etapas-30x.sql); do not touch them.
 

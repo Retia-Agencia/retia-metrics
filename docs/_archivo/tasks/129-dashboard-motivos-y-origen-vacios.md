@@ -12,7 +12,7 @@ status: done
 
 Que los dos bloques del Dashboard muestren datos reales, o que se retiren si ya no responden una
 pregunta vigente. Se destapó el 30-sep sembrando la base local con volumen (`scripts/seed-local.ts`):
-con 216 deals, 15 en Cierre Perdido con motivo, los dos bloques siguen vacíos.
+con varios deals, 15 en Cierre Perdido con motivo, los dos bloques siguen vacíos.
 
 ## Diagnóstico (ya hecho, no re-derivar)
 
@@ -26,7 +26,7 @@ con 216 deals, 15 en Cierre Perdido con motivo, los dos bloques siguen vacíos.
   `lib/db/schema.ts` ~1081), que nadie llena desde la ingesta nueva: todo sale "sin origen". La atribución
   vigente (canal, área, UTM; ADR 0044, 0045, 0051, 0062) ya se ve en la vista interina de Pauta.
 
-## Decisiones abiertas (de Mani)
+## Decisiones abiertas (de desarrollo)
 
 1. Motivos: ¿el bloque cuenta **deals perdidos por `deals.motivo_id`** (la pregunta de negocio), o
    llamadas con motivo de re-agenda, o las dos en secciones separadas?

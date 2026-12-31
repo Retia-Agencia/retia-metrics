@@ -19,8 +19,8 @@ Filtrar las listas por fecha de creación, última actividad y cierre con el mis
 - **Dentro:** los filtros en la URL, sin datos personales.
 - **Dentro:** "última actividad" sale de UNA función (la misma que decide "estancado" en el Inbox), no de una
   copia.
-- **Fuera:** la lista de leads en sí (072, carril de Alejo): este ticket le agrega el filtro. Coordinar con
-  Alejo antes de tocar sus archivos.
+- **Fuera:** la lista de leads en sí (072, carril de desarrollo B): este ticket le agrega el filtro. Coordinar con
+  desarrollo B antes de tocar sus archivos.
 
 ## Done cuando
 
@@ -32,7 +32,7 @@ Filtrar las listas por fecha de creación, última actividad y cierre con el mis
 
 Sí, esfuerzo `low`.
 
-## Hecho (1-oct, Alejo)
+## Hecho (1-oct, desarrollo B)
 
 - **Deals (Kanban):** `fecha=creado|actividad|cierre` más el selector del 136 en modo `soloA`.
   - Creado: `fechaAnclaDealCreado`, la del 138 (fecha del envío de origen o su alta).

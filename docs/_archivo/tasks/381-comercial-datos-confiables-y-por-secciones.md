@@ -1,7 +1,7 @@
 ---
 id: 381
 etapa: hub
-serves: "Recorrido de Mani por Hub › Comercial (5-nov) sobre el 379 · weekly con Daniel Tovar (3-nov, docs/hub.md §0, G-8, G-9, G-14) · contrato de entendimiento (docs/structure.md §9) · ADR 0109 · ADR 0115 (N1, N3, N5)"
+serves: "Recorrido de desarrollo por Hub › Comercial (5-nov) sobre el 379 · weekly con gerencia (3-nov, docs/hub.md §0, G-8, G-9, G-14) · contrato de entendimiento (docs/structure.md §9) · ADR 0109 · ADR 0115 (N1, N3, N5)"
 depends: [379]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-Mani, 5-nov, recorriendo Comercial ya con el 379 en main: el formato mejoró pero **los datos no cuadran** y la
+Desarrollo, 5-nov, recorriendo Comercial ya con el 379 en main: el formato mejoró pero **los datos no cuadran** y la
 pantalla sigue con texto sin jerarquía. La medición contra producción (5-nov, solo lectura, últimos 30 días) explica
 las dos cosas.
 
@@ -22,12 +22,12 @@ las dos cosas.
 
    | Programa | Deals "de parcial" | De esos, el lead SÍ completó |
    |---|---|---|
-   | Comunícate con Confianza | 735 (de 745) | 469 |
-   | Comunicarte | 688 | 470 |
-   | Tactical Investor | 647 | 434 |
+   | Comunícate con Confianza | 735 (de 745) | [n] |
+   | Comunicarte | [n] | [n] |
+   | Tactical Investor | [n] | [n] |
 
-   En Comunícate con Confianza quedan **10 deals "completos" y 0 agendaron**, y las 127 agendas aparecen como "de
-   parcial". Ningún envío parcial trae la cita (0 de 2.314 tienen Calendly): la agenda llega siempre con el completo.
+   En Comunícate con Confianza quedan **varios deals "completos" y 0 agendaron**, y las agendas aparecen como "de
+   parcial". Ningún envío parcial trae la cita (0 de [n] tienen Calendly): la agenda llega siempre con el completo.
    La tasa "de los deals completos agendó" y el reparto por origen son, hoy, ruido. Es el "números random" del
    recorrido. Vive en `filtroDealsDesde` / `filtroDealsDesdeQueAgendaron` (`lib/queries/metricas-filtros.ts:402`).
 2. 🩸 **El % show y el % cierre se calculan sobre una minoría de las citas.** Citas ya ocurridas (30 días) que siguen en
@@ -45,12 +45,12 @@ las dos cosas.
    llamada con show anterior al pago; con seguimiento = después; no cerró = tuvo show y no hay venta. Depende entero de
    que la llamada esté marcada (punto 2). **La ficha del deal no lo muestra**: solo la lista del Hub.
 
-### Lo que pidió Mani
+### Lo que pidió desarrollo
 
 - Un solo botón **Info** por pestaña con todo el "Cómo se calcula" (como en Hoy, `components/hub/info-de-pagina.tsx`),
   y en ninguna tarjeta un plegable suelto. Para todas las pestañas, cuidando que la barra del encabezado ya está llena.
 - Un solo formato por dato: si hay barra, no repetir el número en un cuadro debajo.
-- Menos texto: cada tarjeta con un título corto, un número que manda y nada de frases tipo "54 % de 480 deals de los
+- Menos texto: cada tarjeta con un título corto, un número que manda y nada de frases tipo "[%] de varios deals de los
   que llegaron". El periodo se dice una vez arriba, no en cada tarjeta.
 - Todo lo de un closer en **una sola sección de closers**, no repartido por tarjeta.
 - Las etapas en sus **dos caminos**: el del setter (Registrado → En gestión → Contactado → Calificado → venta sin
@@ -61,14 +61,14 @@ las dos cosas.
 
 ## Decisiones
 
-- **D1 (aprobada por Mani, 5-nov). Un deal es "completo" si su lead tiene un envío completo en el programa hasta el fin del
-  periodo; "parcial" si solo tiene parciales; "a mano" si no tiene envío.** Es lo que preguntó Daniel Tovar (*"si yo
+- **D1 (aprobada por desarrollo, 5-nov). Un deal es "completo" si su lead tiene un envío completo en el programa hasta el fin del
+  periodo; "parcial" si solo tiene parciales; "a mano" si no tiene envío.** Es lo que preguntó gerencia (*"si yo
   llené el formulario hasta la mitad, ¿me cuenta como un deal?"*): la pregunta es por la persona, no por el orden en
   que llegaron los webhooks. Una función en `lib/queries/metricas-filtros.ts` y su gemela TS (N1, N2: test con un
   lead que manda parcial y luego completo, que hoy cae como parcial). Se actualiza la fila de `docs/metricas.md` y el
   vocabulario de `docs/overview.md` §11 en el mismo commit (N8). La etapa de entrada (ADR 0069) no cambia.
-- **D2 (aprobada por Mani, 5-nov). Las citas sin resultado no se inventan: se muestran como la cobertura de la tasa.** El %
-  show y el % cierre dicen "parcial" con su base ("sobre 63 de 330 citas") cuando las citas sin marcar pasan del 10 %
+- **D2 (aprobada por desarrollo, 5-nov). Las citas sin resultado no se inventan: se muestran como la cobertura de la tasa.** El %
+  show y el % cierre dicen "parcial" con su base ("sobre parte de las citas") cuando las citas sin marcar pasan del [%]
   del grupo (N3, `lib/queries/` ya tiene la cobertura del 351 si está; si no, la calcula el embudo), y la alarma de
   citas sin marcar sube a la primera fila de la pestaña, con su cifra abrible y el closer dueño. No se cuentan como
   no-show.
@@ -77,7 +77,7 @@ las dos cosas.
   2. **¿Dónde se pierden?**: un embudo de un solo universo (los deals creados en el periodo: creados → agendaron →
      tuvieron show → compraron), donde cada % es el cociente exacto de las dos barras y lo perdido entre barras es la
      resta. Completos y parciales (D1) como un interruptor del mismo embudo, no como otra tarjeta.
-  3. **¿Cómo cierra cada llamada?**: la barra apilada de los tres grupos de Daniel Tovar con número y %, una vez. Sin
+  3. **¿Cómo cierra cada llamada?**: la barra apilada de los tres grupos de gerencia con número y %, una vez. Sin
      el cuadro repetido debajo. Ventas sin llamada y no llegaron a la llamada, una línea abrible.
   4. **¿Generamos deals que agendan?**: la gráfica de deals contra agendas tal como está; sin el desplegable ni el
      bloque semanal de completos y parciales.
@@ -122,7 +122,7 @@ Hoy y Dinero salvo mover su Info a la fila de pestañas.
 - [x] D1: un lead con parcial y luego completo cuenta como completo (test); en Comunícate con Confianza los deals
       completos del último mes pasan de 10 a ~480. Medido el 5-nov: 10 → 482 (128 agendaron); Comunicarte 501 → 977, Tactical 396 → 836.
 - [x] Cada % del embudo es el cociente de las dos barras que une (test sobre la función que arma los pasos).
-- [x] D2: con más del 10 % de citas sin marcar el % show y el % cierre dicen "parcial" y su base; la alarma está en
+- [x] D2: con más del [%] de citas sin marcar el % show y el % cierre dicen "parcial" y su base; la alarma está en
       la primera fila y abre la lista.
 - [x] Las etapas en dos caminos con un solo formato; pasaron + siguen + se perdieron = llegaron, por etapa y camino.
 - [x] Una sola sección de closers; ninguna otra tarjeta tiene vista por closer.

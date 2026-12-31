@@ -47,7 +47,7 @@ Si. Es el molde de catalogo, ya hay cuatro ejemplos en el repo.
 ## Nota 2026-09-24 (ADR 0051)
 
 El área de un lead se deriva de su **Canal** (ticket 101), que es el catálogo de pares `utm_source +
-utm_medium` con su área. El mapeo UTM → área que se le iba a pedir a Alejo **es** ese catálogo.
+utm_medium` con su área. El mapeo UTM → área que se le iba a pedir a gerencia comercial **es** ese catálogo.
 
 
 ---
@@ -56,13 +56,13 @@ utm_medium` con su área. El mapeo UTM → área que se le iba a pedir a Alejo *
 
 - 🔴 El nombre visible de cada área lo decide Gerencia (PQ7): Pauta la llama paid, orgánico y referidos. Las áreas son filas, así que no hay código de por medio.
 
-- ✅ 29-sep (Mani): en pantalla las áreas se llaman **paid, orgánico y referidos**.
+- ✅ 29-sep (desarrollo): en pantalla las áreas se llaman **paid, orgánico y referidos**.
 
 ---
 
-## Cierre 2026-09-30 (Mani)
+## Cierre 2026-09-30 (desarrollo)
 
 Migracion **0045** (`areas`, con RLS e indice unico sobre `lower(nombre)`) aplicada en produccion con el ok
-de Mani; `npm run cargar-areas` sembro las tres por el molde con `actorDelScript`. Implemento Codex; la
+de desarrollo; `npm run cargar-areas` sembro las tres por el molde con `actorDelScript`. Implemento Codex; la
 sesion principal agrego el RLS (lo cazo `tests/rls-en-todas-las-tablas.test.ts`) y el mock de
-`tests/paginas.test.ts`. `tests/areas.test.ts`. Adelantado de E6 con el ok de Mani (no depende del 072).
+`tests/paginas.test.ts`. `tests/areas.test.ts`. Adelantado de E6 con el ok de desarrollo (no depende del 072).

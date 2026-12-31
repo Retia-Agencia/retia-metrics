@@ -1,7 +1,7 @@
 ---
 id: 214
 etapa: corte
-serves: "Mani, 9-oct (recorrido de Students tras el 208)"
+serves: "desarrollo, 9-oct (recorrido de Students tras el 208)"
 depends: []
 status: done
 ---
@@ -10,10 +10,10 @@ status: done
 
 ## Por qué existe
 
-1. Students no dice cuánto se ha cobrado de la cohorte. Mani: un total recaudado en un rectángulo fijo en la
+1. Students no dice cuánto se ha cobrado de la cohorte. Desarrollo: un total recaudado en un rectángulo fijo en la
    parte inferior de la lista, como Potencial y Confirmado al pie de cada columna de Deals
    (`components/deals/tablero-kanban.tsx`).
-2. La columna Saldo decía "sin precio de contrato registrado" en los 26 estudiantes migrados. Quería decir
+2. La columna Saldo decía "sin precio de contrato registrado" en los estudiantes migrados. Quería decir
    que el deal no tenía valor vendido, así que no había contra qué restar lo abonado. El dato se corrige
    aparte, desde el "Precio final" de la hoja (208); el texto, que nadie entendió, sigue igual (`saldoLegible` en `lib/format.ts`).
 

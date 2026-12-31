@@ -39,7 +39,7 @@ Traer al CRM lo que vive en las pestanas de gestion: `Setteo`, `Registro de llam
 - **Dentro:** lo que no se pueda clasificar queda **visible con su rareza**. ⚠️ **No se anula**:
   anular significa "esto nunca paso", y de la hoja **si paso** (ADR 0038).
 - **Dentro:** el script recibe el **alcance del Setteo como parámetro** (`trabajado-y-reciente` por defecto, `total`
-  para migrarlo todo) y los días de corte (30): decisión de Mani del 28-sep, ver el ticket 080.
+  para migrarlo todo) y los días de corte (30): decisión de desarrollo del 28-sep, ver el ticket 080.
 - **Fuera:** inserts crudos. Eso es el ticket 078.
 - **Fuera:** apagar las pestanas. Eso es el ticket 082, y va despues de verificar.
 
@@ -56,18 +56,18 @@ Si, **con los casos raros revisados uno por uno**.
 
 ## Nota 2026-09-24: la migración trae los deals históricos
 
-Por la decisión de Mani del 24-sep, el sync abre deals solo para leads nuevos desde el corte. Los
+Por la decisión de desarrollo del 24-sep, el sync abre deals solo para leads nuevos desde el corte. Los
 deals de los leads viejos de Setteo **nacen aquí**, desde la pestaña Setteo, respetando su "Estado
 gestión" (ver el ticket 080).
 
 
 ---
 
-## Enmienda 2026-09-28 (plan de reparto §3, ok de Mani)
+## Enmienda 2026-09-28 (plan de reparto §3, ok de desarrollo)
 
 Depende del traslado (111) y de las mutaciones de E4 (060, 069, 070), no del 075. Los tickets 077 a 081 se corren en el corte del hito B: sin lo abierto de hoy (Setteo, agendados, estudiantes con saldo) los closers llegarían al CRM sin su pipeline.
 
-## Idea de Mani, 28-sep: un template de importación
+## Idea de desarrollo, 28-sep: un template de importación
 
 Recopilar la gestión (setteo, llamadas, estudiantes, pagos) en un **template canónico** desde otra
 sesión, y después **subirlo** para inyectarlo. La recomendación de la sesión 42: sí para la gestión
@@ -79,7 +79,7 @@ transiciones del motor. Diseñarlo con `/grill-with-docs` al abrir E7. `tipo_fue
 
 ---
 
-## Mapeo, primera pasada (29-sep, sesión 46 de Alejo)
+## Mapeo, primera pasada (29-sep, sesión 46 de desarrollo B)
 
 Leído con `npm run inspeccionar` y un conteo de valores **solo de columnas no personales** (el texto libre y
 los datos de contacto se contaron, no se imprimieron). Las cifras son de ese día; se vuelven a medir en el
@@ -89,14 +89,14 @@ ensayo. `Forms viejo` ya entró con el traslado (111, los 65 del 079): aquí no 
 
 | | ComunicArte | Tactical |
 |---|---|---|
-| Filas | 982 | 1.521 |
-| Llave | `Correo` (982/982) | `Correo` (1.512/1.521: **9 sin correo**, rareza) |
-| Estado gestión | Pendiente 725 · En proceso 196 · No interesado 57 · Cerrado 3 · vacío 1 | En proceso 742 · Pendiente 705 · Agendado 58 · No interesado 11 · Cerrado 4 · **`Andrea` 1** (rareza) |
-| Dueño | `Closer asignado`: Andrea 391 · Juanjo 274 · Dana 208 · vacío 85 · Maru 24 | `Responsable`: vacío 855 · Jero 426 · Andrea 67 · Maru 58 · Dana 38 · Sebastian 30 · Alejo 30 · Michael 17 |
-| Fecha de detección | `Fecha detección` (982) | `Columna 1` (sin nombre; confirmar que es la detección) |
-| Actividad | `Fecha de contacto` 282 · Registro 1-4 (157/71/8/2) | `Fecha de contacto` 868 · `Fecha de ultimo contacto` 18 · Registro 1-2 (795/392); 3-5 vacíos |
+| Filas | [n] | [n] |
+| Llave | `Correo` ([n]/982) | `Correo` ([n]/1.521: **[n] sin correo**, rareza) |
+| Estado gestión | Pendiente [n] · En proceso [n] · No interesado [n] · Cerrado [n] · vacío [n] | En proceso [n] · Pendiente [n] · Agendado [n] · No interesado [n] · Cerrado [n] · **`closer A` [n]** (rareza) |
+| Dueño | `Closer asignado`: closer A · customer success A · closer E · vacío · closer B [n] | `Responsable`: vacío · setter A · closer A · closer B · closer E · closer F · gerencia comercial · operaciones [n] |
+| Fecha de detección | `Fecha detección` ([n]) | `Columna 1` (sin nombre; confirmar que es la detección) |
+| Actividad | `Fecha de contacto` [n] · Registro 1-4 ([n]/71/8/2) | `Fecha de contacto` [n] · `Fecha de ultimo contacto` [n] · Registro 1-2 ([n]/392); 3-5 vacíos |
 
-- Etapa y alcance: la decisión de Mani del 28-sep (ticket 080), parámetro `trabajado-y-reciente` / `total`.
+- Etapa y alcance: la decisión de desarrollo del 28-sep (ticket 080), parámetro `trabajado-y-reciente` / `total`.
 - El deal se busca por `(programa, correo normalizado)` contra el lead que ya dejó el traslado. **Sin lead en
   el CRM → rareza**, no se crea un lead desde el Setteo (el lead lo manda el formulario, ADR 0004).
 - Dueño: solo si el nombre es un usuario del CRM (`mismoCloser`); si no, el deal nace sin dueño.
@@ -109,13 +109,13 @@ ensayo. `Forms viejo` ya entró con el traslado (111, los 65 del 079): aquí no 
 
 | | ComunicArte | Tactical |
 |---|---|---|
-| Filas | 285 | 229 |
-| Sin fecha | 21 | 6 |
-| Sin correo | 20 | **75** (un tercio: el teléfono solo une y marca, ADR 0035) |
-| Closer | Andrea 223 · Alejo 19 · Dana 17 · vacío 15 · Maru 11 | Andrea 166 · Dana 25 · Alejo 18 · juanse 9 · Sebastian 8 · vacío 2 · Maru 1 |
-| Show | Sí 114 · No 108 · vacío 53 · `no` 9 · `si` 1 | Sí 114 · No 108 · vacío 7 |
-| Cierre | No 111 · vacío 110 · Sí 55 · `no` 9 | No 140 · vacío 59 · Sí 30 |
-| Categoría | casi vacía (15 con valor) | vacío 167 · FOLLOW UP 31 · PENDIENTE RE AGENDA 20 · RECHAZO DIRECTO 4 · FIT/PRODUCTO 4 · FINANCIERO 3 |
+| Filas | [n] | [n] |
+| Sin fecha | [n] | [n] |
+| Sin correo | [n] | **[n]** (un tercio: el teléfono solo une y marca, ADR 0035) |
+| Closer | Closer A [n] · gerencia comercial · closer E · vacío · closer B [n] | Closer A [n] · closer E · gerencia comercial · closer G · closer F · vacío · closer B [n] |
+| Show | Sí [n] · No [n] · vacío · `no` [n] · `si` [n] | Sí [n] · No [n] · vacío [n] |
+| Cierre | No [n] · vacío · Sí [n] · `no` [n] | No [n] · vacío · Sí [n] |
+| Categoría | casi vacía ([n] con valor) | vacío · FOLLOW UP [n] · PENDIENTE RE AGENDA [n] · RECHAZO DIRECTO [n] · FIT/PRODUCTO [n] · FINANCIERO [n] |
 
 - ✅ **Encabezados corridos de ComunicArte, confirmados:** la columna J dice `Subcategoría` pero trae texto
   de `Registro 3` (`pendiente onboarding`, `link enviado…`), y hay dos `Subcategoría` (J y N). Se mapea por
@@ -132,14 +132,14 @@ ensayo. `Forms viejo` ya entró con el traslado (111, los 65 del 079): aquí no 
 
 | Pestaña | Filas | Fecha de la venta | Monto | Tipo de pago |
 |---|---|---|---|---|
-| CA `Estudiantes Agosto` | 30 | **ninguna** | `Precio` (697 ×20, 397 ×4, otros) | Total 30 |
-| CA `Estudiantes Septiembre` | 48 | columna `x` sin encabezado (37/48) | `Cash collected` + `Precio final` | total 35 · parcial 12 · vacío 1 |
-| TI `Estudiantes Cohort Julio` | 35 | **ninguna** | `Precio` (`$1,500` ×20 … **`Ya pago` ×4**) | Total 25 · **Parcial 10** |
-| TI `Septiembre Estudiantes Cohort` | 31 | `Fecha` (25/31) | `Cash collected` + `Precio final` | total 18 · parcial 13 |
+| CA `Estudiantes Agosto` | [n] | **ninguna** | `Precio` ([n] ×[n], [n] ×[n], otros) | Total 30 |
+| CA `Estudiantes Septiembre` | [n] | columna `x` sin encabezado ([n]/48) | `Cash collected` + `Precio final` | total 35 · parcial 12 · vacío [n] |
+| TI `Estudiantes Cohort Julio` | [n] | **ninguna** | `Precio` (`[monto]` ×[n] … **`Ya pago` ×[n]**) | Total 25 · **Parcial 10** |
+| TI `Septiembre Estudiantes Cohort` | [n] | `Fecha` ([n]/31) | `Cash collected` + `Precio final` | total 18 · parcial 13 |
 
 - Un deal por estudiante, en la cohorte de la pestaña, etapa **Completo** si lo cobrado cubre el precio y
   **Abonado** si no. Un abono por lo cobrado (`Cash collected`; en Julio/Agosto, `Precio` cuando es Total).
-- Montos en USD, con dos formatos (`$1,500` y `1300`): se parsean a número; lo que no es número (`Ya pago`)
+- Montos en USD, con dos formatos (`[monto]` y `1300`): se parsean a número; lo que no es número (`Ya pago`)
   es rareza.
 - Plataforma: se empareja sin mayúsculas contra el catálogo (`mercadopago`, `Mercado pago` y `MercadoPago` son
   una). **Combinadas o ambiguas → rareza:** `hotmart / mercadopago`, `Global66/bancolombia`, `dollarapp alejo`,
@@ -162,8 +162,8 @@ ensayo. `Forms viejo` ya entró con el traslado (111, los 65 del 079): aquí no 
 1. **Fecha del abono de Julio (TI) y Agosto (CA)**: no hay columna de fecha. ¿El inicio de ventas de la
    cohorte, marcado como fecha aproximada, o se pide a quien lleva la cartera?
 2. **Los 10 `Parcial` de TI Julio** solo tienen `Precio`: no se sabe cuánto se cobró. ¿Se cruza con los
-   consolidados de Michael, o entran como rareza sin abono?
-3. **Jero, juanse, Sebastian, Michael**: ¿alguno tiene cuenta en el CRM? (La lectura de `users` en producción
+   consolidados de operaciones, o entran como rareza sin abono?
+3. **Setter A, closer G, closer F, operaciones**: ¿alguno tiene cuenta en el CRM? (La lectura de `users` en producción
    quedó para hacerla con permiso.)
 4. **`Bootcamp`** como plataforma de pago: ¿qué es?
 5. **`Mail onboarding = Si`** → ¿se marca el deal como onboarded (`onboarded_at`) con fecha desconocida?

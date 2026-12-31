@@ -33,7 +33,7 @@ llamador.
 - [x] Rechaza un abono que deje la venta con saldo negativo, salvo confirmación explícita (se
       registra la nota del sobrepago).
 - [x] Rechaza una moneda distinta a la de la venta sin conversión silenciosa. Todo abono es en
-      USD (Michael, 16-sep). Si el pago entró en COP, **el closer lo convierte al registrarlo** (Mani,
+      USD (operaciones, 16-sep). Si el pago entró en COP, **el closer lo convierte al registrarlo** (desarrollo,
       16-sep): el sistema recibe el monto ya en USD y nunca convierte por su cuenta.
 - [x] `closerId` sale de la sesión; puede ser distinto al closer de la venta (se guarda quién
       registró).

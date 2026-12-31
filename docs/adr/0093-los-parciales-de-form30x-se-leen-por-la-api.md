@@ -10,14 +10,14 @@
 
 La prueba del 15-oct (noche) midió que Form30x **guarda** el parcial (`completed: false` en
 `GET /forms/:id/responses`, con sus `tags` ya calculados) pero el webhook **solo dispara `response.completed`**. Quien
-deja el formulario a medias es justo el lead que el closer quiere recuperar (Potencial). Mani pidió dos cosas: leerlos
+deja el formulario a medias es justo el lead que el closer quiere recuperar (Potencial). Desarrollo pidió dos cosas: leerlos
 por la API para no perderlos, y pedirle a 30X que el webhook también mande parciales.
 
 Dos hechos ponen el límite:
 
 - **No existen keys de solo lectura por form.** Los scopes de Form30x son `forms:read`, `forms:write` y
-  `responses:read`, todos de la compañía entera; según Mani, en la práctica solo hay la key que ya tenemos, que lee y
-  edita todos los forms de 30X y EstadoX. Mani asume el riesgo de subirla.
+  `responses:read`, todos de la compañía entera; según desarrollo, en la práctica solo hay la key que ya tenemos, que lee y
+  edita todos los forms de 30X y EstadoX. Desarrollo asume el riesgo de subirla.
 - **Vercel Hobby solo permite crons diarios**, y los dos que hay ya están en uso (comprobantes y pauta).
 
 ## Decisión
@@ -52,7 +52,7 @@ Dos hechos ponen el límite:
 ## Consecuencias
 
 - Quien tenga acceso al proyecto de Vercel puede leer una key que edita todos los formularios de 30X y EstadoX. Es
-  el riesgo que Mani aceptó; la mitigación es que el código no tenga forma de escribir (punto 1) y que la regla viva
+  el riesgo que desarrollo aceptó; la mitigación es que el código no tenga forma de escribir (punto 1) y que la regla viva
   en `AGENTS.md`.
 - Un parcial llega al CRM en menos de media hora, no al instante.
 - Si Form30x cambia el formato de `/responses`, el adaptador falla y el sobre queda con error (ADR 0058); no se

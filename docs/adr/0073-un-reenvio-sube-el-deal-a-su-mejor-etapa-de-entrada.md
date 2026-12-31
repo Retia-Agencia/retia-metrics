@@ -1,12 +1,12 @@
 # 0073 — Un reenvío sube el deal a la etapa de entrada de su mejor envío, y el CRM avisa los envíos repetidos
 
-- **Estado:** aceptado · 2-oct-2026 (Mani, en la revisión del checkpoint `cp-20261002-2`). Se construye en el
+- **Estado:** aceptado · 2-oct-2026 (desarrollo, en la revisión del checkpoint `cp-20261002-2`). Se construye en el
   [151](../_archivo/tasks/151-el-reenvio-sube-la-etapa-de-entrada.md).
 - **Enmienda:** ADR 0069 (la tabla de entrada gana la fila del parcial Low, y deja de valer solo al nacer el deal) y
   ADR 0037 en un punto: un reenvío **sí** cambia la etapa de un deal abierto, solo en las tres flechas de abajo.
   **Confirma:** ADR 0035 (la identidad del lead: el correo manda, el teléfono une y marca, nada se fusiona solo) y
   ADR 0071 punto 1 (Potencial y Registrado quieren decir "nadie lo ha tomado").
-- **Fuentes:** 117, notas de Alejo del 2-oct (parcial Low y parcial que después manda su completa High);
+- **Fuentes:** 117, notas de desarrollo B del 2-oct (parcial Low y parcial que después manda su completa High);
   [`manual-gestion-comercial.md`](../manual-gestion-comercial.md) §3.1.
 
 ## Contexto
@@ -45,7 +45,7 @@ persona había aplicado más de una vez.
      2-oct: lo que el sistema decide solo, lo explica en el log).
 
 3. **Todos los envíos de un lead quedan visibles y asociados, y el CRM avisa cuando hay más de uno.**
-   - **El parcial y su completo son el mismo envío** (Mani, 2-oct). Mientras la persona avanza, el parcial se va
+   - **El parcial y su completo son el mismo envío** (desarrollo, 2-oct). Mientras la persona avanza, el parcial se va
      actualizando en su fila; cuando termina, el completo llega con el mismo token. Se guardan como dos filas hermanas
      (ADR 0036 punto 4: el parcial es el dato de abandono que mide el embudo, 126), pero **se muestran y se cuentan como
      uno**: en la ficha del lead el completo absorbe a su parcial ("empezó como parcial el …") y el parcial solo se ve

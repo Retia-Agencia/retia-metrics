@@ -8,7 +8,7 @@ status: reemplazado  # 2-dic: por el 509 (D-10) (docs/hub-simple.md §6)
 
 # 342 — El resumen de la mañana del closer
 
-> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** por el 509 (D-10).
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** por el 509 (D-10).
 
 ## Alcance
 

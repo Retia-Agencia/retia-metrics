@@ -1,7 +1,7 @@
 ---
 id: 290
 etapa: pauta
-serves: "Pauta y Mani se enteran el mismo día cuando los envíos pagos de un programa dejan de traer el anuncio de origen (ADR 0099)"
+serves: "Pauta y desarrollo se enteran el mismo día cuando los envíos pagos de un programa dejan de traer el anuncio de origen (ADR 0099)"
 depends: [247]
 status: done
 ---

@@ -1,11 +1,11 @@
 # 0146 — El Hub en cuatro pestañas y el bloque del Excel
 
-- **Estado:** Aceptado · 3-dic-2026 (Mani). Propuesto el 2-dic-2026, ticket 501.
+- **Estado:** Aceptado · 3-dic-2026 (desarrollo). Propuesto el 2-dic-2026, ticket 501.
 
 ## Contexto
 
 Gerencia lee la operación en cuatro preguntas: cómo vende Comercial, qué pasó con el dinero, cómo rinde Pauta y cuáles
-son los objetivos. El Excel diario de Alejo empieza por seis cifras que hoy estaban repartidas en el Hub o respondían
+son los objetivos. El Excel diario de gerencia comercial empieza por seis cifras que hoy estaban repartidas en el Hub o respondían
 otra pregunta. `docs/_archivo/hub-simple.md` fija el orden y las definiciones en D-1, D-2, D-3, D-11, D-12, D-17 y D-18.
 
 ## Decisión
@@ -34,7 +34,7 @@ otra pregunta. `docs/_archivo/hub-simple.md` fija el orden y las definiciones en
 
 ## Enmienda del 7-dic (ticket 421): Confirmadas es una línea de Citas
 
-Estado: **aceptada · 7-dic-2026 (Mani).** Decisión de Mani del 2-dic (`docs/_archivo/hub-simple.md` D-12 y D-16).
+Estado: **aceptada · 7-dic-2026 (desarrollo).** Decisión de desarrollo del 2-dic (`docs/_archivo/hub-simple.md` D-12 y D-16).
 
 - «Confirmadas» no es una séptima tarjeta: es una línea del panel de Citas, «7 de 12». Enmienda el punto 2 solo en lo que
   aclara; las seis tarjetas y su orden no cambian.
@@ -47,7 +47,7 @@ Estado: **aceptada · 7-dic-2026 (Mani).** Decisión de Mani del 2-dic (`docs/_a
 
 ## Enmienda del 16-dic (ticket 575): quinta pestaña, Gráficas
 
-Estado: **aceptada · 16-dic-2026 (Mani).**
+Estado: **aceptada · 16-dic-2026 (desarrollo).**
 
 - El Hub de un programa suma **Gráficas** (`?seccion=graficas`), después de Objetivos: cómo se mueve la operación, en bloques que
   responden una pregunta cada uno. Abre en Este mes, porque un solo día daría un solo punto.

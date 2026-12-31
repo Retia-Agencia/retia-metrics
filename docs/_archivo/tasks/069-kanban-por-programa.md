@@ -60,7 +60,7 @@ seguimiento vencido.
 
 ---
 
-## ✅ Decisión 2026-09-24 (Mani, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
+## ✅ Decisión 2026-09-24 (desarrollo, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
 
 - **Seguimiento es una etapa propia (la 11)**, después de Atendido: la llamada ocurrió y hay que volver a
   contactarlo. Separa lo que salió bien (Compromiso, pago) de lo que hay que re-contactar. Reemplaza la
@@ -79,14 +79,14 @@ seguimiento vencido.
 
 ---
 
-## Enmienda 2026-09-28 (plan de reparto §3, ok de Mani)
+## Enmienda 2026-09-28 (plan de reparto §3, ok de desarrollo)
 
 Deja de depender de 065: el Kanban no lee la analítica, y esperar el 065 contradecía el orden P1 (`plan.md` §5). Depende de 057 (llamadas del deal) y 097.
 
 
 ---
 
-## Cierre 2026-09-29 (sesión de Mani)
+## Cierre 2026-09-29 (sesión de desarrollo)
 
 Hecho por Kiro (login local y Kanban) y revisado y corregido en la sesión principal, con el recorrido
 contra la base local (`npm run db:local` + `npm run dev:local`, login "Entrar como (local)").

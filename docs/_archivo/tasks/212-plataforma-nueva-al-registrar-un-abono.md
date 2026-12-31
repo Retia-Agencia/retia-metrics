@@ -1,7 +1,7 @@
 ---
 id: 212
 etapa: corte
-serves: "Mani, 9-oct (recorrido de Students tras el 208)"
+serves: "desarrollo, 9-oct (recorrido de Students tras el 208)"
 depends: []
 status: done
 ---
@@ -23,7 +23,7 @@ asociarlo después; desde el mismo selector se puede crear un link en el program
 ## Por qué existe
 
 Al migrar C3 (208), un abono de ComunicArte decía "hotmart / mercadopago" y quedó sin plataforma porque no
-existía en el catálogo. Mani: si la plataforma no existe, el closer tiene que poder crearla en el momento de
+existía en el catálogo. Desarrollo: si la plataforma no existe, el closer tiene que poder crearla en el momento de
 registrar el abono, sin ir a Ajustes. Y un abono que quedó sin plataforma (o con la equivocada) se tiene que
 poder corregir.
 
@@ -51,7 +51,7 @@ poder corregir.
   `plataformas_programa`; el selector solo muestra las vinculadas (ADR 0034). Al 9-oct en producción: CA tiene abonos
   con MercadoPago (9), Hotmart (3) y Hotmart / Mercadopago (1) y solo la última vinculada; TI tiene MercadoPago (8) y
   Bancolombia (1) y ninguna vinculada. Arreglado hacia adelante: `OpcionesImportacion` recibe `actor` (con rol) y
-  el importador llama `asociarPrograma` por cada plataforma que usa. **Aplicado en producción el 9-oct con el ok de Mani**
+  el importador llama `asociarPrograma` por cada plataforma que usa. **Aplicado en producción el 9-oct con el ok de desarrollo**
   (`asociarPrograma` desde un script desechable, 4 filas en `change_log`): MercadoPago y Hotmart → ComunicArte,
   MercadoPago y Bancolombia → Tactical.
 - Diálogo de abono: buscar o crear (`crearPlataformaParaAbonoAccion` → `crearOVincularPlataforma`). "Cambiar

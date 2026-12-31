@@ -1,6 +1,6 @@
 # 0124 — La moneda es un conjunto cerrado en la base
 
-- **Estado:** aceptada · 9-nov-2026 (Mani eligió en chat COP o USD para `abonos`; el resto sigue el plan F3 §6.7)
+- **Estado:** aceptada · 9-nov-2026 (desarrollo eligió en chat COP o USD para `abonos`; el resto sigue el plan F3 §6.7)
 - **Relacionadas:** AGENTS.md («nunca convertir moneda en silencio»), ADR 0024 (el saldo tiene una definición), ADR 0115 N6, ticket 395, auditoría 385 F3-12
 
 ## Contexto

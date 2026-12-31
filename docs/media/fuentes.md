@@ -9,7 +9,7 @@
 |---|---|
 | Qué se construye y por qué | [`norte.md`](./norte.md) (manda) y [ADR 0164](../adr/0164-la-pieza-recorre-seis-hechos-y-se-agenda-por-normas.md) |
 | Quién hace qué, en qué orden y sin chocar | [`plan-de-ataque.md`](./plan-de-ataque.md) |
-| Cómo se ve | [Maqueta](https://claude.ai/artifact/L3reegXoKHWBNJPJN1z7Sr), dirección visual aprobada por Mani el 24-dic. Fuente: [`media-ciclo-completo.html`](../bocetos/media-ciclo-completo.html) |
+| Cómo se ve | [Maqueta](https://claude.ai/artifact/L3reegXoKHWBNJPJN1z7Sr), dirección visual aprobada por desarrollo el 24-dic. Fuente: [`media-ciclo-completo.html`](../bocetos/media-ciclo-completo.html) |
 | Cómo está hecho el cockpit y cómo se muda | [`cockpit-mapa-y-migracion.md`](./cockpit-mapa-y-migracion.md) y [ADR 0111](../adr/0111-el-cockpit-se-migra-por-estrangulamiento.md) |
 | Cuánto se usa el cockpit | [`plan-parrilla-y-cockpit.md`](./plan-parrilla-y-cockpit.md), «Lo medido (8-dic)» |
 | Qué falta por preguntar | [ticket 336](../tasks/336-scoping-manejo-de-media-tipo-metricool.md) |
@@ -20,17 +20,17 @@
 | Código | Reunión | Transcript completo | Qué aporta |
 |---|---|---|---|
 | F1, F2, F3 | Media Ops Machine, historias y calendario de reels (20-oct) | [`crudo/`](./crudo/) | El proceso entero contado por media |
-| F4 | Daily tech (26-oct) | [Wispr](https://notes.wisprflow.ai/shared/DpOR14bQ_d6AiD7uSBeYxhxlm63PEOEp7zYl6ZRel3U); resumen en `crudo/` | El pago a editores no se mapea |
+| F4 | Daily tech (26-oct) | Wispr (`<enlace-a-la-grabacion>`); resumen en `crudo/` | El pago a editores no se mapea |
 | F5 | Daily tech con la propuesta (28-oct) | [`crudo/`](./crudo/) | Decisiones sobre la visión de octubre |
-| F6 | Majo y Dani Rodríguez (24-dic, 9:06) | Vault de Mani; en Wispr, id `8f234d0f` | Estados, Frame, cierre de mes |
-| F7 | Daniel Tovar, daily tech (24-dic, 9:30) | Vault de Mani; en Wispr, id `2f7d8c4b` | **La más clave.** Crudos, espacios, normas y las dos saludes |
-| F8 | Weekly con Daniel Tovar (4-nov) | [`weekly-2026-11-04-transcripcion.md`](../reportes/weekly-2026-11-04-transcripcion.md), líneas 13 a 123 | El flujo de edición y la descarga de transcripciones |
+| F6 | Media A y media B (24-dic, 9:06) | Vault de desarrollo; en Wispr, id `8f234d0f` | Estados, Frame, cierre de mes |
+| F7 | Gerencia, daily tech (24-dic, 9:30) | Vault de desarrollo; en Wispr, id `2f7d8c4b` | **La más clave.** Crudos, espacios, normas y las dos saludes |
+| F8 | Weekly con gerencia (4-nov) | `weekly-2026-11-04-transcripcion.md` (insumo fuera del repo), líneas 13 a 123 | El flujo de edición y la descarga de transcripciones |
 
-Extracto de trabajo de F6 y F7: [`crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md`](./crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md).
+Extracto de trabajo de F6 y F7: `crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md` (insumo fuera del repo).
 El texto completo y su enlace no entran aquí porque el repo es público y traen charla personal: está en `brain/02 Projects/retia/notebook/`, en
 `reunion-calendario-contenidos-2026-12-24.md` y `tech-daily-retia-2026-12-24.md`. En el PR 376, «F6» es la que aquí es F8.
 
-**Falta una fuente:** las reglas para asignar videos a editores. Daniel dice en F8 que las explicó en unos videos que nadie ha
+**Falta una fuente:** las reglas para asignar videos a editores. Gerencia dice en F8 que las explicó en unos videos que nadie ha
 transcrito. Se piden en la llamada del 336.
 
 ## 3. Documentación oficial
@@ -62,13 +62,13 @@ transcrito. Se piden en la llamada del 336.
 
 | Decisión | Quién | Dónde quedó |
 |---|---|---|
-| Todo es configurable: espacios, horas, tipos, videos por día | Mani | norte §4, ADR 0164 punto 5 |
-| Estados en participio y sin «descartada» | Daniel Tovar; Dani R. | ADR 0164 puntos 1 y 2 |
-| El cockpit entra completo a la app, en Media › Guiones | Mani | norte §1, ADR 0111 |
-| El crudo vive en el Drive de audiovisual y el editado en Frame; la app guarda links | Daniel Tovar; Dani R. | ADR 0164 punto 4 |
+| Todo es configurable: espacios, horas, tipos, videos por día | Desarrollo | norte §4, ADR 0164 punto 5 |
+| Estados en participio y sin «descartada» | Gerencia; media B | ADR 0164 puntos 1 y 2 |
+| El cockpit entra completo a la app, en Media › Guiones | Desarrollo | norte §1, ADR 0111 |
+| El crudo vive en el Drive de audiovisual y el editado en Frame; la app guarda links | Gerencia; media B | ADR 0164 punto 4 |
 | Aprobar se hace en la app, no en Frame **(propuesta de tech)** | Tech | ticket 580 |
-| La maqueta es la dirección visual | Mani | arriba, §1 |
-| El piso común de los dos carriles, y no más pantallas nuevas en el cockpit | Mani | plan de ataque, «Decidido» |
+| La maqueta es la dirección visual | Desarrollo | arriba, §1 |
+| El piso común de los dos carriles, y no más pantallas nuevas en el cockpit | Desarrollo | plan de ataque, «Decidido» |
 
-Y el 22-dic: en media, Daniel ve el boceto antes de construir y la pantalla antes de unir a main
+Y el 22-dic: en media, gerencia ve el boceto antes de construir y la pantalla antes de unir a main
 ([la regla](./plan-de-ataque.md#pausas-con-daniel)).

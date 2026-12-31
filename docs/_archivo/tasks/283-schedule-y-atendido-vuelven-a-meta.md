@@ -3,7 +3,7 @@ id: 283
 etapa: pauta
 serves: "Meta recibe también el agendó y el asistió de cada deal, para que Pauta tenga eventos con volumen para optimizar (ADR 0097, consecuencias)"
 depends: [281]
-status: reemplazado  # 8-dic (decisión de Mani): fusionado en 294
+status: reemplazado  # 8-dic (decisión de desarrollo): fusionado en 294
 ---
 
 # 283 — Schedule y Atendido vuelven a Meta
@@ -24,13 +24,13 @@ tienen más volumen y siguen siendo señales de calidad que el formulario no da.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** Fusionado en el 294: Schedule ya llega por el pixel de Calendly; lo que queda es «solo Atendido, si Pauta lo pide», y eso vive en el 294.
+- **8-dic (decisión de desarrollo):** Fusionado en el 294: Schedule ya llega por el pixel de Calendly; lo que queda es «solo Atendido, si Pauta lo pide», y eso vive en el 294.
 
 ## Done cuando
 
 Un deal que agenda y asiste deja un `Schedule` y un `Atendido` en Events Manager, sin duplicar el del navegador.
 
-## Enmienda 22-oct (Mani, Events Manager de Power Talk)
+## Enmienda 22-oct (desarrollo, Events Manager de Power Talk)
 
 - **Schedule ya llega por el navegador:** el dataset de Confianza recibe `invitee_meeting_scheduled` (pixel de Calendly,
   calidad 8,8/10) e `invitee_select_day/time`. Mandar `Schedule` desde el servidor lo duplicaría salvo que se deduplique

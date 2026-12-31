@@ -1,7 +1,7 @@
 # Comercial y Dinero: cableado y textos (A-167 a A-170) — traspaso, 24-oct
 
 Rama: `claude/comercial-dinero-cableado-ac7ad9` (worktree `.claude/worktrees/comercial-dinero-cableado-ac7ad9`).
-Estado: commit WIP, a medio camino. Mani pidió parar y retomar en otra sesión.
+Estado: commit WIP, a medio camino. Desarrollo pidió parar y retomar en otra sesión.
 
 ## 1. Diagnóstico (hecho, solo lectura contra producción)
 
@@ -14,24 +14,24 @@ de la pestaña Hoy, que no tiene selector), Comercial y Dinero mostraban el día
 | Cifra | Cohorte C3 (28-sep a 24-oct) | Semana 19 a 24-oct | Hoy (sáb 24-oct) |
 |---|---|---|---|
 | Agendas / Shows / Cierres | 295 / 32 / 17 | 83 / 10 / 5 | 0 / 0 / 0 |
-| Caja (Recaudado) | USD 18.425 | USD 4.950 | vacío |
-| Ventas por cohorte | C3: 17, USD 25.350 | C3: 5, USD 7.500 | vacío |
-| Closers | Andrea 235 ag, 32 shows, 16 cierres, com. USD 800,40; Maru 60 ag, 0 shows, 1 cierre | Andrea 10 shows, 5 cierres | "nadie registró actividad" |
-| Descuento promedio | 0,59 % (USD 8,82, 17 ventas) | | |
-| Por cobrar (cartera) | 8 deals, USD 6.925 (foto de hoy) | | |
+| Caja (Recaudado) | [monto] | [monto] | vacío |
+| Ventas por cohorte | C3: 17, [monto] | C3: 5, [monto] | vacío |
+| Closers | Closer A 235 ag, varios shows, varios cierres, com. [monto]; closer B 60 ag, 0 shows, 1 cierre | Closer A varios shows, 5 cierres | "nadie registró actividad" |
+| Descuento promedio | [%] ([monto], varias ventas) | | |
+| Por cobrar (cartera) | varios deals, [monto] (foto de hoy) | | |
 
-Coincide con lo medido el 24-oct (18 abonos USD 18.425, 17 ventas USD 25.350, 10 shows y USD 4.950 en la semana).
-Las 32 llamadas con show contra las 29 de la medición: el embudo ancla en `coalesce(fecha_agenda, fecha_llamada)`
+Coincide con lo medido el 24-oct (varios abonos [monto], varias ventas [monto], varios shows y [monto] en la semana).
+Las llamadas con show contra las 29 de la medición: el embudo ancla en `coalesce(fecha_agenda, fecha_llamada)`
 por día, incluidas las de hoy; falta conciliar esas 3 (probablemente citas de hoy o reagendadas).
 
 - **Sin dueño por antigüedad = 0 es real**: ningún deal vigente de Tactical está sin owner (consulta por etapa).
   Arreglo de texto pendiente: con todo en 0, decir "Todos los deals abiertos tienen dueño" en vez de 4 filas en cero.
 - **Tiempo en etapa / Potencial-Registrado**: cuenta deals que SALIERON de la etapa en el rango. En cohorte: potencial 188,
-  registrado 4 (334 deals siguen quietos en Registrado), en gestión 1. Es real; falta explicarlo en palabras.
+  registrado 4 (varios deals siguen quietos en Registrado), en gestión 1. Es real; falta explicarlo en palabras.
 - **No shows con `fecha_agenda` en octubre**: Agendas por semana cuenta por el día de la cita ya pasada; correcto.
 
 Scripts de diagnóstico (solo lectura, leen `../../../.env.local`):
-`/private/tmp/claude-501/-Users-mani-Desktop-mani-work-retia-repos-retia-metrics-mani--claude-worktrees-comercial-dinero-cableado-ac7ad9/69d99b65-e6c5-40ab-8303-89b2973e106a/scratchpad/diag-hub.ts`
+`/private/tmp/claude-501/<carpeta-de-la-sesion>/69d99b65-e6c5-40ab-8303-89b2973e106a/scratchpad/diag-hub.ts`
 (`npx tsx <ruta> cohorte_actual|esta_semana|hoy|sem`) y `diag-sql.ts` (SQL de lectura). Copiarlos a `scripts/`, correr y borrar.
 
 ## 2. Hecho en el commit WIP (sin probar todavía)

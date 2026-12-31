@@ -13,13 +13,13 @@ migración.
 
 ## Por qué existe
 
-**A-98 (Mani, 4-oct).** La tab Programa apila todo en una página que crece sin fin: con cada persona del equipo, cada
+**A-98 (desarrollo, 4-oct).** La tab Programa apila todo en una página que crece sin fin: con cada persona del equipo, cada
 cohorte y cada formulario se alarga. Hay que llevarla a pantalla fija y agrupar lo que muestra en pestañas, con la
 misma barra del Inbox.
 
 ## Alcance
 
-1. **Las pestañas** (propuesta de la central; Mani la confirma al lanzar). Mani sugirió "configuración e información";
+1. **Las pestañas** (propuesta de la central; desarrollo la confirma al lanzar). Desarrollo sugirió "configuración e información";
    casi todo aquí es configuración, así que agrupar por **para qué sirve** se entiende mejor:
 
    | Pestaña (`id`) | Qué tiene hoy en la página | Línea descriptiva |

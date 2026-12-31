@@ -8,7 +8,7 @@ status: descartado  # 7-dic: la revisión de UI la cubren la regla UI/UX de AGEN
 
 # 075 — Revision profunda de TODA la UI, no solo de lo nuevo
 
-> **Mani, 21-sep:** *"la UI es otra cosa que me va a tocar definir luego de construir ya que es
+> **Desarrollo, 21-sep:** *"la UI es otra cosa que me va a tocar definir luego de construir ya que es
 > literal lo que el equipo va a ver. Debe ser lo mas amigable y facil de usar posible, enfocado a
 > utilidad sobre todo."*
 
@@ -69,7 +69,7 @@ Parcial. El inventario y los arreglos si; el criterio, no.
 El criterio de navegación que faltaba ya existe: tabs por objeto, selector de programa, Inbox y
 Dashboard. Esta revisión incluye además las tabs 095, 097, 098, 099 y 100.
 
-## Observaciones de Mani, 28-sep (recorrido de `/ajustes/salud` y Personas)
+## Observaciones de desarrollo, 28-sep (recorrido de `/ajustes/salud` y Personas)
 
 Anotadas para atacarlas aquí, no antes: la UI se pule en esta etapa.
 
@@ -85,13 +85,13 @@ Anotadas para atacarlas aquí, no antes: la UI se pule en esta etapa.
 
 ---
 
-## Anotaciones de UI (30-sep, Mani)
+## Anotaciones de UI (30-sep, desarrollo)
 
 Este ticket recoge de [`docs/anotaciones.md`](../../anotaciones.md): A-02, A-03, A-04 (closer sin membresía), A-05 (el hub del closer), A-06 (sin scroll infinito ni subsecciones apiladas), A-07 y A-08 (Kanban), A-12, A-13 (su construcción vive en el 128), A-15, A-16 y A-17 (Facturación de la ficha del deal, recorrido del 139, 1-oct), y los principios P-1 (el CRM trae el contexto, no se busca a mano) y P-2 como criterio de revisión de toda pantalla. El texto vive allá.
 
 ---
 
-## Avance 9-oct (Alejo + Claude)
+## Avance 9-oct (desarrollo B + Claude)
 
 **Decisión de tests tomada: ADR 0083.** No entran tests de componente: entra un humo de Playwright
 (`e2e/humo.spec.ts`, `npm run test:humo`) que entra con cada rol de la base local, recorre cada pantalla global,
@@ -119,7 +119,7 @@ corre solo contra `dev:local`.
 | Id | Estado al 9-oct |
 |---|---|
 | A-02 | Parcial: las llamadas de la ficha abren su detalle (163); abonos y actividades no tienen vista propia |
-| A-03 | **Reemplazada:** se arregló en la ficha, pero al rebasar sobre `main` el 219 (ADR 0081) ya había quitado "Agregar llamada": la cita se registra dentro de Mover. No se reintrodujo. Pendiente: ofrecer las sueltas del programa en el paso de la cita de Mover (`dialogo-mover.tsx`, archivo del carril de Mani) |
+| A-03 | **Reemplazada:** se arregló en la ficha, pero al rebasar sobre `main` el 219 (ADR 0081) ya había quitado "Agregar llamada": la cita se registra dentro de Mover. No se reintrodujo. Pendiente: ofrecer las sueltas del programa en el paso de la cita de Mover (`dialogo-mover.tsx`, archivo del carril de desarrollo) |
 | A-06 | Criterio transversal: va al criterio de UI escrito (pendiente) |
 | A-07 | Resuelta: columnas con scroll propio y totales en USD al pie (potencial y confirmado) |
 | A-08 | Resuelta: el tablero se desplaza solo al arrastrar cerca del borde |

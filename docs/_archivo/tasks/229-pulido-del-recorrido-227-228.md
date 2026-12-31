@@ -11,7 +11,7 @@ status: done
 ## Por qué existe
 
 El recorrido en la base local del 9-oct (gerente y closer en Tactical) encontró cuatro cosas. Ninguna rompe datos,
-pero las cuatro confunden a quien no es técnico. Mani (9-oct): armar el ticket y arreglarlas.
+pero las cuatro confunden a quien no es técnico. Desarrollo (9-oct): armar el ticket y arreglarlas.
 
 ## Alcance
 

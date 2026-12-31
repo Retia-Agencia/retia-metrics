@@ -1,9 +1,9 @@
 ---
 id: 376
 etapa: deals
-serves: "Weekly con Daniel Tovar del 3-nov (docs/hub.md §0, G-13) · ADR 0137 (reemplaza el 0113) · ADR 0012, 0037, 0065, 0123, 0125, 0136"
+serves: "Weekly con gerencia del 3-nov (docs/hub.md §0, G-13) · ADR 0137 (reemplaza el 0113) · ADR 0012, 0037, 0065, 0123, 0125, 0136"
 depends: [377, 369]
-status: done  # 9-dic (decisión de Mani): cortes 459 a 465 en main, tests del Done en #258 y recorrido de closer en dev:local
+status: done  # 9-dic (decisión de desarrollo): cortes 459 a 465 en main, tests del Done en #258 y recorrido de closer en dev:local
 ---
 
 # 376 — Productos y SKUs: qué compró cada persona
@@ -13,18 +13,18 @@ navegador). Inventario de side effects por superficie con archivo:línea, decisi
 cortes (incluye los tickets propuestos 464 y 465) y restricciones tocadas. Léelo antes de tocar cualquier corte; si
 una decisión se cierra, actualízalo ahí y en el ADR.
 
-**Diseño cerrado el 19-nov-2026 (grill con Mani).** La fuente de cada decisión es el **ADR 0137**; este archivo es
+**Diseño cerrado el 19-nov-2026 (grill con desarrollo).** La fuente de cada decisión es el **ADR 0137**; este archivo es
 el plan de ejecución. Una sesión que lo retome **no rediseña**: ejecuta los cortes en orden y, si algo del código
-contradice el ADR, para y pregunta a Mani en vez de decidir.
+contradice el ADR, para y pregunta a desarrollo en vez de decidir.
 
 **20-nov: después del corte 1, el ADR 0139 rehízo los cortes siguientes en los tickets 459 a 463 (abajo).**
 
-Antes era fase 2 del Hub (`docs/hub.md` §0). **Mani, 19-nov: arranca ya**, en una sesión padre aparte.
+Antes era fase 2 del Hub (`docs/hub.md` §0). **Desarrollo, 19-nov: arranca ya**, en una sesión padre aparte.
 
 ## Por qué (resumen; citas en el ADR 0137)
 
-Daniel Tovar quiere ver qué SKUs compró cada persona (Virtual C3 y 1:1 C3 son dos productos), con una nomenclatura
-uniforme que solo crean los admins. Mani quiere que la única operación sea asignar SKUs a los deals y que gerencia
+Gerencia quiere ver qué SKUs compró cada persona (Virtual C3 y 1:1 C3 son dos productos), con una nomenclatura
+uniforme que solo crean los admins. Desarrollo quiere que la única operación sea asignar SKUs a los deals y que gerencia
 deje de crear y activar cohortes a mano.
 
 ## Lo decidido, en una tabla (detalle y argumento en el ADR 0137)
@@ -39,12 +39,12 @@ deje de crear y activar cohortes a mano.
 | D6 | Venta = deal con ≥1 línea con abono vigente (una vez por persona); SKUs vendidos = líneas, lo que se filtra |
 | D7 | Línea asignable siempre; sin abonos está **propuesta** (saldo visible, no cuenta); vende por su valor completo el día de su 1.er abono vigente |
 | D8 | Valor vendido por línea: precio de lista del SKU por defecto, editable por el closer; se guardan ambos |
-| D9 | Cupos = SKUs vendidos con Cuenta como cupo (validar con Daniel Tovar antes del corte 3). Comisión **por SKU**: % del SKU (prellenado con el del programa, que queda como defecto), congelado en la línea con su 1.er abono; comisión del deal = Σ valor vendido × % de cada línea vendida (enmienda 20-nov) |
+| D9 | Cupos = SKUs vendidos con Cuenta como cupo (validar con gerencia antes del corte 3). Comisión **por SKU**: % del SKU (prellenado con el del programa, que queda como defecto), congelado en la línea con su 1.er abono; comisión del deal = Σ valor vendido × % de cada línea vendida (enmienda 20-nov) |
 | D10 | Closer, en deal suyo: asigna, edita valor, quita línea sin abonos; con abonos solo se anula |
 | D11 | Todo abono cuelga de una línea; muere el concepto `adicional` |
 | D12 | `deals.cohort_id` y `deals.valor_vendido_usd` se quedan **derivados** de las líneas, un solo escritor, misma transacción, test de paridad. Su retiro es ticket aparte |
 | D13 | El SKU es del programa del deal (FK compuesta, ADR 0125) |
-| D14 | Migración automática; los abonos `adicional` se listan para que Mani cree sus SKUs |
+| D14 | Migración automática; los abonos `adicional` se listan para que desarrollo cree sus SKUs |
 | D15 | Etapa por líneas: cualquier abono vigente a cualquier línea → Ganado parcial; todas las líneas **vendidas** en saldo 0 → Ganado completo; anular recalcula (enmienda 19-nov, ADR 0137 punto 14) |
 
 ## Modelo de datos (corte 1)
@@ -77,12 +77,12 @@ Nombres orientativos; respetar las convenciones de `docs/agents/convenciones.md`
 - `deals.cohorte_destino_id` (pendiente "próxima cohorte") sigue apuntando a una cohorte; al pagar, la línea toma el
   SKU con cupo de esa cohorte.
 
-## Cortes (cada uno a producción por separado, con CI verde y checkpoint de Mani)
+## Cortes (cada uno a producción por separado, con CI verde y checkpoint de desarrollo)
 
 ### Corte 1 — Modelo, migración y cohorte deducida (no toca pantallas del Hub)
 
 1. Migración drizzle (siguiente número libre en `drizzle/`; hoy la última es 0152): tablas, FKs, índices, backfill.
-   **La aplica la sesión padre con el ok explícito de Mani**, nunca un agente por su cuenta.
+   **La aplica la sesión padre con el ok explícito de desarrollo**, nunca un agente por su cuenta.
 2. Backfill, en este orden y en una transacción por programa:
    - producto `programa_virtual` (nombre "Programa virtual") por programa;
    - un SKU por cohorte existente con `precio_lista_usd = cohorts.precio_usd`, cuenta como cupo;
@@ -105,7 +105,7 @@ Nombres orientativos; respetar las convenciones de `docs/agents/convenciones.md`
 5. `saldosDeDeals` (`lib/queries/saldo.ts`) suma por línea; el saldo del deal = suma de saldos de sus líneas
    vendidas. La reja del sobrepago pasa a ser por línea.
 6. Reporte de adicionales: script `scripts/376-adicionales.ts` que imprime deal, lead, programa, fecha, monto y nota de
-   cada abono que quedó en `sin_clasificar`. **Se le entrega a Mani** para que cree los SKUs (en el corte 2, con el
+   cada abono que quedó en `sin_clasificar`. **Se le entrega a desarrollo** para que cree los SKUs (en el corte 2, con el
    popup) y se re-cuelguen.
 7. **Puente hasta el corte 2:** `crearCohorte` (`lib/catalogo/cohortes.ts`) crea en la misma transacción el SKU
    Programa virtual de la cohorte, a su precio, como hizo la migración; así una cohorte nueva puede vender. Sale en el
@@ -116,12 +116,12 @@ Nombres orientativos; respetar las convenciones de `docs/agents/convenciones.md`
    el lugar natural para mapear oferta → SKU más adelante.
 
 **Done del corte 1**
-- [x] Migración aplicada en producción con el ok de Mani. (8-dic, lectura de producción: `deal_lineas` existe con
+- [x] Migración aplicada en producción con el ok de desarrollo. (8-dic, lectura de producción: `deal_lineas` existe con
       5.664 líneas, `abonos.linea_id` es NOT NULL y `cohorts.estado` ya no existe.)
 - [x] Test de paridad (pglite, ADR 0020) sobre una copia de los datos: caja, Vendido, Recaudado, Por cobrar, Ventas,
       cupos y metas por programa y cohorte **idénticos** antes y después; la única diferencia permitida son los
       adicionales, reportados con su monto.
-      (9-dic (decisión de Mani): la migración ya corrió; la coherencia la cubren filtros-sku-hub.test.ts:69 y lineas-del-deal.test.ts:118.)
+      (9-dic (decisión de desarrollo): la migración ya corrió; la coherencia la cubren filtros-sku-hub.test.ts:69 y lineas-del-deal.test.ts:118.)
 - [x] Test: `deals.cohort_id` y `deals.valor_vendido_usd` siempre iguales a lo que dicen las líneas, después de
       asignar, editar, quitar, abonar y anular.
       (9-dic: tests/lineas-del-deal.test.ts:118 (asignar, editar, quitar, pagar, anular pago y anular línea).)
@@ -132,8 +132,8 @@ Nombres orientativos; respetar las convenciones de `docs/agents/convenciones.md`
 - [x] Test: abono a cualquier línea → Ganado parcial; todas las vendidas en 0 → Ganado completo; una propuesta sin
       abono no impide el completo; anular recalcula.
       (9-dic: tests/lineas-del-deal.test.ts:148 (parcial con el primer abono, completo al pagar todo, una propuesta nueva no deshace el completo, anular el último abono vuelve a parcial).)
-- [x] Lista de adicionales entregada a Mani. (8-dic: Mani decidió cada adicional el 7-dic y `scripts/520-retirar-adicionales.ts
-      --aplicar` corrió con su ok (los 3 `adicional` pasaron a `ticket`, handoff «7-dic · Pedido de Juanjo»). En producción
+- [x] Lista de adicionales entregada a desarrollo. (8-dic: desarrollo decidió cada adicional el 7-dic y `scripts/520-retirar-adicionales.ts
+      --aplicar` corrió con su ok (los 3 `adicional` pasaron a `ticket`, handoff «7-dic · Pedido de customer success A»). En producción
       `abonos.concepto` ya no existe, hay 0 SKUs `sin_clasificar` y 0 abonos vigentes sin línea de 188.)
 
 ### Después del corte 1: el SKU reemplaza todo (ADR 0139, 20-nov)
@@ -161,7 +161,7 @@ SKUs, `cohortes-admin.tsx`, `lib/catalogo/`) ni tienen migración. `skus.precio_
 existen (corte 1 y `drizzle/0156`).
 
 - **Pieza A: 461 pasos 1 y 2** (precio de referencia del ciclo y descuento por línea). Archivos: `lib/cohortes/` (función
-  nueva) y los lectores de dinero en `lib/queries/`. Fuera: el paso 3 (comisión, espera D9 con Daniel Tovar y toca
+  nueva) y los lectores de dinero en `lib/queries/`. Fuera: el paso 3 (comisión, espera D9 con gerencia y toca
   `lib/deals/lineas.ts`) y el paso 4 (toca `acciones-programa.ts`, que el 459 también edita). Done: los dos tests de
   paridad y de "sin precio" del 461.
 - **Pieza B: 464 paso 5** (filtros de Deals por Nombre del SKU, SKU, Ciclo y "Sin SKU", sin cohorte activa por defecto).
@@ -178,7 +178,7 @@ Lo demás del 464 (columna, interruptor, `abrirDeal`) y el 460 esperan al 459: c
 cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-programa.ts`) y el puente de `crearCohorte`
 (`lib/catalogo/cohortes.ts`). El botón Activar ya salió en el corte 1.
 
-1. Migración (la aplica la sesión principal con el ok de Mani): `skus.nombre`, `skus.slug`, `skus.cuenta_como_cupo`
+1. Migración (la aplica la sesión principal con el ok de desarrollo): `skus.nombre`, `skus.slug`, `skus.cuenta_como_cupo`
    (default `false`), `skus.comision_porcentaje` (0 a 100). Backfill: nombre y slug del producto del SKU; cupo del
    producto; % = `programs.comision_porcentaje` del programa (así ninguna comisión se mueve); `sin_clasificar` en 0 %.
    Único `(program_id, slug, cohort_id)`. `skus.producto_id` pasa a nullable (sale en el 463).
@@ -192,18 +192,18 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
 4. La ventana, la meta de cupos, la meta de leads/día, el inicio de clases y las notas de un ciclo existente se editan en
    Objetivos de la cohorte (`objetivos-de-la-cohorte.tsx`), por el molde.
 5. Sale lo marcado arriba. Sale el estado "por definir" de `lib/cohortes/estado.ts` para ciclos nuevos (los que ya
-   existen sin fechas se listan para Mani antes de migrar; no se inventan fechas).
+   existen sin fechas se listan para desarrollo antes de migrar; no se inventan fechas).
 
 **Done**
 - [x] Test: forjar el POST de un closer creando un SKU → 403 y la base no se mueve.
-      (9-dic: el rechazo se expresa como ok:false (catalogo-skus.test.ts:74/:84), decisión de Mani.)
+      (9-dic: el rechazo se expresa como ok:false (catalogo-skus.test.ts:74/:84), decisión de desarrollo.)
 - [x] Test: crear Virtual C4 con N nuevo crea el ciclo con su ventana; con ventana que choca → 400 y no queda nada.
       (9-dic: tests/catalogo-skus.test.ts:98 (C4 con su ventana; ventana que choca → 400 "se solapan" y no quedan cohorte ni SKU).)
 - [x] Test: el código sale `tactical_investor_uno_a_uno_c3` desde "Uno a Uno" y "uno a uno" (mismo slug).
       (9-dic: tests/catalogo-skus.test.ts:143.)
 - [x] Test de paridad: cupos, comisión y metas por programa y cohorte idénticos antes y después de la migración.
-      (9-dic (decisión de Mani): la migración ya corrió; la coherencia la cubren filtros-sku-hub.test.ts:69 y lineas-del-deal.test.ts:118.)
-- [x] Gerencia crea la C4 de Tactical en producción desde el popup antes del 15-dic. (8-dic, lectura de producción: existe `tactical_investor_programa_virtual_c4`, activo y predeterminado.) (8-dic, noche: la creó un developer el 20-nov, no gerencia (`change_log`); USD 1.500, meta 50 cupos, ventas 17-nov a 18-ene, clases desde el 25-ene. Falta solo que Alejo confirme esos datos: mensaje en el handoff, entrada «Students, roles y configuración». 9-dic: Mani ya le mandó el mensaje; espera su respuesta.)
+      (9-dic (decisión de desarrollo): la migración ya corrió; la coherencia la cubren filtros-sku-hub.test.ts:69 y lineas-del-deal.test.ts:118.)
+- [x] Gerencia crea la C4 de Tactical en producción desde el popup antes del 15-dic. (8-dic, lectura de producción: existe `tactical_investor_programa_virtual_c4`, activo y predeterminado.) (8-dic, noche: la creó un developer el 20-nov, no gerencia (`change_log`); [monto], meta varios cupos, ventas 17-nov a 18-ene, clases desde el 25-ene. Falta solo que gerencia comercial confirme esos datos: mensaje en el handoff, entrada «Students, roles y configuración». 9-dic: desarrollo ya le mandó el mensaje; espera su respuesta.)
 
 #### 460 — Líneas en la ficha del deal y abono por línea (antes corte 2, pasos 2, 3, 5 y 6)
 
@@ -212,7 +212,7 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
    sin abonos; con abonos, Anular.
 2. **`FormularioAbono`** (`components/deals/formulario-abono.tsx`): "¿Qué SKU está pagando?" entre las líneas del deal,
    con "Asignar otro SKU" ahí mismo. Se retira `abonos.concepto` y el texto "Aparte del programa".
-3. Re-colgar los adicionales de `sin_clasificar` a los SKUs que Mani cree con el popup del 459.
+3. Re-colgar los adicionales de `sin_clasificar` a los SKUs que desarrollo cree con el popup del 459.
 4. Permisos: closer sobre deal ajeno → 403.
 
 **Done**
@@ -226,7 +226,7 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
 
 #### 461 — Dinero sin ticket del programa: precio de referencia y comisión por línea
 
-**Antes de la parte de comisión, Mani confirma D9 con Daniel Tovar.**
+**Antes de la parte de comisión, desarrollo confirma D9 con gerencia.**
 
 1. Una función, `precioDeReferenciaDelCiclo` (en `lib/cohortes/`), = menor `precio_lista_usd` de los SKUs activos con
    cupo del ciclo; nulo si no hay. La leen, en vez de `cohorts.precio_usd`: `lib/queries/metas.ts`,
@@ -247,13 +247,13 @@ cohorte"), `crearCohorteAccion` (`app/(app)/p/[programa]/programa/acciones-progr
 - [x] Ningún lector de `programs.ticket_usd`, `programs.comision_porcentaje` ni `cohorts.precio_usd` en `lib`, `app`, `components`.
       (9-dic: las tres columnas salieron en la migración 0164 (#73) y ya no están en `lib/db/schema.ts`; ningún lector compila sin ellas (tsc).)
 - [x] Test de paridad: meta en USD, ticket perdido, proyección de ROAS y comisión idénticos donde el ciclo tiene un solo SKU con cupo.
-      (9-dic: tests/precio-de-referencia.test.ts:90 (meta USD 7.970, ticket perdido 797, proyección ROAS) y tests/comision-por-linea.test.ts:58 (comisión de un solo SKU = valor × % de la línea; la comisión no lee el precio de referencia, por eso no entra en el primero).)
+      (9-dic: tests/precio-de-referencia.test.ts:90 (meta [monto], ticket perdido 797, proyección ROAS) y tests/comision-por-linea.test.ts:58 (comisión de un solo SKU = valor × % de la línea; la comisión no lee el precio de referencia, por eso no entra en el primero).)
 - [x] Test: ciclo sin SKU con cupo → la cifra dice "sin precio" (nulo), nunca 0.
       (9-dic: tests/precio-de-referencia.test.ts:110.)
 
 #### 462 — Hub, ficha del lead, Students y MCP por SKU (antes corte 3, pasos 1, 2, 4, 5 y 6)
 
-Mani, 2-dic: un deal con SKUs de varios ciclos pertenece a todos en filtros y cifras (ADR 0147). Hecho en el 512 con `dealEnCiclo`: el filtro Cohorte del Hub y del tablero ya lo aplican; queda Vendido y SKUs vendidos por línea.
+Desarrollo, 2-dic: un deal con SKUs de varios ciclos pertenece a todos en filtros y cifras (ADR 0147). Hecho en el 512 con `dealEnCiclo`: el filtro Cohorte del Hub y del tablero ya lo aplican; queda Vendido y SKUs vendidos por línea.
 
 1. Filtros del Hub (`lib/queries/metricas-filtros.ts`): **Nombre del SKU** (agrupa por `skus.slug`) y **SKU**, al lado
    de Cohorte, con opciones de los SKUs que existen. Programa sigue siendo frontera.
@@ -273,21 +273,21 @@ Mani, 2-dic: un deal con SKUs de varios ciclos pertenece a todos en filtros y ci
 
 Cuando 459 a 462 están en producción y sin lectores: sale la tabla `productos` y `skus.producto_id`; salen
 `programs.ticket_usd`, `programs.comision_porcentaje` y `cohorts.precio_usd`. La lee a mano la sesión principal, con
-respaldo de lo que tenía datos (ADR 0131), y la aplica con el ok de Mani.
+respaldo de lo que tenía datos (ADR 0131), y la aplica con el ok de desarrollo.
 
 **Done**
 - [x] `git grep` de las cinco columnas y de `productos` vacío fuera de `drizzle/`. (8-dic: `lib/db/schema.ts` ya no tiene `ticket_usd`, `precio_usd` ni `productos`; `comision_porcentaje` queda solo en `skus` y `deal_lineas`; migración 0164, #73 `8cff9556`.)
-- [x] Respaldo de los valores retirados guardado antes de aplicar. (8-dic: `~/Desktop/mani/work/retia/respaldos/respaldo-463-2026-11-30.json`,
+- [x] Respaldo de los valores retirados guardado antes de aplicar. (8-dic: `~/work/retia/respaldos/respaldo-463-2026-11-30.json`,
       fuera del repo, generado por `scripts/respaldo-463.ts` el 30-nov a las 14:03 de Bogotá: 6 productos, 13 SKUs con su
-      producto, 5 programas, 12 cohortes y 94 deals con comisión. El script falla sin escribir si una columna ya no
+      producto, 5 programas, 12 cohortes y varios deals con comisión. El script falla sin escribir si una columna ya no
       existe, así que corrió con la 0164 todavía sin aplicar.)
 
 #### 464 — El ciclo del deal lo define su SKU; SKUs predeterminados (ADR 0140)
 
 **Depende de 459. Va a producción junto con el 460 o después** (con varios predeterminados el abono tiene que elegir
-línea). Prioridad de Mani, 20-nov: que los closers operen sin huecos lo antes posible.
+línea). Prioridad de desarrollo, 20-nov: que los closers operen sin huecos lo antes posible.
 
-1. Migración (la aplica la sesión principal con el ok de Mani): `skus.predeterminado` boolean, default `false`. Sin índice
+1. Migración (la aplica la sesión principal con el ok de desarrollo): `skus.predeterminado` boolean, default `false`. Sin índice
    único: varios por programa.
 2. Tabla de SKUs de la vista del programa: interruptor **Predeterminado** al lado de **Cuenta como cupo**, solo
    `esAdministrador`, por el molde con `change_log`.
@@ -315,17 +315,17 @@ línea). Prioridad de Mani, 20-nov: que los closers operen sin huecos lo antes p
 - [x] Test: un SKU predeterminado desactivado no se asigna.
       (9-dic: tests/propuestas-de-sku-del-deal.test.ts:62.)
 - [x] Test: forjar el POST de un closer que prende Predeterminado → 403 y la base no se mueve.
-      (9-dic: el rechazo se expresa como ok:false (catalogo-skus.test.ts:74/:84), decisión de Mani.)
+      (9-dic: el rechazo se expresa como ok:false (catalogo-skus.test.ts:74/:84), decisión de desarrollo.)
 - [x] Test: el tablero sin parámetros no filtra por ciclo; `?cohorte=<id>` viejo sigue filtrando.
       (9-dic: tests/kanban.test.ts:364 (`ids({})` trae todos y `?cohorte=<id>` filtra) y :598 (`parsearFiltros` deja el ciclo sin filtrar).)
 - [x] `git grep cohorteActiva` solo en Hub, Juanito, semáforo, alertas y metas.
       (9-dic, revisados los usos fuera de esos cinco: lib/queries/kanban.ts:943 (solo la fecha `inicioDeLaCohorteActiva` de las opciones del tablero, no filtra deals), lib/queries/cartera.ts:77 (último respaldo de fecha de pago, después del inicio de clases de las líneas del deal, `fechaEfectivaDePago` en lib/deals/pago.ts:36), lib/mcp/herramientas/operacion.ts:271 (informa `cohorte_activa` en las opciones, no filtra) y lib/catalogo/reportes-whatsapp.ts:136 (Juanito, valida el umbral del reporte). Ninguno deriva el ciclo de un deal; todos son por fecha (ADR 0140 punto 7). Sin cambios de código.)
-- [x] **9-dic (decisión de Mani): basta el recorrido en `dev:local`; en producción el abono mandaría un Purchase falso a Meta.** Recorrido en producción con un closer: crea deal, ve su SKU, lo cambia, registra abono.
+- [x] **9-dic (decisión de desarrollo): basta el recorrido en `dev:local`; en producción el abono mandaría un Purchase falso a Meta.** Recorrido en producción con un closer: crea deal, ve su SKU, lo cambia, registra abono.
       *9-dic, recorrido en `dev:local` como closer (maria.closer): con Virtual C2 prendido como predeterminado, el deal
       nuevo nace con su línea C2 propuesta y valor vendido «—»; «Cambiar SKU» a Programa virtual C1 anula la C2, deja la
       C1 propuesta, cambia el título y escribe la nota con el motivo; el formulario de abono avisa que «En gestión» aún no
-      cobra. El abono se hizo en ComunicArte local (Tactical local no tiene plataformas de pago sembradas): USD 300 con
-      autor, el deal pasa a Ganado parcial con vendido USD 797 (la línea completa). En producción no se hizo: decide Mani.*
+      cobra. El abono se hizo en ComunicArte local (Tactical local no tiene plataformas de pago sembradas): [monto] con
+      autor, el deal pasa a Ganado parcial con vendido [monto] (la línea completa). En producción no se hizo: decide desarrollo.*
 
 ### 465 — Un ciclo nuevo hereda los umbrales del anterior (ADR 0141)
 
@@ -350,7 +350,7 @@ Va **después de que el 461 esté en main**, porque los dos tocan `lib/catalogo/
 ## Fuera de este ticket
 
 - Retirar `deals.cohort_id` y `deals.valor_vendido_usd` cuando sus lecturas migren a las líneas (ticket nuevo, por
-  partes; Mani lo pidió el 19-nov para quitar la redundancia).
+  partes; desarrollo lo pidió el 19-nov para quitar la redundancia).
 - Mapear la oferta de Hotmart a un SKU (449).
 
 - **8-dic (auditoría del tracker):** el 463 (retiro de `productos`, `programs.ticket_usd`, `programs.comision_porcentaje` y `cohorts.precio_usd`) está en main (#73, `8cff9556`, migración 0164) y en producción (`to_regclass('productos')` nulo, columnas ausentes); la fila del 463 del README dice «todo» y está desfasada. El 525 (ADR 0151, hecho el 8-dic) quitó la ventana, la meta de cupos y el inicio de clases del ciclo y los pasó al SKU (`skus.meta_cupos`, migraciones 0174 a 0176), así que el texto de los puntos 3 y 4 del 459 sobre «ventana y meta obligatorias» en el popup quedó enmendado por el ADR 0151. Falta, y es de personas: recorrido en producción con un closer (464), que gerencia cree un ciclo y vea los umbrales heredados (465, a revisar contra el 525), el re-colgado G2 del 460 y la verificación del 459.

@@ -35,7 +35,7 @@ Que el closer tenga a mano todo lo del deal en una pantalla, en el orden de §9.
 
 Sí, esfuerzo `medium`, con revisión visual.
 
-## Cierre (1-oct, Mani; checkpoint `cp-20261002-1`)
+## Cierre (1-oct, desarrollo; checkpoint `cp-20261002-1`)
 
 - **Hecho** (`0eec9bf`, `0c1ac3b`): cabecera con el nombre derivado (`lib/deals/nombre.ts`, nunca guardado),
   valor vendido, ticket base, descuento y saldo; Origen con los seis UTM crudos por `utmsDelEnvio` (ADR 0004);

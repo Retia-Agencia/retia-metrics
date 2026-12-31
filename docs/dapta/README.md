@@ -28,10 +28,10 @@ etiqueta final). Por eso el score guarda los tres ejes del Typeform:
 - El envío parcial va después de la pregunta 8 (inversión): es el parcial previo al Calendly del ADR 0061.
 
 Se verificó contra el motor real de Dapta (`packages/engine/src/form-logic.ts`), con las 216 combinaciones de
-respuestas de cada programa contra la lógica de su Typeform: cero diferencias. Mani revisó la lógica en el
+respuestas de cada programa contra la lógica de su Typeform: cero diferencias. Desarrollo revisó la lógica en el
 editor el 30-sep.
 
-## Estándar de puntaje (el mismo en TODO formulario, Typeform o Dapta; Mani, 1-oct, ADR 0069)
+## Estándar de puntaje (el mismo en TODO formulario, Typeform o Dapta; desarrollo, 1-oct, ADR 0069)
 
 Solo puntúan tres preguntas; motivación y urgencia "Muy urgente" o "Puede esperar" no suman. Cambia por programa
 solo la tabla de ingresos (abajo, en `PROGRAMAS` del generador). Un formulario que se aparte de esto es un bug.
@@ -41,7 +41,7 @@ solo la tabla de ingresos (abajo, en `PROGRAMAS` del generador). Un formulario q
 - **Descalificantes** (−100 cada uno en el score de Dapta): ingreso en un rango marcado como descalificante, urgencia
   "No es prioridad", inversión "No, en este momento no cuento con los recursos".
 - **`lead_quality`:** `High` sin descalificantes (ve el Calendly), `Low` con alguno.
-- **Excepción nombrada (Mani, 16-oct): AI Second Brain Jurídico (Form30x)** descalifica además "No lo tengo permitido"
+- **Excepción nombrada (desarrollo, 16-oct): AI Second Brain Jurídico (Form30x)** descalifica además "No lo tengo permitido"
   (instalar o usar programas de IA), porque sin eso no puede implementar el producto. Su ingreso descalifica por debajo
   de USD 1.000 (`docs/operations.md` §2.2).
 - **`lead_value`:** 30-50 puntos → MUY ALTO VALOR (con descalificantes, ALTO VALOR) · 15-29 → ALTO VALOR (VALOR
@@ -77,12 +77,12 @@ en todo paso, también en los ocultos: por eso el nombre quedó en `qualificatio
 tiene destino webhook todavía. El Typeform vivo de Tactical (`GmPGBOf9`) no tiene `hvm_points` ni `lead_value` y le
 faltan `utm_id`, `ad_id`, `adset_id` y `campaign_id`: su form de Dapta sigue el estándar de puntaje, no esa versión.
 
-**Publicados por Mani el 30-sep, con los placeholders todavía puestos** (Calendly `calendly.com/REEMPLAZAR` y redirects
+**Publicados por desarrollo el 30-sep, con los placeholders todavía puestos** (Calendly `calendly.com/REEMPLAZAR` y redirects
 `example.com/REEMPLAZAR-*`, verificado en la página pública). Links: ComunicArte
 `forms.dapta.ai/4bgty3/f/postulacion-evento-comunicarte`, Memorable `forms.dapta.ai/rx4i7a/f/postulacion-memorable`.
-**El 117 ya está y el 130 se cerró el 1-oct; ComunicArte recibe por Dapta en producción. Falta la pantalla final (redirects, ver abajo) antes de repartir el link.** Calendly de ComunicArte confirmado por Mani:
-`calendly.com/eventoscomunicarte-info/postulacion-comunicarte`, ya en el generador; Mani conectó Calendly en Dapta
-(`info@eventoscomunicarte.com`) y publicó: **en vivo desde el 30-sep** (verificado en la página pública). Memorable
+**El 117 ya está y el 130 se cerró el 1-oct; ComunicArte recibe por Dapta en producción. Falta la pantalla final (redirects, ver abajo) antes de repartir el link.** Calendly de ComunicArte confirmado por desarrollo:
+`calendly.com/eventoscomunicarte-info/postulacion-comunicarte`, ya en el generador; desarrollo conectó Calendly en Dapta
+(`<correo-de-ComunicArte>`) y publicó: **en vivo desde el 30-sep** (verificado en la página pública). Memorable
 todavía no tiene Calendly: su formulario publicado muestra `calendly.com/REEMPLAZAR`. Cómo se configura un programa de
 punta a punta: `docs/operations.md` §2.1.
 
@@ -155,7 +155,7 @@ de ComunicArte hay además un formulario viejo, **"Postulación Método ComunicA
 trabajo y no se toca. El enlace público del nuevo será `forms.dapta.ai/4bgty3/f/postulacion-evento-comunicarte`
 (`4bgty3` es el código de la cuenta) cuando se publique.
 
-## Fuentes en el CRM (30-sep: activas y con secreto, puestos por Mani en `/ajustes/fuentes`, que desde el 178 vive en la tab Programa)
+## Fuentes en el CRM (30-sep: activas y con secreto, puestos por desarrollo en `/ajustes/fuentes`, que desde el 178 vive en la tab Programa)
 
 **El mapeo de una fuente Dapta va VACÍO.** El adaptador encuentra solo `nombre`, `email` y `whatsapp`; las UTM salen
 de su lugar fijo, y el Estado, `lead_value`, `lead_quality` y el puntaje salen del outcome y del score, no del

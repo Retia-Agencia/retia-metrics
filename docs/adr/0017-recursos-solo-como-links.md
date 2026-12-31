@@ -16,7 +16,7 @@ que se desincronizan.
 la anterior como no vigente; no la sobrescribe. `vigente` dice cuál es la versión de hoy; `activo` es
 el borrado suave del molde (ADR 0012), y son dos cosas distintas.
 
-**3. La excepción es el comprobante de un abono: puede ser un link o una foto** (Mani, 20-sep:
+**3. La excepción es el comprobante de un abono: puede ser un link o una foto** (desarrollo, 20-sep:
 *"todo CRM debe poder tener archivos; lo básico son los comprobantes de cada venta"*). La foto va a
 Supabase Storage, en un bucket privado, **detrás de una interfaz propia** (`lib/archivos/`) y con URLs
 firmadas desde el servidor (ADR 0047). Entra con el ticket 035, no antes (ADR 0006).

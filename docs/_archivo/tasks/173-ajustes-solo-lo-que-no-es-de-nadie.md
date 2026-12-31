@@ -12,7 +12,7 @@ status: done
 # 173 — Ajustes solo con lo que no es de nadie: Webhook Health, Canales del Paid Trafficker, Motivos y Áreas
 
 Sesión **S6**, ola O3 parte 2 (después del 171). **Absorbe el 102** (el rol Paid Trafficker y `manejaPauta`), que
-lleva migración: la genera y aplica la sesión principal con el ok de Mani; la sesión entrega el cambio de
+lleva migración: la genera y aplica la sesión principal con el ok de desarrollo; la sesión entrega el cambio de
 `lib/db/schema.ts` y el código.
 
 ## Alcance
@@ -38,7 +38,7 @@ lleva migración: la genera y aplica la sesión principal con el ok de Mani; la 
 Suyos: `app/(app)/ajustes/page.tsx`, `ajustes/salud/*`, `ajustes/canales/*`, `ajustes/catalogos/*`,
 `components/admin/entregas-webhook.tsx` (el 170 cambia antes un enlace; rebasar), `components/admin/canales-admin.tsx`,
 `components/catalogos-admin.tsx`, `components/admin/areas-admin.tsx`, `lib/queries/entregas-webhook.ts`,
-`lib/auth/roles.ts` (contrato transversal: el cambio lo aprueba Mani en la revisión), `lib/nav.ts` (solo los items de
+`lib/auth/roles.ts` (contrato transversal: el cambio lo aprueba desarrollo en la revisión), `lib/nav.ts` (solo los items de
 Ajustes y del Paid Trafficker), `lib/db/schema.ts` (el enum de rol; la migración es de la sesión principal).
 
 Tests: `tests/salud-crm.test.ts`, `tests/canales.test.ts`, `tests/roles.test.ts`, `tests/guards.test.ts`,
@@ -53,11 +53,11 @@ Tests: `tests/salud-crm.test.ts`, `tests/canales.test.ts`, `tests/roles.test.ts`
 
 ## Estado y nota de cierre (S6, 3-oct) · ENTREGADO SIN VALIDAR
 
-**Para la sesión principal: revisa si la implementación ya está completa.** Implementó Kiro (el cupo de Codex se agotó hasta las 3:32 PM); Claude revisó el diff. Por decisión de Mani **no se corrieron tests** (swap 10,7 de 11,3 GB) ni `npm run build`. Typecheck y lint salieron limpios en el worktree.
+**Para la sesión principal: revisa si la implementación ya está completa.** Implementó Kiro (el cupo de Codex se agotó hasta las 3:32 PM); Claude revisó el diff. Por decisión de desarrollo **no se corrieron tests** (swap 10,7 de 11,3 GB) ni `npm run build`. Typecheck y lint salieron limpios en el worktree.
 
 **Por correr en la sesión central:** `npm test -- tests/roles.test.ts tests/paginas.test.ts tests/salud-crm.test.ts tests/canales-accion.test.ts tests/calendly-webhook-ruta.test.ts tests/rol-de-vista-centralizado.test.ts`, y `npm run build` (`components/admin/entregas-webhook.tsx` es cliente). Recorrido en `dev:local` y petición forjada de un closer a la acción de crear canal (espera 403 y base sin moverse).
 
-**Migración pendiente (sesión principal, con ok de Mani):** `ALTER TYPE "rol" ADD VALUE IF NOT EXISTS 'paid_trafficker'` con `SET lock_timeout = '5s'`, **después de desplegar este código**. `schema.ts` ya tiene el valor.
+**Migración pendiente (sesión principal, con ok de desarrollo):** `ALTER TYPE "rol" ADD VALUE IF NOT EXISTS 'paid_trafficker'` con `SET lock_timeout = '5s'`, **después de desplegar este código**. `schema.ts` ya tiene el valor.
 
 **Hecho:** rol `paid_trafficker` y `manejaPauta` (solo en `lib/auth/roles.ts`); nav e inicio del rol por capacidad (solo Ajustes, aterriza en `/ajustes/canales`); Canales exige `manejaPauta` en página y acciones; Áreas en `/ajustes/areas`; Motivos titulada en `/ajustes/catalogos`; índice con Usuarios, Canales, Webhook Health, Motivos, Áreas y Rarezas de la migración; Webhook Health con 25 por página y cursor opaco por (fecha, id) sin `OFFSET`; `LIMITE_ENTREGAS` fuera.
 
@@ -72,7 +72,7 @@ Tests: `tests/salud-crm.test.ts`, `tests/canales.test.ts`, `tests/roles.test.ts`
 
 CI completo en verde. **Migración `0063_rol-paid-trafficker.sql` generada y leída** (`SET lock_timeout = '5s'` +
 `ALTER TYPE "public"."rol" ADD VALUE IF NOT EXISTS 'paid_trafficker'`, aditiva). El código ya está desplegado, así que el
-orden se cumple; **se aplica con el ok de Mani**. Hasta entonces, asignar el rol en producción falla con un error de enum.
+orden se cumple; **se aplica con el ok de desarrollo**. Hasta entonces, asignar el rol en producción falla con un error de enum.
 
 **Recorrido** (`dev:local`): índice con las seis tarjetas; Webhook Health con 25 y "Ver anteriores" hasta 32 (sembradas 30
 en local) sin errores; el paid trafficker aterriza en Canales, solo ve Ajustes y crea un canal; **un closer forjando
@@ -81,4 +81,4 @@ en local) sin errores; el paid trafficker aterriza en Canales, solo ve Ajustes y
 Lo no hecho (rutas viejas de Programas y Fuentes, Motivos para closers) va al **178**. El Dashboard del paid trafficker
 sigue fuera de alcance.
 
-**3-oct, cierre:** 0063 aplicada en producción con el ok de Mani (ref `hfqmiyiuyqapdsbywrag`, 64 de 64, sin transacciones largas antes). El enum `rol` ya tiene `paid_trafficker`.
+**3-oct, cierre:** 0063 aplicada en producción con el ok de desarrollo (ref `<ref-del-proyecto>`, 64 de 64, sin transacciones largas antes). El enum `rol` ya tiene `paid_trafficker`.

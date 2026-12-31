@@ -1,7 +1,7 @@
 ---
 id: 210
 etapa: corte
-serves: "reunión del 8-oct (Jero): reclamar uno por uno le alarga el trabajo"
+serves: "reunión del 8-oct (setter A): reclamar uno por uno le alarga el trabajo"
 depends: [157]
 status: done
 ---
@@ -10,9 +10,9 @@ status: done
 
 ## Por qué existe
 
-Hoy un deal que entra sin cita cae sin dueño en "Por setear" del Inbox y alguien lo reclama (070). Jero es el
-único setter de ComunicArte y Tactical: reclamar uno por uno solo le alarga el trabajo. Mani no quiere esa
-regla fija en el código ("siempre a Jero"), porque Retia va a sumar programas y setters.
+Hoy un deal que entra sin cita cae sin dueño en "Por setear" del Inbox y alguien lo reclama (070). Setter A es el
+único setter de ComunicArte y Tactical: reclamar uno por uno solo le alarga el trabajo. Desarrollo no quiere esa
+regla fija en el código ("siempre a setter A"), porque Retia va a sumar programas y setters.
 
 ## Decisión (reunión del 8-oct)
 

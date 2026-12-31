@@ -24,7 +24,7 @@ significado. Dos cosas con el mismo nombre se confunden en el código y en la co
   qué significa `utm_content` en ese canal (anuncio, closer, cuenta), `activo`, `change_log`.
 - **Dentro:** índice único sobre `(utm_source, utm_medium)`.
 - **Dentro:** el seed del catálogo inicial propuesto (documento del 24-sep §3.3), por la función del
-  catálogo y con `actorDelScript()` (ADR 0029), **después** de que Alejo confirme las áreas.
+  catálogo y con `actorDelScript()` (ADR 0029), **después** de que gerencia comercial confirme las áreas.
 - **Dentro:** las reglas para valores históricos (`instagram rosario / linktree`), que clasifican hacia
   atrás sin reescribir el crudo (ADR 0004).
 - **Fuera:** escribir el área en `leads` o `deals`. Se deriva.
@@ -52,7 +52,7 @@ Sí. **La migración la genera y aplica la sesión principal.**
 
 ---
 
-## Decisiones 2026-09-30 (Mani, sesión 54)
+## Decisiones 2026-09-30 (desarrollo, sesión 54)
 
 - **Un catálogo global**, no por programa: la convención de UTM es la misma en todos (ADR 0051), así que
   `ig / paid_social` significa lo mismo en ComunicArte y en Tactical. Las métricas se siguen cortando por
@@ -72,7 +72,7 @@ Sí. **La migración la genera y aplica la sesión principal.**
 - **Abierto (PQ9, Pauta):** que manden por escrito cómo agrupan, para confirmar formato y área de cada canal.
 - Migración **0047** (tabla `canales`, enum `formato_utm`), aditiva.
 
-## Cierre 2026-09-30 (sesión 54, Mani)
+## Cierre 2026-09-30 (sesión 54, desarrollo)
 
 - **Código:** `lib/catalogo/canales.ts` (molde; el molde ganó `mensajeDuplicado` opcional), `lib/atribucion/canal.ts`
   (`resolverCanal`, puro: exacto > comodín > sin clasificar; "sin UTM" aparte; macros y vacíos cuentan como ausentes;
@@ -80,13 +80,13 @@ Sí. **La migración la genera y aplica la sesión principal.**
   (`clasificacionDeEnvios`: envíos por canal y pares sin canal por programa, en una pasada), `/ajustes/canales`
   (solo administradores; crear desde un par, editar, desactivar), `scripts/cargar-canales.ts`. Un área con canales ya
   no se borra (dependiente declarado). Implementó Codex; revisión, arreglos y recorrido de Claude.
-- **Producción (ok de Mani):** 0047 aplicada; 26 canales sembrados por el molde (130 filas de `change_log`).
-  Medido al sembrar: **5.140 envíos clasificados**; en 0 solo `paid_social` (Pauta aún no aplica la plantilla) y
+- **Producción (ok de desarrollo):** 0047 aplicada; 26 canales sembrados por el molde (130 filas de `change_log`).
+  Medido al sembrar: **varios envíos clasificados**; en 0 solo `paid_social` (Pauta aún no aplica la plantilla) y
   `closer / referido` (llega con el 086); sin canal, 5 envíos de prueba de Tactical (`prueba`, `test`,
   `test_url_parameter`, `null / linktree`), que el gerente decide.
 - **Cuidado:** un canal creado desde un par sin source queda como comodín de ese medium.
-- **Quién mapea:** hoy un administrador; con el 102, el paid trafficker (Mani, 30-sep).
+- **Quién mapea:** hoy un administrador; con el 102, el paid trafficker (desarrollo, 30-sep).
 - **Siguiente:** el 085 usa `resolverCanal` como primer paso y lee `formato` para interpretar content/term.
-- **Áreas desde la pantalla (Mani, 30-sep):** `/ajustes/canales` suma un bloque de Áreas (crear, renombrar,
+- **Áreas desde la pantalla (desarrollo, 30-sep):** `/ajustes/canales` suma un bloque de Áreas (crear, renombrar,
   desactivar, con cuántos canales tiene cada una), por el mismo molde y la misma guarda. Una área no se borra; si se
   desactiva con canales, esos canales muestran "Área inactiva".

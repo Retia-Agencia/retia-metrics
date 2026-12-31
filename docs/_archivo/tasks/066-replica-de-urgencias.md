@@ -79,7 +79,7 @@ UTM pero no casa con ningún canal ni campaña). Los canales se leen del catálo
 - **Tests:** `tests/urgencias.test.ts` (10: días, ventana, semáforo en los dos sentidos, las cubetas en
   cero, el canal histórico, anuladas y otro programa fuera) y la guarda en `tests/paginas.test.ts`.
 
-**Para Mani:**
+**Para desarrollo:**
 
 1. 🟡 El umbral del semáforo (75% del promedio) es propuesta: la hoja no documenta su corte y no hay
    objetivos (122) para estas agendas. Vive en una constante (`UMBRAL_ACEPTABLE`).

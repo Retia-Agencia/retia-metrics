@@ -15,7 +15,7 @@ de admisión bloqueó comandos pesados por memoria crítica de la máquina.
 - **Código muerto seguro: ~1.350 líneas** en `lib/` y `components/` (58 exportaciones sin ningún lector, ~490 líneas;
   ~480 líneas de funciones y un componente que solo usan los tests; 4 archivos de `lib/` que solo importan los tests,
   ~250 líneas; 2 archivos de test que nunca corren, 122 líneas). Arrastran **~1.100 líneas de tests** que los cuidan.
-- **Código dormido que pide decisión de Mani: ~8.800 líneas** (migración de gestión y traslado desde Sheets que no se
+- **Código dormido que pide decisión de desarrollo: ~8.800 líneas** (migración de gestión y traslado desde Sheets que no se
   ejecutará para los programas actuales, cockpit en pausa, backfills de una vez ya corridos, venta de la pasarela sin
   llamador) más **~3.300 líneas de tests** sobre ese código.
 - **Redundancias: 14 preguntas de negocio con 2 a 10 implementaciones** (la peor: "qué día y hora de Bogotá es este
@@ -26,7 +26,7 @@ de admisión bloqueó comandos pesados por memoria crítica de la máquina.
 
 ## Inventario de código muerto
 
-Leyenda de acción: **borrar** (sin decisión), **mover** (a tests/helpers o a historia), **confirmar** (Mani decide).
+Leyenda de acción: **borrar** (sin decisión), **mover** (a tests/helpers o a historia), **confirmar** (desarrollo decide).
 
 | Archivo / símbolo | Tipo | Evidencia | Acción | Riesgo |
 |---|---|---|---|---|
@@ -52,7 +52,7 @@ Leyenda de acción: **borrar** (sin decisión), **mover** (a tests/helpers o a h
 | `app/api/cron/meta-capi/route.ts` | cron sin agenda en el repo | no está en `vercel.json` ni en `docs/operations.md`; es `POST` (los crons de Vercel envían `GET`); lo llama `pg_cron` según `docs/agents/handoff.md:1310` | no borrar; documentarlo en `operations.md` | medio si alguien lo "limpia" |
 | 15 archivos de `scripts/` sin entrada en `package.json`: `376-adicionales.ts`, `376-cohortes-activas.ts`, `376-recalcular-etapas.ts`, `cargar-enlaces-pago.ts`, `contar-bitacora-sql.ts`, `cuadre-del-hub.ts`, `explain-hechos.ts`, `partir-reagendas-historicas.ts`, `recolgar-abonos.ts`, `rellenar-contactos-de-altas-389.ts`, `rellenar-gasto-de-pauta.ts`, `rellenar-origen-de-deals.ts`, `respaldo-463.ts` (y `lib/db/cliente-de-script.ts`, que solo usa `explain-hechos.ts`) | script de una vez | knip `files`; 1.024 l de scripts | confirmar: 535 los dejó como "evidencia de lo que se corrió"; propuesta: registrar en `operations.md` y borrar (git guarda la evidencia) | bajo |
 | `lib/calendly/partir-reagendas-historicas.ts` (310 l), `lib/deals/recolgar-abonos.ts` (93 l), `lib/deals/rellenar-origen.ts` (96 l) | lógica de backfill en `lib/` | importadores: su script y su test (`imp.py`) | confirmar con los scripts; con ellos salen `tests/partir-reagendas-historicas.test.ts` (158 l), `tests/recolgar-abonos.test.ts` (35 l) y la parte de backfill de `tests/origen-del-envio.test.ts` | bajo, regla 2 de salida de `tests.md` |
-| `lib/deals/venta-de-la-pasarela.ts` (227 l) y `lib/cohortes/vendiendo.ts` (18 l) | archivo solo tests | importadores: `tests/venta-directa.test.ts`, `tests/venta-directa-sin-sku.test.ts`, `tests/cohortes-vendiendo.test.ts` (422 l de test); el webhook `app/api/webhooks/pagos/[fuente]/route.ts:7` usa `procesarCompra`, no esta puerta | confirmar (535 la dejó: "retirarla es decisión de Mani") | medio: es el plan para Hotmart sin SKU |
+| `lib/deals/venta-de-la-pasarela.ts` (227 l) y `lib/cohortes/vendiendo.ts` (18 l) | archivo solo tests | importadores: `tests/venta-directa.test.ts`, `tests/venta-directa-sin-sku.test.ts`, `tests/cohortes-vendiendo.test.ts` (422 l de test); el webhook `app/api/webhooks/pagos/[fuente]/route.ts:7` usa `procesarCompra`, no esta puerta | confirmar (535 la dejó: "retirarla es decisión de desarrollo") | medio: es el plan para Hotmart sin SKU |
 | `lib/migracion/` (2.185 l, incluido `cockpit/` 685 l), `scripts/migrar-gestion.ts` (268 l), `scripts/trasladar-cockpit.ts` (136 l), `app/(app)/ajustes/migracion/page.tsx`, scripts `migracion:*` y `cockpit:*` | código dormido | `docs/operations.md:427-432`: ComunicArte y Tactical "no migran" (decisión del 7-oct, ticket 203), el procedimiento "se conserva para otro programa"; `docs/agents/handoff.md:136`: "no se corre `cockpit:importar --aplicar`" | confirmar: si no hay programa que vaya a migrar, mover a una rama o tag `historia/migracion-gestion` y borrar con sus ~2.600 l de tests (`migracion-*.test.ts`, `traslado-cockpit.test.ts`, `costura-e*.test.ts`) | medio: es reversible desde git |
 | `lib/sheets/traslado.ts` (231 l), `scripts/trasladar-desde-sheets.ts` (304 l), scripts `descubrir`, `inspeccionar`, `comparar`, `trasladar` (205 l) | código de un solo uso | `restricciones.md:325-330`: lib/sheets "sirve para leer una hoja UNA vez: el traslado y la migración"; `operations.md:243` los documenta | confirmar junto con el anterior | bajo |
 | 7 tablas del cockpit: `tematicas`, `referentes_tematicas`, `referentes_sugeridos`, `referentes_sugeridos_tematicas`, `calificaciones`, `guiones_limpios`, `colecciones_videos`, `videos_referentes`, `videos_grabados`, `traslado_cockpit` | tabla sin lectura en la app | `grep -rlw <tabla> lib app components` solo da `lib/migracion/cockpit/importar.ts` y `deshacer.ts`; `lib/media/*` lee `creadores`, `piezas`, `tiposPieza` | confirmar (traslado en pausa, `handoff.md:136`) | medio |
@@ -200,7 +200,7 @@ en `lib/format.ts` (fuera de él solo hay `toFixed(2)` para serializar montos a 
   `costura-e1/e2.test.ts`, `dedup.test.ts`, `zona-por-fuente.test.ts`) protegen un procedimiento que no se ejecutará
   para los programas actuales (`docs/operations.md:427-432`) y un traslado del cockpit en pausa (`handoff.md:136`).
 - **Por qué importa:** es ~4 % de la suite (`cat tests/*.test.ts | wc -l` = 83.309) corriendo en cada PR, y parte usa
-  PGlite (el 94 % del tiempo, `tests.md:8-10`). **Severidad:** media. **Acción:** decisión de Mani: si ningún programa
+  PGlite (el 94 % del tiempo, `tests.md:8-10`). **Severidad:** media. **Acción:** decisión de desarrollo: si ningún programa
   migrará desde Sheets en el corto plazo, crear el tag `historia/migracion-gestion`, borrar el código y sus tests, y
   dejar en `operations.md` el puntero al tag. `costura-e1/e2` prueban también la ingesta: revisar qué casos son de la
   ingesta viva antes de borrar. **Esfuerzo:** M. **Riesgo:** medio (reversible desde git).
@@ -454,7 +454,7 @@ lint, S-10), `restricciones.md#organizacion-por-dominio` (S-05, S-20). Desactual
    solo da `lib/dias-habiles.ts`; la regla ESLint nueva falla con una copia sintética.
 3. **La identidad del lead sale de `lib/sheets`** (S-05, R-11, R-12).
    Archivos: `lib/sheets/mapeo.ts` y sus 22 importadores. **Hecho cuando:** `grep -rn 'from "@/lib/sheets' lib app components | grep -v "^lib/sheets\|^lib/migracion\|lib/archivos/espejo-drive\|lib/catalogo/fuentes\|probar-fuente"` no da nada.
-4. **Decisión de Mani sobre lo dormido** (S-11, S-12, venta de la pasarela, tablas del cockpit, `cuotas_pactadas`,
+4. **Decisión de desarrollo sobre lo dormido** (S-11, S-12, venta de la pasarela, tablas del cockpit, `cuotas_pactadas`,
    rutas de redirección `/dashboard`, `/api/admin/ping`, `/api/me`). Una lista con sí/no por ítem.
    **Hecho cuando:** cada ítem tiene decisión escrita en su ticket; lo que sale, sale con tag de git y fila en
    `operations.md`; `knip --production` baja en la cifra correspondiente.

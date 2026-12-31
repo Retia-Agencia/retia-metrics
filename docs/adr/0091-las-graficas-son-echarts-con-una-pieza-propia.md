@@ -1,19 +1,19 @@
 # 0091: Las gráficas del CRM son ECharts, siempre a través de una pieza propia
 
-- **Estado:** reemplazado por el [ADR 0160](./0160-las-graficas-se-dibujan-con-shadcn-y-recharts.md) (16-dic-2026). Antes: aceptado, 14-oct-2026 (Mani, ticket 255, viendo el prototipo de las tres candidatas). Se construye en el
+- **Estado:** reemplazado por el [ADR 0160](./0160-las-graficas-se-dibujan-con-shadcn-y-recharts.md) (16-dic-2026). Antes: aceptado, 14-oct-2026 (desarrollo, ticket 255, viendo el prototipo de las tres candidatas). Se construye en el
   256.
 - **Confirma:** ADR 0006 (un paquete no entra antes del código que lo usa: ECharts se instala con el 256, no antes),
   ADR 0067 (número y % en cada comparación, la cifra abre su lista), `structure.md` §9 (Tinta: ningún color a mano).
 
 ## Contexto
 
-Las gráficas del Hub se dibujan a mano en SVG (`components/series-lineales.tsx`) y Mani las juzga pésimas. El Hub
+Las gráficas del Hub se dibujan a mano en SVG (`components/series-lineales.tsx`) y desarrollo las juzga pésimas. El Hub
 (ADR 0086) quiere que la data del CRM sea lo más visual posible para que se digiera sin leer tablas: embudos,
 comparaciones, distribución por día y hora, flujo de leads entre etapas. El 255 construyó la misma gráfica real
 (agendas acumuladas por día hábil, este mes contra el anterior, con meta y clic a la lista) en Recharts, ECharts y
 visx, en una rama desechable (`t255-prototipo`, commit `f28ba57`, borrada después de decidir).
 
-Mani descartó visx (hay que dibujar ejes y tooltips a mano, que es lo que se quería dejar) y pidió, entre Recharts
+Desarrollo descartó visx (hay que dibujar ejes y tooltips a mano, que es lo que se quería dejar) y pidió, entre Recharts
 y ECharts, **la que tenga más capacidades, sea fácil de mantener y dé flexibilidad para crear lo necesario**.
 
 | Criterio | Recharts 3.10.1 | ECharts 6.1.0 |
@@ -48,7 +48,7 @@ El tiempo de render no separó a nadie: las tres marcaron entre 117 y 164 ms en 
      gráfica concreta lo pide por volumen.
    - **Carga solo en el cliente y solo donde hay gráfica** (`next/dynamic`), para que el peso no llegue a pantallas
      sin gráficas.
-3. **Lo que importa es el tooltip al pasar el mouse** (Mani, 14-oct): en cada punto dice el día, el valor, contra
+3. **Lo que importa es el tooltip al pasar el mouse** (desarrollo, 14-oct): en cada punto dice el día, el valor, contra
    qué se compara y el cambio en número y %. Recorrer los puntos con el teclado **no es requisito**. El clic en un
    punto para abrir el dato **queda para después** (se decide aparte); mientras tanto la cifra abre su lista desde
    fuera de la gráfica, como hoy (ADR 0067). La pieza enciende el módulo `aria` y deja la tabla alternativa, que no
@@ -63,7 +63,7 @@ El tiempo de render no separó a nadie: las tres marcaron entre 117 y 164 ms en 
 - Cada gráfica nueva es un objeto de opciones dentro de la pieza: más corto que JSX y fácil de revisar en un diff.
 - El primer render de una pantalla con gráfica pesa unos 190 KB gzip más; a la escala del CRM (cinco usuarios, red de
   oficina) no se nota, y el `next/dynamic` lo saca de las pantallas sin gráficas.
-- No hay puntos enfocables por teclado dentro de la gráfica, y está bien así (Mani, 14-oct). El clic por punto, si se
+- No hay puntos enfocables por teclado dentro de la gráfica, y está bien así (desarrollo, 14-oct). El clic por punto, si se
   pide, ECharts lo da con un evento `click` en la pieza.
 
 ## Alternativas descartadas
@@ -71,7 +71,7 @@ El tiempo de render no separó a nadie: las tres marcaron entre 117 y 164 ms en 
 | Alternativa | Por qué no |
 |---|---|
 | Recharts | más liviana y más accesible por punto, pero con la mitad de tipos y sin `dataZoom`, `visualMap` ni heatmap: el Hub se quedaría corto en los primeros tickets de gráficas nuevas |
-| visx | 25 KB, pero ejes, escalas y tooltips se arman a mano en cada gráfica (Mani: no) |
+| visx | 25 KB, pero ejes, escalas y tooltips se arman a mano en cada gráfica (desarrollo: no) |
 | `echarts-for-react` | resuelve 40 líneas a cambio de una dependencia con menos mantenimiento que ECharts |
 | Claude Dashboards | referencia de diseño, no candidata: vive fuera del CRM y se salta su rol y su frontera de programa (H-8) |
 

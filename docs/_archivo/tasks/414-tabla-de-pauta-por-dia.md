@@ -1,14 +1,14 @@
 ---
 id: 414
 etapa: pauta
-serves: "docs/paid-media-excels-2026-11-10.md §5 opción B y §6 · pedido de Dani Rodríguez (7-nov): sección diaria · docs/diseno-cifra-y-pauta.md §4.3"
+serves: "docs/paid-media-excels-2026-11-10.md §5 opción B y §6 · pedido de media B (7-nov): sección diaria · docs/diseno-cifra-y-pauta.md §4.3"
 depends: [412, 419]
-status: done  # 9-dic (decisión de Mani): Mani acepta la tabla como está; el chip «Cambio contra el día anterior» queda fijo (la comparación va siempre)
+status: done  # 9-dic (decisión de desarrollo): desarrollo acepta la tabla como está; el chip «Cambio contra el día anterior» queda fijo (la comparación va siempre)
 ---
 
 # 414 — Tabla de Pauta por día
 
-> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** sigue; su bloque Comercial lo cambia el 507 y su fila Agendadas el 503.
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** sigue; su bloque Comercial lo cambia el 507 y su fila Agendadas el 503.
 
 ## Alcance
 
@@ -17,7 +17,7 @@ status: done  # 9-dic (decisión de Mani): Mani acepta la tabla como está; el c
 - La última columna "en curso"; Comercial "Parcial" en ella. CSV por día.
 - Columnas razonables con desplazamiento horizontal y la primera columna pegada.
 - **Fila propia "Agendas según Meta"** en Tráfico (hoy va dentro del costo según Meta).
-- Si Mani ya decidió D-A, D-B y D-E (403 F1), sus arreglos en este mismo archivo van **antes** (I-1, I-2, I-8), cada uno con su
+- Si desarrollo ya decidió D-A, D-B y D-E (403 F1), sus arreglos en este mismo archivo van **antes** (I-1, I-2, I-8), cada uno con su
   test en rojo primero.
 
 **Bloqueo para cuadrar con el Excel (no para construir):** DM-8 (Q-2 y Q-3).
@@ -30,7 +30,7 @@ status: done  # 9-dic (decisión de Mani): Mani acepta la tabla como está; el c
   *(12-nov: `tests/pauta-semanal.test.ts` › «414»: inversión, agendadas, agendas de Meta, ventas y vendido suman la semana;
   CPM, CTR y llegada suman sus partes; el costo de la semana es el gasto de los días entre sus agendas, porque un día con 0
   agendas no tiene costo.)*
-- [x] **9-dic (decisión de Mani): Mani acepta la tabla como está; el chip «Cambio contra el día anterior» queda fijo (la comparación va siempre).** Por día con "en curso", "Parcial" y CSV; igual al boceto. *(Hecho: «en curso», «Parcial» en Comercial de la columna
+- [x] **9-dic (decisión de desarrollo): desarrollo acepta la tabla como está; el chip «Cambio contra el día anterior» queda fijo (la comparación va siempre).** Por día con "en curso", "Parcial" y CSV; igual al boceto. *(Hecho: «en curso», «Parcial» en Comercial de la columna
   que contiene hoy, CSV `pauta-diaria-…csv` y textos de la celda en día. **Falta** compararlo lado a lado con el boceto.)*
 - [x] **(Enmienda 13-nov, H-3 de `docs/reportes/revision-hub-metricas-mcp-2026-11-13.md`.) Toda celda que abre una lista
   cuenta lo mismo que su lista.** Deuda escrita en el handoff del 11-nov: "ninguna otra celda de la tabla semanal tiene su
@@ -69,4 +69,4 @@ comparar con el boceto; `test:humo`; el cuadre con el Excel (DM-8).
 
 ## 17-nov: respuestas de Paid Media
 - **Q-6: toda semana va de lunes a domingo, en los tres programas.** La columna semanal de la tabla ya es lunes a domingo (D-3); no hay que soportar el corte sábado a viernes de la hoja de ComunicArte. Al cuadrar contra ese Excel, comparar por días, no por su semana.
-- Q-2 (Michael): el CRM es la fuente de verdad en agendas; el Excel deja de ser referencia de cuadre. Q-3: los resultados faltan porque los closers no marcan, no por la tabla. Bloqueo restante: la cobertura diaria de resultados (428).
+- Q-2 (operaciones): el CRM es la fuente de verdad en agendas; el Excel deja de ser referencia de cuadre. Q-3: los resultados faltan porque los closers no marcan, no por la tabla. Bloqueo restante: la cobertura diaria de resultados (428).

@@ -8,7 +8,7 @@ status: done  # 8-dic: fases 1 a 5 en main (#222 a #228); 0174, 0175 y 0176 apli
 
 # 525 · La cohorte deja de ser un objeto del CRM; todo se busca y filtra por SKU
 
-## Pedido de Mani (8-dic)
+## Pedido de desarrollo (8-dic)
 «Hay que sacar cohortes por completo del CRM; eso lo reemplazan los SKUs, pues cada uno trae la cohorte a la que
 pertenece, entonces se filtra y se busca desde la info de los SKUs (la cohorte no es un objeto individual).»
 Pidió hablarlo antes de decidir el alcance. Hasta entonces la ventana del ciclo no entra al MCP (386 C2 salió sin ella).
@@ -33,7 +33,7 @@ Pidió hablarlo antes de decidir el alcance. Hasta entonces la ventana del ciclo
 3. ¿Qué responde «¿qué ciclo vende hoy?» (Hub, Juanito, semáforo) sin una ventana por ciclo?
 4. ¿La regla «la meta pertenece a la cohorte» se reescribe como «la meta pertenece al ciclo del SKU»?
 
-## Decisión (8-dic, grill con Mani): ADR 0151
+## Decisión (8-dic, grill con desarrollo): ADR 0151
 Respuestas a las preguntas de arriba: (1) de la vista y de la base; (2) la meta es de cada SKU con cupo y el programa suma;
 (3) el ciclo con algún SKU vendiendo hoy, único porque dos ciclos distintos no comparten días de venta; (4) la regla queda
 «la meta de cupos pertenece al SKU». Leads por día al programa; objetivos de pauta en el ciclo; inicio de clases por SKU;
@@ -102,7 +102,7 @@ Decisiones de la fase 1:
   `deals.cohortId` dentro de un `sql`, salvo un join de vista (`eq(cohorts.id, deals.cohortId)`) y `deal-en-ciclo.ts`.
 
 Dudas abiertas (no decididas en la fase 1):
-- Students filtra por ciclo solo con líneas, no con `dealEnCiclo`. Medido el 8-dic en producción: solo 1 de 5.564 deals
+- Students filtra por ciclo solo con líneas, no con `dealEnCiclo`. Medido el 8-dic en producción: solo parte de los deals
   vigentes no tiene líneas vigentes, y ese deal tampoco tiene cohorte. La derivada nunca agrega un ciclo que las líneas
   no tengan, así que no hace falta cambio. El `OR deals.cohort_id` de `dealEnCiclo` es redundante por construcción:
   candidato a retirarse en la fase 5.
@@ -124,7 +124,7 @@ Dudas abiertas (no decididas en la fase 1):
   primer SKU desde la pestaña Programa.
 - El `OR deals.cohort_id` de `dealEnCiclo` NO es redundante por construcción, contra lo que decía la duda de la fase 1:
   quitar o anular la última línea deja el deal sin líneas y con su `cohort_id` (`escribirDerivados` no lo toca sin líneas
-  de cupo). Hoy 0 de 5.602 deals vigentes, pero el camino existe; el OR se queda.
+  de cupo). Hoy parte de los deals vigentes, pero el camino existe; el OR se queda.
 
 ## Cómo se implementó (8-dic, todo en main con CI verde)
 Las fases de arriba eran el plan; así quedaron. Cada PR pasó por revisión de Codex (adversarial en base, dinero y borrados).
@@ -139,10 +139,10 @@ Las fases de arriba eran el plan; así quedaron. Cada PR pasó por revisión de 
 | #227 | 8670c4a7 | Hallado en el recorrido: «Hoy» y «La semana» leían el objetivo de leads de la cohorte activa; ahora del programa, con o sin cohorte; textos que mandaban a Configuración corregidos. |
 | #228 | 5d4fd7eb | Fase 5: migración 0176 (DROP de `cohorts.meta_cupos`, `fecha_inicio_clases`, `meta_leads_dia`, con guarda); `crearCohorte` y `sinSkus` retirados; `seed-datos` no siembra ciclos. |
 
-Migraciones en producción: 0174 y 0175 aplicadas el 8-dic con el ok de Mani. 0176 aplicada el 8-dic (noche) con su ok,
+Migraciones en producción: 0174 y 0175 aplicadas el 8-dic con el ok de desarrollo. 0176 aplicada el 8-dic (noche) con su ok,
 con el deploy de #228 vivo: antes, 0 ciclos sin SKU con meta o clases y 0 dependencias de las tres columnas; después,
 `cohorts` queda con `id, program_id, codigo, fecha_inicio_ventas, fecha_cierre_ventas, notas`, el EXCLUDE sigue, el
-tracker pasa de 177 a 178 y la app viva lee ciclos sin error (Students de Comunicarte, 75 estudiantes en C3 y C4).
+tracker pasa de 177 a 178 y la app viva lee ciclos sin error (Students de Comunicarte, varios estudiantes en C3 y C4).
 El test de la guarda (`tests/migracion-0176-guarda-del-ciclo.test.ts`) se borró en #229, como pedía su encabezado.
 
 **Recorrido visual (8-dic, local `comunicarte-local`, gerente):** SKU sin cupo (meta oculta, ventana opcional) y con cupo
@@ -153,9 +153,9 @@ enlace Hotmart con SKU; change_log con actor en cada escritura.
 
 **Quedó fuera, a propósito:** el error de cruce no nombra el ciclo con el que choca (mejora de texto); el tipo de
 transacción obligatorio en las mutaciones de líneas (propuesto como sesión aparte); el MCP no edita la ventana ni la meta
-de un SKU (ticket 386, si Mani la pide).
+de un SKU (ticket 386, si desarrollo la pide).
 
 ## Done cuando
-- [x] Alcance decidido con Mani y escrito en un ADR que enmiende 0139 y 0140 (ADR 0151, 8-dic).
+- [x] Alcance decidido con desarrollo y escrito en un ADR que enmiende 0139 y 0140 (ADR 0151, 8-dic).
 - [x] Fases 1, 2, 3, 4 y 5 en main con CI verde (8-dic).
 - [x] Migración 0176 aplicada en producción tras el deploy de #228 (8-dic, noche).

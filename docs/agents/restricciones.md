@@ -11,7 +11,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   mal. La garantia vive en un indice unico de la base, no solo en el codigo (ADR 0005).
 <a id="programa-como-frontera"></a>
 - **El PROGRAMA es parte de la identidad de un lead, y dos programas no se cruzan JAMAS**
-  (Mani, 21-sep). Un lead siempre entra con su programa asignado, y la llave del dedup es
+  (desarrollo, 21-sep). Un lead siempre entra con su programa asignado, y la llave del dedup es
   `(program_id, email_normalizado)`, no el correo solo: **la misma persona en los dos programas son
   dos leads**, y eso es correcto, no un duplicado. La base ya lo enforza en todo lo que importa
   —`leads_programa_email_idx`, `lead_contactos_valor_idx`, `deals_uno_abierto_por_lead_y_programa_idx`,
@@ -32,10 +32,10 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 - **El ORIGEN de un lead tiene dos mitades y ninguna se inventa (ADR 0044, ADR 0045).** De donde vino
   el clic lo dice el **UTM**, que es texto copiado de la fuente y **no se normaliza ni se reescribe**
   (ADR 0004). Quien lo trajo lo dice `leads.traido_por_user_id`, que es una **FK real a `users`,
-  nunca texto** — escribirlo como nombre repetiria el ADR 0030 con `Maru`, `maru` y `closer maru`
+  nunca texto** — escribirlo como nombre repetiria el ADR 0030 con `closer B`, `maru` y `closer maru`
   como tres closers. **Un closer no teclea un UTM: tiene un enlace de captacion**, por closer y
   programa, **calculado y no guardado** (ADR 0024). Y el estandar de UTM son **TRES campos,
-  uno solo para todos los programas** (Mani, 21-sep): `utm_source` la plataforma, `utm_medium` el tipo
+  uno solo para todos los programas** (desarrollo, 21-sep): `utm_source` la plataforma, `utm_medium` el tipo
   de trafico, `utm_campaign` la campana. **Desde el 24-sep (ADR 0051) `utm_content` y `utm_term` se
   CAPTURAN pero ningun reporte los lee**, con UNA excepcion: `utm_content` lleva el **codigo opaco del
   closer** en su enlace (`utm_source=closer`, `utm_medium=referido`) y lo lee **solo el emparejador**,
@@ -48,7 +48,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   Tactical; y el 29-sep: en el `facebook / cpc` historico de Retia es el conjunto). **Desde el 14-oct (ADR 0087, ticket 246) el area y el canal salen de una REGLA, no
   de un catalogo:** `utm_medium` pago (`cpc`, `paid_social`, `paid`) = Paid; `referido` = Referidos; con
   `utm_source` o `utm_medium` = Organico; sin ninguno = Sin UTM. El canal es la primera palabra de
-  `utm_source` (con alias: `ig`, `fb`...) y la cuenta el resto (`instagram rosario` = Instagram · Rosario). La
+  `utm_source` (con alias: `ig`, `fb`...) y la cuenta el resto (`instagram rosario` = Instagram · creador B). La
   respuesta vive en `resolverCanal` (`lib/atribucion/canal.ts`) y nadie la duplica; la tabla `canales` sigue
   en el esquema pero ya no la lee nadie: su pantalla de Ajustes es un redirect a Hub › Origen (248). Ningun link de organico o
   de closer se arma a mano: sale del builder del CRM; los de Meta los arma Meta con sus macros. Una macro que
@@ -186,7 +186,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   **El editor solo abre su cola, `/edicion`, y audiovisual sus grabaciones, `/grabaciones` (ADR 0164):** lo que se abra por descarte («cualquier rol menos…», una sesión
   sin más) pregunta `soloAbreSuPantalla`: ni leads, ni programas, ni manual, ni IA, aunque conserve marcas de un rol anterior.
 <a id="developer-dueno"></a>
-- 👑 **El developer es el DUEÑO: no se le restringe NADA, en lo absoluto** (Mani, 18-sep; ADR 0025
+- 👑 **El developer es el DUEÑO: no se le restringe NADA, en lo absoluto** (desarrollo, 18-sep; ADR 0025
   punto 5). La proyeccion por rol existe para que una pantalla no le salga vacia, **nunca para
   darle menos** que a un gerente o un closer. De ahi la regla que se aplica al revisar codigo:
   **todo `rol === "..."` escrito a mano que excluya al developer es un bug, no una decision.** La
@@ -270,14 +270,14 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   Calendly de cada programa vive en `programs`, con las mismas reglas (ticket 109); su clave de firma del
   webhook (`calendly_signing_key`, 096) sigue las mismas reglas. **Otra excepcion (ADR 0062, 29-sep):** el
   token de la API de Meta (uno solo: el usuario del sistema de Retia lee las cuentas de todos los programas) vive en `meta_conexiones`, con las mismas reglas (ticket 119).
-  **Y otra (Mani, 29-sep; construida el 6-oct con el 126 B):** el token de la API de Typeform de cada fuente vive
+  **Y otra (desarrollo, 29-sep; construida el 6-oct con el 126 B):** el token de la API de Typeform de cada fuente vive
   en `sources.typeform_token`; lo escribe solo `guardarTokenTypeform` y lo lee solo `embudoPorPregunta`
   (`tests/typeform-insights.test.ts`).
 
 **Interfaz**
 
 <a id="ui-ux"></a>
-- **UI/UX es prioridad, al nivel de la integridad de los datos (Mani, 4-nov).** Una pantalla se juzga por si se
+- **UI/UX es prioridad, al nivel de la integridad de los datos (desarrollo, 4-nov).** Una pantalla se juzga por si se
   entiende a la primera y sirve para decidir: jerarquía de tres pesos, visual antes que tabla, nada vacío a la vista,
   poco texto (lo demás en "Cómo se calcula"), nada redundante, lo principal nunca plegado y toda cifra abre su lista.
   El contrato completo, con sus diez puntos (el 10, la Cifra, del 10-nov), vive en `docs/structure.md` §9 ("Contrato de entendimiento") y se lee
@@ -286,7 +286,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 **Arquitectura**
 
 <a id="dato-en-su-objeto"></a>
-- **Cada dato vive en la pantalla de su objeto, y lo que no se usa se quita (ADR 0077, Mani, 3-oct).** Los objetos
+- **Cada dato vive en la pantalla de su objeto, y lo que no se usa se quita (ADR 0077, desarrollo, 3-oct).** Los objetos
   son Programa, Perfil (Mi espacio), Deal y Lead; Ajustes solo guarda lo que no es de ningún objeto (usuarios y
   roles, Conexión de formularios, Motivos, Áreas; Canales pasó a Hub › Origen). Antes de agregar una pantalla, un campo o un catálogo, se busca
   qué quitar: un catálogo existe solo si el código decide con su valor o una métrica lo agrupa. Quienes usan el CRM
@@ -294,7 +294,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 <a id="prueba-de-necesidad"></a>
 - **Prueba de necesidad antes de construir.** El ticket que crea un módulo de `lib/`, una tabla, una ruta, un cron, un
   endpoint de máquina o una herramienta o acción MCP responde en su encabezado:
-  1. `pedido_por:` persona y cita (transcripción, reporte, mensaje). "Mani" vale solo si dice qué problema de negocio resuelve.
+  1. `pedido_por:` persona y cita (transcripción, reporte, mensaje). "Desarrollo" vale solo si dice qué problema de negocio resuelve.
   2. `usuarios:` cuántas personas y con qué rol.
   3. `pantalla:` el objeto donde vive (Programa, Deal, Lead, Perfil, Hub) o "ninguna" con su porqué.
   4. `medida_de_uso:` la consulta que dirá si se usa (filas, `mcp_llamadas`, `change_log.origen`, logs).
@@ -304,7 +304,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 <a id="uso-medido"></a>
 - **Uso medido o retiro.** A los 30 días de que algo entra a producción se corre su medida de uso y se anota en su ticket.
   Una tabla en cero filas, un cron cuya salida nadie lee o una herramienta MCP sin llamadas se retira en el ticket siguiente
-  o queda con una decisión escrita de Mani o Daniel y una fecha de revisión. Extiende el ADR 0131 de la columna a la tabla:
+  o queda con una decisión escrita de desarrollo o gerencia y una fecha de revisión. Extiende el ADR 0131 de la columna a la tabla:
   `tests/columnas-sin-lector-guardian.test.ts` no ve tablas que el código escribe y nadie llena. Esta regla no autoriza a
   retirar por cuenta propia lo que ya existía el 9-dic: eso espera las decisiones del paso 6 de
   `docs/auditoria-2026-12-09/00-indice.md`.
@@ -349,7 +349,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   (lo que la app no alcanza) y `npx knip@latest` (lo que nadie alcanza): un PR no suma hallazgos a ninguno de los dos frente
   a `main`. Es una revisión del autor; el CI todavía no la corre.
 <a id="scripts-de-una-vez"></a>
-- **Un script de una sola vez vive hasta que corre.** Si escribe en producción, entra al repo, corre con el ok de Mani y el
+- **Un script de una sola vez vive hasta que corre.** Si escribe en producción, entra al repo, corre con el ok de desarrollo y el
   PR que lo cierra borra el script, su lógica de `lib/` y su test, y agrega una fila a `docs/operations.md` §13 (fecha,
   ticket, commit y qué cambió); git es la evidencia. Si solo lee, se corre y se borra sin commitearlo. Solo los scripts de
   `package.json` son operación viva.
@@ -364,7 +364,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   cuantas tiene. Lo que no puede pasar es que la app diga "borrado" habiendo desactivado.
   Ningun slug de programa aparece en `lib/`, `app/` ni `components/`.
 <a id="identidad-de-closer"></a>
-- **`Mani` y `mani` son el MISMO closer (ADR 0030).** `closerId` es texto copiado (ADR 0030) que
+- **`Desarrollo` y `mani` son el MISMO closer (ADR 0030).** `closerId` es texto copiado (ADR 0030) que
   producen dos fuentes que no se hablan: la columna Closer de las hojas, escrita a mano, y el
   formulario de la app. **El texto se guarda como se escribio** —la ortografia de la hoja es suya,
   ADR 0004—, pero la pregunta "¿son el mismo closer?" la contesta `lib/closers/identidad.ts` y
@@ -372,7 +372,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   para agrupar. Que no haya dos cuentas reclamando el mismo closer lo garantiza un **indice unico
   sobre la forma normalizada** (migracion 0015), no el codigo (ADR 0005). 🩸 Salio del primer
   recorrido real en `production`: el `closer_id` quedo en `mani` mientras el de la otra closer era
-  `Maru`, y con comparacion cruda eso son **dos closers en todas las metricas, sin un solo error**
+  `closer B`, y con comparacion cruda eso son **dos closers en todas las metricas, sin un solo error**
   — el comparativo muestra dos filas, el filtro devuelve la mitad, y la reja de la anulacion le
   dice "la registro otro closer" a quien la registro.
   ⚠️ **Y ojo con el regex dentro de una plantilla `sql`: pasa por DOS capas de escape.** `'\s+'`
@@ -461,7 +461,7 @@ que hay que re-pensar el diseno:
   medir aquí: mídelo en producción antes de citarlo. Si se multiplica por diez, se revisan las lecturas completas.
 
 <a id="contrato-de-tests"></a>
-- **Contrato de tests (Mani, 25-nov-2026).** Todo test nuevo declara en el PR "falla si ___" y pasa los cinco
+- **Contrato de tests (desarrollo, 25-nov-2026).** Todo test nuevo declara en el PR "falla si ___" y pasa los cinco
   filtros de `docs/agents/tests.md`: atrapa un bug con nombre, nadie más lo atrapa (typecheck, lint, base u
   otro test), vive en el nivel más barato que lo ve, prueba por la puerta pública y sobrevive a un refactor sin
   cambio de comportamiento. Cada comportamiento tiene un solo test dueño; los duplicados, las migraciones de

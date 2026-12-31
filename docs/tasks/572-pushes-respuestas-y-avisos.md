@@ -4,7 +4,7 @@ etapa: avisos
 serves: "docs/pushes/plan.md · el ADR que escribe el 571 · restricciones nada-publico, deal-central"
 depends: [571]
 status: todo
-pedido_por: "Mani, 15-dic: «que sirva también para avisarle al closer asignado de la llamada que el lead respondió (siempre que diga algo, ya sea confirmar, texto libre, etc...) y que le mande el link de kapso para abrir el chat»"
+pedido_por: "desarrollo, 15-dic: «que sirva también para avisarle al closer asignado de la llamada que el lead respondió (siempre que diga algo, ya sea confirmar, texto libre, etc...) y que le mande el link de kapso para abrir el chat»"
 usuarios: "los closers de Comunicarte y su grupo de ventas"
 pantalla: "la confirmación en la ficha del deal y en Llamadas, que ya existen; los avisos, por WhatsApp"
 medida_de_uso: "select tipo, count(*), avg(entregado_en - created_at) from push_avisos group by 1"

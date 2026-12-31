@@ -1,7 +1,7 @@
 ---
 id: 226
 etapa: O8
-serves: "A-126; decisión de Mani del 9-oct"
+serves: "A-126; decisión de desarrollo del 9-oct"
 depends: [222]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-El 222 pedía "sin Grain" dentro de Vencidos, pero no había un predicado por deal y quedó afuera. Mani (9-oct):
+El 222 pedía "sin Grain" dentro de Vencidos, pero no había un predicado por deal y quedó afuera. Desarrollo (9-oct):
 *"debería haber manera de saber si no tiene grain claramente para que salgan"*, y lo quiere como **chip propio**:
 pegar un link es otra tarea que ponerse al día con un vencido.
 

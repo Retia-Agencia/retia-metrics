@@ -12,15 +12,15 @@ status: done
 
 Cerrar lo que salió de recorrer la lista de pruebas del 153 como closer y gerente (`docs/anotaciones.md`,
 secciones "Recorrido 3" y "Recorrido 4", 2-oct). Son arreglos chicos de pantalla y de lectura; **ninguno
-toca el esquema** (sin migración). No incluye A-19 (resuelta en el 153) ni A-30 (decisión de Mani para el 078).
+toca el esquema** (sin migración). No incluye A-19 (resuelta en el 153) ni A-30 (decisión de desarrollo para el 078).
 
-## Decisiones (Mani, 2-oct)
+## Decisiones (desarrollo, 2-oct)
 
 - **A-22 y A-26:** se conserva la red de seguridad (llamadas viejas sin resultado siguen apareciendo), pero
   una llamada entra solo cuando su **hora** ya pasó, no su día. El título del Inbox pasa a "Llamadas que ya
   pasaron sin resultado" y la alerta de la ficha a "La llamada ya pasó y no tiene resultado."
 - **A-23: descartada.** El link de Grain no dice cuándo fue la llamada; el CRM solo lo sabría por la cita, y
-  Mani prefiere confiar en el closer antes que poner una reja.
+  desarrollo prefiere confiar en el closer antes que poner una reja.
 - **A-25:** "Para avanzar" muestra solo flechas que un closer puede tomar (`quien` distinto de `sistema`).
 - **A-33:** el motivo del cierre se muestra en la cabecera solo cuando el deal está en Cierre perdido. El dato
   no se borra; su historia queda en el Log de eventos.
@@ -63,7 +63,7 @@ Sin decisión pendiente (se argumenta aquí):
 
 ## Notas de cierre
 
-2-oct · Mani · implementó Codex (effort medium) en la rama `155-hallazgos-recorridos`, revisado contra este
+2-oct · desarrollo · implementó Codex (effort medium) en la rama `155-hallazgos-recorridos`, revisado contra este
 "Done cuando" por la sesión principal.
 
 - **Verificado:** typecheck, lint y `npm run build` en verde. Los tests del cambio (`inbox`, `alertas-del-deal`,

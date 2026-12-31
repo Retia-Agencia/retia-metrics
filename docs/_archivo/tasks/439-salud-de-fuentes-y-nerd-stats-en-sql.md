@@ -15,7 +15,7 @@ de hacer una consulta por fuente o por programa y de bajar filas completas para 
 ## Por qué (producción, 14-nov; estudio §13.2)
 - `saludDeFuentes`: 29 consultas. La llaman 8 lugares, entre ellos `/p/[programa]/programa`, `/ajustes/salud`,
   `/api/salud/alertas`, `/api/salud/cierre`, `/api/semaforo/envios` y Mi espacio: es el factor común de todos los 504.
-- Cuatro de sus consultas son `select lead_id, respuestas from submissions … where program_id = $1`, **una por
+- Cuatro de sus consultas son `select lead_id, respuestas from submissions … where program_id = [monto]`, **una por
   programa**, 800 a 900 ms cada una desde local: bajan el JSON de respuestas (5,96 MB en total) para contar.
 - Otra trae los UTM **y `respuestas`** de todos los envíos de 24 h para clasificarlos en memoria.
 - Una consulta que baja megas retiene una conexión del pooler mientras transfiere: bajo carga agotó el pool
@@ -81,7 +81,7 @@ export async function leadsConPosibleDuplicado(db: Db, programIds: string[]): Pr
 
 Y `conteosPorPrograma` la usa en lugar del `lista.map(async …)` de `nerd-stats.ts:84`.
 
-**f) Índice de `entregas_webhook`:** 10.953 `seq_scan` contra 120 `idx_scan`. Mira qué consulta la recorre
+**f) Índice de `entregas_webhook`:** [n] `seq_scan` contra 120 `idx_scan`. Mira qué consulta la recorre
 (`lib/queries/entregas-webhook.ts`) y propón el índice con su `EXPLAIN`; **la migración la genera y aplica la sesión
 principal**, no tú (AGENTS.md). Deja el SQL propuesto en este ticket.
 
@@ -101,9 +101,9 @@ principal**, no tú (AGENTS.md). Deja el SQL propuesto en este ticket.
 - [x] Las alarmas de `/api/salud/alertas` y el semáforo dan lo mismo antes y después (tests de sus contratos verdes: semaforo-endpoint, salud-cierre, salud-fuentes, calendly-reconciliar).
 - [x] Typecheck, lint y tests del cambio verdes (68 pasando); sin componente cliente, sin build.
 
-## Indice propuesto (DESCARTADO el 15-nov, Mani)
+## Indice propuesto (DESCARTADO el 15-nov, desarrollo)
 
-Medido contra producción (solo lectura): la paginación por programa ya usa `entregas_webhook_programa_idx`, 3,3 ms de ejecución con el programa de 3.357 entregas; el índice nuevo solo evitaría un sort incremental de 50 filas. Los `seq_scan` vienen de una tabla de ~9.000 filas donde el planificador los prefiere. No se aplica; si la tabla crece por órdenes de magnitud, se revisa con un `EXPLAIN`.
+Medido contra producción (solo lectura): la paginación por programa ya usa `entregas_webhook_programa_idx`, 3,3 ms de ejecución con el programa de [n] entregas; el índice nuevo solo evitaría un sort incremental de 50 filas. Los `seq_scan` vienen de una tabla de ~[n] filas donde el planificador los prefiere. No se aplica; si la tabla crece por órdenes de magnitud, se revisa con un `EXPLAIN`.
 
 La paginacion keyset de `entregasDePrograma` recorre `entregas_webhook` por programa y ordena por fecha e id descendentes:
 

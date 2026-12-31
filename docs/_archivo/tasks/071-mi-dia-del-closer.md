@@ -51,7 +51,7 @@ Siempre de un programa (el del selector, ADR 0048). Depende también de 096 y 09
 
 ---
 
-## ✅ Decisión 2026-09-24 (Mani, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
+## ✅ Decisión 2026-09-24 (desarrollo, se valida con los closers): Seguimiento y "un deal, muchas llamadas"
 
 - **Seguimiento es una etapa propia (la 11)**, después de Atendido: la llamada ocurrió y hay que volver a
   contactarlo. Separa lo que salió bien (Compromiso, pago) de lo que hay que re-contactar. Reemplaza la
@@ -80,7 +80,7 @@ Siempre de un programa (el del selector, ADR 0048). Depende también de 096 y 09
 
 ---
 
-## ✅ Decisión 2026-09-29 (Mani): la X de "deal sin actividad"
+## ✅ Decisión 2026-09-29 (desarrollo): la X de "deal sin actividad"
 
 Es el rastreo de **deals estancados**. La X es un número por programa (`programs.dias_sin_actividad`,
 de migración de arranque de E4 junto con la configuración del Inbox), en **días hábiles** (regla de Retia: solo se

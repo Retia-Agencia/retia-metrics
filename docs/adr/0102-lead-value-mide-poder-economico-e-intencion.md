@@ -1,17 +1,17 @@
 # 0102: Lead Value mide poder económico e intención
 
-- **Estado:** aceptado, 22-oct-2026 (Mani). Vigente para todo envío que entre después de editar cada formulario
+- **Estado:** aceptado, 22-oct-2026 (desarrollo). Vigente para todo envío que entre después de editar cada formulario
   (ticket 295).
 - **Enmienda:** el estándar de puntaje de `docs/dapta/README.md` (1-oct, ADR 0069), en lo que dice de `lead_value`.
   **Confirma:** ADR 0069 punto 4 (Lead Value no enruta: no decide la etapa), ADR 0072 M-5 (Lead Value ordena la cola),
   decisión A8 (el CRM no califica: el formulario calcula y el CRM guarda como llegó, ADR 0004).
-- **Fuentes:** loom de Nicolás (22-oct, Wispr Flow "Improving Lead Tagging and Follow-up"),
+- **Fuentes:** loom de closer C (22-oct, Wispr Flow "Improving Lead Tagging and Follow-up"),
   `docs/manuales/pipeline-comercial.md` §5 (medición y simulación sobre producción).
 
 ## Contexto
 
 Lead Value salía solo del ingreso y la situación profesional; urgencia e inversión no sumaban nada salvo su opción
-descalificante. Nicolás lo vio en una llamada: una lead que pidió facilidades de pago salió MUY ALTO VALOR y no
+descalificante. Closer C lo vio en una llamada: una lead que pidió facilidades de pago salió MUY ALTO VALOR y no
 asistió. Medido el 22-oct sobre los deals con cita resuelta de los tres programas con pauta:
 
 - "Sí, pero necesito facilidades de pago" vende 7 % (5 de 75) contra 21 % (15 de 72) de "tengo capacidad".
@@ -29,7 +29,7 @@ asistió. Medido el 22-oct sobre los deals con cita resuelta de los tres program
 3. **El orden de cálculo:** nivel por puntos de valor (30-50 MUY ALTO, 15-29 ALTO, 0-14 VALOR MEDIO) → −1 si tiene uno o
    más descalificantes → −1 por cada respuesta de baja intención → piso BAJO VALOR.
 4. **Vale para los formularios de Retia** (Typeform y Dapta). Un formulario que no tenga alguna de las dos preguntas no
-   baja por ella. **Excepción (Mani, 22-oct): AI Second Brain Jurídico (Form30x) no aplica.** Form30x calcula todo con un
+   baja por ella. **Excepción (desarrollo, 22-oct): AI Second Brain Jurídico (Form30x) no aplica.** Form30x calcula todo con un
    solo `score` y reglas por franjas (`scoreTagRules`): restar por intención dejaría el score negativo y el lead en `Low`,
    que cambia su etapa de entrada. Además, sus etiquetas van al HubSpot de 30X y la medición es de los programas de
    Retia: cambiarlo lo decide 30X.

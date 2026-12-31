@@ -52,19 +52,19 @@ También dejaron de tener literales de rol la pantalla `/ajustes/usuarios` (las 
 typecheck) y el CLI de emergencia (cuenta administradores, no gerentes).
 
 **Estado de la base:** migración 0012 aplicada en `dev` (`br-withered-sun-b439zjof`, verificado por
-`neon.branch_id`), 13 migraciones. `manuelmejiaarana@gmail.com` es **developer en `dev`**.
-**`production` quedó igual el 18-sep**, con el ok explícito de Mani: 0012 aplicada (13 migraciones,
-rama `br-withered-mud-b4cvvg80` verificada por `neon.branch_id`) y `manuelmejiaarana@gmail.com` como
+`neon.branch_id`), 13 migraciones. `<correo-de-desarrollo>` es **developer en `dev`**.
+**`production` quedó igual el 18-sep**, con el ok explícito de desarrollo: 0012 aplicada (13 migraciones,
+rama `br-withered-mud-b4cvvg80` verificada por `neon.branch_id`) y `<correo-de-desarrollo>` como
 `developer`. El orden importó y quedó como regla: **primero el deploy del código, después el cambio
 de rol.** Con el código viejo desplegado, una fila con rol `developer` cae en `esRolValido` → false y
 el token la degrada a `"closer"`.
 
 ## Notas (16-sep): se retoma en su turno (F4)
-Mani pidió que `manuelmejiaarana@gmail.com` sea developer (hoy es `gerente` en `dev` y `production`).
+Desarrollo pidió que `<correo-de-desarrollo>` sea developer (hoy es `gerente` en `dev` y `production`).
 Kiro arrancó el ticket y se detuvo a mitad por cierre de sesión; su avance sin revisar está en
 `git stash list` → "wip 024 rol developer" (migración `0008_rol_developer`, roles, guards, nav y
 tests). Recuperarlo con `git stash pop` y revisarlo entero antes de seguir; no está verificado.
 Pendientes que el prompt ya pedía: ADR 0022 (developer es la única excepción al ADR 0003),
 `/ajustes/usuarios` y el CLI aceptan el rol, y la protección del 015 deja pasar de `gerente` a
 `developer` (y al revés) pero no bajar a `closer` ni desactivarse. `/nerd-stats` llega con 025.
-Después: aplicar 0008 en `dev`, cambiar el rol de Mani en `dev`, y en `production` solo con ok.
+Después: aplicar 0008 en `dev`, cambiar el rol de desarrollo en `dev`, y en `production` solo con ok.

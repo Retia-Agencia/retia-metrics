@@ -1,6 +1,6 @@
 # 0128 — Aviso de estudiante nuevo a Customer Success
 
-- **Estado:** aceptada · 9-nov-2026 (pedido de Daniel Tovar en Ventas Francisco; Mani decidió números individuales, varios por persona, con opt-in)
+- **Estado:** aceptada · 9-nov-2026 (pedido de gerencia en Ventas creador C; desarrollo decidió números individuales, varios por persona, con opt-in)
 - **Relacionadas:** ADR 0089 (Juanito consulta al CRM), ADR 0097 (bandeja de salida de `moverEtapa`), ADR 0037 (el deal), ADR 0118 (quién administra usuarios), ticket 408
 
 ## Contexto

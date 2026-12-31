@@ -13,11 +13,11 @@ status: done
 Que un closer vea *"a esta persona ya la conocemos del otro programa"* **sin que ninguna metrica pueda
 sumar los dos programas**.
 
-Sale del objetivo de fondo de Alejo: *"toda la info centralizada y sin perder NADA de visibilidad"*.
+Sale del objetivo de fondo de gerencia comercial: *"toda la info centralizada y sin perder NADA de visibilidad"*.
 
 ## Por que es una consulta y no una tabla
 
-Se midio contra `production` el 21-sep: **5 correos de 4.818** aparecen en los dos programas (0,1%).
+Se midio contra `production` el 21-sep: **5 correos de [n]** aparecen en los dos programas ([%]).
 Normalizar con una tabla `personas` costaria una junta en cada consulta, reabriria la identidad a
 escala de empresa, y **construiria el puente por el que un `join` cruza la frontera** — todo para
 modelar cinco filas (ADR 0043 punto 5).
@@ -59,7 +59,7 @@ Si.
 - **Decision (proyeccion del llamador):** la pagina cruza el resultado con `idsDeProgramasVisibles`. De
   un programa que la sesion ve se muestra nombre, etapa y enlace; de uno que NO ve (un closer sin
   membresia alla) solo "esta en un programa que tu cuenta no ve", sin nombre ni etapa: el alcance del
-  ADR 0048 no se ensancha por un aviso. Si Mani prefiere que el closer vea el nombre del otro programa
+  ADR 0048 no se ensancha por un aviso. Si desarrollo prefiere que el closer vea el nombre del otro programa
   aunque no tenga membresia, es un cambio de una linea en la pagina.
 - **Guardian:** `tests/otros-programas-del-correo.test.ts` recorre `lib/`, `app/`, `components/` y
   `scripts/` y falla si algun archivo fuera de la definicion, la ficha del Lead y su componente la nombra

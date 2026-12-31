@@ -4,7 +4,7 @@ etapa: mcp
 serves: "ADR 0119 puntos 10, 12 y 13: un SELECT escoge, la acción cambia, y el lote se deshace entero"
 depends: []
 status: done  # 19-dic: medido en el banco local
-pedido_por: "Mani, 10-dic: «hacer muchas cosas a la vez y rápido»"
+pedido_por: "desarrollo, 10-dic: «hacer muchas cosas a la vez y rápido»"
 usuarios: "los roles que escriben: gerencia, closer, customer success y pauta"
 pantalla: "ninguna: cada cambio se ve en la ficha de su registro y en el historial"
 medida_de_uso: "filas por vista previa confirmada en `mcp_vistas_previas`"
@@ -13,7 +13,7 @@ medida_de_uso: "filas por vista previa confirmada en `mcp_vistas_previas`"
 # 543 · Lotes para cualquier acción, y deshacer el lote entero
 
 ## Por qué
-63 de las 64 acciones reciben un solo objetivo: 50 deals son unas 100 llamadas. Confirmar una toma de 0,1 a 0,4 segundos y el
+63 de las 64 acciones reciben un solo objetivo: varios deals son unas llamadas. Confirmar una toma de 0,1 a 0,4 segundos y el
 servidor corta a los 60, así que el tope de una acción con regla es 100.
 
 ## Decisión
@@ -31,9 +31,9 @@ servidor corta a los 60, así que el tope de una acción con regla es 100.
 Dos filas del mismo deal en un lote: aplicar la primera cambia la huella de la segunda. Se rechaza al preparar, no al confirmar.
 
 ## Done cuando
-- [x] Reasignar 100 deals toma dos llamadas y menos de 60 segundos, medido en la base local con el tamaño de producción.
-      19-dic, banco local: una selección por SELECT de 100 deals de dos closers; preparar 1,5 s y confirmar 1,8 s (unos
-      18 ms por fila). Deshacer el lote entero: 2,6 s y 2,3 s. La base local tiene unos 370 deals: el costo es una
+- [x] Reasignar varios deals toma dos llamadas y menos de 60 segundos, medido en la base local con el tamaño de producción.
+      19-dic, banco local: una selección por SELECT de varios deals de dos closers; preparar 1,5 s y confirmar 1,8 s (unos
+      18 ms por fila). Deshacer el lote entero: 2,6 s y 2,3 s. La base local tiene unos deals: el costo es una
       transacción por fila sobre la llave primaria, así que no crece con el tamaño de la tabla.
 - [x] Un lote con una fila inválida aplica las demás y dice cuál falló; deshacerlo deja todo como estaba.
       19-dic, banco local: lote de 5 (3 deals válidos, uno de otro programa y un id mal formado). La vista previa dice

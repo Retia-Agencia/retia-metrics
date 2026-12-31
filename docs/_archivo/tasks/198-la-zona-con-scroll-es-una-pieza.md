@@ -28,7 +28,7 @@ pantalla que copie la versión vieja repite el bug.
 - Recorrido en `dev:local`: Leads, Calls, Inbox, Students, Programa, Recursos, Dashboard y las seis de Ajustes siguen
   midiendo el alto de la ventana a 1440×900.
 
-## Nota de cierre (5-oct, Alejo + Claude)
+## Nota de cierre (5-oct, desarrollo B + Claude)
 
 - `components/layout/pantalla-fija.tsx` exporta `ZonaConScroll` (un `div`) y `clasesDeZonaConScroll` (para una lista o
   un `CardContent`), con el porqué del `relative` escrito al lado. Eran **14** copias, no 13: las 14 pasan por

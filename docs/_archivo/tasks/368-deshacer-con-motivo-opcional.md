@@ -1,7 +1,7 @@
 ---
 id: 368
 etapa: crm
-serves: "ADR 0117 (deshacer), enmienda ADR 0026 y 0078; Michael Castellanos vía Mani, 3-nov"
+serves: "ADR 0117 (deshacer), enmienda ADR 0026 y 0078; operaciones vía desarrollo, 3-nov"
 depends: []
 status: done  # 7-dic: limpieza (README §28)
 ---
@@ -10,7 +10,7 @@ status: done  # 7-dic: limpieza (README §28)
 
 ## Por qué
 
-Michael (3-nov): *"que lo pueda revertir... deshacerlo con un motivo y ya."* Mani (3-nov): en cualquier momento, no solo
+Operaciones (3-nov): *"que lo pueda revertir... deshacerlo con un motivo y ya."* Desarrollo (3-nov): en cualquier momento, no solo
 lo último, motivo opcional en texto libre, un deshacer no se deshace y queda registrado, sin vacíos. Decisión completa
 en el ADR 0117; este ticket es cómo se construye.
 
@@ -148,7 +148,7 @@ Confirmar o separar correo; catálogo, ajustes y Media; lo que escribe el sistem
 - [x] typecheck, lint, tests del cambio y `npm run build` limpios. Recorrido en `dev:local` con clic en el diálogo. *(13-nov: CI verde en
       `cp-20261113-1` (typecheck, lint, build y suite); recorrido del 3-nov anotado en el tracker: nota anulada con motivo, etapa
       corregida sin motivo, actividad tachada.)*
-- [x] Migración 0113 aplicada en producción con el ok de Mani, antes de desplegar el código. *(Anotado en el tracker el 3-nov.)*
+- [x] Migración 0113 aplicada en producción con el ok de desarrollo, antes de desplegar el código. *(Anotado en el tracker el 3-nov.)*
 - [x] **(Enmienda 13-nov.) Deshacer el resultado de una llamada fallida también deshace el pendiente Re-agenda.** Ver
       "Hallazgo del 13-nov" abajo. *(Evidencia: casos a, b, c y e en `tests/deshacer.test.ts`; caso d por
       `deshacer_evento` en `tests/mcp-acciones-ola2.test.ts`.)*
@@ -166,7 +166,7 @@ Encontrado al construir el 411 F2 (handoff del 13-nov) y **fijado como comportam
 - **Por qué pasa.** El registro de `lib/deshacer/registro.ts` trata cada columna con rastro por separado; el pendiente del deal
   es otro evento de `change_log`, sin vínculo con el de la llamada. Es el mismo problema que `docs/mcp.md` §3 nombra como
   "reversión compuesta de una operación".
-- **Dos caminos, decide Mani** (ninguno asumido):
+- **Dos caminos, decide desarrollo** (ninguno asumido):
   1. **Agrupar:** `marcarFallida` escribe sus dos cambios con un mismo id de operación y deshacer uno deshace los dos. Es la
      base de la reversión compuesta que el 411 dejó pendiente; sirve después para otras operaciones de dos escrituras.
      Probablemente lleva una columna en `change_log` (migración).
@@ -175,7 +175,7 @@ Encontrado al construir el 411 F2 (handoff del 13-nov) y **fijado como comportam
      caso; el siguiente caso pide otra.
   Recomendación: la 1 si el 411 va a necesitar la reversión compuesta de todos modos (lo tiene como pendiente nombrado); la 2
   si se quiere cerrar ya el síntoma.
-- **Decidido (13-nov).** Mani delegó la elección ("elige tú la que mejor consideres: fácil, consistente, intuitivo y rápido") y
+- **Decidido (13-nov).** Desarrollo delegó la elección ("elige tú la que mejor consideres: fácil, consistente, intuitivo y rápido") y
   queda **el camino 2, la regla puntual**. Por qué: no lleva migración, se arregla en un commit y para el closer el resultado es
   el que espera (deshace el no show y el deal sale de Re-agenda). El camino 1 es mejor diseño pero es una pieza grande que hoy
   nadie necesita para otra cosa. **Condición para que no quede como parche:** la regla vive en un solo lugar, dentro de

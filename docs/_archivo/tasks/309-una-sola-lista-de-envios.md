@@ -51,9 +51,9 @@ Una sola métrica de lista de envíos, con un solo predicado, que sirva a Hoy y 
 - [x] Un paid trafficker abre la lista de envíos de su programa; un closer que forja la URL recibe 404.
 - [x] `docs/metricas.md` §1.1 nombra la única función.
 
-## Enmienda 24-oct (Mani): la lista dice quién es la persona
+## Enmienda 24-oct (desarrollo): la lista dice quién es la persona
 
-Recorriendo Hoy y Origen, Mani: el id del envío "no me sirve de nada"; las listas tienen que decir a qué registro se
+Recorriendo Hoy y Origen, desarrollo: el id del envío "no me sirve de nada"; las listas tienen que decir a qué registro se
 refieren. Decidido el 24-oct:
 
 - **Columna Persona** en la lista unificada: el nombre del lead del envío, enlazado a su deal (`/p/[programa]/deals/[id]`,

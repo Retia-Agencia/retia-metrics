@@ -12,7 +12,7 @@ Sesión **S7**, ola O4 parte 2. Sin migración.
 
 ## Por qué existe
 
-Mani recorriendo el 183 y el 184 (3-oct, noche):
+Desarrollo recorriendo el 183 y el 184 (3-oct, noche):
 
 - **A-93.** La lista de posibles duplicados (Mi espacio y Leads) es un scroll infinito: en producción hay **73** sin
   decidir y la lista los pinta todos.

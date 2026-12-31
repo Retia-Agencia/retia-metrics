@@ -8,7 +8,7 @@ status: done  # 8-dic: recorrido en dev:local y forjada rechazada en el servidor
 
 # 152 — El closer asigna y cambia su propia cuenta de Calendly por programa
 
-**Origen:** Mani, 2-oct, antes de meter dos closers nuevos. Decisión en el
+**Origen:** desarrollo, 2-oct, antes de meter dos closers nuevos. Decisión en el
 [ADR 0074](../../adr/0074-lo-propio-del-closer-lo-edita-el-closer.md).
 
 ## Objetivo
@@ -37,7 +37,7 @@ organización de ese programa (preseleccionada si su correo de login está en la
   `asignarMiCalendlyAccion` (`app/(app)/mi-espacio/acciones.ts:125`). **Forjada:** la petición capturada y repetida como
   `mani.closer` con el `membresiaId` de Carlos responde `{"ok":false,"error":"Solo puedes cambiar tu propia cuenta de Calendly."}`
   (con `calendlyEmail` nulo y con uno inventado) y la fila de Carlos no cambia ni deja `change_log`. Quitar la propia cuenta
-  escribe `change_log` con Mani como actor; pedir la cuenta que ya tiene Carlos responde «Esa cuenta de Calendly ya la tiene otra
+  escribe `change_log` con desarrollo como actor; pedir la cuenta que ya tiene Carlos responde «Esa cuenta de Calendly ya la tiene otra
   persona del programa.»; el gerente cambia la de Carlos desde Programa con rastro. Asignar y cambiar a una cuenta de la lista no se
   pudo en local (el token de Calendly sembrado es falso: 401 al leer la organización); lo cubren `tests/acciones-perfil.test.ts` y,
   en producción (solo lectura), los 22 cambios de `calendly_email` en `change_log` del 29-sep al 23-nov con la misma mutación,

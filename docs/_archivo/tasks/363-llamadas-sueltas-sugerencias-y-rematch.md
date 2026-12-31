@@ -14,30 +14,30 @@ El Inbox › Llamadas › Sin deal tenía 5 llamadas de Calendly con `deal_id` n
 "Colgar aquí · Nombre" repetidos (`lib/queries/inbox.ts:447`, `components/deals/inbox-llamadas-sueltas.tsx:112`):
 
 1. **La sugerencia casa por nombre exacto del invitado o por teléfono, y el invitado de Calendly trae solo un nombre de
-   pila.** "Sandra" casa con tres leads distintos con deal abierto; "Santiago" con dos. El botón muestra solo el nombre,
+   pila.** "Lead J" casa con tres leads distintos con deal abierto; "lead I" con dos. El botón muestra solo el nombre,
    así que los botones se ven iguales y uno de ellos cuelga la llamada a otra persona. El teléfono casi nunca ayuda:
    `calls.raw.telefono` vino nulo en las 5.
-2. **Las llamadas sueltas se emparejan una sola vez, cuando llega el webhook de Calendly.** El 20-oct la cita de Sandra
-   (`sr.newbusiness@gmail.com`) se creó a las 00:09:00 y el formulario completo con ese mismo correo llegó a las 00:09:03.
+2. **Las llamadas sueltas se emparejan una sola vez, cuando llega el webhook de Calendly.** El 20-oct la cita de lead J
+   (`<correo-del-lead>`) se creó a las 00:09:00 y el formulario completo con ese mismo correo llegó a las 00:09:03.
    Hoy ese correo ya es un contacto **confirmado** de un lead con un solo deal abierto (emparejaría sin duda), pero nadie
-   reintenta. Lo mismo con Santiago el 8-oct: cita 04:14:26, formulario 04:14:30.
+   reintenta. Lo mismo con lead I el 8-oct: cita 04:14:26, formulario 04:14:30.
 3. **Dos de esos deals no están en Agendado aunque el formulario trajo el link de la cita** (`Agenda aquí tu entrevista`
-   con el uuid del invitado y `variable:etapa = Agendado`): el de Santiago nació Calificado y el de Sandra Registrado,
+   con el uuid del invitado y `variable:etapa = Agendado`): el de lead I nació Calificado y el de lead J Registrado,
    ambos sin ninguna llamada. ADR 0069 y el ticket 052 dicen que esto debía abrir Agendado con su llamada. **No sé aún
    por qué no pasó**; es el primer punto a investigar. **Causa raíz (cerrada, 30-oct):** fue una carrera entre las dos
    entregas. La ingesta resuelve Calendly una sola vez, antes de su transacción; si el webhook todavía no había terminado
    de guardar la llamada, buscaba la cita con el correo del formulario (distinto al correo usado al reservar), abría el
    deal en Registrado/Calificado y no reintentaba. El webhook terminaba después y dejaba la llamada `sin_lead`. El fix del
    9-oct reconocía el UUID en ambos órdenes **secuenciales**, pero no cerraba esta simultaneidad ni reprocesaba lo anterior.
-   Santiago ocurrió antes de ese fix; Sandra reprodujo la ventana concurrente. Ambos links tienen la forma
+   Lead I ocurrió antes de ese fix; lead J reprodujo la ventana concurrente. Ambos links tienen la forma
    `calendly.com/d/.../invitees/<uuid>` y la adopción no dependía de dueño, etapa ni cohorte: simplemente ninguno de los
    dos caminos volvía a mirar después de que el otro había confirmado.
-4. Las otras tres sueltas son re-reservas con otro correo del deal **ya Agendado**: `admonjennylopez489@gmail.com`
-   (deal de `admonjennylopez@hotmail.com`, 3.ª cita) y `pretelt76@gmail.com` (deal de `pretelt_76@hotmail.com`, 3.ª
+4. Las otras tres sueltas son re-reservas con otro correo del deal **ya Agendado**: `<correo-del-lead>`
+   (deal de `<correo-del-lead>`, 3.ª cita) y `<correo-del-lead>` (deal de `<correo-del-lead>`, 3.ª
    cita), más `test@example.com` (cita de prueba del 8-oct, sin lead). No afectan la etapa, pero esa cita no cuenta para
    show / no show hasta que se cuelgue.
 
-## Principio (Mani, 30-oct): esto no puede volver a pasar
+## Principio (desarrollo, 30-oct): esto no puede volver a pasar
 
 **El id que une el formulario y Calendly ya existe: el uuid del invitado.** El link de la pregunta `agenda` del
 formulario termina en `/invitees/<uuid>` y la llamada de Calendly lleva la huella `calendly:<uuid>`. Con eso la cita se
@@ -58,10 +58,10 @@ Las invariantes que debe garantizar el sistema (cada una con su prueba y su alar
 
 ## Alcance
 
-1. **Causa raíz con los dos casos reales** (Santiago `santiago.fr10@hotmail.com`, 8-oct; Sandra
-   `varigroupdigital@gmail.com`, 20-oct; Comunicarte). Hipótesis a descartar: (a) son anteriores al arreglo del 9-oct y
-   quedaron sin reprocesar; (b) el link del envío tiene otra forma que `.../invitees/<uuid>` (el de Sandra es un
-   `calendly.com/d/...` igual que el de Santiago, verificarlo); (c) la llamada la creó el webhook sin lead y el envío
+1. **Causa raíz con los dos casos reales** (lead I `<correo-del-lead>`, 8-oct; lead J
+   `<correo-del-lead>`, 20-oct; Comunicarte). Hipótesis a descartar: (a) son anteriores al arreglo del 9-oct y
+   quedaron sin reprocesar; (b) el link del envío tiene otra forma que `.../invitees/<uuid>` (el de lead J es un
+   `calendly.com/d/...` igual que el de lead I, verificarlo); (c) la llamada la creó el webhook sin lead y el envío
    no la adoptó porque `adoptarSueltaDeCita` exige algo que no se cumplió (deal sin dueño, etapa, cohorte); (d) el
    formulario completo llegó con Calendly ya en `sin_lead` y nada lo reintenta. Entregable: la causa escrita aquí y un
    test que reproduce el caso real con la ruta real (`tests/webhook-matriz.test.ts` es el molde) y falla antes del arreglo.
@@ -85,8 +85,8 @@ Las invariantes que debe garantizar el sistema (cada una con su prueba y su alar
 
 ## Fuera de alcance
 
-- Asignar a mano las 4 llamadas reales de hoy: es una escritura en producción y la hace Mani desde el Inbox, o el
-  barrido una vez desplegado (con el ok de Mani). La de `test@example.com` se anula.
+- Asignar a mano las 4 llamadas reales de hoy: es una escritura en producción y la hace desarrollo desde el Inbox, o el
+  barrido una vez desplegado (con el ok de desarrollo). La de `test@example.com` se anula.
 - Emparejar por nombre o teléfono sin un humano (ADR 0049): sigue siendo solo sugerencia.
 
 ## Done cuando
@@ -105,6 +105,6 @@ Las invariantes que debe garantizar el sistema (cada una con su prueba y su alar
 
 > Avance 14-nov: `npm run build` pasa en main y en la rama del 364 (que incluye el 363); Inbox › Llamadas › Sin deal abierto con
 > `dev:local` sin errores de consola, con la alarma "Sigue suelta hace N horas". Producción (solo lectura): las 5 sueltas de
-> Comunicarte del 30-oct ya no existen y los deals de Santiago y Sandra están en Agendado. Hoy hay 3 sueltas vigentes en otros
+> Comunicarte del 30-oct ya no existen y los deals de lead I y lead J están en Agendado. Hoy hay 3 sueltas vigentes en otros
 > programas (2 de comunicate-confianza, 1 de tactical-investor), todas con huella `calendly:<uuid>`: las tomará el barrido o
 > quedarán con alarma. Los tests de los casos del ticket no se corrieron en esta ronda (máquina sin aire; los valida el CI).

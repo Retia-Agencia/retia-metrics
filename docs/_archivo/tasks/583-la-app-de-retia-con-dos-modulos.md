@@ -3,8 +3,8 @@ id: 583
 etapa: media
 serves: "docs/media/norte.md §1"
 depends: []
-status: descartado  # 25-dic (Mani): cambio de nombre y de menú sin decidir; no frena a nadie
-pedido_por: "Mani, 24-dic: «no se va a quedar como retia metrics, sino que va a ser como retia [...] una parte va a ser el CRM y otra media, que va a incluir el cockpit»"
+status: descartado  # 25-dic (desarrollo): cambio de nombre y de menú sin decidir; no frena a nadie
+pedido_por: "desarrollo, 24-dic: «no se va a quedar como retia metrics, sino que va a ser como retia [...] una parte va a ser el CRM y otra media, que va a incluir el cockpit»"
 usuarios: "todo el que entra al CRM"
 pantalla: "el menú de la app"
 medida_de_uso: "personas de media que entran por semana"

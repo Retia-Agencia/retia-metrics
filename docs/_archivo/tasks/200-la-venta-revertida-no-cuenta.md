@@ -12,7 +12,7 @@ Sin migración.
 
 ## Por qué existe
 
-Revisión del 5-oct (Alejo + Claude) sobre lo construido el 4-oct. `vendidosEn`, `ventasConDiaEn` y
+Revisión del 5-oct (desarrollo B + Claude) sobre lo construido el 4-oct. `vendidosEn`, `ventasConDiaEn` y
 `primerosMovimientosDeVenta` (`lib/queries/metricas-filtros.ts`) cuentan como vendido todo deal que **alguna vez**
 entró a Ganado Pago Parcial o Pagado Completo. Si se anula su único abono, el motor lo devuelve a donde estaba antes
 de pagar (**A1**), pero la fila del historial sigue ahí y la venta se sigue contando: en el dashboard, en la meta del
@@ -43,7 +43,7 @@ más lejana del historial) y además cuenta las **cortesías** como vendidas, co
   nuevo; un Abonado que pasa a Cierre Perdido sigue contando como venta; una cortesía no llega a "vendido".
 - `npm run typecheck`, `npm run lint` y los tests de métricas tocados, limpios. La suite la valida el CI.
 
-## Nota de cierre (5-oct, Alejo + Claude)
+## Nota de cierre (5-oct, desarrollo B + Claude)
 
 - `esMovimientoDeVenta(db)` excluye la entrada a una etapa vendida con una reversa ESTRICTAMENTE posterior
   (`DESTINOS_DE_REVERSA`, `esReversaDeVenta`); la heredan `vendidosEn`, `ventasConDiaEn`, `cortesiasEn` y

@@ -7,7 +7,7 @@
 
 `sources` mezclaba cuatro clases de cosas: los formularios de leads, las pestañas de estudiantes, de
 registro de llamadas y de pauta. Era "pestaña de una hoja que el CRM lee", no "de dónde llegan los
-leads de un programa". Mani, 21-sep:
+leads de un programa". Desarrollo, 21-sep:
 
 > *"Borrar todas. Porque eso era solo para la migración inicial ya que todo se manejaba manual en
 > Sheets. Pero cuando el CRM se vuelva el centro, las llamadas, etc. solo van a vivir aquí. Lo único

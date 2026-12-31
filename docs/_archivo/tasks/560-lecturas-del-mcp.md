@@ -4,7 +4,7 @@ etapa: mcp
 serves: "ADR 0119 punto 1: cada rol resuelve su pregunta del día con una llamada, sin abrir ficha por ficha ni escribir SQL"
 depends: [561, 562]
 status: done  # 14-dic: A en #335 (`7080d27c`), B en #336 (`729ff856`) con la migración 0192 aplicada; repetido en producción por rol
-pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
+pedido_por: "desarrollo, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "closers, customer success, gerencia y pauta"
 pantalla: "Programa › Deals, Bandeja, Students y Leads comparten consultas con el MCP: los puntos 1, 4 y 9 también cambian esas pantallas"
 medida_de_uso: "`mcp_llamadas`: ficha_de_deal tras tablero_de_deals del mismo usuario, errores «no existe para agenda» y consultar_datos desde CS y pauta, 30 días antes y después"
@@ -33,7 +33,7 @@ muchas llamadas o con SQL. Confirma los puntos 1, 2, 3, 5, 11 y 14 del 555. Va e
 8. **Opciones repetidas** (H-OPE-9, H-OPE-10, H-CLO-12, H-ROL-6, H-HEC-10). `new Set` en `kanban.ts:1192`, una sola fuente de dueños
    para opciones y errores, y quitarle al trafficker motivos y plataformas que no usa.
 9. **Lo que decida el 561** en sus puntos 1 a 5: `no_agendaron` para el closer, el deal ajeno en `ficha_de_lead` y el enmascarado de
-   dueño, comprobantes y contacto por SQL. **Decidido (Mani, 14-dic):** `no_agendaron` acotado al alcance del closer; el deal ajeno
+   dueño, comprobantes y contacto por SQL. **Decidido (desarrollo, 14-dic):** `no_agendaron` acotado al alcance del closer; el deal ajeno
    se nombra con su dueño, sin enlace ni detalle, igual en `buscar`, `buscar_leads` y `ficha_de_lead`; customer success ve el dueño
    y los comprobantes también por SQL; pauta ve el contacto por SQL (solo se documenta). Detalle en el 561.
 

@@ -39,7 +39,7 @@ Solo `moverEtapa()` escribe la etapa. Un abono mueve a ganado. Anular no es Cier
 | Ejemplo (50 puntos) | Lead Value |
 |---|---|
 | capacidad + muy urgente | 🟣 MUY ALTO |
-| facilidades + muy urgente (el caso de Joana) | 🔵 ALTO |
+| facilidades + muy urgente (el caso de lead R) | 🔵 ALTO |
 | capacidad + puede esperar | 🔵 ALTO |
 | facilidades + puede esperar | 🟡 VALOR MEDIO |
 
@@ -72,11 +72,11 @@ Los **pendientes** no son etapas: el deal se queda donde está.
 | Re-agenda | el sistema (no-show o cancelada) o el closer (otra llamada) | 66 |
 | Seguimiento | el closer, con fecha | 10 |
 
-## 5. Decisiones del 22-oct (loom de Nicolás)
+## 5. Decisiones del 22-oct (loom de closer C)
 
 | Qué | Decisión | Dónde |
 |---|---|---|
-| "Joana salió MUY ALTO y pidió facilidades" | La intención baja Lead Value. Medido: facilidades vende 7 % contra 21 %; puede esperar, 8 % contra 19 %. Simulado: los niveles quedan en 23, 15, 6 y 0 % de venta. Aplicado en los tres Typeform el 22-oct; quedan Form30x y Dapta | ADR 0102 · 295 |
+| "Lead R salió MUY ALTO y pidió facilidades" | La intención baja Lead Value. Medido: facilidades vende 7 % contra 21 %; puede esperar, 8 % contra 19 %. Simulado: los niveles quedan en 23, 15, 6 y 0 % de venta. Aplicado en los tres Typeform el 22-oct; quedan Form30x y Dapta | ADR 0102 · 295 |
 | Re-agendas mezcladas con citas nuevas | Columna **Re-agenda** a la izquierda de Agendado, armada con el pendiente. Sin etapa nueva | ADR 0103 · 296 |
 | Scroll hasta sus columnas | Vistas **Llamada** (Re-agenda → Cierre perdido), **Setteo** (Potencial → Calificado) y **Todo**. Cada persona entra en la última que usó | ADR 0103 · 296 |
 | Filtrar en el formulario para subir la asistencia | No. Se perderían ventas: 5 de 20 vinieron de "facilidades". El Lead Value nuevo ordena el esfuerzo de confirmación | ADR 0102 |

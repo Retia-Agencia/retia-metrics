@@ -14,20 +14,20 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 
 - **C-03 / R-05:** el % de show tiene tres fórmulas con el mismo nombre (por deal, `tasas-del-grupo.ts`; por cita,
   `tasa-show-por-cita.ts`; Pauta, `pauta-interina.ts`) y el no show cuatro (`pauta-interina.tsx:140-146`,
-  `vista-metrica.ts:375`, `dashboard.ts:677`). Hoy muestra 56,9 % y 10,5 % lado a lado en ComunicArte. El no show no está
+  `vista-metrica.ts:375`, `dashboard.ts:677`). Hoy muestra [%] y [%] lado a lado en ComunicArte. El no show no está
   en el diccionario.
 - **R-04:** "ocurrió" se envuelve ≥ 8 veces sobre `RESULTADOS_QUE_OCURRIERON` (`mover-etapa.ts:964`).
 - **C-06:** cuatro definiciones de "cita pasada sin resultado" (251 contra 255 en ComunicArte); la bandera del Hub cambia
   con el periodo y el Inbox no.
 - **C-05:** la escalera mete en el escalón 7 los deals con cita vencida sin marcar (245 de 999 en ComunicArte).
-- **C-15:** las reagendas cuentan como agendas nuevas (336 agendas, 320 deals) y el mensaje de horas lista cada una,
+- **C-15:** las reagendas cuentan como agendas nuevas (varias agendas, varios deals) y el mensaje de horas lista cada una,
   aunque el 298 dice que conserva la primera.
 
 ## Decisiones abiertas
 
-- **DA-3 (resuelta por Mani, 7-nov: sí):** "el" % de show de Hoy. Propuesta: **por deal** como cifra (ADR 0079, el de las tasas) y por cita dentro de
+- **DA-3 (resuelta por desarrollo, 7-nov: sí):** "el" % de show de Hoy. Propuesta: **por deal** como cifra (ADR 0079, el de las tasas) y por cita dentro de
   "Cómo se calcula".
-- **DA-4 (Mani, 7-nov: sí, cita creada en el CRM como cifra; la de Meta se muestra aparte y la pantalla explica que pueden diferir, como en el semáforo: Meta llega atrasada y atribuye a quien vio el anuncio aunque compre luego con otro UTM):** la unidad de agenda (cita creada o deal que agendó). Se decide con Pauta: cambia el costo por agenda y las
+- **DA-4 (desarrollo, 7-nov: sí, cita creada en el CRM como cifra; la de Meta se muestra aparte y la pantalla explica que pueden diferir, como en el semáforo: Meta llega atrasada y atribuye a quien vio el anuncio aunque compre luego con otro UTM):** la unidad de agenda (cita creada o deal que agendó). Se decide con Pauta: cambia el costo por agenda y las
   horas.
 
 ## Alcance
@@ -50,7 +50,7 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 - [x] Regla N8 (ADR 0115): la fila de `docs/metricas.md`, el vocabulario de `overview.md` §11 y cualquier ADR que cambie quedan reescritos en el mismo commit, título e índice incluidos.
 
 
-## Cierre (7-nov, en la rama del worktree; el merge lo decide Mani)
+## Cierre (7-nov, en la rama del worktree; el merge lo decide desarrollo)
 
 - Módulo `lib/deals/resultados-de-llamada.ts`: lista, `ocurrio`/`ocurrioSql`, `noAsistio`/`noAsistioSql`, `citaSinResultado` (gemela en memoria), `showPorDeal`, `showPorCita`, `noShowPorCita`, `noShowPorDeal`. Se borraron las 8 envolturas y las fórmulas sueltas de Pauta, ROAS, el comparativo semanal y las tasas.
 - `citaVencidaSinResultado(ahora, "excluir" | "incluir")`: única, con `coalesce`; Inbox y bandera la declaran.

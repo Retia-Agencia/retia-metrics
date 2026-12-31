@@ -1,7 +1,7 @@
 ---
 id: 211
 etapa: corte
-serves: "reunión del 8-oct (Michael): dos cortes vendiendo a la vez la última semana"
+serves: "reunión del 8-oct (operaciones): dos cortes vendiendo a la vez la última semana"
 depends: []
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Michael, en la reunión del 8-oct: en la **última semana de venta** de una corte se vende para dos. Las clases
+Operaciones, en la reunión del 8-oct: en la **última semana de venta** de una corte se vende para dos. Las clases
 de C3 empiezan el 10-nov y se vende hasta el 13-nov; esa semana alguien puede entrar a C3 aunque las clases
 ya arrancaron, o pasar a C4. Hoy el CRM tiene **una sola cohorte activa por programa**
 (`cohorts_una_activa_por_programa_idx`) y le asigna esa cohorte a todo deal nuevo.

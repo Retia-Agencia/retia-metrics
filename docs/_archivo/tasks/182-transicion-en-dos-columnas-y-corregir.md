@@ -9,11 +9,11 @@ status: done
 # 182 — Transición en dos columnas, y corregir el último movimiento
 
 Sesión **S2**, ola O4 parte 1. **Lleva migración** (un valor nuevo del enum de motivos): la sesión entrega el cambio
-de `schema.ts` y avisa; la genera y aplica la sesión central con el ok de Mani.
+de `schema.ts` y avisa; la genera y aplica la sesión central con el ok de desarrollo.
 
 ## Por qué existe
 
-Dos notas de Mani (3-oct, noche):
+Dos notas de desarrollo (3-oct, noche):
 
 - **A-85.** "Los deals solo pueden avanzar". No es del todo así: hoy hay retrocesos (Compromiso Verbal vuelve a
   Atendido, Contactado o Calificado con motivo; perder y recuperar; Atendido vuelve a Agendado con pendiente; anular
@@ -23,7 +23,7 @@ Dos notas de Mani (3-oct, noche):
 - **A-89.** La tarjeta Transición tiene mucho texto pegado sin jerarquía, botones sueltos a media tarjeta (Cierre
   perdido, No asistió o canceló), la insignia "Camino principal" sobra, y ocupa demasiado.
 
-## Decisión (Mani, 3-oct noche) → ADR 0078
+## Decisión (desarrollo, 3-oct noche) → ADR 0078
 
 **Corregir el último movimiento.**
 
@@ -32,7 +32,7 @@ Dos notas de Mani (3-oct, noche):
    **anulando su causa** (el abono, la llamada), que ya devuelve el deal.
 2. **Motivo obligatorio de tipo `correccion`** (catálogo de motivos, ADR 0012: filas editables; el tipo es un valor
    nuevo de `tipoMotivoEnum`, por eso la migración). Se siembran los motivos iniciales por el molde con
-   `actorDelScript()` (ADR 0029), con el ok de Mani: "Me equivoqué de etapa", "Lo movió otra persona por error".
+   `actorDelScript()` (ADR 0029), con el ok de desarrollo: "Me equivoqué de etapa", "Lo movió otra persona por error".
 3. La corrección **pasa por `moverEtapa()`** (único escritor, ADR 0037) y queda en `deal_etapa_historial` y
    `change_log` como cualquier movimiento, marcada como corrección. La conversión no se infla porque cuenta deals
    distintos que llegaron a una etapa. **Una corrección no se corrige**: después de corregir, el último movimiento es
@@ -86,4 +86,4 @@ Cerrado el 3-oct (noche). Motor de corrección (`CORR`, `etapaDeCorreccion` y `d
 diálogo compartido, ADR 0078 y docs. Kanban: la etapa de corrección se pinta en rojo solo donde no hay un camino normal
 hacia la misma etapa, y soltar abre el mismo pop-up. Migración **0066** (`ADD VALUE IF NOT EXISTS 'correccion'`, aplicada en
 producción). **Falta sembrar los motivos de tipo `correccion`** ("Me equivoqué de etapa", "Lo movió otra persona por error")
-por el molde, con el ok de Mani. El arrastre en rojo no se probó a mano en el navegador (solo build, tipos y tests).
+por el molde, con el ok de desarrollo. El arrastre en rojo no se probó a mano en el navegador (solo build, tipos y tests).

@@ -60,6 +60,6 @@ Si.
   filtros validados. Mordido en el otro sentido: quitando la guarda caen 4 de esos tests.
 - **Tests:** `tests/bitacora.test.ts` (8) y `tests/paginas.test.ts` (5 nuevos).
 
-**Para Mani:** la bitácora muestra **qué campo** cambió, no **el valor**. Si para auditar hace falta ver los
+**Para desarrollo:** la bitácora muestra **qué campo** cambió, no **el valor**. Si para auditar hace falta ver los
 valores de las tablas operativas (deals, calls, abonos), es una decisión de privacidad: hoy la regla de Nerd
 Stats es "ningún dato personal", y `change_log` mezcla valores de leads.

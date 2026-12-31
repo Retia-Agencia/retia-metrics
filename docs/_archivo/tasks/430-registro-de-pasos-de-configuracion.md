@@ -1,7 +1,7 @@
 ---
 id: 430
 etapa: configuracion
-serves: "Mani, 14-nov: onboarding de un programa sin fricción · ADR 0132 puntos 1 y 2 · docs/onboarding-de-programa.md F2 y F3"
+serves: "desarrollo, 14-nov: onboarding de un programa sin fricción · ADR 0132 puntos 1 y 2 · docs/onboarding-de-programa.md F2 y F3"
 depends: []
 status: done
 ---

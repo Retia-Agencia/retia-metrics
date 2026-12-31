@@ -1,7 +1,7 @@
 ---
 id: 518
 etapa: roles
-serves: "pedido de Juanjo Gaitán (Customer Success) del 7-dic por WhatsApp · decisión de Mani del 7-dic · restricciones fuentes-de-verdad, moneda-visible, registros-anulados"
+serves: "pedido de customer success A (Customer Success) del 7-dic por WhatsApp · decisión de desarrollo del 7-dic · restricciones fuentes-de-verdad, moneda-visible, registros-anulados"
 depends: [517]
 status: done  # 7-dic: PR #174 (f1117d7f); recorrido local y en producción (CSV con BOM, 75 filas = 75 students)
 ---
@@ -10,10 +10,10 @@ status: done  # 7-dic: PR #174 (f1117d7f); recorrido local y en producción (CSV
 
 ## Por qué
 
-Juanjo Gaitán (Customer Success), 7-dic: lleva los students en un Excel que le facilita el trabajo y pidió que el CRM
+Customer success A (Customer Success), 7-dic: lleva los students en un Excel que le facilita el trabajo y pidió que el CRM
 lo llene o se vincule con él (nombre, correo, cédula). Escribir de vuelta a Sheets está prohibido: el CRM es la fuente
 de deals y abonos y "nada se escribe de vuelta a la hoja" (`docs/agents/restricciones.md#fuentes-de-verdad`, ADR 0004).
-Mani le ofreció un botón para descargar los students cuando quiera y Juanjo lo aceptó ("El botón").
+Desarrollo le ofreció un botón para descargar los students cuando quiera y customer success A lo aceptó ("El botón").
 
 ## Qué se hace
 
@@ -29,11 +29,11 @@ Mani le ofreció un botón para descargar los students cuando quiera y Juanjo lo
    Lo ven todos los roles que ven Students.
 4. Nombre del archivo: `students-<programa>-<AAAA-MM-DD de Bogotá>.csv`, UTF-8 con BOM para que Excel abra las tildes.
 
-**Fuera:** sincronizar con Google Sheets o con el Excel de Juanjo; exportar otras pantallas.
+**Fuera:** sincronizar con Google Sheets o con el Excel de customer success A; exportar otras pantallas.
 
 ## Done cuando
 
 - Con un filtro de SKU puesto en Students, el CSV trae exactamente las filas que muestra la tabla.
-- Juanjo (CS) descarga y abre el archivo en Excel con tildes y cédulas bien; un rol que no ve Students recibe 403 en la
+- Customer success A (CS) descarga y abre el archivo en Excel con tildes y cédulas bien; un rol que no ve Students recibe 403 en la
   ruta.
 - Lint, typecheck y CI en verde.

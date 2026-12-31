@@ -1,6 +1,6 @@
 # 0088: El costo por agenda divide por las agendas de Meta en el semáforo y por las del CRM en el Hub (sin construir), y el dinero se cruza con la TRM de cada día
 
-- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/_archivo/hub.md` H-4 y H-5). Se construye en los tickets
+- **Estado:** aceptado, 14-oct-2026 (desarrollo, audit del Hub, `docs/_archivo/hub.md` H-4 y H-5). Se construye en los tickets
   120, 123, 244 y 249. **Cierra la decisión A12** de `plan.md` §7.
 - **Enmendado el 16-oct-2026** (abajo): en el semáforo, el único costo por agenda que existe hoy, el denominador son
   las agendas según Meta (`lib/semaforo/costo-por-agenda.ts`); el punto 1 queda para el Hub, que todavía no tiene costo
@@ -18,7 +18,7 @@
   46, CA 51 contra 35 (preliminar). Con las del CRM, el costo por agenda de CA sale ~45% más caro.
 - El ticket está en USD; el gasto, en COP, salvo dos cuentas de ComunicArte que están en USD. La migración 0057
   quitó `cohorts.trm_cohorte` y dejó abierta de dónde sale la tasa (A12).
-- Mani, 14-oct: la TRM oficial, *"con cuidado: mostrar la tasa de cambio que se está usando en el momento en que
+- Desarrollo, 14-oct: la TRM oficial, *"con cuidado: mostrar la tasa de cambio que se está usando en el momento en que
   se ven las métricas"*.
 
 ## Decisión
@@ -58,14 +58,14 @@
 
 ---
 
-## Enmienda 16-oct-2026 (Mani): en el semáforo, el costo por agenda divide por las agendas de Meta
+## Enmienda 16-oct-2026 (desarrollo): en el semáforo, el costo por agenda divide por las agendas de Meta
 
 Cambia el punto 1 **solo para el semáforo** (258, 260) y la consecuencia del último punto ("su color sale del costo
 oficial"). El Hub y el diccionario de métricas siguen con las agendas del CRM hasta que se decida otra cosa.
 
 1. **El color del semáforo sale de gasto ÷ agendas según Meta** (`agendas_meta` de las fotos durante el día y de
    `gasto_pauta` para un día cerrado). Las agendas del CRM de Paid van al lado, en la misma línea.
-2. **Por qué:** el equipo de pauta (Michael, Ander) mide y decide con las agendas de Meta desde sus Excel, y el umbral
+2. **Por qué:** el equipo de pauta (operaciones, pauta A) mide y decide con las agendas de Meta desde sus Excel, y el umbral
    que cargaron está pensado sobre ese número. El 16-oct el semáforo dividía por el CRM y el Excel por Meta: la misma
    pauta salía en colores distintos (TI 14-oct: 70 mil en el Excel, 92 mil en el CRM) y la discusión se fue a "¿cuál
    número es real?". Medido ese día: el gasto cuadra con el Excel peso a peso; lo que difiere es el denominador.

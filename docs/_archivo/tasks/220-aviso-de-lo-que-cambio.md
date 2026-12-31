@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Pegar el Grain pasa el deal a Atendido y nadie lo nota. Mani: *"un pop-up que solo lo cierran y ya"*.
+Pegar el Grain pasa el deal a Atendido y nadie lo nota. Desarrollo: *"un pop-up que solo lo cierran y ya"*.
 
 ## Alcance
 

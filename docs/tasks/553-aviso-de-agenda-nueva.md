@@ -1,7 +1,7 @@
 ---
 id: 553
 etapa: avisos
-serves: "pedido de Alejo en el grupo de closers, 10-dic-2026"
+serves: "pedido de gerencia comercial en el grupo de closers, 10-dic-2026"
 depends: [509]
 status: en main  # 19-dic: #304 en producción y Juanito consulta cada minuto con 200. Falta ver en la base de Juanito (`wa_outbound`, tag agenda-nueva, en el VPS) que salió al menos un aviso real, y la medida de uso del 10-ene-2027
 ---
@@ -31,8 +31,8 @@ celular. Un aviso inmediato a los closers permite llamar «en caliente» y subir
    15 dígitos, para que sea tocable), cita en hora de Bogotá, closer y enlace al deal si existe.
 6. **Juanito** (su repo): consulta cada minuto, manda cada texto a un destino único `RETIA_AGENDAS_DESTINO` de su `.env`
    en el VPS y deduplica por `llamadaId`. Vaciar esa variable lo apaga.
-   12-dic: Mani pidió que a Jerónimo le lleguen solo sus llamadas. El pedido admite `{ closerId }` opcional (la llamada
-   del closer o, sin closer, la de su deal); `{}` sigue devolviendo todas. Juanito manda el `closerId` de Jerónimo.
+   12-dic: desarrollo pidió que a setter A le lleguen solo sus llamadas. El pedido admite `{ closerId }` opcional (la llamada
+   del closer o, sin closer, la de su deal); `{}` sigue devolviendo todas. Juanito manda el `closerId` de setter A.
 
 ## Por qué en el CRM y no en el sondeo de Calendly de Juanito
 

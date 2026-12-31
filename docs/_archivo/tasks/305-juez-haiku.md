@@ -3,7 +3,7 @@ id: 305
 etapa: envios-falsos
 serves: "ADR 0105 punto 2 (la IA) y punto 6"
 depends: [304]
-status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
+status: descartado # 7-dic: desarrollo descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
 ---
 
 # 305 — El juez Haiku
@@ -11,8 +11,8 @@ status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 
 ## Por qué
 
 Las reglas no ven lo que solo dice el texto: "No tienes corazón para estafar, yo tampoco lo voy a tener con tu hijo".
-Haiku marca lo que se ve raro, en unión con las reglas (ADR 0105 punto 2). Costo estimado: unos USD 0,27 al mes con
-~860 envíos.
+Haiku marca lo que se ve raro, en unión con las reglas (ADR 0105 punto 2). Costo estimado: unos [monto] al mes con
+~varios envíos.
 
 ## Alcance
 
@@ -24,7 +24,7 @@ Haiku marca lo que se ve raro, en unión con las reglas (ADR 0105 punto 2). Cost
    escribe para mover la respuesta).
 3. **Si falla** (sin crédito, timeout, `refusal`, 5xx): el veredicto queda `sin_revisar_por_ia` y el siguiente envío lo
    reintenta (304). Las reglas ya marcaron lo suyo.
-4. La llave: `ANTHROPIC_API_KEY` en Vercel, puesta por Mani; ningún otro módulo la lee. Ojo: el `.env.local`
+4. La llave: `ANTHROPIC_API_KEY` en Vercel, puesta por desarrollo; ningún otro módulo la lee. Ojo: el `.env.local`
    compartido de los devs no la tiene hoy.
 
 ## Fuera
@@ -36,5 +36,5 @@ Haiku marca lo que se ve raro, en unión con las reglas (ADR 0105 punto 2). Cost
 
 - [ ] Test con el cliente simulado: la salida se valida con zod, una respuesta inválida o un error queda como
   `sin_revisar_por_ia`, y lo que se manda no trae ids ni UTM.
-- [ ] Prueba manual con los envíos medidos del 23-oct (troll, "A", Karen García): Haiku marca al troll y no a Karen.
+- [ ] Prueba manual con los envíos medidos del 23-oct (troll, "A", lead L): Haiku marca al troll y no a lead L.
 - [ ] typecheck, lint y los tests del módulo.

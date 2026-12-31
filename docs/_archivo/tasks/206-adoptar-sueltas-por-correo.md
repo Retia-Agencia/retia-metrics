@@ -15,7 +15,7 @@ Hoy una suelta se adopta sola en un solo caso: el envío trae **esa misma cita**
 formulario sin agendar (o agenda de nuevo con otro invitado), su suelta se queda en el Inbox aunque ya haya
 un lead y un deal con el mismo correo, sin ninguna duda sobre a quién pertenece.
 
-## Decisión (Mani, 8-oct)
+## Decisión (desarrollo, 8-oct)
 
 Cuando la ingesta termina con un envío de un lead, cada llamada **suelta y vigente** del mismo programa
 cuyo correo es de ese lead se cuelga sola de su deal, **si y solo si no hay duda**. La duda la decide la MISMA

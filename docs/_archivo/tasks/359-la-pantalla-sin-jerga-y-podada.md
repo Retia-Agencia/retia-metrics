@@ -3,12 +3,12 @@ id: 359
 etapa: hub
 serves: "ADR 0115 N5, ADR 0077 · auditoría 30-oct U-01, U-02, U-06, U-10, U-11, U-14, U-16, U-18, U-19, U-21, U-23, G-01"
 depends: [374]
-status: done  # 8-dic: #231 y #233; recorrido por rol en local; DM-1 y puntos 5 y 6 cerrados por Mani
+status: done  # 8-dic: #231 y #233; recorrido por rol en local; DM-1 y puntos 5 y 6 cerrados por desarrollo
 ---
 
 # 359 — La pantalla sin jerga, y podada
 
-> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** su parte del Hub la cierra el plan del Hub simple; Mi espacio e Inbox siguen.
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** su parte del Hub la cierra el plan del Hub simple; Mi espacio e Inbox siguen.
 
 > **Enmendado el 3-nov (fase 2):** los puntos 1, 2 y 7 en el Hub los hace el [374](./374-el-hub-habla-un-solo-idioma.md) y el punto 3 (Comercial) el [372](./372-comercial-con-su-periodo-y-parciales-aparte.md). Aquí quedan 4, 5, 6 y el guardián fuera del Hub.
 
@@ -30,7 +30,7 @@ Quienes usan el CRM no son técnicos, y la pantalla todavía habla como el códi
 
 ## Decisión abierta
 
-- **DA-6:** nombres del menú. **Decidida el 8-dic (Mani): el menú se queda con «Calls» y «Students» (los closers ya los usan);
+- **DA-6:** nombres del menú. **Decidida el 8-dic (desarrollo): el menú se queda con «Calls» y «Students» (los closers ya los usan);
   Lead y Deal tampoco cambian.**
 
 ## Alcance
@@ -47,11 +47,11 @@ Quienes usan el CRM no son técnicos, y la pantalla todavía habla como el códi
 
 ## Avance
 
-- **8-dic (decisión de Mani):** DA-6 decidida: el menú se queda con «Calls» y «Students» porque los closers ya los usan; Lead y Deal tampoco cambian. Sale del alcance renombrar el menú; lo demás sigue.
+- **8-dic (decisión de desarrollo):** DA-6 decidida: el menú se queda con «Calls» y «Students» porque los closers ya los usan; Lead y Deal tampoco cambian. Sale del alcance renombrar el menú; lo demás sigue.
 - **8-dic:** el Inbox ya no infiere «Sin UTM»: `origenDeFila` (`lib/queries/inbox-sin-dueno.ts`) resuelve el área con `resolverCanal`, los dos componentes solo la pintan y las dos excepciones salieron de `tests/sin-utm-guardian.test.ts`.
 - **8-dic (puntos 4 y 7 fuera del Hub):** la pestaña de Mi espacio que se llamaba «Por decidir» ahora es «Salud» (el id `por-decidir` se conserva: está en `?tab=` y en los tests) y «Webhook Health» pasó a «Conexión de formularios» en Mi espacio, Ajustes y la alerta de fuentes. Nuevo `tests/jerga-visible-guardian.test.ts` sobre todo `app/` y `components/` (`utm_`, `ad_id`, `ADR n`, `ticket n`, `macro`, `periodo A/B`, `Webhook`), con excepciones razonadas y sin zombis. Se limpiaron las referencias a ADR y tickets de la pantalla de programa, el tooltip de calidad en fuentes y las pestañas de media. La tabla de plantillas de Ajustes › Salud (con `ad_id` y `utm_id`) ahora solo la ve el developer. `cadenasVisibles` pasó a `tests/helpers/codigo-fuente.ts`. Quedan en este ticket los puntos 1 a 3, 5 y el resto de los puntos de «Done cuando».
 
-- **8-dic (recorrido local, sesión orquestadora):** Mi espacio de gerente muestra «Salud» y «Conexión de formularios»; Ajustes › Conexión de formularios ya no muestra a gerente `ad_id`, `utm_id` ni el ADR (las plantillas son solo del developer). Queda «fbclid» en la tarjeta «Estado del intake», que gerente ve, junto con el texto de WhatsApp («envíos pagos sin fbclid»): los dos esperan la decisión de Mani (DM-1 para WhatsApp). **Propuesto a Mani:** dar por cerrados el punto 5 (Grain ya son dos métricas «Realizadas sin Grain», de periodo y a hoy) y el 6 (un diccionario de menú sin renombrar nada no cambia lo que se ve: YAGNI).
+- **8-dic (recorrido local, sesión orquestadora):** Mi espacio de gerente muestra «Salud» y «Conexión de formularios»; Ajustes › Conexión de formularios ya no muestra a gerente `ad_id`, `utm_id` ni el ADR (las plantillas son solo del developer). Queda «fbclid» en la tarjeta «Estado del intake», que gerente ve, junto con el texto de WhatsApp («envíos pagos sin fbclid»): los dos esperan la decisión de desarrollo (DM-1 para WhatsApp). **Propuesto a desarrollo:** dar por cerrados el punto 5 (Grain ya son dos métricas «Realizadas sin Grain», de periodo y a hoy) y el 6 (un diccionario de menú sin renombrar nada no cambia lo que se ve: YAGNI).
 
 ## Done cuando
 
@@ -67,7 +67,7 @@ Quienes usan el CRM no son técnicos, y la pantalla todavía habla como el códi
   macro sin expandir como ausente; tres nulos no es la misma pregunta, y por eso hoy pueden discrepar.
 - [x] Regla N8 (ADR 0115): ninguna métrica cambió de nombre ni de fórmula; `overview.md` §11 quedó restaurado en #235. la fila de `docs/metricas.md`, el vocabulario de `overview.md` §11 y cualquier ADR que cambie quedan reescritos en el mismo commit, título e índice incluidos.
 
-**8-dic, decisiones de Mani que cierran el ticket:**
+**8-dic, decisiones de desarrollo que cierran el ticket:**
 - **DM-1, «No hace falta»:** el texto de WhatsApp («envíos pagos sin fbclid») y «fbclid» en la tarjeta «Estado del intake» se quedan como están.
 - **Punto 5 (Grain), cerrado:** ya son dos métricas con nombre distinto en `lib/vocabulario-metricas.ts`: `realizadas_sin_grain` («Realizadas sin Grain», del periodo) y `realizadas_sin_grain_a_hoy` («Realizadas sin Grain a hoy»). Ninguna etiqueta repetida y ninguna se pinta fuera del registro de métricas.
 - **Punto 6 (diccionario del menú), cerrado:** el menú ya vive en un solo lugar (`lib/nav.ts`) y DA-6 dice que no se renombra nada; un diccionario aparte no cambiaría lo que se ve (YAGNI).

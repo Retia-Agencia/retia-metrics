@@ -1,10 +1,10 @@
 ---
 id: 587
 etapa: avisos
-serves: "pedido de gerencia (Daniel Tovar), 28-dic-2026"
+serves: "pedido de gerencia, 28-dic-2026"
 depends: [509]
 status: en curso  # en producción y encendido el 28-dic (#413, #415); falta ver el primer envío y medir el uso
-pedido_por: "Gerencia (Daniel Tovar), 28-dic-2026: «que le avise al closer cuando termina la cita, y a nosotros si pasa un día sin marcarla»"
+pedido_por: "Gerencia, 28-dic-2026: «que le avise al closer cuando termina la cita, y a nosotros si pasa un día sin marcarla»"
 usuarios: "los closers con número en Ajustes › Usuarios y gerencia en un solo destino"
 pantalla: "ninguna: son mensajes de WhatsApp; se marca en el Deal y se revisa en el Inbox"
 medida_de_uso: "base de Juanito, `wa_outbound` con tag `cita-sin-resultado` y `citas-gerencia`; en el CRM, citas sin resultado de más de 24 horas antes y 30 días después"

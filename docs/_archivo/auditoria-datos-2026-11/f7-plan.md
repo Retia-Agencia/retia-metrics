@@ -8,7 +8,7 @@
 > `docs/diseno-registro-de-metricas.md` §6 y §7, ADR 0115 y 0120, y el estado de los archivos de ticket 351, 353, 354, 355, 358
 > a 362. Lo que no pude verificar va marcado **a verificar**.
 >
-> **Decisiones de Mani del 7-nov que este plan obedece (385 §4):** registro tipado en código; números dorados sobre base
+> **Decisiones de desarrollo del 7-nov que este plan obedece (385 §4):** registro tipado en código; números dorados sobre base
 > sembrada; hechos primero; cifras antes de F4 y forma después de F5; se congelan las pantallas nuevas que usen ventas, leads
 > o agendas hasta que se fijen los nombres.
 
@@ -18,7 +18,7 @@
    número 388 es el siguiente libre en `docs/tasks/` hoy; se re-verifica al crear cada archivo (otras sesiones pueden tomar
    números).
 2. **Ninguna cifra principal está mal calculada** (F2 §1: 0 diferencias en 32 cifras por programa y periodo). Lo que da cifras
-   falsas hoy es otra cosa: un dato que no se escribe al nacer (784 leads sin fecha, 21 %), un dato que no se captura (el 80 %
+   falsas hoy es otra cosa: un dato que no se escribe al nacer (varios leads sin fecha, [%]), un dato que no se captura (el [%]
    de las citas sin resultado), tres ventas sin dueño y tres abonos con un closer que no existe. Por eso la primera ola es de
    escritura y captura, no de fórmulas.
 3. **Siete migraciones con ADR** (M1 a M7 en §4), más una condicional. Todas las de DDL llevan `SET lock_timeout = '5s';` y
@@ -68,7 +68,7 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
   - [ ] Verificado que ninguna suma agrupa Comunicarte COP con Comunicarte USD (insumo del 395).
   - [ ] Cuántas ventas caen antes del primer día de gasto (cobertura del ROAS) por programa, y cuántos envíos pagos no tienen
         `utm_id` (F3-09), con conteo.
-  - [ ] Impacto de los 784 leads sin fecha en "Leads" y en las tasas por lead, por programa y mes (insumo del 389).
+  - [ ] Impacto de los leads sin fecha en "Leads" y en las tasas por lead, por programa y mes (insumo del 389).
   - [ ] Divergencias nuevas con su clase y severidad; si alguna es crítica, se abre ticket antes de seguir la ola 1.
 
 ### 389. Lead bien escrito al nacer
@@ -76,10 +76,10 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
 - **Causa:** el parcial de Typeform no trae `fecha_envio` y el lead no la hereda. `fechaAnclaLead()` no tiene fallback y
   `lib/queries/leads.ts:138` sí (`coalesce(..., created_at)`): dos anclas para el mismo concepto. Es la regla N6 (lo que una
   métrica necesita se exige al escribir, no se parcha al leer).
-- **Cubre:** F3-01 (784 leads, 21 %; 16 con venta vigente), los 18 leads de alta manual sin contacto de correo y 16 sin fila de
+- **Cubre:** F3-01 (varios leads, [%]; 16 con venta vigente), los leads de alta manual sin contacto de correo y 16 sin fila de
   teléfono (F3 §2.1, última fila), y las 14 calificaciones del resumen que difieren de la reconstrucción de F3 (a verificar si
   el desempate de `ingerir.ts` es el correcto antes de llamarlo defecto).
-- **Depende:** 388 (mide el impacto antes de rellenar). Ok de Mani para la escritura de relleno.
+- **Depende:** 388 (mide el impacto antes de rellenar). Ok de desarrollo para la escritura de relleno.
 - **Calientes:** `lib/ingesta/ingerir.ts`, `lib/queries/metricas-filtros.ts` (`fechaAnclaLead`), `lib/queries/leads.ts`, alta
   manual en `lib/leads/` (a verificar la ruta).
 - **Migración:** M1 (relleno) y M2 (`CHECK`). ADR 0121.
@@ -106,7 +106,7 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
   `lib/mi-espacio/notificaciones.ts`.
 - **Migración:** ninguna.
 - **Done cuando:**
-  - [ ] Decisión de Mani registrada: ¿la cita suelta sin resultado cuenta como "por marcar"?
+  - [ ] Decisión de desarrollo registrada: ¿la cita suelta sin resultado cuenta como "por marcar"?
   - [ ] Un mecanismo de captura que empuje al closer a marcar (recordatorio en Mi espacio o la bandeja, con conteo por
         closer); no una reja que bloquee, porque un cobro real no se frena por un dato de configuración (misma lógica del ADR
         0034).
@@ -124,7 +124,7 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
   atribuir).
 - **Dos fases en el mismo ticket, porque una es de datos y otra de código:**
   - **Fase A (datos, sin código, puede ir en la ola 1):** corregir los 3 abonos y asignar dueño a las 3 ventas. Escritura de
-    producción con el ok de Mani, por `crearConRastro`/`editarConRastro` y no por `UPDATE` a mano.
+    producción con el ok de desarrollo, por `crearConRastro`/`editarConRastro` y no por `UPDATE` a mano.
   - **Fase B (código, después del 392 y el 393):** una sola definición de "closer" por métrica, documentada, y
     `embudoPorCloser` construido sobre `embudoDelRango`.
 - **Depende:** A: ninguno. B: 392, 393 (comparten `dashboard.ts` y `metricas-filtros.ts`).
@@ -165,7 +165,7 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
   233, 260), la suma de la lista (`metricas-con-filas.ts:369,374`) y los componentes (`hoy/dinero.tsx:30`, `secciones.tsx:73`,
   `tabla-de-origen.tsx:41`). Students trata la venta sin valor distinto del Hub (F2-06, latente: hoy 0 ventas sin valor).
 - **Cubre:** H-05, H-20, H-21, F2-06.
-- **Depende:** 392. Ok de Mani sobre qué hace Students con una venta sin valor vendido (el Hub la excluye; Students suma su
+- **Depende:** 392. Ok de desarrollo sobre qué hace Students con una venta sin valor vendido (el Hub la excluye; Students suma su
   abonado).
 - **Calientes:** `lib/queries/dinero-de-ventas.ts`, `saldo.ts`, `dashboard.ts`, `vista-dashboard.ts`,
   `metricas-con-filas.ts`, `estudiantes-totales.ts`, `components/dashboard/hoy/dinero.tsx`.
@@ -214,13 +214,13 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
 - **Causa:** hay dos solapes de ventana en el mismo programa (Tactical C2 y C3 el 28 y 29-sep; Confianza C1 y C2 del 16 al 20
   de noviembre) y ninguna restricción ni regla escrita de a qué cohorte va una venta de un día compartido.
 - **Cubre:** F3-11.
-- **Depende:** decisión de Mani (¿se permite el solape?).
+- **Depende:** decisión de desarrollo (¿se permite el solape?).
 - **Calientes:** `lib/db/schema.ts`, `docs/adr/0022-*`, `docs/metricas.md` (cohorte).
-- **Migración:** M7, **condicional**: solo si Mani no permite el solape. Requiere `btree_gist` (**a verificar** que Supabase lo
+- **Migración:** M7, **condicional**: solo si desarrollo no permite el solape. Requiere `btree_gist` (**a verificar** que Supabase lo
   permita y que el flujo de migraciones de este repo lo aplique). ADR 0125, o enmienda al 0022 si se permite.
 - **Done cuando:**
   - [ ] Decisión escrita. Si se permite: regla de qué cohorte toma una venta del día compartido, en el diccionario y con test.
-  - [ ] Si no se permite: las dos parejas corregidas con ok de Mani y `EXCLUDE` aplicado.
+  - [ ] Si no se permite: las dos parejas corregidas con ok de desarrollo y `EXCLUDE` aplicado.
   - [ ] [N8].
 
 ### 397. Un nombre por concepto: glosario y rótulos
@@ -229,9 +229,9 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
   usan Hoy, Dinero y Metas; la lista detrás de la cifra, Comercial, Pauta, Origen, Mi espacio, WhatsApp y MCP tienen rótulos
   propios (H-24).
 - **Cubre:** F2-01, F2-02, F2-03; H-01 a H-06, H-09 a H-11; la columna "Valor" del CSV de deals (que es `leads.lead_value`);
-  **354 alcance 3** (decisión de Mani del 7-nov: dos cifras con nombre propio, "Envíos" por `hechos/envio.ts` y "Leads" por
+  **354 alcance 3** (decisión de desarrollo del 7-nov: dos cifras con nombre propio, "Envíos" por `hechos/envio.ts` y "Leads" por
   personas; `leadsDelRango` deja de llamarse así en pantalla).
-- **Decisión pendiente de Mani antes de construir:** contra cuál de las dos se mide la meta de leads por día.
+- **Decisión pendiente de desarrollo antes de construir:** contra cuál de las dos se mide la meta de leads por día.
 - **Depende:** 389, 390, 392, 393 (para no rotular lo que va a cambiar de universo). 351 (hecho antes).
 - **Calientes:** `lib/vocabulario-metricas.ts`, `docs/overview.md` §11, `app/(app)/p/[programa]/hub/lista/page.tsx` (mapa
   `titulos`), `components/dashboard/operacion.tsx`, `lib/reporte-whatsapp/mensaje.ts`, `lib/mcp/herramientas/metricas.ts`,
@@ -304,7 +304,7 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
   `version_puntaje`, `estado_hoja`), F3-14 (`users.calendly_email`, `programs.record_personas_por_dia_habil`), F3-15 (`sync_runs`,
   `change_log.sync_run_id`, `estadoSyncEnum`), F3-16 (`canales`, `areas`, `formatoUtmEnum`), `calls.motivo_perdida`, y los índices
   sobrantes `leads_cohorte_idx` y `leads_programa_estado_idx`.
-- **Decisión previa de Mani:** F3-08, `leads.pais` lo lee `lib/meta-capi/enviar.ts:30` y está vacío en 3.760 leads: ¿se llena en la
+- **Decisión previa de desarrollo:** F3-08, `leads.pais` lo lee `lib/meta-capi/enviar.ts:30` y está vacío en varios leads: ¿se llena en la
   ingesta o se quita la lectura? Define si `pais` entra a la lista de columnas muertas.
 - **Depende:** 361 (el código deja de leer primero), 391 (para `calls.closer_id`), 389 (la ingesta ya no escribe campos muertos).
 - **Calientes:** `lib/db/schema.ts`, `drizzle/`, `lib/queries/fuentes.ts`, `lib/catalogo/canales.ts`, `lib/catalogo/areas.ts`,
@@ -320,8 +320,8 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
 
 ### 402. Retención de entregas y notificaciones
 
-- **Causa:** `sobres_crudos` (22 MB, 8.015 filas) solo purga las rechazadas a los 90 días; `notificaciones_calendly` tiene 1.112
-  de 1.115 sin leer y sin retención.
+- **Causa:** `sobres_crudos` (22 MB, [n] filas) solo purga las rechazadas a los 90 días; `notificaciones_calendly` tiene [n]
+  de [n] sin leer y sin retención.
 - **Cubre:** F3-19. No urge: es crecimiento, no cifra falsa.
 - **Depende:** ninguno.
 - **Calientes:** `lib/ingesta/`, cron de purga, `lib/calendly/`.
@@ -356,7 +356,7 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
 | 354 Cada hecho con su día | Alcances 1, 2, 4, 5 y 6 hechos y casillas marcadas; sigue `todo` en tracker y archivo | **Alcance 3 sale a 397** (decisión del 7-nov: Envíos y Leads con nombre propio). Con eso, 354 se cierra `done` y el tracker queda igual al archivo (N9). Desbloquea el 355 | Cierre con el 397; la propuesta de cierre es del coordinador |
 | 355 Pauta: un cargador y una tabla | Vigente sin empezar; depende de 351 a 354 | Se amplía: crear `lib/queries/hechos/gasto.ts` (falta, contrato §7), unificar las anclas del ROAS (agendas sin ancla de fecha de cita, ventas de cualquier fecha: H-02, H-18), borrar `pauta-interina` y `categoriaDe`. Ancla el recorrido de ROAS a lo que mida el 388 | Ola 1, después de 351 y 388 |
 | 358 Formato único y regla del vacío | Vigente con alcance reducido (el Hub lo hizo el 374). `depends: [357]` apunta a un ticket reemplazado: corregir a 374. Espera DA-7 de Gerencia | Sin cambio de alcance; helpers locales de porcentaje (H-23) y `lib/format.ts` | Ola 3, después de 397 |
-| 359 La pantalla sin jerga | Vigente reducido (Hub: 374; Comercial: 372). Mismo `depends` roto. Espera DA-6 de Mani | Su guardián de jerga se amplía fuera de las carpetas del Hub | Ola 3, después de 397 |
+| 359 La pantalla sin jerga | Vigente reducido (Hub: 374; Comercial: 372). Mismo `depends` roto. Espera DA-6 de desarrollo | Su guardián de jerga se amplía fuera de las carpetas del Hub | Ola 3, después de 397 |
 | 360 Filtros: un nombre por parámetro | Vigente sin empezar para las cinco listas operativas; los filtros del Hub son del 377 | Sin cambio. Tres componentes de fecha por unificar | Ola 3 (independiente, pero decisión 5 lo manda a "forma") |
 | 361 Retiro de lo muerto y guardián del diccionario | Parcial: `/ajustes/canales` ya redirige; el guardián del diccionario ya existe (`diccionario-llamadores-guardian`) | Se reduce al **retiro en código** (H-29, `canales-admin`, `proxima-fase`, `perfil-propio`, comentarios de `estados_llegada`); la parte de base pasa al 401 | Ola 4, antes del 401 |
 | 375 ROAS que espera sus citas | `todo`, fase 2, trae migración propia | Sin cambio, **depende ahora también del 355 ampliado**; su migración entra a la cola antes que M1 (ya está comprometida; coordinar el número) | Después del 355 |
@@ -366,10 +366,10 @@ Formato: **depende** (tickets que deben estar `done`), **calientes** (archivos d
 ## 4. Cola de migraciones
 
 **Reglas de la cola (AGENTS.md y `docs/plan-reparto.md` §1):** una migración abierta a la vez; la aplica la sesión principal de
-Mani; ningún subagente corre `db:generate` ni `db:migrate`; el SQL de `drizzle-kit generate` se lee antes de aplicar; si la
+desarrollo; ningún subagente corre `db:generate` ni `db:migrate`; el SQL de `drizzle-kit generate` se lee antes de aplicar; si la
 migración quita columnas, el código sin ellas se despliega primero; un `CHECK` nuevo se crea después de arreglar los datos; un
 ensayo contra producción no se deja abierto; antes, `pg_stat_activity` sin transacciones largas. Hay un solo proyecto de
-Supabase y es producción: mirar el ref (`hfqmiyiuyqapdsbywrag`) dentro de la connection string. El último archivo hoy es
+Supabase y es producción: mirar el ref (`<ref-del-proyecto>`) dentro de la connection string. El último archivo hoy es
 `0117_mcp-tokens-y-llamadas.sql`; **el número real se toma al generar** (el 375 tiene una migración comprometida y puede haber
 otras).
 
@@ -379,13 +379,13 @@ Marcas: **LEER** = leer el SQL de `drizzle-kit generate` línea por línea (siem
 | Orden | Migración | Ticket | ADR | LEER | LOCK | Riesgo y nota |
 |---|---|---|---|---|---|---|
 | M0 | La de ROAS del 375 | 375 | la suya | sí | sí | Ya comprometida; va primero y reserva su número |
-| M1 | Relleno de `leads.fecha_primera_aplicacion` donde es nula (784 filas) | 389 | 0121 | sí | no (solo `UPDATE`), pero fila a fila y con conteo antes y después | Escribe producción: ok de Mani. Solo donde es nula, `min(coalesce(fecha_envio, created_at))` de sus envíos |
+| M1 | Relleno de `leads.fecha_primera_aplicacion` donde es nula (784 filas) | 389 | 0121 | sí | no (solo `UPDATE`), pero fila a fila y con conteo antes y después | Escribe producción: ok de desarrollo. Solo donde es nula, `min(coalesce(fecha_envio, created_at))` de sus envíos |
 | M2 | `CHECK` de fecha en leads de formulario | 389 | 0121 | sí | sí | `ADD CONSTRAINT ... NOT VALID` y luego `VALIDATE`; después de M1 |
 | M3 | `CHECK` de venta con dueño en `deals` | 391 | 0122 | sí | sí | Después de la fase A (datos); anulada sin dueño sigue permitida |
 | M4 | `UNIQUE (id, program_id)` y FK compuestas | 394 | 0125 | **sí, riesgo alto** | sí | `drizzle-kit` suele expresar el cambio de FK con `DROP`/`ADD` en orden dudoso. `CREATE UNIQUE INDEX CONCURRENTLY` no corre dentro de la transacción de una migración: **a verificar** cómo lo aplica este repo (migración aparte o índice normal en tabla pequeña) |
 | M5 | `ON DELETE restrict` desde `programs` | 394 | 0125 | sí | sí | Migración separada de M4 para poder revertir |
 | M6 | `CHECK` de `moneda` en seis tablas | 395 | 0124 | sí | sí | Después del 388 y de verificar los datos de hoy |
-| M7 | `EXCLUDE` de solape de cohortes | 396 | 0125 | sí | sí | **Condicional** a la decisión de Mani; requiere `btree_gist` (**a verificar** en Supabase); corregir antes las dos parejas |
+| M7 | `EXCLUDE` de solape de cohortes | 396 | 0125 | sí | sí | **Condicional** a la decisión de desarrollo; requiere `btree_gist` (**a verificar** en Supabase); corregir antes las dos parejas |
 | M8 | Columna de rechazo en `mcp_llamadas` | 400 | propio | sí | sí | **Condicional**, a verificar si hace falta |
 | M9 | Retiro `leads`: `estado`, `cohort_id`, 9 columnas de perfil, índices `leads_cohorte_idx` y `leads_programa_estado_idx` | 401 | 0126 | **sí** | sí | El código sin ellas antes; `drizzle` pide columnas por nombre en cada `select()`. Confirmar antes que `leads_programa_email_idx` cubre las lecturas por `program_id` |
 | M10 | Retiro `calls`: `cohort_id`, `closer_id`, `motivo_perdida`, índice `calls_cohorte_closer_idx` | 401 | 0126 | sí | sí | Después del 391 |
@@ -402,7 +402,7 @@ Los números de ADR (0121 a 0127) son los siguientes libres hoy (el último es e
 - Ancla de fecha materializada y sargable, y los índices `(program_id, fecha_agenda)` en `calls`, `(source_id, created_at)` en
   `submissions` y `(a, fecha)` parcial en `deal_etapa_historial`: solo cuando un `EXPLAIN ANALYZE` en una réplica supere un
   presupuesto medido (F3 §7; a 10 veces el volumen ninguna consulta de las cuatro revisadas pasa de decenas de milisegundos).
-- F3-09 (`utm_id` crudo no numérico, 301 sin objeto, 1.409 envíos pagos sin `utm_id`) y F3-10 (25 campañas con nombre repetido):
+- F3-09 (`utm_id` crudo no numérico, 301 sin objeto, varios envíos pagos sin `utm_id`) y F3-10 (varias campañas con nombre repetido):
   no son de esquema; el dato crudo no se reescribe (ADR 0004) y el aviso `campana_ambigua` es el diseño.
 - F3-18 (444 filas de `change_log` de `deal_actividades` sin fila): es historia; sin FK posible (referencia polimórfica).
 - Tablas sin uso pero con función construida (`cuotas_pactadas`, `enlaces_pago`, `recursos`, `miembros_programa_calendly_extra`,
@@ -414,7 +414,7 @@ Criterio: primero lo que da cifras falsas o incompletas hoy; luego duplicados (l
 cada ola, los tickets que comparten archivos calientes van en serie y los demás en paralelo. Cada ola termina en un
 checkpoint verde de CI (`docs/plan-reparto.md` §6), y los números dorados no cambian salvo en el ticket que lo declara.
 
-**Ola 0, sin código en conflicto (puede empezar ya).** 388 (lectura), 398 (docs), 400 (solo `lib/mcp/`), decisión de Mani sobre
+**Ola 0, sin código en conflicto (puede empezar ya).** 388 (lectura), 398 (docs), 400 (solo `lib/mcp/`), decisión de desarrollo sobre
 396 y sobre F3-08.
 
 **Ola 1, cifras falsas o incompletas.**
@@ -425,12 +425,12 @@ checkpoint verde de CI (`docs/plan-reparto.md` §6), y los números dorados no c
 
 **Ola 2, duplicados.**
 - En serie (comparten `dashboard.ts` y `metricas-filtros.ts`): 392, luego 393, luego 391 fase B.
-- En paralelo con el bloque anterior: 395 (moneda), 396 (si Mani decide).
+- En paralelo con el bloque anterior: 395 (moneda), 396 (si desarrollo decide).
 - 394 al final de la ola, cuando no haya otro cambio de esquema abierto.
 - Migraciones: M6, M7 (cond.), M4, M5.
 
 **Ola 3, nombres y forma.**
-- 397, luego 399 (necesita el registro), y en paralelo 358, 359, 360 (cada uno con su espera de Gerencia o Mani: DA-7, DA-6).
+- 397, luego 399 (necesita el registro), y en paralelo 358, 359, 360 (cada uno con su espera de Gerencia o desarrollo: DA-7, DA-6).
 - 403 al final de la ola.
 
 **Ola 4, limpieza.** 361 (código), luego 401 (base, M9 a M14), 402 (independiente).
@@ -444,16 +444,16 @@ checkpoint verde de CI (`docs/plan-reparto.md` §6), y los números dorados no c
 398, 400 (ola 0, libres)
 ```
 
-## 6. Decisiones y oks que necesito de Mani
+## 6. Decisiones y oks que necesito de desarrollo
 
 1. **F3-11:** ¿se permite el solape de cohortes? (396, M7.)
 2. **F3-08:** ¿se llena `leads.pais` en la ingesta o se quita la lectura de CAPI? (401.)
-3. **Ok de escritura en producción:** relleno de 784 leads (389), 3 abonos y 3 ventas sin dueño (391 A). Cada escritura con
+3. **Ok de escritura en producción:** relleno de varios leads (389), 3 abonos y 3 ventas sin dueño (391 A). Cada escritura con
    `change_log` y conteo antes y después.
 4. **354 alcance 3:** contra cuál de las dos cifras (Envíos o Leads) se mide la meta de leads por día. (397.)
 5. **F2-04:** ¿la cita suelta sin resultado cuenta como "por marcar"? A verificar primero si el 353 ya lo resolvió. (390.)
 6. **393:** qué hace Students con una venta sin valor vendido.
-7. **DA-6 y DA-7** (359 y 358): siguen esperando a Mani y a Gerencia.
+7. **DA-6 y DA-7** (359 y 358): siguen esperando a desarrollo y a Gerencia.
 8. **Proceso:** ¿creo los archivos de ticket 388 a 403 y actualizo `docs/tasks/README.md` en una sesión aparte, con el cierre del
    354 y la corrección de `depends: [357]` a 374 en el 358 y el 359?
 

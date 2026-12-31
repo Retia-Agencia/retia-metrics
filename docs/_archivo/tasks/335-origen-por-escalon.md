@@ -13,7 +13,7 @@ con `utm_medium=contenido`; la fecha la pone quien coordina.
 
 ## Alcance
 
-> **Calidad junto al volumen (Michael, 28-oct, F5):** cada origen muestra su conteo **y** la forma de su escalera (qué
+> **Calidad junto al volumen (operaciones, 28-oct, F5):** cada origen muestra su conteo **y** la forma de su escalera (qué
 > porción cae en cada escalón). Muchos leads abajo llenan agenda sin vender; pocos que pagan en la llamada valen más de
 > lo que su volumen dice. Los rótulos alto, medio, bajo y casi nada, si gerencia los quiere, son datos del programa
 > (pregunta 15 de la propuesta); el calor continuo del 347 basta mientras tanto.

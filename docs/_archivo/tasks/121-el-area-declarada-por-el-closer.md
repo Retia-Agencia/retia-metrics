@@ -37,11 +37,11 @@ Sí, con revisión visual.
 
 ---
 
-## Cierre 2026-09-30 (Mani)
+## Cierre 2026-09-30 (desarrollo)
 
 Implementó Codex; revisó y ajustó Claude. Migración **0049** (`deals.area_declarada_id`, FK `restrict` a `areas`,
-con `lock_timeout`) aplicada en producción con el ok de Mani: ref y `pg_stat_activity` revisados, 134 deals
-intactos con el área vacía. Iba a ser la 0048, pero el 116 de Alejo la tomó mientras tanto: la rama se rehízo
+con `lock_timeout`) aplicada en producción con el ok de desarrollo: ref y `pg_stat_activity` revisados, varios deals
+intactos con el área vacía. Iba a ser la 0048, pero el 116 de desarrollo B la tomó mientras tanto: la rama se rehízo
 encima y se regeneró.
 
 **Qué quedó:**

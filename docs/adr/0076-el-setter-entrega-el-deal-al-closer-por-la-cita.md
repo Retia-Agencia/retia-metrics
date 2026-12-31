@@ -1,6 +1,6 @@
 # 0076 — El setter entrega el deal al closer por la cita y recibe crédito solo con evidencia
 
-- **Estado:** aceptado · 2-oct-2026 (Mani); enmendado · 1-nov-2026 (Mani) y 2-dic-2026 (ticket 503). Se construye en el [157](../_archivo/tasks/157-handoff-del-setter-al-closer.md).
+- **Estado:** aceptado · 2-oct-2026 (desarrollo); enmendado · 1-nov-2026 (desarrollo) y 2-dic-2026 (ticket 503). Se construye en el [157](../_archivo/tasks/157-handoff-del-setter-al-closer.md).
 - **Enmienda:** ADR 0049 (cómo se cuelga una llamada: se agrega la llave del deal antes del correo, y una suelta
   solo la cuelga su host o quien administra).
 - **Confirma:** ADR 0049 punto 6 (una suelta nunca se asigna sola), ADR 0037 (un lead tiene a lo sumo un deal
@@ -8,9 +8,9 @@
 
 ## Contexto
 
-Setter y closer son personas distintas con el mismo rol `closer` en el CRM (Mani, 2-oct). El setter toma deals del
+Setter y closer son personas distintas con el mismo rol `closer` en el CRM (desarrollo, 2-oct). El setter toma deals del
 Inbox, los trabaja y le manda al lead el link de Calendly del programa (round robin). El closer atiende la llamada y
-sigue el deal hasta cerrarlo. Regla de Mani: **un deal con llamada es SIEMPRE de quien da la llamada**, y el manejo
+sigue el deal hasta cerrarlo. Regla de desarrollo: **un deal con llamada es SIEMPRE de quien da la llamada**, y el manejo
 de las llamadas *"debe quedar súper mapeado y con visibilidad total; no puede haber fallos"*.
 
 Hoy el host de Calendly ya se queda con el deal (`darDealAlHost`), pero nada guarda quién lo setteó, el

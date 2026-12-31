@@ -1,25 +1,25 @@
 # Media: el norte de la operación (24-dic-2026)
 
-> **Qué manda.** El ciclo de media de punta a punta, como lo pidieron Daniel Tovar, Majo y Dani Rodríguez el 24-dic. Reemplaza el
+> **Qué manda.** El ciclo de media de punta a punta, como lo pidieron gerencia, media A y media B el 24-dic. Reemplaza el
 > componente 2 de [`propuesta.md`](./propuesta.md) (§4) y las preguntas R1 a R5 de
 > [`plan-parrilla-y-cockpit.md`](./plan-parrilla-y-cockpit.md). El componente 1 (qué contenido vende) sigue en `propuesta.md` §3.
 > Es un norte que se cambia con lo que diga media: el cambio se escribe aquí en el mismo commit.
 >
 > **Se ve en:** [la maqueta navegable](https://claude.ai/artifact/L3reegXoKHWBNJPJN1z7Sr) (datos inventados). Su fuente está en
 > [`docs/bocetos/media-ciclo-completo.html`](../bocetos/media-ciclo-completo.html). **Citas:** F6 y F7 en
-> [`crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md`](./crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md); F1 a F5 en
+> `crudo/2026-12-24-parrilla-media-y-gerencia-extracto.md` (insumo fuera del repo); F1 a F5 en
 > [`crudo/`](./crudo/); F8 es la weekly del 4-nov. Todo, con enlaces y documentación oficial, en [`fuentes.md`](./fuentes.md). Lo marcado
-> **(propuesta)** es de tech y nadie de media lo ha confirmado. La maqueta es la dirección visual (Mani, 24-dic); falta el sí de Daniel.
+> **(propuesta)** es de tech y nadie de media lo ha confirmado. La maqueta es la dirección visual (desarrollo, 24-dic); falta el sí de gerencia.
 
 ## 1. Para qué
 
 Costoeficiencia (F7): que ningún editor pagado se quede sin trabajo y que ningún espacio de publicación quede vacío. Todo lo demás
 alimenta esa respuesta: **cuándo hay que grabar sí o sí, y con quién.**
 
-Retia Metrics pasa a ser **la app de Retia** (Mani, 24-dic), con dos módulos: **Comercial** (el CRM de hoy) y **Media**, que
+Retia Metrics pasa a ser **la app de Retia** (desarrollo, 24-dic), con dos módulos: **Comercial** (el CRM de hoy) y **Media**, que
 absorbe el cockpit completo.
 
-> **29-dic, cómo se ve:** Mani recorrió Media en producción y pidió un solo recorrido, con menos pestañas y menos texto. La nueva maqueta es
+> **29-dic, cómo se ve:** desarrollo recorrió Media en producción y pidió un solo recorrido, con menos pestañas y menos texto. La nueva maqueta es
 > [`media-simple.html`](../bocetos/media-simple.html) y se construye en el [588](../tasks/588-media-mas-simple.md). El ciclo de abajo no cambia; una pieza puede salir en varias redes ([ADR 0166](../adr/0166-una-pieza-sale-en-varias-redes-y-el-motivo-es-libre.md)).
 
 ## 2. El ciclo
@@ -49,7 +49,7 @@ orgánico, reel de venta, carrusel, y reel y carrusel propios del creador); medi
 
 ## 4. La parrilla: espacios y normas
 
-**Todo se configura y nada queda fijo en el código** (Mani, 24-dic). Los números de la maqueta y de F7 son valores iniciales.
+**Todo se configura y nada queda fijo en el código** (desarrollo, 24-dic). Los números de la maqueta y de F7 son valores iniciales.
 
 | Se configura | Por | Dónde |
 |---|---|---|
@@ -74,7 +74,7 @@ junta en un documento por grabación, el del teleprompter, y ahí marca lo que n
 | **Edición** | ¿Hasta qué día tienen trabajo los editores? | Videos grabados o enviados del creador ÷ lo que editan al día sus editores, en días hábiles |
 | **Publicación** | ¿Hasta qué día hay qué publicar? | Primer espacio que nadie alcanza a llenar, según lo aprobado y lo que saldrá de edición |
 
-Ejemplo de F7: Vieira tiene dos editores (2 y 1 al día) y 6 videos por editar. Lunes 3, martes 3, y el miércoles no hay material:
+Ejemplo de F7: creador D tiene dos editores (2 y 1 al día) y 6 videos por editar. Lunes 3, martes 3, y el miércoles no hay material:
 **hay que grabar entre lunes y martes.** Si solo se puede el miércoles, además se queda sin contenido ese día. Al agendar una
 grabación, la pantalla dice hasta qué fecha alcanzan esos videos (F6).
 
@@ -88,7 +88,7 @@ grabación, la pantalla dice hasta qué fecha alcanzan esos videos (F6).
 | Audiovisual | Solo sus grabaciones: fecha, creador y dónde pegar la carpeta |
 | Creador | No entra (F5): recibe su link fijo |
 
-Ni el editor ni audiovisual ven leads, ventas ni costos: son roles nuevos y cada persona entra con su usuario (Mani, 24-dic, ticket 580).
+Ni el editor ni audiovisual ven leads, ventas ni costos: son roles nuevos y cada persona entra con su usuario (desarrollo, 24-dic, ticket 580).
 
 ## 7. Octubre contra diciembre
 
@@ -105,7 +105,7 @@ Ni el editor ni audiovisual ven leads, ventas ni costos: son roles nuevos y cada
 | Primero las historias de venta (F4) | Los cinco tipos de F7 no las incluyen |
 
 **Se pidió antes y nadie lo repitió:** historias de venta diarias (F2, F5) y guion siempre en español (325) se preguntan. El banco de selfies
-y videos del creador (338), los guiones desde las llamadas (329 a 332) y la vista de referentes con sonido (324) se descartaron el 25-dic (Mani).
+y videos del creador (338), los guiones desde las llamadas (329 a 332) y la vista de referentes con sonido (324) se descartaron el 25-dic (desarrollo).
 
 **Un cruce que nadie ha notado:** el reel orgánico y el de venta comparten el cuerpo y solo cambia el final (F1). Un pedazo de crudo
 puede ser dos piezas: el cruce por transcripción no puede suponer uno a uno.
@@ -117,7 +117,7 @@ audio funcionó con el 2,7 % del archivo. Falta contar aciertos con los guiones 
 
 ## 8. Lo que falta que digan
 
-Se cierra en la llamada con Majo y Dani que pidió Daniel ([ticket 336](../tasks/336-scoping-manejo-de-media-tipo-metricool.md)), con
+Se cierra en la llamada con media A y media B que pidió gerencia ([ticket 336](../tasks/336-scoping-manejo-de-media-tipo-metricool.md)), con
 las preguntas en orden de lo que frenan. Las que eran de cantidades ya no frenan: son el primer valor de algo configurable.
 
 ## 9. Orden para construir

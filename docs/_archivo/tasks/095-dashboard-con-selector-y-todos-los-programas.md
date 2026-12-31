@@ -71,6 +71,6 @@ Sí, con revisión visual.
   una `Tasa` (`tests/agregado-programas.test.ts`, con `@ts-expect-error`). Son dos funciones y no una con
   sobrecargas porque un arreglo vacío no dice si era de conteos o de dinero.
 - **La caja cuadra** porque "todos" y cada programa salen del mismo `resumenDeMetrica`
-  (`tests/vista-todos.test.ts`); el recorrido en `dev:local` lo confirmó (USD 1.397,00 = ComunicArte + Tactical).
+  (`tests/vista-todos.test.ts`); el recorrido en `dev:local` lo confirmó ([monto] = ComunicArte + Tactical).
 - **En "todos" no hay filtro de closer ni atajos de cohorte:** los dos son de un programa.
 - **Queda fuera:** lo que ve el paid trafficker (enmienda del 29-sep) lo construye el [102](./102-rol-paid-trafficker.md), que crea el rol.

@@ -1,16 +1,16 @@
 ---
 id: 149
 etapa: E9
-serves: "comercial.md §7.0 QD-7 (Mani, 1-oct)"
+serves: "comercial.md §7.0 QD-7 (desarrollo, 1-oct)"
 depends: [075]
-status: reemplazado  # 8-dic (decisión de Mani): fusionado en 154
+status: reemplazado  # 8-dic (decisión de desarrollo): fusionado en 154
 ---
 
 # 149 — El manual de uso del CRM, por rol, enlazado dentro del CRM
 
 ## Objetivo
 
-Que cada usuario sepa usar el CRM sin que nadie del equipo de desarrollo le cargue nada. Mani, 1-oct: la
+Que cada usuario sepa usar el CRM sin que nadie del equipo de desarrollo le cargue nada. Desarrollo, 1-oct: la
 configuración (programas, precios, cohortes, usuarios) **la hacen los usuarios según su rol**; lo que se
 entrega al final es un manual completo, por rol, enlazado desde la app.
 
@@ -24,11 +24,11 @@ entrega al final es un manual completo, por rol, enlazado desde la app.
 - **Dentro:** los pantallazos salen de la base local (`npm run db:local`), nunca de producción: no llevan
   datos de personas reales.
 - **Fuera:** el manual de **gestión comercial** (cómo y cuándo se mueve un deal entre etapas, QD-8): ese lo
-  escribe Alejo en NC1 y el 142 se construye encima. Este ticket lo cita, no lo repite.
+  escribe desarrollo B en NC1 y el 142 se construye encima. Este ticket lo cita, no lo repite.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** Fusionado en el 154: un solo manual.
+- **8-dic (decisión de desarrollo):** Fusionado en el 154: un solo manual.
 
 ## Done cuando
 

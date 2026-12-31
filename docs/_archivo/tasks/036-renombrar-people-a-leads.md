@@ -35,7 +35,7 @@ operativo encima. Es mecanico y no agrega una sola funcion; lo que lo justifica 
 ## Por que ahora, con el numero
 
 `calls`, `sales` y `abonos` tienen **0 filas** en `production` (medido el 21-sep). Renombrar hoy
-cuesta un reemplazo revisado; con 300 llamadas encima cuesta semanas y no se hace nunca.
+cuesta un reemplazo revisado; con varias llamadas encima cuesta semanas y no se hace nunca.
 
 ## La trampa
 

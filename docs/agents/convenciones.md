@@ -140,14 +140,14 @@
   exclusion mutua en otra parte, ese sigue siendo el molde: no hay candado que pedir ni que acordarse de soltar.
   Un script de `scripts/` **sale con `process.exit`**: `pg` deja el pool abierto y el
   proceso se queda colgado.
-- **UN solo proyecto de Supabase, "CRM Retia" (ref `hfqmiyiuyqapdsbywrag`), y ES produccion**
-  (Mani, 28-sep; enmienda el ADR 0047, que pedia `dev` y produccion). No hay base de pruebas: local
+- **UN solo proyecto de Supabase, "CRM Retia" (ref `<ref-del-proyecto>`), y ES produccion**
+  (desarrollo, 28-sep; enmienda el ADR 0047, que pedia `dev` y produccion). No hay base de pruebas: local
   (`npm run dev`, los scripts, `db:migrate`) escribe en la base real. **Los previews de Vercel no tienen
-  `DATABASE_URL` a proposito** y se trabaja todo en `main`. La regla de Mani: **asegurar la integridad
+  `DATABASE_URL` a proposito** y se trabaja todo en `main`. La regla de desarrollo: **asegurar la integridad
   antes de publicar.** En la practica: (1) una migracion se prueba primero en PGlite, que aplica TODAS
   las migraciones en cada `npm test` del CI, y su SQL se lee antes de aplicarla; (2) nada entra a `main`
   sin un PR con el CI verde (desde el 20-nov ningún test corre en local, Feedback loops); (3) toda escritura de
-  datos a mano o por script pide el ok de Mani; (4) antes de escribir, **mirar el ref dentro de la
+  datos a mano o por script pide el ok de desarrollo; (4) antes de escribir, **mirar el ref dentro de la
   connection string** (`postgres.<ref>@...`), no el nombre de la variable. Lo que PGlite no ve y solo
   aparece en la base real: el pooler (`prepare: false`). 🩸 **La Data API de Supabase va APAGADA**:
   publica las tablas por REST con una llave anonima y la app no la usa.
@@ -165,7 +165,7 @@
   intentar acertar el rename en el prompt: un rename mal contestado escribe un `ALTER` que parece
   correcto. Si la sesion no tiene TTY, `generate` **falla en vez de colgarse** (lo dice
   explicito) — hay que darle un pty.
-- **Las migraciones las genera y aplica la sesion principal, nunca un subagente** (Mani, 17-sep).
+- **Las migraciones las genera y aplica la sesion principal, nunca un subagente** (desarrollo, 17-sep).
   Un agente delegado (Kiro, Codex) implementa codigo y tests, pero no corre `db:generate` ni
   `db:migrate`. `drizzle-kit generate` es interactivo: si una columna se va y otra llega en el
   mismo cambio pregunta si es un renombre, y un agente sin terminal se queda colgado ahi.
@@ -195,12 +195,12 @@
   el reloj. Re-corre el job del CI antes de investigar (`testTimeout` y `hookTimeout` en 20s).
 - Ningún test corre en local: el CI del PR corre la suite (ver docs/agents/feedback-loops.md). Y quien delega a un agente lo detiene por su
   tarea (en Claude Code, `TaskStop`), no matando sus procesos: el agente vivo los relanza.
-- 🔑 **Todos los devs comparten el MISMO `.env.local` (29-sep, Mani): una sesion puede consultar Typeform y
+- 🔑 **Todos los devs comparten el MISMO `.env.local` (29-sep, desarrollo): una sesion puede consultar Typeform y
   Calendly por API sin pedirle nada a nadie.** Los tokens son de dev, **ninguna ruta de la app los lee**
   (en produccion el token de Calendly vive en la base, ADR 0057). Que hay y que se puede hacer, verificado
   el 29-sep solo con lecturas:
-  - `DATABASE_URL` / `DATABASE_URL_DIRECTA`: la base de produccion (ref `hfqmiyiuyqapdsbywrag`). Leer: libre.
-    Escribir: pide el ok de Mani y se mira el ref antes.
+  - `DATABASE_URL` / `DATABASE_URL_DIRECTA`: la base de produccion (ref `<ref-del-proyecto>`). Leer: libre.
+    Escribir: pide el ok de desarrollo y se mira el ref antes.
   - `TYPEFORM_TOKEN`: token personal **por cuenta, no por programa**. Ve los forms de los tres programas (Comunícate con Confianza `E5F4chVT`, Tactical `GmPGBOf9`,
     ComunicArte `nkMLdeh8`), sus campos, variables, webhooks y respuestas (~3.100 y ~2.700), y ademas otros
     forms ajenos a Retia. **No es frontera de programa:** el script pasa siempre el form id explicito. Sus
@@ -215,14 +215,14 @@
     `FORM_30X_API_KEY` de `.env.local` y de Vercel); sigue vivo fuera del CRM (HubSpot). Ya no hay fuente `form30x` ni variable de Form30x:
     `lib/form30x/` queda sin uso y se retira en un ticket aparte (ADR 0092 y 0093). Respaldo de lo borrado, fuera del repo:
     `work/retia/backups/second-brain-juridico-2026-11-14.json`.
-  - **Acceso directo primero (Mani, 19-dic):** Mani es developer; trabajando en el repo, una sesión lee la base y las APIs
+  - **Acceso directo primero (desarrollo, 19-dic):** desarrollo es developer; trabajando en el repo, una sesión lee la base y las APIs
     (Supabase, Calendly, Typeform, Meta, Dapta) con los tokens de `.env.local`, no por el MCP del CRM: es más rápido y ve todo.
     El MCP queda para probar el MCP y para escrituras de negocio (deals, abonos, llamadas), porque sus acciones dejan rastro con
     actor y vista previa; un `UPDATE` a mano se salta ese rastro. Dapta no tiene token en `.env.local` todavía.
-  - **Reglas:** leer es libre; **crear, editar o borrar en Typeform, Form30x, Calendly o la base pide el ok de Mani**
+  - **Reglas:** leer es libre; **crear, editar o borrar en Typeform, Form30x, Calendly o la base pide el ok de desarrollo**
     (un webhook o un form editado por API se ve igual que uno bueno y no lanza error). Nunca imprimir un token
     ni pegarlo en un commit, un ticket o el chat: se comprueba por presencia o por lo que devuelve la API. Usa
-    `node` con `fetch`, no el Python del sistema (falla el certificado SSL en la maquina de Mani). Un script
+    `node` con `fetch`, no el Python del sistema (falla el certificado SSL en la maquina de desarrollo). Un script
     desechable se escribe en `scripts/`, se corre y se borra, sin commitearlo. Nunca `vercel env pull`.
 - **Idioma:** UI en espanol. Nombres de variables, tablas y archivos sin acentos, consistentes.
   Mensajes de commit en espanol.

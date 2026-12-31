@@ -1,6 +1,6 @@
 # 0138 — Pauta abre las listas del embudo comercial, con proyección de persona
 
-- **Estado:** aceptada · 20-nov-2026 (Mani, decisión B del ticket 458). Nace del audio de Dani Rodríguez (Paid Media)
+- **Estado:** aceptada · 20-nov-2026 (desarrollo, decisión B del ticket 458). Nace del audio de media B (Paid Media)
   del 11-nov: ver el embudo de los leads de pauta y dónde se pierden.
 - **Enmienda:** ADR 0052 (el cuarto rol, paid trafficker): el paid trafficker ya veía las cifras de «¿Dónde se pierden?»
   pero no sus listas; desde aquí las cuatro listas del embudo comercial abren con la capacidad del tablero.
@@ -9,7 +9,7 @@
 
 ## Contexto
 
-Dani Rodríguez, de pauta, necesita ver quién se pierde en el embudo de los leads que trae: no basta la cifra de
+Media B, de pauta, necesita ver quién se pierde en el embudo de los leads que trae: no basta la cifra de
 «Agendaron» o «Compraron», hace falta abrir la lista de personas detrás de cada paso para cruzarla con la campaña. Hoy
 no puede: la pantalla del Hub le quita todas las listas del Dashboard (`proyectarDashboardSegunRol` → `sinListas`, ADR
 0052) y la página de la lista solo abre el embudo comercial para quien administra (`capacidadParaMetrica` →
@@ -45,5 +45,5 @@ no puede: la pantalla del Hub le quita todas las listas del Dashboard (`proyecta
 
 | Alternativa | Por qué no |
 |---|---|
-| A: abrir solo las cifras del embudo, sin sus listas | Dani necesita las personas detrás de cada paso para cruzarlas con la campaña; la cifra sola no sirve |
+| A: abrir solo las cifras del embudo, sin sus listas | Media B necesita las personas detrás de cada paso para cruzarlas con la campaña; la cifra sola no sirve |
 | C: no dar enlace ni listas a pauta, dejarlo en Comercial | Pauta no entra a la pestaña Comercial con el foco en su embudo; el enlace y las listas lo acercan al trabajo diario |

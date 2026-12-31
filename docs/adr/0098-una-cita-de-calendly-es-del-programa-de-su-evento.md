@@ -1,6 +1,6 @@
 # 0098: Una cita de Calendly es del programa de su evento, y la org compartida se declara
 
-- **Estado:** aceptado, 19-oct-2026 (Mani). Se construye en el 289.
+- **Estado:** aceptado, 19-oct-2026 (desarrollo). Se construye en el 289.
 - **Enmienda:** ADR 0049 (toda cita que llega al webhook de un programa era de ese programa).
 - **Confirma:** ADR 0058 (el sobre se guarda siempre), ADR 0096 (round robin en setteo, evento personal en el resto),
   ADR 0043 (el programa es frontera), ADR 0005 (la garantía vive en un índice).

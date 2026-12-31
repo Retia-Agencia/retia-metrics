@@ -3,8 +3,8 @@ id: 547
 etapa: mcp
 serves: "ADR 0119 punto 1: lo que gerencia configura en la app, también por el MCP"
 depends: [543]
-status: en curso  # 24-dic: tandas A a F en main; falta la G (pushes), en pausa por decisión de Mani, y probar con Meta y Calendly reales
-pedido_por: "Mani, 10-dic: la regla general del 538. Cambia la decisión del 532, que las dejó fuera por ser de una sola vez"
+status: en curso  # 24-dic: tandas A a F en main; falta la G (pushes), en pausa por decisión de desarrollo, y probar con Meta y Calendly reales
+pedido_por: "desarrollo, 10-dic: la regla general del 538. Cambia la decisión del 532, que las dejó fuera por ser de una sola vez"
 usuarios: "gerencia y developer; el closer, su propia cuenta de Calendly"
 pantalla: "ninguna: el cambio se ve en Programa, Catálogos y Salud"
 medida_de_uso: "`mcp_vistas_previas` por acción"

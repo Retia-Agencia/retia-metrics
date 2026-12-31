@@ -9,11 +9,11 @@ sesion: M3 (ola O5, 4-oct)
 
 # 146 — La meta del mes y la página de Metas
 
-> **4-oct (Mani): desbloqueado.** QM-6: la meta del mes se reparte **pareja por día hábil** (la misma regla de
+> **4-oct (desarrollo): desbloqueado.** QM-6: la meta del mes se reparte **pareja por día hábil** (la misma regla de
 > la meta lineal, 020). QM-7: una venta cuenta a la meta de **la cohorte del deal**, no a la de la ventana abierta
 > en la fecha; la cohorte se elige al registrar el primer abono (por defecto, la activa).
 
-~~**Bloqueado por:**~~ QM-6 (la meta del mes repartida pareja por día hábil; Dani contó por semanas) y QM-7 (a qué
+~~**Bloqueado por:**~~ QM-6 (la meta del mes repartida pareja por día hábil; gerencia contó por semanas) y QM-7 (a qué
 meta cuenta una venta de la C1 hecha en la ventana de la C2, y si la cohorte del primer abono se elige).
 
 ## Objetivo
@@ -24,7 +24,7 @@ ticket base de la cohorte (ADR 0065). Absorbe el 124 o lo deja como un corte má
 
 ## Alcance (M3, 4-oct)
 
-Decisiones de la sesión M3, cada una con su razón. Las que cambian una cifra van marcadas con 🔶 para que Mani
+Decisiones de la sesión M3, cada una con su razón. Las que cambian una cifra van marcadas con 🔶 para que desarrollo
 las confirme al revisar.
 
 1. **Meta del mes de una cohorte** = `meta_cupos × hábiles de su ventana dentro del mes ÷ hábiles de la ventana`
@@ -35,10 +35,10 @@ las confirme al revisar.
    primera entrada a venta, sin cortesías, vigentes), **agrupadas por la cohorte del deal** (QM-7). Una venta de
    la C1 hecha en la ventana de la C2 suma a la fila de la C1 (cuya meta del mes puede ser 0) y al total. Un deal
    vendido sin cohorte va a una fila "sin cohorte" que suma al total y lo dice.
-3. ✅ **(Mani, 4-oct: confirmado, como el dashboard)** **Esperado a hoy y deuda.** Esperado = `metaLineal × hábiles de la ventana dentro del mes hasta hoy,
+3. ✅ **(desarrollo, 4-oct: confirmado, como el dashboard)** **Esperado a hoy y deuda.** Esperado = `metaLineal × hábiles de la ventana dentro del mes hasta hoy,
    inclusive`; deuda = `max(esperado − vendidos, 0)`, en número y % del esperado. Es la convención del 020 y del
    dashboard (`vistaDeCohorteActiva`: hoy cuenta como transcurrido para el esperado y como restante para la
-   compensación). Con ella el ejemplo de Dani del miércoles da 2,33 por día en la semana, no 3,5: Dani contó
+   compensación). Con ella el ejemplo de gerencia del miércoles da 2,33 por día en la semana, no 3,5: gerencia contó
    "al cierre del miércoles". Se usa la del 020 para que la página y el dashboard no den dos números distintos
    para la misma pregunta (AGENTS.md: una pregunta, un módulo).
 4. **Compensación en la semana** (nueva): semana de lunes a domingo que contiene hoy; meta de la semana = suma por
@@ -70,8 +70,8 @@ las confirme al revisar.
 
 - [x] `lib/queries/metas.ts`: la cuenta pura (cohortes + ventas + hoy → meta del mes, esperado, deuda,
       compensaciones) separada de la lectura de la base, con tests puros: el ejemplo de §5 (ventana del 31-ago al
-      9-oct, 30 hábiles, 60 cupos) da 2 / 44 / 14 cupos para agosto, septiembre y octubre y USD 88.000 en
-      septiembre a USD 2.000; dos cohortes en el mismo mes suman; un mes fuera de toda ventana da meta 0 y lo dice;
+      9-oct, 30 hábiles, varios cupos) da 2 / 44 / varios cupos para agosto, septiembre y octubre y [monto] en
+      septiembre a [monto]; dos cohortes en el mismo mes suman; un mes fuera de toda ventana da meta 0 y lo dice;
       hoy en sábado; 0 hábiles restantes no divide por cero.
 - [x] Test con PGlite (`tests/metas.test.ts`): una venta de la C1 en la ventana de la C2 cuenta a la C1; un deal
       anulado, una cortesía y una venta de otro programa no cuentan; un deal con Abonado en septiembre y Completo
@@ -101,5 +101,5 @@ Implementó Codex (dos pasadas) y revisó M3. Queda en `review` hasta el checkpo
 - **Para el 148 (M1):** el Pulso puede importar `leerMetasDelMes` y el tipo `MetasDelMes`, y el Dinero el
   `contratadoDeDeals` de `saldo.ts`, en vez de recontar.
 - **Deuda nombrada:** las ventas por cohorte no abren lista (la lista no filtra por cohorte todavía); los 🔶 del
-  alcance (convención de hoy, punto 3) esperan el ok de Mani. En fin de semana la tarjeta de la semana dice lo
+  alcance (convención de hoy, punto 3) esperan el ok de desarrollo. En fin de semana la tarjeta de la semana dice lo
   que quedó sin vender en vez de un ritmo por día.

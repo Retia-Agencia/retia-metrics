@@ -39,7 +39,7 @@ de que no ve el botón.
 
 ## Enmienda (19-sep): el closer también crea recursos y enlaces de pago
 
-Decisión de Mani (19-sep): los closers pueden crear, reemplazar y desactivar **recursos y enlaces de
+Decisión de desarrollo (19-sep): los closers pueden crear, reemplazar y desactivar **recursos y enlaces de
 pago**, con el molde del ADR 0016 (el de productos): quien ADMINISTRA (gerente o developer) entra a
 cualquier programa; un closer solo a los programas donde tiene una membresía ACTIVA. Las seis
 acciones pasan de `requireRole("gerente")` a `requireRole("gerente","closer")` **más** la regla de
@@ -48,7 +48,7 @@ datos por programa, que ahora vive en un módulo compartido: `lib/catalogo/acces
 enlaces de pago respondan la MISMA pregunta desde un solo lugar (regla de `AGENTS.md`). El mensaje de
 403 se parametriza: "un programa donde no vendes" no aplica igual a un brochure.
 
-**Asimetría del recurso global (declarada por Mani, con un supuesto que dejamos escrito):** un closer
+**Asimetría del recurso global (declarada por desarrollo, con un supuesto que dejamos escrito):** un closer
 **NO** puede crear un recurso global (`programId` nulo), porque afecta a programas donde no vende.
 Supuesto que aplicamos: un closer **tampoco** puede EDITAR ni DESACTIVAR ni REEMPLAZAR un recurso
 global existente — lo que no puede crear tampoco lo puede cambiar (mismo 403). Solo quien administra

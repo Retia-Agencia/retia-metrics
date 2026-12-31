@@ -1,6 +1,6 @@
 # 0078: Corregir el último movimiento
 
-- **Estado:** aceptado, 3-oct-2026 (Mani). Se construye en el ticket 182.
+- **Estado:** aceptado, 3-oct-2026 (desarrollo). Se construye en el ticket 182.
 - **Confirma:** ADR 0037 (un solo motor), ADR 0038 (anular no es perder) y ADR 0075 (un solo pop-up).
 
 **Enmendado por el ADR 0117.**

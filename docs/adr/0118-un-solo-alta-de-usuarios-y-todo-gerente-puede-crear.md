@@ -1,6 +1,6 @@
 # 0118: Un solo alta de usuarios, y todo gerente puede crear usuarios dentro de su alcance
 
-- **Estado:** aceptado, 5-nov-2026 (Mani). Pendiente de ticket.
+- **Estado:** aceptado, 5-nov-2026 (desarrollo). Pendiente de ticket.
 - **Enmienda:** ADR 0094 puntos 2 y 4 y su consecuencia "otra decisión (Ajustes filtrado por programa), descartada el
   16-oct": un gerente limitado ya no queda fuera de usuarios, y el alcance ya no lo edita solo el developer.
 - **Confirma:** ADR 0025 (el developer no se restringe), ADR 0043 (el programa es frontera), ADR 0077 (cada dato en la
@@ -11,7 +11,7 @@
 Dar de alta a alguien hoy son dos pasos en dos pantallas: `/ajustes/usuarios` crea la persona con su rol, y la
 pestaña Equipo del programa crea la membresía. Entre una y otra el usuario existe sin trabajar en ningún programa.
 Además un gerente con alcance limitado (ej. EstadoX) no entra a Ajustes (ADR 0094) y no puede invitar a su propia
-gente. Mani (5-nov): el gerente siempre debe poder crear usuarios, sin excepción, desde una sola pestaña.
+gente. Desarrollo (5-nov): el gerente siempre debe poder crear usuarios, sin excepción, desde una sola pestaña.
 
 ## Decisión
 

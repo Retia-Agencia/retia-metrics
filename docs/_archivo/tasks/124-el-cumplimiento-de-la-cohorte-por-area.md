@@ -42,7 +42,7 @@ Sí, con revisión visual.
 
 ---
 
-## Respuesta de Mani, 29-sep
+## Respuesta de desarrollo, 29-sep
 
 - La conversión agenda→venta **se declara en los objetivos** (122). Cada agenda cuenta para la cohorte de su deal; si el deal aún no tiene cohorte (se asigna en el primer abono), cuenta para la cohorte activa el día en que se agendó. Siguen abiertas la ventana del ritmo y el desfase.
 
@@ -56,8 +56,8 @@ módulos (no una segunda fórmula) y los muestra en Hub › Hoy y Pauta. Los dos
 
 ## Enmienda 19-oct: la vista de cumplimiento diario de Pauta
 
-Anderson pidió (mensaje de Michael, 19-oct) una "vista de cumplimiento diario" y dijo que mandaría su artefacto de
-cumplimiento de pauta contra comercial. Decidido con Mani: la vista es el 252 (Hub › Hoy) con el 124 (cumplimiento por
+Pauta A pidió (mensaje de operaciones, 19-oct) una "vista de cumplimiento diario" y dijo que mandaría su artefacto de
+cumplimiento de pauta contra comercial. Decidido con desarrollo: la vista es el 252 (Hub › Hoy) con el 124 (cumplimiento por
 área); cuando llegue el artefacto, cada fila suya se mapea a una métrica de `docs/metricas.md` o se vuelve métrica
-nueva, y se enmienda este ticket. **Bloqueado por ese insumo.** El artifact de Daniel Tovar (19-oct) se cruzó y
+nueva, y se enmienda este ticket. **Bloqueado por ese insumo.** El artifact de gerencia (19-oct) se cruzó y
 terminó en el 288 (Hub › Cierres).

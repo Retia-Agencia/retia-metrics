@@ -3,7 +3,7 @@ id: 301
 etapa: envios-falsos
 serves: "ADR 0105 (consecuencia: envíos y leads entran a la vigencia) · ADR 0026 · ADR 0038"
 depends: []
-status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
+status: descartado # 7-dic: desarrollo descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
 ---
 
 # 301 — Vigencia de envíos: un envío anulado no cuenta en ninguna métrica
@@ -20,7 +20,7 @@ lecturas de `submissions` en 28 archivos**. Omitir una no lanza ningún error, s
 1. **Una sola migración para las dos tablas** (`submissions` y `leads`): `anulado_en`, `anulado_por` (FK a `users`),
    `motivo_anulacion`, y el CHECK de las tres juntas, igual que `deals_anulacion_completa`. Empieza con
    `SET lock_timeout = '5s';` (las dos tablas están calientes). La genera y aplica la sesión principal, con el ok de
-   Mani y el SQL leído antes.
+   desarrollo y el SQL leído antes.
 2. `submissions` entra a `TABLAS_ANULABLES` en `tests/vigencia-centralizada.test.ts`, y se decide cada una de sus
    lecturas:
    - métricas, listas y hechos (`lib/queries/`, `lib/queries/hechos/`, `lib/atribucion/`, salud de fuentes, embudo):

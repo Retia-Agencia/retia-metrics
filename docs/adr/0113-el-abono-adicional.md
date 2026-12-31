@@ -1,9 +1,9 @@
 # 0113: Lo que se vende aparte del programa entra como abono adicional del deal, con nota obligatoria, desde el mismo formulario que el ticket
 
 - **Estado:** reemplazado por completo por el ADR 0137 (19-nov-2026) y retirado del código por el ticket 520 (7-dic-2026,
-  Mani): lo vendido aparte del programa es la venta de su SKU en una línea del deal; el concepto `adicional` ya no
-  existe. Lo que sigue es historia. Aceptado · 28-oct-2026 (Mani, tras el reporte de Michael Castellanos: Maru no pudo registrar un 1:1 de
-  ComunicArte). **Enmendado el 1-nov-2026 (Mani):** la nota pasa a obligatoria y el adicional se registra desde el
+  desarrollo): lo vendido aparte del programa es la venta de su SKU en una línea del deal; el concepto `adicional` ya no
+  existe. Lo que sigue es historia. Aceptado · 28-oct-2026 (desarrollo, tras el reporte de operaciones: closer B no pudo registrar un 1:1 de
+  ComunicArte). **Enmendado el 1-nov-2026 (desarrollo):** la nota pasa a obligatoria y el adicional se registra desde el
   mismo formulario que el ticket, con el tipo elegido de forma explícita (punto 7).
 - **Cierra:** la D3 del ADR 0037 (un segundo producto a la misma persona).
 - **Confirma:** ADR 0013 (caja y ventas son métricas separadas), ADR 0024 (el saldo vive en un módulo), ADR 0026
@@ -11,7 +11,7 @@
 
 ## Contexto
 
-El 28-oct Maru intentó registrar USD 1.431 sobre un deal de ComunicArte con saldo de USD 797, y la reja del sobrepago
+El 28-oct closer B intentó registrar USD 1.431 sobre un deal de ComunicArte con saldo de USD 797, y la reja del sobrepago
 (`lib/deals/abonos.ts`) lo rechazó. La cifra coincide con la mentoría 1:1 (USD 1.590, `docs/overview.md` §3) con 10% de
 descuento: no era un pago del programa, era otra cosa vendida a la misma persona. Hoy no hay dónde registrarla:
 
@@ -42,7 +42,7 @@ descuento: no era un pago del programa, era otra cosa vendida a la misma persona
    también al soltar un deal en Ganado) y Ficha › Facturación › "Registrar abono" usan el mismo `FormularioAbono`
    (`components/deals/formulario-abono.tsx`), que pide antes que nada "¿Qué está pagando?": **Programa (ticket)** o
    **Servicio adicional**, sin valor por defecto. 🩸 Antes el pop-up solo sabía registrar ticket y el adicional vivía
-   en otro botón: Michael reportó que no dejaba registrar un 1:1 de USD 1.437, porque el pop-up lo
+   en otro botón: operaciones reportó que no dejaba registrar un 1:1 de USD 1.437, porque el pop-up lo
    rechazaba por la reja del saldo. Reglas: el ticket mueve la etapa y la tarjeta sale deshabilitada, con el motivo, en
    una etapa sin flecha a Ganado (`aceptaAbono`) o con el deal cerrado; el adicional no mueve nada, y desde el pop-up
    el deal se queda donde estaba con su pregunta abierta. `concepto` es obligatorio en la acción (`registrarAbonoAccion`

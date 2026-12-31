@@ -11,7 +11,7 @@ status: done
 ## Por qué
 
 «¿Vamos a llegar?» está en el pie de las cuatro pestañas y otra vez en Pauta (cumplimiento). Los objetivos del día y de la
-semana viven en Hoy, que desaparece (D-1). Mani eligió una pestaña propia para todo lo que se mide contra un objetivo.
+semana viven en Hoy, que desaparece (D-1). Desarrollo eligió una pestaña propia para todo lo que se mide contra un objetivo.
 
 ## Qué se hace
 
@@ -25,7 +25,7 @@ semana viven en Hoy, que desaparece (D-1). Mani eligió una pestaña propia para
    (`app/(app)/p/[programa]/hub/page.tsx:680-755`).
 4. Cada cifra es una `Cifra` con su panel y su lista.
 
-## Decisión DQ-1 (Mani, 3-dic)
+## Decisión DQ-1 (desarrollo, 3-dic)
 
 «Objetivo del día» (bloque Hoy) y «Por día hábil» del mes (¿Vamos a llegar?) son la misma regla (`metaDeHoy`;
 `docs/metricas.md` §3.1). **Queda Objetivo del día en el bloque Hoy**, porque es contra lo que se mide la venta de hoy, y

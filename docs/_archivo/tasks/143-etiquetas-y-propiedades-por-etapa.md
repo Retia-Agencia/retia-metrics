@@ -6,12 +6,12 @@ depends: [142, QD-4, QD-10]
 status: done  # 8-dic: recorrido en dev:local como gerente
 ---
 
-> **2-oct (Mani, sesión del 142):** el área declarada al entrar a Atendido (ADR 0072 punto 6) se construye AQUÍ, no
+> **2-oct (desarrollo, sesión del 142):** el área declarada al entrar a Atendido (ADR 0072 punto 6) se construye AQUÍ, no
 > en el 142. Hay que resolver el choque: Agendado → Atendido lo hace el sistema al pegar el Grain y ahí no hay a
 > quién preguntar (propuesta a decidir: pedirla al contestar "¿Cómo terminó?"). Hasta entonces el motor la sigue
 > pidiendo en Compromiso Verbal y ganado.
 
-> **2-oct (noche, Mani): decidido el alcance.** (1) El área declarada se pide **al contestar "¿Cómo terminó?"**:
+> **2-oct (noche, desarrollo): decidido el alcance.** (1) El área declarada se pide **al contestar "¿Cómo terminó?"**:
 > toda respuesta desde Atendido la exige; la venta por chat la sigue pidiendo en su flecha; las flechas a Compromiso
 > Verbal y ganado la conservan (si pasó por Atendido ya viene llena). (2) Las propiedades son **acumuladas**, con dos
 > excepciones que exige la realidad de los caminos: el contacto registrado solo en Contactado (quien agendó en el
@@ -41,12 +41,12 @@ status: done  # 8-dic: recorrido en dev:local como gerente
 **Bloqueado por:** el 142, QD-4 (qué es obligatorio en cada etapa) y QD-10 (la lista de etiquetas, qué
 significa cada una y quién la pone).
 
-> **1-oct (Mani, `comercial.md` §7.0):** QD-10, las etiquetas de 30X **no se usan**: solo Lead Value y Lead Quality, que llegan con el envío. El ticket queda en propiedades obligatorias por etapa. QD-4: toda obligatoria vacía es **alerta roja**, un solo nivel. Cuáles son obligatorias sale del manual (QD-8).
+> **1-oct (desarrollo, `comercial.md` §7.0):** QD-10, las etiquetas de 30X **no se usan**: solo Lead Value y Lead Quality, que llegan con el envío. El ticket queda en propiedades obligatorias por etapa. QD-4: toda obligatoria vacía es **alerta roja**, un solo nivel. Cuáles son obligatorias sale del manual (QD-8).
 
 ## Objetivo
 
 Que cada etapa tenga sus etiquetas y propiedades, y que un deal sin la propiedad exigida se cuente y se liste
-(el "no value" de HubSpot que Dani pidió ver).
+(el "no value" de HubSpot que gerencia pidió ver).
 
 ## Lo ya decidido (`comercial.md` §9.2)
 
@@ -56,7 +56,7 @@ propiedad exigida es una cifra con su lista (137).
 
 ## Cierre (8-dic, recorrido de reemplazo en `dev:local`)
 
-Regla de Mani del 8-dic: recorrido con el usuario sembrado del mismo rol (`gerente@retia.local`, `comunicarte-local`).
+Regla de desarrollo del 8-dic: recorrido con el usuario sembrado del mismo rol (`gerente@retia.local`, `comunicarte-local`).
 Hecho por una hija de la orquestadora «Operación del closer». La propiedad que falta sale en rojo (`text-tono-peligro`) en la
 ficha y en la tarjeta del Kanban («Le falta 1»):
 - Contactado: «Falta registrar un contacto con el lead.» ✅

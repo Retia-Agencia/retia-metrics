@@ -12,7 +12,7 @@ Sesión **P5**, frente de pantallas de la ola O6. Arranca cuando el 193 esté en
 
 ## Por qué existe
 
-**A-101 (Mani, 4-oct).** El dashboard del programa apila las cuatro secciones del 148 en una página larga. Con
+**A-101 (desarrollo, 4-oct).** El dashboard del programa apila las cuatro secciones del 148 en una página larga. Con
 pestañas se ve junta la información relacionada y no satura.
 
 ## Alcance
@@ -26,7 +26,7 @@ pestañas se ve junta la información relacionada y no satura.
    | `dinero` | `dinero.tsx` | Lo contratado, lo cobrado y lo que falta por cobrar. |
    | `pauta` | la sección "Pauta y origen (interina)" de la página | De dónde vienen los leads y cuánto cuesta cada uno. |
 
-   Abre en `pulso`. Los textos los afina Mani al revisar; los anclas `#pulso`, `#operacion`, `#dinero` y `#pauta` pasan
+   Abre en `pulso`. Los textos los afina desarrollo al revisar; los anclas `#pulso`, `#operacion`, `#dinero` y `#pauta` pasan
    a `?seccion=`, y quien enlace a ellos se actualiza (`grep`).
 2. **Pantalla fija**: el filtro del dashboard (periodo, closer, cohorte) y la barra fijos arriba; el scroll en la
    pestaña. Cambiar de pestaña **conserva el filtro** (la pieza del 193 conserva el query) y cambiar el filtro conserva

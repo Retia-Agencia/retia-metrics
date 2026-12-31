@@ -3,7 +3,7 @@ id: 350
 etapa: pauta
 serves: "Paid Ads Trafficker (29-oct): ROAS atribuido a su origen y el registro de llamadas por anuncio y campaña · 123, 125, 288"
 depends: [123, 247, 349]
-status: done  # 9-dic (decisión de Mani): lo absorbido del 287 queda cubierto por `hub/pauta-citas.csv`; no se construye el filtro en Calls
+status: done  # 9-dic (decisión de desarrollo): lo absorbido del 287 queda cubierto por `hub/pauta-citas.csv`; no se construye el filtro en Calls
 ---
 
 # 350 — ROAS por anuncio y campaña, y el registro de llamadas exportable
@@ -12,7 +12,7 @@ status: done  # 9-dic (decisión de Mani): lo absorbido del 287 queda cubierto p
 
 Pedido por Pauta el 29-oct: *"nos pueden pasar el registro de llamadas de las personas, quisiera analizar de qué
 anuncios y campañas llegan más no shows"* y ver el **ROAS atribuido a su origen** (hoy, global, ≈ 0,2).
-Grill del 29-oct con Mani: las decisiones de abajo están cerradas; absorbe la parte de ROAS del 123 y del 288.
+Grill del 29-oct con desarrollo: las decisiones de abajo están cerradas; absorbe la parte de ROAS del 123 y del 288.
 
 ## Decisiones (grill 29-oct)
 
@@ -28,7 +28,7 @@ Grill del 29-oct con Mani: las decisiones de abajo están cerradas; absorbe la p
 4. **Dónde:** una tarjeta nueva en Hub › Pauta, bajo la de origen, solo Paid: campaña › conjunto › anuncio con
    registros, agendas, shows, no shows, % no show (con "n de m citas"), ventas (en llamada o después, completas o parciales, como ya muestra la tabla de origen desde el 349), contratado, gasto y ROAS. La de origen sigue para
    el canal. **Cada cifra abre las personas** (los leads exactos) con un filtro nuevo por anuncio o campaña de Meta, en la
-   misma pantalla de registros del Hub (`hub/lista`) que ya usan Hoy y Comercial. Piso (Mani, 29-oct): **Gerencia** ve esas
+   misma pantalla de registros del Hub (`hub/lista`) que ya usan Hoy y Comercial. Piso (desarrollo, 29-oct): **Gerencia** ve esas
    personas; hoy lo cumplen también closer y developer (`veEquipoComercial`, igual que en el 349). Ver la decisión abierta
    sobre el paid trafficker.
 5. **Madurez por fila:** debajo del ROAS, "registros de hace X a Y días" y la marca "aún madurando" si el registro más
@@ -38,7 +38,7 @@ Grill del 29-oct con Mani: las decisiones de abajo están cerradas; absorbe la p
    sin nombre, correo, teléfono ni closer. Respeta DP-12 (el paid trafficker no ve llamadas sueltas); quién es la persona
    lo sigue diciendo la lista del Hub para quien tiene permiso. Mismo universo que la tabla.
 
-## Decidido (Mani, 29-oct): el paid trafficker ve el lead, nada más
+## Decidido (desarrollo, 29-oct): el paid trafficker ve el lead, nada más
 
 - Detrás de cada cifra de Pauta (registros, agendas, shows, no shows, ventas) el paid trafficker ve **el lead: nombre y
   etapa**. **Sin closer, sin deal y sin monto.** Enmienda DP-12 y el ADR 0052 solo en eso: deals, llamadas y abonos
@@ -86,14 +86,14 @@ Pauta llevan la explicación de fuentes, fórmulas, madurez, TRM, cobertura y ci
 ## Enmienda 30-oct (auditoría de métricas)
 
 - Este ticket está `done` con sus cinco casillas de "Done cuando" vacías (K-05). Por la regla N9 del ADR 0115 vuelve a
-  `en main` cuando Mani lo confirme, hasta marcar cada casilla con su evidencia (el CSV y el ROAS con TRM de dos días ya
+  `en main` cuando desarrollo lo confirme, hasta marcar cada casilla con su evidencia (el CSV y el ROAS con TRM de dos días ya
   tienen test: `tests/paginas.test.ts`, `tests/roas-de-pauta.test.ts`).
 - El ROAS de octubre está inflado porque el gasto empieza el 8-oct (C-01): lo arregla el 351.
 - Pauta pinta este ROAS y la tabla interina con dos anclas de venta (R-01, U-03): las une el 355.
 
-**9-nov (N9):** vuelve a `en main` como pedía la enmienda del 30-oct: sus casillas siguen vacías hasta que Mani confirme cada una con su evidencia.
+**9-nov (N9):** vuelve a `en main` como pedía la enmienda del 30-oct: sus casillas siguen vacías hasta que desarrollo confirme cada una con su evidencia.
 
-## Pendiente (8-dic): lo absorbido del 287, sin construir — decide Mani
+## Pendiente (8-dic): lo absorbido del 287, sin construir — decide desarrollo
 
 El recorrido del 8-dic encontró que lo que este ticket absorbió del 287 no existe: `/p/<programa>/calls` no tiene filtro por campaña
 ni anuncio (`app/(app)/p/[programa]/calls/page.tsx:75-100`) y el CSV de Grain (`calls/grain.csv`) no trae área, canal, campaña,
@@ -101,4 +101,4 @@ conjunto ni anuncio, y sí trae columnas de persona (Lead, Correo). El pedido de
 más no shows») ya lo responde `hub/pauta-citas.csv` (resultado por campaña, conjunto, anuncio y canal, anónimo), sin área ni link de
 Grain. Propuesta: dar lo del 287 por cubierto con ese CSV y cerrar el 350, o abrir un ticket para el filtro en Calls.
 
-**9-dic (decisión de Mani):** «Sí, cerrarlo». Lo absorbido del 287 se da por cubierto con `hub/pauta-citas.csv` (resultado por campaña, conjunto, anuncio y canal, anónimo). No se construye el filtro por campaña ni anuncio en Calls, ni se agregan columnas al CSV de Grain. Si Pauta pide el área o el link de Grain, va en un ticket nuevo.
+**9-dic (decisión de desarrollo):** «Sí, cerrarlo». Lo absorbido del 287 se da por cubierto con `hub/pauta-citas.csv` (resultado por campaña, conjunto, anuncio y canal, anónimo). No se construye el filtro por campaña ni anuncio en Calls, ni se agregan columnas al CSV de Grain. Si Pauta pide el área o el link de Grain, va en un ticket nuevo.

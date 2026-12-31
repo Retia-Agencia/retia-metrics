@@ -12,7 +12,7 @@ status: done
 
 ## Por qué existe
 
-Mani, recorriendo la ficha del deal (2-oct): la tarjeta Actividades tiene un formulario **siempre abierto** que
+Desarrollo, recorriendo la ficha del deal (2-oct): la tarjeta Actividades tiene un formulario **siempre abierto** que
 ocupa media pantalla, y la tarjeta Transición (156) ya tiene los botones de la pregunta de la etapa. Son dos lugares
 para "registrar lo que pasó". Además los botones de Transición son un `Button variant="outline"` que envuelve un
 `Badge`: se ve un cuadro gris alrededor de la píldora de color.

@@ -19,7 +19,7 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
   sin decir cuál usar; "(interina)" en el título de la vista "todos".
 - **U-12:** en celular, la tabla de ROAS (10 columnas, `pauta-roas.tsx:122`) y la de `pauta-interina.tsx:317` no tienen
   `overflow-x-auto`.
-- **U-04 / U-13:** ROAS "3,25" sin unidad; la moneda dos veces; "contratado" como tercer nombre de vendido.
+- **U-04 / U-13:** ROAS "[n]" sin unidad; la moneda dos veces; "contratado" como tercer nombre de vendido.
 
 ## Alcance
 
@@ -43,8 +43,8 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 
 ## Estado (9-nov, noche) · rama `t355`, sin commit
 
-**Decisiones de Mani (9-nov):** (1) la venta se atribuye al origen que trajo a la persona y se ancla al día del ENVÍO (cohorte), aunque compre
-semanas después (lo dijo Daniel Tovar en el weekly del 3-nov, `docs/weekly-2026-11-03.md`); las ventas del periodo sin envío de pauta salen
+**Decisiones de desarrollo (9-nov):** (1) la venta se atribuye al origen que trajo a la persona y se ancla al día del ENVÍO (cohorte), aunque compre
+semanas después (lo dijo gerencia en el weekly del 3-nov, `docs/weekly-2026-11-03.md`); las ventas del periodo sin envío de pauta salen
 aparte en una nota de reconciliación (28 del Hub contra 13 de Pauta en Comunicarte octubre). (2) La vista **por canal oculta Gasto y ROAS**: Meta da
 el gasto por anuncio, no por canal, y mostrar "—" o 0 se leería como dato. (3) Aviso de cobertura "parcial: N agendas pendientes" cuando quedan
 citas de la cohorte por ocurrir; el ROAS proyectado es del 375.
@@ -55,7 +55,7 @@ citas de la cohorte por ocurrir; el ROAS proyectado es del 375.
 `overview.md` §11 al día. Verificado: typecheck, lint, 7 archivos de test del cambio + 28 de guardianes (mcp, pauta, tracker, loading…), `npm run build`.
 
 **Falta (por eso sigue `en curso`):**
-- [x] Recorrido hecho el 9-nov contra la base local (gerente, ComunicArte Local, escritorio claro y 375 px oscuro): tabla por campaña y por canal (sin Gasto ni ROAS), nota de reconciliación (16 ventas del periodo, 8 atribuidas), «Cómo se calcula», vista «todos» solo con conteos sin «(interina)», sin desbordamiento horizontal de la página (la tabla desplaza dentro de su caja), sin errores de consola de la app. Límites: la semilla no trae campañas con anuncio, así que no se abrió el detalle campaña › conjunto › anuncio; el aviso «agendas pendientes» no apareció (la semilla no tiene citas futuras). Detalle visual menor en celular: las cabeceras de la tabla se pegan («EnvíosAgendadas…») y «% no asistió» parte el texto; es del componente `Tabla` compartido, fuera del 355.
+- [x] Recorrido hecho el 9-nov contra la base local (gerente, ComunicArte Local, escritorio claro y 375 px oscuro): tabla por campaña y por canal (sin Gasto ni ROAS), nota de reconciliación (varias ventas del periodo, 8 atribuidas), «Cómo se calcula», vista «todos» solo con conteos sin «(interina)», sin desbordamiento horizontal de la página (la tabla desplaza dentro de su caja), sin errores de consola de la app. Límites: la semilla no trae campañas con anuncio, así que no se abrió el detalle campaña › conjunto › anuncio; el aviso «agendas pendientes» no apareció (la semilla no tiene citas futuras). Detalle visual menor en celular: las cabeceras de la tabla se pegan («EnvíosAgendadas…») y «% no asistió» parte el texto; es del componente `Tabla` compartido, fuera del 355.
 - Cómo se corre (aprendido): `preview_start` arranca desde el checkout principal; para probar un worktree se agrega temporalmente una configuración con `sh -c "cd <worktree> && PORT=3355 npm run dev:local"` a `.claude/launch.json` del principal y se revierte con `git checkout`.
 - [x] `/codex:adversarial-review` hecha el 9-nov: 3 hallazgos (gasto por canal en el MCP, pendientes de deals vendidos, madurez fuera de la cobertura) corregidos en `10ec98ec`.
 - [x] Commit, push y CI verde (`10ec98ec`).

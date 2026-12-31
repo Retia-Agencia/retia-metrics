@@ -48,16 +48,16 @@ el motor de etapas y el MCP de lectura están bien protegidos. Los problemas est
 
 | Tema | Frente 1 | Frente 2 | Frente 3 | Frente 4 | Quién lo cierra |
 |---|---|---|---|---|---|
-| Resumen del Hub duplicado pantalla/MCP | A-04 | S-06, R-14 | | | sesión de arquitectura (necesita decisión de Mani sobre el corte de ROAS) |
+| Resumen del Hub duplicado pantalla/MCP | A-04 | S-06, R-14 | | | sesión de arquitectura (necesita decisión de desarrollo sobre el corte de ROAS) |
 | Fechas de Bogotá: regla vs copias | A-08 | S-01, S-02, S-16, R-01 a R-07 | | | sesión de redundancia (incluye regla de lint) |
 | Raíz de `lib/` y carpetas gemelas | A-13, A-14 | S-20 | P-10 | | sesión de arquitectura |
-| Tablas sin lector (cockpit, `cuotas_pactadas`) | A-16 | inventario | P-02, P-07 | | decisión de Mani/Daniel, luego retiro en dos tiempos |
-| Migración y Sheets: código dormido | | S-05, S-11, S-12 | P-12 | D-05, D-20 | decisión de Mani (082, 418); mover `normalizarEmail` antes de borrar nada |
+| Tablas sin lector (cockpit, `cuotas_pactadas`) | A-16 | inventario | P-02, P-07 | | decisión de desarrollo/gerencia, luego retiro en dos tiempos |
+| Migración y Sheets: código dormido | | S-05, S-11, S-12 | P-12 | D-05, D-20 | decisión de desarrollo (082, 418); mover `normalizarEmail` antes de borrar nada |
 | Rutas de redirección vencidas | nota | inventario | P-05 | | sin decisión: borrar |
 | Tests que no corren o solo protegen código muerto | A-18 | S-03, S-04, S-13 | | | sesión de limpieza |
 | Reglas de agente contradictorias o muertas | tabla de reglas | S-14, S-15 | §6.3 | D-03, D-05, D-18 | sesión de docs (directo a `main`) |
 | Comentarios con historia o falsos | | | | D-12, D-13 | sesión de docs, por carpeta |
-| MCP de escritura casi sin uso | nota | nota | P-01 | | decisión de Mani: enmendar el 0129, reemplazado por el ADR 0119 |
+| MCP de escritura casi sin uso | nota | nota | P-01 | | decisión de desarrollo: enmendar el 0129, reemplazado por el ADR 0119 |
 | `pg_cron` de Meta CAPI sin documentar | | inventario | P-14 | | docs + dueño en Pauta |
 
 ## Orden único propuesto para sesiones futuras
@@ -68,11 +68,11 @@ lo que necesita decisión, y al final los refactors con riesgo.
 | Paso | Sesión | Cierra | Toca código | Decisión previa |
 |---|---|---|---|---|
 | 1 | **Hecho el 9-dic (#270).** Quitar lo que miente: comentarios y docs que contradicen el código; una sola regla de tests locales; README | D-03, D-04, D-05, D-13, D-17, S-14, S-15 | solo comentarios | ninguna |
-| 2 | **Hecho el 9-dic (directo a `main`); ver "Cómo se cerró el paso 2".** Reglas de estructura que describan el código real y pegar los textos propuestos (P-1 a P-6 del frente 1; §6 de 2, 3 y 4; §7 del 4) | A-01, A-05, A-08 (regla), A-13 (regla), D-08 (en `AGENTS.md` y `docs/agents`), D-10 (criterio), D-18 | `AGENTS.md`, `docs/agents` | Mani acepta los textos |
+| 2 | **Hecho el 9-dic (directo a `main`); ver "Cómo se cerró el paso 2".** Reglas de estructura que describan el código real y pegar los textos propuestos (P-1 a P-6 del frente 1; §6 de 2, 3 y 4; §7 del 4) | A-01, A-05, A-08 (regla), A-13 (regla), D-08 (en `AGENTS.md` y `docs/agents`), D-10 (criterio), D-18 | `AGENTS.md`, `docs/agents` | Desarrollo acepta los textos |
 | 3 | **Hecho el 9-dic (#271).** Guardianes de capa y raíz de `lib/` cerrada en lint, con 46 archivos exentos nombrados: al cerrar A-02, A-06, A-07, A-09, A-11 o A-13 se borra su línea de `eslint.config.mjs` | A-17 | `eslint.config.mjs` | ninguna |
 | 4 | **Hecho el 9-dic; ver "Cómo se cerró el paso 4".** Archivo histórico de docs, handoff reescrito, tickets cerrados fuera, índice de ADR verificado, y las reglas que el paso 2 dejó esperando | D-01, D-02, D-06, D-07, D-08 (resto de `docs/`), D-09, D-11, D-15, D-16, D-19, D-20 | docs y un test | ninguna (varios docs los leen tests: ver advertencias del frente 4) |
 | 5 | **Hecho el 9-dic (#274).** Borrar lo muerto sin decisión. S-04 no era cierto: los dos archivos `142-nuevas-*` sí corren, importados por otros tests | S-03, S-04, S-07, S-13, P-05 | sí, bajo riesgo | ninguna |
-| 6 | **Hecho el 9-dic ([05-decisiones.md](05-decisiones.md)).** Lista de decisiones para Mani y Daniel | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
+| 6 | **Hecho el 9-dic ([05-decisiones.md](05-decisiones.md)).** Lista de decisiones para desarrollo y gerencia | P-01, P-02, P-03, P-04, P-07, P-09, P-11, P-12, P-13, P-14, A-16, S-11 | no | es la sesión que las recoge |
 | 7 | **Hecho el 9-dic (#275).** Fechas de Bogotá en sus módulos, con lint | A-08, S-01, S-02, S-16 | sí, bajo riesgo | ninguna |
 | 8 | **Hecho el 9-dic (#279); ver "Cómo se cerraron los pasos 8, 9 y 10".** Identidad del lead fuera de `lib/sheets` | S-05, R-11, R-12 | sí, medio (ingesta) | ninguna; prerrequisito de retirar Sheets |
 | 9 | **Hecho el 9-dic (#278).** Una composición del Hub para pantalla y MCP | A-04, S-06 | sí, medio | ninguna (aclarado el 9-dic) |
@@ -100,7 +100,7 @@ Lo que no se pegó, porque hoy sería falso o le falta una decisión:
 - **`tests/<carpeta-de-lib-dueña>/` (P-6, A-18), al paso 14.** `vitest.config.ts` decide qué archivo corre aislado leyendo solo
   el primer nivel de `tests/`, y `tests/base-por-archivo-guardian.test.ts` igual: un test con mocks en una subcarpeta
   contaminaría a otros. Primero se hacen recursivos los dos. Hoy `tests.md` dice que la suite es plana.
-- **"El MCP escribe solo lo usado" (§6.2 del frente 3): descartada.** Mani decidió el 9-dic que el MCP sigue cubriendo todo
+- **"El MCP escribe solo lo usado" (§6.2 del frente 3): descartada.** Desarrollo decidió el 9-dic que el MCP sigue cubriendo todo
   (el 0119, que reemplazó al 0129).
 - **Reglas del frente 4 que nombran archivos por crear:** entraron en el paso 4, con los cambios de "Cómo se cerró el paso 4".
 
@@ -164,6 +164,6 @@ Movimientos de código sin cambio de comportamiento, salvo lo que se dice abajo.
 
 ## Decisiones que esperan a alguien (resumen del 9-dic; manda [05-decisiones.md](05-decisiones.md))
 
-- **Mani:** nada por responder. Por hacer: el levantamiento de media (19-dic), la evaluación de Calendly (23-dic),
+- **Desarrollo:** nada por responder. Por hacer: el levantamiento de media (19-dic), la evaluación de Calendly (23-dic),
   preguntarle al equipo qué quiere en Recursos, y cerrar 082 y 418.
-- **Dani Rodríguez vía Mani:** el Excel del 418.
+- **Media B vía desarrollo:** el Excel del 418.
