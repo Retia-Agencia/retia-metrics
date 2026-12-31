@@ -201,6 +201,8 @@ function lectura(c){
 
 /* ───────── 4. Piezas de interfaz ───────── */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+// Lo que llega de un campo o de un atributo entra sin marcas de HTML.
+const limpio=s=>s?.replace(/[<>"]/g,'');
 const I={inicio:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',parrilla:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M9 9v12M15 9v12M3 15h18"/>',guiones:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>',grabaciones:'<rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 11 6-4v10l-6-4"/>',edicion:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8 20 18M8.5 16 20 6"/>',piezas:'<path d="M3 6h6l2 3h10v10H3z"/>',resultados:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',vuelta:'<path d="M4 12a8 8 0 1 0 3-6.2M7 2v4h4"/>',link:'<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',calen:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',tel:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'},ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 // Miniatura dibujada: busto del creador, o láminas si es carrusel
 const mini=(c,t,k=0)=>{const x=CR[c],dx=(k%3-1)*5,z=1+(k%4)*.07;if(cla(t)=='car'||tp(t)?.lam)return`<svg viewBox="0 0 90 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="${x.ro}" d="M0 0h90v140H0z"/><g transform="rotate(${k%2?4:-4} 45 70)"><rect x="24" y="30" width="54" height="72" rx="4" fill="${x.bg}" opacity=".5"/><rect x="13" y="36" width="54" height="72" rx="4" fill="#fff"/><path d="M20 48h38M20 57h30" stroke="${x.ro}" stroke-width="5"/><rect x="20" y="68" width="40" height="32" rx="2" fill="${x.bg}"/></g></svg>`;
@@ -371,8 +373,8 @@ const A={
  apr:v=>{guarda();const p=S.pz[v];p.e='apr';memo={};aviso(`Aprobado. Sale ${cuando(p)}.`)},corr:v=>{guarda();const p=S.pz[v];p.e='env';p.ro=(p.ro||1)+1;S.ui.fic=null;aviso(`Vuelve a ${S.eds[p.ed].n} con corrección.`)},
  repar:()=>{guarda();let n=0;enSc().forEach(c=>{const es=S.eds.filter(e=>e.c==c),t0=es.flatMap(e=>Array(capRige(e,HOY)).fill(e.i)),tu=t0.length?t0:es.map(e=>e.i);if(!tu.length)return;S.pz.filter(p=>p.c==c&&p.e=='gra').forEach((p,j)=>{p.e='env';p.ed=tu[j%tu.length];n++})});aviso(`${n} videos repartidos según lo que entrega cada editor.`)},
  conf:v=>{guarda();const r=S.recs[v],si=r.g.filter(g=>g.si),no=r.g.filter(g=>!g.si);si.forEach((g,j)=>nuevaPz({c:r.c,t:g.t,e:'gra',n:g.n,g:`${md(r.d)[0]} de enero`,min:[g.a,g.b]}));let vu=0;no.forEach(g=>{if(g.mo=='tiempo'){nuevaPz({c:r.c,t:g.t,e:'gui',n:g.n,vol:1});vu++}else S.mem.unshift(`«${g.n}»: ${g.mo=='gusto'?`a ${CR[r.c].n} no le gustó`:'ya no aplica'}`)});Object.assign(r,{e:'confirmada',nv:si.length,no:no.length});ir('edicion');S.ui.sc=r.c;aviso(`${si.length} piezas creadas. ${vu} guiones van de primeros en la próxima y ${no.length-vu} ${no.length-vu==1?'no se vuelve':'no se vuelven'} a traer.`)},
- sube:v=>{const r=S.recs[v],x=$('dr'+v).value.trim();if(!x)return aviso('Pega primero el link de la carpeta.',0);guarda();let m=2;r.g=[...Array(r.nv+2)].map((_,j)=>{const no=j==3||j==8,o={n:BANCO[r.c][j%BANCO[r.c].length],t:j%3==2?'v':'o',si:!no,cf:94+j%5,a:m,b:m+7,mo:no?'tiempo':''};if(!no)m+=8;return o});Object.assign(r,{e:'subida',dr:x,min:m+2});aviso(`Carpeta recibida. Media ya puede confirmar la grabación de ${CR[r.c].n}.`)},
- entre:v=>{const x=$('fr').value.trim();if(!x)return aviso('Pega primero el link de Frame.',0);guarda();Object.assign(S.pz[v],{e:'edi',fr:x,hoy:1});$('fr').value='';aviso('Entregado. Le llega a media para revisarlo.')},
+ sube:v=>{const r=S.recs[v],x=limpio($('dr'+v).value).trim();if(!x)return aviso('Pega primero el link de la carpeta.',0);guarda();let m=2;r.g=[...Array(r.nv+2)].map((_,j)=>{const no=j==3||j==8,o={n:BANCO[r.c][j%BANCO[r.c].length],t:j%3==2?'v':'o',si:!no,cf:94+j%5,a:m,b:m+7,mo:no?'tiempo':''};if(!no)m+=8;return o});Object.assign(r,{e:'subida',dr:x,min:m+2});aviso(`Carpeta recibida. Media ya puede confirmar la grabación de ${CR[r.c].n}.`)},
+ entre:v=>{const x=limpio($('fr').value).trim();if(!x)return aviso('Pega primero el link de Frame.',0);guarda();Object.assign(S.pz[v],{e:'edi',fr:x,hoy:1});$('fr').value='';aviso('Entregado. Le llega a media para revisarlo.')},
  cal:(v,w)=>{guarda();S.ref[v][3]=w;if(w=='No sirve')S.mem.unshift(`«${S.ref[v][0]}»: no sirve para ${CR[S.ref[v][2]].n}`);else nuevaPz({c:S.ref[v][2],t:'o',e:'gui',n:S.ref[v][0],or:'un referente'});aviso(w=='No sirve'?'El cockpit no vuelve a traer algo así.':'Quedó como guion por grabar.')},
  deins:v=>{guarda();const x=INS[v];nuevaPz({c:x[2],t:'v',e:'gui',n:x[0],or:`${x[1]} llamadas`});aviso(`Guion nuevo para ${CR[x[2]].n}, con las palabras del cliente.`)},
  nc:v=>{S.ui.nc=v;S.ui.borr=null},pin:v=>{S.ui.pin=v},pinta:(d,k)=>edita(b=>{b.s[d][k]=(b.s[d][k]||'-')==S.ui.pin?'-':S.ui.pin}),
@@ -397,15 +399,15 @@ const A={
 };
 const mover=(i,k)=>{guarda();const p=S.pz[i],otro=sm(p.c).slots[k]?.p,mi=donde(p);Object.keys(S.pins).forEach(x=>{if(S.pins[x]==i||x==k)delete S.pins[x]});S.pins[k]=+i;if(otro&&!otro.v&&mi&&otro.e=='apr')S.pins[mi.k]=otro.i;memo={};aviso(`«${p.n}» sale ${cuando(p)}.`)};
 const CA={rol:v=>A.rol(v),ed:v=>{S.ui.ed=+v},nd:v=>{S.ui.nd=+v},...CAM,mot:(v,w)=>{S.recs[S.ui.rec].g[w].mo=v},mov:(v,w)=>mover(+w,v)};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(!A[b.dataset.a](b.dataset.v,b.dataset.w,b))pinta()});
-document.addEventListener('change',e=>{const c=e.target.dataset.c;if(c){CA[c](e.target.value,e.target.dataset.v);e.target.tagName=='INPUT'?setTimeout(pinta,260):pinta()}});
-document.addEventListener('input',e=>{if(e.target.dataset.i){S.ui.q=e.target.value;pinta()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(!A[b.dataset.a](limpio(b.dataset.v),limpio(b.dataset.w),b))pinta()});
+document.addEventListener('change',e=>{const c=e.target.dataset.c;if(c){CA[c](limpio(e.target.value),limpio(e.target.dataset.v));e.target.tagName=='INPUT'?setTimeout(pinta,260):pinta()}});
+document.addEventListener('input',e=>{if(e.target.dataset.i){S.ui.q=limpio(e.target.value);pinta()}});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&(S.ui.fic!=null||S.ui.esp)){S.ui.fic=S.ui.esp=null;pinta()}});
 let dr=null;document.addEventListener('dragstart',e=>{const x=e.target.closest?.('[data-dr]');if(x){dr=+x.dataset.dr;e.dataTransfer.setData('text/plain',dr)}});
 const des=e=>{const x=e.target.closest?.('[data-k]');if(dr==null||!x)return null;const [c,d,k]=x.dataset.k.split('|'),s=sm(c).slots[x.dataset.k],p=S.pz[dr];return c==p.c&&+d>=HOY&&s&&!['off','prop','pub'].includes(s.via)&&cla(s.t)==cla(p.t)?x:null};
 document.addEventListener('dragover',e=>{document.querySelectorAll('.sobre').forEach(n=>n.classList.remove('sobre'));const x=des(e);if(x){e.preventDefault();x.classList.add('sobre')}});
 document.addEventListener('drop',e=>{const x=des(e);if(x){e.preventDefault();mover(dr,x.dataset.k);pinta()}dr=null});document.addEventListener('dragend',()=>{dr=null;document.querySelectorAll('.sobre').forEach(n=>n.classList.remove('sobre'))});
-const deHash=()=>{const h=location.hash.slice(1);if(V[h]&&h!='comercial'){if(h=='cola')S.ui.rol='editor';else if(h=='crudos')S.ui.rol='audiovisual';else if(h!='ciclo'&&['editor','audiovisual'].includes(S.ui.rol))S.ui.rol='mediaA';S.ui.v=h}};
+const deHash=()=>{const h=Object.keys(V).find(k=>'#'+k==location.hash);if(h&&h!='comercial'){if(h=='cola')S.ui.rol='editor';else if(h=='crudos')S.ui.rol='audiovisual';else if(h!='ciclo'&&['editor','audiovisual'].includes(S.ui.rol))S.ui.rol='mediaA';S.ui.v=h}};
 addEventListener('hashchange',()=>{deHash();pinta()});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);const arranca=d=>{if(d?.pz&&d.ui)S=d;else deHash();pinta()};hot?.ready?hot.ready(arranca):arranca(hot?.data);
 }
