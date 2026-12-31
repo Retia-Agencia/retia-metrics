@@ -16,6 +16,10 @@ lectura por cada combinación multiplicaría los roles, y quitar escrituras rol 
 3. El rol `consulta` cubre la vista que ningún rol daba (la operación de todos los dueños sin administrar). Es de solo lectura por
    definición.
 
+4. Excepción: abrir el Hub en Pauta sincroniza después de responder los datos del día de los anuncios (`after()`), también si quien
+   lo abre es de solo lectura. Es una lectura del sistema a Meta, no un cambio de la persona.
+5. `consulta` no recibe la cédula (`veCedula`) ni los archivos, notas y comprobantes que pueden traerla (`abreArchivosDelLead`).
+
 ## Consecuencias
 
 - Dar acceso a otro externo es elegir un rol y prender la marca, sin código.

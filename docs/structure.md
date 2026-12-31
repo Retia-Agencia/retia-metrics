@@ -477,7 +477,8 @@ Products se retiró con el 134 (el precio es de la cohorte). Personas salió con
 **Solo lectura (ADR 0167).** `consulta` nunca escribe, y a cualquier otro rol, menos al developer, se le puede poner la marca «Solo
 lectura» en Ajustes › Usuarios: ve lo mismo que su rol y no cambia nada, ni desde la app ni desde su IA. La pregunta es
 `esDeSoloLectura` y la reja, `requireSession`, la misma de «Ver como». Cerrar sesión, el tema y conectar o desconectar su IA
-siguen funcionando.
+siguen funcionando. `consulta` tampoco recibe la cédula ni busca por ella (`veCedula`), ni abre los archivos y notas de la persona o
+los comprobantes (`abreArchivosDelLead`).
 
 Esconder una tab no es seguridad: cada ruta y cada server action valida en el servidor, y se prueba
 forjando la petición.

@@ -34,8 +34,18 @@ menos cambia (customer success) no ve llamadas ni ventas.
    lectura» como el de la suplantación y el mensaje del servidor; el PR dice cuáles quedaron así.
 6. Lo propio de la cuenta (cerrar sesión, tema, conectar o desconectar su IA) sigue funcionando.
 
+7. **`consulta` no ve la cédula** (dueño del CRM, 30-dic). Ve correo, teléfono y respuestas del formulario. La cédula no sale del
+   servidor (fichas, MCP, SQL) y nadie se encuentra por ella, ni por unos dígitos: `veCedula` en `lib/auth/roles.ts`.
+8. **`consulta` tampoco recibe los archivos y notas de la persona ni los comprobantes de sus pagos** (mínimo acceso, 30-dic; no
+   lo pedía el encargo): un RUT o un pantallazo traen el documento. `abreArchivosDelLead`, en las dos fichas, la ruta que abre el
+   archivo, el historial del deal, el MCP y SQL.
+9. **Queda abierto:** si un formulario pregunta el documento, esa respuesta sí le llega. Nada en el CRM marca qué pregunta es la
+   cédula (`submissions.respuestas` guarda el texto literal de la pregunta) y no se adivina por el texto.
+
 ## Done cuando
 
+- [ ] `consulta` no recibe la cédula, los anexos ni los comprobantes por ficha, archivo, MCP ni SQL, y buscar una cédula entera o
+      parte de ella no le devuelve a nadie. Los demás roles siguen igual.
 - [ ] Una server action de escritura forjada por una cuenta de solo lectura responde 403, con el rol `consulta` y con otro rol
       más la marca; una lectura pasa.
 - [ ] Ningún route handler ni acción del MCP escribe para esa cuenta.

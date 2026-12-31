@@ -32,7 +32,7 @@ Un programa fuera del alcance de la persona responde como si no existiera. Las r
 
 Consulta comercial es un rol de solo lectura para mirar la operación sin administrarla. Ve todos los programas activos, o solo los que un administrador le asigne.
 
-Ve los contactos y las respuestas completas de cada lead, incluida la cédula si el programa la pide, y puede descargar en CSV los deals y las llamadas. También abre Mi espacio para manejar sus conexiones de IA.
+Ve los contactos y las respuestas completas de cada lead, y puede descargar en CSV los deals y las llamadas. No ve la cédula registrada en la ficha ni puede buscar por ella, y tampoco abre los archivos y notas de la persona ni los comprobantes de pago. Si un formulario pregunta el documento de identidad, esa respuesta sí aparece entre las demás. También abre Mi espacio para manejar sus conexiones de IA.
 
 No ve Inbox, Hub, Students, Recursos, Programa, Media, Ajustes, el manual, comisiones ni usuarios. Si abre una de esas direcciones, recibe un 404. Tampoco puede operar como closer.
 
