@@ -1,6 +1,6 @@
 # 0120: Un registro tipado de métricas, con las fichas en código y la prosa en el diccionario
 
-- **Estado:** aceptado · 7-nov-2026 (Mani, grill de la hija B del ticket 385, F4). Esqueleto construido con cinco conceptos;
+- **Estado:** aceptado · 7-nov-2026 (desarrollo, grill de la hija B del ticket 385, F4). Esqueleto construido con cinco conceptos;
   el resto migra por el trinquete de `lib/metricas/pendientes.ts`.
 - **Concreta:** ADR 0115 N1 (un concepto, un módulo), N4 (un nombre por concepto), N7 (reemplazar es borrar) y N8 (código >
   ADR > ticket > reunión), y la decisión 1 del ticket 385 (registro tipado como fuente de verdad).
@@ -9,7 +9,7 @@
 
 ## Contexto
 
-El 30-oct y el 7-nov se midió lo mismo: una cifra con varias respuestas y la suite en verde ("17 ventas contra 11", F2-01).
+El 30-oct y el 7-nov se midió lo mismo: una cifra con varias respuestas y la suite en verde (dos conteos distintos de ventas, F2-01).
 Las definiciones vivían en tres lugares que nadie comparaba: la prosa de `docs/metricas.md`, los 44 ids de lista del tipo
 `Metrica` (`metricas-con-filas.ts`) y los 40 nombres de `lib/vocabulario-metricas.ts`. Ningún test ataba una cosa con la otra,
 así que un concepto podía existir en la pantalla sin fila en el diccionario, o con una función que ya nadie llamaba.

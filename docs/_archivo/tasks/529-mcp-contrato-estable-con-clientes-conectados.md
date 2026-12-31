@@ -1,7 +1,7 @@
 ---
 id: 529
 etapa: mcp
-serves: "docs/mcp.md §5 (receta «Cambiar la salida de una herramienta») · ADR 0119 puntos 11 y 12 · pedido de Mani del 9-dic: el MCP de todo el equipo no puede romperse con cada deploy"
+serves: "docs/mcp.md §5 (receta «Cambiar la salida de una herramienta») · ADR 0119 puntos 11 y 12 · pedido de desarrollo del 9-dic: el MCP de todo el equipo no puede romperse con cada deploy"
 depends: []
 status: done  # 9-dic: PR #255 mergeado
 ---

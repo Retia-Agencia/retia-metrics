@@ -1,7 +1,7 @@
 ---
 id: 370
 etapa: hub
-serves: "Weekly con Daniel Tovar del 3-nov (docs/hub.md §0, G-4, G-5, G-6) · ADR 0091, 0106 · absorbe lo que le faltaba al 256"
+serves: "Weekly con gerencia del 3-nov (docs/hub.md §0, G-4, G-5, G-6) · ADR 0091, 0106 · absorbe lo que le faltaba al 256"
 depends: [377, 369]
 status: done
 ---
@@ -12,7 +12,7 @@ Entrega del Hub a Gerencia, fase 1 (`docs/hub.md` §0).
 
 ## Por qué
 
-Daniel Tovar, weekly del 3-nov:
+Gerencia, weekly del 3-nov:
 
 > "Ahí me estás mostrando solamente por mes, pero creo que si yo quiero ver el histórico de todo el cohort, no se está
 > actualizando esa gráfica."
@@ -22,14 +22,14 @@ Daniel Tovar, weekly del 3-nov:
 
 > "Todas las gráficas debería yo poderlas ver en dos tipos de unidades: en cupos y en plata."
 
-Y Mani en la misma reunión, con el sí de Dani: "sería bueno también verlo por día, que no sea todo acumulado".
+Y desarrollo en la misma reunión, con el sí de gerencia: "sería bueno también verlo por día, que no sea todo acumulado".
 
 Hoy (3-nov, `components/dashboard/dinero.tsx:174-260`, `lib/queries/series-dinero.ts`):
 - "Vendido por mes", "Cupos vendidos por mes" y "Recaudado por mes" muestran **siempre los últimos seis meses** hasta
   el fin del periodo: no siguen la cohorte, y con una cohorte elegida no cambian.
 - Las "acumulado" comparan el mes en curso contra el anterior **independientemente de "Comparar con"** (lo dice el
   texto de la pantalla), y el eje dice `dd/mm / dd/mm` (`diaCorto(p.dia) / diaCorto(p.diaAnterior)`): dos fechas por
-  punto, sin unidad. Eso es lo que Dani leyó como "fecha cero, menos dos".
+  punto, sin unidad. Eso es lo que gerencia leyó como "fecha cero, menos dos".
 - Ninguna gráfica cambia de unidad.
 
 ## Alcance
@@ -40,7 +40,7 @@ Hoy (3-nov, `components/dashboard/dinero.tsx:174-260`, `lib/queries/series-diner
 2. **Tres interruptores por gráfica, encima de ella, con el valor elegido a la vista:**
    - **Unidad: Cupos · USD.** En toda gráfica de ventas (vendidos, por closer, por canal, escalera de ventas). Cupos =
      conteo de ventas; USD = Vendido (369). Las gráficas de actividad (envíos, agendas, shows) son conteos de personas o
-     citas: no tienen plata que mostrar y lo dicen en su subtítulo ("en personas") en vez de inventar un valor (DH-3, decidido por Mani el 3-nov).
+     citas: no tienen plata que mostrar y lo dicen en su subtítulo ("en personas") en vez de inventar un valor (DH-3, decidido por desarrollo el 3-nov).
    - **Paso: Día · Semana · Mes.** Por defecto según el largo: hasta 31 días, día; hasta 26 semanas, semana; más, mes.
      Semana de lunes a domingo, en Bogotá; un tramo incompleto se marca "en curso".
    - **Forma: Por paso · Acumulado.** Por defecto: Por paso en actividad, Acumulado en ventas (es como se lee una meta).
@@ -50,7 +50,7 @@ Hoy (3-nov, `components/dashboard/dinero.tsx:174-260`, `lib/queries/series-diner
    - Eje X: fechas del periodo actual en formato corto (`4 nov`), nunca dos fechas por punto.
    - Eje Y con su unidad ("cupos", "USD").
    - Leyenda con nombres de negocio: "C3", "C2 al mismo día de venta", "Octubre", "Septiembre al mismo día hábil".
-   - Tooltip de una línea por serie: "4 nov · 12 cupos · C2 al mismo día: 9 (+3, +33 %)".
+   - Tooltip de una línea por serie: "4 nov · varios cupos · C2 al mismo día: 9 (+3, +[%])".
    - La meta como número junto al título (ADR 0106), en la unidad elegida (cupos o USD = cupos × precio).
 4. **La comparación es la de "Comparar con"** (377), no una propia de cada gráfica. Se borra el texto "Esta comparación
    mensual usa el mes anterior, independientemente de “Comparar con”" porque deja de ser cierto.
@@ -87,7 +87,7 @@ Hecho y verificado: todo salvo dos casillas. **Falta:** `npm run test:humo` en v
   "Son conteos de personas y citas, no plata"). Pauta (`?g_pauta-diaria=`) trae los tres: Unidad (Inversión y agendas ·
   Cupos · Plata), Paso (Día · Semana) y Forma; las siete combinaciones responden 200 sin error de servidor.
 - **Rótulos:** eje con una fecha por punto (`1 sep`, `Sem. 19 oct`, `nov 2026 (en curso)`), eje Y con unidad, tramo en
-  curso marcado; tooltip de una línea por serie ("2 nov · C1: 5 cupos · Vendido: USD 3.586,50").
+  curso marcado; tooltip de una línea por serie ("2 nov · C1: 5 cupos · Vendido: [monto]").
 - **Toda serie es la lista:** clic en un punto de Cupos vendidos y de **Cupos con caja** abre su resumen con "Ver la
   lista completa" (`metrica=caja`, el día del punto). La deuda del 4-nov ("Cupos con caja no abre lista") ya no existe.
 - **Claro, oscuro y 375 px:** Dinero, Comercial y Pauta en oscuro (escritorio y 375 px) y claro (375 px). Consola sin

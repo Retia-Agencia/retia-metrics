@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Es el caso de Michael con menos piezas: un abono ya registrado recibe su comprobante como archivo, igual que hoy recibe
+Es el caso de operaciones con menos piezas: un abono ya registrado recibe su comprobante como archivo, igual que hoy recibe
 el link con "Pegar comprobante".
 
 ## Alcance

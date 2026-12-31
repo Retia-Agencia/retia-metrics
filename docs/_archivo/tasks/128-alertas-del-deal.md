@@ -73,23 +73,23 @@ Sí, con revisión visual.
   "motivo" (se pide en el diálogo de mover). Cada requisito enlaza a la sección que lo resuelve. **Aviso en En gestión:**
   "Para registrar un pago, primero marca el contacto como logrado" (un lead trabajado solo por WhatsApp va a pago por
   E2 → E6, sin agenda).
-- **Fuera de esta entrega (Mani, 2-oct):** la alerta roja de Grain (la enmienda de arriba queda sin aplicar). Tampoco entra "se perdió en el Calendly" (118, función aparte del Inbox); si se quiere en
+- **Fuera de esta entrega (desarrollo, 2-oct):** la alerta roja de Grain (la enmienda de arriba queda sin aplicar). Tampoco entra "se perdió en el Calendly" (118, función aparte del Inbox); si se quiere en
   rojo, se agrega leyendo esa función.
 - Recorrido en `dev:local` a 375 px: En gestión muestra aviso y "falta el contacto"; registrar el contacto por
   WhatsApp movió el deal a Contactado (E2) y el bloque desapareció sin recargar. Consola limpia.
-- **El bloque se muestra mientras quede algo** (Mani, 2-oct): un urgente, el aviso o **cualquier** ruta con
+- **El bloque se muestra mientras quede algo** (desarrollo, 2-oct): un urgente, el aviso o **cualquier** ruta con
   faltantes, no solo el camino feliz. Se esconde únicamente cuando no queda nada.
 - Tests: `tests/alertas-del-deal.test.ts` (amarillo contra el rechazo real de `moverEtapa`, rojo contra el Inbox en
   los dos sentidos). Corridos por Codex; en local la máquina no tenía aire tras rebasar sobre el 118, los valida el CI.
 
-## Opcional, si hay tiempo: el indicador del Kanban (Mani, 2-oct)
+## Opcional, si hay tiempo: el indicador del Kanban (desarrollo, 2-oct)
 
 **No bloquea el cierre del 128.** El ticket se cierra con el bloque de la ficha en el checkpoint verde.
 
 Qué es: en cada tarjeta del tablero de Deals, una marca chica que dice si ese deal tiene alertas **sin abrirlo**.
 Rojo con el número de urgentes si tiene alguno; si no, amarillo con el número de faltantes; nada si no queda nada.
 
-- **Solo se hace escalable** (Mani): una lectura POR LOTES, el Inbox una vez por pantalla y los hechos de todos los
+- **Solo se hace escalable** (desarrollo): una lectura POR LOTES, el Inbox una vez por pantalla y los hechos de todos los
   deals visibles en una sola pasada (hoy `leerHechos` es por deal). Una consulta por tarjeta queda descartada.
   Antes de delegar, ver quién es dueño de `lib/deals/` en la ola vigente.
 - **Mismo origen que el bloque:** las cifras salen de lo mismo que `alertasDelDeal`, nunca de una regla nueva; la

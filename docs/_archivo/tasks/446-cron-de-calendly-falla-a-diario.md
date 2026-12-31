@@ -3,7 +3,7 @@ id: 446
 etapa: operacion
 serves: "docs/estudio-rendimiento-y-conexion.md §11 · vercel logs --status-code 5xx, 8 al 14-nov"
 depends: []
-status: done  # 9-dic (decisión de Mani): corrida del 9-dic 8:00 a. m. Bogotá con 200 (`vercel logs --query cron/calendly`, 08:00:31)
+status: done  # 9-dic (decisión de desarrollo): corrida del 9-dic 8:00 a. m. Bogotá con 200 (`vercel logs --query cron/calendly`, 08:00:31)
 ---
 
 # 446 — El cron de Calendly falla todos los días
@@ -29,7 +29,7 @@ un test con una cita cuyo deal está anulado, otra con el deal en Completo y otr
 4. **Pieza heredada del 439 (15-nov): `reconciliarCalendly` baja `respuestas` completa.** En `lib/calendly/reconciliar.ts`
    (~línea 180, `reconciliarCalendly`) lee todos los envíos de fuentes del programa y extrae los links y UUID de
    `/invitees/` en memoria con `linksConUuid`: el mismo patrón que el 439 ya reemplazó en `alarmasCalendlyDe`
-   (medido en producción: ese barrido costaba 0,9 a 2,2 s por 6.880 filas, y el conteo en SQL dio las mismas cifras en 0,44 s). Hazlo
+   (medido en producción: ese barrido costaba 0,9 a 2,2 s por [n] filas, y el conteo en SQL dio las mismas cifras en 0,44 s). Hazlo
    igual: extrae `(lead_id, uuid, link)` en SQL (`jsonb_path_query(respuestas, 'strict $.**')` con `regexp_match`, solo
    columnas dentro de la plantilla `sql`, clases POSIX, sin backslashes) y filtra por `leadIds` cuando la ingesta lo acota.
    Cuidado con dos cosas: `linksConUuid` en TypeScript es la gemela y el comportamiento de ambas tiene que coincidir con el
@@ -44,7 +44,7 @@ un test con una cita cuyo deal está anulado, otra con el deal en Completo y otr
 - **8-dic (noche, orquestadora Operación del closer):** pieza 4 en main con #246 (`b5bcb6b9`, CI verde; hija en Sonnet, revisor Claude en sesión
   fresca porque Codex no tenía cuota). `reconciliarCalendly` ya no baja `respuestas`: lee `(lead_id, uuid, link)` en SQL con la
   columna generada `calendly_invitado_uuid` (0165) y el link con `jsonb_path_query`. **Paridad en producción antes del cambio
-  (solo lectura, 9.776 envíos):** la lógica vieja (`linksConUuid` en memoria) y la nueva dan las mismas 1.585 citas
+  (solo lectura, varios envíos):** la lógica vieja (`linksConUuid` en memoria) y la nueva dan las mismas varias citas
   (588, 803 y 194 por programa), con el mismo uuid, el mismo link y los mismos leads; ningún envío trae dos uuid. Lo que se deja de
   bajar: 1,8 MB de `respuestas` con cita de 8,7 MB en total por corrida del cron. Techo nombrado con `ponytail:` (un uuid por
   envío, la misma definición de `dealDelEnvioConLaCita`). **Cron en producción:** `vercel logs --query cron/calendly
@@ -54,11 +54,11 @@ un test con una cita cuyo deal está anulado, otra con el deal en Completo y otr
 - [x] Test de regresión con los tres casos; verde (rojo con el mismo TypeError sin el arreglo, 14-nov).
 - [x] Qué dejó de reconciliarse entre el 8 y el 14-nov (producción, solo lectura, 14-nov noche): casi nada. Llamadas de
       Calendly sueltas y vigentes hoy: 3 (Tactical 1 del 6-nov; Comunícate con Confianza 2, una del 20-oct y una de hoy
-      14-nov 22:32, futura). Desde el 8-nov nacieron 114 llamadas ya colgadas de su deal (Tactical 85, Confianza 29,
+      14-nov 22:32, futura). Desde el 8-nov nacieron varias llamadas ya colgadas de su deal (Tactical 85, Confianza 29,
       Comunicarte 42): el webhook hizo el trabajo y el cron era solo la red diaria. No hay nada que re-correr; las 3
       sueltas las toma el cron en su primera pasada con el arreglo, o un closer desde el Inbox.
 - [x] `reconciliarCalendly` ya no selecciona `respuestas` completa; mismas cifras antes y después en producción (solo lectura).
-      *8-dic: #246 (`b5bcb6b9`); paridad 1.585 citas idénticas con la consulta exacta que entró (ver Avance).*
-- [x] **9-dic (decisión de Mani): corrida del 9-dic 8:00 a. m. Bogotá con 200 (`vercel logs --query cron/calendly`, 08:00:31).** El cron responde 200 al día siguiente del despliegue (`vercel logs --query cron/calendly`).
+      *8-dic: #246 (`b5bcb6b9`); paridad varias citas idénticas con la consulta exacta que entró (ver Avance).*
+- [x] **9-dic (decisión de desarrollo): corrida del 9-dic 8:00 a. m. Bogotá con 200 (`vercel logs --query cron/calendly`, 08:00:31).** El cron responde 200 al día siguiente del despliegue (`vercel logs --query cron/calendly`).
       *Falta solo la corrida del 9-dic 13:00 UTC (8 a. m. Bogotá), la primera con #246: `vercel logs --environment production --query cron/calendly --since 24h`. Si da 200, se marca y el ticket pasa a `done`. Las 14 corridas previas (25-nov a 8-dic) dieron 200.*
 - [x] Typecheck, lint, tests del cambio (77 verdes); tracker y `status:` iguales (siguen `todo`: faltan las dos casillas de producción).

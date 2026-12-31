@@ -37,7 +37,7 @@ deals ni Calendly (A-64, audit del 3-oct). Con membresía, un closer real sí ve
    con el mensaje "Estás viendo como {nombre}: solo lectura". Una barra fija arriba lo dice y tiene "Salir".
    Solo el developer real puede activarla (la vista solo estrecha, ADR 0028).
 4. **Navegación.** `lib/nav.ts`: "Mi espacio" para quien trabaja leads; `rutaInicial` del closer = Mi espacio (con
-   Pendientes arriba). El menú de usuario enlaza a Mi espacio en lugar de "Mi perfil". Avisar a Alejo (`lib/nav.ts`).
+   Pendientes arriba). El menú de usuario enlaza a Mi espacio en lugar de "Mi perfil". Avisar a desarrollo B (`lib/nav.ts`).
 
 ## Archivos
 
@@ -50,7 +50,7 @@ y `tests/vista.test.ts`, `tests/rol-de-vista-centralizado.test.ts`, `tests/pagin
 
 - Un closer con dos programas ve su perfil, su Calendly por programa y, por programa, pendientes, deals, llamadas y
   students; nada de otro closer ni de otro programa (forjar el programa en la URL: 404).
-- El developer elige "Ver como Nicolás" y ve exactamente lo de Nicolás; cualquier escritura forjada en esa vista da
+- El developer elige "Ver como closer C" y ve exactamente lo de closer C; cualquier escritura forjada en esa vista da
   el mensaje de solo lectura y la base no se mueve (se muerde con la cabecera `Next-Action`, AGENTS.md).
 - Un closer real con la cookie puesta a mano no suplanta a nadie.
 - `npm run build` en verde; recorrido en `dev:local` como closer, como developer y "como closer", escritorio y 375 px.
@@ -62,7 +62,7 @@ tests escritos pero NO corridos (los verifica Claude). `build` pendiente de corr
 (el worktree tiene `node_modules` enlazado y Turbopack falla ahí; además hay un cliente nuevo —
 `barra-suplantacion.tsx`, `user-menu.tsx`— y la regla del 2-oct exige `next build` antes de empujar).
 
-**Decisión de la decisión 7 (confirmada por Mani): opción A.** La reja de solo lectura se aplica a server
+**Decisión de la decisión 7 (confirmada por desarrollo): opción A.** La reja de solo lectura se aplica a server
 actions por la cabecera `next-action`, en `requireSession` (`lib/auth/guards.ts`), sin cambiar firmas. No
 cubre route handlers (desde la guarda no se sabe el método HTTP): hoy los únicos handlers con sesión son GET
 (`/api/me`, `/api/admin/ping`) y los POST (webhooks) no usan sesión. Un comentario en la reja lo dice y el
@@ -113,7 +113,7 @@ guardian `tests/reja-solo-lectura-handlers.test.ts` falla el día que un handler
 
 - `npm test` completo y `npm run build` (en el checkout principal).
 - Clic por clic como closer (perfil, Calendly, las 4 tabs, 2 programas, slug ajeno = 404, sin membresías = mensaje).
-- Como developer: "Ver como Nicolás" → ve lo de Nicolás, la barra aparece, una escritura (arrastrar un deal,
+- Como developer: "Ver como closer C" → ve lo de closer C, la barra aparece, una escritura (arrastrar un deal,
   registrar) da el 403 de solo lectura, y "Salir" vuelve a la vista propia. Escritorio y 375 px.
 - El submenú "Ver como closer →" abre bien en Base UI (interacción, no solo carga).
 
@@ -135,7 +135,7 @@ Implementó **Kiro** (Codex estaba sin cupo hasta las 3:32 PM); Claude revisó e
   `requireSession`, no route handlers: hoy los únicos POST de `app/` son los webhooks, que no usan sesión. Un test guardián
   falla si un route handler de escritura llama una guarda con sesión. Alternativa descartada: pasarle el método a la guarda
   (más invasiva, especulativa, ADR 0006).
-- **Pendiente de Mani:** si las tabs de Mi espacio deben filtrar siempre por el usuario de la sesión (como quedó; el developer en
+- **Pendiente de desarrollo:** si las tabs de Mi espacio deben filtrar siempre por el usuario de la sesión (como quedó; el developer en
   vista `todo` ve su propio espacio, vacío) o por el alcance del rol.
 
 **Para la sesión central, en orden:** (1) un solo `npm test -- tests/vista.test.ts tests/mi-espacio.test.ts tests/reja-solo-lectura.test.ts tests/reja-solo-lectura-handlers.test.ts tests/paginas.test.ts tests/roles.test.ts`
@@ -162,7 +162,7 @@ lectura." y la base quieta** (actividades, `change_log` y llamadas sin cambio); 
 No corrió `/codex:adversarial-review` (Codex sin cupo); la reja se mordió a mano.
 
 Al 177: la reja también bloquea las acciones que solo leen (el ensayo del pop-up de mover), el texto de Mi espacio para
-el developer, el nombre en el perfil y la barra que se monta al hacer scroll. **Pendiente de Mani:** si las tabs de Mi
+el developer, el nombre en el perfil y la barra que se monta al hacer scroll. **Pendiente de desarrollo:** si las tabs de Mi
 espacio filtran siempre por el usuario (como quedó) o por el alcance del rol.
 
-**3-oct, decisión de Mani:** Mi espacio muestra solo lo de la persona y sus secciones dependen del rol. Va al **179**.
+**3-oct, decisión de desarrollo:** Mi espacio muestra solo lo de la persona y sus secciones dependen del rol. Va al **179**.

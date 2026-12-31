@@ -8,14 +8,14 @@ status: descartado  # 2-dic: dependía del reporte diario, que se retira (D-7) (
 
 # 300 — El reporte del día: vista imprimible y una foto por día
 
-> **2-dic, descartado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** dependía del reporte diario, que se retira (D-7).
+> **2-dic, descartado ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** dependía del reporte diario, que se retira (D-7).
 
-> **Enmendado el 3-nov (fase 2):** el punto 1 (vista imprimible) lo reemplaza el [373](./373-hoy-es-el-reporte-diario.md): Hoy se arma como la plantilla del reporte diario de Michael y se descarga en PDF. Aquí queda solo la foto del día (punto 2 en adelante), sin fecha: nadie la pidió en la weekly del 3-nov.
+> **Enmendado el 3-nov (fase 2):** el punto 1 (vista imprimible) lo reemplaza el [373](./373-hoy-es-el-reporte-diario.md): Hoy se arma como la plantilla del reporte diario de operaciones y se descarga en PDF. Aquí queda solo la foto del día (punto 2 en adelante), sin fecha: nadie la pidió en la weekly del 3-nov.
 
 ## Por qué
 
-El reporte de Michael se mandaba como PDF por WhatsApp. Hub › Hoy ya tiene la estructura (252) y el 299 la deja fiel,
-pero no se puede sacar del CRM ni ver cómo estaba un día anterior. Decidido por Mani el 23-oct:
+El reporte de operaciones se mandaba como PDF por WhatsApp. Hub › Hoy ya tiene la estructura (252) y el 299 la deja fiel,
+pero no se puede sacar del CRM ni ver cómo estaba un día anterior. Decidido por desarrollo el 23-oct:
 
 - **Vista imprimible**, guardada como PDF con el navegador (sin librería de PDF, ADR 0006). Lo manda a mano quien lo
   descargue; **Juanito lo mandará más adelante** (fuera de este ticket).

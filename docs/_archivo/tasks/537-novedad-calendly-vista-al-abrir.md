@@ -1,7 +1,7 @@
 ---
 id: 537
 etapa: mi-espacio
-serves: "Mani, 9-dic: arreglar lo que venía de antes · ticket 201 (novedades de Calendly) · ticket 223 (número sin ver)"
+serves: "desarrollo, 9-dic: arreglar lo que venía de antes · ticket 201 (novedades de Calendly) · ticket 223 (número sin ver)"
 depends: [201, 222, 223]
 status: done  # 9-dic: PR #268 mergeado
 ---

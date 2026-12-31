@@ -1,7 +1,7 @@
 ---
 id: 234
 etapa: ficha
-serves: "Michael, 12-oct: el log de eventos muestra código (ids, ownerNovedadEn, queryChunks) (A-145)"
+serves: "operaciones, 12-oct: el log de eventos muestra código (ids, ownerNovedadEn, queryChunks) (A-145)"
 depends: []
 status: done
 ---
@@ -23,14 +23,14 @@ sql\`clock_timestamp()\``) si esa escritura va por el rastro.
 1. **Bitácora honesta:** cuando un valor de la escritura es una expresión SQL, el rastro registra el valor que quedó
    en la fila (lo que devuelve el `returning`), no la expresión. Un guardian o test: ningún `valor_nuevo` de
    `change_log` puede ser un objeto SQL serializado. Las filas ya escritas con `queryChunks` en producción: el ticket
-   deja la consulta que las cuenta; arreglarlas o no lo decide Mani (escritura en producción, la sesión principal).
+   deja la consulta que las cuenta; arreglarlas o no lo decide desarrollo (escritura en producción, la sesión principal).
 2. **Log legible por rol:** una pregunta nueva en `lib/auth/roles.ts` (p. ej. `veDetalleTecnico`, la cumple solo el
    developer; nunca `rol === "developer"` en la pantalla). Para quien no la cumple:
    - cada campo con etiqueta en español (Etapa, Dueño, Cohorte, Pendiente, Monto…), no el nombre de la columna;
    - los ids se resuelven a nombres (dueño → nombre del usuario, cohorte → su código, etapa → `nombreDeEtapa`);
    - los campos internos (ids de lead, programa, envío de origen, `ownerNovedadEn`, `setterUserId` si no aplica…) no
      se muestran; un evento que solo tocó campos internos no se muestra;
-   - "Deal editado · ownerUserId, ownerNovedadEn" pasa a algo como "Cambio de dueño: Maru Marquez → Andrea Machado".
+   - "Deal editado · ownerUserId, ownerNovedadEn" pasa a algo como "Cambio de dueño: closer B → closer A".
    El developer sigue viendo todo como hoy. La resolución de nombres va en la consulta del servidor
    (`lib/queries/ficha-deal.ts`), no en el cliente.
 
@@ -43,7 +43,7 @@ sql\`clock_timestamp()\``) si esa escritura va por el rastro.
 
 ## Cierre
 
-Filas con `queryChunks` en producción: 574, corregidas el 12-oct con el ok de Mani (ver handoff). Quedan 0.
+Filas con `queryChunks` en producción: 574, corregidas el 12-oct con el ok de desarrollo (ver handoff). Quedan 0.
 
 ## Anotaciones
 

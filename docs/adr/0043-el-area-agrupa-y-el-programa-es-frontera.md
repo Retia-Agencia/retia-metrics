@@ -6,7 +6,7 @@
 aceptado
 
 Retia se organiza en cuatro áreas: **Gerencial, Comercial, Pauta** (paid traffickers) y **Media**
-(redes). El dolor que declaró Gerencia (Alejo, 21-sep) es *"rendimiento de las áreas · cantidad de
+(redes). El dolor que declaró Gerencia (gerencia comercial, 21-sep) es *"rendimiento de las áreas · cantidad de
 leads por área"*, y el sistema no conocía las áreas.
 
 ## Decidimos
@@ -21,7 +21,7 @@ al developer sin área.
 **3. El área de un lead no se guarda: se deriva** del Canal de su envío (ADR 0051). Guardarla sería
 una segunda copia de lo que el canal ya dice (ADR 0024).
 
-**4. 🔒 El programa es una frontera, no un filtro.** Mani, 21-sep: *"los leads de un programa NO se
+**4. 🔒 El programa es una frontera, no un filtro.** Desarrollo, 21-sep: *"los leads de un programa NO se
 cruzan con los de otro; el programa es parte de la PK de Leads. De nada sirve combinar métricas de
 programas."* Ya lo hacen cumplir los índices de la base: `leads_programa_email_idx`,
 `lead_contactos_valor_idx`, `deals_uno_abierto_por_lead_y_programa_idx`, `calls_huella_idx`,
@@ -33,7 +33,7 @@ magnitudes sumables en la misma unidad (conteos, caja en USD, gasto). Tasas, met
 comisión van siempre por programa.
 
 **5. La llave del Lead no se normaliza a una "persona" global. Se midió antes de descartarlo:** el
-21-sep, de 4.823 leads solo 5 correos estaban en los dos programas (7-nov, auditoría 385 F2-07: hoy son 49, y la decisión se sostiene: son dos leads, y el único cruce es el aviso `otrosProgramasDelCorreo`). Y aunque fueran más, una persona
+21-sep, muy pocos correos estaban en los dos programas (7-nov, auditoría 385 F2-07: hoy son más, y la decisión se sostiene: son dos leads, y el único cruce es el aviso `otrosProgramasDelCorreo`). Y aunque fueran más, una persona
 global reabre la identidad a escala de empresa (un merge equivocado dañaría los dos programas) y
 construye justo la columna por la que un `join` cruzaría la frontera.
 

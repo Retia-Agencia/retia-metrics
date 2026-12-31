@@ -25,7 +25,7 @@ corre el script**: cada uno se decide antes, se escribe y se prueba.
 | `Estudiantes Septiembre` de ComunicArte | la columna `x` es la **fecha de venta sin encabezado** y `Numero de asistentes` es un **contador de filas**: no se leen como campos. Los 12 "cohorte pasada" entran con `cohort_id` = septiembre **y una fila de historial "movido desde agosto"** |
 | `Registro de llamadas` de ComunicArte | tiene los **encabezados corridos** (bug del `onEdit`): mapear por posicion **y** por nombre, y revisar a mano |
 | `_kpis` | apunta a pestanas equivocadas (`Estudiantes ComunicArte` esta **vacia**): leer las pestanas **con datos**, no las que el script nombra |
-| Consolidados C2 de Michael vs la hoja | 🟡 **cuando difieran, decide Michael** |
+| Consolidados C2 de operaciones vs la hoja | 🟡 **cuando difieran, decide operaciones** |
 
 ## La regla que gobierna todos
 
@@ -56,11 +56,11 @@ recontactar? Los leads más viejos pueden entrar sin deal.
 
 ---
 
-## ✅ Decisión de Mani, 28-sep: qué del Setteo se migra como deal (reemplaza la enmienda del 24-sep)
+## ✅ Decisión de desarrollo, 28-sep: qué del Setteo se migra como deal (reemplaza la enmienda del 24-sep)
 
 Medido ese día en las dos hojas (solo agregados). ComunicArte: 973 filas (Pendiente 716, En proceso 196,
-No interesado 57, Cerrado 3). Tactical: 1.520 (Pendiente 708, En proceso 738, Agendado 58, No interesado 11,
-Cerrado 4). Con actividad (fecha de contacto o algún Registro): 283 y 1.220. Ya son lead en el CRM: 959 y 1.490.
+No interesado 57, Cerrado 3). Tactical: [n] (Pendiente 708, En proceso 738, Agendado 58, No interesado 11,
+Cerrado 4). Con actividad (fecha de contacto o algún Registro): 283 y [n]. Ya son lead en el CRM: 959 y [n].
 
 **Alcance por defecto, "lo trabajado + lo reciente":**
 - **Deal** para todo `En proceso` y todo lo que tenga actividad de un closer (fecha de contacto o algún
@@ -73,12 +73,12 @@ Cerrado 4). Con actividad (fecha de contacto o algún Registro): 283 y 1.220. Ya
 - `Agendado` (58 de Tactical, todos de hace más de 60 días) tiene actividad: cae en la regla de arriba y su
   etapa la decide la llamada, no el texto (una cita de hace dos meses no es un deal en Agendado).
 - **El dueño** sale de `Closer asignado` / `Responsable` SOLO si ese nombre es un usuario del CRM (`mismoCloser`,
-  ADR 0030); Michael, Alejo, Sebastian, Dana o Juanjo no lo son todos, y el deal nace sin dueño (Inbox).
+  ADR 0030); operaciones, gerencia comercial, closer F, closer E o customer success A no lo son todos, y el deal nace sin dueño (Inbox).
 - **Una fila `Pendiente` con notas de un closer** (~410 en Tactical, 26 en ComunicArte) es un estado
   inconsistente de la hoja: entra por la regla de actividad y **queda marcada como rareza**, no adivinada.
 - La duda de "`En proceso` sin nota" casi no existe: son 2 filas, las dos de Tactical.
 
-**Puerta abierta a la migración TOTAL (Mani): el alcance es un PARÁMETRO del script, no código fijo.** El
+**Puerta abierta a la migración TOTAL (desarrollo): el alcance es un PARÁMETRO del script, no código fijo.** El
 script de la migración (077/078) recibe el alcance (`trabajado-y-reciente` por defecto, `total` para todo el
 Setteo abierto) y los días de corte (30 por defecto). Pasar a total es correr con otro flag y el mismo
 camino de ingesta, sin reescribir nada. `total` no cambia lo de `No interesado`/`Cerrado`: eso es una decisión
@@ -86,7 +86,7 @@ aparte.
 
 ---
 
-## ✅ Decisiones caso por caso (29-sep, Alejo; medido con los templates del 29-sep, solo conteos)
+## ✅ Decisiones caso por caso (29-sep, desarrollo B; medido con los templates del 29-sep, solo conteos)
 
 La etapa de un deal del **Setteo** (Pendiente Setteo o En Contacto) la decide su **última llamada** del
 `Registro de llamadas`, colgada por correo (solo si el correo tiene UN deal migrado, ADR 0027). La última es la
@@ -106,28 +106,28 @@ Estudiantes y ninguna llamada la cambia. Afecta a pocos: ~5 deals en CA y ~40 en
 | CA `Estudiantes Septiembre` | La `x` es la fecha de venta; `Numero de asistentes` no se lee (078). **Los 12 "cohorte pasada" los marca el extractor** (30-sep; antes era a mano en el template): la `x` trae una celda combinada "Cohorte pasada" que abre el bloque, y el bloque termina en la primera fila con fecha. Esas filas salen con `movidoDesde: "C1"` (`cohortePasadaDesde` de la pestaña en `scripts/migrar-gestion.ts`; si una pestaña trae el bloque sin esa configuración, el extractor falla ruidosamente). El deal lleva una nota del sistema *"Movido desde la cohorte C1"*, y si el mismo correo también tiene deal en la pestaña de esa cohorte, ese deal no se crea (`sinDeal: movido_de_cohorte`) y no hay rareza `en_dos_cohortes`. Sin marca, entran como estudiantes de septiembre. |
 | `Registro de llamadas` de CA | Encabezados corridos mapeados por forma (078). **Falta la revisión a mano** en el ensayo. |
 | `_kpis` | No se lee: se leen las pestañas con datos. |
-| Consolidados C2 de Michael | Gana la hoja (Mani, 28-sep). |
+| Consolidados C2 de operaciones | Gana la hoja (desarrollo, 28-sep). |
 | Subcategorías con código (`FU-3`, `RD-1`, 14 filas) | No se cruzan con `motivos` (no tiene código): van como texto en `motivo_perdida`, que no mueve la etapa. |
 | La lista visible | **`/ajustes/migracion`**, solo administración (gerente y developer), selector de programa obligatorio, filtro por tipo, enlace al lead/deal. Solo lectura. |
 
-**Construido (29-sep, Alejo):**
+**Construido (29-sep, desarrollo B):**
 - `lib/migracion/consolidar.ts`: la última llamada decide la etapa del Setteo según la tabla de arriba; rarezas
   nuevas `perdida_por_decidir` y `cerrada_sin_estudiante`; `movidoDesde` (campo opcional del template, a mano).
   Sobre los templates del 29-sep: TI 16 en Pendiente Re-agenda, 24 en Atendido, 4 posibles pérdidas; los
   `agendado_por_decidir` bajan de 58 a 31. CA 3 y 1.
 - `/ajustes/migracion` (`lib/migracion/rarezas.ts`): conteo por tipo y lista (hasta 500) con enlace al deal y al
   lead; guarda de administración en `tests/paginas.test.ts`, consulta en `tests/migracion-rarezas.test.ts`.
-  Probada en la base local con 2.112 rarezas de TI (render del servidor, filtro, tipo ajeno).
+  Probada en la base local con [n] rarezas de TI (render del servidor, filtro, tipo ajeno).
 - `scripts/dev-local.ts`: `shell` en Windows (el spawn de `npx` fallaba con ENOENT).
 
-**30-sep (Alejo):** el extractor lee el bloque "Cohorte pasada" de la hoja (filas 2 a 13 de `Estudiantes
+**30-sep (desarrollo B):** el extractor lee el bloque "Cohorte pasada" de la hoja (filas 2 a 13 de `Estudiantes
 Septiembre`): el template del 30-sep sale con los 12 marcados (C1 → C2), y el de Tactical no trae el bloque.
 Tests en `tests/migracion-extractor.test.ts`.
 
-**30-sep (Alejo), revisión a mano de los encabezados corridos de CA** (perfil por columna de la hoja real, solo
+**30-sep (desarrollo B), revisión a mano de los encabezados corridos de CA** (perfil por columna de la hoja real, solo
 conteos y valores repetidos, sin datos personales): el mapeo de J como Registro 3 y de N como la subcategoría de
 verdad se sostiene, pero **la Categoría vive casi siempre en la col I (`Registro 2`)**: 76 filas de toda la hoja
-(3 a 305) contra 15 en `Categoría` (208 a 232). Decisión de Alejo: con la forma corrida, si `Categoría` está vacía
+(3 a 305) contra 15 en `Categoría` (208 a 232). Decisión de desarrollo B: con la forma corrida, si `Categoría` está vacía
 y `Registro 2` es **exactamente** una de las cinco categorías de la lista cerrada (`CATEGORIAS_DE_LLAMADA` en
 `lib/migracion/extraer-llamadas.ts`), se lee como categoría y deja de ser nota; cualquier otro texto sigue siendo
 nota. Llamadas de CA con categoría: de 15 a 91 (RECHAZO DIRECTO 3, FIT/PRODUCTO 5, FINANCIERO 2: las posibles
@@ -135,4 +135,4 @@ pérdidas que antes no llegaban a `perdida_por_decidir`). Tactical está limpio 
 🩸 **El template de CA hay que regenerarlo** (`npm run migracion:extraer -- --programa comunicarte`) antes del
 ensayo y del corte.
 
-**Recorrido visual (30-sep, Alejo, base local con las 1.254 rarezas de CA):** claro, oscuro, 390 px sin desborde (Chrome no baja de 500 px en Windows: se midió con `zoom` 500/390, mismo breakpoint), consola limpia; filtro por tipo, chips, tipo inventado en la URL y programa sin rarezas. Dos arreglos: el select de tipo se quedaba en el anterior al navegar por un chip (`e5cb64e`), y el detalle de una rareza con dinero salía `USD 697.00` en vez de `USD 697,00` (ahora pasa por `usd()`). Los enlaces "Ver deal / Ver lead" no se pudieron clicar: en la base local ninguna rareza tiene deal ni lead. **Cerrado.**
+**Recorrido visual (30-sep, desarrollo B, base local con las [n] rarezas de CA):** claro, oscuro, 390 px sin desborde (Chrome no baja de 500 px en Windows: se midió con `zoom` 500/390, mismo breakpoint), consola limpia; filtro por tipo, chips, tipo inventado en la URL y programa sin rarezas. Dos arreglos: el select de tipo se quedaba en el anterior al navegar por un chip (`e5cb64e`), y el detalle de una rareza con dinero salía `[monto]` en vez de `[monto]` (ahora pasa por `usd()`). Los enlaces "Ver deal / Ver lead" no se pudieron clicar: en la base local ninguna rareza tiene deal ni lead. **Cerrado.**

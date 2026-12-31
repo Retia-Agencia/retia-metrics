@@ -1,16 +1,16 @@
 # 0080: La cohorte del deal la elige su dueño, entre las que están vendiendo
 
-- **Estado:** aceptado, 9-oct-2026 (Mani). Se construye en el ticket 211.
-- **Enmienda:** la regla de `cambiarCohorte` del ticket 063 (*"futura o activa"*, Mani, 28-sep), que queda solo
+- **Estado:** aceptado, 9-oct-2026 (desarrollo). Se construye en el ticket 211.
+- **Enmienda:** la regla de `cambiarCohorte` del ticket 063 (*"futura o activa"*, desarrollo, 28-sep), que queda solo
   para los estudiantes.
 - **Confirma:** el ADR 0022 (la ventana de venta es dato de cada cohorte) y el índice
   `cohorts_una_activa_por_programa_idx` (una sola cohorte activa por programa).
 
 ## Contexto
 
-Reunión del 8-oct con Michael: en la **última semana de venta** de una cohorte se vende para dos. Las clases de C3
+Reunión del 8-oct con operaciones: en la **última semana de venta** de una cohorte se vende para dos. Las clases de C3
 empiezan el 10-nov y se vende hasta el 13-nov; esa semana alguien puede entrar a C3 aunque las clases ya
-arrancaron, o pasar a C4. El CRM le pone a todo deal nuevo la cohorte activa y nadie la revisa. Michael pidió que
+arrancaron, o pasar a C4. El CRM le pone a todo deal nuevo la cohorte activa y nadie la revisa. Operaciones pidió que
 la elija el dueño del deal, que además es una prueba de que alguien habló con la persona.
 
 ## Decisión

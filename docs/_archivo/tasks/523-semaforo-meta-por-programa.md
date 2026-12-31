@@ -10,7 +10,7 @@ status: done  # 8-dic: migración 0173 en producción y PR #194 en main
 
 ## Por qué
 
-El 7-dic a las 12:00 la cuenta publicitaria 567726836094755 (comunicate-confianza) perdió el permiso en Meta.
+El 7-dic a las 12:00 la cuenta publicitaria `<id-de-la-cuenta-publicitaria>` (comunicate-confianza) perdió el permiso en Meta.
 `sincronizarPautaEnVentana` sincroniza cada cuenta con `Promise.allSettled` y, si una falla, marca TODA la corrida
 como `error`. `notasDeCalidad` (`lib/semaforo/semaforo.ts`) leía la última corrida global, sin filtrar por programa:
 la nota «La última sincronización con Meta falló…» salió en el semáforo de Comunicarte, Tactical y LiderArte.

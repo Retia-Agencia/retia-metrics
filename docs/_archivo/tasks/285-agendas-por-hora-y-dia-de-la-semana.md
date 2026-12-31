@@ -1,22 +1,22 @@
 ---
 id: 285
 etapa: pauta
-serves: "Pauta ve a qué hora y qué día de la semana agenda la gente, en el cierre de medianoche y en el CRM, para repartir el presupuesto por franja (Anderson vía Michael, 19-oct)"
+serves: "Pauta ve a qué hora y qué día de la semana agenda la gente, en el cierre de medianoche y en el CRM, para repartir el presupuesto por franja (pauta A vía operaciones, 19-oct)"
 depends: [262, 269]
 status: reemplazado  # 7-dic: fusionado en 298
 ---
 
 # 285 — Agendas por hora y día de la semana
 
-> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** se descarta la parte del Hub; la hora vive en el mensaje del 298.
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** se descarta la parte del Hub; la hora vive en el mensaje del 298.
 
 ## Por qué
 
-Michael (19-oct): *"mete en el cierre de medianoche y en el CRM la distribución de agendas por hora del día y por día
-de la semana"*. El domingo 18-oct el costo por agenda pasó de ~$66.000 a ~$171.000 COP porque la gente llenaba el
-formulario y no agendaba (César).
+Operaciones (19-oct): *"mete en el cierre de medianoche y en el CRM la distribución de agendas por hora del día y por día
+de la semana"*. El domingo 18-oct el costo por agenda pasó de [monto] a [monto] COP porque la gente llenaba el
+formulario y no agendaba (pauta B).
 
-## Decidido con Mani (19-oct)
+## Decidido con desarrollo (19-oct)
 
 - **La hora es la de cuando la persona agendó** (`calls.createdAt`, la misma definición de "agenda" del 277), no la de
   la cita. Hora de Bogotá.

@@ -15,7 +15,7 @@ persona que llegó sin formulario (WhatsApp, masivos), quedando como su responsa
 ## Alcance
 - Dentro: columnas en `people`: responsable (`closerId` en texto, ADR 0011, nullable) y entrada
   (`formulario` | `crm`, default `formulario`). Migración generada, **sin aplicar** hasta el ok
-  de Mani.
+  de desarrollo.
 - Dentro: `asignarResponsable(personaId, closerId)` con estas reglas: un closer solo se asigna a
   sí mismo una persona sin responsable; un gerente asigna o cambia cualquiera, solo a closers
   activos que venden en ese programa (`miembros_programa`, 015). Cada cambio va a `change_log`.

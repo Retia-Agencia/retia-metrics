@@ -1,17 +1,17 @@
 # 0154: El enlace a un deal pregunta por ese deal, y «Opera como closer» no cambia las pantallas del rol
 
-- **Estado:** aceptado, 9-dic-2026 (Mani: Juanjo «tiene que volver a ver la pantalla que veía antes como customer success»).
+- **Estado:** aceptado, 9-dic-2026 (desarrollo: customer success A «tiene que volver a ver la pantalla que veía antes como customer success»).
 - **Enmienda:** ADR 0149 (precisa qué significa «sin quitarle nada») y ADR 0075 (la regla del dueño también decide los enlaces).
 - **Confirma:** ADR 0025, 0107, 0148 y 0149 puntos 2 a 4.
 
 ## Contexto
 
-A Juanjo Gaitán (Customer Success) se le encendió «Opera como closer» y, al presionar una persona en Students, veía «No
+A customer success A (Customer Success) se le encendió «Opera como closer» y, al presionar una persona en Students, veía «No
 encontramos eso». Students trae los students de **todos** los dueños y decidía el enlace con una pregunta de la sesión:
 «¿trabaja leads?». La ficha del deal decide con una pregunta del deal: «¿es suyo o no tiene dueño?». Con la marca, la primera
 pasó a «sí» para toda la lista y el nombre dejó de abrir la ficha de la persona.
 
-Medido en producción ese día: de 76 students de Comunicarte solo podía abrir 3. **No era solo de la marca:** un closer
+Medido en producción ese día: solo podía abrir unos pocos students de Comunicarte. **No era solo de la marca:** un closer
 tenía el mismo 404 con los students de otro closer. El mismo enlace salía en la ficha de la persona (deals y compras), Calls,
 el CSV de Grain, el MCP (`students`, `ficha_de_lead`) y los avisos de «ya tiene un deal abierto».
 
@@ -38,7 +38,7 @@ abrir comprobantes como paid trafficker y crear personas desde el MCP.
    Success, con o sin la marca, y gerencia). Quien opera con alcance de dueño (el closer, o quien opera solo por la marca
    sin un rol que vea el programa) ve del deal de otro closer solo su etapa y su dueño: ni llamadas, ni compras, ni abonos
    ni comprobantes, porque revelan montos (`fichaDeLeadParaActor`, `DealDeOtroCloser`).
-5. **Los avisos de pendientes por WhatsApp les llegan también a quienes operan como closer** (Mani, 9-dic), con sus deals y en
+5. **Los avisos de pendientes por WhatsApp les llegan también a quienes operan como closer** (desarrollo, 9-dic), con sus deals y en
    los programas que operan (`programasOperativos`). Antes salían solo para el rol closer. Necesitan un número en Ajustes ›
    Usuarios. El developer no los recibe: cumple `trabajaLeads` por acceso total, no porque venda.
 

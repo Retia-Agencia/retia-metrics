@@ -1,7 +1,7 @@
 ---
 id: 365
 etapa: crm
-serves: "Michael Castellanos, Daily Tech del 31-oct · A-172 · A-105 (la pieza de búsqueda y filtros) · ticket 'que toda lista sepa volver' (`enlaceConVuelta`)"
+serves: "operaciones, Daily Tech del 31-oct · A-172 · A-105 (la pieza de búsqueda y filtros) · ticket 'que toda lista sepa volver' (`enlaceConVuelta`)"
 depends: []
 status: done
 ---
@@ -10,17 +10,17 @@ status: done
 
 ## Por qué (dicho en la reunión, 31-oct; causa sin leer en el código todavía)
 
-Michael busca en Leads (un nombre, o el número de un lead), abre una ficha y al volver **la búsqueda se borró**: tiene
-que escribirla otra vez. Mani lo ubicó como tema de migas de pan (breadcrumb): el "volver" no restituye la búsqueda.
-Michael: es un cambio chico que vuelve la lista mucho más útil.
+Operaciones busca en Leads (un nombre, o el número de un lead), abre una ficha y al volver **la búsqueda se borró**: tiene
+que escribirla otra vez. Desarrollo lo ubicó como tema de migas de pan (breadcrumb): el "volver" no restituye la búsqueda.
+Operaciones: es un cambio chico que vuelve la lista mucho más útil.
 
-## Alcance (ampliado el 31-oct por Mani: regla de todo el CRM)
+## Alcance (ampliado el 31-oct por desarrollo: regla de todo el CRM)
 
 **Regla:** abrir una pestaña, una pantalla, una ficha o un pop-up y volver (con "Volver", la miga de pan o el Atrás del
 navegador, sin importar cuántos saltos seguidos) deja a la persona en el MISMO estado: búsqueda, filtros, orden,
 página, pestaña/sección, vista y scroll.
 
-**Decisiones (Mani, 31-oct):**
+**Decisiones (desarrollo, 31-oct):**
 
 1. La búsqueda por texto viaja en la URL como `?q=`, igual que ya hacen Calls, Students, Media y Notificaciones
    (`BuscadorUrl`). Esto **enmienda** la regla "ningún dato personal en URLs" de `AGENTS.md` y el comentario de

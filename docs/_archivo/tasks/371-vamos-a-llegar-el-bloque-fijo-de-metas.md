@@ -1,18 +1,18 @@
 ---
 id: 371
 etapa: hub
-serves: "Weekly con Daniel Tovar del 3-nov (docs/hub.md §0, G-7, el norte) · ADR 0023, 0106 · 146, 147 · absorbe lo que le faltaba al 253"
+serves: "Weekly con gerencia del 3-nov (docs/hub.md §0, G-7, el norte) · ADR 0023, 0106 · 146, 147 · absorbe lo que le faltaba al 253"
 depends: [352]
 status: done
 ---
 
 # 371 — "¿Vamos a llegar?": el bloque de metas que no tocan los filtros
 
-Entrega del Hub a Gerencia, fase 1 (`docs/hub.md` §0). Es **el norte** del Hub, en palabras de Dani.
+Entrega del Hub a Gerencia, fase 1 (`docs/hub.md` §0). Es **el norte** del Hub, en palabras de gerencia.
 
 ## Por qué
 
-Daniel Tovar, weekly del 3-nov:
+Gerencia, weekly del 3-nov:
 
 > "En el hub deberíamos ver siempre abajo una sección que no sea tocada por los filtros y que sea como comparando lo
 > que llevamos versus la meta, tanto del mes como del cohorte, tanto en cupos como en dinero vendido."

@@ -1,6 +1,6 @@
 # Pushes directos al lead por WhatsApp oficial (plan del 15-dic-2026)
 
-**Estado:** aprobado por Mani el 15-dic, sin construir. Sigue el 570. Gerencia todavía confirma los textos y las horas; no bloquea.
+**Estado:** aprobado por desarrollo el 15-dic, sin construir. Sigue el 570. Gerencia todavía confirma los textos y las horas; no bloquea.
 
 **Acción central:** gerencia arma en el CRM los mensajes que recibe quien agenda; salen solos del número oficial, el lead confirma
 con un botón y el CRM queda al día.
@@ -82,7 +82,7 @@ El 571 escribe el ADR nuevo, con el siguiente número libre al construirlo.
 
 ## Supuestos por comprobar
 
-- Los formularios dicen que la persona acepta mensajes de WhatsApp y nombran el negocio. Lo afirma Mani; falta leer el texto.
+- Los formularios dicen que la persona acepta mensajes de WhatsApp y nombran el negocio. Lo afirma desarrollo; falta leer el texto.
 - Quién paga los mensajes en cada Meta. Si falla el pago del creador, los pushes de su programa se detienen; la tarjeta Número avisa.
 - Calendly entrega el link para reagendar de cada invitado. Falta verlo en un webhook real.
 

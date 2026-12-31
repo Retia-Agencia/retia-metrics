@@ -15,11 +15,11 @@ repiten con los mismos parámetros. Meta: `identicas = 0` en toda ruta.
 ## Por qué (medido el 14-nov, estudio §13.3)
 | Ruta | Consultas | Idénticas |
 |---|---:|---:|
-| `/p/[programa]/hub?seccion=pauta` | 846 | **515** |
+| `/p/[programa]/hub?seccion=pauta` | [n] | [n] |
 | `/hub` | 286 | 139 |
 | `/hub?seccion=comercial` | 278 | 107 |
-| `/p/[programa]/hub?seccion=comercial` | 234 | 84 |
-| `/p/[programa]/hub?seccion=dinero` | 172 | 83 |
+| `/p/[programa]/hub?seccion=comercial` | [n] | [n] |
+| `/p/[programa]/hub?seccion=dinero` | [n] | [n] |
 | `/mi-espacio` (closer) | 47 | 19 |
 
 Las que más se repiten: `tasasDelRango` (`lib/trm/consultar.ts:7`) ×74, `coberturaDeGasto`
@@ -105,7 +105,7 @@ memoiza la función dueña de cada una. No memoices en la página ni en el compo
 - [x] `identicas = 0` en las rutas del estudio §13.3, medido en `dev:local` contando sentencias en el log de Postgres (tabla abajo, segunda pasada del 15-nov).
 - [x] Hub › Pauta de un programa baja de 846 a ≤ 331 (medido 15-nov en dev:local: 837 → 323, 1 idéntica) consultas (846 − 515) solo con este ticket.
 - [x] `lib/auth/solicitud.ts` usa el helper o comparte su regla (una sola copia de "¿es escritura?"): `esEscrituraOFueraDeRequest` vive ahí y `lib/db/por-solicitud.ts` la importa.
-- [x] Recorrido en `dev:local`: registrar un abono y ver el saldo nuevo sin recargar (una escritura no lee de la memoria). 15-nov: deal de Felipe Torres (ComunicArte local), abono de USD 100 → saldo 497 → 397 y abonado 300 → 400 en la misma carga de página, consola limpia.
+- [x] Recorrido en `dev:local`: registrar un abono y ver el saldo nuevo sin recargar (una escritura no lee de la memoria). 15-nov: deal de lead V (ComunicArte local), abono de [monto] → saldo 497 → 397 y abonado 300 → 400 en la misma carga de página, consola limpia.
 - [x] Typecheck, lint, tests del cambio, build; tracker y `status:` iguales. CI verde de 282c34e2 (run 43753865174; el shard 3 se cortó una vez por el tope de 480 s y pasó al re-correrlo).
 
 ## Medición del 15-nov (dev:local, consultas totales / idénticas; antes → después)

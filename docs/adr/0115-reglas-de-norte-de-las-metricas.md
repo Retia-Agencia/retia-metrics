@@ -1,6 +1,6 @@
 # 0115: Las reglas de norte de las métricas
 
-- **Estado:** aceptado · 30-oct-2026 (Mani, tras la auditoría de métricas). Se construye en los tickets
+- **Estado:** aceptado · 30-oct-2026 (desarrollo, tras la auditoría de métricas). Se construye en los tickets
   351 a 362.
 - **Sale de:** `docs/_archivo/auditoria-metricas-2026-10-30.md`, que encontró unos 90 hallazgos con nueve causas raíz (§2).
 - **Confirma:** ADR 0024 (una cifra, una definición) y lo extiende de dinero a todo concepto; ADR 0067 (toda cifra abre
@@ -41,7 +41,7 @@ Nueve reglas. Cada una dice qué se enforza y dónde; una regla sin guardián es
   y el olor está escrito en la tabla de arriba.
 - `AGENTS.md` resume estas reglas en "Restricciones no-negociables" y `docs/metricas.md` §0 suma la tabla "Conceptos".
 
-## Enmienda 10-nov-2026 (Mani, audit del Hub 403 F1, D-C y D-E)
+## Enmienda 10-nov-2026 (desarrollo, audit del Hub 403 F1, D-C y D-E)
 
 **D-C, un rótulo por concepto y el universo a la vista (N4).** El audit encontró un mismo concepto con varios rótulos y un mismo
 rótulo con varios significados (`docs/_archivo/audit-hub-2026-11-10.md` §5 y §7). Rige este vocabulario, que sale solo de

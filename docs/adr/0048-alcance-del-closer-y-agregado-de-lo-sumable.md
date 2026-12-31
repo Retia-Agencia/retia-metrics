@@ -9,7 +9,7 @@
 ## De dónde viene
 
 El 15-sep se decidió "todos ven todo": cualquier closer ve cierres, caja, pauta y el comparativo
-entre closers de cualquier otro closer, la opción más transparente por defecto. El 24-sep Mani la
+entre closers de cualquier otro closer, la opción más transparente por defecto. El 24-sep desarrollo la
 acotó: *"no todos los closers pertenecen a ambos programas; es clave definir el alcance de lo que
 puede ver en métricas y operación"*. Y pidió un Dashboard que se pueda ver por programa **o** agregado,
 porque Gerencia quiere el flujo de caja de Retia completa.

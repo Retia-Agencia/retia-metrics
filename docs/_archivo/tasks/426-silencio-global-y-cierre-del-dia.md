@@ -1,7 +1,7 @@
 ---
 id: 426
 etapa: operacion
-serves: "Mani, 13-nov: avisar si el CRM deja de recibir envíos en 3 h y un mensaje de cierre del día con la salud del CRM (ADR 0130, enmienda punto 6)"
+serves: "desarrollo, 13-nov: avisar si el CRM deja de recibir envíos en 3 h y un mensaje de cierre del día con la salud del CRM (ADR 0130, enmienda punto 6)"
 depends: [425]
 status: done  # 8-dic: el cierre de las 9:00 p.m. llega a diario al grupo CRM Retia - Health desde el 26-nov
 ---

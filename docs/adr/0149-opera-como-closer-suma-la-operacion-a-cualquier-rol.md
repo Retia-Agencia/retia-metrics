@@ -1,6 +1,6 @@
 # 0149: «Opera como closer» suma la operación de closer a cualquier rol, sin quitarle nada
 
-- **Estado:** aceptado, 7-dic-2026 (Mani). Se construye en el ticket 519.
+- **Estado:** aceptado, 7-dic-2026 (desarrollo). Se construye en el ticket 519.
 - **Enmienda:** ADR 0084 (la capacidad ya no es solo del gerente en la práctica: abre las pantallas de operación a
   cualquier rol que la admita) y ADR 0148 (su punto 5 se conserva: quien no administra necesita membresía).
 - **Enmendado por:** ADR 0154 (los enlaces preguntan por deal; la marca no cambia la entrada ni las secciones del rol) y
@@ -10,7 +10,7 @@
 
 ## Contexto
 
-Juanjo Gaitán es Customer Success y quiere vender: cerrar ventas por WhatsApp, settear en diciembre para llenar cupos,
+Customer success A es Customer Success y quiere vender: cerrar ventas por WhatsApp, settear en diciembre para llenar cupos,
 ser dueño de deals y registrar la venta con su soporte. Hoy esas ventas no quedan en el CRM. Cambiarle el rol a closer
 no sirve: perdería el onboarding de todos los students (`puedeMarcarOnboarding`) y los avisos de estudiante nuevo, que
 son del CS.
@@ -50,7 +50,7 @@ entraba, `puedeMarcarOnboarding` le quitaba el onboarding general.
    por su rol, en la vista básica que sigue decidiendo `veSoloLoBasicoDelLead`). Su programa es
    `programaDeFichaDeLead`: operativo para quien opera, alcance para quien entra por rol. Lo usan la página
    (`paginaDeFichaDeLead`), `fijarCedulaAccion` (`requireFichaDeLead`) y `ficha_de_lead` del MCP.
-   **Enmienda del 15-dic (Mani: «Customer Success debería poder ver la pestaña de Leads también»):** la lista Leads y
+   **Enmienda del 15-dic (desarrollo: «Customer Success debería poder ver la pestaña de Leads también»):** la lista Leads y
    `buscar_leads` se abren con la misma pregunta, `abreFichaDeLead`. El CS ya abría la ficha de cualquier persona de sus
    programas; le faltaba la lista para llegar a ella. La ve en la vista básica: sin la sección «Posibles duplicados», donde
    confirma o separa quien trabaja el deal (la marca en la persona sí la ve, igual que en la ficha), y sin los enlaces de citas que llegan como respuesta. Deals, Calls e Inbox siguen cerrados.

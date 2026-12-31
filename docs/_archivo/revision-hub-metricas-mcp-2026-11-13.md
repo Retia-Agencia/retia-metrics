@@ -1,6 +1,6 @@
 # Revisión del Hub, las métricas y el MCP (13-nov-2026)
 
-> Revisión de solo lectura pedida por Mani. No se tocó código, tracker ni tickets. Es un reporte, no un plan aprobado:
+> Revisión de solo lectura pedida por desarrollo. No se tocó código, tracker ni tickets. Es un reporte, no un plan aprobado:
 > en la jerarquía del ADR 0115 (N8) mandan ADR vigente > ticket > este documento.
 >
 > **Cómo se hizo.** Leí `docs/tasks/README.md`, las entradas del 9 al 13-nov de `docs/agents/handoff.md`, `docs/_archivo/hub.md` §0,
@@ -14,7 +14,7 @@
 | Frente | Estado | Lo que falta para darlo por cerrado |
 |---|---|---|
 | **Métricas** (una definición por cifra) | Sólido. Auditoría 385 `done`, trinquete del registro en 0, 10 tests de paridad y dorados | Marcar 403 `done` (ya tiene su checkpoint), cerrar 390 y 401, y cuatro guardianes que el contrato aún lista como propuestos |
-| **Hub comercial** (pedido de Gerencia, 3-nov) | Fase 1 entera en `done` (12 tickets) | Sentarse con Daniel Tovar a usarlo (paso 5 de la fase 1, sin evidencia en el repo) y 376 (productos y SKUs) |
+| **Hub comercial** (pedido de Gerencia, 3-nov) | Fase 1 entera en `done` (12 tickets) | Sentarse con gerencia a usarlo (paso 5 de la fase 1, sin evidencia en el repo) y 376 (productos y SKUs) |
 | **Hub › Pauta** (pedido de Paid Media, 7-nov) | En curso. 412 en `main`, 419/420/414 a medias | Respuestas de Paid Media (Q-1 a Q-9, DM-8), «Ver solo», 415, 416, 422, y el cuadre contra el Excel |
 | **UI estándar** (la Cifra) | **A medias y con un hueco de alcance**: la forma nueva solo existe en Pauta y el semáforo | Decidir quién migra Hoy, Comercial y Dinero (hallazgo H-1) |
 | **MCP** | Lectura abierta y 12 escrituras en `main`, CI verde | F3 a F5 del 411, conectar clientes reales (383), y la cobertura de escrituras que aún no pasa por el MCP |
@@ -26,7 +26,7 @@ confirmada: no hay que desmarcarla.
 
 ## 2. Lo que pidieron Gerencia y Pauta, y dónde está
 
-### 2.1 Gerencia (weekly con Daniel Tovar, 3-nov). Fuente: `docs/_archivo/hub.md` §0, tabla G-1 a G-14
+### 2.1 Gerencia (weekly con gerencia, 3-nov). Fuente: `docs/_archivo/hub.md` §0, tabla G-1 a G-14
 
 | Pedido | Ticket | Estado en el tracker |
 |---|---|---|
@@ -42,7 +42,7 @@ confirmada: no hay que desmarcarla.
 | G-14 Certeza de que la data está bien | 352 a 356, 385 y sus hijos | done, salvo 390, 401 y 403 (abajo) |
 
 Lo único de Gerencia sin construir es G-13 (376). Lo que el repo no registra es **el paso 5 de la fase 1**: "sentarse con
-Daniel Tovar a usarlo" (`docs/_archivo/hub.md` §0). Sin eso no hay prueba de que el Hub ya le sirve, que fue la queja original
+gerencia a usarlo" (`docs/_archivo/hub.md` §0). Sin eso no hay prueba de que el Hub ya le sirve, que fue la queja original
 ("no está tal cual lo que yo necesito ver").
 
 ### 2.2 Pauta (reunión del 7-nov y Excels). Fuente: `docs/_archivo/paid-media-2026-11-09.md`, `docs/_archivo/paid-media-excels-2026-11-10.md`
@@ -56,15 +56,15 @@ Daniel Tovar a usarlo" (`docs/_archivo/hub.md` §0). Sin eso no hay prueba de qu
 | Inversión por cuenta | 416 | en curso · 13-nov (`65c2c3af`): interruptor Total / Por cuenta en la tabla y en el CSV, «Ver por Cuenta», y el test de que las cuentas suman el total. Falta «Ver solo» (compartido con el 420) y Q-8 |
 | Costo por venta (CAC) | 415 | todo |
 | Plan de inversión diario | 417 | bloqueado · Q-4 (Paid Media) |
-| Cuadre del Excel y su retiro | 418 | todo · carril de Mani con Paid Media |
-| Una sola cita con estados, y la confirmada | 421 | bloqueado · DM-8 (Michael y Paid Media) · migración |
+| Cuadre del Excel y su retiro | 418 | todo · carril de desarrollo con Paid Media |
+| Una sola cita con estados, y la confirmada | 421 | bloqueado · DM-8 (operaciones y Paid Media) · migración |
 | Hub de todos los programas con la misma forma | 422 | todo · espera al 420 |
-| Historia del lead descargable | 424 | en main · falta el sí de Dani Rodríguez con una semana real |
+| Historia del lead descargable | 424 | en main · falta el sí de media B con una semana real |
 | ROAS por anuncio y campaña, registro exportable | 350 | en main · 5 casillas sin marcar |
 
 **El cuello de botella de Pauta no es código, son respuestas.** Q-1 a Q-9 (`paid-media-excels-2026-11-10.md` líneas 325 a 333)
 y DM-8 siguen abiertas, y bloquean 417, 418, 421 y el cierre del 412 y el 414. Además el cuadre del 12-nov dejó una pregunta
-viva: ComunicArte trae 41 ventas en el Excel contra 28 en el CRM (fila 412 del tracker).
+viva: ComunicArte trae varias ventas en el Excel contra 28 en el CRM (fila 412 del tracker).
 
 ## 3. Tickets: cerrados y abiertos
 
@@ -95,10 +95,10 @@ viva: ComunicArte trae 41 ventas en el Excel contra 28 en el CRM (fila 412 del t
 | 414 | Igualar al boceto |
 | 412 | Tabla semanal en producción fila por fila; nota del ROAS en "Cómo se calcula" |
 | 350 | Las 5 casillas: caso armado a mano, anulados y otro programa, CSV sin columnas de persona, cobertura, recorrido |
-| 248 | 3 casillas: el par `instagram francisco`, la suma por par con test, recorrido |
+| 248 | 3 casillas: el par `instagram creador_c`, la suma por par con test, recorrido |
 | 390 | Medir la cobertura antes y después; el "parcial" en toda razón que dependa del resultado |
 | 348, 383 | Conectar clientes reales (Claude Code, claude.ai, ChatGPT), comparar una cifra con el Hub, `test:humo`, guía en `operations.md` |
-| 424 | El sí de Dani Rodríguez |
+| 424 | El sí de media B |
 
 **C. Les falta construir**
 
@@ -109,9 +109,9 @@ viva: ComunicArte trae 41 ventas en el Excel contra 28 en el CRM (fila 412 del t
 | 422 | Hub de todos con la forma nueva | 420 |
 | 411 F3 a F5 | Guardián de cobertura, medición (migración), descubrimiento | nada |
 | 401 | Migraciones M9 a M14 (el código ya dejó de leer) | despliegue antes de cada migración |
-| 358, 359 | Formato único y regla del vacío; pantalla sin jerga, fuera del Hub | DA-7 (Gerencia), DA-6 (Mani) |
+| 358, 359 | Formato único y regla del vacío; pantalla sin jerga, fuera del Hub | DA-7 (Gerencia), DA-6 (desarrollo) |
 | 376 | Productos y SKUs | ADR |
-| 386, 387, 407 | Integridad por rol, administración visual, MCP analítico | van detrás del 411 (decisión de Mani, 9-nov) |
+| 386, 387, 407 | Integridad por rol, administración visual, MCP analítico | van detrás del 411 (decisión de desarrollo, 9-nov) |
 
 **D. Bloqueados por una respuesta de fuera:** 417 (Q-4), 418 (Excel y fecha), 421 (DM-8).
 
@@ -210,7 +210,7 @@ la bandeja del closer.
 
 ## 5. Cómo retomar: el orden que recomiendo
 
-El criterio es el de Daniel Tovar: "entrega algo, entrégalo bien hecho, terminadísimo". Por eso primero se cierra lo que está
+El criterio es el de gerencia: "entrega algo, entrégalo bien hecho, terminadísimo". Por eso primero se cierra lo que está
 a un paso, y no se abre nada nuevo de Pauta hasta que la forma de la cifra sea una sola.
 
 **Paso 0 · Higiene (una sesión corta, sin código de producción)**
@@ -234,8 +234,8 @@ Con esto, "el frontend no miente" queda garantizado por tests y no por revisión
 **Paso 5 · MCP: 411 F3 (guardián de cobertura), después F5 y el 383 con clientes reales.**
 F3 antes que más acciones, por H-5. Reescribir `docs/mcp.md` §7 en ese commit (H-6).
 
-**En paralelo, y solo tú (carril H):** llevar Q-1 a Q-9 y DM-8 a Michael y Paid Media, conseguir el Excel de una semana cerrada,
-y sentarte con Daniel Tovar a usar el Hub comercial. Sin esto, 417, 418 y 421 no se mueven, y el Hub comercial sigue sin su
+**En paralelo, y solo tú (carril H):** llevar Q-1 a Q-9 y DM-8 a operaciones y Paid Media, conseguir el Excel de una semana cerrada,
+y sentarte con gerencia a usar el Hub comercial. Sin esto, 417, 418 y 421 no se mueven, y el Hub comercial sigue sin su
 prueba de aceptación.
 
 **Después:** 401 (migraciones, una por una con despliegue previo), 376 (ADR primero), 350, 248, 390, 358 y 359.
@@ -252,7 +252,7 @@ prueba de aceptación.
 
 ## 6 bis. Lo que se decidió y dónde quedó anotado (13-nov, misma sesión)
 
-**Mani respondió D-1: sí, antes.** Hoy, Comercial y Dinero pasan a la Cifra antes de seguir con Pauta. Y pidió no abrir tickets
+**Desarrollo respondió D-1: sí, antes.** Hoy, Comercial y Dinero pasan a la Cifra antes de seguir con Pauta. Y pidió no abrir tickets
 de cero donde ya hay uno que cubra. Por eso no hay tickets nuevos: cada hallazgo quedó como enmienda, con su detalle y sus
 casillas, en el ticket que ya era su dueño.
 
@@ -270,9 +270,9 @@ casillas, en el ticket que ya era su dueño.
 | Orden y reparto para dos personas | `docs/_archivo/plan-reparto.md` §4, misma sección | Orden por carril (propuesto), costuras, prueba de costura y los dos prompts |
 | Memoria de la sesión | `docs/agents/handoff.md`, entrada del 13-nov y prompt de arranque | — |
 
-**Respondidas por Mani el mismo día:** el botón Info de cada pestaña se retira (la explicación de cada cifra lo reemplaza); el
+**Respondidas por desarrollo el mismo día:** el botón Info de cada pestaña se retira (la explicación de cada cifra lo reemplaza); el
 universo vive en la cifra y se pinta como en el boceto; los desgloses pasan a la cabecera de la lista; Mi espacio usa el universo
-"tuyas"; y el 368 va por la regla puntual. Detalle en el 419 ("Respondidas por Mani") y en el 368.
+"tuyas"; y el 368 va por la regla puntual. Detalle en el 419 ("Respondidas por desarrollo") y en el 368.
 
 D-2 (el texto vive en la ficha) quedó como regla del 419 E-1, porque ya era la del diseño. D-3 (`test:humo` en el CI) y D-5
 (camino del 368) siguen abiertas y están en la tabla de decisiones de `plan-reparto.md`. D-4 quedó en el orden propuesto: del 411,

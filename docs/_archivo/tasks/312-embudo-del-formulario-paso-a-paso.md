@@ -1,7 +1,7 @@
 ---
 id: 312
 etapa: hub
-serves: "Mani, 24-oct: 'hay que mostrar la métrica del porcentaje de personas que llegaron a Calendly y agendaron'"
+serves: "desarrollo, 24-oct: 'hay que mostrar la métrica del porcentaje de personas que llegaron a Calendly y agendaron'"
 depends: []
 status: done
 ---
@@ -29,7 +29,7 @@ de los que llegaron al Calendly, ¿cuántos agendaron? (en ComunicArte el 24-oct
 - [x] En "todos los programas" la tasa no aparece sumada.
 - [x] Recorrido en escritorio y 375 px.
 
-## Enmienda 24-oct (Mani): más simple
+## Enmienda 24-oct (desarrollo): más simple
 
 "Del paso anterior" y "de dejó datos" no se entendían. Cada total dice el paso por su nombre ("100% de los que
 llegaron al Calendly") y debajo "40% del total"; en Completó solo una, porque son la misma. La tabla por canal muestra

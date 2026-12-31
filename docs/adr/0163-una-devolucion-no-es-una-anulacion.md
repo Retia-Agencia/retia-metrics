@@ -1,6 +1,6 @@
 # 0163: Una devolución no es una anulación
 
-- **Estado:** aceptado, 19-dic-2026 (Mani; decisiones D-1 a D-8 del ticket 242, ratificadas por Gerencia el 9-dic).
+- **Estado:** aceptado, 19-dic-2026 (desarrollo; decisiones D-1 a D-8 del ticket 242, ratificadas por Gerencia el 9-dic).
 - **Enmendado por:** ADR 0165 (28-dic-2026), punto 4, solo en la comisión: se paga sobre lo recaudado, así que toda devolución, total
   o parcial, resta en su propio mes y no cambia la de meses anteriores.
 - **Confirma:** ADR 0026 y 0038 (anular corrige un error de tecleo y no cuenta en ninguna métrica), 0024 (lo abonado y el
@@ -24,7 +24,7 @@ hubiera entrado, sin lanzar ningún error.
 4. **Devolución total (D-3, D-4, D-5):** la que deja en cero lo abonado neto del deal lo pasa a Cierre Perdido (flecha DV del
    sistema), con el motivo de pérdida que elige quien la registra. Desde ahí rige la regla vigente de Cierre Perdido: la venta
    y su comisión salen de todos los periodos, también del mes en que se vendió. No hay descuento aparte en el mes de la
-   devolución (decisión de Mani del 19-dic). Una parcial no toca ni la venta ni la comisión.
+   devolución (decisión de desarrollo del 19-dic). Una parcial no toca ni la venta ni la comisión.
 5. **Tope (D-8):** no se devuelve más de lo abonado neto de la línea; un centavo más se rechaza. Y no se anula un abono que
    dejaría su línea con más devuelto que abonado: primero se anula la devolución.
 6. **Quién (D-6):** quien administra y el closer en los deals que puede trabajar (`puedeRegistrarDevolucion`), con vista previa y
@@ -37,7 +37,7 @@ hubiera entrado, sin lanzar ningún error.
 |---|---|
 | Abono con monto negativo | Cualquier suma de abonos lo cuenta sin querer y rompe la definición única del saldo |
 | Anular el abono devuelto | Borra un pago que sí entró y cambia hacia atrás la caja de un mes ya reportado |
-| Dejar la venta y la comisión en su mes y descontarlas en el mes de la devolución | Obligaba a cambiar la definición única de venta (DA-1) solo para este caso; Mani prefirió la regla vigente de Cierre Perdido |
+| Dejar la venta y la comisión en su mes y descontarlas en el mes de la devolución | Obligaba a cambiar la definición única de venta (DA-1) solo para este caso; desarrollo prefirió la regla vigente de Cierre Perdido |
 | Motivo «Reembolso» fijo en el código | El código no decide por el nombre de una fila de catálogo; el motivo de pérdida lo elige quien registra |
 
 ## Consecuencias

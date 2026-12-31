@@ -1,7 +1,7 @@
 ---
 id: 269
 etapa: hub
-serves: "ADR 0089 · Mani, 15-oct: un solo envío por hora que contenga los mensajes de los tres programas"
+serves: "ADR 0089 · desarrollo, 15-oct: un solo envío por hora que contenga los mensajes de los tres programas"
 depends: [268]
 status: done
 ---
@@ -13,7 +13,7 @@ status: done
 Que a cada hora llegue **un solo** mensaje al grupo de alertas de paid con los programas que tocan a esa hora, uno
 debajo del otro y bien separados, en vez de un mensaje por programa (5 horas × 3 programas = 15 mensajes al día).
 
-## Decisiones (Mani, 15-oct)
+## Decisiones (desarrollo, 15-oct)
 
 1. Cada programa conserva su bloque tal cual lo arma `armarMensaje` (267): encabezado con su nombre, color,
    cifras y enlace a su Hub. Lo que cambia es que se mandan juntos.

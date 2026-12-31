@@ -3,8 +3,8 @@ id: 570
 etapa: avisos
 serves: "docs/pushes/plan.md · restricciones instancias-y-tipos, secretos, programa-como-frontera"
 depends: []
-status: en main  # 24-dic: partes 1 a 3 (#397, #399, #401) con 0209 a 0213 aplicadas; falta probar con un número real de Kapso, en pausa por decisión de Mani
-pedido_por: "Mani, 15-dic: «que desde el CRM gerencia pueda crear y modificar pushes […] de esta manera no están hardcoded y no dependen del developer». Que los pushes le lleguen directo al lead desde el número oficial y se configuren y vigilen en el CRM. Problema: el closer los reenvía a mano y nadie sabe si salieron"
+status: en main  # 24-dic: partes 1 a 3 (#397, #399, #401) con 0209 a 0213 aplicadas; falta probar con un número real de Kapso, en pausa por decisión de desarrollo
+pedido_por: "desarrollo, 15-dic: «que desde el CRM gerencia pueda crear y modificar pushes […] de esta manera no están hardcoded y no dependen del developer». Que los pushes le lleguen directo al lead desde el número oficial y se configuren y vigilen en el CRM. Problema: el closer los reenvía a mano y nadie sabe si salieron"
 usuarios: "gerencia y developer; los closers no configuran"
 pantalla: "Programa, pestaña «Pushes»"
 medida_de_uso: "select count(*) from push_plantillas where created_at > now() - interval '30 days'"
@@ -45,7 +45,7 @@ Plan: [`docs/pushes/plan.md`](../pushes/plan.md), sección «Qué es un push».
   enviar» repite solo eso.
 - `prenderPush` exige un mensaje que se pueda enviar (`impedimentoDeEnvio`); apagar siempre se puede. La pestaña le pregunta a Meta por lo
   que lleva más de 5 minutos sin consultar, sin frenar la lista. Por el MCP se lee por SQL; escribir queda para el 547.
-- **Paso manual, lo autoriza Mani:** en Supabase, Storage, bucket `comprobantes`: subir «File size limit» de 5 MB a 16 MB (16777216 bytes) y
+- **Paso manual, lo autoriza desarrollo:** en Supabase, Storage, bucket `comprobantes`: subir «File size limit» de 5 MB a 16 MB (16777216 bytes) y
   agregar `video/mp4` a «Allowed MIME types», sin quitar los cuatro que hay ni volverlo público. Sin esto, el video no sube.
 
 ### Supuestos

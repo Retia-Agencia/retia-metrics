@@ -30,9 +30,9 @@ status: done
 En `/hub`, Rendimiento del equipo sale con las tasas en texto y sin panel: esa página no arma `cifrasDeCloser`. Al darle
 la misma estructura, cada celda tiene que abrir su panel como en `/p/[programa]/hub`.
 
-## Diseño (Mani y Claude, 4-dic)
+## Diseño (desarrollo y Claude, 4-dic)
 
-Pedido de Mani: no poner los bloques de cada programa lado a lado (queda estrecho y no escala con 4 o más programas),
+Pedido de desarrollo: no poner los bloques de cada programa lado a lado (queda estrecho y no escala con 4 o más programas),
 sino ver todas las métricas de todos los programas de la forma más ordenada.
 
 Cada pestaña de `/hub` tiene dos capas, siempre en el mismo orden:

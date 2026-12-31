@@ -1,6 +1,6 @@
 ## Contrato de tests
 
-Vigente desde el 25-nov-2026 (Mani). Define cuándo un test entra al repo, cuándo sale y cuánto puede crecer la suite.
+Vigente desde el 25-nov-2026 (desarrollo). Define cuándo un test entra al repo, cuándo sale y cuánto puede crecer la suite.
 Manda sobre cualquier hábito anterior de "un test por ticket".
 
 ### Por qué existe

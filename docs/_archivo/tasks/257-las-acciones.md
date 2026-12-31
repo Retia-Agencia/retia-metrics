@@ -8,7 +8,7 @@ status: descartado  # 2-dic: Hoy desaparece y las acciones no tienen pantalla (d
 
 # 257 — Las acciones: los planes de acción viven en el CRM
 
-> **2-dic, descartado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** Hoy desaparece y las acciones no tienen pantalla.
+> **2-dic, descartado ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** Hoy desaparece y las acciones no tienen pantalla.
 
 ## Objetivo
 

@@ -13,12 +13,12 @@ los mismos archivos de la ficha. Sin migración.
 
 ## Por qué existe
 
-Mani recorrió el 168 (3-oct) y la tarjeta Transición sigue sin entenderse: "Registrar" tiene botones que **mueven la
+Desarrollo recorrió el 168 (3-oct) y la tarjeta Transición sigue sin entenderse: "Registrar" tiene botones que **mueven la
 etapa** (Contacto e Intento en Potencial, Registrado y En gestión, `lib/deals/actividad-mueve.ts`) y otros que dejan
 el deal en espera (Seguimiento, Otra llamada, Próxima cohorte). "Para avanzar" hace la tarjeta muy grande. Y en
 Llamadas cada cosa es un botón.
 
-## Decisiones (sesión central con Mani, 3-oct)
+## Decisiones (sesión central con desarrollo, 3-oct)
 
 **Regla:** si cambia la etapa, es **Mover a**. Nada que cambie la etapa vive en otro grupo.
 
@@ -114,7 +114,7 @@ worktree tiene `node_modules` enlazado.
 - `tests/acciones-ficha-deal.test.ts` y `tests/llamadas-del-deal.test.ts` **no se tocaron**: prueban server
   actions y funciones del motor, que esta sesión no cambió.
 
-### Supuesto a confirmar con Mani
+### Supuesto a confirmar con desarrollo
 
 - **Show no abre sub-flujo.** La opción "Show" del menú "Resultado" conserva la línea "Se marca al pegar el
   link de Grain; el deal pasa a Atendido" y, al elegirla, solo pone el foco en el campo "Link de Grain" ya
@@ -138,7 +138,7 @@ el pop-up de Contactado pide canal y nota y dice a dónde pasa; en Agendado, el 
 las cuatro salidas y su línea, y "Registrar abono" deshabilitado con la razón; 375 px sin scroll horizontal.
 
 **Al 177:** "Resultado → Reagendada" crea la cita nueva y deja la vieja `agendada` para siempre (sigue en "ya pasaron
-sin resultado"); y el botón "Elige una opción" del diálogo se ve activo. **Pendiente de Mani:** el supuesto de "Show"
+sin resultado"); y el botón "Elige una opción" del diálogo se ve activo. **Pendiente de desarrollo:** el supuesto de "Show"
 (solo pone el foco en el campo de Grain, no marca show).
 
-**3-oct, decisión de Mani:** "Show" se marca en un clic y el Grain no bloquea (alerta, no requisito). Va al **177** punto 4.
+**3-oct, decisión de desarrollo:** "Show" se marca en un clic y el Grain no bloquea (alerta, no requisito). Va al **177** punto 4.

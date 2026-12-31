@@ -4,7 +4,7 @@ etapa: mcp
 serves: "ADR 0135: todas las tablas con SQL, todos los roles, cada uno en las filas que le tocan"
 depends: [540]
 status: done  # 12-dic: CI en verde, 0187 y 0188 en producción, topes medidos
-pedido_por: "Mani, 10-dic: «no te limites a la info que se puede consultar, todo debería dejarse ver (excepto secretos y ya)»"
+pedido_por: "desarrollo, 10-dic: «no te limites a la info que se puede consultar, todo debería dejarse ver (excepto secretos y ya)»"
 usuarios: "todos los roles"
 pantalla: "ninguna: se pregunta desde la IA de cada persona"
 medida_de_uso: "`mcp_llamadas` de `consultar_datos` por rol"
@@ -43,7 +43,7 @@ dueño ni, siendo closer, por las citas propias sin confirmar. 42 tablas con dat
 | Nadie, ni por SQL | `mcp_tokens`, `oauth_clientes`, `oauth_codigos`, `oauth_refrescos_rotados` |
 
 3. **Paridad:** para cada rol, las filas por SQL son las mismas que arma la función de su pantalla (`alcanceDeDealsDeRol` y las demás).
-4. **Topes:** hoy 1.000 filas y 5 segundos. Se suben midiendo con consultas reales de las más pesadas; el número queda aquí.
+4. **Topes:** hoy [n] filas y 5 segundos. Se suben midiendo con consultas reales de las más pesadas; el número queda aquí.
 5. **Texto de afuera:** la línea de las instrucciones entra con el 549; aquí se comprueba que también vale para lo que se lee por SQL.
 6. `definiciones_de_metricas` describe cada tabla y columna nueva, a pedido, por tabla.
 
@@ -62,7 +62,7 @@ las que el nombre sugiere:
 - **`plataformas_pago`:** un closer ve las de su programa (`plataformas_programa`).
 
 - **`leads` y lo que la ficha de la persona muestra de ella (`submissions`, `lead_contactos`):** el closer lee todas las del programa, como
-  en la pantalla Leads y en `buscar_leads` (Mani, 10-dic). Los posibles duplicados siguen siendo solo los de sus deals, y el deal,
+  en la pantalla Leads y en `buscar_leads` (desarrollo, 10-dic). Los posibles duplicados siguen siendo solo los de sus deals, y el deal,
   la cita o el abono de otro closer no se abren por esta vía.
 
 ## Hecho
@@ -99,8 +99,8 @@ Medido en transacciones que terminan en ROLLBACK, con el alcance real de un usua
 | `submissions` y `transcripciones_llamada` con el envoltorio de los dos topes | 25 ms |
 | `submissions`, `calls` y `deals` filtradas, con el alcance de un closer | 3 a 6 ms |
 
-Los tres topes se quedan: **1.000 filas, 5 s y 1 MB**. Ninguna lectura se acerca a los 5 s. El de bytes es el que corta las tablas de
-texto largo (`submissions`, transcripciones) antes de las 1.000 filas, que es su trabajo: 1 MB ya es más de lo que una IA lee de una
+Los tres topes se quedan: **[n] filas, 5 s y 1 MB**. Ninguna lectura se acerca a los 5 s. El de bytes es el que corta las tablas de
+texto largo (`submissions`, transcripciones) antes de las [n] filas, que es su trabajo: 1 MB ya es más de lo que una IA lee de una
 vez. Desde fuera de Vercel la misma consulta tarda segundos por la red, no por la base.
 
 Prueba por rol en producción, con esas mismas transacciones: el closer no ve deals con otro dueño, ni notas de llamadas ajenas ni el

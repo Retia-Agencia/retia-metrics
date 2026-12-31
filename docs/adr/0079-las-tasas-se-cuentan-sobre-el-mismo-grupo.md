@@ -1,8 +1,8 @@
 # 0079: Las tasas del embudo comercial se cuentan sobre el mismo grupo de personas
 
-- **Estado:** aceptado, 4-oct-2026 (Mani). Se construye en el ticket 187. **Enmendado el 24-oct-2026 (Mani):** una
+- **Estado:** aceptado, 4-oct-2026 (desarrollo). Se construye en el ticket 187. **Enmendado el 24-oct-2026 (desarrollo):** una
   cita ocurrida sin resultado queda fuera del grupo hasta que lo tenga (puntos 1 y 8), y la Proyección del 253
-  usa la cadena con el show (punto 9). **Enmendado el 10-nov-2026 (Mani, audit del Hub 403 F1, D-A):** la tabla
+  usa la cadena con el show (punto 9). **Enmendado el 10-nov-2026 (desarrollo, audit del Hub 403 F1, D-A):** la tabla
   semanal de Pauta usa este mismo grupo (abajo).
 - **Enmienda:** `overview.md` §7 (% de show y % de cierre), que no decía de quiénes se contaba cada lado.
 - **Confirma:** la regla dura de `AGENTS.md` (toda tasa se calcula sobre personas, nunca sobre filas) y el ADR 0067
@@ -15,7 +15,7 @@ Son dos grupos distintos: quien entró a la llamada la semana pasada y compró h
 tasa podía pasar de 100%. Por closer era peor: las ventas iban al dueño del deal y los shows a quien tomó la
 llamada. Una cifra así se ve creíble y miente sin lanzar un error (lo detectó la sesión M1 en el 148).
 
-Mani, 4-oct: *"tiene que ser sobre el mismo grupo de personas, una métrica real y confiable a lo que dice y
+Desarrollo, 4-oct: *"tiene que ser sobre el mismo grupo de personas, una métrica real y confiable a lo que dice y
 muestra"*, y el % de cierre de un closer es *"sobre las llamadas que hizo show"*.
 
 ## Decisión
@@ -60,18 +60,18 @@ muestra"*, y el % de cierre de un closer es *"sobre las llamadas que hizo show"*
 - El número de una semana pasada puede subir días después. Es lo esperado y la pantalla lo anuncia.
 - `overview.md` §7 y `analytics.md` §6 se corrigen para decir esta definición.
 - **Por la enmienda del 24-oct**, las tasas suben cuando hay citas sin registrar (en Tactical C3, el 24-oct, 221 de
-  288 deals estaban en `agendada` con la cita ya pasada y el % de show daba 11%). El hueco ya no se esconde dentro de
+  muchos deals estaban en `agendada` con la cita ya pasada y el % de show salía muy bajo). El hueco ya no se esconde dentro de
   la tasa: aparece como un conteo de pendientes, que es un problema de registro de los closers y no de conversión.
   `docs/metricas.md` se actualiza en el mismo commit.
 
 ## Enmienda 390 (7-nov-2026): captura del resultado
 
-La cita pasada sin resultado sigue fuera del cociente y se muestra aparte; lo que cambia es que ya no se espera a que el closer la marque por iniciativa propia: Mi espacio le muestra el chip «Sin resultado» y el Inbox del equipo cuenta las pendientes por closer. Es un recordatorio, nunca una reja: un dato por marcar no bloquea ningún cobro. Mani decidió el 7-nov que la cita suelta (sin deal) **no** cuenta como por marcar (`CITA_SUELTA_CUENTA_COMO_POR_MARCAR = false`): no tiene dueño y ya vive en «Sin deal».
+La cita pasada sin resultado sigue fuera del cociente y se muestra aparte; lo que cambia es que ya no se espera a que el closer la marque por iniciativa propia: Mi espacio le muestra el chip «Sin resultado» y el Inbox del equipo cuenta las pendientes por closer. Es un recordatorio, nunca una reja: un dato por marcar no bloquea ningún cobro. Desarrollo decidió el 7-nov que la cita suelta (sin deal) **no** cuenta como por marcar (`CITA_SUELTA_CUENTA_COMO_POR_MARCAR = false`): no tiene dueño y ya vive en «Sin deal».
 
-## Enmienda 10-nov-2026 (Mani, audit del Hub 403 F1, D-A): Pauta usa este grupo, restringido a Paid
+## Enmienda 10-nov-2026 (desarrollo, audit del Hub 403 F1, D-A): Pauta usa este grupo, restringido a Paid
 
 La tabla semanal de Pauta (412) le pasaba a `showPorCita` **todas** las citas del rango, con las futuras y las sin resultado
-en el denominador: 4 % a 11 % de show donde el grupo da 33 % a 75 % (`docs/_archivo/audit-hub-2026-11-10.md` §1, I-1). El cierre y la
+en el denominador: un % de show varias veces menor que el del grupo (`docs/_archivo/audit-hub-2026-11-10.md` §1, I-1). El cierre y la
 agenda → venta mezclaban ventas de una semana con shows de otra. Pauta pidió ver show y close rate junto al gasto (reunión del
 7-nov), no otra fórmula. Por eso:
 

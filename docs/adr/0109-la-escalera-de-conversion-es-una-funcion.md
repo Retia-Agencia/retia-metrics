@@ -1,6 +1,6 @@
 # 0109: La escalera de conversión: un escalón por deal, en una sola función
 
-- **Estado:** aceptado · 28-oct-2026 (Mani, grill del plan de media; `docs/media/propuesta.md` §3.1).
+- **Estado:** aceptado · 28-oct-2026 (desarrollo, grill del plan de media; `docs/media/propuesta.md` §3.1).
 - **Enmendado por:** ADR 0162 (el grupo de cierre es la única medida del cierre de una venta).
 - **Confirma:** ADR 0024 (una cifra, un módulo), ADR 0079 (las tasas van por deal), ADR 0026 y 0038 (lo anulado no
   cuenta), ADR 0037 (venta = deal en Abonado o Completo), regla de días hábiles de Retia.
@@ -40,15 +40,15 @@ a través de esa jerarquía, así que tiene que tener **una** definición.
 
 ## Enmienda del 28-oct-2026: «Pagó sin llamada registrada» (medición del ticket 319)
 
-La medición en producción encontró que 25 de las 52 ventas históricas (18 de 32 en comunicarte, 7 de 18 en tactical)
+La medición en producción encontró que cerca de la mitad de las ventas históricas (más en comunicarte que en tactical)
 no tienen **ninguna** llamada en su deal: 20 vienen de la migración de las hojas (traen el deal y los abonos, no las
 llamadas) y 5 se crearon a mano sin pasar por una cita. No hay contra qué medir «mismo día» ni días hábiles, y
-meterlas en «Pagó después» lo habría inflado con ventas que no son un seguimiento. Mani decidió un escalón aparte
+meterlas en «Pagó después» lo habría inflado con ventas que no son un seguimiento. Desarrollo decidió un escalón aparte
 (28-oct). Las ventas del periodo son ahora los escalones **1 a 4**, y los medibles son 1 a 3; los deals sin venta
 pasan a ser 5 a 7. Un abono sin llamada atendida registrada antes aparece en el escalón 4 aunque el deal tenga
 llamadas posteriores. Una venta **sin abono vigente de ticket** (sin fecha de pago) cae también en el escalón 4, aunque tenga llamadas atendidas: sin fecha de pago no hay cita anterior contra la cual medir. Si el closer carga después la llamada, el deal sube solo de escalón (punto 5).
 
-## Enmienda del 28-oct-2026: las citas pendientes no cuentan (Mani)
+## Enmienda del 28-oct-2026: las citas pendientes no cuentan (desarrollo)
 
 Una cita que no ha sucedido no es una cita no presentada. Son **pendientes** y no cuentan para el escalón 6: la cita
 futura, la agendada cuya hora ya pasó pero sigue sin resultado (queda pendiente de resultado, igual que fuera del
@@ -60,7 +60,7 @@ ese deal todavía no ha pasado de dejar sus datos. Se ajustó su nombre a «Dej�
 «no agendó» sería falso para quien tiene una cita futura. No se creó un escalón nuevo: cuando la cita sucede, el
 deal sube solo al 5 o al 6 (punto 5). Una cita pendiente junto a una atendida o vencida no cambia el escalón.
 
-## Enmienda del 28-oct-2026: todos los programas (Mani)
+## Enmienda del 28-oct-2026: todos los programas (desarrollo)
 
 En el Hub de todos los programas la escalera se muestra **por programa, lado a lado**, con su número y su %, y cada
 cifra abre la lista de su programa. No hay total ni % combinado: el % es una `Tasa` y las funciones de suma de

@@ -1,7 +1,7 @@
 ---
 id: 423
 etapa: comercial
-serves: "Michael Castellanos, reunión del 11-nov: «que sea obligatorio… la forma de pago y el comprobante», «quita el link de pago, eso no hace falta», «las plataformas ya están puestas»"
+serves: "operaciones, reunión del 11-nov: «que sea obligatorio… la forma de pago y el comprobante», «quita el link de pago, eso no hace falta», «las plataformas ya están puestas»"
 depends: []
 status: done
 ---
@@ -28,7 +28,7 @@ entrada falta porque un nulo no avisa.
 
 1. **El formulario pide la plataforma, obligatoria,** con las plataformas activas vinculadas al programa
    (`plataformasDelPrograma`, ADR 0034). Sin elegirla, no se puede guardar (validación del navegador y del servidor).
-2. **El link de pago sale del formulario del abono** (Michael). El monto deja de quedar de solo lectura por el link.
+2. **El link de pago sale del formulario del abono** (operaciones). El monto deja de quedar de solo lectura por el link.
 3. **Servidor:** la entrada operativa del abono exige `plataformaId` (zod) y `exigirPlataformaActiva` lo valida. Lo
    que sigue aceptando un abono sin plataforma (importadores, histórico) se nombra explícitamente, no se deja por
    omisión.
@@ -41,16 +41,16 @@ entrada falta porque un nulo no avisa.
 
 ## Decisiones (antes de construir)
 
-- **D-1. ¿El closer puede seguir creando una plataforma desde el abono (ticket 212)?** Michael: «las plataformas ya
+- **D-1. ¿El closer puede seguir creando una plataforma desde el abono (ticket 212)?** Operaciones: «las plataformas ya
   están puestas». Recomendación: **no**; el selector solo lista las activas y crear queda en Recursos para quien
-  administra. Confirmar con Mani.
+  administra. Confirmar con desarrollo.
 - **D-2. Los abonos que ya están sin plataforma.** Contar en producción (solo lectura) cuántos vigentes hay y de qué
   programa. Recomendación: **no rellenar a mano**; se muestran en Facturación como "sin plataforma" para que el closer
   la corrija con el flujo existente de corrección del 212. Un relleno inventado se ve igual que uno real.
 
-### Respuestas de Mani (12-nov)
+### Respuestas de desarrollo (12-nov)
 
-- **D-1: sí, el closer sigue pudiendo crear una plataforma desde el abono.** Aclaración de Mani: el abono pide
+- **D-1: sí, el closer sigue pudiendo crear una plataforma desde el abono.** Aclaración de desarrollo: el abono pide
   solo la plataforma por la que entró el pago, en un dropdown con las plataformas del programa; si no está, la crea
   ahí mismo (`crearOVincularPlataforma`, `lib/catalogo/plataformas.ts`: crea por el molde con `change_log` y la
   vincula al programa, o vincula la existente). Plataforma y comprobante, los dos obligatorios. Los links de pago
@@ -64,7 +64,7 @@ entrada falta porque un nulo no avisa.
 
 ## Done cuando
 
-- [x] D-1 y D-2 respondidas por Mani, con fecha.
+- [x] D-1 y D-2 respondidas por desarrollo, con fecha.
 - [x] Guardar un abono sin plataforma da 400 con mensaje claro, **forjando la server action** (no solo el botón
       deshabilitado; `AGENTS.md`, "hay que forjar la petición").
 - [x] Un abono con plataforma inactiva o de otro programa se rechaza. *(Inactiva: sí. «De otro programa» no es reja: AGENTS.md y el ADR 0034 dicen que el vínculo es proyección; con N8, ADR > ticket. Ver Resultado.)*

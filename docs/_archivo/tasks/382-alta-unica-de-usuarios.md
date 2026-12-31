@@ -1,7 +1,7 @@
 ---
 id: 382
 etapa: ajustes
-serves: "Mani, 5-nov: el gerente siempre puede crear usuarios, y el alta es una sola pestaña · ADR 0118 (enmienda el 0094) · ADR 0077 · ADR 0025"
+serves: "desarrollo, 5-nov: el gerente siempre puede crear usuarios, y el alta es una sola pestaña · ADR 0118 (enmienda el 0094) · ADR 0077 · ADR 0025"
 depends: []
 status: done
 ---

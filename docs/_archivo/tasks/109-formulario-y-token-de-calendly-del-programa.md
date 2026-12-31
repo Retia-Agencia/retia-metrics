@@ -38,7 +38,7 @@ CRM pueda leer la fecha real de una cita a partir del link que manda Typeform (A
 - [x] La función de la cita devuelve la fecha real de un invitado de Tactical (probado a mano con el
       token real) y `null` para un uuid que no existe.
 - [x] `npm test`, `npm run typecheck`, `npm run lint` y `npm run build` limpios.
-- [x] Mani carga los dos tokens desde la app y se borran de `.env.local`.
+- [x] Desarrollo carga los dos tokens desde la app y se borran de `.env.local`.
 
 ## Kiro
 
@@ -48,7 +48,7 @@ Sí el código y los tests, con revisión. La migración la escribe y aplica la 
 
 - Un programa **nace inactivo** en `lib/` (el token no viaja por el molde); la pantalla crea, guarda el
   token y activa en una sola accion, pasando por la reja. Editar con el token vacio lo conserva.
-- Por pedido de Mani, el formulario muestra **Forms Link** y **Calendly Token** (obligatorios, el token
+- Por pedido de desarrollo, el formulario muestra **Forms Link** y **Calendly Token** (obligatorios, el token
   enmascarado y pegable) y ya no muestra `web_url` ni `calendly_url` (vacias en produccion y sin lector;
   las columnas siguen en la base).
 - La revision agrego la paginacion de Calendly (sin ella, un uuid en la pagina 2 salia `null` en

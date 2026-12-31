@@ -10,7 +10,7 @@
 Abrir una sesión nueva en este repo y pegarle esto:
 
 > Lee `AGENTS.md` y `docs/estudio-rendimiento-y-conexion.md` completo. Es el insumo de un estudio de rendimiento del
-> CRM con tres frentes: (1) arreglar la conexión a la base (causa raíz del ticket 243; Mani se inclina por el driver
+> CRM con tres frentes: (1) arreglar la conexión a la base (causa raíz del ticket 243; desarrollo se inclina por el driver
 > `pg`), (2) optimizar las consultas y la navegación actuales, y (3) definir un contrato de rendimiento para todo lo
 > nuevo, que aguante concurrencia de usuarios, muchas peticiones y crecimiento. Empieza por la §9 (lo que falta medir)
 > y la §10 (decisiones abiertas): mide antes de proponer, y proponme el orden de trabajo y los tickets antes de tocar
@@ -28,14 +28,14 @@ Orden sugerido para esa sesión, cada paso con su forma de verificar:
 ## 1. Resumen
 
 - **El síntoma:** `/nerd-stats` se queda cargando y a los 300 s Vercel responde **504 `FUNCTION_INVOCATION_TIMEOUT`**
-  (reproducido el 14-nov 21:10 con la sesión de Mani). El 14-oct el mismo origen dio otra cara:
+  (reproducido el 14-nov 21:10 con la sesión de desarrollo). El 14-oct el mismo origen dio otra cara:
   `invalid input syntax for type bigint: "f"` (22P02). Las dos son el mismo bug.
 - **La causa raíz no es de Nerd Stats: es la conexión.** El pooler de Supabase en modo *transaction* (Supavisor, puerto
   6543) rompe las consultas con parámetros que `postgres-js` manda en dos idas cuando `prepare: false` (§3).
 - **Alcance:** toda pantalla y ruta que consulte con parámetros, y más mientras más consultas haga. Explica los 504 de 7
   días en `/p/[programa]/programa`, `/api/salud/alertas` y `/api/salud/cierre` (§4).
 - **Encima de eso, hay un problema de rendimiento propio:** renderizar `/nerd-stats` son **52 consultas y ~10 s** sobre
-  tablas de menos de 71.000 filas. El volumen no es el problema; lo son las idas y vueltas y los patrones N+1 (§6).
+  tablas de menos de [n] filas. El volumen no es el problema; lo son las idas y vueltas y los patrones N+1 (§6).
 - **Y la navegación multiplica la carga:** abrir la app dispara ~20 renders completos de páginas en 2 s (prefetch), cada
   uno con sus consultas (§7).
 
@@ -47,8 +47,8 @@ Orden sugerido para esa sesión, cada paso con su forma de verificar:
 | 14-oct | La consulta sola funciona 3 de 3 veces; las seis juntas desde un script local "se quedaron colgadas más de 7 minutos" | Ticket 243 |
 | 9-nov | Se borra `ultimasCorridasDeSync` (la consulta del error de octubre) con el 401 M13 | `git show 5e368505` |
 | 14-nov 16:50 a 20:33 | 50 peticiones `GET /nerd-stats`, todas 200 en los logs | `vercel logs --query nerd-stats` |
-| 14-nov 21:04:13 y 21:04:38 | Dos `GET /nerd-stats` sin respuesta (status 0): Mani la abre y se queda cargando | `vercel logs`, ids `bj6zc-…` y `brhzk-…` |
-| 14-nov ~21:10 | Abierta desde el navegador del agente con la sesión de Mani: **504 a los 300 s**. `/nerd-stats/bitacora` entrando directo carga | Navegador del agente |
+| 14-nov 21:04:13 y 21:04:38 | Dos `GET /nerd-stats` sin respuesta (status 0): desarrollo la abre y se queda cargando | `vercel logs`, ids `bj6zc-…` y `brhzk-…` |
+| 14-nov ~21:10 | Abierta desde el navegador del agente con la sesión de desarrollo: **504 a los 300 s**. `/nerd-stats/bitacora` entrando directo carga | Navegador del agente |
 
 🩸 **Lección de diagnóstico:** "200 en los logs de hoy" no prueba nada en un fallo intermitente, y un 504 por tiempo no
 deja mensaje de error: buscar `22P02` en los logs dio 0 aunque el bug estaba vivo. Para este tipo de fallo, la única
@@ -101,7 +101,7 @@ medida*). Las dos consecuencias observadas:
 
 ### 3.3 La evidencia (el bucle que lo reproduce)
 
-Todas las corridas desde la máquina de Mani contra producción, solo lectura, llamando las funciones reales de
+Todas las corridas desde la máquina de desarrollo contra producción, solo lectura, llamando las funciones reales de
 `lib/queries/nerd-stats.ts` con un cliente de drizzle igual al de la app:
 
 | Prueba | Resultado |
@@ -182,7 +182,7 @@ de una transacción el backend queda fijo, así que en teoría no; *sin fuente v
 
 ## 5. Opciones para la conexión
 
-### 5.1 Driver `pg` (node-postgres) por el pooler en modo transaction (la que prefiere Mani)
+### 5.1 Driver `pg` (node-postgres) por el pooler en modo transaction (la que prefiere desarrollo)
 
 **La idea:** `pg` manda una consulta con parámetros como `Parse + Bind + Describe + Execute + Sync` de una vez, sin
 esperar los tipos, así que no hay un hueco donde el pooler suelte la conexión. *Sin fuente verificada: confirmarlo
@@ -237,14 +237,14 @@ que medirlos allá, §9):
 
 | Función | Consultas | Tiempo |
 |---|---:|---:|
-| `conteosPorPrograma` | 19 | 1,7 s |
+| `conteosPorPrograma` | [n] | 1,7 s |
 | `saludDeFuentes` | 29 | 5,6 s |
 | `fuentesConSalud` (envuelve la anterior) | 30 | 6 a 10 s |
 | **Render completo de `/nerd-stats`** | **52** | **~10,5 s** |
 
-Las tablas son chicas (`pg_stat_user_tables`, 14-nov): `change_log` 70.252 filas, `entregas_webhook` 8.966,
-`sobres_crudos` 8.960, `lead_contactos` 8.363, `submissions` 6.790, `deal_etapa_historial` 6.739, `deals` 4.159,
-`leads` 4.157. **El costo no es el volumen: son las idas y vueltas, y alguna consulta lenta dentro de
+Las tablas son chicas (`pg_stat_user_tables`, 14-nov): `change_log` [n] filas, `entregas_webhook` [n],
+`sobres_crudos` [n], `lead_contactos` [n], `submissions` [n], `deal_etapa_historial` [n], `deals` [n],
+`leads` [n]. **El costo no es el volumen: son las idas y vueltas, y alguna consulta lenta dentro de
 `saludDeFuentes`** (29 consultas × 109 ms explican ~3 s de los 5,6). Falta el `EXPLAIN ANALYZE` de cada una (§9).
 
 ### 6.2 Patrones N+1 encontrados (una consulta por elemento de una lista)
@@ -341,9 +341,9 @@ Lo que se propone discutir, en el molde de los demás contratos (estándar, dón
 7. **Carga concurrente:** varias sesiones a la vez contra un despliegue de prueba para ver el techo real (cuidado: la
    base es producción, AGENTS.md; solo lecturas).
 
-## 10. Decisiones abiertas (de Mani)
+## 10. Decisiones abiertas (de desarrollo)
 
-1. **Driver `pg` o modo sesión** (§5). Mani se inclina por `pg` (14-nov); falta la medición del §9.4.
+1. **Driver `pg` o modo sesión** (§5). Desarrollo se inclina por `pg` (14-nov); falta la medición del §9.4.
 2. **Presupuestos concretos** del contrato (consultas y ms por render).
 3. **Qué se cachea** y con qué frescura (las cifras del Hub tienen la regla de "métricas dinámicas": la meta del día
    descuenta las ventas de hoy).
@@ -366,7 +366,7 @@ Lo que se propone discutir, en el molde de los demás contratos (estándar, dón
 - `node_modules/postgres/cjs/src/connection.js:185`, `:238`, `:455` (`max_pipeline`), `:633`.
 - `next.config.ts` (`staleTimes`), `components/layout/pestanas.tsx`.
 - AGENTS.md: Feedback loops, 🔑 tokens compartidos, "La base es Supabase…", "Rendimiento y escala", C-2.
-- Logs: `vercel --scope team_ieTBizkH5rn0BsF2pQfi5X6C logs --project prj_7XSmQuw14kAiqB8B6IP4V9ITqVU8
+- Logs: `vercel --scope `<id-del-equipo>` logs --project `<id-del-proyecto>`
   --environment production --json --since 7d --query <texto>` (el MCP de Vercel responde 403 para este proyecto; la
   CLI sí funciona). El límite es de 100 filas por llamada: filtra con `--query` o `--status-code` o te corta la ventana.
 
@@ -374,7 +374,7 @@ Lo que se propone discutir, en el molde de los demás contratos (estándar, dón
 
 > Método. **Conexión y costo por consulta:** scripts desechables contra producción, solo lectura (ya borrados; `pg` se
 > instaló con `--no-save` y se quitó). **Inventario por página, prefetch, peso de cliente y carga:** la app contra la
-> base local de Docker (`db:local`: 3 programas, 2 fuentes, 301 leads, 286 deals), porque renderizar páginas contra
+> base local de Docker (`db:local`: 3 programas, 2 fuentes, varios leads, varios deals), porque renderizar páginas contra
 > producción escribe. Los **conteos de consultas** son estructurales y valen; los **milisegundos locales no** (latencia
 > ~0 y pocos datos). Los tickets que salen de aquí son el 435 a 446 (`docs/tasks/`).
 
@@ -385,7 +385,7 @@ Lo que se propone discutir, en el molde de los demás contratos (estándar, dón
 | `postgres-js`, 5 funciones de Nerd Stats en paralelo (control) | Colgada en la ronda 1 |
 | `pg`, mismo bucle, 12 rondas | 12 ok, 52 consultas por ronda, mediana 11,8 s |
 | `pg`, una conexión (`max: 1`), 6 rondas | 6 ok |
-| `pg`, 10 transacciones concurrentes con chequeo de parámetro cruzado, 105 rondas (1.050 transacciones) | 104 ok; **1 ronda con error no capturado** (el arnés aún no lo imprimía; no reapareció en 90 rondas) |
+| `pg`, 10 transacciones concurrentes con chequeo de parámetro cruzado, 105 rondas ([n] transacciones) | 104 ok; **1 ronda con error no capturado** (el arnés aún no lo imprimía; no reapareció en 90 rondas) |
 | `postgres-js`, mismas transacciones, 15 rondas | 15 ok: `db.transaction` **no** cuelga (el backend queda fijo) |
 | Tipos devueltos, `pg` contra `postgres-js`, las 5 funciones | 0 diferencias |
 
@@ -398,9 +398,9 @@ Parse + Bind + Describe + Execute + Sync antes de `uncork()`: una sola ida, sin 
   (`EXPLAIN (ANALYZE, BUFFERS)`): el tiempo es latencia y transferencia, no ejecución.
 - `conteosPorPrograma`: 19 consultas, 2,0 s. `fuentesConSalud`: 30 consultas, 4,2 s.
 - Las más lentas (800 a 900 ms cada una) son `select lead_id, respuestas from submissions … where program_id = $1`,
-  **una por programa**: bajan el JSON de respuestas (6.792 envíos, **5,96 MB** en total) para contar en memoria. En la
+  **una por programa**: bajan el JSON de respuestas (varios envíos, **5,96 MB** en total) para contar en memoria. En la
   base: 23 ms, `Seq Scan` de `submissions`.
-- `entregas_webhook`: 10.953 `seq_scan` contra 120 `idx_scan` (8.968 filas): candidata a índice.
+- `entregas_webhook`: [n] `seq_scan` contra 120 `idx_scan` ([n] filas): candidata a índice.
 - `statement_timeout` del rol: **2 min**. `max_connections`: 60, **29 ocupadas en reposo**.
 
 ### 13.3 Inventario por página (§9.1), base local, rol developer
@@ -410,32 +410,32 @@ consulta con parámetros distintos. Base por petición: 4 consultas (sesión, al
 
 | Ruta | Consultas | Distintas | Idénticas | N+1 |
 |---|---:|---:|---:|---:|
-| `/p/[programa]/hub?seccion=pauta` | **846** | 112 | **515** | 219 |
+| `/p/[programa]/hub?seccion=pauta` | [n] | [n] | [n] | [n] |
 | `/hub` (todos, Hoy) | 286 | 69 | 139 | 78 |
 | `/hub?seccion=comercial` | 278 | 81 | 107 | 90 |
-| `/p/[programa]/hub?seccion=comercial` | 234 | 108 | 84 | 42 |
-| `/hub?seccion=pauta` | 202 | 81 | 52 | 69 |
-| `/p/[programa]/hub?seccion=dinero` | 172 | 73 | 83 | 16 |
+| `/p/[programa]/hub?seccion=comercial` | [n] | [n] | [n] | [n] |
+| `/hub?seccion=pauta` | [n] | [n] | [n] | [n] |
+| `/p/[programa]/hub?seccion=dinero` | [n] | [n] | [n] | [n] |
 | `/hub?seccion=dinero` | 154 | 61 | 41 | 52 |
-| `/p/[programa]/hub` (Hoy) | 138 | 73 | 56 | 9 |
+| `/p/[programa]/hub` (Hoy) | [n] | [n] | [n] | [n] |
 | `/hub/reporte` | 136 | 55 | — | — |
 | `/p/[programa]/deals/[id]` | 74 | 66 | 7 | 1 |
-| `/p/[programa]/programa` | 55 | 39 | 11 | 5 |
+| `/p/[programa]/programa` | [n] | [n] | [n] | [n] |
 | `/mi-espacio` (closer) | 47 | 27 | 19 | 1 |
 | `/nerd-stats` (52 en producción) | 37 | 28 | 0 | 9 |
 | `/ajustes/salud` | 37 | 30 | 2 | 5 |
-| `/p/[programa]/inbox` | 34 | 34 | 0 | 0 |
-| `/p/[programa]/deals` | 30 | 28 | 2 | 0 |
+| `/p/[programa]/inbox` | [n] | [n] | [n] | [n] |
+| `/p/[programa]/deals` | [n] | [n] | [n] | [n] |
 | `/media` | 20 | 11 | 7 | 2 |
-| `/p/[programa]/students` | 18 | 16 | — | — |
-| `/p/[programa]/leads`, `/calls` | 14 | 14 | 0 | 0 |
+| `/p/[programa]/students` | [n] | [n] | — | — |
+| `/p/[programa]/leads`, `/calls` | [n] | [n] | [n] | [n] |
 | `/ajustes/usuarios` | 12 | 10 | — | — |
 | `/nerd-stats/bitacora`, `/p/[programa]/leads/[id]` | 11 | 11 | 0 | 0 |
-| `/ajustes/catalogos`, `/p/[programa]/proxima-cohorte` | 8 | 7 a 8 | — | — |
+| `/ajustes/catalogos`, `/p/[programa]/proxima-cohorte` | [n] | 7 a 8 | — | — |
 | `/ajustes/migracion` | 7 | 6 | — | — |
-| `/mi-espacio` (developer), `/p/[programa]/recursos` | 6 | 6 | 0 | 0 |
+| `/mi-espacio` (developer), `/p/[programa]/recursos` | [n] | [n] | [n] | [n] |
 | `/recursos` | 5 | 4 | — | — |
-| `/`, `/mi-dia`, `/perfil`, `/ajustes`, `/ajustes/canales`, `/dashboard*`, `/metas`, `/hub/lista` sin filtros, `/p/[programa]` | 2 a 4 | — | 0 | 0 |
+| `/`, `/mi-dia`, `/perfil`, `/ajustes`, `/ajustes/canales`, `/dashboard*`, `/metas`, `/hub/lista` sin filtros, `/p/[programa]` | 2 a 4 | — | [n] | [n] |
 | `/api/me`, `/api/admin/ping` | 1 | 1 | 0 | 0 |
 
 Las repeticiones que más pesan en Hub › Pauta de un programa (846): `tasasDelRango` ×74, `coberturaDeGasto` ×67 (dos
@@ -478,8 +478,8 @@ sin precargas. El costo exacto en Vercel queda para el 436.
 |---|---:|---:|---:|---:|
 | `/mi-espacio` | 925 KB | 286 KB | 64 KB | 320 |
 | `/p/[programa]/leads` | 907 KB | 284 KB | 353 KB | — |
-| `/p/[programa]/deals` (Kanban) | 959 KB | 301 KB | **531 KB** | 2.807 |
-| `/p/[programa]/hub?seccion=pauta` | 949 KB | 297 KB | **663 KB** | 1.802 |
+| `/p/[programa]/deals` (Kanban) | 959 KB | 301 KB | **531 KB** | [n] |
+| `/p/[programa]/hub?seccion=pauta` | 949 KB | 297 KB | **663 KB** | [n] |
 | `/login` | 508 KB | 159 KB | 4 KB | — |
 
 Toda ruta carga ~290 KB comprimidos de JavaScript aunque no tenga gráficas. 93 de 164 componentes son cliente; un solo
@@ -503,15 +503,15 @@ cada línea del log. Percentil por rango más cercano; con menos de 20 peticione
 
 | Ruta (patrón) | n | ms p50 | ms p95 | consultas p50 | consultas p95 | idénticas (máx.) |
 |---|---:|---:|---:|---:|---:|---:|
-| `/p/[programa]/deals/[id]` | 98 | 1.214 | 1.766 | 77 | 87 | 19 |
-| `/p/[programa]/students` | 26 | 304 | 574 | 14 | 19 | 3 |
-| `/p/[programa]/deals` | 25 | 250 | 836 | 26 | 29 | 1 |
-| `/p/[programa]/calls` | 20 | 283 | 544 | 12 | 12 | 0 |
+| `/p/[programa]/deals/[id]` | 98 | [n] | [n] | 77 | 87 | 19 |
+| `/p/[programa]/students` | [n] | [n] | [n] | [n] | [n] | [n] |
+| `/p/[programa]/deals` | [n] | [n] | [n] | [n] | [n] | [n] |
+| `/p/[programa]/calls` | [n] | [n] | [n] | [n] | [n] | [n] |
 | `/p/[programa]/leads/[id]` | 17 | 334 | 411 | 12 | 12 | 0 |
-| `/p/[programa]/programa` | 4 | 1.084 | 1.296 | 48 | 55 | 21 |
-| `/p/[programa]/hub` | 3 | 1.502 | 2.705 | 107 | 107 | 2 |
-| `/mi-espacio` | 2 | 789 | 1.073 | 34 | 35 | 1 |
-| `/p/[programa]/leads` | 2 | 199 | 353 | 12 | 12 | 0 |
+| `/p/[programa]/programa` | [n] | [n] | [n] | [n] | [n] | [n] |
+| `/p/[programa]/hub` | [n] | [n] | [n] | [n] | [n] | [n] |
+| `/mi-espacio` | 2 | 789 | [n] | 34 | 35 | 1 |
+| `/p/[programa]/leads` | [n] | [n] | [n] | [n] | [n] | [n] |
 | `/ajustes/usuarios` | 2 | 187 | 203 | 12 | 12 | 4 |
 
 Lectura:
@@ -522,7 +522,7 @@ Lectura:
 - Las listas (`calls`, `leads`, `deals`, `students`) están en 12 a 29 consultas y por debajo de 850 ms en p95.
 - Las rutas con pocas peticiones (`hub`, `mi-espacio`, `ajustes/usuarios`) salieron porque el equipo casi no las abrió en
   esas 24 h; hay que repetir la tabla cuando haya más tráfico. No hay filas de `/nerd-stats` ni de `/p/[programa]/programa`
-  con sesión de Mani.
+  con sesión de desarrollo.
 - La CLI de Vercel devuelve 50 líneas por consulta: la tabla se armó con 24 ventanas de una hora (`--since Nh --until Mh`).
   Reproducir: `vercel logs --query costo --json --since 2h --until 1h`, una vez por hora.
 
@@ -542,7 +542,7 @@ mínima de `tests/consultas-por-pagina.test.ts`, 3 programas) y no se comparan c
 
 | Ruta | Antes (§13.3) | Después | Fuente |
 |---|---|---|---|
-| `/p/[programa]/hub?seccion=pauta` | 846 consultas, 515 idénticas | 323 consultas, 1 idéntica (`dev:local`, 15-nov) y **0 idénticas** en el guardián | 437 |
+| `/p/[programa]/hub?seccion=pauta` | 846 consultas, 515 idénticas | 323 consultas, 1 idéntica (`dev:local`, 15-nov) y **0 idénticas** en el guardián | [n] |
 | Rutas del §13.3 en general | idénticas 515, 139, 107, 84, 83 en las cinco peores | `identicas = 0` en todas (`dev:local`, 15-nov) | 437 |
 | `/nerd-stats` | 52 en producción | ≤ 15 en las funciones (`conteosPorPrograma` ≤ 6, `fuentesConSalud` ≤ 8), iguales con 3 y 6 programas; la página tiene tope 17 | 439 |
 | `saludDeFuentes` | 29 | ≤ 8 | 439 |
@@ -564,12 +564,12 @@ mínima de `tests/consultas-por-pagina.test.ts`, 3 programas) y no se comparan c
 |---|---:|---|
 | `/hub` | 179 | sí (deuda del 438) |
 | `/hub?seccion=comercial` | 260 | sí (deuda del 438) |
-| `/hub?seccion=pauta` | 219 | sí (deuda del 438) |
+| `/hub?seccion=pauta` | [n] | sí (deuda del 438) |
 | `/hub?seccion=dinero` | 167 | sí (deuda del 438) |
-| `/p/[programa]/hub` | 66 | no |
-| `/p/[programa]/hub?seccion=comercial` | 82 | no |
-| `/p/[programa]/hub?seccion=pauta` | 22 | no |
-| `/p/[programa]/hub?seccion=dinero` | 55 | no |
+| `/p/[programa]/hub` | [n] | no |
+| `/p/[programa]/hub?seccion=comercial` | [n] | no |
+| `/p/[programa]/hub?seccion=pauta` | [n] | no |
+| `/p/[programa]/hub?seccion=dinero` | [n] | no |
 | `/mi-espacio (closer)` | 31 | no |
 | `/ajustes/catalogos` | 4 | no |
 | `/ajustes/migracion` | 3 | no |
@@ -582,17 +582,17 @@ mínima de `tests/consultas-por-pagina.test.ts`, 3 programas) y no se comparan c
 | `/nerd-stats` | 17 | no |
 | `/recursos` | 1 | no |
 | `/oauth/autorizar` | 1 | no |
-| `/p/[programa]/calls` | 9 | no |
-| `/p/[programa]/deals` | 21 | no |
+| `/p/[programa]/calls` | [n] | no |
+| `/p/[programa]/deals` | [n] | no |
 | `/p/[programa]/deals/[id]` | 48 | no |
-| `/p/[programa]/inbox` | 21 | no |
-| `/p/[programa]/hub/lista` | 3 | no |
-| `/p/[programa]/leads` | 10 | no |
+| `/p/[programa]/inbox` | [n] | no |
+| `/p/[programa]/hub/lista` | [n] | no |
+| `/p/[programa]/leads` | [n] | no |
 | `/p/[programa]/leads/[id]` | 9 | no |
-| `/p/[programa]/programa` | 30 | no |
-| `/p/[programa]/proxima-cohorte` | 2 | no |
-| `/p/[programa]/recursos` | 3 | no |
-| `/p/[programa]/students` | 2 | no |
+| `/p/[programa]/programa` | [n] | no |
+| `/p/[programa]/proxima-cohorte` | [n] | no |
+| `/p/[programa]/recursos` | [n] | no |
+| `/p/[programa]/students` | [n] | no |
 | 12 páginas sin consultas propias (`SIN_CONSULTAS`) | 0 | no |
 
 Ninguna página supera su tope: el guardián es un trinquete (si usa menos, falla y pide bajarlo). La pregunta que el estudio
@@ -609,12 +609,12 @@ hacía en la §13.8 (el tiempo real por ruta) la responde `vercel logs --query c
 
 ### 14.5 Lo que sigue abierto (8-dic)
 - **443** (JavaScript de primera carga por ruta, sin medir) y **444** (qué se cachea, no existe `lib/cache/`): siguen como
-  tickets propios; el 445 se cerró sin ellos por decisión de Mani del 8-dic y sus filas en `docs/agents/contratos.md` dicen
+  tickets propios; el 445 se cerró sin ellos por decisión de desarrollo del 8-dic y sus filas en `docs/agents/contratos.md` dicen
   "pendiente".
 - **Decisiones de la §10 que cambiaron desde el 17-nov:** la 4 (prefetch) la cerró el 471: `<Enlace precarga>` con una regla
   de ESLint, sin medir el peso en producción; la 5 (plan, pooler, región) se movió al 471: la región es `cle1` (medida el
   4-dic, `ms/consulta` −42 % a −77 %) y la cuenta de conexiones con números **sigue sin escribirse**.
-- **La brecha de la §14.6** (producción contra topes del guardián) la lleva el [526](../tasks/526-cero-duplicacion-y-todo-rapido.md) (Mani, 8-dic).
+- **La brecha de la §14.6** (producción contra topes del guardián) la lleva el [526](../tasks/526-cero-duplicacion-y-todo-rapido.md) (desarrollo, 8-dic).
 
 ### 14.6 Inventario de Vercel con el medidor del 436 (8-dic-2026)
 
@@ -628,16 +628,16 @@ rango más cercano; con menos de 20 peticiones el p95 es indicativo, no estadís
 
 | Ruta (patrón) | n | ms p50 | ms p95 | consultas p50 | consultas p95 | idénticas (máx.) | Tope del guardián | ¿Sobre el tope? |
 |---|---:|---:|---:|---:|---:|---:|---|---|
-| `/p/[programa]/deals` | 171 | 169 | 496 | 31 | 31 | 0 | 22 | sí |
-| `/p/[programa]/deals/[id]` | 114 | 623 | 1.083 | 81 | 92 | 17 | 51 | sí |
-| `/p/[programa]/calls` | 28 | 114 | 199 | 12 | 16 | 3 | 9 | sí |
-| `/p/[programa]/hub` | 27 | 863 | 2.107 | 76 | 144 | 73 | 20 a 63 según sección | sí |
-| `/p/[programa]/students` | 12 | 162 | 494 | 18 | 21 | 0 | 2 | sí |
-| `/mi-espacio` | 8 | 577 | 1.142 | 49 | 228 | 180 | 41 (closer) | sí |
+| `/p/[programa]/deals` | [n] | [n] | [n] | [n] | [n] | [n] | [n] | sí |
+| `/p/[programa]/deals/[id]` | 114 | 623 | [n] | 81 | 92 | 17 | 51 | sí |
+| `/p/[programa]/calls` | [n] | [n] | [n] | [n] | [n] | [n] | [n] | sí |
+| `/p/[programa]/hub` | [n] | [n] | [n] | [n] | [n] | [n] | 20 a 63 según sección | sí |
+| `/p/[programa]/students` | [n] | [n] | [n] | [n] | [n] | [n] | [n] | sí |
+| `/mi-espacio` | 8 | 577 | [n] | 49 | 228 | 180 | 41 (closer) | sí |
 | `/p/[programa]/leads/[id]` | 7 | 70 | 105 | 14 | 14 | 1 | 10 | sí |
-| `/p/[programa]/leads` | 7 | 170 | 262 | 14 | 14 | 0 | 10 | sí |
-| `/p/[programa]/programa` | 5 | 610 | 1.060 | 38 | 51 | 0 | 29 | sí |
-| `/hub` (todos los programas) | 3 | 2.466 | 2.792 | 287 | 315 | 5 | 29 a 160 según sección | sí |
+| `/p/[programa]/leads` | [n] | [n] | [n] | [n] | [n] | [n] | [n] | sí |
+| `/p/[programa]/programa` | [n] | [n] | [n] | [n] | [n] | [n] | [n] | sí |
+| `/hub` (todos los programas) | [n] | [n] | [n] | [n] | [n] | [n] | 29 a 160 según sección | sí |
 | `/` | 3 | 90 | 101 | 2 | 5 | 1 | 0 (`SIN_CONSULTAS`) | sí |
 | `/ajustes/usuarios` | 3 | 47 | 68 | 10 | 14 | 4 | 7 | sí |
 | `/ajustes` | 2 | 204 | 306 | 1 | 4 | 0 | 0 (`SIN_CONSULTAS`) | sí |
@@ -660,9 +660,9 @@ rango más cercano; con menos de 20 peticiones el p95 es indicativo, no estadís
   0 idénticas. Las pocas idénticas de un `GET` venían del layout y la página leyendo los programas visibles y el alcance por dos
   caminos, de la cortesía y los nombres de usuario leídos por dos funciones, y de la unión de las semanas de Pauta, que es el
   rango del periodo; también quedan en 0. El marco (`cargarDatosDelMarco`) entra al guardián en la fila de `/mi-espacio`.
-- **Milisegundos contra el 17-nov (§13.8), tráfico y base distintos, n pequeña:** `deals/[id]` p50 1.214 → 623 y p95
-  1.766 → 1.083; `students` 304 → 162 y 574 → 494; `deals` 250 → 169 y 836 → 496; `calls` 283 → 114 y 544 → 199; Hub del
-  programa 1.502 → 863 y 2.705 → 2.107. La región `cle1` (4-dic, 471) explica parte; las consultas por ruta **no bajaron**
+- **Milisegundos contra el 17-nov (§13.8), tráfico y base distintos, n pequeña:** `deals/[id]` p50 [n] → 623 y p95
+  [n] → [n]; `students` 304 → 162 y 574 → 494; `deals` 250 → 169 y 836 → 496; `calls` 283 → 114 y 544 → 199; Hub del
+  programa [n] → 863 y [n] → [n]. La región `cle1` (4-dic, 471) explica parte; las consultas por ruta **no bajaron**
   (`deals/[id]` 77 → 81 en p50, `students` 14 → 18, `deals` 26 → 31). `programa` sí bajó (48 → 38).
 - **No tuvieron tráfico en la ventana** el resto de las páginas del guardián (31 secciones y 12 sin consultas, §14.3): no se
   midieron en producción.

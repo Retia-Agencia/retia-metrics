@@ -15,7 +15,7 @@ Devolverle al equipo el ROAS, que hoy se calcula a mano en la hoja y dejo de cal
 **Compradores por canal en tres cubos como minimo:** Meta Ads · organico (Instagram + el
 "automatizado" de Juanito) · sin UTM.
 
-## La asimetria que ordena este ticket (Mani, 21-sep)
+## La asimetria que ordena este ticket (desarrollo, 21-sep)
 
 > *"el CRM si va a tener las metricas por UTMs ya que todo lead entra con su origen, pero el costo
 > de una campana y demas para calcular el CPI, CAC, ROAS si toca indicarlo manualmente o traerlo
@@ -40,7 +40,7 @@ Devolverle al equipo el ROAS, que hoy se calcula a mano en la hoja y dejo de cal
   parece un dato.
 - **Fuera:** traer la inversion por API de Meta. Si llega, entra por la misma funcion de captura.
 
-## 🟡 Lo que falta preguntarle a Michael
+## 🟡 Lo que falta preguntarle a operaciones
 
 Por que se dejo de calcular el ROAS, y **como marca Juanito su rastro en el UTM**. No bloquea
 construir la captura; si condiciona como se agrupa el cubo "organico".
@@ -72,7 +72,7 @@ ella dependia poder cruzar costo con leads:
   que este ticket ya tenia —*"un cero parece un dato"*— se extiende de la cohorte a la rebanada.
 
 **Lo que sigue vivo de este ticket:** la pantalla de captura del costo, la moneda al lado del numero
-(COP vs USD, nunca convertir en silencio), y las preguntas a Michael.
+(COP vs USD, nunca convertir en silencio), y las preguntas a operaciones.
 
 
 ---
@@ -83,13 +83,13 @@ ella dependia poder cruzar costo con leads:
 - **ROAS sobre ventas contratadas, con la TRM de la cohorte a la vista** (ADR 0063); ad profit = contratado − gasto ÷ TRM. Los "tres cubos" son las áreas (paid, orgánico, referidos) más las dos cubetas de huérfanos.
 - Números de referencia de Pauta: ROAS del corte de julio 1,97, "0,30 sobre contrato" (PQ4).
 
-> ⚠️ **1-oct: abierto.** La migración 0057 quita `cohorts.trm_cohorte` (Mani). De dónde sale la TRM del ROAS es
+> ⚠️ **1-oct: abierto.** La migración 0057 quita `cohorts.trm_cohorte` (desarrollo). De dónde sale la TRM del ROAS es
 > la decisión A12 de `docs/plan.md` §7, y se toma antes de E7. Hasta entonces, lo que este documento dice de la
 > "TRM de la cohorte" describe la intención, no una columna que exista.
 
 ---
 
-## Reemplazado 14-oct (audit del Hub, ok de Mani)
+## Reemplazado 14-oct (audit del Hub, ok de desarrollo)
 
 El ROAS por cohorte lo calcula el **123** (es el atajo de cohorte del periodo, con la TRM de cada día, ADR 0088) y el
 gasto entra por la API (**120**). La captura manual era para cuando no había API; no se midió pauta fuera de Meta. Si

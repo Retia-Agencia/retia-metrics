@@ -4,7 +4,7 @@ etapa: mcp
 serves: "ADR 0119 puntos 7 y 16, ADR 0115 N3: ninguna respuesta del MCP falla, mezcla personas ni presenta como completa una cifra parcial"
 depends: []
 status: done  # 14-dic: #329 (74066701), repetido en producción; la configuración de Calendly del punto 3 sigue en el 555 #28
-pedido_por: "Mani, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
+pedido_por: "desarrollo, 14-dic: probar todo el MCP contra producción y dejar la lista de arreglos"
 usuarios: "pauta, gerencia, closers y customer success (las guías de docs/manuales/claude-*.md)"
 pantalla: "ninguna nueva; los puntos 2, 3 y 4 también arreglan la app"
 medida_de_uso: "`mcp_llamadas` sin `INTERNO` en consultar_metrica, crear_sku y editar_sku; cero errores crudos de Calendly"
@@ -41,7 +41,7 @@ de abajo, con un test que falla sin el arreglo. La reproducción completa de cad
    pasa `auditaComision` (la misma puerta que usa `lib/hub-programa/cargar-datos.ts:221`), y quitar el concepto `comision` de
    `capacidades` para ese rol.
    Si la decisión 6 del 561 dice que pauta sí la ve, este punto se cambia por documentarlo en `docs/mcp.md` §3.
-   **Decidido (Mani, 14-dic, 561 #6): pauta sí la ve.** El punto queda en documentarlo en `docs/mcp.md` §3.
+   **Decidido (desarrollo, 14-dic, 561 #6): pauta sí la ve.** El punto queda en documentarlo en `docs/mcp.md` §3.
 6. **Fecha que no existe en un SKU (H-ACC-1).** `crear_sku` o `editar_sku` con `cierre_ventas: "2027-02-30"` responde «Error
    interno.»; con `2026-02-30` la vista previa la acepta. `fechaOpcional` solo valida el formato (`lib/catalogo/skus.ts:21`). Sirve
    también a la app. Arreglo: validar la fecha de calendario como `guardar_tramo_de_plan`.

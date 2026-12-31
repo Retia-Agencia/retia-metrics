@@ -19,14 +19,14 @@ pierde, se pierde con él. Además, una subida que nunca se confirmó deja un ar
 allá no vuelve. Por eso los nombres pueden ser legibles para humanos: si el dato cambia en el CRM, el espejo se
 reacomoda en la siguiente corrida.
 
-## Estructura (decidida el 13-oct con Mani)
+## Estructura (decidida el 13-oct con desarrollo)
 
 ```
 Comprobantes CRM Retia/                      ← unidad compartida propia, en el Workspace de Retia
   ComunicArte/
     C3/
-      2026-10-13 Ana Pérez USD 300,00 (a1b2c3).jpg
-      ANULADO 2026-10-02 Juan Gómez USD 150,00 (d4e5f6).pdf
+      2026-10-13 Ana Pérez [monto] (a1b2c3).jpg
+      ANULADO 2026-10-02 Juan Gómez [monto] (d4e5f6).pdf
     Sin cohorte/
   Tactical Investor/
   Comunícate con Confianza/
@@ -51,7 +51,7 @@ Comprobantes CRM Retia/                      ← unidad compartida propia, en el
 
 ## Dónde vive (13-oct)
 
-Retia tiene Google Workspace (cuenta `administrativa@retiagrowth.com`) con unidades compartidas, entre ellas una que se
+Retia tiene Google Workspace (cuenta `<correo-administrativo>`) con unidades compartidas, entre ellas una que se
 llama "Retia". **El respaldo va en una unidad compartida NUEVA, "Comprobantes CRM Retia", no en una carpeta dentro de
 "Retia".** Por qué:
 
@@ -62,9 +62,9 @@ llama "Retia". **El respaldo va en una unidad compartida NUEVA, "Comprobantes CR
   todos los documentos de la empresa; en una unidad propia, solo sobre los comprobantes (mínimo privilegio).
 - Una cuenta de servicio no tiene cuota en "Mi unidad", así que una unidad compartida es obligatoria de todas formas.
 
-**Pasos de Mani (una vez, desde `administrativa@retiagrowth.com`):** crear la unidad "Comprobantes CRM Retia";
-agregar a `retia-metrics-sync@retia-growth.iam.gserviceaccount.com` como **Administrador de contenido**; agregar a
-Mani y a gerencia como lectores (o administradores, para quien la gestione); nadie más. El id de la unidad va a una
+**Pasos de desarrollo (una vez, desde `<correo-administrativo>`):** crear la unidad "Comprobantes CRM Retia";
+agregar a `<correo-de-la-cuenta-de-servicio>` como **Administrador de contenido**; agregar a
+desarrollo y a gerencia como lectores (o administradores, para quien la gestione); nadie más. El id de la unidad va a una
 variable de entorno (`DRIVE_COMPROBANTES_ID`), no al código.
 
 **Estado (13-oct):** la unidad existe (id `0ADSvd0QdWDh-Uk9PVA`) y la cuenta de servicio la ve, pero como

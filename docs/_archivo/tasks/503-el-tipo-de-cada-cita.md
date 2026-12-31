@@ -1,7 +1,7 @@
 ---
 id: 503
 etapa: hub
-serves: "docs/hub-simple.md §4.2, §4.3 y §5.4 · D-4, D-5, D-15, D-19, D-20 · pedidos P-11 y P-12 de Alejo"
+serves: "docs/hub-simple.md §4.2, §4.3 y §5.4 · D-4, D-5, D-15, D-19, D-20 · pedidos P-11 y P-12 de gerencia comercial"
 depends: [501, 502]
 status: done
 ---
@@ -10,8 +10,8 @@ status: done
 
 ## Por qué
 
-Alejo quiere ver las citas del día separadas en primera vez, salidas de setting, reagendas y seguimientos (P-11), y con
-qué etiqueta llegan los cierres (P-12). Mani decidió el 2-dic que el tipo es de cada cita, se compara dentro del mismo deal
+Gerencia comercial quiere ver las citas del día separadas en primera vez, salidas de setting, reagendas y seguimientos (P-11), y con
+qué etiqueta llegan los cierres (P-12). Desarrollo decidió el 2-dic que el tipo es de cada cita, se compara dentro del mismo deal
 y se calcula al leer (D-15). Las razones y las alternativas descartadas están en `docs/hub-simple.md` §4.2.
 
 ## Qué se hace
@@ -25,7 +25,7 @@ y se calcula al leer (D-15). Las razones y las alternativas descartadas están e
 2. **Dónde vive:** en SQL, una vista «citas con tipo» con `lag()` por deal y la dimensión `tipo` en
    `lib/queries/hechos/cita.ts` (la lee `consultar_hechos`). Su gemela en memoria es para la ficha, con test de paridad como
    `escalonDeDeal` (`lib/queries/escalera.ts`). Nadie más lo calcula. `ponytail:` se calcula en cada lectura; si el volumen
-   crece diez veces, se materializa. La migración de la vista la aplica la sesión principal con el OK de Mani.
+   crece diez veces, se materializa. La migración de la vista la aplica la sesión principal con el OK de desarrollo.
 3. **En Comercial,** debajo de las seis tarjetas: tarjetas pequeñas de Citas por tipo, cada una con su lista. Suman
    exactamente Citas.
 4. **Ventas por tipo de la cita que la cerró** (D-19): la última cita del deal que ocurrió hasta el día de su primer pago
@@ -43,7 +43,7 @@ y se calcula al leer (D-15). Las razones y las alternativas descartadas están e
 9. **Documentos en el mismo commit:** `docs/metricas.md` (tipo de cita, ventas por tipo y Agendadas de Pauta),
    `docs/overview.md` §11, registro y MCP.
 
-## Decisiones de Mani (2-dic, tarde) · enmiendan lo de arriba
+## Decisiones de desarrollo (2-dic, tarde) · enmiendan lo de arriba
 
 Boceto aprobado: `docs/bocetos/503-tipo-de-cita.html`.
 
@@ -54,20 +54,20 @@ Boceto aprobado: `docs/bocetos/503-tipo-de-cita.html`.
   (`lib/queries/dashboard.ts:345`). Su panel gana el desglose por nombre de SKU. Una métrica, un lugar (D-12).
 - **D-23 · Una línea vendida cuenta el día en que se vendió:** el de su primer abono vigente (`abonos.linea_id`), en
   Bogotá; sin abono propio, el día de la venta de su deal. Un Uno a uno vendido en diciembre a una venta de octubre sale
-  en diciembre; Ventas (deals) no cambia. Hoy hereda el día de la venta (`lib/queries/dashboard.ts:332-343`). Mani, 2-dic: Vendido, Recaudado y Por cobrar
+  en diciembre; Ventas (deals) no cambia. Hoy hereda el día de la venta (`lib/queries/dashboard.ts:332-343`). Desarrollo, 2-dic: Vendido, Recaudado y Por cobrar
   también van por línea con esa fecha, para que las cuatro sigan describiendo el mismo conjunto (regla del 369).
 - **O-7 resuelto:** el grupo de la escalera «Cerró con seguimiento» pasa a «Pagó después de la llamada».
-- **D-24 · Setting según Mani:** el deal llegó sin cita, alguien lo trabajó y después agendó. Si nunca tuvo quien lo
+- **D-24 · Setting según desarrollo:** el deal llegó sin cita, alguien lo trabajó y después agendó. Si nunca tuvo quien lo
   trabajara y agenda solo, es Primera. Se guarda el hecho en la cita: **`calls.setter_user_id`**, escrito una vez y solo
   por el traspaso (`darDealAlHost`, `lib/calendly/colgar-llamada.ts:505`), cuando acredita al setter. La primera cita
   del deal con setter es Setting; sin setter, Primera. El setter del deal se lee de su cita; `deals.setter_user_id` se
-  retira en un paso aparte cuando nadie lo lea (con OK de Mani). Descartado: el setter del deal (falla si el deal vuelve
+  retira en un paso aparte cuando nadie lo lea (con OK de desarrollo). Descartado: el setter del deal (falla si el deal vuelve
   a setteo después de su primera cita) y leer `change_log` (frágil y lento).
-- **Bug de datos encontrado:** 1.579 de los 1.583 deals con setter lo recibieron al nacer (setter por defecto del 210,
+- **Bug de datos encontrado:** parte de los deals con setter lo recibieron al nacer (setter por defecto del 210,
   9-oct a 1-nov), no por trabajarlo; el arreglo del 1-nov (234891c7) no limpió los datos. Además bloquean el crédito
   real: `darDealAlHost` solo acredita si el setter está vacío (`colgar-llamada.ts:517-521`). Medido en producción el
-  2-dic: 1.579 al nacer, 4 por traspaso, 260 de los primeros con cita. **Ensayo en seco del relleno (2-dic):** de los
-  1.585 créditos en `change_log`, 1.581 son sellos al nacer y los 4 restantes no tienen huella del setter (regla
+  2-dic: [n] al nacer, 4 por traspaso, 260 de los primeros con cita. **Ensayo en seco del relleno (2-dic):** de los
+  [n] créditos en `change_log`, [n] son sellos al nacer y los 4 restantes no tienen huella del setter (regla
   vigente de `tieneEvidenciaDeSetter`: 0 actividades suyas). Ninguno califica: `calls.setter_user_id` arranca vacío,
   no hay relleno que escribir y el script se descartó. El dato malo de `deals.setter_user_id` deja de leerse en 503a y
   la columna se retira aparte.

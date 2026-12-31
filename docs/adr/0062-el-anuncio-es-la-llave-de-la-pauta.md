@@ -1,6 +1,6 @@
 # 0062 — El anuncio es la llave de la pauta: UTM de Meta con macros, gasto por su API y origen declarado aparte
 
-- **Estado:** aceptado · 29-sep-2026 (Mani), todos los puntos (el 6 aprobado esa noche).
+- **Estado:** aceptado · 29-sep-2026 (desarrollo), todos los puntos (el 6 aprobado esa noche).
 - **Enmendado por el ADR 0081 (9-oct):** el punto 5 (la burbuja "sin UTM · según el comercial") se retira con el origen declarado (ticket 216).
 - **Enmienda:** ADR 0045 punto 2 (conjunto y anuncio fuera), ADR 0051 puntos 1, 3, 4 y 5 (el CRM genera
   todos los links) y ADR 0052 puntos 2 y 4 (el trafficker carga el gasto y no ve caja).
@@ -22,7 +22,7 @@ envíos traen la macro sin expandir.
 
 ## Decisión
 
-1. **La pauta de Meta define sus UTM con macros, y el CRM los recibe como llegan.** La plantilla (Mani,
+1. **La pauta de Meta define sus UTM con macros, y el CRM los recibe como llegan.** La plantilla (desarrollo,
    29-sep): `utm_source={{site_source_name}}` · `utm_medium=paid_social` · `utm_campaign={{campaign.name}}`
    · `utm_content={{ad.name}}` · `utm_term={{placement}}` · `utm_id={{ad.id}}`. El builder del CRM (092)
    queda para lo que Meta no genera: el orgánico y el link del closer.
@@ -44,7 +44,7 @@ envíos traen la macro sin expandir.
    *"¿cómo nos conociste?"*, un clic. Las métricas de atribución salen del UTM; lo declarado solo aparece
    como la burbuja "sin UTM · según el comercial". Los deals históricos quedan sin él (ADR 0059), salvo que
    la hoja traiga la columna al corte.
-6. ✅ **`campanas` y `utm_patron` se reducen** (Mani, 29-sep): la campaña de paid sale
+6. ✅ **`campanas` y `utm_patron` se reducen** (desarrollo, 29-sep): la campaña de paid sale
    del árbol de Meta, por `utm_id` o, para lo histórico sin id, por el nombre exacto y único en las cuentas
    del programa (un nombre ambiguo queda en nivel canal, visible); la de orgánico se agrupa por el texto
    crudo de `utm_campaign`. El canal es único por par (índice) y el id de Meta es único, así que el empate

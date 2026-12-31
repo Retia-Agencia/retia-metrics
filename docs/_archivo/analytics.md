@@ -1,15 +1,15 @@
 # Analytics: lo que Pauta necesita del CRM
 
 > **Complemento de [`plan.md`](./plan.md), no reemplazo.** Mapea, requisito por requisito, la reunión con
-> Pauta del **29-sep-2026** (Anderson, César y el equipo de tráfico) al alcance del CRM: qué pidieron, cómo
+> Pauta del **29-sep-2026** (pauta A, pauta B y el equipo de tráfico) al alcance del CRM: qué pidieron, cómo
 > lo resuelve el CRM, qué dato necesita, en qué ticket y etapa cae, y qué se decidió. Existe como archivo
 > propio para no saturar el plan. Mandan sobre él los ADR (**0061, 0062 y 0063** nacen de esta sesión) y los
 > tickets; el estado de cada ticket vive solo en [`tasks/README.md`](./tasks/README.md), el orden para dos
 > personas en [`plan-reparto.md`](./plan-reparto.md) y las decisiones abiertas en `plan.md` §7 (lista
 > única). Si algo aquí contradice un ADR o un ticket, gana el ADR o el ticket y este documento se corrige.
 >
-> Fuentes: el transcript de la reunión, las notas de Mani en Granola ("Dashboard de atribución y metas de
-> cohorte para CRM"), las cuatro capturas que mostró Anderson (§1.2), las respuestas de Mani en la sesión
+> Fuentes: el transcript de la reunión, las notas de desarrollo en Granola ("Dashboard de atribución y metas de
+> cohorte para CRM"), las cuatro capturas que mostró pauta A (§1.2), las respuestas de desarrollo en la sesión
 > del 29-sep y lo **medido** esa noche en producción, en Typeform y en la hoja de Tactical (§2), solo con
 > lecturas salvo el parche de §2.4.
 
@@ -22,32 +22,32 @@ Leyenda: ✅ decidido (con quién y cuándo) · 🟡 propuesta de esta sesión, 
 
 **El CRM no es solo donde trabajan los closers: es de donde tienen que salir, sin armar nada a mano, las
 métricas y el análisis de toda la operación, empezando por lo que Pauta hoy reconcilia a mano cada día
-(Meta, la hoja de ventas y Calendly).** Anderson: *"con esas dos vainas me conformo"* (el panel de
+(Meta, la hoja de ventas y Calendly).** Pauta A: *"con esas dos vainas me conformo"* (el panel de
 atribución y el de costos por etapa), y como tercera, el cumplimiento diario de la cohorte.
 
-Mani, 29-sep: el CRM también es visibilidad de métricas y analítica de la operación completa. La operación
+Desarrollo, 29-sep: el CRM también es visibilidad de métricas y analítica de la operación completa. La operación
 (leads, deals, llamadas, abonos) sigue viviendo en el CRM, porque las métricas salen de ahí con filtros.
 
 ### 1.1 Lo dicho en la reunión, con sus números
 
 | Tema | Lo que dijeron | Números |
 |---|---|---|
-| Reparto por canal | la meta de la cohorte se reparte 60% paid y 40% orgánico (así está en 30X) | hoy: 52 paid, 26 Instagram, 3 sin atribución, 1 TikTok y 2 o 3 ventas que no aparecen en la hoja de leads |
-| Costo por agenda | *"cuando habla de 'mil' es COP"* (nota de Mani) | hoy ~118.000 COP; **aceptable 80.000; meta 60.000** |
-| Agendas de paid por día | 720 llamadas para 60 cupos (12 llamadas por venta); 60% paid = 432; en ~30 días | **meta 15 al día, aceptable 10** (18 para cerrar una semana antes); hoy ~15 |
-| Costo por llamada | bajó | de ~200.000 a ~100.000 COP |
+| Reparto por canal | la meta de la cohorte se reparte [%] paid y [%] orgánico (así está en 30X) | hoy: 52 paid, 26 Instagram, 3 sin atribución, 1 TikTok y 2 o 3 ventas que no aparecen en la hoja de leads |
+| Costo por agenda | *"cuando habla de 'mil' es COP"* (nota de desarrollo) | hoy [monto]; **aceptable [n]; meta [n]** |
+| Agendas de paid por día | varias llamadas para varios cupos (varias llamadas por venta); [%] paid = 432; en ~30 días | **meta 15 al día, aceptable 10** (18 para cerrar una semana antes); hoy ~15 |
+| Costo por llamada | bajó | de ~[n] a [monto] |
 | ROAS | por corte (cohorte) | corte de julio 1,97, "0,30 puntos sobre contrato" |
-| Meta de la próxima cohorte | "de aquí al 10 de noviembre el 100% son 60 cupos"; ComunicArte "60 igual" | Tactical C3: clases el 10-nov, venta desde el 30-sep |
+| Meta de la próxima cohorte | "de aquí al 10 de noviembre el 100% son varios cupos"; ComunicArte "60 igual" | Tactical C3: clases el 10-nov, venta desde el 30-sep |
 | UTM | *"la verdad absoluta es el UTM"*; medium `paid_social` fijo para paid; el ID del anuncio *"te sirve para hacerlo cliqueable"*; el term es el placement (~20 ubicaciones); *"Meta pone el resto automático"* | plantilla en §3, DP-2 |
-| Origen del deal | el closer pregunta siempre "¿cómo nos conociste?" al cerrar y elige el origen; **solo sirve cuando no hay UTM** y va como burbuja aparte: *"yo no creo en lo que hacen los comerciales"* | ~20% de las ventas sin atribución |
+| Origen del deal | el closer pregunta siempre "¿cómo nos conociste?" al cerrar y elige el origen; **solo sirve cuando no hay UTM** y va como burbuja aparte: *"yo no creo en lo que hacen los comerciales"* | ~[%] de las ventas sin atribución |
 | Grain | analizar transcripciones para atribuir es *"carísimo"*; más breve que el comercial pregunte | fuera (ya estaba fuera, `overview.md` §8) |
 | Sin UTM | *"todo el que llegue sin UTM genera una alerta"*, para revisar el link antes de que se llenen más | ejemplo: 10 sin UTM el mismo día por un post |
 | Embudo del formulario | qué porcentaje inicia, pasa datos de contacto, sigue | Typeform: §2.3 |
-| Calendly abandonado | 73% de quienes llegan al Calendly son calificados; si no agenda, alerta y llamarlo *"en 2 o 5 minutos"* | Typeform: 43% (Tactical) y 51% (ComunicArte) de quienes ven el Calendly no agenda |
+| Calendly abandonado | [%] de quienes llegan al Calendly son calificados; si no agenda, alerta y llamarlo *"en 2 o 5 minutos"* | Typeform: [%] (Tactical) y [%] (ComunicArte) de quienes ven el Calendly no agenda |
 | Costo del orgánico | definir cuánto cuesta el orgánico al mes para sacar sus costos | *"prioridad 2 o 3, pero en el radar"* |
 | Canales | paid, orgánico, y dentro del orgánico LinkedIn, Substack, YouTube...: *"son orgánico con la única diferencia del canal"* | · |
-| API de Meta | Anderson la crea y la comparte; *"es por portafolio, te toca crear varias"* | · |
-| MVP | Mani: el MVP básico para la reunión con Alejo y Dani; los dashboards, esta semana. Tres roles: gerente, pauta y closers | sin fecha en este documento (Mani, 29-sep: *"no pongas fechas, solo hacerlo"*) |
+| API de Meta | Pauta A la crea y la comparte; *"es por portafolio, te toca crear varias"* | · |
+| MVP | Desarrollo: el MVP básico para la reunión con gerencia comercial y gerencia; los dashboards, esta semana. Tres roles: gerente, pauta y closers | sin fecha en este documento (desarrollo, 29-sep: *"no pongas fechas, solo hacerlo"*) |
 
 ### 1.2 Las cuatro capturas de referencia
 
@@ -58,7 +58,7 @@ No se copian: se adaptan a lo que el CRM ya tiene.
 | 1 | **Panel de Atribución y Ventas de 30X** (`dashboards.30x.com/funnel-media`): filtros de fecha, canal (Ads, Orgánico, Sin atribución), cliente (nuevo o recurrente), programa, cohorte, pago, red, subcanal, fuente, tipo, formato, autor y campaña. Cinco KPI con su % vs periodo anterior y su reparto por canal: ventas contratadas, recaudado, número de ventas (+ cortesías, + "sin invoice cargada"), agendas y leads. "Calidad de la traza": % de deals por nivel N3 creativo, N2 campaña, N1 canal, N0 sin traza. Composición de ventas por semana y ventas por programa | KPI por área con su reparto y comparativo; calidad de la traza; composición en el tiempo; ventas por programa en "todos los programas" |
 | 2 | **Adpulze, Campaign Dashboard**: ad profit (revenue − inversión), revenue, inversión, ROAS; llamadas totales, calificadas, confirmadas, con show, ventas; costo por llamada, por calificada, por confirmada, por show y por venta; embudo; objeciones (Ghosting, Partner, Price) con "oportunidad"; pestaña Attribution con el embudo por campaña, conjunto y anuncio | costos por etapa, embudo, árbol de Meta con embudo y ROAS por fila; objeciones como ranking de motivos |
 | 3 | **HubSpot de 30X, vista "Cierres / UTM"**: por deal ganado, `utm_content` (nombre del anuncio), `utm_id`, `utm_source` (`ig`, `fb`), `utm_medium` (`paid_social`), `utm_term` (`Instagram_Stories`, `Facebook_Mobile_Feed`). Una fila orgánica (`instagram / reel`, content = código del post, term `crece30x_reel_17ago26`). 🩸 Una fila con las macros **sin expandir** (`{{ad.name}}`, `{{ad.id}}`, `{{site_source_name}}`, `{{placement}}`) | la plantilla de UTM de paid (DP-2) y la macro sin expandir como centinela (DP-21) |
-| 4 | **"Cierre por canal"** (artifact de Claude de 30X, CDMX 5-oct): vendidas 39/70, cumplimiento 56%, faltan 31; por canal: Paid 27/36 (EN RUTA), Orgánico 9/24 (ATRASADO), Referidos 2/10 (ATRASADO), Cortesías 14 (SIN META, no cuentan para la meta, sin canal 1). Por canal: faltan, ventas/día requeridas, agendas faltantes, agendas/día requeridas. "Brecha de agendas" (paid necesita 36/día y trae 6). Proyección: meta, cerradas, faltan, ventas/día, conversión agenda→venta, agendas para el 100%, agendas faltantes, agendas/día, ritmo actual | el panel de cumplimiento de la cohorte por área (PT-40 a PT-47) |
+| 4 | **"Cierre por canal"** (artifact de Claude de 30X, CDMX 5-oct): vendidas 39/70, cumplimiento [%], faltan 31; por canal: Paid 27/36 (EN RUTA), Orgánico 9/24 (ATRASADO), Referidos 2/10 (ATRASADO), Cortesías 14 (SIN META, no cuentan para la meta, sin canal 1). Por canal: faltan, ventas/día requeridas, agendas faltantes, agendas/día requeridas. "Brecha de agendas" (paid necesita 36/día y trae 6). Proyección: meta, cerradas, faltan, ventas/día, conversión agenda→venta, agendas para el 100%, agendas faltantes, agendas/día, ritmo actual | el panel de cumplimiento de la cohorte por área (PT-40 a PT-47) |
 
 ---
 
@@ -71,16 +71,16 @@ No se copian: se adaptan a lo que el CRM ya tiene.
   `Jptactical_FKT3_Invite`). Es **distinto** de la plantilla de 30X (§3, DP-2), donde content es el anuncio
   y term el placement. Sin `utm_id` ni `fbclid`.
 - **`utm_content` y `utm_term` SÍ llegan, pero no están en sus columnas:** viven en `submissions.respuestas`
-  (6.911 envíos de la hoja y los 101 del webhook), porque la columna promovida estaba marcada "sin leer".
+  (varios envíos de la hoja y los 101 del webhook), porque la columna promovida estaba marcada "sin leer".
   Ninguna pantalla los ve hoy.
-- **20 envíos traen la macro sin expandir** `{{campaign.name}}` como campaña (10 por programa).
-- Pares `utm_source / utm_medium` reales (envíos completos): ComunicArte `facebook/cpc` 1.633,
-  `direct/organic` 633, `instagram rosario|milena` con `linktree`, `stories`, `manychat`, `storiesfijadas`,
-  `dm`; `leadmagnetdiagnostico/pdf`, `whatsapp rosario/chat`, `fb/paid`. Tactical `facebook/cpc` 1.475,
+- **varios envíos traen la macro sin expandir** `{{campaign.name}}` como campaña (10 por programa).
+- Pares `utm_source / utm_medium` reales (envíos completos): ComunicArte `facebook/cpc` [n],
+  `direct/organic` 633, `instagram creador_b|creador_a` con `linktree`, `stories`, `manychat`, `storiesfijadas`,
+  `dm`; `leadmagnetdiagnostico/pdf`, `whatsapp creador_b/chat`, `fb/paid`. Tactical `facebook/cpc` [n],
   **sin UTM 789**, `instagram` con `manychat`, `stories`, `linktree`, `storiesfijadas`, `dm`,
   `storiesmanychat`; `tiktok/linktree` 178, `youtube/linktree` 21, más filas de prueba (`prueba`, `test`).
   El catálogo de canales del 101 se siembra con esto.
-- **Sin UTM sigue alto en Tactical:** 11 de 53 envíos del webhook (~21%) al 29-sep.
+- **Sin UTM sigue alto en Tactical:** parte de los envíos del webhook (~[%]) al 29-sep.
 - `ad_spend`: 0 filas. Cohortes en la base: solo C1 y C2 de cada programa; **C3 no existe todavía**
   (Tactical vende C3 desde el 30-sep).
 
@@ -89,7 +89,7 @@ No se copian: se adaptan a lo que el CRM ya tiene.
 - Campos ocultos de los dos: `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`. **No
   hay `utm_id`**: si Meta lo manda, Typeform lo descarta. ⏳
 - Variables: `estado`, `score`, `tag_lead_quality`, `lead_value`, `hvm_points`, `hvm_tier`, `etapa`.
-- **`etapa` (29-sep, ok de Mani, O-8):** variable de texto en los dos Typeform, **aparte de `estado`**. Vale
+- **`etapa` (29-sep, ok de desarrollo, O-8):** variable de texto en los dos Typeform, **aparte de `estado`**. Vale
   `Setteo` por defecto y pasa a `Agendado` al salir de la pregunta del Calendly (el mismo punto que pone
   `tag_lead_quality = High`). Es para que el CRM la use cuando haya más estados de llegada (ADR 0061): hoy
   el CRM **no la lee** para decidir nada; el webhook la guarda en `respuestas` como `variable:etapa`
@@ -109,9 +109,9 @@ No se copian: se adaptan a lo que el CRM ya tiene.
 
 | | Tactical | ComunicArte |
 |---|---|---|
-| Visitas / respuestas completas | 5.132 / 3.111 (68,5%) | 5.982 / 2.708 (51,9%) |
-| Vieron la 1ª pregunta / abandonaron ahí | 7.977 / 3.342 | 11.967 / 6.718 |
-| Abandonaron entre el WhatsApp y el Calendly | ~758 | ~1.414 |
+| Visitas / respuestas completas | [n] / [n] (68,5%) | [n] / [n] (51,9%) |
+| Vieron la 1ª pregunta / abandonaron ahí | [n] / [n] | [n] / [n] |
+| Abandonaron entre el WhatsApp y el Calendly | ~758 | ~[n] |
 | **Vieron el Calendly / abandonaron ahí** | **823 / 358 (43%)** | **889 / 456 (51%)** |
 
 El endpoint `insights/{form}/summary` de Typeform da esto por pregunta (vistas y abandonos), agregado y
@@ -124,15 +124,15 @@ El endpoint `insights/{form}/summary` de Typeform da esto por pregunta (vistas y
   ComunicArte las conserva. La API de Typeform no dice quién editó.
 - Efecto: el CRM solo sube a `con_calendly` un envío que llega como `setteo_no_calificado` con link de agenda
   (`estadoConAgenda`, `lib/ingesta/adaptador-typeform.ts`). Sin `estado`, **ningún envío de Tactical abrió
-  deal entre las 11:40 y el parche**: 23 envíos, 9 de ellos con cita, que quedaron como llamadas sueltas.
+  deal entre las 11:40 y el parche**: varios envíos, 9 de ellos con cita, que quedaron como llamadas sueltas.
 - **La hoja no se rompió:** su columna Estado la escribe su Apps Script (con emojis), no la variable del
   Typeform. Los closers siguieron viendo los leads nuevos en Setteo.
-- ✅ **Parche aplicado el 29-sep (~20:19, ok de Mani):** una regla en el Typeform de Tactical pone
+- ✅ **Parche aplicado el 29-sep (~20:19, ok de desarrollo):** una regla en el Typeform de Tactical pone
   `estado = setteo_no_calificado` a todos (coherente con DP-8: descartado desaparece). Respaldo del form
   antes del cambio en el scratchpad de la sesión; verificado que el form quedó igual más esa regla, webhook
   intacto. **Confirmado con envíos reales** (20:30 y 20:35: llegaron con `setteo_no_calificado`, traían
   cita y abrieron su deal en Agendado). Falta **reprocesar los 23** con la regla nueva (ticket
-  117, con el ok de Mani en ese momento).
+  117, con el ok de desarrollo en ese momento).
 
 ---
 
@@ -143,36 +143,36 @@ Cada una baja a su ADR o ticket; aquí va el resumen para leer el grid.
 | # | Decisión | Por qué | Queda en |
 |---|---|---|---|
 | DP-1 | ✅ **El anuncio entra.** La llave es `utm_id = {{ad.id}}`; conjunto y campaña salen del árbol de Meta. Reabre lo que el ADR 0045 dejó fuera el 21-sep | Pauta: saber qué creativo vende es *"vital"*. El id del anuncio no cambia (el nombre sí, y se repite con "- Copia") y desde él la API de Meta da todo el árbol y el gasto | ADR 0062 · 116, 120 |
-| DP-2 | ✅ **La pauta de Meta define sus UTM con macros; el CRM las recibe como llegan.** Plantilla (Mani, 29-sep): `utm_source={{site_source_name}}&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{placement}}&utm_id={{ad.id}}`. El builder del CRM queda para orgánico y el link del closer | Pauta ya lo hace así y Meta llena las macros por anuncio; un link del builder pegado en Meta perdería eso. Enmienda el ADR 0051 | ADR 0062 · 092, 101 |
+| DP-2 | ✅ **La pauta de Meta define sus UTM con macros; el CRM las recibe como llegan.** Plantilla (desarrollo, 29-sep): `utm_source={{site_source_name}}&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{placement}}&utm_id={{ad.id}}`. El builder del CRM queda para orgánico y el link del closer | Pauta ya lo hace así y Meta llena las macros por anuncio; un link del builder pegado en Meta perdería eso. Enmienda el ADR 0051 | ADR 0062 · 092, 101 |
 | DP-3 | ✅ **El gasto de Meta entra por su API**, por anuncio y por día, con un token por portafolio **guardado en la base** (patrón del ADR 0057). Un solo escritor del gasto: la API y, para otras plataformas, la captura manual | Sin gasto no hay ROAS ni costos; hoy se cruza a mano. En la base porque un portafolio nuevo es una fila (ADR 0012) | ADR 0062 · 119, 120 |
 | DP-4 | ✅ **Origen declarado por el closer:** elige el **área** (paid, orgánico, referido u otro) al llevar el deal a Compromiso Verbal, Abonado o Completo; el motor lo exige. **Nunca se mezcla con el UTM:** solo alimenta la burbuja "sin UTM · según el comercial" | Pauta: el UTM es la verdad; lo del comercial es un tercer punto. Un clic, en el momento en que ya se pregunta | ADR 0062 · 121 |
 | DP-5 | ✅ **La meta de la cohorte se reparte por área en cupos enteros**; el % se deriva. La suma no pasa la meta; lo no repartido se ve "sin asignar"; una venta sin atribución cuenta para la meta total y para ningún área | Se declaran cupos (36/24/10 en la captura 4): el % esconde un redondeo. No choca con el ADR 0023: se reparte por canal, nunca entre closers | ADR 0063 · 122 |
-| DP-6 | ✅ **Llamada calificada = llamada que ocurrió de un lead cuyo `lead_value` está en el conjunto "calificado" del programa** (por defecto MUY ALTO y ALTO VALOR; es una fila, no código). Además, el embudo se parte por `lead_value` | Mani: el scoring del formulario manda. `tag_lead_quality` no sirve (High = agendó: mediría el umbral contra sí mismo). Partir por `lead_value` contesta si el scoring acierta | ADR 0063 · 123 |
+| DP-6 | ✅ **Llamada calificada = llamada que ocurrió de un lead cuyo `lead_value` está en el conjunto "calificado" del programa** (por defecto MUY ALTO y ALTO VALOR; es una fila, no código). Además, el embudo se parte por `lead_value` | Desarrollo: el scoring del formulario manda. `tag_lead_quality` no sirve (High = agendó: mediría el umbral contra sí mismo). Partir por `lead_value` contesta si el scoring acierta | ADR 0063 · 123 |
 | DP-7 | ✅ **ROAS y ad profit sobre ventas contratadas**, cruzados con la **TRM de la cohorte, visible** al lado. Los costos por etapa, en la moneda de la cuenta (COP) | Es el "ROAS sobre contrato" de Pauta. La TRM a la vista no es conversión silenciosa (regla dura de moneda) | ADR 0063 · 067, 123 |
-| DP-8 | ✅ **El Estado de llegada lo manda el formulario en la variable `estado` (se sigue llamando así para no romper nada), y una tabla por programa mapea cada valor a su etapa de entrada y prioridad.** Valores: `setteo_no_calificado` (completó sin pasar por el Calendly), `con_calendly_sin_agenda` (va hacia el Calendly; llega en el parcial previo) y `con_calendly` (lo sube el CRM al leer el link de la cita, como hoy). **`descartado` desaparece para lo nuevo:** *"todo el que llene el form es potencial de contacto"* (Mani). Un valor vacío o desconocido no se adivina: lead sin deal, visible y contado | Mani: que el CRM no piense; un programa o un valor nuevo es una fila, no código. Reemplaza el ADR 0054 | ADR 0061 · 117 |
+| DP-8 | ✅ **El Estado de llegada lo manda el formulario en la variable `estado` (se sigue llamando así para no romper nada), y una tabla por programa mapea cada valor a su etapa de entrada y prioridad.** Valores: `setteo_no_calificado` (completó sin pasar por el Calendly), `con_calendly_sin_agenda` (va hacia el Calendly; llega en el parcial previo) y `con_calendly` (lo sube el CRM al leer el link de la cita, como hoy). **`descartado` desaparece para lo nuevo:** *"todo el que llene el form es potencial de contacto"* (desarrollo). Un valor vacío o desconocido no se adivina: lead sin deal, visible y contado | Desarrollo: que el CRM no piense; un programa o un valor nuevo es una fila, no código. Reemplaza el ADR 0054 | ADR 0061 · 117 |
 | DP-9 | ✅ **Dos puntos de envío parcial:** el que ya existe tras el WhatsApp y uno nuevo justo antes del Calendly; el webhook se suscribe a `form_response_partial`. El parcial del WhatsApp (sin estado) = lead sin deal, visible en Leads como "abandonó el formulario". El parcial previo al Calendly (`con_calendly_sin_agenda`) abre el deal en Pendiente Setteo con **prioridad alta**; si llega la completa con cita, el motor lo pasa solo a Agendado | Es el único momento en que se sabe algo de quien abandona en el Calendly (hoy se pierde entero). Parcial y completa comparten token: no duplican persona ni deal | ADR 0061 · 117 |
-| DP-10 | ✅ **"Se perdió en el Calendly"**: deal en Pendiente Setteo con estado `con_calendly_sin_agenda` y sin su completa **a los 5 minutos** (configurable en la fila del estado) sale urgente arriba del Inbox. Se calcula al leer, **sin cron**. El aviso fuera de la app va con el mecanismo de alertas A2 | Antes de 5 minutos la persona sigue eligiendo hora; es lo que dijo Anderson | ADR 0061 · 118 |
+| DP-10 | ✅ **"Se perdió en el Calendly"**: deal en Pendiente Setteo con estado `con_calendly_sin_agenda` y sin su completa **a los 5 minutos** (configurable en la fila del estado) sale urgente arriba del Inbox. Se calcula al leer, **sin cron**. El aviso fuera de la app va con el mecanismo de alertas A2 | Antes de 5 minutos la persona sigue eligiendo hora; es lo que dijo pauta A | ADR 0061 · 118 |
 | DP-11 | ✅ **Un registro es un token, no una fila:** el parcial y la completa del mismo envío cuentan una vez | Si no, quien agenda contaría dos veces y el CPL saldría barato sin error | ADR 0063 · 088, 093, 123 |
-| DP-12 | ✅ **El paid trafficker ve el Dashboard de sus programas menos el comparativo entre closers y la comisión**; sigue sin ver deals, llamadas ni abonos sueltos. **Enmienda 29-oct (Mani):** detrás de cada cifra de Pauta ve el lead (nombre y etapa), sin closer, deal ni monto | ROAS y ad profit necesitan los ingresos; el ADR 0052 lo dejaba sin caja. Pauta necesita saber de qué personas salen los no shows | enmienda ADR 0052 · 102 · 350 |
+| DP-12 | ✅ **El paid trafficker ve el Dashboard de sus programas menos el comparativo entre closers y la comisión**; sigue sin ver deals, llamadas ni abonos sueltos. **Enmienda 29-oct (desarrollo):** detrás de cada cifra de Pauta ve el lead (nombre y etapa), sin closer, deal ni monto | ROAS y ad profit necesitan los ingresos; el ADR 0052 lo dejaba sin caja. Pauta necesita saber de qué personas salen los no shows | enmienda ADR 0052 · 102 · 350 |
 | DP-13 | ✅ **Llamada confirmada: fuera de esta ola.** No hay fuente del dato en el CRM (la confirmación la hace Juanito, afuera) | · | PT-26 |
 | DP-14 | ✅ **Costo del orgánico: al radar**, con el diseño anotado (un gasto por área y mes, mismo escritor que el de Meta). Mientras no haya costo, orgánico dice "sin costo", nunca $0 | Pauta lo dijo prioridad 2 o 3 | PT-59 |
 | DP-15 | 🔴 **Cortesías:** hay que preguntar si Retia las da. Si sí: un producto con la marca `es_cortesia` (precio 0) que ocupa cupo en Students y no cuenta como venta ni para la meta. Un producto de precio 0 sin la marca contaría como venta | La captura 4 las excluye de la meta | `plan.md` §7 (C) |
-| DP-16 | ✅ **Comparativos:** cada KPI contra el periodo anterior del mismo largo **y** contra la cohorte anterior en el mismo día hábil de su ventana | Adpulze y 30X muestran el primero; Anderson pidió el segundo | 089, 095 |
-| DP-17 | ✅ **Sin UTM: un contador visible, sin umbral** ("hoy llegaron N sin UTM"), con la lista; las macros sin expandir, aparte | Mani: conteo en general que se pueda ver | 093 |
+| DP-16 | ✅ **Comparativos:** cada KPI contra el periodo anterior del mismo largo **y** contra la cohorte anterior en el mismo día hábil de su ventana | Adpulze y 30X muestran el primero; pauta A pidió el segundo | 089, 095 |
+| DP-17 | ✅ **Sin UTM: un contador visible, sin umbral** ("hoy llegaron N sin UTM"), con la lista; las macros sin expandir, aparte | Desarrollo: conteo en general que se pueda ver | 093 |
 | DP-18 | ✅ **Pantallas:** el **Dashboard** lleva los KPI por área, los costos por etapa y el cumplimiento de la cohorte; la tab **Campañas** lleva el árbol de Meta (campaña, conjunto, anuncio) con el embudo y el ROAS por fila, y el builder para orgánico | Como Adpulze (Dashboard + Attribution) sobre la navegación del ADR 0050 | 123, 124, 125 |
-| DP-19 | ✅ **Orden: lo antes posible, sin fechas** (Mani). Primero lo que no se puede reconstruir (§7, ola 0) | Un `utm_id` o un parcial que no se capturó hoy no existe mañana | §7 · `plan-reparto.md` |
+| DP-19 | ✅ **Orden: lo antes posible, sin fechas** (desarrollo). Primero lo que no se puede reconstruir (§7, ola 0) | Un `utm_id` o un parcial que no se capturó hoy no existe mañana | §7 · `plan-reparto.md` |
 | DP-20 | ✅ **Parche interino de Tactical** (§2.4), hecho | · | §2.4 |
 | DP-21 | ✅ (regla existente) **Una macro sin expandir (`{{...}}`) es un centinela, no un dato**: se guarda como llegó (ADR 0004), pero el emparejador la trata como ausente en ese nivel y la cuenta aparte | `AGENTS.md`: *"un centinela no es un dato, y el que se cuela no falla: miente"* | 085, 116 |
 | DP-22 | ✅ (medido) **Qué significan `utm_content` y `utm_term` lo declara el canal:** en `paid_social` content = anuncio y term = placement; en el `facebook / cpc` histórico de Retia content = conjunto y term = anuncio | Es la regla del ADR 0051 (un solo módulo lo interpreta, mirando el canal) aplicada a lo medido | 101, 085 |
-| DP-23 | ✅ (Mani, 29-sep) **Los objetivos de Pauta son datos por cohorte:** una tabla `objetivos` (cohorte, área opcional, métrica, meta, aceptable). Los cupos por área de DP-5 son filas de ella. La métrica es un tipo en el código; los valores, filas | Llena el hueco del umbral que el 090 dejó vacío, con los primeros valores reales (§1.1). Mani no lo votó explícito | ADR 0063 · 122 |
-| DP-24 | ✅ (Mani, 29-sep) **Semáforo:** ≥ meta, `exito` ("en ruta"); entre aceptable y meta, `alerta`; peor que aceptable, `peligro` ("atrasado"); en costos, menor es mejor. Para cupos se compara lo vendido contra lo esperado a la fecha (meta × día hábil ÷ total) | Es la regla de la captura 4 escrita; la validan Pauta y Gerencia | 122, 124 |
-| DP-25 | ✅ (Mani, 29-sep) **`campanas` y `utm_patron` (084) se reducen:** la campaña de paid sale del árbol de Meta (por `utm_id`, o por el nombre exacto y único para lo histórico); la de orgánico se agrupa por el texto crudo de `utm_campaign`. Sin patrones ni especificidad, P2 queda sin objeto | Con un canal único por par y un id de Meta único, el empate que el 0045 temía no puede ocurrir; el patrón era para cruzar con un gasto cargado como texto, y ese gasto ya no existe | ADR 0062 · 084, 085 |
+| DP-23 | ✅ (desarrollo, 29-sep) **Los objetivos de Pauta son datos por cohorte:** una tabla `objetivos` (cohorte, área opcional, métrica, meta, aceptable). Los cupos por área de DP-5 son filas de ella. La métrica es un tipo en el código; los valores, filas | Llena el hueco del umbral que el 090 dejó vacío, con los primeros valores reales (§1.1). Desarrollo no lo votó explícito | ADR 0063 · 122 |
+| DP-24 | ✅ (desarrollo, 29-sep) **Semáforo:** ≥ meta, `exito` ("en ruta"); entre aceptable y meta, `alerta`; peor que aceptable, `peligro` ("atrasado"); en costos, menor es mejor. Para cupos se compara lo vendido contra lo esperado a la fecha (meta × día hábil ÷ total) | Es la regla de la captura 4 escrita; la validan Pauta y Gerencia | 122, 124 |
+| DP-25 | ✅ (desarrollo, 29-sep) **`campanas` y `utm_patron` (084) se reducen:** la campaña de paid sale del árbol de Meta (por `utm_id`, o por el nombre exacto y único para lo histórico); la de orgánico se agrupa por el texto crudo de `utm_campaign`. Sin patrones ni especificidad, P2 queda sin objeto | Con un canal único por par y un id de Meta único, el empate que el 0045 temía no puede ocurrir; el patrón era para cruzar con un gasto cargado como texto, y ese gasto ya no existe | ADR 0062 · 084, 085 |
 
 ---
 
 ## 4. El grid: requisito por requisito
 
-Carril: **M** Mani (motor, dinero, consultas del dashboard y pantallas de trabajo) · **A** Alejo (entradas,
+Carril: **M** desarrollo (motor, dinero, consultas del dashboard y pantallas de trabajo) · **A** desarrollo B (entradas,
 integraciones, ingesta, webhooks) · **Ops** configuración o una persona, sin código · **—** fuera.
 Estado: ✅ ya existe en `main` · 🟢 decidido y con ticket · 🟡 falta un ok · 🔴 falta decidir · ⚫ fuera o
 radar.
@@ -185,9 +185,9 @@ radar.
 | PT-02 | Saber quién llegó al Calendly y no agendó | Punto de envío parcial antes del Calendly, con `estado = con_calendly_sin_agenda`; el webhook recibe `form_response_partial` | parcial en `submissions` (`es_parcial`) | 117 · Ops (Typeform) | A · Ops | 🟢 |
 | PT-03 | Alerta: llamarlo en 2 a 5 minutos | Urgente arriba del Inbox a los N minutos sin completa (defecto 5, en la fila del estado); calculado al leer | `estados_llegada.alerta_minutos` | 118 | M | 🟢 |
 | PT-04 | Aviso fuera de la app a los comerciales | WhatsApp o correo: el mecanismo único de alertas (A2) | · | A2 (`plan.md` §7) | — | ⚫ |
-| PT-05 | Qué datos se obtienen de quien se cae en la agenda (nota de Mani) | Todo lo respondido hasta el punto parcial: nombre, correo, WhatsApp, respuestas, UTM y, por verificar, variables (`lead_value`) | el parcial | 117 (verificar el payload con el primer parcial real) | A | 🟡 |
+| PT-05 | Qué datos se obtienen de quien se cae en la agenda (nota de desarrollo) | Todo lo respondido hasta el punto parcial: nombre, correo, WhatsApp, respuestas, UTM y, por verificar, variables (`lead_value`) | el parcial | 117 (verificar el payload con el primer parcial real) | A | 🟡 |
 | PT-06 | Los que abandonan tras dejar el WhatsApp | Lead sin deal, en la tab Leads con filtro "abandonó el formulario"; cuentan en el embudo | parcial 1 | 072, 117 | A | 🟢 |
-| PT-07 | Arreglar Tactical (sin estado desde el 29-sep, 11:40) | Parche en el Typeform (hecho) y reproceso de los 23 envíos con la regla nueva | · | §2.4 · 117 | Ops · A | ✅ parche · 🟢 reproceso |
+| PT-07 | Arreglar Tactical (sin estado desde el 29-sep, 11:40) | Parche en el Typeform (hecho) y reproceso de los envíos con la regla nueva | · | §2.4 · 117 | Ops · A | ✅ parche · 🟢 reproceso |
 | PT-08 | Embudo del formulario: inició, pasó contacto, siguió... | Por pregunta y agregado: API de Insights de Typeform. Por canal: desde el parcial 1 (dejó datos), completó, llegó al Calendly, agendó | Insights (en vivo, sin guardar) + envíos | 126 | A (API) · M (sección) | 🟢 |
 | PT-09 | Un registro no se cuenta dos veces | Registro = token distinto; parcial + completa = uno | · | 088, 093, 123 | M | 🟢 |
 
@@ -207,7 +207,7 @@ radar.
 | PT-18 | Macros sin expandir (`{{campaign.name}}`, `{{ad.name}}`) | Centinela: ausente en ese nivel, contado aparte (DP-21) | · | 085, 116 | A · M | 🟢 |
 | PT-19 | La venta tiene un solo origen | El del envío que abrió su deal (ADR 0060, ya decidido); si el deal lo abrió el parcial, ese es su origen (misma sesión, mismo UTM) | `deals.submission_origen_id` | 115 | M | ✅ decidido · 🟢 |
 | PT-20 | Origen del deal según el closer | Área declarada al llevar el deal a 6, 7 u 8; requisito del motor; solo en la burbuja "sin UTM · según el comercial" | `deals.area_declarada_id` | 121 | M | 🟢 |
-| PT-21 | Que los closers lo anoten desde ya en la hoja | Columna seleccionable en las pestañas de gestión; si existe al corte, el importador la lleva a `area_declarada_id` | · | Ops (Mani/Dani con los closers) · 078 | Ops · A | 🟢 |
+| PT-21 | Que los closers lo anoten desde ya en la hoja | Columna seleccionable en las pestañas de gestión; si existe al corte, el importador la lleva a `area_declarada_id` | · | Ops (desarrollo/gerencia con los closers) · 078 | Ops · A | 🟢 |
 | PT-22 | Calidad de la traza (N3 creativo, N2 campaña, N1 canal, N0 sin traza) | Por venta, el nivel más profundo que resuelve su envío de origen | · | 123 | M | 🟢 |
 | PT-23 | Ventas que no están en la hoja de leads (2 o 3) | Deal sin envío de origen: se cuenta y se ve como tal (ADR 0060), con su área declarada | · | 115, 121 | M | 🟢 |
 | PT-24 | Tipo, formato y autor del creativo (filtros de 30X) | Formato: del tipo de creativo que da la API de Meta. Tipo y autor: 🔴 solo con una convención de nombres de anuncio acordada con Pauta; sin ella, fuera | `pauta_objetos.formato` | 120 | A | 🟡 formato · 🔴 tipo y autor |
@@ -225,7 +225,7 @@ radar.
 | PT-31 | Revenue, inversión, ROAS y ad profit | Contratado (USD), gasto (COP), ROAS y ad profit con la TRM de la cohorte (DP-7) | · | 067, 123 | M | 🟢 |
 | PT-32 | Embudo visual (llamadas → calificadas → show → ventas) | Sección del Dashboard | · | 123 | M | 🟢 |
 | PT-33 | Todo por campaña, conjunto y anuncio | Tab Campañas: árbol de Meta con embudo, gasto, costos y ROAS por fila | · | 125 | M | 🟢 |
-| PT-34 | Objeciones ("Ghosting", "Price") con su oportunidad | Ranking de motivos de pérdida (catálogo 104) con deals y ticket perdido estimado. No lo pidieron de palabra: sale de la captura 2 | `motivos` | 065 | M | 🟢 entra (Mani, 29-sep) |
+| PT-34 | Objeciones ("Ghosting", "Price") con su oportunidad | Ranking de motivos de pérdida (catálogo 104) con deals y ticket perdido estimado. No lo pidieron de palabra: sale de la captura 2 | `motivos` | 065 | M | 🟢 entra (desarrollo, 29-sep) |
 | PT-35 | "Ad profit por etapa" de Adpulze | La semántica no está clara y nadie lo pidió | · | · | — | ⚫ |
 | PT-36 | Presets de fecha (hoy, ayer, 7, 14 y 30 días, este mes, mes pasado, personalizado) | `lib/periodo.ts` tiene hoy, semana, mes, cohorte y personalizado; se suman los que faltan | · | 095 | M | 🟢 |
 | PT-37 | Comparativo en cada KPI | DP-16 | · | 089, 095 | M | 🟢 |
@@ -250,7 +250,7 @@ radar.
 | PT-45 | Ritmo actual y brecha ("paid necesita 36 al día y trae 6") | Agendas del área por día hábil en una ventana reciente contra lo requerido | · | 124 | M | 🟢 · 🔴 PQ3 (ventana) |
 | PT-46 | Proyección ("a este ritmo cierran en 39 de 70") | Vendidos + ritmo de ventas × días hábiles restantes | · | 124 | M | 🟢 |
 | PT-47 | Día a día de la cohorte: dejaron datos, completaron, agendaron, ventas, por área | Serie diaria por área; "inició" solo existe agregado (Insights), así que la primera columna por canal es "dejó datos" | · | 124, 126 | M | 🟢 |
-| PT-48 | Objetivos diarios: agendas de paid (15 / 10), costo por agenda (60.000 / 80.000 COP), ROAS de contrato | Filas de `objetivos` por cohorte | `objetivos` | 122 | M | 🟢 · 🔴 PQ4 (valores) |
+| PT-48 | Objetivos diarios: agendas de paid (15 / 10), costo por agenda ([n] / [monto]), ROAS de contrato | Filas de `objetivos` por cohorte | `objetivos` | 122 | M | 🟢 · 🔴 PQ4 (valores) |
 | PT-49 | Cortesías (no cuentan para la meta) | DP-15 | · | · | — | 🔴 |
 | PT-50 | Crear la C3 de cada programa (meta 60) | Desde `/ajustes/programas`, con su ventana de venta (ADR 0022) | `cohorts` | Ops (gerente) | Ops | 🔴 urgente: Tactical vende C3 desde el 30-sep y la C3 no existe en la base |
 
@@ -263,8 +263,8 @@ radar.
 | PT-53 | Ventas por programa (número y monto) | Vista "todos los programas": solo lo sumable (ADR 0048) | · | 095 | M | ✅ decidido · 🟢 |
 | PT-54 | Ventas "sin invoice cargada" | Ventas cuyo abono no tiene comprobante (cuando exista el 035) | · | 035 | A | ⚫ radar |
 | PT-55 | Qué ve Pauta | DP-12 | · | 102 | A | 🟢 |
-| PT-56 | Usuarios de Pauta (Anderson, César; Daniela Rodríguez entra full time) | Alta como `paid_trafficker` con membresía por programa | · | 102 · Ops | A · Ops | 🟢 |
-| PT-57 | Reemplazar el reporte diario manual (Michael sale en octubre) | El Dashboard **es** el reporte; el PDF de un botón (021) toma lo mismo que pinta la pantalla | · | 021 | A | 🟢 |
+| PT-56 | Usuarios de Pauta (pauta A, pauta B; media B entra full time) | Alta como `paid_trafficker` con membresía por programa | · | 102 · Ops | A · Ops | 🟢 |
+| PT-57 | Reemplazar el reporte diario manual (operaciones sale en octubre) | El Dashboard **es** el reporte; el PDF de un botón (021) toma lo mismo que pinta la pantalla | · | 021 | A | 🟢 |
 | PT-58 | Frescura de los datos ("datos hace 5 h") | "Última sincronización de Meta hace X" y "último envío hace X" (107) | · | 120 | A | 🟢 |
 
 ### G. Radar y fuera
@@ -355,21 +355,21 @@ Las métricas de pauta cuentan envíos; las de venta, deals con el origen del en
 
 | # | Qué | Quién | Condición |
 |---|---|---|---|
-| O-1 | ~~Campo oculto `utm_id` en los dos Typeform~~ ✅ 29-sep (ok de Mani, por API, con respaldo; el resto del form sin cambios) | Ops | el webhook ya guarda todo en `respuestas` (ADR 0058): sirve desde el primer envío |
+| O-1 | ~~Campo oculto `utm_id` en los dos Typeform~~ ✅ 29-sep (ok de desarrollo, por API, con respaldo; el resto del form sin cambios) | Ops | el webhook ya guarda todo en `respuestas` (ADR 0058): sirve desde el primer envío |
 | O-2 | La plantilla de UTM de DP-2 en todos los anuncios de Retia | Pauta | **después** de O-1, o Typeform descarta el `utm_id` |
-| O-3 | El token de la API de Meta por portafolio | Anderson | se guarda con el 119 |
-| O-4 | Columna "origen del deal" en las pestañas de gestión | Mani o Dani, con los closers | desde ya |
-| O-5 | Crear la C3 de cada programa con su ventana y meta (Mani, 29-sep: después, verificando bien las fechas) | gerente | antes de la primera venta de C3 |
-| O-6 | ~~Confirmar el parche de Tactical con el próximo envío~~ ✅ 29-sep, 20:30 y 20:35 | Mani | §2.4 |
+| O-3 | El token de la API de Meta por portafolio | Pauta A | se guarda con el 119 |
+| O-4 | Columna "origen del deal" en las pestañas de gestión | Desarrollo o gerencia, con los closers | desde ya |
+| O-5 | Crear la C3 de cada programa con su ventana y meta (desarrollo, 29-sep: después, verificando bien las fechas) | gerente | antes de la primera venta de C3 |
+| O-6 | ~~Confirmar el parche de Tactical con el próximo envío~~ ✅ 29-sep, 20:30 y 20:35 | Desarrollo | §2.4 |
 | O-7 | Punto parcial antes del Calendly, valor `con_calendly_sin_agenda` en `estado` y el evento `form_response_partial` en el webhook | Ops | **solo después del 117 en producción**: si el form manda el valor nuevo antes, el CRM no lo reconoce y se repite el bug de §2.4 |
-| O-8 | ~~Variable `etapa` (`Setteo` / `Agendado`) en los dos Typeform, aparte de `estado` (§2.2)~~ ✅ 29-sep, por API con respaldo: solo cambiaron `variables` y `logic`, webhooks intactos; la regla `Agendado` es `always` en la pregunta del Calendly (sin la condición de score de `High`) | Ops (Alejandro, ok de Mani 29-sep) | no rompe nada: el CRM la guarda sin leerla. Que el CRM la **use** es del 117 o posterior |
+| O-8 | ~~Variable `etapa` (`Setteo` / `Agendado`) en los dos Typeform, aparte de `estado` (§2.2)~~ ✅ 29-sep, por API con respaldo: solo cambiaron `variables` y `logic`, webhooks intactos; la regla `Agendado` es `always` en la pregunta del Calendly (sin la condición de score de `High`) | Ops (desarrollo B, ok de desarrollo 29-sep) | no rompe nada: el CRM la guarda sin leerla. Que el CRM la **use** es del 117 o posterior |
 
 ### Ola 1 y ola 2: en qué etapa y carril cae cada ticket
 
 El orden por etapas y carriles vive **solo** en [`plan-reparto.md`](./plan-reparto.md) §4; aquí va el
 porqué del corte en dos olas.
 
-- **Ya, en E5 (carril de Mani):** el 093 como **vista interina de Pauta** (registros, agendas y sin UTM por
+- **Ya, en E5 (carril de desarrollo):** el 093 como **vista interina de Pauta** (registros, agendas y sin UTM por
   canal, campaña y anuncio, con lo que ya hay). Es lo primero que se entrega.
 - **Ola 1 = E6, de dónde viene cada lead.** La mitad de arriba del embudo (envíos, agendas, gasto) ya vive
   en el CRM y **no depende del corte**: UTM completas (116), estados de llegada y parciales (117), la
@@ -396,7 +396,7 @@ porqué del corte en dos olas.
 | Ticket 092 | builder v1 con catálogo de campañas creado en el CRM | builder solo para orgánico y closer |
 | Ticket 067 | "Fuera: traer la inversión por API de Meta" | la API es la fuente principal |
 | Ticket 090 | conjunto y anuncio fuera; umbral vacío | entran; primeros umbrales reales en `objetivos` |
-| `overview.md` §4, §7, §8 y §11 | el trafficker "arma links sin estándar"; costo por agenda USD 20 / 100 (Daniel); desglose por anuncio fuera de v1 | al día con esta sesión |
+| `overview.md` §4, §7, §8 y §11 | el trafficker "arma links sin estándar"; costo por agenda [monto] / [monto] (gerencia); desglose por anuncio fuera de v1 | al día con esta sesión |
 | `structure.md` §2.1, §5, §6, §7 y §8 | Descartado = lead sin deal; convención de tres UTM; builder para todo | al día con esta sesión |
 | `AGENTS.md` | restricción del UTM y contratos del Estado y del significado de los UTM | al día con los ADR 0061 y 0062 |
 
@@ -408,27 +408,27 @@ Viven en `plan.md` §7 (la lista única); aquí solo el índice.
 
 | # | Pregunta | A quién |
 |---|---|---|
-| PQ1 | ¿Una cuenta publicitaria por programa o una compartida? ¿Moneda (COP) y zona horaria (Bogotá) de cada cuenta? ¿Hay pauta fuera de Meta (TikTok Ads, Google)? | Pauta (Anderson) |
+| PQ1 | ¿Una cuenta publicitaria por programa o una compartida? ¿Moneda (COP) y zona horaria (Bogotá) de cada cuenta? ¿Hay pauta fuera de Meta (TikTok Ads, Google)? | Pauta (pauta A) |
 | PQ2 | ¿Cuándo aplican la plantilla de DP-2 en Retia? (después de O-1) | Pauta |
 | PQ3 | Cómo sacan hoy la conversión agenda→venta de las agendas requeridas, qué ventana usan para el ritmo actual y cuántos días antes del cierre dejan de contar agendas | Pauta |
-| PQ4 | Los objetivos de cada programa: agendas de paid por día, costo por agenda, costo por lead, ROAS de contrato (¿1,67?) y el reparto de cupos de C3 | Pauta y Gerencia |
+| PQ4 | Los objetivos de cada programa: agendas de paid por día, costo por agenda, costo por lead, ROAS de contrato (¿[n]?) y el reparto de cupos de C3 | Pauta y Gerencia |
 | PQ5 | ¿Retia da cortesías? (DP-15) | Gerencia |
 | PQ6 | La convención de UTM del orgánico y si quieren tipo, formato y autor del creativo (exige una convención de nombres de anuncio) | Pauta y Media |
 | PQ7 | El nombre visible de cada área (paid, orgánico, referidos) | Gerencia |
-| PQ8 | ~~Ok a DP-23, DP-24 y DP-25~~ ✅ 29-sep | Mani |
+| PQ8 | ~~Ok a DP-23, DP-24 y DP-25~~ ✅ 29-sep | Desarrollo |
 | PQ9 | Por escrito: cómo agrupan los UTM para sacar métricas, campo por campo, para lo que llega **y** para el histórico (`facebook / cpc` con conjunto en content y anuncio en term). Con eso se confirma o corrige el formato y el área de cada canal del 101, que son filas editables en `/ajustes/canales` | Pauta |
 
-### 9.1 Respuestas del 29-sep (Mani)
+### 9.1 Respuestas del 29-sep (desarrollo)
 
 | # | Respuesta | Queda en |
 |---|---|---|
 | PT-34 | ✅ Las objeciones **entran** (ranking de motivos de pérdida con su ticket perdido) | 065 |
 | 126 | ✅ El token de la API de Typeform vive **en la base, en la fuente**, con las reglas del secreto del webhook; se carga en producción | 126 |
 | PQ1 | ✅ **Una cuenta publicitaria por programa**, en **COP** y zona **Bogotá** (un token/API por portafolio). 🔴 Sigue: si pautan en TikTok Ads o Google | 119 |
-| PQ2 | 🟡 Mani cree que Pauta ya usa la plantilla. ⚠️ Lo medido el 29-sep dice otra cosa: los envíos del webhook de ese día llegaron con `facebook / cpc` y sin `utm_id`. Se verifica con los próximos envíos | O-2 |
+| PQ2 | 🟡 Desarrollo cree que Pauta ya usa la plantilla. ⚠️ Lo medido el 29-sep dice otra cosa: los envíos del webhook de ese día llegaron con `facebook / cpc` y sin `utm_id`. Se verifica con los próximos envíos | O-2 |
 | PQ3 | ✅ **La tasa agenda→venta es un objetivo más de la cohorte** (se declara en `objetivos`, métrica `conversion_agenda_venta`). Cada agenda cuenta para la cohorte de su deal. ⚠️ Un deal recibe cohorte en su primer abono (063): una agenda cuyo deal aún no tiene cohorte se cuenta para la cohorte activa del programa el día en que se agendó. 🔴 Siguen: la ventana del ritmo actual y el desfase agenda→venta | 122, 124 |
 | PQ4 | ✅ Se agrega **costo por venta (cierre)** a los objetivos. 🔴 Los valores de cada programa los da Pauta | 122 |
 | PQ5 (antes PQ6) | 🟡 **Orgánico = lo que no es `paid_social`** (ni `closer`, que es referidos). **Sin UTM sigue siendo su propia cubeta**, nunca orgánico (ADR 0045). 🔴 Preguntar a Pauta si están de acuerdo, y cómo tratan el `facebook / cpc` histórico (el CRM lo pone en paid) | 101 |
 | PQ7 | ✅ Las áreas se muestran como **paid, orgánico y referidos** | 083 |
-| Cortesías | 🔴 Mani pregunta a Gerencia | DP-15 |
-| Checkouts y sin UTM de Tactical | 🔴 Mani pregunta a Pauta | `plan.md` §7 |
+| Cortesías | 🔴 Desarrollo pregunta a Gerencia | DP-15 |
+| Checkouts y sin UTM de Tactical | 🔴 Desarrollo pregunta a Pauta | `plan.md` §7 |

@@ -8,11 +8,11 @@ status: done
 
 # 167 — Quién cobró es una FK a `users`, y un usuario nuevo no necesita `closer_id`
 
-## Decisión (Mani, 2-oct)
+## Decisión (desarrollo, 2-oct)
 
 La identidad de un usuario es **`users.id`**: la genera la base (`uuid`, `defaultRandom()`), es única, nunca se
 repite y es un string. No se crea un segundo código automático: dos identidades para una persona son el bug de
-`Mani` y `mani` (ADR 0030). `closer_id` (texto escrito a mano) queda solo para reconocer al closer en las hojas
+`Ana` y `ana` (ADR 0030). `closer_id` (texto escrito a mano) queda solo para reconocer al closer en las hojas
 (078) y se retira en el 159, después del corte.
 
 Aparte, y no aquí: el **código público del closer** para su link de captación (`utm_content`, ADR 0051) sí lo genera
@@ -31,7 +31,7 @@ el CRM, único y opaco. Vive en el 086.
 
 ## Archivos
 
-`lib/db/schema.ts` y `drizzle/` (la cola de migraciones: la genera y aplica la sesión principal con el ok de Mani),
+`lib/db/schema.ts` y `drizzle/` (la cola de migraciones: la genera y aplica la sesión principal con el ok de desarrollo),
 `lib/deals/abonos.ts`, `lib/queries/metricas-filtros.ts`, `lib/queries/comision.ts`, `lib/deals/crear-a-mano.ts`,
 `lib/catalogo/usuarios.ts`, `components/usuarios-admin.tsx`. **Va después del 160** si los dos tocan métricas a la vez.
 
@@ -49,7 +49,7 @@ Va en la ola O4 parte 1 junto con lo que queda de Facturación, porque toca los 
 
 Archivos de más: `components/deals/ficha/ficha-pago.tsx`. **No toca** `ficha-transicion.tsx` (182) ni
 `ficha-alertas.tsx` (184). Si agrega algo a `lib/queries/metricas-filtros.ts`, el 183 también puede tocarlo: quien
-llegue segunda a `main` rebasa. La migración la genera y aplica la sesión central con el ok de Mani.
+llegue segunda a `main` rebasa. La migración la genera y aplica la sesión central con el ok de desarrollo.
 
 ## Done cuando
 

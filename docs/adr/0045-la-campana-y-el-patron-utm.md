@@ -19,7 +19,7 @@ la regla que reconoce sus envíos (ADR 0051): el link y la regla no pueden discr
 
 **2. Un patrón UTM se expresa con dos catálogos:** el **Canal** (`utm_source` + `utm_medium`, con su
 Área) y la **Campaña** (`utm_campaign`). Es lo único que traduce el origen crudo de un envío a un
-dueño. No hay niveles debajo de la campaña: **conjunto y anuncio quedaron fuera de alcance** (Mani,
+dueño. No hay niveles debajo de la campaña: **conjunto y anuncio quedaron fuera de alcance** (desarrollo,
 21-sep), así que *"qué anuncio está vendiendo"* deja de ser contestable a cambio de un modelo que se
 decide donde de verdad se mueve presupuesto, en la campaña.
 
@@ -38,7 +38,7 @@ corridas de sync al azar, ahora con dinero encima. Tres reglas:
 **4. Dos cubetas de huérfanos, siempre visibles y nunca juntas.**
 
 - **Sin UTM:** el envío llegó sin origen. Problema de captación, **irrecuperable** para lo que ya
-  entró. Medido el 21-sep: 726 de 4.823 (15%); Tactical 26%, ComunicArte 1%. No es un estado de error:
+  entró. Medido el 21-sep: una minoría de los leads, casi toda de Tactical. No es un estado de error:
   es un hecho del lead.
 - **Sin clasificar:** trae UTM pero no casa con ningún patrón. Problema de configuración: se arregla
   con una fila y **repara hacia atrás**, porque el UTM crudo sigue ahí.

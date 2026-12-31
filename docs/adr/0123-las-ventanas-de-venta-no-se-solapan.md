@@ -1,6 +1,6 @@
 # 0123: Las ventanas de venta de las cohortes de un programa no se solapan
 
-- **Estado:** aceptado · 8-nov-2026 (ticket 396, hijo del 385; auditoría F3-11). Migración 0122 (`EXCLUDE`). Decisión de Mani, 8-nov: no hay solape.
+- **Estado:** aceptado · 8-nov-2026 (ticket 396, hijo del 385; auditoría F3-11). Migración 0122 (`EXCLUDE`). Decisión de desarrollo, 8-nov: no hay solape.
 - **Enmendado por:** ADR 0151 (8-dic-2026): la meta de cupos, la ventana y el inicio de clases pasan al SKU; el no solape es entre ciclos distintos.
 - **Enmienda:** el 0022 (la ventana de venta es dato de la cohorte): sigue siendo dato, pero con una restricción entre cohortes.
 - **Concreta:** ADR 0115 N6 (lo que una métrica necesita se exige al escribir) y ADR 0005 (la garantía vive en la base).
@@ -8,8 +8,8 @@
 ## Contexto
 
 Había dos solapes en producción (Tactical C2/C3, 28 y 29-sep; Confianza C1/C2, 16 al 20-nov) y ninguna regla de a qué cohorte
-iba una venta de un día compartido. Efecto medido: la meta del mes de Confianza en noviembre sumaba la cohorte futura (43,43 cupos
-en vez de 21,43) y «¿Vamos a llegar?» mostraba 9,2 % en vez de 18,7 % (F2B-04).
+iba una venta de un día compartido. Efecto medido: la meta del mes de Confianza en noviembre sumaba la cohorte futura (el doble
+de cupos) y «¿Vamos a llegar?» mostraba la mitad del avance real (F2B-04).
 
 ## Decisión
 

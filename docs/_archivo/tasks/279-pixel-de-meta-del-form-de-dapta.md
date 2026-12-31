@@ -1,9 +1,9 @@
 ---
 id: 279
 etapa: pauta
-serves: "El pixel de Meta de cada formulario de Dapta se ve y se cambia desde su fuente en el CRM, sin editarlo a mano por la API (Mani, 19-oct)"
+serves: "El pixel de Meta de cada formulario de Dapta se ve y se cambia desde su fuente en el CRM, sin editarlo a mano por la API (desarrollo, 19-oct)"
 depends: [278]
-status: descartado  # 8-dic (decisión de Mani): los pixeles se ponen a mano
+status: descartado  # 8-dic (decisión de desarrollo): los pixeles se ponen a mano
 ---
 
 # 279 — El pixel de Meta del form de Dapta, desde la fuente
@@ -11,11 +11,11 @@ status: descartado  # 8-dic (decisión de Mani): los pixeles se ponen a mano
 ## Por qué
 
 El 19-oct se replicaron en Dapta los Typeform de ComunicArte, Tactical y Confianza, y se les puso a mano el pixel de
-Meta en `config.tracking.metaPixelId` (TI `1526923172471788`, CA `974573078957944`, Confianza `1068355778485503`). Dapta
+Meta en `config.tracking.metaPixelId` (TI `<id-del-pixel>`, CA `<id-del-pixel>`, Confianza `<id-del-pixel>`). Dapta
 dispara `PageView` al cargar y `Lead` una vez por sesión. Un pixel equivocado deja a Meta optimizando la pauta a ciegas
 sin un solo error.
 
-## Decidido con Mani (19-oct, `/grill-with-docs`)
+## Decidido con desarrollo (19-oct, `/grill-with-docs`)
 
 - **El CRM escribe en Dapta, no guarda copia.** Dapta es la fuente de verdad del pixel: el CRM lo lee en vivo
   (`GET /v1/forms/{id}`) y lo cambia (`PUT` con `expectedUpdatedAt` y el config completo, luego `publish`). Guardarlo
@@ -35,7 +35,7 @@ sin un solo error.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** los pixeles se ponen a mano (así quedaron el 22-oct); el CRM no escribe en los formularios de Dapta.
+- **8-dic (decisión de desarrollo):** los pixeles se ponen a mano (así quedaron el 22-oct); el CRM no escribe en los formularios de Dapta.
 
 ## Done cuando
 

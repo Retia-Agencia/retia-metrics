@@ -1,7 +1,7 @@
 ---
 id: 314
 etapa: hub
-serves: "Alejo (Alertas Paid Media, 26-oct): separar lanzamiento de pauta de agenda en el semáforo · Mani, 26-oct: las campañas nuevas se clasifican desde WhatsApp · enmienda HQ-4"
+serves: "gerencia comercial (Alertas Paid Media, 26-oct): separar lanzamiento de pauta de agenda en el semáforo · desarrollo, 26-oct: las campañas nuevas se clasifican desde WhatsApp · enmienda HQ-4"
 depends: [258, 267]
 status: done  # 7-dic: limpieza (README §28)
 ---
@@ -13,11 +13,11 @@ status: done  # 7-dic: limpieza (README §28)
 El costo por agenda del semáforo divide el gasto de **todas** las campañas del programa entre las agendas de Meta
 (HQ-4, 15-oct; `NOTA_HQ4` en `lib/semaforo/costo-por-agenda.ts`). Las campañas de lanzamiento ("Registro
 Lanzamiento · Comunicarte", "Registros · Tactical Investor Week") buscan **registros**, no agendas: siempre salen con
-0 agendas e inflan el costo. Cierre del 25-oct: Comunicarte $179.385 con todo, $114.845 sin el lanzamiento; Tactical
-$103.544 contra $91.181. Con los USD 5k que Pauta quiere ponerle al lanzamiento de Comunicarte, el rojo dejaría de
-decir algo. Alejo, 26-oct: "mejor aparte".
+0 agendas e inflan el costo. Cierre del 25-oct: Comunicarte [monto] con todo, [monto] sin el lanzamiento; Tactical
+[monto] contra [monto]. Con los [monto] que Pauta quiere ponerle al lanzamiento de Comunicarte, el rojo dejaría de
+decir algo. Gerencia comercial, 26-oct: "mejor aparte".
 
-**Meta no las distingue:** las 10 campañas activas del 26-oct tienen `objetivo = OUTCOME_LEADS` (medido en
+**Meta no las distingue:** las campañas activas del 26-oct tienen `objetivo = OUTCOME_LEADS` (medido en
 producción). Solo el nombre las separa, y un nombre de campaña escrito en el código es el olor del contrato C-1
 (`docs/hub.md` §8). Por eso la clasificación es un **dato de cada campaña** (ADR 0012) que decide una persona, y el
 sistema le pregunta por WhatsApp cada vez que aparece una nueva, para que nadie tenga que revisar el CRM.
@@ -49,23 +49,23 @@ sistema le pregunta por WhatsApp cada vez que aparece una nueva, para que nadie 
 
 ### Mensaje (`lib/reporte-whatsapp/mensaje.ts`, contrato en `contrato.ts`)
 
-Por programa, en este orden (molde aprobado por Mani el 26-oct; cifras del cierre del 25-oct):
+Por programa, en este orden (molde aprobado por desarrollo el 26-oct; cifras del cierre del 25-oct):
 
 ```
 *Comunicarte*
 🆕 Campañas nuevas: ¿agenda o lanzamiento?
-#4521 Posts IG Rosario · $38.000 COP
-#8830 Invite · Collab · $63.240 COP
+#4521 Posts IG creador B · [monto] COP
+#8830 Invite · Collab · [monto] COP
 Responde citando este mensaje, por ejemplo: agenda 4521, lanzamiento 8830
-🔴 Costo por agenda: $114.845 COP · 35% más caro que la meta
-Meta $85.000 COP · aceptable $105.000 COP
-Gasto de agenda $574.226 COP · agendas Meta 5 · CRM 5
-• #2210 Metodo · Rosario · Agenda…: $215.492 COP · 0 ag · sin agendas
-• #7731 Invite: $182.662 COP · 2 ag · $91.331 COP c/u
+🔴 Costo por agenda: [monto] COP · [%] más caro que la meta
+Meta [monto] COP · aceptable [monto] COP
+Gasto de agenda [monto] COP · agendas Meta 5 · CRM 5
+• #2210 Metodo · creador B · Agenda…: [monto] COP · 0 ag · sin agendas
+• #7731 Invite: [monto] COP · 2 ag · [monto] COP c/u
 Ayer a esta hora: …
-🚀 Lanzamiento: $322.697 COP
-• #5102 Registro Lanzamiento: $322.697 COP
-Gasto total del programa: $896.923 COP
+🚀 Lanzamiento: [monto] COP
+• #5102 Registro Lanzamiento: [monto] COP
+Gasto total del programa: [monto] COP
 ```
 
 - **El bloque 🆕** lista las campañas sin clasificar con gasto ese día y se repite en cada envío hasta que alguien las
@@ -98,15 +98,15 @@ Gasto total del programa: $896.923 COP
   **Enmienda del 28-oct (formato estricto):** cada palabra del mensaje tiene que ser un código de 4 o más dígitos
   (`#` opcional) o una marca (`a`, `l`, `agenda`, `lanzamiento`, `lanz`). Si sobra cualquier otra cosa (una palabra,
   una mención `@id`, un número corto), el mensaje **no es una clasificación**: el endpoint responde `{ texto: null }`
-  sin tocar la base y Juanito no contesta. 🩸 El 28-oct un comentario de Daniel que citaba el semáforo y mencionaba a
-  César pasó como clasificación (la mención es un número largo y la preposición "a" coincidía con la marca) y Juanito
-  respondió "No encontré 250 / No encontré 159459485712556"; con un código real, "el 9375 a qué se debe?" habría
+  sin tocar la base y Juanito no contesta. 🩸 El 28-oct un comentario de gerencia que citaba el semáforo y mencionaba a
+  pauta B pasó como clasificación (la mención es un número largo y la preposición "a" coincidía con la marca) y Juanito
+  respondió "No encontré 250 / No encontré `<id-de-la-mencion>`"; con un código real, "el 9375 a qué se debe?" habría
   marcado la campaña como agenda sin error.
-- **Respuesta:** `✅ Posts IG Rosario → Agenda · Invite · Collab → Lanzamiento. Cuenta desde el próximo semáforo.`
+- **Respuesta:** `✅ Posts IG creador B → Agenda · Invite · Collab → Lanzamiento. Cuenta desde el próximo semáforo.`
   más una línea `⚠️ No encontré 9999` si aplica. Si no reconoce nada, explica el formato en una línea.
 - **Rastro:** cada cambio va a `change_log` en la misma transacción, con el valor viejo y el nuevo
   (`textoDeBitacora`), `origen = 'whatsapp'`, `user_id` nulo y en `etiqueta` el nombre de la campaña y quién lo
-  escribió ("Posts IG Rosario · Alejo Carvajal por WhatsApp"). Sin cambio real, no se escribe nada.
+  escribió ("Posts IG creador B · gerencia comercial por WhatsApp"). Sin cambio real, no se escribe nada.
 - **Juanito** (repo `30X/repos/Juanito`, otro ticket allá): en un grupo de semáforo (`RETIA_SEMAFORO_GRUPO` o un
   `destino` de la última configuración), si el mensaje **cita** un texto que contiene `🆕 Campañas nuevas` o un
   código `#NNNN`, manda el texto al endpoint con el destino y el autor y responde citando con el `texto` que vuelve.

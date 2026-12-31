@@ -15,8 +15,8 @@ formulario.
 
 ## Lo medido el 29-sep
 
-El endpoint `insights/{form}/summary` de Typeform da, por pregunta, vistas y abandonos (Tactical: 7.977
-vieron la primera pregunta y 3.342 se fueron ahí; 823 vieron el Calendly y 358 se fueron). Es **agregado y
+El endpoint `insights/{form}/summary` de Typeform da, por pregunta, vistas y abandonos (Tactical: [n]
+vieron la primera pregunta y [n] se fueron ahí; 823 vieron el Calendly y 358 se fueron). Es **agregado y
 sin canal**. Por canal, el CRM tiene lo suyo desde el primer parcial: dejó datos, completó, llegó al
 Calendly, agendó.
 
@@ -44,16 +44,16 @@ Sí, con revisión.
 
 ---
 
-## Decisión de Mani, 29-sep
+## Decisión de desarrollo, 29-sep
 
 - ✅ El token de la API de Typeform vive en la base, en la fuente, con las reglas del secreto del webhook (lo escribe una función, se muestra una vez, nunca vuelve en una lectura ni en `change_log`). Se carga en producción. Es otra excepción nombrada de `AGENTS.md`.
 
 ---
 
-## Parte A construida (1-oct, sesión 67, Alejo): el embudo por canal
+## Parte A construida (1-oct, sesión 67, desarrollo B): el embudo por canal
 
-Alejo eligió partir el ticket: la parte A no lleva token ni migración; la B (Insights por pregunta, token en la
-fuente) espera el ok de Mani para la migración y QM-8.
+Desarrollo B eligió partir el ticket: la parte A no lleva token ni migración; la B (Insights por pregunta, token en la
+fuente) espera el ok de desarrollo para la migración y QM-8.
 
 - `embudoDelFormulario` en `lib/queries/embudo-formulario.ts`, la única definición de los cuatro pasos. Unidad: el
   registro (fuente, token), un parcial y su completa son uno. Por el día de Bogotá del PRIMER envío; un token que
@@ -64,17 +64,17 @@ fuente) espera el ok de Mani para la migración y QM-8.
   `con_calendly_sin_agenda` llega High. Lo anterior a que el formulario mandara la calidad (~29-sep) solo "llegó" si
   agendó; la pantalla dice cuántos son (`sinCalidad`). `analytics.md` §6 actualizado.
 - Tarjeta "Embudo del formulario" en el dashboard (`components/embudo-formulario.tsx`), con el período A, número y %
-  sobre "dejó datos" (ADR 0067). No aplica el filtro de closer. Visto en la base local: 126 registros, 50 agendaron,
+  sobre "dejó datos" (ADR 0067). No aplica el filtro de closer. Visto en la base local: varios registros, 50 agendaron,
   igual que los envíos `con_calendly`; consola limpia, sin desborde.
 - Tests: `tests/embudo-formulario.test.ts` (8, mordidos: quitar la regla High o leer el canal del primer parcial los
   rompe); `paginas.test.ts` mockea la consulta nueva.
 
-**Falta (parte B):** columna del token de Typeform en `sources` (decisión de Mani del 29-sep: reglas del secreto),
+**Falta (parte B):** columna del token de Typeform en `sources` (decisión de desarrollo del 29-sep: reglas del secreto),
 el cliente del Insights con caché corta, y verificar si acepta rango de fechas.
 
 ---
 
-## Parte B construida (6-oct, Alejo + Claude): el embudo por pregunta
+## Parte B construida (6-oct, desarrollo B + Claude): el embudo por pregunta
 
 - **Medido contra la API real:** `GET /insights/{form}/summary` **no acepta rango de fechas** (`since`/`until`,
   `from`/`to` y `date_from` devuelven lo mismo). La tarjeta dice "histórico acumulado" y no sigue el período.
@@ -89,18 +89,18 @@ el cliente del Insights con caché corta, y verificar si acepta rango de fechas.
 - Tarjeta "Embudo por pregunta" (`components/embudo-por-pregunta.tsx`) bajo el embudo por canal, en el dashboard del
   programa y en la Pauta de "todos": por pregunta, la vieron (% sobre la primera) y se fueron aquí (% sobre quien la vio).
 - Tests: `tests/typeform-insights.test.ts` (13; mordido: si `fuentesParaAdmin` deja pasar el token, cae).
-- Recorrido en `dev:local` con el token real y el form de Tactical: 9 preguntas, cifras iguales a la API (8.428 vieron
-  la primera, 3.518 se fueron ahí; 943 vieron el Calendly y 415 se fueron), consola limpia, sin desborde a 375 px.
+- Recorrido en `dev:local` con el token real y el form de Tactical: 9 preguntas, cifras iguales a la API ([n] vieron
+  la primera, [n] se fueron ahí; 943 vieron el Calendly y 415 se fueron), consola limpia, sin desborde a 375 px.
 
-**En producción (6-oct, noche):** la 0071 aplicada con el ok de Mani ANTES del push (el código nuevo lee la columna);
+**En producción (6-oct, noche):** la 0071 aplicada con el ok de desarrollo ANTES del push (el código nuevo lee la columna);
 CI verde y deploy de Vercel correcto en `260a74f`. Token cargado por `guardarTokenTypeform` en las tres fuentes de
 Typeform activas (es el mismo token de cuenta que el de desarrollo; lee los tres formularios), con 3 filas "(oculto)" en
-`change_log` y el valor en ninguna. Las tres leen: ComunicArte 14.003 vieron la primera y 8.067 se fueron; Tactical
-8.434/3.520; Confianza 84/74. Memorable solo tiene Dapta y no muestra la tarjeta.
+`change_log` y el valor en ninguna. Las tres leen: ComunicArte [n] vieron la primera y [n] se fueron; Tactical
+[n]/3.520; Confianza 84/74. Memorable solo tiene Dapta y no muestra la tarjeta.
 
 **Cerrado el 6-oct (noche).** El primer "Done cuando" se verificó por API y no mirando la pantalla del panel: la
-extensión de Chrome no estaba conectada y el panel pide la sesión de Alejo. El cruce usa dos fuentes de Typeform
+extensión de Chrome no estaba conectada y el panel pide la sesión de desarrollo B. El cruce usa dos fuentes de Typeform
 independientes. Las respuestas completas del Insights son iguales a las de `GET /forms/{id}/responses?response_type=completed`
-en los tres formularios (ComunicArte 3.096, Tactical 3.282, Confianza 5). La suma de abandonos por pregunta da quienes
+en los tres formularios (ComunicArte [n], Tactical [n], Confianza 5). La suma de abandonos por pregunta da quienes
 vieron la primera menos los que completaron, con una diferencia de 3, 12 y 0. El panel de Insights de Typeform se alimenta
 de ese mismo summary. El segundo "Done cuando" (un parcial y su completa no cuentan doble) lo cubrió la parte A.

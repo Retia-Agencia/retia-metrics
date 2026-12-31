@@ -3,7 +3,7 @@ id: 303
 etapa: envios-falsos
 serves: "ADR 0105 punto 2 (las reglas)"
 depends: []
-status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
+status: descartado # 7-dic: desarrollo descarta el frente de envíos falsos (ADR 0105 retirado; README §28)
 ---
 
 # 303 — Las reglas deterministas de un envío falso
@@ -11,7 +11,7 @@ status: descartado # 7-dic: Mani descarta el frente de envíos falsos (ADR 0105 
 ## Por qué
 
 Las reglas son el piso del juicio: corren siempre, aunque la API de Claude esté caída (ADR 0105 punto 2). Se
-calibraron con la medición del 23-oct sobre 2.564 envíos.
+calibraron con la medición del 23-oct sobre varios envíos.
 
 ## Alcance
 
@@ -37,5 +37,5 @@ Cada razón es un tipo con su texto para la pantalla ("teléfono en secuencia: 3
 
 - [ ] Tests con los casos medidos: marca `573123456789` (troll), `573222222222` ("A"), `573050000000` ("Carlos"),
   `573211234567` y `john.doe@gmail.com` ("John Doe"), `a@gmail.com`, `prueba@gmail.com`; **no** marca
-  `573012345651` (Karen García) ni `573155555569` (Alexander Rosero).
+  `573010000051` (lead L) ni `573150000069` (lead M).
 - [ ] typecheck, lint y el test del módulo.

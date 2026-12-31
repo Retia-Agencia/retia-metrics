@@ -16,13 +16,13 @@ status: todo
 - El proxy deja pasar esas rutas sin sesión, como las del semáforo.
 - Repuntar el motor de reels, el de descubrimiento y **el archivado**, los tres el mismo día, con una corrida de prueba comparada contra
   la última corrida en el cockpit. Desde ese día el cockpit queda de solo lectura.
-- Editar los workflows de n8n pide el ok de Mani.
+- Editar los workflows de n8n pide el ok de desarrollo.
 - **Lo que no se grabó vuelve al motor (F7, 24-dic):** la configuración de cada corrida lleva los guiones marcados «no gustó» de ese
   creador (579), para no volver a traer ese contenido. No basta la lista: entran como ejemplo negativo de los criterios aprendidos.
 
 ## Avance
 
-- **8-dic (grill de Mani):** no se repunta n8n hasta que exista la pantalla del CRM que muestra los candidatos; si no, caen en tablas que nadie ve. Orden en [`docs/media/plan-parrilla-y-cockpit.md`](../media/plan-parrilla-y-cockpit.md).
+- **8-dic (grill de desarrollo):** no se repunta n8n hasta que exista la pantalla del CRM que muestra los candidatos; si no, caen en tablas que nadie ve. Orden en [`docs/media/plan-parrilla-y-cockpit.md`](../media/plan-parrilla-y-cockpit.md).
 
 - **24-dic (mapa del cockpit):** son 36 nodos de n8n que hablan directo con la base, no una sola dirección. El aprendizaje ocurre en el
   archivado: si se queda atrás, lo calificado aquí no enseña nada. Las rutas mínimas están en el

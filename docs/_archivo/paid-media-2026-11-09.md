@@ -20,7 +20,7 @@
 10. Prompt de la sesión padre (copiar tal cual)
 11. Verificación y demo
 12. Fuera del 412: lo que queda anotado para después
-13. Tareas de Mani que no son código
+13. Tareas de desarrollo que no son código
 
 ---
 
@@ -28,11 +28,11 @@
 
 | # | Fuente | Fecha | Quiénes | Qué es |
 |---|---|---|---|---|
-| F1 | Reunión con Paid Media | 7-nov (viernes) | Mani, Dani Rodríguez (paid media, "Ingdanirodriguez"), Michael Castellanos | Recorrido del CRM y del Hub; Dani pide reemplazar el Excel de pauta |
-| F2 | Weekly con Daniel Tovar | 3-nov | Mani, Daniel Tovar, Alejandro Dávila | Ya resumida en `docs/weekly-2026-11-03.md`; aquí solo lo que toca a pauta |
-| F3 | Artifact "Paid Media Diario 30X" | datos del 5-oct al 8-nov | Paid Media de 30X | Reporte diario de 11 programas de 30X. Es **referencia de métricas y de forma**, no de UI |
-| F4 | Artifact "Reporte Semanal · Crece 30X" | semanas 5 a 8 (14-sep a 11-oct) | Paid Media de 30X | Reporte semanal con cumplimiento y metas |
-| F5 | Imagen "KPI · Total · Semana 1 \| 05-11 Oct" | 9-nov | la pasó Mani | Las 16 filas del Excel de Paid Media, en General, Comercial y Tráfico |
+| F1 | Reunión con Paid Media | 7-nov (viernes) | Desarrollo, media B (paid media, "media B"), operaciones | Recorrido del CRM y del Hub; media B pide reemplazar el Excel de pauta |
+| F2 | Weekly con gerencia | 3-nov | Desarrollo, gerencia, desarrollo B | Ya resumida en `docs/weekly-2026-11-03.md`; aquí solo lo que toca a pauta |
+| F3 | Artifact "Paid Media Diario 30X" | datos del 5-oct al 8-nov | Paid Media de 30X | Reporte diario de [n] programas de 30X. Es **referencia de métricas y de forma**, no de UI |
+| F4 | Artifact "Reporte Semanal · Crece 30X" | semanas [n] a [n] (14-sep a 11-oct) | Paid Media de 30X | Reporte semanal con cumplimiento y metas |
+| F5 | Imagen "KPI · Total · Semana [n] \| 05-11 Oct" | 9-nov | la pasó desarrollo | Las [n] filas del Excel de Paid Media, en General, Comercial y Tráfico |
 
 F3 y F4 son de 30X, otra empresa: de ellos se toma **la estructura, las fórmulas y los umbrales**, nunca sus datos ni
 sus programas. URLs: F3 `https://claude.ai/artifact/1vADMkPxwLLjPDN9fFJ2Pd`, F4 `https://claude.ai/artifact/XtKVcLrQtUUMwUuJaejcaX`.
@@ -41,10 +41,10 @@ sus programas. URLs: F3 `https://claude.ai/artifact/1vADMkPxwLLjPDN9fFJ2Pd`, F4 
 
 ### F1 · Reunión con Paid Media (7-nov)
 
-- **El Excel de pauta hoy.** Son tres Excels, uno por programa (Dani nombra "Tactical, ComunicArte y PowerTalk"). César
-  llena la parte de pauta día a día; Michael llena a mano la parte comercial con lo que le mandan los closers. En el daily
-  de pauta "revisamos Excel por Excel" (Michael). El CRM no está conectado a ese Excel.
-- **El pedido de Dani Rodríguez:** *"Sería bueno que esa data semanal del Excel se pueda ver acá, para no estar
+- **El Excel de pauta hoy.** Son tres Excels, uno por programa (media B nombra "Tactical, ComunicArte y PowerTalk"). Pauta B
+  llena la parte de pauta día a día; operaciones llena a mano la parte comercial con lo que le mandan los closers. En el daily
+  de pauta "revisamos Excel por Excel" (operaciones). El CRM no está conectado a ese Excel.
+- **El pedido de media B:** *"Sería bueno que esa data semanal del Excel se pueda ver acá, para no estar
   diligenciando eso todos los días."* Una **sección semanal y una sección diaria**. Filtrable *"de tal fecha a tal fecha"*.
   Mientras se valida se sigue llenando el Excel; *"ya cuando eso esté validado, ya no volverlo a hacer en el Excel"*.
 - **Preguntó dónde ver show up y close rate.** Hoy están en Hub › Hoy y Comercial, no al lado del gasto.
@@ -52,16 +52,16 @@ sus programas. URLs: F3 `https://claude.ai/artifact/1vADMkPxwLLjPDN9fFJ2Pd`, F4 
   Completo se devuelve el evento de compra a Meta (281). Hotmart solo en lanzamientos; las llamadas cobran por PayPal,
   Bancolombia, etc.
 - **Acceso:** no pudo entrar con el link en la reunión. Su rol es paid trafficker: ve solo una parte (`manejaPauta`).
-  Hay que verificar que su usuario existe, está activo y entra (tarea de Mani, §13).
-- **Problemas que Mani le contó:** campañas de Meta sin `utm_id`; landings que pierden UTM al editar los botones.
-- Dani quedó en pasar el Excel y "el del diario" (el de F3 es la referencia que llegó).
+  Hay que verificar que su usuario existe, está activo y entra (tarea de desarrollo, §13).
+- **Problemas que desarrollo le contó:** campañas de Meta sin `utm_id`; landings que pierden UTM al editar los botones.
+- Media B quedó en pasar el Excel y "el del diario" (el de F3 es la referencia que llegó).
 
-### F2 · Weekly con Daniel Tovar (3-nov), solo lo de pauta
+### F2 · Weekly con gerencia (3-nov), solo lo de pauta
 
 - ROAS por el día en que se **creó** el envío, no por el de la llamada (hecho, 355).
 - Alerta de agendas pendientes que bajan el ROAS (hecho, 355) y ROAS proyectado por closer con las tasas de ~3 semanas
   (hecho, 375).
-- **Plantilla de UTM unificada**: Mani es el dueño; sesión de 30 min con César, anuncio por anuncio. *"¿Tú puedes
+- **Plantilla de UTM unificada**: desarrollo es el dueño; sesión de 30 min con pauta B, anuncio por anuncio. *"¿Tú puedes
   identificar qué ads son los que están trayendo eso mal?"*: el CRM tiene que listarlos (→ 412, hija E).
 - Toda gráfica en cupos y en plata; meta de mes y de cohorte (hecho, 370 y 371).
 - *"Poder conectar pauta con comercial y poder proyectar"*: el norte de esta pestaña.
@@ -99,7 +99,7 @@ sus programas. URLs: F3 `https://claude.ai/artifact/1vADMkPxwLLjPDN9fFJ2Pd`, F4 
 - **Avance de la cohorte**: agendas `A / meta · %`, barra con marca de lo esperado, "atraso N" o "adelanto N", "requiere
   X agendas/día hasta el <fecha>"; revenue `$A / $meta · %` con atraso o adelanto en dinero; "Ventas totales $X · N
   ventas · pauta Y %".
-- Costo por agenda **sin** la inversión de otras campañas: *"6 agendas a $86,17 (sin contar $57 de tráfico a IG)"*.
+- Costo por agenda **sin** la inversión de otras campañas: *"varias agendas a [monto] (sin contar $57 de tráfico a IG)"*.
   Las otras campañas se nombran: *"Otras campañas: …"*.
 - Aviso de calidad: *"N ventas del día con UTM de pauta pero sin origen Pauta en HubSpot"*.
 - Ranking de creativos con "Revisar" y "Más ventas fuera del top", y "N ventas sin creativo".
@@ -108,7 +108,7 @@ sus programas. URLs: F3 `https://claude.ai/artifact/1vADMkPxwLLjPDN9fFJ2Pd`, F4 
 - Asks de 30X (campañas de reconocimiento para retargeting; campañas por ICP medidas aparte) y un playbook de seteo y
   seguimiento con indicadores propuestos (tiempo al primer contacto, intentos en 24 h, % de leads con estatus y próximo
   paso, % contactados que agendan, % de agendas que asisten, % con secuencia completa, cierre agenda → venta con meta
-  10 %, días de agenda a venta).
+  [%], días de agenda a venta).
 
 ### F4 · Semanal 30X: todo lo que muestra
 
@@ -129,13 +129,13 @@ sus programas. URLs: F3 `https://claude.ai/artifact/1vADMkPxwLLjPDN9fFJ2Pd`, F4 
   |---|---|---|---|---|
   | Agendas sem. | sube | | | |
   | Ventas sem. (dinero) | sube | | | |
-  | ROAS sem. | sube | ≥ 10 | ≥ 5 | < 5 |
-  | Costo/agenda | baja | ≤ 20 | ≤ 30 | > 30 |
+  | ROAS sem. | sube | ≥ [n] | ≥ [n] | < [n] |
+  | Costo/agenda | baja | ≤ [n] | ≤ [n] | > [n] |
   | CPM | baja | | | |
-  | CTR | sube | ≥ 2 % | ≥ 1 % | < 1 % |
+  | CTR | sube | ≥ [%] | ≥ [%] | < [%] |
   | Clicks LP | sube | | | |
-  | Conv. LP | sube | ≥ 2 % | ≥ 1 % | < 1 % |
-  | Frecuencia | neutro | ≤ 3 | ≤ 3,5 | > 3,5 |
+  | Conv. LP | sube | ≥ [%] | ≥ [%] | < [%] |
+  | Frecuencia | neutro | ≤ [n] | ≤ [n] | > [n] |
 
 - **Curvas semana a semana de la cohorte**: las 15 métricas del bloque KPI (Inversión, Agendas, Costo por agenda, Ventas
   (deals), Facturación, ROAS, Profit, % Present. a zoom, % Cierre zoom-cliente, % Cierre agenda-cliente, CPM, CTR,
@@ -150,27 +150,27 @@ sus programas. URLs: F3 `https://claude.ai/artifact/1vADMkPxwLLjPDN9fFJ2Pd`, F4 
 
 ### F5 · Imagen KPI (las filas del Excel)
 
-| Bloque | Fila | Total | Semana 1 (05-11 oct) |
+| Bloque | Fila | Total | Semana [n] (05-11 oct) |
 |---|---|---|---|
-| General | Inversión | $17.143,16 | $2.571,45 |
-| General | Agendas | 376 | 86 |
-| General | Costo por agenda | $45,59 | $29,90 |
-| General | Ventas | 60 | 7 |
-| General | Facturación | 105.065 | $14.050 |
-| General | ROAS | 6,13 | 5,46 |
-| General | Profit | $87.921,84 | $11.478,55 |
-| Comercial | % de presentación a zoom | 57 % | 57 % |
-| Comercial | % de cierre zoom a cliente | 18 % | 18 % |
-| Comercial | % de cierre agenda a cliente | 8,68 % | 8,14 % |
-| Tráfico | CPM | 13,654 | 13,8 |
-| Tráfico | CTR | 1,96 | 2,04 |
-| Tráfico | % Clicks a landing page | 89,98 | 90 |
-| Tráfico | % Conversión landing page | 2,79 | 3,93 |
-| Tráfico | Costo por agenda | $54,97 | $29,90 |
-| Tráfico | Frecuencia | 2,34 | 2,36 |
+| General | Inversión | [monto] | [monto] |
+| General | Agendas | [n] | [n] |
+| General | Costo por agenda | [monto] | [monto] |
+| General | Ventas | [n] | [n] |
+| General | Facturación | [n] | [monto] |
+| General | ROAS | [n] | [n] |
+| General | Profit | [monto] | [monto] |
+| Comercial | % de presentación a zoom | [%] | [%] |
+| Comercial | % de cierre zoom a cliente | [%] | [%] |
+| Comercial | % de cierre agenda a cliente | [%] | [%] |
+| Tráfico | CPM | [n] | [n] |
+| Tráfico | CTR | [n] | [n] |
+| Tráfico | % Clicks a landing page | [n] | [n] |
+| Tráfico | % Conversión landing page | [n] | [n] |
+| Tráfico | Costo por agenda | [monto] | [monto] |
+| Tráfico | Frecuencia | [n] | [n] |
 
-Comprobaciones: Profit = Facturación − Inversión (105.065 − 17.143 = 87.922 ✔). ROAS = Facturación ÷ Inversión
-(105.065 ÷ 17.143 = 6,13 ✔). % cierre agenda a cliente ≈ % show × % cierre zoom (57 % × 18 % ≈ 10 %; en la tabla 8,68 %:
+Comprobaciones: Profit = Facturación − Inversión ([n] − [n] = [n] ✔). ROAS = Facturación ÷ Inversión
+([n] ÷ [n] = 6,13 ✔). % cierre agenda a cliente ≈ % show × % cierre zoom ([%] × [%] ≈ [%]; en la tabla [%]:
 **no cuadra exacto**, porque el Excel calcula cada tasa sobre grupos distintos; el CRM las calcula sobre el mismo grupo
 (187) y lo dice en "Cómo se calcula"). El costo por agenda sale dos veces con valores distintos en el Total (45,59 y
 54,97) e iguales en la semana: uno con agendas del CRM y otro con agendas del pixel (D-1). Estos números son de 30X: sirven
@@ -186,27 +186,27 @@ Cada fila: el nombre del Excel → el concepto del CRM → dónde vive o qué fa
 | M2 | Inversión de agenda / Otras campañas | Gasto de agenda | gasto de campañas con propósito `agenda` | ✅ (semáforo) | `lib/semaforo/costo-por-agenda.ts`; "Otras" = total − agenda − lanzamiento, falta exponerlo |
 | M3 | Agendas | Agendadas (CRM, área Paid) | citas creadas en el rango | ✅ | `lib/queries/hechos/agenda.ts` |
 | M4 | Agendas según Meta | Agendas según Meta | `gasto_pauta.agendas_meta` | ✅ | `metricas.md` §1.9 |
-| M5 | Costo por agenda (General) | Costo por agenda del Hub | gasto de agenda ÷ agendas CRM de Paid | 🟡 249 | se construye (hija E) |
+| M5 | Costo por agenda (General) | Costo por agenda del Hub | gasto de agenda ÷ agendas CRM de Paid | 🟡 [n] | se construye (hija E) |
 | M6 | Costo por agenda (Tráfico) | Costo por agenda del semáforo | gasto de agenda ÷ agendas según Meta | ✅ | `costoPorAgenda` |
-| M7 | Ventas | Ventas de Paid | deals de Paid en Abonado o Completo | ✅ | módulo de venta (352) |
+| M7 | Ventas | Ventas de Paid | deals de Paid en Abonado o Completo | ✅ | módulo de venta ([n]) |
 | M8 | Ventas totales | Ventas | todas las áreas | ✅ | ídem |
-| M9 | Facturación | Vendido de Paid (USD) | Σ valor vendido | ✅ | ídem (369) |
-| M10 | ROAS / ROAS blend | ROAS | Vendido Paid ÷ gasto USD, ancla por paso | ✅ | 355 |
+| M9 | Facturación | Vendido de Paid (USD) | Σ valor vendido | ✅ | ídem ([n]) |
+| M10 | ROAS / ROAS blend | ROAS | Vendido Paid ÷ gasto USD, ancla por paso | ✅ | [n] |
 | M11 | Profit | Profit (nuevo nombre) | Vendido Paid USD − gasto USD | ❌ | trivial sobre M9 y M1; fila nueva en `metricas.md` y en `overview.md` §11 |
 | M12 | % presentación a zoom | % de show | `showPorCita` | ✅ | `lib/deals/resultados-de-llamada.ts` |
 | M13 | % cierre zoom a cliente | Cierre de ventas | ventas ÷ shows | ✅ | ídem |
 | M14 | % cierre agenda a cliente | Agenda → venta | ventas ÷ agendas del grupo | ✅ | ídem |
-| M15 | CPM | CPM | gasto ÷ impresiones × 1000 | ❌ | migración + sync (hija D) |
+| M15 | CPM | CPM | gasto ÷ impresiones × [n] | ❌ | migración + sync (hija D) |
 | M16 | CTR | CTR | clics al enlace ÷ impresiones | ❌ | ídem |
 | M17 | % Clicks a landing | Llegada a la landing | vistas de landing ÷ clics al enlace | ❌ | ídem |
 | M18 | % Conversión landing | Conversión de la landing | registros Paid del CRM ÷ vistas de landing | ❌ | ídem |
 | M19 | Frecuencia | Frecuencia | impresiones ÷ alcance (D-5) | ❌ | ídem |
-| M20 | Cumplimiento: agendas / ventas pauta / ventas totales | Cumplimiento de la cohorte | llevamos ÷ meta; ÷ esperado a la fecha | 🟡 371 tiene cupos y USD | agendas e inversión de cohorte faltan (migración); hija C |
+| M20 | Cumplimiento: agendas / ventas pauta / ventas totales | Cumplimiento de la cohorte | llevamos ÷ meta; ÷ esperado a la fecha | 🟡 [n] tiene cupos y USD | agendas e inversión de cohorte faltan (migración); hija C |
 | M21 | Agendas/día requeridas, inversión requerida | Agendas requeridas por día | `calcularProyeccion` | ✅ agendas · ❌ inversión | `lib/queries/proyeccion.ts:246`; inversión requerida = agendas requeridas × costo por agenda (meta o promedio) |
-| M22 | Día vs promedio de 7 días | Variación contra el promedio | (día − prom. 7) ÷ prom. 7 | ❌ | fase 2 (§12) |
-| M23 | Ventas con UTM de pauta sin origen | Ventas sin atribución | ventas con `utm_medium` pago y sin área Paid | ❓ | en Retia el área sale de la regla (`resolverCanal`), así que no debería pasar; la hija E lo verifica y, si da 0, no se muestra |
-| M24 | Ranking de anuncios | ROAS por anuncio | 350 | ✅ | vista Anuncio de la tabla del 355 |
-| M25 | Anuncios sin id / registros sin UTM | Traza (290) | | 🟡 cuenta, no lista por anuncio | hija E |
+| M22 | Día vs promedio de [n] días | Variación contra el promedio | (día − prom. [n]) ÷ prom. [n] | ❌ | fase [n] (§12) |
+| M23 | Ventas con UTM de pauta sin origen | Ventas sin atribución | ventas con `utm_medium` pago y sin área Paid | ❓ | en Retia el área sale de la regla (`resolverCanal`), así que no debería pasar; la hija E lo verifica y, si da [n], no se muestra |
+| M24 | Ranking de anuncios | ROAS por anuncio | [n] | ✅ | vista Anuncio de la tabla del 355 |
+| M25 | Anuncios sin id / registros sin UTM | Traza ([n]) | | 🟡 cuenta, no lista por anuncio | hija E |
 | M26 | Variación semana contra semana | Variación | `lib/variacion.ts` | ✅ | reusar |
 | M27 | Semáforo por métrica | Objetivos | `objetivos.meta` / `aceptable` | ✅ tabla | cargar filas (D-6) |
 
@@ -269,7 +269,7 @@ ALTER TYPE metrica_objetivo ADD VALUE IF NOT EXISTS 'inversion';
   pero el valor no se puede **usar** en la misma transacción: la migración solo lo agrega.
 - Después: `metricaObjetivoEnum` en `schema.ts` con los dos valores; quien lea el enum (Ajustes de metas, 310) tiene que
   mostrarlos con su unidad (agendas = número; inversión = moneda con `objetivos.moneda`).
-- **Las metas**: los valores de agendas e inversión de cada cohorte los carga Mani (o gerencia) desde Hub › metas (310),
+- **Las metas**: los valores de agendas e inversión de cada cohorte los carga desarrollo (o gerencia) desde Hub › metas (310),
   por el molde; nunca un seed con valores inventados.
 
 ## 6. La pestaña que se construye
@@ -299,7 +299,7 @@ Orden, de arriba a abajo (lo principal arriba y nunca plegado; `docs/structure.m
    UTM, 311, con la regla que lo clasificó, 248). Anuncio = ranking por inversión con agendas, costo por agenda, ventas y
    ROAS (350), marcando "gastó sin agendas".
 6. **La traza**: anuncios con gasto en el periodo cuyos envíos pagos llegan sin `utm_id` (lista por anuncio: nombre,
-   campaña, gasto, envíos sin id) y registros sin UTM (conteo y %, que ya existe). Es la lista para la sesión con César.
+   campaña, gasto, envíos sin id) y registros sin UTM (conteo y %, que ya existe). Es la lista para la sesión con pauta B.
 7. **ROAS proyectado** (375), como hoy.
 8. **Embudo del formulario** y por pregunta, como hoy en Origen.
 
@@ -312,7 +312,7 @@ una tabla por programa.
 
 ## 7. Decisiones
 
-Aprobadas por Mani el 9-nov ("sí" a D-1 a D-7). D-6 queda con los valores pendientes de Paid Media.
+Aprobadas por desarrollo el 9-nov ("sí" a D-1 a D-7). D-6 queda con los valores pendientes de Paid Media.
 
 | # | Decisión |
 |---|---|
@@ -322,14 +322,14 @@ Aprobadas por Mani el 9-nov ("sí" a D-1 a D-7). D-6 queda con los valores pendi
 | D-4 | Inversión y costos en la moneda del gasto (COP); Facturación, ROAS y Profit en USD con la TRM del día; nunca una suma de monedas |
 | D-5 | Frecuencia: por día mientras no exista el alcance del rango; la hija D evalúa pedir a Meta el alcance por semana (`time_increment=7` o `time_range` por semana) y lo guarda solo si es barato; si no, la fila semanal dice "—" con la razón |
 | D-6 | Umbrales como filas de `objetivos`; los de 30X (§2 F4) son la propuesta, se cargan solo cuando Paid Media de Retia los confirme |
-| D-7 | Estado de cumplimiento: ≥ 100 % de lo esperado En meta; ≥ 65 % En seguimiento; < 65 % Rezagado. Los cortes son tipo (constantes en el módulo de cumplimiento), no filas |
+| D-7 | Estado de cumplimiento: ≥ [n] de lo esperado En meta; ≥ [%] En seguimiento; < [%] Rezagado. Los cortes son tipo (constantes en el módulo de cumplimiento), no filas |
 
 **Preguntas abiertas que no bloquean la demo** (anotar respuesta en este doc cuando lleguen):
 - PQ-1 (Paid Media): ¿"PowerTalk" es un programa de Retia que hay que crear en el CRM?
 - PQ-2 (Paid Media): ¿los umbrales de D-6 valen para Retia y en qué moneda (el costo por agenda de 30X es USD, el de
   Retia se mide en COP)?
 - PQ-3 (Paid Media): ¿qué semana cerrada se usa para cuadrar contra el Excel? (criterio de aceptación del 412).
-- PQ-4 (Mani): ¿la inversión requerida usa la meta de costo por agenda de `objetivos` o el promedio de la cohorte? La
+- PQ-4 (desarrollo): ¿la inversión requerida usa la meta de costo por agenda de `objetivos` o el promedio de la cohorte? La
   propuesta muestra las dos, como 30X.
 
 ## 8. El reparto: sesión padre y sesiones hijas
@@ -347,7 +347,7 @@ migraciones, sin `npm test` de la suite completa, sin tocar el tracker, el hando
 | B · Tabla semanal | `t412-b` | `lib/queries/hechos/pauta-semanal.ts` (nuevo), `components/pauta/tabla-semanal.tsx` (nuevo), `tests/pauta-semanal.test.ts` (nuevo), filas M11 y M15-M19 en `docs/metricas.md`, vocabulario | hechos existentes | — (Tráfico con "—" hasta D) |
 | C · Cumplimiento | `t412-c` | `lib/metas/cumplimiento-de-cohorte.ts` (nuevo, junto a `lib/metas/frase-de-avance.ts`; reusa `lib/queries/vamos-a-llegar.ts` del 371), `components/pauta/cumplimiento.tsx` (nuevo), `tests/cumplimiento-de-cohorte.test.ts` | `lib/queries/proyeccion.ts`, `objetivos` | migración para agendas e inversión (antes, con cupos y USD) |
 | D · Tráfico de Meta | `t412-d` | `lib/pauta/meta-api.ts`, `lib/pauta/sincronizar.ts`, sus tests | `gasto_pauta` nuevo | migración en `main` |
-| E · Traza y costo CRM | `t412-e` | `lib/queries/traza-por-anuncio.ts` (nuevo), `components/pauta/traza.tsx` (nuevo), costo por agenda del CRM en `lib/queries/hechos/` (función nueva), tests | 290, 249 | — |
+| E · Traza y costo CRM | `t412-e` | `lib/queries/traza-por-anuncio.ts` (nuevo), `components/pauta/traza.tsx` (nuevo), costo por agenda del CRM en `lib/queries/hechos/` (función nueva), tests | [n], [n] | — |
 
 **Contratos entre hijas** (para que A componga sin esperar): cada hija exporta un componente de servidor con estas props
 y A los llama; si una hija no llegó, A deja el hueco con un comentario y nada visible.
@@ -455,7 +455,7 @@ esperado a la fecha (§2 F4 y §6 punto 2).
    objetivos 'costo_por_agenda' y, aparte, promedio de la cohorte). Si la meta ya se cumplió: "Meta cumplida: no hace
    falta más inversión".
 6. Atraso/adelanto: meta × esperado − llevamos, en la unidad de cada barra.
-7. Tests: cohorte a mitad (50 % esperado) con 40 % llevado = En seguimiento (0,8); con 30 % = Rezagado; meta cumplida;
+7. Tests: cohorte a mitad ([%] esperado) con [%] llevado = En seguimiento (0,8); con [%] = Rezagado; meta cumplida;
    sin meta; cohorte cerrada; otro programa no se cuela.
 Done: el componente muestra las tres barras con su estado en dev:local con la cohorte activa de un programa.
 ```
@@ -485,7 +485,7 @@ Objetivo: (a) la lista de anuncios con gasto cuyos envíos pagos llegan sin utm_
 2. (b) gasto de agenda (D-2, el predicado del semáforo) ÷ agendas del CRM de área Paid (hechos/agenda.ts), en COP. Función
    en lib/queries/hechos/ y su fila en metricas.md pasa de 🟡 a ✅. Exponla para que B la use.
 3. Verifica M23 (ventas con UTM de pauta sin área Paid): con resolverCanal no debería existir; si un select contra la base
-   local da 0, no se muestra y lo anotas; si da > 0, lista y avisa a la padre.
+   local da [n], no se muestra y lo anotas; si da > 0, lista y avisa a la padre.
 4. Tests en los dos sentidos para (a) y (b), otro programa no se cuela, anulados no cuentan.
 ```
 
@@ -507,7 +507,7 @@ Pasos (§8 del doc):
    docs/tasks/README.md y en sus archivos.
 2. Migración del §5 (gasto_pauta: impresiones, alcance, clics_enlace, vistas_landing; metrica_objetivo: agendas,
    inversion). Edita schema.ts, db:generate con pty, LEE el SQL, añade SET lock_timeout, prueba en PGlite con los tests
-   de pauta, revisa pg_stat_activity, mira el ref de la URL, db:migrate (pide el ok de Mani antes de aplicar en
+   de pauta, revisa pg_stat_activity, mira el ref de la URL, db:migrate (pide el ok de desarrollo antes de aplicar en
    producción), push.
 3. Lanza en paralelo las hijas A, B, C y E (start_session, use_worktree true, contexto fresh) con el prefijo común + su
    brief del §9, tal cual. Lanza D cuando la migración esté en main.
@@ -519,19 +519,19 @@ Pasos (§8 del doc):
    README del tracker, handoff (Memory + prompt de la próxima sesión), hub.md §0 si cambia el orden.
 7. Para la demo, mínimo A + B (General y Comercial) + C (cupos y USD). Si no da el tiempo, eso es lo que se empuja.
 
-Pendientes de Mani que no son código (§13 del doc): no los hagas tú, recuérdalos al cerrar.
+Pendientes de desarrollo que no son código (§13 del doc): no los hagas tú, recuérdalos al cerrar.
 ```
 
 ## 11. Verificación y demo
 
-- **Cuadre contra el Excel** (criterio del 412): Mani consigue de Paid Media una semana cerrada del Excel de un programa
+- **Cuadre contra el Excel** (criterio del 412): desarrollo consigue de Paid Media una semana cerrada del Excel de un programa
   (PQ-3) y se compara fila por fila con la tabla. Diferencias esperadas y ya explicadas: agendas del CRM ≠ agendas del
   pixel (D-1); tasas sobre el mismo grupo (187) ≠ tasas del Excel; COP vs USD (D-4).
 - **Recorrido**: gerente y paid trafficker; `?seccion=origen` viejo redirige; cada cifra abre su lista; "—" donde falta
   tráfico; cumplimiento con y sin meta; 375 px sin scroll horizontal.
 - **Guión de demo (5 min)**: 1) "Esto es su Excel": la tabla semanal con Total y semanas. 2) Cumplimiento de la cohorte:
   en meta o rezagado, y cuánto hay que invertir por día. 3) De dónde vienen: Ver por Canal → Campaña → Anuncio. 4) La
-  traza: los anuncios que César tiene que arreglar. 5) ROAS proyectado. Lo que falta, dicho: tráfico de Meta (CPM, CTR,
+  traza: los anuncios que pauta B tiene que arreglar. 5) ROAS proyectado. Lo que falta, dicho: tráfico de Meta (CPM, CTR,
   landing, frecuencia) entra con la hija D.
 
 ## 12. Fuera del 412: lo que queda anotado para después
@@ -540,27 +540,27 @@ Ninguno tiene ticket todavía; cada uno dice de dónde sale y qué haría falta.
 
 | # | Qué | Fuente | Qué haría falta |
 |---|---|---|---|
-| X-1 | El día contra el promedio de los últimos 7 días (en Hub › Hoy o en Pauta) | F3 | ticket; reusa `Variacion` |
-| X-2 | Atajos de periodo "Últimos 7/14/28 días" y "Todo" | F3 | ampliar `atajosDePeriodo` (`lib/periodo.ts`) con su test; afecta a todo el Hub |
-| X-3 | Ranking de creativos con ventas de la cohorte, "Revisar" y "ventas sin creativo" | F3 | sobre 350; ticket |
+| X-1 | El día contra el promedio de los últimos [n] días (en Hub › Hoy o en Pauta) | F3 | ticket; reusa `Variacion` |
+| X-2 | Atajos de periodo "Últimos [n]/14/28 días" y "Todo" | F3 | ampliar `atajosDePeriodo` (`lib/periodo.ts`) con su test; afecta a todo el Hub |
+| X-3 | Ranking de creativos con ventas de la cohorte, "Revisar" y "ventas sin creativo" | F3 | sobre [n]; ticket |
 | X-4 | Agendas diarias por programa con interruptores (vista todos los programas) | F3 | gráfica del 370 en `/hub` |
 | X-5 | Campañas de reconocimiento y por ICP medidas aparte | F3 (ask de 30X) | operativo de Paid Media; el CRM ya separa por propósito (D-2) |
-| X-6 | Indicadores de seteo y seguimiento (tiempo al primer contacto, intentos en 24 h, % con próximo paso, días agenda → venta) | F3 | es Comercial, no Pauta; cruzar con 390, 391 y la sesión con las closers |
-| X-7 | Texto de accionable / highlights por semana y programa | F4 | ¿un campo de nota por semana en el Hub o lo genera el MCP analítico (407)? decidir |
+| X-6 | Indicadores de seteo y seguimiento (tiempo al primer contacto, intentos en [n] h, % con próximo paso, días agenda → venta) | F3 | es Comercial, no Pauta; cruzar con [n], [n] y la sesión con las closers |
+| X-7 | Texto de accionable / highlights por semana y programa | F4 | ¿un campo de nota por semana en el Hub o lo genera el MCP analítico ([n])? decidir |
 | X-8 | Etiqueta de escalabilidad del programa ("Escalable", "No escalable todavía") | F4 | juicio humano; ¿campo del programa? decidir |
 | X-9 | Ventas cruzadas entre programas (anuncio de A vendió B) | F3 | **no se hace**: el programa es frontera |
-| X-10 | Productos y SKUs | F2 | 376, fase 2 |
-| X-11 | Descarga de transcripciones de Grain por tipo de cierre, programa y cohorte | F2 | frente de media (328 a 330) |
+| X-10 | Productos y SKUs | F2 | [n], fase [n] |
+| X-11 | Descarga de transcripciones de Grain por tipo de cierre, programa y cohorte | F2 | frente de media ([n] a [n]) |
 | X-12 | Parrilla de media conectada al flujo de edición | F2 | `docs/media/` |
 
 **Los Excels diarios de Pauta (Comunicarte y Tactical) cruzados fila por fila con el CRM, con la recomendación y los tickets propuestos 413 a 418 (el 413 es el audit total, prioridad 1):** `docs/paid-media-excels-2026-11-10.md`.
 
-## 13. Tareas de Mani que no son código
+## 13. Tareas de desarrollo que no son código
 
-- Verificar que **Dani Rodríguez** tiene usuario activo con rol paid trafficker y que entra (no pudo en la reunión).
+- Verificar que **media B** tiene usuario activo con rol paid trafficker y que entra (no pudo en la reunión).
 - Pedir a Paid Media: el Excel de una semana cerrada (PQ-3), confirmar umbrales (PQ-2) y PowerTalk (PQ-1).
-- Sesión de 30 min con **César** (y Ander) para la plantilla de UTM, con la lista de la traza (hija E) en la mano. El
-  plazo que puso Daniel Tovar era el viernes 7-nov: ya venció.
-- Sesiones de 30 min con **Andrea, Maru y Dana** (closers), pedidas por Daniel Tovar para la semana del 3-nov.
-- Escribirles a **Alfredo y Mariana** (EstadoX) para ponerse a disposición.
+- Sesión de 30 min con **pauta B** (y pauta A) para la plantilla de UTM, con la lista de la traza (hija E) en la mano. El
+  plazo que puso gerencia era el viernes 7-nov: ya venció.
+- Sesiones de 30 min con **closer A, closer B y closer E** (closers), pedidas por gerencia para la semana del 3-nov.
+- Escribirles a **los contactos de EstadoX** (EstadoX) para ponerse a disposición.
 - Cargar las metas de agendas e inversión de cada cohorte activa cuando exista la migración (Hub › metas).

@@ -1,6 +1,6 @@
 # 0086: El Hub reemplaza al Dashboard y a Metas, y el periodo se compara "con" algo, sin A ni B
 
-- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/_archivo/hub.md` H-1, H-2 y H-12). Se construye en los
+- **Estado:** aceptado, 14-oct-2026 (desarrollo, audit del Hub, `docs/_archivo/hub.md` H-1, H-2 y H-12). Se construye en los
   tickets 250, 251 y 252.
 - **Enmienda:** ADR 0050 (la tab Dashboard pasa a llamarse Hub), ADR 0067 punto 2 (cómo se presenta el selector
   de periodo; la regla de comparación no cambia), ADR 0082 (lo que el closer no abre ahora se llama Hub).
@@ -10,10 +10,10 @@
 
 ## Contexto
 
-El reporte diario de septiembre (cinco páginas armadas a mano por Michael, que sale del equipo) contestaba
+El reporte diario de septiembre (cinco páginas armadas a mano por operaciones, que sale del equipo) contestaba
 cada noche si se iba a llegar a la meta y qué se hacía al otro día. El CRM ya tiene casi todas esas cifras, pero
 repartidas entre las cuatro pestañas del Dashboard (Pulso, Operación, Dinero, Pauta) y una página Metas aparte.
-Mani, 14-oct: el dashboard *"está súper desorganizado, súper difícil de entender"*, y el selector de periodo con
+Desarrollo, 14-oct: el dashboard *"está súper desorganizado, súper difícil de entender"*, y el selector de periodo con
 A y B no se entiende (*"B no lo entiendo bien"*).
 
 ## Decisión
@@ -39,7 +39,7 @@ A y B no se entiende (*"B no lo entiendo bien"*).
 ## Consecuencias
 
 - Pulso desaparece como pestaña: lo suyo (meta del mes, banderas, alertas) se reparte en Hoy.
-- El PDF del 021 sigue congelado: Hoy y el resumen de las 18 h (ADR 0089) cubren el reporte de Michael.
+- El PDF del 021 sigue congelado: Hoy y el resumen de las 18 h (ADR 0089) cubren el reporte de operaciones.
 - Ningún cálculo cambia por renombrar: las consultas siguen en `lib/queries/` (`docs/_archivo/hub.md` §5).
 
 ## Alternativas descartadas
@@ -47,6 +47,6 @@ A y B no se entiende (*"B no lo entiendo bien"*).
 | Alternativa | Por qué no |
 |---|---|
 | Un Hub nuevo al lado del Dashboard | dos lugares para la misma cifra durante la transición |
-| Solo cambiar el nombre | no arregla el desorden, que es lo que Mani reportó |
+| Solo cambiar el nombre | no arregla el desorden, que es lo que desarrollo reportó |
 | Dejar A y B y explicarlo | la explicación es la señal de que el control no se entiende solo |
 | Sin comparación por defecto | Gerencia pidió el contraste (GC-36); esconderlo lo vuelve opcional |

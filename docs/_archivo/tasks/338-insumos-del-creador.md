@@ -3,7 +3,7 @@ id: 338
 etapa: media
 serves: "F4 (daily del 26-oct: banco de insumos del creador e inbox de crudos) · verificación de crudos del 28-oct, faltante 2"
 depends: [316, 321]
-status: descartado  # 25-dic (Mani): nadie lo repitió el 24-dic
+status: descartado  # 25-dic (desarrollo): nadie lo repitió el 24-dic
 ---
 
 # 338 — Insumos del creador

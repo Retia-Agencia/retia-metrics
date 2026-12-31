@@ -11,7 +11,7 @@ status: done
 ## Objetivo
 Un gerente da de alta a un closer (correo, nombre, rol, `closerId`, correo de Calendly,
 programas donde vende) y ese closer empieza a contar en las métricas, sin CLI. Lo mismo para
-otro gerente (Mani, 16-sep: closers **y** managers se agregan desde la UI; así se da de alta
+otro gerente (desarrollo, 16-sep: closers **y** managers se agregan desde la UI; así se da de alta
 a todos los usuarios reales al salir a producción).
 
 ## Alcance
@@ -42,5 +42,5 @@ a todos los usuarios reales al salir a producción).
   acepte escrituras adicionales dentro de su mismo `ejecutarJuntas`.
 - Deuda: un uuid de programa inexistente sale como "Error interno." en vez de 400.
 - El CLI de emergencia valida con el mismo esquema, así que dar de alta un closer ahora exige al
-  menos un uuid de programa: `npm run usuarios -- agregar <correo> closer "Andrea" <uuid>` (antes
+  menos un uuid de programa: `npm run usuarios -- agregar <correo> closer "closer A" <uuid>` (antes
   bastaba el `closer_id`). Los uuids salen de `npm run db:studio`. Un gerente no los necesita; no desactiva membresías ni escribe `change_log` (la pantalla es la vía completa).

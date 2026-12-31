@@ -1,6 +1,6 @@
 # 0064 — Un programa puede tener varios formularios activos a la vez
 
-- **Estado:** aceptado · 30-sep-2026 (Mani, en la sesión que llevó los Typeform a Dapta Forms). **Enmienda el
+- **Estado:** aceptado · 30-sep-2026 (desarrollo, en la sesión que llevó los Typeform a Dapta Forms). **Enmienda el
   punto 2 del ADR 0039** (una sola fuente activa por programa) y toca el punto 1 del ADR 0057 (dónde vive el
   link del formulario). Se construye en el ticket 131.
 - **Relacionadas:** ADR 0005 (las garantías viven en la base), ADR 0012 (instancias en la base), ADR 0043
@@ -8,7 +8,7 @@
 
 ## Contexto
 
-Retia lleva sus formularios de Typeform a Dapta Forms (30-sep). Mani: *"cada programa puede tener 1 o más
+Retia lleva sus formularios de Typeform a Dapta Forms (30-sep). Desarrollo: *"cada programa puede tener 1 o más
 links de forms, porque cuando se hace una migración va a haber un punto en el que ambos siguen activos"*.
 Durante el cambio, el link viejo sigue en anuncios, bios y mensajes ya enviados. Si el CRM acepta solo una
 fuente activa, el día del corte uno de los dos formularios deja de entrar al CRM. El 404 queda en el log,
@@ -42,7 +42,7 @@ del sync de Sheets** (F-07, ADR 0031). Las dos dejaron de aplicar:
 sobre `programs.form_url`, que es uno solo. Con dos formularios activos, el CRM tiene que repartir uno y
 recibir los dos. La recomendación del 131 es mover el link público a la fuente (`sources.form_url`), con una
 fuente marcada como **principal** por programa (índice único parcial `WHERE principal`). El generador usa la
-principal, y `programs.form_url` deja de ser la fuente de verdad. Decide Mani al tomar el ticket.
+principal, y `programs.form_url` deja de ser la fuente de verdad. Decide desarrollo al tomar el ticket.
 
 ## Alternativas descartadas
 

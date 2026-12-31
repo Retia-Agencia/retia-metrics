@@ -1,24 +1,24 @@
 ---
 id: 103
 etapa: E2
-serves: "ADR 0037 · decisiones de Mani del 27-sep (ticket 045, sección ⚠️)"
+serves: "ADR 0037 · decisiones de desarrollo del 27-sep (ticket 045, sección ⚠️)"
 depends: [045, 046, 047]
 status: done
 ---
 
-# 103 — El motor de etapas con las decisiones de Mani del 27-sep
+# 103 — El motor de etapas con las decisiones de desarrollo del 27-sep
 
 ## Por qué existe
 
-El 27-sep dos sesiones trabajaron E2 en paralelo sobre el mismo `main`. Quedó el motor de Alejandro
+El 27-sep dos sesiones trabajaron E2 en paralelo sobre el mismo `main`. Quedó el motor de desarrollo B
 (`lib/deals/mover-etapa.ts`), que está bien armado: transacción real, reja de concurrencia, hechos leídos
-de la base, historial en la misma operación, guardián. Pero Mani tomó cinco decisiones en la otra sesión
+de la base, historial en la misma operación, guardián. Pero desarrollo tomó cinco decisiones en la otra sesión
 que el motor no tiene, y dos de ellas lo contradicen. Ninguna de las cinco lanzaría un error: son
 cifras que se ven creíbles y están mal.
 
 ## Lo que hay que cambiar
 
-1. **Cohorte destino como columna aparte** (Mani: "guarda las dos"). Hoy Próxima Cohorte exige que
+1. **Cohorte destino como columna aparte** (desarrollo: "guarda las dos"). Hoy Próxima Cohorte exige que
    `deals.cohort_id` sea una cohorte `futuro`, o sea que el deal **se muda** de cohorte. Eso le quita el
    deal a la conversión de su cohorte de origen. Nueva columna `deals.cohorte_destino_id` (FK a
    `cohorts`, `restrict`); `cohort_id` sigue siendo la de origen. T19, T20, T21 y T28 exigen la destino.
@@ -27,7 +27,7 @@ cifras que se ven creíbles y están mal.
    existente queda `perdida`. El índice único pasa a `(tipo, lower(nombre))`. El motor rechaza un motivo
    de la lista equivocada: P pide `perdida`, T29 `reagenda`, T15 `retroceso`, R `recuperacion`. La
    pantalla del catálogo elige el tipo.
-3. **Mueven solo el dueño y los administradores**, y lo revisa el motor (Mani). Hoy el motor distingue
+3. **Mueven solo el dueño y los administradores**, y lo revisa el motor (desarrollo). Hoy el motor distingue
    sistema de persona pero deja "quién puede mover qué deal" a quien lo llame, que es la segunda puerta
    que alguien olvida. El `Actor` usuario trae su rol de vista; pasa si es el dueño o si
    `esAdministrador`. Un deal sin dueño solo lo mueve el sistema hasta que alguien lo reclame. El 403 dice
@@ -40,7 +40,7 @@ cifras que se ven creíbles y están mal.
 5. **`deals.motivo_id` se escribe al perder** (P), en la misma transacción. Hoy el motivo queda solo en el
    historial y la ficha del deal no lo tiene.
 
-## ✅ Confirmado por Mani el 27-sep
+## ✅ Confirmado por desarrollo el 27-sep
 
 6. **El requisito se llena en el mismo movimiento, como en HubSpot.** Hoy `moverEtapa` solo lee hechos:
    para pasar a Seguimiento, la pantalla primero tiene que escribir la fecha (otra escritura) y después

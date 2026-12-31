@@ -18,7 +18,7 @@ poder equivocarse en silencio.
 - **Dentro:** el gerente pega **el link** de la hoja; el CRM extrae el id (`/d/<id>/`) y lo muestra
   truncado. Se rechaza lo que no sea Sheets.
 - **Dentro:** el **correo de la service account** lo da el servidor desde el `client_email` del
-  JSON, con boton **Copiar**. 🩸 El vigente es `retia-metrics-sync@retia-growth.iam…`; el
+  JSON, con boton **Copiar**. 🩸 El vigente es `<correo-de-la-cuenta-de-servicio>…`; el
   `@retia-metrics.iam…` de `docs/estructura-bbdd.md` **esta obsoleto y hay que corregirlo**.
 - **Dentro:** la pestana se elige de una **lista que el CRM lee de la hoja**, no se teclea. Sin
   errores de tipeo, sin problemas con emojis, y **si la lista no carga, es que la hoja aun no esta

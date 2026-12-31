@@ -1,6 +1,6 @@
 # 0077 — Cada dato vive en la pantalla de su objeto, y lo que no se usa se quita
 
-- **Estado:** aceptado · 3-oct-2026 (Mani). Se construye en la ola O3 (`docs/_archivo/plan-reparto.md` §4), tickets 168 a 175.
+- **Estado:** aceptado · 3-oct-2026 (desarrollo). Se construye en la ola O3 (`docs/_archivo/plan-reparto.md` §4), tickets 168 a 175.
 - **Enmienda:** ADR 0012 (las instancias viven en la base: sigue, pero un catálogo nuevo ya no es la respuesta por
   defecto), ADR 0034 (las plataformas de pago se administran desde el programa, no desde Catálogos), ADR 0074 (la
   cuenta de Calendly se elige en el perfil y en el Equipo del programa, de las cuentas libres), ADR 0070 (el pendiente
@@ -11,7 +11,7 @@
 
 ## Contexto
 
-Mani recorrió el CRM como gerente y como closer (3-oct, `docs/anotaciones.md` A-52 a A-76) y lo que más pesa no es
+Desarrollo recorrió el CRM como gerente y como closer (3-oct, `docs/anotaciones.md` A-52 a A-76) y lo que más pesa no es
 un bug: es que **la información que va junta está repartida**. Lo de un programa vive en cuatro lugares (tab
 Programa, Ajustes → Programas, Ajustes → Fuentes, Catálogos → Plataformas y Recursos → Enlaces de pago). Lo de un
 usuario en tres (`/perfil`, `/ajustes/usuarios`, `/mi-dia`). Hay pantallas que nadie usa (Personas, Orígenes del

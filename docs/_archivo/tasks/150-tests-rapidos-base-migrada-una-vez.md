@@ -17,7 +17,7 @@ ticket también corran más rápido en local.
 
 `tests/helpers/base-de-prueba.ts` ya cachea el volcado de la base migrada, pero **por archivo**: vitest aísla los
 módulos de cada archivo, así que ~91 archivos de test pagan cada uno `new PGlite()` (~700 ms) y las 58
-migraciones (~150 ms). La suite completa se cortó tres veces a los 480 s en la Mac de Mani (1-oct, handoff), y
+migraciones (~150 ms). La suite completa se cortó tres veces a los 480 s en la Mac de desarrollo (1-oct, handoff), y
 desde ese día no se corre en local: la corre el CI (~6,5 min de `npm test`). Con olas de varias sesiones, el CI de
 `main` es la reja de cada checkpoint (`plan-reparto.md` §6), y cada minuto de esa corrida es un minuto en que
 nadie puede empujar.
@@ -44,7 +44,7 @@ nadie puede empujar.
 - [x] `npm test -- tests/x.test.ts` sigue funcionando solo, con o sin el volcado global.
 - [x] `AGENTS.md` (Feedback loops) dice el tiempo nuevo y, si existe, el bucle `test:cambios`.
 
-## Nota de cierre (1-oct, Mani)
+## Nota de cierre (1-oct, desarrollo)
 
 - **Hecho** (`0e65c15`): `tests/helpers/volcado-global.ts` (globalSetup) migra y vuelca la base una vez por
   corrida a una carpeta temporal que borra al terminar; `crearBaseDePrueba` la carga y, si no existe, migra por

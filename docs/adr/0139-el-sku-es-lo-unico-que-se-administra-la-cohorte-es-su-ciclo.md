@@ -1,6 +1,6 @@
 # 0139 — El SKU es lo único que se administra; la cohorte queda como el ciclo C<N> que nace con él
 
-- **Estado:** aceptada · 20-nov-2026 (Mani, grill del ticket 376 después del corte 1, PR 53).
+- **Estado:** aceptada · 20-nov-2026 (desarrollo, grill del ticket 376 después del corte 1, PR 53).
 - **Enmendado por:** ADR 0151 (8-dic-2026): la meta de cupos, la ventana y el inicio de clases pasan al SKU; el no solape es entre ciclos distintos.
   ADR 0165 (28-dic-2026): el SKU ya no tiene % de comisión, solo si paga comisión; el % es de cada closer.
 - **Reemplaza:** el punto 5 del ADR 0137 (la cohorte sigue existiendo y nace con el primer SKU) y su punto 1 en lo que
@@ -15,9 +15,9 @@
 ## Contexto
 
 El corte 1 del 376 (PR 53, migraciones 0153 a 0155) dejó SKUs, líneas del deal y la cohorte activa deducida de sus
-fechas. Quedaron tres cosas administradas a mano que Mani quiere fuera: crear cohortes en su pantalla, el ticket base y
+fechas. Quedaron tres cosas administradas a mano que desarrollo quiere fuera: crear cohortes en su pantalla, el ticket base y
 el % de comisión del programa (`programs.ticket_usd`, `programs.comision_porcentaje`), y la tabla `productos` con el
-cupo. Mani, 20-nov: "el SKU reemplaza todo"; "solo toca asociar SKUs a deals y ya".
+cupo. Desarrollo, 20-nov: "el SKU reemplaza todo"; "solo toca asociar SKUs a deals y ya".
 
 Lo que no se puede tirar sin perder el Hub: la ventana de venta y las metas. De la ventana salen «¿Vamos a llegar?»
 (`lib/queries/vamos-a-llegar.ts`), la proyección de cupos (`lib/queries/proyeccion.ts`), el cumplimiento y el ritmo
@@ -30,7 +30,7 @@ el 20-nov: 243 usos de `cohortId` en 60 archivos de `lib`, `app` y `components`;
 1. **El SKU es la única fila que alguien crea.** Campos del popup "Nuevo SKU" (vista del programa, solo
    `esAdministrador`): **Nombre** (texto libre), **Cohorte** (número N), **Precio de lista** (USD), **% de comisión** y
    **Cuenta como cupo**. Los tres últimos viven en el SKU (`skus.precio_lista_usd`, `skus.comision_porcentaje`,
-   `skus.cuenta_como_cupo`). El popup llega **vacío**: no prellena precio, % ni cupo de ningún lado (Mani, 20-nov). Precio
+   `skus.cuenta_como_cupo`). El popup llega **vacío**: no prellena precio, % ni cupo de ningún lado (desarrollo, 20-nov). Precio
    y % son obligatorios; cuenta como cupo arranca apagado.
 2. **Sin tabla de productos.** El nombre vive en el SKU (`skus.nombre` como se escribió y `skus.slug` normalizado:
    minúsculas, sin tildes, snake_case). El código sigue siendo `programa_slug_c<N>` (`tactical_investor_uno_a_uno_c3`),
@@ -47,7 +47,7 @@ el 20-nov: 243 usos de `cohortId` en 60 archivos de `lib`, `app` y `components`;
    botón "Nueva cohorte" y `crearCohorteAccion`. El botón Activar ya salió en el corte 1.
 5. **Precio de referencia del ciclo** = el menor precio de lista entre los SKUs activos con cupo del ciclo (sin
    ninguno: nulo, y la cifra lo dice como hoy dice "sin ticket"). Es la única respuesta a "¿cuánto vale un cupo de
-   este ciclo?" y la usan, con una sola función: la proyección de ROAS de una cita pendiente (decisión de Mani), la meta
+   este ciclo?" y la usan, con una sola función: la proyección de ROAS de una cita pendiente (decisión de desarrollo), la meta
    en USD (`meta de cupos × precio de referencia`), el ticket perdido del embudo y el valor de la venta directa cuando la
    pasarela no trae SKU. El menor, porque una proyección y una meta en caja no deben inflarse por un SKU caro.
    El **descuento** deja de usar el ticket: es por línea, `precio_lista_usd − valor_vendido_usd`, que la línea ya guarda.
@@ -66,10 +66,10 @@ el 20-nov: 243 usos de `cohortId` en 60 archivos de `lib`, `app` y `components`;
 |---|---|
 | Ventana y meta en cada SKU | Rompe el no solape del ADR 0123 y la meta de cohorte; Virtual C3 y Uno a uno C3 tendrían dos metas que sumar; reescribe ~380 usos y no llega al 15-dic |
 | Ventana en el SKU, metas en el ciclo | Dos fuentes de fecha para decidir a qué ciclo va una venta |
-| Sin fechas ni metas de ciclo | Mani lo planteó ("las ventanas dan igual"); se descartó al ver que de ellas salen «¿Vamos a llegar?», proyección, ritmo, meta de leads del día y semáforo, que Daniel Tovar usa en el Hub |
+| Sin fechas ni metas de ciclo | Desarrollo lo planteó ("las ventanas dan igual"); se descartó al ver que de ellas salen «¿Vamos a llegar?», proyección, ritmo, meta de leads del día y semáforo, que gerencia usa en el Hub |
 | Solo fecha de cierre (inicio deducido) | Una fecha menos, pero prohíbe huecos entre ciclos, que el ADR 0022 permite |
-| Mantener `productos` como agrupador | Mani, 20-nov: solo el SKU. El slug normalizado del SKU da el mismo agrupamiento sin una segunda tabla |
-| Prellenar precio y % del último SKU del mismo nombre | Mani prefiere teclearlos: un valor viejo arrastrado en silencio es peor que un campo vacío |
+| Mantener `productos` como agrupador | Desarrollo, 20-nov: solo el SKU. El slug normalizado del SKU da el mismo agrupamiento sin una segunda tabla |
+| Prellenar precio y % del último SKU del mismo nombre | Desarrollo prefiere teclearlos: un valor viejo arrastrado en silencio es peor que un campo vacío |
 | Precio de referencia = promedio vendido del ciclo | Nulo al arrancar el ciclo, que es cuando más se usa la proyección |
 
 ## Consecuencias

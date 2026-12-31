@@ -1,8 +1,8 @@
 # El Hub: el plan de las métricas del CRM
 
 > **Complemento de [`plan.md`](./plan.md) para los componentes 8 (Pauta) y 9 (Métricas), no reemplazo.** Nace
-> del audit del **14-oct-2026** (Mani y la sesión principal): las cinco versiones del reporte diario de
-> septiembre, el handoff de Meta del 13-oct, las notas de Mani sobre ROAS, CPI, CAC y el semáforo de 30X, el
+> del audit del **14-oct-2026** (desarrollo y la sesión principal): las cinco versiones del reporte diario de
+> septiembre, el handoff de Meta del 13-oct, las notas de desarrollo sobre ROAS, CPI, CAC y el semáforo de 30X, el
 > dashboard que hay hoy en el código y lo **medido** esa noche en producción, en Meta y en Typeform (solo
 > lecturas). Mandan sobre él los ADR **0086 a 0090** (nacen de esta sesión) y los tickets; el estado de cada
 > ticket vive solo en [`tasks/README.md`](./tasks/README.md) y las decisiones abiertas en `plan.md` §7 (lista
@@ -18,56 +18,56 @@ medido que cambia el plan.
 
 ---
 
-## 0. La entrega a Gerencia (weekly con Daniel Tovar, 3-nov): vigente, manda sobre el orden de §6
+## 0. La entrega a Gerencia (weekly con gerencia, 3-nov): vigente, manda sobre el orden de §6
 
-**Por qué existe esta sección.** En la weekly del 3-nov Daniel Tovar dijo que el Hub tiene la data pero "todavía no es
+**Por qué existe esta sección.** En la weekly del 3-nov gerencia dijo que el Hub tiene la data pero "todavía no es
 útil por los filtros que tiene", que él no lo usa porque "no está tal cual lo que yo necesito ver", y pidió cerrar una
 cosa antes de abrir otra: *"Entrega algo, entrégalo bien hecho, terminadísimo, que se sienta el entregable final y que
-en verdad está rodando. (...) Vamos a acabar primero comercial."* Mani se comprometió a la semana siguiente. Desde hoy
+en verdad está rodando. (...) Vamos a acabar primero comercial."* Desarrollo se comprometió a la semana siguiente. Desde hoy
 el trabajo del Hub es **esta entrega y nada más**: los tickets abiertos del componente 9 que no están en la fase 1
 quedan detrás, sin tocarse, hasta que la fase 1 esté en producción con su checkpoint verde.
 
-**El norte, en palabras de Dani:** *"Hay una meta por cumplir que es tanto por cupos como por plata, tanto por mes como
+**El norte, en palabras de gerencia:** *"Hay una meta por cumplir que es tanto por cupos como por plata, tanto por mes como
 por cohorte."* Cuatro combinaciones, siempre visibles (371). Y el CRM como **fuente única de verdad**: el reporte
-diario que Michael le manda a Dani sale de Hub › Hoy, con su misma plantilla, y se descarga en PDF (373).
+diario que operaciones le manda a gerencia sale de Hub › Hoy, con su misma plantilla, y se descarga en PDF (373).
 
 ### Lo que pidió, y dónde quedó (trazabilidad)
 
-| # | Lo que pidió Daniel Tovar | Qué hay hoy (medido en el código, 3-nov) | Ticket |
+| # | Lo que pidió gerencia | Qué hay hoy (medido en el código, 3-nov) | Ticket |
 |---|---|---|---|
-| G-1 | Periodo y cohorte (SKU) como filtros separados: *"o es el periodo o es el SKU, o son ambas cosas pero separadas"* | "Cohorte actual" es un atajo del periodo (`lib/periodo.ts:15`) | 377 |
-| G-2 | Ver cuándo empezó a venderse la cohorte y la primera venta del SKU, debajo del filtro | no existe | 377 |
-| G-3 | Nunca "monto": siempre tres columnas, **Vendido, Recaudado, Por cobrar**, y en Vendido los tres comparados | Vendido y Recaudado en tarjetas separadas, recaudado por fecha de abono; listas con "Monto" | 369, 374 |
-| G-4 | Las gráficas siguen los filtros (el histórico de la cohorte) | series fijas de 6 meses (`series-dinero.ts`) | 370 |
-| G-5 | "Cupos vendidos acumulado" se entiende: rótulos, eje, tooltip | eje `dd/mm / dd/mm`, comparación propia | 370 |
-| G-6 | Toda gráfica en **cupos y en plata**; ver por día y no solo acumulado (Mani, con el sí de Dani) | sin unidad ni paso | 370 |
-| G-7 | Un bloque fijo, abajo, que no tocan los filtros: lo que llevamos contra la meta, **mes y cohorte × cupos y USD** | piezas sueltas en Hoy y Metas | 371 |
-| G-8 | Cada cifra de Comercial dice su periodo (*"agendas en qué periodo de tiempo?"*) | sigue el periodo pero no lo dice | 372 |
-| G-9 | Deals de un formulario completo y de un parcial, separados | mezclados (ADR 0069) | 372 |
-| G-10 | El reporte diario en PDF, la fuente única de verdad. Mani, 3-nov: es **la plantilla que Michael le manda a Dani** (`work/retia/reportes diarios/`, la v5 del 15-sep) y vive en **Hub › Hoy** | Hoy tiene las cifras (252, 299, 367) pero no el orden ni la forma del reporte; no se descarga | 373 |
-| G-11 | *"Sé más específico"*: un nombre por cifra | varios nombres por cifra (auditoría 30-oct, G-01 a G-13) | 374 |
-| G-12 | ROAS que avisa las citas pendientes del gasto del rango y un ROAS proyectado por closer | el ROAS ya ancla al día del envío (`metricas.md`); falta lo pendiente y lo proyectado | 375 (fase 2) |
-| G-13 | Productos y SKUs: qué compró cada persona; SKUs solo los crean admins; los closers asignan | el 1:1 era un abono adicional sin SKU (ADR 0113, reemplazado por el 0137) | 376 (fase 2) |
-| G-14 | *"Tener certeza de que la data esté bien"* | auditoría del 30-oct: venta, show, anclas y comisión con varias respuestas | 352 (fase 1); 353, 354, 356 (fase 2) |
+| G-1 | Periodo y cohorte (SKU) como filtros separados: *"o es el periodo o es el SKU, o son ambas cosas pero separadas"* | "Cohorte actual" es un atajo del periodo (`lib/periodo.ts:15`) | [n] |
+| G-2 | Ver cuándo empezó a venderse la cohorte y la primera venta del SKU, debajo del filtro | no existe | [n] |
+| G-3 | Nunca "monto": siempre tres columnas, **Vendido, Recaudado, Por cobrar**, y en Vendido los tres comparados | Vendido y Recaudado en tarjetas separadas, recaudado por fecha de abono; listas con "Monto" | [n], [n] |
+| G-4 | Las gráficas siguen los filtros (el histórico de la cohorte) | series fijas de [n] meses (`series-dinero.ts`) | [n] |
+| G-5 | "Cupos vendidos acumulado" se entiende: rótulos, eje, tooltip | eje `dd/mm / dd/mm`, comparación propia | [n] |
+| G-6 | Toda gráfica en **cupos y en plata**; ver por día y no solo acumulado (desarrollo, con el sí de gerencia) | sin unidad ni paso | [n] |
+| G-7 | Un bloque fijo, abajo, que no tocan los filtros: lo que llevamos contra la meta, **mes y cohorte × cupos y USD** | piezas sueltas en Hoy y Metas | [n] |
+| G-8 | Cada cifra de Comercial dice su periodo (*"agendas en qué periodo de tiempo?"*) | sigue el periodo pero no lo dice | [n] |
+| G-9 | Deals de un formulario completo y de un parcial, separados | mezclados (ADR 0069) | [n] |
+| G-10 | El reporte diario en PDF, la fuente única de verdad. Desarrollo, 3-nov: es **la plantilla que operaciones le manda a gerencia** (`work/retia/reportes diarios/`, la v5 del 15-sep) y vive en **Hub › Hoy** | Hoy tiene las cifras ([n], [n], [n]) pero no el orden ni la forma del reporte; no se descarga | [n] |
+| G-11 | *"Sé más específico"*: un nombre por cifra | varios nombres por cifra (auditoría 30-oct, G-01 a G-13) | [n] |
+| G-12 | ROAS que avisa las citas pendientes del gasto del rango y un ROAS proyectado por closer | el ROAS ya ancla al día del envío (`metricas.md`); falta lo pendiente y lo proyectado | [n] (fase [n]) |
+| G-13 | Productos y SKUs: qué compró cada persona; SKUs solo los crean admins; los closers asignan | el 1:1 era un abono adicional sin SKU (ADR 0113, reemplazado por el 0137) | [n] (fase [n]) |
+| G-14 | *"Tener certeza de que la data esté bien"* | auditoría del 30-oct: venta, show, anclas y comisión con varias respuestas | [n] (fase [n]); [n], [n], [n] (fase [n]) |
 
 Ya cumplido y verificado en la reunión: los closers no ven el Hub ni la pauta (ADR 0082, 224).
 
 ### Fase 1: el Hub comercial, terminado (objetivo: la semana del 9-nov)
 
-Ocho tickets, en este orden (recortado el 3-nov a pedido de Mani: sin sobrediseño, solo lo que pide el norte). Los de
+Ocho tickets, en este orden (recortado el 3-nov a pedido de desarrollo: sin sobrediseño, solo lo que pide el norte). Los de
 un mismo paso no comparten archivos y van en paralelo. Implementa Codex, revisa y migra la sesión principal.
 
 | Paso | Tickets | Qué deja |
 |---|---|---|
-| 1 | **352** (venta y cohorte, una definición) | la cifra de venta es una sola: la base de "¿vamos a llegar?" |
-| 2 | **374** (un idioma) · **377** (filtros) | los nombres de Dani y los filtros separados |
-| 3 | **369** (tres columnas) · **371** (¿vamos a llegar?) · **372** (Comercial) | el dinero, el norte y Comercial |
-| 4 | **370** (gráficas) · **373** (Hoy es el reporte diario) | toda gráfica sigue los filtros; Hoy es la plantilla de Michael y se descarga en PDF |
-| 5 | recorrido completo, `test:humo`, checkpoint verde, y sentarse con Daniel Tovar a usarlo | la entrega |
+| 1 | **[n]** (venta y cohorte, una definición) | la cifra de venta es una sola: la base de "¿vamos a llegar?" |
+| 2 | **[n]** (un idioma) · **[n]** (filtros) | los nombres de gerencia y los filtros separados |
+| 3 | **[n]** (tres columnas) · **[n]** (¿vamos a llegar?) · **[n]** (Comercial) | el dinero, el norte y Comercial |
+| 4 | **[n]** (gráficas) · **[n]** (Hoy es el reporte diario) | toda gráfica sigue los filtros; Hoy es la plantilla de operaciones y se descarga en PDF |
+| 5 | recorrido completo, `test:humo`, checkpoint verde, y sentarse con gerencia a usarlo | la entrega |
 
-Todas las decisiones de la fase 1 están cerradas (Mani, 3-nov): DA-1, DA-2, DA-5 (en el 352) y DH-1 a DH-4 (abajo).
+Todas las decisiones de la fase 1 están cerradas (desarrollo, 3-nov): DA-1, DA-2, DA-5 (en el 352) y DH-1 a DH-4 (abajo).
 **Salen de la fase 1 al recortar**: 353 y 354 (el 372 usa las funciones de show y agenda que ya usa Hoy y toma del 354
-solo el día del deal) y 356 (la comisión no la pidió Dani). Quedan en fase 2.
+solo el día del deal) y 356 (la comisión no la pidió gerencia). Quedan en fase 2.
 
 **Se juntaron o recortaron para entregar antes** (3-nov): 251 → 377; 253 → 371; 256 → 370; 357 → 374; la parte del Hub
 de 358, 359 y 360 → 374, 372 y 377 (su resto queda en fase 2); el 300 pierde la vista imprimible (→ 373) y se queda con
@@ -91,20 +91,20 @@ borran, no se tocan): 261, 286, 288 y la pauta 123, 124, 125, 249, 284, 285.
 ### Fuera del Hub (de la misma reunión, en otros frentes)
 
 Transcripciones de Grain descargables en PDF por tipo de cierre, programa y cohorte (frente de media, 328 a 330); la
-parrilla de media conectada al flujo de edición (frente 18); las sesiones de 30 minutos con Andrea, Maru y Dani (las
-closers) y con César para unificar la plantilla de UTM antes del viernes 7-nov: son tareas de Mani, no tickets.
+parrilla de media conectada al flujo de edición (frente 18); las sesiones de 30 minutos con closer A, closer B y gerencia (las
+closers) y con pauta B para unificar la plantilla de UTM antes del viernes 7-nov: son tareas de desarrollo, no tickets.
 
-### Decisiones de la entrega (cerradas por Mani el 3-nov)
+### Decisiones de la entrega (cerradas por desarrollo el 3-nov)
 
 | # | Qué | Decidido | Ticket |
 |---|---|---|---|
-| DA-1 | ¿Una venta que pasa a Cierre Perdido sigue contando? | No: deja de ser venta y cuenta como pérdida | 352 |
-| DA-2 | ¿Las ventas anteriores al inicio de ventas cuentan para la cohorte? | Sí | 352 |
-| DA-5 | ¿El cumplimiento del día contra la meta de apertura del día? | Sí | 352 |
-| DH-1 | ¿Con qué filtros abre Comercial o Dinero? | Cohorte activa + Desde el inicio | 377 |
-| DH-2 | ¿El Recaudado de las tres columnas? | Lo abonado a esas ventas, a hoy; la plata que entró por fecha sigue aparte como "Entró a caja" | 369 |
-| DH-3 | ¿"En plata" en agendas y shows? | No: son conteos; lo dice el subtítulo | 370 |
-| DH-4 | ¿SKUs como líneas del deal o varios deals por lead? | Líneas del deal (ADR nuevo antes de construir) | 376 |
+| DA-1 | ¿Una venta que pasa a Cierre Perdido sigue contando? | No: deja de ser venta y cuenta como pérdida | [n] |
+| DA-2 | ¿Las ventas anteriores al inicio de ventas cuentan para la cohorte? | Sí | [n] |
+| DA-5 | ¿El cumplimiento del día contra la meta de apertura del día? | Sí | [n] |
+| DH-1 | ¿Con qué filtros abre Comercial o Dinero? | Cohorte activa + Desde el inicio | [n] |
+| DH-2 | ¿El Recaudado de las tres columnas? | Lo abonado a esas ventas, a hoy; la plata que entró por fecha sigue aparte como "Entró a caja" | [n] |
+| DH-3 | ¿"En plata" en agendas y shows? | No: son conteos; lo dice el subtítulo | [n] |
+| DH-4 | ¿SKUs como líneas del deal o varios deals por lead? | Líneas del deal (ADR nuevo antes de construir) | [n] |
 
 ---
 
@@ -118,7 +118,7 @@ actúe sobre ella. Lo demás vive debajo o en la lista que la cifra abre. La lec
 (`semaforo-30x-analisis` en el vault): su semáforo detecta perfecto y nadie atiende los rojos, hasta diez días
 seguidos. **Detectar no es actuar**, así que el Hub cierra el ciclo con las acciones (H-7).
 
-**El foco de esta versión** (Mani, 14-oct): la operación comercial y el gasto de pauta, o sea todo lo que es
+**El foco de esta versión** (desarrollo, 14-oct): la operación comercial y el gasto de pauta, o sea todo lo que es
 entrada y proceso del lead. Los masivos de Kapso y la cola de descartados van después (H-9).
 
 **El norte, siempre a la vista (371, 4-nov):** al pie de las cinco pestañas del Hub de cada programa y de la vista de
@@ -140,9 +140,9 @@ filtros: su tipo de entrada solo admite programa y hoy. Definición en `docs/met
 
 | Actor | Qué hace en el Hub |
 |---|---|
-| Gerencia (Dani, Alejo) | abre **Hoy** en el daily comercial: ¿vamos bien?, ¿qué se decidió? |
-| Ops (Mani) | todo, más la vista de Origen para auditar la atribución y la pauta |
-| Paid trafficker (Ander y su equipo) | Pauta y Origen de sus programas; recibe el semáforo; sin comparativo entre closers ni comisión (ADR 0052) |
+| Gerencia (gerencia, gerencia comercial) | abre **Hoy** en el daily comercial: ¿vamos bien?, ¿qué se decidió? |
+| Ops (desarrollo) | todo, más la vista de Origen para auditar la atribución y la pauta |
+| Paid trafficker (pauta A y su equipo) | Pauta y Origen de sus programas; recibe el semáforo; sin comparativo entre closers ni comisión (ADR 0052) |
 | Closer | **no entra** (ADR 0082): sus cifras viven en Mi espacio |
 
 ---
@@ -154,10 +154,10 @@ filtros: su tipo de entrada solo admite programa y hoy. Definición en `docs/met
 | Fuente | Qué aportó |
 |---|---|
 | `reportes diarios/` (1, 3, 9, 14 y 15 de septiembre, versiones 3 a 7) | la estructura que el Hub tiene que reemplazar (§2.3) |
-| Handoff de Meta del 13-oct y el plan `plan-meta-centralizado` del vault | el portafolio, el token y las 7 cuentas (§2.4) |
+| Handoff de Meta del 13-oct y el plan `plan-meta-centralizado` del vault | el portafolio, el token y las [n] cuentas (§2.4) |
 | `semaforo-30x-analisis`, `glosario-metricas`, `runbook-meta-vs-forms` (vault) | la anatomía del semáforo y el control Meta contra formularios |
-| Notas de Mani (14-oct) | ROAS, CPI, CAC, la duda de los canales, el semáforo por WhatsApp |
-| `analytics.md`, `comercial.md`, ADR 0062, 0063, 0067, 0079, tickets 119 a 125, 067, 090 y 021 | lo decidido antes y lo que quedó sin construir |
+| Notas de desarrollo (14-oct) | ROAS, CPI, CAC, la duda de los canales, el semáforo por WhatsApp |
+| `analytics.md`, `comercial.md`, ADR 0062, 0063, 0067, 0079, tickets [n] a [n], 067, 090 y 021 | lo decidido antes y lo que quedó sin construir |
 | El código del dashboard (`app/(app)/p/[programa]/dashboard`, `components/dashboard/`, `lib/queries/`) | lo que existe hoy (§2.2) |
 | Producción, la API de Meta (v26.0, token de solo lectura) y la de Typeform | los hechos de §2.4 a §2.6 |
 | El repo de Juanito (`30X/repos/Juanito`) | dónde vive el envío del semáforo (H-6) |
@@ -175,73 +175,73 @@ El Dashboard del programa tiene cuatro pestañas (148, 197) y la página Metas v
 | Metas (página) | meta del mes, compensación de la semana y de la cohorte |
 
 Toda cifra abre su lista (ADR 0067). Las gráficas están hechas a mano en SVG (`components/series-lineales.tsx`),
-sin librería. El selector de periodo pone "A" y "B" en pantalla, y Mani lo encuentra difícil de entender.
+sin librería. El selector de periodo pone "A" y "B" en pantalla, y desarrollo lo encuentra difícil de entender.
 
-**Producción desde el reinicio del 7-oct** (TI y CA): 498 envíos, 361 llamadas y 30 abonos. La operación ya vive
+**Producción desde el reinicio del 7-oct** (TI y CA): varios envíos, varias llamadas y varios abonos. La operación ya vive
 en el CRM, así que el reporte diario ya puede salir de aquí.
 
 ### 2.3 El reporte diario contra el CRM
 
 | Del reporte diario | En el CRM | Dónde | Queda en |
 |---|---|---|---|
-| Contexto: "semana día 2 de 5, mes día 11 de 22, cohorte día 20 de 30" | ✅ encabezado del reporte | Hoy | 373 |
-| Cupos del día contra la meta dinámica (faltan ÷ hábiles que quedan) | ✅ meta dinámica (020) | Pulso, Metas | 252 |
-| Leads del día contra su meta | ❌ `cohorts.meta_leads_dia` está vacía en las 8 cohortes y no se deriva | · | 253 |
-| Leads de pauta del día | ✅ por área | Pauta | 248, 252 |
-| Caja del día | ✅ por fecha del abono, con la venta de origen de cada abono (373) | Hoy | 373 |
-| Agendas, realizadas, show, ventas y % de cierre, por programa y por closer | ✅ (ADR 0079) | Operación | 252 |
+| Contexto: "semana día [n] de [n], mes día [n] de [n], cohorte día [n] de [n]" | ✅ encabezado del reporte | Hoy | [n] |
+| Cupos del día contra la meta dinámica (faltan ÷ hábiles que quedan) | ✅ meta dinámica (020) | Pulso, Metas | [n] |
+| Leads del día contra su meta | ❌ `cohorts.meta_leads_dia` está vacía en las [n] cohortes y no se deriva | · | [n] |
+| Leads de pauta del día | ✅ por área | Pauta | [n], [n] |
+| Caja del día | ✅ por fecha del abono, con la venta de origen de cada abono ([n]) | Hoy | [n] |
+| Agendas, realizadas, show, ventas y % de cierre, por programa y por closer | ✅ (ADR 0079) | Operación | [n] |
 | El resultado de cada agenda (no-show, reprogramada, motivo) | ✅ en la lista de cada cifra | Operación | · |
 | Tipo de la cita y de la cita que cerró cada venta | ✅ tabla por tipo (503b) | Comercial | 503b |
 | Autoagendamiento por el formulario | ✅ embudo del formulario | Pauta | · |
 | Objeciones | ✅ motivos de pérdida | Operación | · |
-| Semana: meta, meta a la fecha, real, cumplimiento | ✅ compensación semanal (146) | Metas | 252 |
-| "Para llegar a 50 desde mañana": meta diaria y por semana que queda | 🟡 la meta diaria sí; el reparto por semana no | Metas | 253 |
-| Leads por día hábil que hacen falta | ❌ | · | 253 |
-| Cohorte: meta, vendidos, faltan, cumplimiento contra la meta lineal | ✅ | Metas | 252 |
-| "A este ritmo cierra en 27" (proyección) | ❌ | · | 253 |
-| Agendas diarias que hacen falta, con la tasa agenda → venta | ❌ | · | 253 |
-| Mes: leads, cupos, cumplimiento contra la meta lineal | ✅ (146) | Metas | 252 |
-| Planes de acción con estado y evidencia | ❌ no se dibuja | · | 257 (fase 2) |
-| Masivos (Kapso) y cola de descartados | ❌ no se dibuja | · | fuera por ahora (H-9, fase 2) |
+| Semana: meta, meta a la fecha, real, cumplimiento | ✅ compensación semanal ([n]) | Metas | [n] |
+| "Para llegar a 50 desde mañana": meta diaria y por semana que queda | 🟡 la meta diaria sí; el reparto por semana no | Metas | [n] |
+| Leads por día hábil que hacen falta | ❌ | · | [n] |
+| Cohorte: meta, vendidos, faltan, cumplimiento contra la meta lineal | ✅ | Metas | [n] |
+| "A este ritmo cierra en 27" (proyección) | ❌ | · | [n] |
+| Agendas diarias que hacen falta, con la tasa agenda → venta | ❌ | · | [n] |
+| Mes: leads, cupos, cumplimiento contra la meta lineal | ✅ ([n]) | Metas | [n] |
+| Planes de acción con estado y evidencia | ❌ no se dibuja | · | [n] (fase [n]) |
+| Masivos (Kapso) y cola de descartados | ❌ no se dibuja | · | fuera por ahora (H-9, fase [n]) |
 
 ### 2.4 Meta 🩸
 
-**Una conexión, siete cuentas.** El portafolio **Agencia Retia Growth** (`1671066217989493`) tiene un usuario
+**Una conexión, siete cuentas.** El portafolio **Agencia Retia Growth** (`<id-de-meta>`) tiene un usuario
 del sistema (`retia-insights`, solo `ads_read`) que lee todas las cuentas. Los tickets 119 y 120 se escribieron
-con otro supuesto (un portafolio por programa, una cuenta por programa, todo en COP; respuesta de Mani del
+con otro supuesto (un portafolio por programa, una cuenta por programa, todo en COP; respuesta de desarrollo del
 29-sep), y ese supuesto ya no se cumple:
 
-| Programa | Cuenta | Moneda | Gasto 9 a 13-oct | Agendas según Meta |
+| Programa | Cuenta | Moneda | Gasto [n] a 13-oct | Agendas según Meta |
 |---|---|---|---|---|
-| Tactical Investor | Tactical Assets SAS (`act_1342952299803987`) | COP | 4.235.327 | 47 |
-| ComunicArte | Rosario Gomez ADS (`act_1645568323515892`) + Cuenta Publicitaria Milena Morales (`act_38820768`) | COP | 4.372.647 (las cuatro de CA) | 51 |
-| ComunicArte | Milena \| Retia (`act_3197270037149688`) · Rosario \| Retia (`act_28282666154677312`) | USD | 0 en la ventana | · |
-| ComunicArte (fuera de la alarma) | [CP] Milena Nas & Be (`act_873594601508669`) | USD | 0 | · |
-| Comunícate con Confianza (Power Talk) | `act_567726836094755` | COP | 510.266 | 5 |
+| Tactical Investor | Cuenta publicitaria de creador D (`<id-de-la-cuenta-publicitaria>`) | COP | [n] | [n] |
+| ComunicArte | Cuenta publicitaria de creador B (`<id-de-la-cuenta-publicitaria>`) + cuenta publicitaria de creador A (`<id-de-la-cuenta-publicitaria>`) | COP | [n] (las cuatro de CA) | [n] |
+| ComunicArte | Cuenta en USD de creador A (`<id-de-la-cuenta-publicitaria>`) · cuenta en USD de creador B (`<id-de-la-cuenta-publicitaria>`) | USD | [n] en la ventana | · |
+| ComunicArte (fuera de la alarma) | Cuenta publicitaria restringida de creador A (`<id-de-la-cuenta-publicitaria>`) | USD | [n] | · |
+| Comunícate con Confianza (Power Talk) | `<id-de-la-cuenta-publicitaria>` | COP | [n] | [n] |
 
-Las cuatro cuentas COP están en `America/Bogota`. Una cuenta USD de ComunicArte gastó USD 75 en los 30 días
+Las cuatro cuentas COP están en `America/Bogota`. Una cuenta USD de ComunicArte gastó [monto] en los 30 días
 anteriores, así que **un programa puede sumar gasto en dos monedas** (H-5).
 
 **🩸 El id del anuncio no llega al CRM.** Medido anuncio por anuncio con sus `url_tags`:
 
 | Cuenta | Anuncios creados desde el 29-sep | Plantilla |
 |---|---|---|
-| Tactical | 7 | 6 la vieja (`facebook / cpc`, conjunto en content, anuncio en term, `ad_id={{ad.id}}` aparte), 1 la de Pauta (inactivo) |
-| Rosario (CA) | 12 | los 12 la vieja |
-| Milena (CA) | 8 | la vieja o sin `url_tags` |
-| Power Talk | 36 | los 36 la de Pauta (`paid_social`, `utm_id={{ad.id}}`) |
+| Tactical | [n] | [n] la vieja (`facebook / cpc`, conjunto en content, anuncio en term, `ad_id={{ad.id}}` aparte), [n] la de Pauta (inactivo) |
+| Creador B (CA) | [n] | los [n] la vieja |
+| Creador A (CA) | [n] | la vieja o sin `url_tags` |
+| Power Talk | [n] | los [n] la de Pauta (`paid_social`, `utm_id={{ad.id}}`) |
 
 - La plantilla del 29-sep (DP-2, ADR 0062) **no se aplicó** en TI ni en CA.
 - La vieja sí manda el id del anuncio, pero en `ad_id`, y los tres Typeform solo declaran `utm_*` como campos
   ocultos: **el `ad_id` se pierde al llegar**.
-- En CA llega un `utm_id` en 113 envíos, y **es el id de la campaña**, no del anuncio (`52532647547375` es "AS |
-  ABO | Metodo Comunicarte | Direct TypeForm | Sept 2026 | Rosario", verificado contra la API). Ningún anuncio
+- En CA llega un `utm_id` en varios envíos, y **es el id de la campaña**, no del anuncio (`<id-de-la-campaña>` es "AS |
+  ABO | Metodo Comunicarte | Direct TypeForm | Sept 2026 | Creador B", verificado contra la API). Ningún anuncio
   declara ese `utm_id`; de dónde sale no se sabe.
-- En TI no llega ningún id. En Power Talk llega el del anuncio en 2 de 11 envíos de pauta.
+- En TI no llega ningún id. En Power Talk llega el del anuncio en parte de los envíos de pauta.
 - Hoy la atribución llega a **campaña** (por el nombre exacto en `utm_campaign`), no a anuncio.
-- ✅ **Arreglado en la fuente el mismo 14-oct** (ok de Mani): los tres Typeform declaran ahora `ad_id`, `adset_id` y
+- ✅ **Arreglado en la fuente el mismo 14-oct** (ok de desarrollo): los tres Typeform declaran ahora `ad_id`, `adset_id` y
   `campaign_id` como campos ocultos (por API, con respaldo; el resto del form y los webhooks quedaron idénticos). Desde
-  ahí los anuncios de TI y CA traen su id sin pedirle nada a Pauta. Las hojas de TI y CA ya no se usan (Mani), así que
+  ahí los anuncios de TI y CA traen su id sin pedirle nada a Pauta. Las hojas de TI y CA ya no se usan (desarrollo), así que
   las columnas que se corran allí no importan (`operations.md` §2.1 e incidentes).
 
 **Agendas: Meta contra el CRM (preliminar, lo hace bien el 249).** Del 9 al 13-oct (el 8 se excluye: el
@@ -249,8 +249,8 @@ reinicio cargó de una vez las citas que ya existían):
 
 | Programa | Según Meta | Según el CRM (citas creadas de deals con origen paid) | Costo por agenda con Meta | Con el CRM |
 |---|---|---|---|---|
-| TI | 47 | 46 | ~COP 90.100 | ~COP 92.100 |
-| CA | 51 | 35 | ~COP 85.700 | ~COP 124.900 |
+| TI | [n] | [n] | [monto] | [monto] |
+| CA | [n] | [n] | [monto] | [monto] |
 
 En TI cuadran. En CA el CRM cuenta un tercio menos, y la diferencia cambia el veredicto sobre la pauta. Puede
 ser atribución (el deal nació de un envío orgánico), llamadas sueltas o eventos duplicados del pixel: es
@@ -259,39 +259,39 @@ justo lo que el control de H-4 tiene que explicar.
 ### 2.5 La atribución
 
 El área de un envío sale del catálogo `canales` (par `utm_source` / `utm_medium`, ADR 0051). Tiene **26 filas, y
-22 son combinaciones de orgánico** (`instagram rosario` con `dm`, `linktree`, `manychat`, `stories`,
-`storiesfijadas`...). Cada creadora nueva suma unas cinco filas: `instagram francisco` ya llega **sin
-clasificar** desde que arrancó Comunícate con Confianza. La sospecha de Mani es correcta: no se sostiene.
+22 son combinaciones de orgánico** (`instagram creador_b` con `dm`, `linktree`, `manychat`, `stories`,
+`storiesfijadas`...). Cada creadora nueva suma unas cinco filas: `instagram creador_c` ya llega **sin
+clasificar** desde que arrancó Comunícate con Confianza. La sospecha de desarrollo es correcta: no se sostiene.
 
-Pares que llegaron desde el 7-oct (completos): CA `facebook/cpc` 204, `direct/organic` 40, `instagram rosario` y
-`instagram milena` con cinco medios; TI `facebook/cpc` 164, **sin UTM 27 (12%)**, `instagram` con tres medios,
-`tiktok` y `youtube`; Confianza `ig/paid_social` 11 y `instagram francisco` 6.
+Pares que llegaron desde el 7-oct (completos): CA `facebook/cpc` 204, `direct/organic` 40, `instagram creador_b` y
+`instagram creador_a` con cinco medios; TI `facebook/cpc` 164, **sin UTM 27 ([%])**, `instagram` con tres medios,
+`tiktok` y `youtube`; Confianza `ig/paid_social` 11 y `instagram creador_c` 6.
 
 ### 2.6 Lo que no cuadra entre documentos
 
 | Dónde | Dice | Lo cierto |
 |---|---|---|
 | Handoff del 13-oct, paso 4 | el semáforo corre en "Vercel y Neon" | la base es Supabase (ADR 0047); Vercel está en Hobby: un cron al día |
-| Handoff, paso 5, y el plan del vault (Fase 6) | "CRM (Dapta)" | el CRM es este repo; Dapta es un proveedor de formularios (130) |
-| Handoff, paso 4 | "hay dos copias, confirmar cuál" | la viva es `retia-metrics-mani` (`Retia-Agencia/retia-metrics`); `retia-metrics` es del 6-sep, en el GitHub de Michael |
+| Handoff, paso 5, y el plan del vault (Fase 6) | "CRM (Dapta)" | el CRM es este repo; Dapta es un proveedor de formularios ([n]) |
+| Handoff, paso 4 | "hay dos copias, confirmar cuál" | la viva es `retia-metrics-mani` (`Retia-Agencia/retia-metrics`); `retia-metrics` es del 6-sep, en el GitHub de operaciones |
 | Plan del vault | "la agenda no es el mismo evento en todos los programas" | el 13-oct se encontró que sí: `conversions` → `offsite_conversion.fb_pixel_custom.invitee_meeting_scheduled` en todos |
-| Tickets 119 y 120, respuesta del 29-sep | una cuenta por programa, en COP | §2.4 |
+| Tickets [n] y [n], respuesta del 29-sep | una cuenta por programa, en COP | §2.4 |
 | ADR 0062 punto 2 | la llave es `utm_id` = id del anuncio | en CA llega el de la campaña y en TI no llega (§2.4); lo corrige el ADR 0087 |
 | `analytics.md` PT-20, ticket 123 | la burbuja "sin UTM · según el comercial" | el origen declarado se retiró (ADR 0081) |
-| Glosario del vault | estándar CPI USD 20 / 75 / 100 | lo que dijo Pauta el 29-sep: meta COP 60.000, aceptable 80.000; los umbrales se vuelven filas (122) |
+| Glosario del vault | estándar CPI [monto] / [monto] / [n] | lo que dijo Pauta el 29-sep: meta [monto], aceptable [n]; los umbrales se vuelven filas ([n]) |
 
 ---
 
 ## 3. Las decisiones del 14-oct
 
-Mani, en la sesión del audit. Cada una baja a su ADR; aquí va el resumen para leer el resto.
+Desarrollo, en la sesión del audit. Cada una baja a su ADR; aquí va el resumen para leer el resto.
 
 | # | Decisión | ADR |
 |---|---|---|
 | H-1 | **El Hub reemplaza al Dashboard y a Metas.** La tab se llama Hub y su primera pestaña, **Hoy**, es el reporte diario | 0086 |
 | H-2 | **Periodo + "Comparar con", sin A ni B en pantalla.** "Comparar con": mismo punto del periodo anterior (por defecto), cohorte anterior al mismo día hábil, un rango que elijo, o no comparar. La regla del mismo día hábil del ADR 0067 no cambia | 0086 |
 | H-3 | **El área sale de una regla y el detalle de pauta del árbol de Meta; los canales se definen solos.** Sin catálogo que mantener, con una vista que muestra cada UTM y cómo cuenta. Se captura el `ad_id` que ya mandan los anuncios | 0087 |
-| H-4 | ~~**Las agendas del CRM mandan el costo por agenda.**~~ **Enmendada el 16-oct (ADR 0088):** el semáforo divide por las agendas de Meta y muestra las del CRM al lado; el costo por agenda del Hub, con las del CRM, sigue sin construir (249). La diferencia es un control. Definición en `metricas.md` §3.2 | 0088 |
+| H-4 | ~~**Las agendas del CRM mandan el costo por agenda.**~~ **Enmendada el 16-oct (ADR 0088):** el semáforo divide por las agendas de Meta y muestra las del CRM al lado; el costo por agenda del Hub, con las del CRM, sigue sin construir ([n]). La diferencia es un control. Definición en `metricas.md` §3.2 | 0088 |
 | H-5 | **La TRM oficial de cada día del gasto, guardada, y la tasa usada siempre a la vista.** Cierra A12 | 0088 |
 | H-6 | **El CRM calcula el semáforo y Juanito lo manda.** Juanito además es el reloj de la sincronización durante el día (Vercel Hobby solo deja un cron diario). Un endpoint de máquina, con secreto y sin datos personales | 0089 |
 | H-7 | **Los planes de acción viven en el CRM.** Objeto Acción; un rojo del semáforo no se cierra sin una | 0090 |
@@ -300,10 +300,10 @@ Mani, en la sesión del audit. Cada una baja a su ADR; aquí va el resumen para 
 | H-10 | **Del reporte entran:** proyección y requeridos, origen del cierre y planes de acción | · |
 | H-11 | **Una conexión de Meta (el portafolio de Retia) y N cuentas por programa, cada una con su moneda.** Enmienda la respuesta del 29-sep en el 119 | 0087 |
 | H-12 | **El nombre "Hub"** se escribe así en la interfaz y entra al vocabulario (`overview.md` §11) | 0086 |
-| H-13 | **No hay plantilla de UTM por programa.** Cada envío dice cómo leerse por su `utm_medium` (`cpc`: content = conjunto, term = anuncio; `paid_social`: content = anuncio, term = placement). En una misma cuenta conviven plantillas (Tactical tiene anuncios con cuatro), así que una plantilla declarada por programa mentiría. Lo que sí se ve es qué plantilla usa cada anuncio activo, leída de Meta (248) | 0087 |
+| H-13 | **No hay plantilla de UTM por programa.** Cada envío dice cómo leerse por su `utm_medium` (`cpc`: content = conjunto, term = anuncio; `paid_social`: content = anuncio, term = placement). En una misma cuenta conviven plantillas (Tactical tiene anuncios con cuatro), así que una plantilla declarada por programa mentiría. Lo que sí se ve es qué plantilla usa cada anuncio activo, leída de Meta ([n]) | 0087 |
 | H-14 | **Los campos ocultos de Meta van en todo formulario** (`ad_id`, `adset_id`, `campaign_id` además de las seis UTM), desde el primer día en un programa nuevo; hecho el 14-oct en los tres Typeform | 0087 · `operations.md` §2.1 |
 | H-15 | **La plantilla de Pauta deja de ser un bloqueo y pasa a ser orden.** A Pauta se le pregunta si la adopta en las campañas **nuevas** (HQ-8); lo viejo no se reescribe (ADR 0004) y queda en nivel campaña | 0087 |
-| H-16 | **Dos reglas para todo el Hub** (Mani): nada escrito para el estado de hoy, y las métricas son consultas bien construidas y reutilizables. Contratos C-1 y C-2 (§8) | §8 · 262 |
+| H-16 | **Dos reglas para todo el Hub** (desarrollo): nada escrito para el estado de hoy, y las métricas son consultas bien construidas y reutilizables. Contratos C-1 y C-2 (§8) | §8 · [n] |
 
 ---
 
@@ -501,12 +501,12 @@ flowchart LR
 
 | Frente | Tickets | Qué queda al cerrarlo | Depende de |
 |---|---|---|---|
-| **A · Datos de Meta y moneda** | 119, 120, 244, 245 | el gasto, el árbol y las agendas según Meta entran solos; la TRM de cada día está guardada | nada (el token ya existe) |
-| **B · Atribución y la capa de hechos** | 246, 247, 248, 262 | ningún canal se mantiene a mano; cada UTM dice cómo cuenta; el anuncio llega; toda métrica nueva es una agregación sobre un hecho (C-2) | 247 cerrado el 21-oct (los tres programas en N3) |
-| **C · Costos de pauta** | 122, 123, 249, 125, 124 | CPL, costo por agenda, CAC y ROAS por programa, campaña, conjunto y anuncio, con el control contra Meta | A y B |
-| **D · El Hub** | 250, 251, 252, 253, 254 | el Hub reemplaza Dashboard y Metas; Hoy es el reporte diario | nada (sale con lo que ya existe) |
-| **E · Gráficas** | 255, 256 | una librería y un contrato de gráficas en `structure.md` §9 | nada |
-| **F · Semáforo y acciones** | 257, 258, 259, 260, 261 | el semáforo llega por Juanito y cada rojo termina en una acción | 257 sale con D; 258 espera A y C |
+| **A · Datos de Meta y moneda** | [n], [n], [n], [n] | el gasto, el árbol y las agendas según Meta entran solos; la TRM de cada día está guardada | nada (el token ya existe) |
+| **B · Atribución y la capa de hechos** | [n], [n], [n], [n] | ningún canal se mantiene a mano; cada UTM dice cómo cuenta; el anuncio llega; toda métrica nueva es una agregación sobre un hecho (C-2) | [n] cerrado el 21-oct (los tres programas en N3) |
+| **C · Costos de pauta** | [n], [n], [n], [n], [n] | CPL, costo por agenda, CAC y ROAS por programa, campaña, conjunto y anuncio, con el control contra Meta | A y B |
+| **D · El Hub** | [n], [n], [n], [n], [n] | el Hub reemplaza Dashboard y Metas; Hoy es el reporte diario | nada (sale con lo que ya existe) |
+| **E · Gráficas** | [n], [n] | una librería y un contrato de gráficas en `structure.md` §9 | nada |
+| **F · Semáforo y acciones** | [n], [n], [n], [n], [n] | el semáforo llega por Juanito y cada rojo termina en una acción | [n] sale con D; [n] espera A y C |
 
 **Orden sugerido.** El reparto en dos carriles (A y B, que toma cualquiera), con la cola de migraciones y los
 archivos de cada uno, es la ola **O10** de `plan-reparto.md` §4:
@@ -520,13 +520,13 @@ archivos de cada uno, es la ola **O10** de `plan-reparto.md` §4:
 4. Con A y B: C (122, 123, 249).
 5. Al final: F (258 → 259 → 260 → 261), 125, 124 y 256.
 
-**Lo que se retira o se reemplaza** (ok de Mani, 14-oct):
+**Lo que se retira o se reemplaza** (ok de desarrollo, 14-oct):
 
 | Ticket | Propuesta | Por qué |
 |---|---|---|
-| 067 ROAS por cohorte y captura de pauta | reemplazado por 123 (ROAS, con el atajo de cohorte) y 120 (gasto) | la captura manual era para cuando no había API; no se midió pauta fuera de Meta |
-| 090 Rendimiento por área | reemplazado por 248 (por área), 123 (costos) y 258 + 257 (estados con acción) | su idea, "estados con acción, no una tabla", es exactamente F |
-| 021 Snapshot en PDF | reemplazado por el 300 (23-oct, Mani) | vista imprimible guardada como PDF desde el navegador y una foto del reporte por día; Juanito lo manda después |
+| 067 ROAS por cohorte y captura de pauta | reemplazado por [n] (ROAS, con el atajo de cohorte) y [n] (gasto) | la captura manual era para cuando no había API; no se midió pauta fuera de Meta |
+| 090 Rendimiento por área | reemplazado por [n] (por área), [n] (costos) y [n] + [n] (estados con acción) | su idea, "estados con acción, no una tabla", es exactamente F |
+| 021 Snapshot en PDF | reemplazado por el 300 (23-oct, desarrollo) | vista imprimible guardada como PDF desde el navegador y una foto del reporte por día; Juanito lo manda después |
 
 ---
 
@@ -536,15 +536,15 @@ Vive en `plan.md` §7, **letra E (Hub)**, la lista única. Aquí el índice:
 
 | # | Qué | A quién |
 |---|---|---|
-| HQ-1 | 🟡 Los umbrales de costo por agenda por programa (meta y aceptable). **Provisionales en producción desde el 15-oct** para probar los mensajes (ComunicArte C3 85.000/105.000, Comunícate con Confianza C1 100.000/125.000, Tactical C3 75.000/90.000); Pauta los confirma después del daily y los cambia ella misma en el CRM | Pauta y Gerencia |
-| HQ-2 | ✅ 15-oct: un solo grupo para todos los programas ("Alertas Paid Media - Retia", en el `.env` de Juanito, 268); los rojos los atienden Gerencia y Pauta | Mani |
-| HQ-3 | ✅ 15-oct (Dani Tovar): 8, 11, 14 y 17 h, y el resumen de cierre a las 20 h. Lo hace posible el 268; encendido en los tres programas el 15-oct | Mani y Pauta |
-| HQ-4 | ✅ 15-oct (Michael), **enmendado 26-oct por el 314**: el costo usa solo campañas de agenda (sin clasificar cuenta como agenda); lanzamiento se muestra aparte y el mensaje conserva el gasto total del programa. Debe traer además el **presupuesto del día** (fijo todo el día), el gasto y las agendas hasta ese momento y el costo por agenda | Pauta |
+| HQ-1 | 🟡 Los umbrales de costo por agenda por programa (meta y aceptable). **Provisionales en producción desde el 15-oct** para probar los mensajes (ComunicArte C3 [n]/105.000, Comunícate con Confianza C1 [n]/125.000, Tactical C3 [n]/90.000); Pauta los confirma después del daily y los cambia ella misma en el CRM | Pauta y Gerencia |
+| HQ-2 | ✅ 15-oct: un solo grupo para todos los programas ("Alertas Paid Media - Retia", en el `.env` de Juanito, [n]); los rojos los atienden Gerencia y Pauta | Desarrollo |
+| HQ-3 | ✅ 15-oct (gerencia): [n], [n], [n] y [n] h, y el resumen de cierre a las [n] h. Lo hace posible el 268; encendido en los tres programas el 15-oct | Desarrollo y Pauta |
+| HQ-4 | ✅ 15-oct (operaciones), **enmendado 26-oct por el 314**: el costo usa solo campañas de agenda (sin clasificar cuenta como agenda); lanzamiento se muestra aparte y el mensaje conserva el gasto total del programa. Debe traer además el **presupuesto del día** (fijo todo el día), el gasto y las agendas hasta ese momento y el costo por agenda | Pauta |
 | HQ-5 | PQ3: la ventana del ritmo y la conversión agenda → venta de los requeridos | Pauta y Gerencia |
-| HQ-6 | ✅ 15-oct: tres programas en curso y todas sus cuentas mapeadas: Tactical = Tactical Assets SAS (de Juan Pablo Vieira), Comunícate con Confianza = la de Francisco (Power Talk), ComunicArte = las de Milena y Rosario (COP y USD). `[CP] - Milena - [Nas & Be]` está restringida y no entra (Mani) | Pauta |
-| HQ-7 | Las dos propuestas de `docs/metricas.md` §3.4: CAC en las dos monedas y los tres grupos del origen del cierre | Mani |
+| HQ-6 | ✅ 15-oct: tres programas en curso y todas sus cuentas mapeadas: Tactical = la de creador D, Comunícate con Confianza = la de creador C (Power Talk), ComunicArte = las de creador A y creador B (COP y USD). `Cuenta publicitaria restringida de creador A` está restringida y no entra (desarrollo) | Pauta |
+| HQ-7 | Las dos propuestas de `docs/metricas.md` §3.4: CAC en las dos monedas y los tres grupos del origen del cierre | Desarrollo |
 | HQ-8 | ¿Adoptan la plantilla del 29-sep en las campañas **nuevas** de TI y CA? ¿Editar los `url_tags` de un anuncio activo lo manda a revisión o reinicia su aprendizaje? (si sí, los activos no se tocan) | Pauta |
-| HQ-9 | El **presupuesto del día** en el mensaje (pedido de Michael): ¿la suma de los presupuestos diarios activos en Meta a primera hora, o un número que fija Pauta? ¿por programa? | Pauta |
+| HQ-9 | El **presupuesto del día** en el mensaje (pedido de operaciones): ¿la suma de los presupuestos diarios activos en Meta a primera hora, o un número que fija Pauta? ¿por programa? | Pauta |
 | HQ-10 | El color de cada hora: contra el día hábil anterior a la misma hora (hoy, como 30X) o contra la meta (`docs/metricas.md` §3.3) | Pauta |
 | HQ-11 | ¿Mensaje los fines de semana? (hoy, lunes a viernes; 30X sí manda: el análisis de su semáforo trae un sábado) | Pauta y Gerencia |
 | HQ-12 | Los correos de Pauta para crearles usuario Paid Trafficker y la sesión para mostrarles dónde se ajustan los umbrales | Pauta |
@@ -553,7 +553,7 @@ Vive en `plan.md` §7, **letra E (Hub)**, la lista única. Aquí el índice:
 
 ## 8. Las reglas del Hub (contratos)
 
-Dos reglas de Mani (14-oct) que cumple todo ticket del Hub. Viven también en la tabla de Contratos de `AGENTS.md`.
+Dos reglas de desarrollo (14-oct) que cumple todo ticket del Hub. Viven también en la tabla de Contratos de `AGENTS.md`.
 
 **C-1 · Nada escrito para el estado de hoy.** El Hub sirve igual con más programas, más cuentas, campañas que se
 crean y se apagan, closers que llegan y cohortes nuevas, sin tocar código:

@@ -1,7 +1,7 @@
 ---
 id: 287
 etapa: llamadas
-serves: "El export de Grain trae la campaña, el conjunto y el anuncio de origen de cada llamada, y se filtra por anuncio, para analizar llamadas por creativo fuera del CRM (Anderson vía Michael, 19-oct)"
+serves: "El export de Grain trae la campaña, el conjunto y el anuncio de origen de cada llamada, y se filtra por anuncio, para analizar llamadas por creativo fuera del CRM (pauta A vía operaciones, 19-oct)"
 depends: [277, 247]
 status: reemplazado  # 7-dic: fusionado en 350
 ---
@@ -10,9 +10,9 @@ status: reemplazado  # 7-dic: fusionado en 350
 
 ## Por qué
 
-En la lista de Anderson: "análisis de Grain orientado a anuncios". Analizar transcripciones dentro del CRM sigue fuera
-(PT-60, QM-4: Grain no tiene API y es caro). Decidido con Mani (19-oct): el CRM entrega la lista con su atribución y
-el análisis lo hacen César o Anderson con Claude. El MCP del CRM (MCP-1) tendrá una herramienta equivalente.
+En la lista de pauta A: "análisis de Grain orientado a anuncios". Analizar transcripciones dentro del CRM sigue fuera
+(PT-60, QM-4: Grain no tiene API y es caro). Decidido con desarrollo (19-oct): el CRM entrega la lista con su atribución y
+el análisis lo hacen pauta B o pauta A con Claude. El MCP del CRM (MCP-1) tendrá una herramienta equivalente.
 
 ## Alcance
 

@@ -1,7 +1,7 @@
 ---
 id: 380
 etapa: hub
-serves: "Recorrido de Mani por Hub › Dinero (4-nov) · ADR 0115 (N3, N4, N5) · ADR 0067 (toda cifra abre su lista) · ADR 0091 (contrato de gráficas) · ADR 0077 · docs/structure.md §9 (Tinta)"
+serves: "Recorrido de desarrollo por Hub › Dinero (4-nov) · ADR 0115 (N3, N4, N5) · ADR 0067 (toda cifra abre su lista) · ADR 0091 (contrato de gráficas) · ADR 0077 · docs/structure.md §9 (Tinta)"
 depends: [369, 370, 371]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-Mani, 4-nov, en Hub › Dinero (ComunicArte local):
+Desarrollo, 4-nov, en Hub › Dinero (ComunicArte local):
 
 1. Satura: cuatro tarjetas, una tabla que repite la tarjeta, párrafos que explican convenciones ("tramo en curso",
    "no lo leas como una caída", "Cupos es el número de ventas (deals en Abonado o Completo)").
@@ -20,7 +20,7 @@ Mani, 4-nov, en Hub › Dinero (ComunicArte local):
 4. "¿Vamos a llegar?" es una matriz de ocho números por fila (Faltan, Esperado a hoy, Por día hábil, Proyección) con
    decimales en cupos ("8 de 7,63"). Nadie la lee. El lenguaje del CRM tiene que entenderse.
 
-## Decisiones (Mani, 4-nov)
+## Decisiones (desarrollo, 4-nov)
 
 - **D1. Tarjetas:** quedan **Vendido · Recaudado · Por cobrar** y **Entró a caja**. Entró a caja lleva UNA línea que
   la distinga de Recaudado ("Todo abono que entró en el periodo, aunque sea de ventas anteriores"). **Comisión sale**
@@ -36,7 +36,7 @@ Mani, 4-nov, en Hub › Dinero (ComunicArte local):
   cifras de dinero en ventas, desgloses) y su enlace "Ver registros" a la lista paginada. El resumen se pide al
   hacer clic (no se precalcula uno por punto). Sin equipo comercial (`veEquipo` falso), el punto no abre nada.
 - **D4. "¿Vamos a llegar?"** por fila (mes y cohorte): una **barra de avance** con una marca de "dónde deberíamos ir
-  hoy" (el esperado a hoy) y **una frase**: "Llevas 12 de 30 cupos. Vas 12 atrás. Necesitas 1,4 ventas por día hábil
+  hoy" (el esperado a hoy) y **una frase**: "Llevas parte de los cupos. Vas 12 atrás. Necesitas 1,4 ventas por día hábil
   hasta el 20-nov." (o "Vas 2 adelante.", o "Ya llegaste."). **Cupos sin decimales** en lo que se lee (la meta
   prorrateada del mes se redondea al mostrar; el cálculo no cambia). USD y proyección van en un "Ver detalle"
   plegado. Sin meta: "Sin meta" + Configurar (como hoy). Sigue sin leer los filtros (ADR 0023, molde del 371).

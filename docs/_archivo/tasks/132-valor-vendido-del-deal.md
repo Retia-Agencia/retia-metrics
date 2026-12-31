@@ -16,7 +16,7 @@ contratado lo leen de ahí, no del producto.
 ## Por qué
 
 Gerencia, 30-sep: *"no crees varios productos"*, y el valor vendido va en 0 por defecto *"para que tenga que
-cambiarlo siempre"*. Hoy el precio sale de `productos` y **0 de 157 deals** tienen producto: el saldo de
+cambiarlo siempre"*. Hoy el precio sale de `productos` y **parte de los deals** tienen producto: el saldo de
 todos sale `null` y el contratado no existe. 🩸 Sin la reja, una venta sin valor cuenta USD 0 de contratado
 y su primer abono queda como sobrepago, sin ningún error.
 

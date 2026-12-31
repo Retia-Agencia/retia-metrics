@@ -184,7 +184,7 @@ tr.suma td{font-weight:600;border-bottom:0}
       <a href="#deal">Ficha y tablero del deal</a>
       <a href="#dinero">Dinero › SKUs vendidos</a>
     </nav>
-    <p>2 dic · aprobado por Mani. Boceto: nada de esto es código de producción.</p>
+    <p>2 dic · aprobado por desarrollo. Boceto: nada de esto es código de producción.</p>
     <button class="chip" id="tema" style="color:var(--marco-fg);background:transparent;border-color:#333">Cambiar a oscuro</button>
   </aside>
 
@@ -210,18 +210,18 @@ tr.suma td{font-weight:600;border-bottom:0}
         <div class="tarjeta">
           <h3>Ficha del deal · Citas</h3>
           <ul class="citas-deal">
-            <li><span>Lun 23 nov · 10:00 · Maru</span><span class="tipo">Primera</span><span class="muted">No show</span></li>
-            <li><span>Mié 25 nov · 15:00 · Maru</span><span class="tipo">Reagenda</span><span class="muted">Show</span></li>
-            <li><span>Vie 27 nov · 11:00 · Andrea</span><span class="tipo">Seguimiento</span><span class="muted">Sin resultado · ya pasó</span></li>
-            <li><span>Mar 1 dic · 09:00 · Andrea</span><span class="tipo t-sin">Sin definir</span><span class="muted">Agendada</span></li>
+            <li><span>Lun 23 nov · 10:00 · closer B</span><span class="tipo">Primera</span><span class="muted">No show</span></li>
+            <li><span>Mié 25 nov · 15:00 · closer B</span><span class="tipo">Reagenda</span><span class="muted">Show</span></li>
+            <li><span>Vie 27 nov · 11:00 · closer A</span><span class="tipo">Seguimiento</span><span class="muted">Sin resultado · ya pasó</span></li>
+            <li><span>Mar 1 dic · 09:00 · closer A</span><span class="tipo t-sin">Sin definir</span><span class="muted">Agendada</span></li>
           </ul>
-          <p class="xs muted" style="margin:0">La del martes es «Sin definir» porque la del viernes no tiene resultado. Cuando Andrea marque show, pasa sola a Seguimiento; si marca no show, a Reagenda.</p>
+          <p class="xs muted" style="margin:0">La del martes es «Sin definir» porque la del viernes no tiene resultado. Cuando closer A marque show, pasa sola a Seguimiento; si marca no show, a Reagenda.</p>
         </div>
         <div class="tarjeta">
           <h3>Tablero de deals · tarjeta</h3>
           <div class="card-deal">
             <div class="fila entre"><b>Carlos Pinto</b><span class="badge b-alerta">Hacer seguimiento</span></div>
-            <span class="xs muted">Cita jue 3 dic · 9:30 · Andrea</span>
+            <span class="xs muted">Cita jue 3 dic · 9:30 · closer A</span>
             <span class="xs muted">Compromiso de pago</span>
           </div>
           <p class="xs muted" style="margin:0">La tarjeta no muestra el tipo (D-25): solo su pendiente, en verbo («Reagendar», «Hacer seguimiento», «Próxima cohorte»). El tipo, en sustantivo, vive donde se listan citas.</p>
@@ -242,12 +242,12 @@ tr.suma td{font-weight:600;border-bottom:0}
 <script>
 const $=s=>document.querySelector(s);
 const CITAS={
-  Primera:[["Ana Ruiz","Maru","9:00","Show"],["Pedro Díaz","Andrea","10:00","No show"],["Sara León","Maru","11:30","Cerrada"],["Juan Mora","Andrea","14:00","Show"],["Lina Vega","Maru","16:00","No show"]],
-  Setting:[["Carlos Pinto","Andrea","9:30","Show"],["Diana Rey","Maru","12:00","No show"],["Óscar Gil","Andrea","15:00","Show"]],
-  Reagenda:[["Marta Cruz","Maru","10:30","Show"],["Felipe Ortiz","Andrea","13:00","No show"],["Rosa Peña","Maru","17:00","Show"]],
-  Seguimiento:[["Laura Gómez","Andrea","11:00","Cerrada"],["Tomás Silva","Maru","16:30","Show"]],
+  Primera:[["Ana Ruiz","closer B","9:00","Show"],["Pedro Díaz","closer A","10:00","No show"],["Sara León","closer B","11:30","Cerrada"],["Juan Mora","closer A","14:00","Show"],["Lina Vega","closer B","16:00","No show"]],
+  Setting:[["Carlos Pinto","closer A","9:30","Show"],["Diana Rey","closer B","12:00","No show"],["Óscar Gil","closer A","15:00","Show"]],
+  Reagenda:[["Marta Cruz","closer B","10:30","Show"],["Felipe Ortiz","closer A","13:00","No show"],["Rosa Peña","closer B","17:00","Show"]],
+  Seguimiento:[["Laura Gómez","closer A","11:00","Cerrada"],["Tomás Silva","closer B","16:30","Show"]],
 };
-const VENTAS={Primera:[["Sara León","Maru","1 dic"]],Setting:[],Reagenda:[],Seguimiento:[["Laura Gómez","Andrea","1 dic"]],"Sin llamada":[["Elena Duarte","Sin dueño","1 dic"]]};
+const VENTAS={Primera:[["Sara León","closer B","1 dic"]],Setting:[],Reagenda:[],Seguimiento:[["Laura Gómez","closer A","1 dic"]],"Sin llamada":[["Elena Duarte","Sin dueño","1 dic"]]};
 const REGLA={
   Primera:"Es la primera cita del deal y el deal no tiene setter acreditado.",
   Setting:"Es la primera cita del deal y el deal tiene setter acreditado (la agendó un setter).",

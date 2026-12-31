@@ -64,7 +64,7 @@ Si, con revision visual.
 - 🔴 **"Desaparecio de la hoja" no se construyo:** no hay dato que lo diga. El sync se retiro el 28-sep
   (ticket 108) y ninguna columna registra que una fila dejo de estar en la hoja; construirlo pediria
   esquema y un proceso que vuelva a leer la hoja. Con el corte a webhook la marca pierde sentido;
-  queda para que Mani decida si se retira del alcance.
+  queda para que desarrollo decida si se retira del alcance.
 - **Lo que la ficha vieja mostraba y la nueva no:** la lista de llamadas del lead. Las llamadas cuelgan
   del deal (ADR 0037) y se ven en la ficha de cada deal, a un clic.
 

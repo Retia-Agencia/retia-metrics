@@ -1,6 +1,6 @@
 # 0084: Un gerente puede operar como closer sin dejar de ser gerente
 
-- **Estado:** aceptado, 12-oct-2026 (Mani, con Michael). Se construye en el ticket 236.
+- **Estado:** aceptado, 12-oct-2026 (desarrollo, con operaciones). Se construye en el ticket 236.
 - **Enmienda:** ADR 0003 (gerente y closer disjuntos). La disjunción sigue rigiendo las RUTAS; esta decisión solo amplía
   la pregunta de capacidad `trabajaLeads`.
 - **Enmendado por el 0148** (7-dic-2026, punto 4): el gerente con la capacidad ya no necesita membresía; trabaja leads en
@@ -10,7 +10,7 @@
 
 ## Contexto
 
-Michael es gerente y, cuando una closer tiene un problema, toma él la llamada y cierra el deal. Pidió "facultades de
+Operaciones es gerente y, cuando una closer tiene un problema, toma él la llamada y cierra el deal. Pidió "facultades de
 closer". Hoy un gerente pasa `puedeTrabajarDeal` (administra), pero `trabajaLeads` lo frena: no registra llamadas ni
 abonos, no puede ser dueño de un deal, no reclama en el Inbox ni tiene Mi espacio de closer. Cambiarle el rol a
 `closer` le quitaría la administración (`/ajustes`, usuarios). Su regla (12-oct): **"el deal es de quien lo cierre"**,

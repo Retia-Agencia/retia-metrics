@@ -4,7 +4,7 @@ etapa: mcp
 serves: "ADR 0119 puntos 1, 3 y 16: que el equipo de Retia pueda usar el MCP sin cifras falsas ni errores sin explicación"
 depends: []
 status: done  # 14-dic: los 16 hallazgos cerrados o descartados; barrido repetido sobre main
-pedido_por: "Mani, 13-dic: «dejar el MCP con edge cases tested y nada de huecos de lógica ni errores en eficiencia, ready para hacer onboard a los empleados de retia»"
+pedido_por: "desarrollo, 13-dic: «dejar el MCP con edge cases tested y nada de huecos de lógica ni errores en eficiencia, ready para hacer onboard a los empleados de retia»"
 usuarios: "todos los roles que se conectan por IA"
 pantalla: "ninguna nueva"
 medida_de_uso: "`mcp_llamadas.codigo_error` por herramienta, antes y después"
@@ -47,7 +47,7 @@ cubren el 543, el 551 y el 552 no se repite aquí. El 1 se reprodujo también en
 
 Cerrado en #319 (13-dic): hallazgos 9, 10, 11 y 12 del grupo D, cada uno con su test y la llamada repetida en la base local (en el PR).
 
-Cerrado en `554b-fechas-del-mcp` (hallazgos 2 a 6): `busquedaDePeriodoMcp` (`lib/mcp/herramientas/periodo.ts`) rechaza fecha inexistente, rango invertido y más de 3660 días (el Hub tarda ~0,4 s con 11 años y más de 40 s con 1.100); Leads y el tablero revisan `a_desde`/`a_hasta` igual; `filtros.dia/semana/mes` de `consultar_hechos`, `registrar_abono` y `agendar_llamada` usan un día que existe. Una fecha futura de abono se acepta, igual que la ficha. La URL de las pantallas sigue cayendo a Hoy con aviso.
+Cerrado en `554b-fechas-del-mcp` (hallazgos 2 a 6): `busquedaDePeriodoMcp` (`lib/mcp/herramientas/periodo.ts`) rechaza fecha inexistente, rango invertido y más de 3660 días (el Hub tarda ~0,4 s con 11 años y más de 40 s con [n]); Leads y el tablero revisan `a_desde`/`a_hasta` igual; `filtros.dia/semana/mes` de `consultar_hechos`, `registrar_abono` y `agendar_llamada` usan un día que existe. Una fecha futura de abono se acepta, igual que la ficha. La URL de las pantallas sigue cayendo a Hoy con aviso.
 
 **Cerrado en `554e-deshacer-venta` (13):** anular o deshacer el abono que deja al deal sin venta (sin abonos vigentes y fuera
 de ganado) devuelve a vacío el % de comisión de sus líneas (`soltarComisionDeLineas`, solo desde `anularAbono`); un deal que
@@ -78,7 +78,7 @@ Cerrado en #325.
 - Además: el Purchase de una venta deshecha antes del envío se omite (`venta_deshecha`), igual el Atendido de una asistencia
   deshecha (`atendido_deshecho`), y se encolan otra vez con la fecha nueva si el deal vuelve a esa etapa; deshacer
   Agendado → Atendido devuelve la llamada que el movimiento marcó como realizada, si no cambió después.
-- **15 (Mani, «Marcar re-agenda»).** Anular la cita de un Agendado que lo deja sin ninguna en pie le pone Re-agenda por el
+- **15 (desarrollo, «Marcar re-agenda»).** Anular la cita de un Agendado que lo deja sin ninguna en pie le pone Re-agenda por el
   sistema (PR1), y el deal cae en «Re-agenda sin fecha» de la bandeja; deshacer la anulación la quita. Con otra cita en pie
   no cambia nada.
 

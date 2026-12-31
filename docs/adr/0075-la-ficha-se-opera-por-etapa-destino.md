@@ -1,6 +1,6 @@
 # 0075 — El deal se mueve con botones de etapa destino, el comprobante no bloquea y el closer ve solo sus deals
 
-- **Estado:** aceptado · 2-oct-2026 (Mani, tras la llamada de onboarding con los closers nuevos). Se construye en el
+- **Estado:** aceptado · 2-oct-2026 (desarrollo, tras la llamada de onboarding con los closers nuevos). Se construye en el
   [156](../_archivo/tasks/156-operacion-comercial-intuitiva.md).
 - **Enmienda:** ADR 0072 punto 1 (la cara de la pregunta: se presenta por **etapa destino**, no por respuesta);
   ADR 0037 y 0071 en el requisito `comprobante` (deja de ser reja para entrar a Ganado); ADR 0048 solo para las
@@ -12,10 +12,10 @@
 
 ## Contexto
 
-En la llamada de onboarding del 2-oct con los dos closers nuevos, Mani recorrió el CRM en vivo y salió esto: mover un
+En la llamada de onboarding del 2-oct con los dos closers nuevos, desarrollo recorrió el CRM en vivo y salió esto: mover un
 deal pide memoria (hay que saber qué respuesta lleva a qué columna), las alertas tapan la cabecera, un abono sin
 comprobante no deja cerrar la venta aunque la plata ya entró, y un closer ve el tablero de todos y puede escoger
-dueño. Prioridad de Mani: *"que el manejo comercial sirva 100%"* y que sea **súper intuitivo**.
+dueño. Prioridad de desarrollo: *"que el manejo comercial sirva 100%"* y que sea **súper intuitivo**.
 
 ## Decisión
 

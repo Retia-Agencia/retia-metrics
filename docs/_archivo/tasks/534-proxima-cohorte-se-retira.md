@@ -1,14 +1,14 @@
 ---
 id: 534
 etapa: sku
-serves: "ADR 0153 · Mani, 9-dic: retirar Próxima cohorte; pasar de ciclo es solo asignar o cambiar SKUs"
+serves: "ADR 0153 · desarrollo, 9-dic: retirar Próxima cohorte; pasar de ciclo es solo asignar o cambiar SKUs"
 depends: [512, 525]
 status: done  # 9-dic: PR #266 mergeado; 0181 aplicada en producción tras el deploy; los clientes MCP conectados antes del deploy se reconectan una vez
 ---
 
 # 534 · Próxima cohorte se retira: pasar de ciclo es cambiar el SKU
 
-## Pedido de Mani (9-dic)
+## Pedido de desarrollo (9-dic)
 «Quiero retirarla y que sea únicamente por medio de asignación de SKUs. Además, revisa que no quede código muerto u
 otras partes del CRM inconsistentes con el estado del repositorio. Haz recorrido local, prueba edge cases y deja en main.»
 
@@ -28,7 +28,7 @@ otras partes del CRM inconsistentes con el estado del repositorio. Haz recorrido
    acciones, cobertura, salida `en_proxima_cohorte`), deshacer, navegación, seeds, tests y docs vigentes. Esquema:
    columnas `cohorte_destino_*` fuera; `deals.pendiente` y `deal_actividades.pendiente_puesto` tipadas con los pendientes
    vigentes y con CHECK; migración generada, sin aplicar.
-2. **Resolver el deal que espera** (hecho 9-dic con el ok de Mani): se usó el flujo viejo de asignar destino, que pasa
+2. **Resolver el deal que espera** (hecho 9-dic con el ok de desarrollo): se usó el flujo viejo de asignar destino, que pasa
    la línea a C4 y limpia el pendiente. Cambiar SKU solo no lo limpia (hallazgo de Codex). Producción: 0 deals con el
    pendiente.
 3. **Migración en producción** después del deploy vivo de la fase 1.

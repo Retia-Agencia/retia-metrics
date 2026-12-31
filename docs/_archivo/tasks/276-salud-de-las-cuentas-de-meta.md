@@ -1,7 +1,7 @@
 ---
 id: 276
 etapa: pauta
-serves: "Un error de pago o un bloqueo de una cuenta publicitaria de Meta se ve el mismo día, no cuando la pauta ya se cayó (Mani, 16-oct)"
+serves: "Un error de pago o un bloqueo de una cuenta publicitaria de Meta se ve el mismo día, no cuando la pauta ya se cayó (desarrollo, 16-oct)"
 depends: [119]
 status: done
 ---
@@ -11,7 +11,7 @@ status: done
 ## Por qué
 
 Si una cuenta publicitaria se queda sin cobro o Meta la deshabilita, los anuncios paran y hoy nadie lo ve hasta que los
-leads dejan de llegar. Mani pidió una alerta de error de pago.
+leads dejan de llegar. Desarrollo pidió una alerta de error de pago.
 
 ## Lo que ya se midió (16-oct, solo lecturas con `META_SYSTEM_TOKEN`, Graph `v26.0`)
 
@@ -25,7 +25,7 @@ responde 200 con `ads_read`, sin permisos extra:
   tope; **`balance`** es lo facturado sin pagar; **`is_prepay_account`** marca las prepago.
 - **`funding_source_details`** dice el tipo de medio de pago. El detalle de un cobro rechazado no aparece.
   `/{cuenta}/activities` existe y responde, pero falta confirmar si trae un evento de cobro fallido.
-- Ese día las 4 cuentas que lista el token estaban activas (`1`, razón 0). La prepago (`567726836094755`, COP) llevaba
+- Ese día las 4 cuentas que lista el token estaban activas (`1`, razón 0). La prepago (`<id-de-la-cuenta-publicitaria>`, COP) llevaba
   ~79% de su tope.
 - ⚠️ **`/me/adaccounts` devolvió 4 cuentas y AGENTS.md dice que el token ve 7.** Antes de construir hay que saber si
   las otras 3 se leen por el portafolio (`/{business}/owned_ad_accounts` o `client_ad_accounts`) o si el token perdió
@@ -54,7 +54,7 @@ Cambiar medios de pago o tocar campañas (el token es `ads_read`).
 
 ## Cerrado (16-oct, e4afa69, CI verde)
 
-- **Destino: solo Juanito.** El Hub queda fuera (Mani, 16-oct). Cada envío termina con `💳 Cuentas de Meta: todas al día (n)`
+- **Destino: solo Juanito.** El Hub queda fuera (desarrollo, 16-oct). Cada envío termina con `💳 Cuentas de Meta: todas al día (n)`
   o lista cada cuenta con problema, y un problema quita el "Sin errores".
 - **Las 4 contra 7 se resolvió leyendo cada cuenta por su id** (`act_<id>`), no listando `/me/adaccounts`: las 6 cuentas
   activas del CRM responden. Una cuenta que no se lee sale como "no se pudo leer en Meta", nunca como sana.

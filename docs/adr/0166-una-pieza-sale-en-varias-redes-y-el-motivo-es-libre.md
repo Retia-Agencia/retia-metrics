@@ -1,6 +1,6 @@
 # 0166: Una pieza sale en varias redes, cada una con su link, y el motivo de no grabar es libre
 
-- **Estado:** aceptado, 29-dic-2026, en lo que pidió Mani (varias redes y motivo en texto). Cómo se guarda es **(propuesta)** de tech. **Cerrado** el 30-dic-2026: los tres pasos de Consecuencias están hechos.
+- **Estado:** aceptado, 29-dic-2026, en lo que pidió desarrollo (varias redes y motivo en texto). Cómo se guarda es **(propuesta)** de tech. **Cerrado** el 30-dic-2026: los tres pasos de Consecuencias están hechos.
 - **Enmienda:** ADR 0108 (qué link tiene una pieza), 0110 (una red por pieza) y 0164 punto 3 (los dos motivos).
 
 ## Contexto

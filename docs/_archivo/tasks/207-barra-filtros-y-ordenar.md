@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Recorrido del 8-oct (Mani + Claude, producción). La barra del 202 hizo una pieza reutilizable, pero cada
+Recorrido del 8-oct (desarrollo + Claude, producción). La barra del 202 hizo una pieza reutilizable, pero cada
 pantalla decide qué filtros van "a la vista", y el resultado es distinto en cada pestaña:
 
 | Pantalla | Fila de hoy |
@@ -26,7 +26,7 @@ filtro activo por defecto (**Cohorte activa**) **escondido** dentro del popover 
 el recorrido tardó más de 2 s y parecía que no había funcionado (A-110). Quienes usan el CRM no son
 técnicos (ADR 0077): la misma barra tiene que leerse igual en todas las pestañas.
 
-## Decisión (Mani, 8-oct)
+## Decisión (desarrollo, 8-oct)
 
 Una sola forma, en todas las pantallas que usan `BarraDeLista`:
 

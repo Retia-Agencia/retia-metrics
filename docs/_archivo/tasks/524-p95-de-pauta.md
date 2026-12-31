@@ -11,7 +11,7 @@ status: done  # 8-dic: p95 con 30 sobre main 3667aa1d de 2,4 a 2,6 s en las dos 
 ## Por qué
 El 438 dejó Hub › Pauta en 299 consultas, pero su p95 con 30 peticiones concurrentes siguió en 11,5 a 13,8 s (meta 3 s).
 Una sola tarda 0,4 s; con 30 a la vez esperan en el hilo principal del proceso. Ya no es la base, es CPU del render.
-Mani decidió el 8-dic cerrar el 438 en consultas, que es su tema, y llevar el p95 a este ticket en dos pasos medidos.
+Desarrollo decidió el 8-dic cerrar el 438 en consultas, que es su tema, y llevar el p95 a este ticket en dos pasos medidos.
 
 ## Qué midió el perfil (7-dic, sesión del 438)
 Perfil de CPU por el inspector de Node de 5 renders de `/p/comunicarte-local/hub?seccion=pauta` (`next start`, `main`
@@ -19,10 +19,10 @@ d4e58eb2, base local). Hilo principal ocupado: 334 ms por render.
 
 | Causa | ms por render | % |
 |---|---:|---:|
-| `new Intl.DateTimeFormat` en cada llamada: `hoyEnBogota` (`lib/format.ts`, por celda vía `fechaCorta`), `fechaDeInstanteEnBogota` (por envío, `lib/queries/atribucion-de-pauta.ts`) y `aIso` (`lib/dias-habiles.ts`, bucle de días de `coberturaDeDias`) | ~143 | 43 |
+| `new Intl.DateTimeFormat` en cada llamada: `hoyEnBogota` (`lib/format.ts`, por celda vía `fechaCorta`), `fechaDeInstanteEnBogota` (por envío, `lib/queries/atribucion-de-pauta.ts`) y `aIso` (`lib/dias-habiles.ts`, bucle de días de `coberturaDeDias`) | [n] | [n] |
 | drizzle arma el SQL y mapea filas | ~66 | 20 |
 | V8, Node interno y GC | ~54 | 16 |
-| Resto de la app (ROAS, emparejar, costo por agenda) | ~32 | 10 |
+| Resto de la app (ROAS, emparejar, costo por agenda) | [n] | [n] |
 | Serialización RSC y render de React | 16 | 5 |
 
 El HTML de 1,6 MB no es la evidencia (sin ella baja 4 %): son las ~526 celdas con sus props. Pesa en la red y en el
@@ -86,10 +86,10 @@ sola tras calentar y luego tres rondas de 30 concurrentes; p95 por rango más ce
 
 El HTML casi no cambia (los 5 KB por celda de antes se vuelven la entrada de la lectura); la ganancia es CPU del render.
 
-**Comparación (modo rápido del 14-nov).** Un script recorrió 3.240 celdas (Comunicarte y Tactical, todas las cohortes y
+**Comparación (modo rápido del 14-nov).** Un script recorrió [n] celdas (Comunicarte y Tactical, todas las cohortes y
 la última, sin corte, canal y campaña, por semana y por día) y armó la evidencia de cada una con el código de `main`
 138a5892 (el `listaDelRango` de la tabla y `armarCifra`) y con `leerEvidenciaDeCeldaSemanal` de la rama: 0 diferencias
-(256 con filas y 2.984 vacías). En el navegador, abrir una celda manda una sola llamada con ids opacos, fechas y la ruta, y
+(256 con filas y [n] vacías). En el navegador, abrir una celda manda una sola llamada con ids opacos, fechas y la ruta, y
 muestra las mismas filas y el mismo «Ver las N …» que la celda; cargar la tabla no manda ninguna.
 
 **Acción mordida** (convenciones.md, forjar la petición con el `Next-Action` capturado): cohorte de otro programa,
@@ -101,7 +101,7 @@ canal es `paid`, no un uuid, y el primer zod lo rechazaba.
 - [x] Paso 1 en el código: ningún helper de `lib/format.ts` ni `aIso` construye un formateador por llamada.
 - [x] Paso 1 medido sobre `main` con el método del estudio §13.4 (esperado ~5,7 s con 30): 5,7 a 6,0 s en las dos rutas.
 - [x] Paso 2: la evidencia de la tabla semanal se lee al abrir la celda; las cifras y la lista de cada celda son las
-      mismas que antes (comparadas una vez en la sesión, modo rápido del 14-nov): 3.240 celdas, 0 diferencias.
+      mismas que antes (comparadas una vez en la sesión, modo rápido del 14-nov): [n] celdas, 0 diferencias.
 - [x] p95 de `/p/[programa]/hub?seccion=pauta` y `/hub?seccion=pauta` con 30 peticiones ≤ 3 s, medido sobre `main`
       3667aa1d: 2,62 · 2,51 · 2,43 s y 2,56 · 2,47 · 2,33 s.
 - [x] Typecheck, lint, build y CI verdes (#202: 11 de 11; revisión adversarial de Codex sin hallazgos); tracker y

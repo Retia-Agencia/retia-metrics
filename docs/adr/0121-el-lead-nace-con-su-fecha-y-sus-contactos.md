@@ -1,16 +1,16 @@
 # 0121: El lead nace con su fecha y sus contactos; un solo ancla de fecha
 
 - **Estado:** aceptado · 7-nov-2026 (ticket 389, hijo del 385; auditoría F3-01). Código construido; el relleno (M1) y el
-  `CHECK` (M2) los aplica la sesión principal con ok de Mani, M1 antes que M2.
+  `CHECK` (M2) los aplica la sesión principal con ok de desarrollo, M1 antes que M2.
 - **Concreta:** ADR 0115 N1 (un concepto, un módulo) y N6 (lo que una métrica necesita se exige al escribir, no se parcha al
   leer). **Enmienda el 0035** (el alta manual también escribe sus contactos).
 
 ## Contexto
 
-El 7-nov, 784 de 3.742 leads (21 %) tenían `fecha_primera_aplicacion` nula: el parcial de Typeform no trae `fecha_envio` y el
+El 7-nov, cerca de uno de cada cinco leads tenía `fecha_primera_aplicacion` nula: el parcial de Typeform no trae `fecha_envio` y el
 resumen del lead solo miraba envíos fechados. `fechaAnclaLead()` (la métrica "Leads") no tenía respaldo y la lista Leads sí
-(`coalesce(..., created_at)`): dos anclas para el mismo concepto, y 784 personas contadas por una pantalla y no por la otra.
-Además, los 18 leads de alta manual no tenían fila de correo en `lead_contactos` (16 tampoco de teléfono).
+(`coalesce(..., created_at)`): dos anclas para el mismo concepto, y cientos de personas contadas por una pantalla y no por la otra.
+Además, los leads de alta manual no tenían fila de correo en `lead_contactos` (casi ninguno la tenía de teléfono).
 
 ## Decisión
 
@@ -32,6 +32,6 @@ Además, los 18 leads de alta manual no tenían fila de correo en `lead_contacto
 
 ## Consecuencias
 
-- La métrica "Leads" cuenta hoy 784 personas más en el periodo en que entraron; el relleno hace que coincida con la lista.
+- La métrica "Leads" cuenta hoy cientos de personas más en el periodo en que entraron; el relleno hace que coincida con la lista.
 - Un lead de formulario sin fecha deja de poder existir: la ingesta falla antes de escribirlo sin ella (no puede, el envío
   siempre trae `created_at`) y la base lo rechaza.

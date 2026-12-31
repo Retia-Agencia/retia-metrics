@@ -1,7 +1,7 @@
 ---
 id: 235
 etapa: dinero
-serves: "Michael, 12-oct: subir la foto del comprobante en vez de generar un link de Drive (A-146) · absorbe el 035"
+serves: "operaciones, 12-oct: subir la foto del comprobante en vez de generar un link de Drive (A-146) · absorbe el 035"
 depends: [233]
 status: done
 ---
@@ -11,7 +11,7 @@ status: done
 ## Por qué existe
 
 Hoy el comprobante de un abono es solo un link (`abonos.comprobante_url`). Para la closer eso es un paso extra: subir
-la captura a Drive, compartirla y pegar el link. Michael pide poder poner la foto directo. Mani (12-oct): todo
+la captura a Drive, compartirla y pegar el link. Operaciones pide poder poner la foto directo. Desarrollo (12-oct): todo
 centralizado, fácil de encontrar y **escalable**: la base no guarda los archivos.
 
 **Absorbe el 035** (20-sep, *"links y/o fotos de comprobantes"*), que quedó abierto pidiendo dos análisis antes de
@@ -19,9 +19,9 @@ codear: cuánto crece el almacenamiento y quién ve el comprobante de un abono a
 13-oct). El ADR 0017 punto 3 ya decidió el destino: **Supabase Storage, bucket privado, detrás de `lib/archivos/`,
 URLs firmadas desde el servidor**; los recursos siguen siendo links.
 
-## Audit (13-oct, Mani + Claude)
+## Audit (13-oct, desarrollo + Claude)
 
-### 1. Lo medido en producción (solo lectura, ref `hfqmiyiuyqapdsbywrag`)
+### 1. Lo medido en producción (solo lectura, ref `<ref-del-proyecto>`)
 
 | Qué | Valor |
 |---|---|
@@ -39,7 +39,7 @@ cupos cada ~6 semanas, 1,5 a 2 abonos por venta → **~200 comprobantes al mes; 
 | Escenario | Por archivo | Por mes | Por año | Plan gratis (1 GB) | Pro (100 GB incluidos) |
 |---|---|---|---|---|---|
 | Comprimido en el navegador (JPEG, lado largo ≤ 2.000 px) | ~250 kB | ~75 MB | ~0,9 GB | se llena en ~13 meses | ~100 años; costo cero extra |
-| Sin comprimir (captura PNG o foto de celular) | 1 a 5 MB | ~900 MB | ~11 GB | **se llena en ~1 mes** | ~9 años; ~USD 0,021/GB después |
+| Sin comprimir (captura PNG o foto de celular) | 1 a 5 MB | ~900 MB | ~11 GB | **se llena en ~1 mes** | ~9 años; [monto]/GB después |
 
 Egress (ver un comprobante): unos pocos MB al día; el gratis trae 5 GB/mes y Pro 250 GB. No es restricción.
 
@@ -119,9 +119,9 @@ fuera de `lib/archivos/` llama a Storage; `tieneComprobante` en los tres lugares
   nada.
 - **Cambiar de proveedor** (Vercel Blob, R2, S3): un adaptador nuevo en `lib/archivos/` y copiar el bucket; nada
   fuera de ese módulo sabe dónde viven los bytes.
-- **Si el volumen se multiplica por diez** (3.000 al mes): ~9 GB/año comprimidos; sigue dentro de Pro.
+- **Si el volumen se multiplica por diez** ([n] al mes): ~9 GB/año comprimidos; sigue dentro de Pro.
 
-### 6. Decisiones (13-oct: Mani aceptó C-1 a C-5 como se recomiendan; quedan en el ADR 0085)
+### 6. Decisiones (13-oct: desarrollo aceptó C-1 a C-5 como se recomiendan; quedan en el ADR 0085)
 
 | # | Qué | Recomendación |
 |---|---|---|
@@ -130,7 +130,7 @@ fuera de `lib/archivos/` llama a Storage; `tieneComprobante` en los tres lugares
 | C-3 | Retención | Para siempre, como el lead (a ~1 GB/año no hay presión) |
 | C-4 | Respaldo de los archivos (Supabase no los respalda) | Script semanal que copia el bucket a una carpeta de Drive de Retia (`googleapis` ya está instalado); se cruza con S1 |
 | C-5 | ¿Supabase Pro antes de prender esto? | No bloquea: comprimido cabe en el gratis ~1 año. Pero S1 sigue pendiente por la base |
-| C-6 | Cómo mandan hoy el comprobante (foto, captura, PDF) | **Cerrada (Mani, 14-oct): los tres.** El sistema ya los acepta |
+| C-6 | Cómo mandan hoy el comprobante (foto, captura, PDF) | **Cerrada (desarrollo, 14-oct): los tres.** El sistema ya los acepta |
 
 El ADR 0085 recoge el modelo y enmienda el 0017 punto 3. **Se construye en cuatro tickets:** 238 (almacén, tabla,
 bucket y la única migración) → 239 (subir y ver desde la ficha) y 241 (respaldo en Drive y barrido) en paralelo →

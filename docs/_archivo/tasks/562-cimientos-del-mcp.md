@@ -4,7 +4,7 @@ etapa: mcp
 serves: "AGENTS.md «Definición única» y ADR 0119: lo que toda herramienta y acción necesita vive una vez en el centro del MCP, y un guardián que recorre el registro obliga a la próxima a heredarlo"
 depends: [556]
 status: done  # 14-dic: #330 (bc5ab3f4) y remates #332 (a9c2bb7b), repetido en producción
-pedido_por: "Mani, 14-dic: «Me interesa mucho que la expansión del MCP sea flexible y fácil de mantener»"
+pedido_por: "desarrollo, 14-dic: «Me interesa mucho que la expansión del MCP sea flexible y fácil de mantener»"
 usuarios: "quien agregue o cambie una herramienta o acción del MCP; de paso, todos los roles"
 pantalla: "ninguna; centro del MCP (lib/mcp) y sus guardianes"
 medida_de_uso: "los guardianes nuevos fallan al menos una vez en un PR que agrega o cambia una herramienta, y el re-barrido final no encuentra hallazgos de estas clases"

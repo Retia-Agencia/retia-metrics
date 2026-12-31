@@ -15,7 +15,7 @@ Form30x guarda los parciales pero su webhook solo manda `response.completed` (me
 
 ## Qué
 
-1. **Migración aditiva** (la genera y aplica la sesión principal, con el ok de Mani; `lock_timeout` al principio):
+1. **Migración aditiva** (la genera y aplica la sesión principal, con el ok de desarrollo; `lock_timeout` al principio):
    `sources.form30x_form_id text` nullable. Editable en el formulario de la fuente solo si el proveedor es `form30x`.
 2. **`lib/form30x/api.ts`:** el único lector de `FORM_30X_API_KEY`. Exporta solo
    `leerRespuestas(formId, cursor?)` → `GET https://form.30x.com/api/v1/forms/:id/responses?limit=200`. Sin la
@@ -32,7 +32,7 @@ Form30x guarda los parciales pero su webhook solo manda `response.completed` (me
 6. **Guardianes:** ningún archivo fuera de `lib/form30x/api.ts` nombra `FORM_30X_API_KEY` ni `form.30x.com/api`;
    ese archivo no contiene `PATCH`, `PUT`, `POST` ni `DELETE`.
 
-## Configuración (Mani y la sesión, con el ok de Mani)
+## Configuración (desarrollo y la sesión, con el ok de desarrollo)
 
 - `FORM_30X_API_KEY` en Vercel, solo producción (la sube la sesión desde `.env.local`, sin mostrarla).
 - ~~`CRON_SECRET` y `CRM_URL` como secretos del repo en GitHub.~~ Borrados el 16-oct: pg_cron los lee del Vault de
@@ -42,7 +42,7 @@ Form30x guarda los parciales pero su webhook solo manda `response.completed` (me
 ## Fuera de alcance
 
 Escribir en Form30x. Leer forms que no estén en una fuente activa. Pedirle a 30X el webhook de parciales (lo habla
-Mani).
+desarrollo).
 
 ## Done cuando
 

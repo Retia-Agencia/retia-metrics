@@ -1,6 +1,6 @@
 # 0025 — `developer` es la unica excepcion a la disjuncion de roles
 
-**Fecha:** 2026-09-17 · **Reescrito:** 2026-09-27 (las notas del 24-sep pasan al cuerpo) · **Estado:** aceptado (Mani, ticket 024) · **Amplia:** ADR 0003
+**Fecha:** 2026-09-17 · **Reescrito:** 2026-09-27 (las notas del 24-sep pasan al cuerpo) · **Estado:** aceptado (desarrollo, ticket 024) · **Amplia:** ADR 0003
 
 El ADR 0003 dice que `gerente` y `closer` son conjuntos disjuntos, sin herencia: un endpoint de
 gerente rechaza al closer y uno de closer rechaza al gerente. Esa regla es de negocio y sigue
@@ -34,7 +34,7 @@ programas activos, como el gerente. Con la proyeccion de closer, un developer (q
 de ningun programa) entraria a una pantalla vacia. **Cada pantalla que se agregue a una ruta
 exclusiva de closer tiene que decidir esto explicitamente.**
 
-**5. El developer es el DUEÑO: no se le restringe nada, en lo absoluto** (Mani, 18-sep, enmienda
+**5. El developer es el DUEÑO: no se le restringe nada, en lo absoluto** (desarrollo, 18-sep, enmienda
 al punto 4). El punto 4 decia que cada pantalla decide su proyeccion "explicitamente", y eso se
 leyo como que cada pantalla podia decidir *cualquier cosa*, incluso dejarlo afuera. No. La
 proyeccion existe para que una pantalla no le salga VACIA (darle la union en vez de la de un

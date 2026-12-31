@@ -1,7 +1,7 @@
 ---
 id: 233
 etapa: dinero
-serves: "Michael/Andrea, 12-oct: 'A Ganado Pago Parcial no se mueve a mano (A2)' y el deal se queda en Atendido (A-143, A-144)"
+serves: "operaciones/closer A, 12-oct: 'A Ganado Pago Parcial no se mueve a mano (A2)' y el deal se queda en Atendido (A-143, A-144)"
 depends: []
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Andrea registró desde Atendido "¿Cómo terminó? · Pagó ahora" un abono de 1.500 USD (el ticket entero de Tactical) y
+Closer A registró desde Atendido "¿Cómo terminó? · Pagó ahora" un abono de [monto] (el ticket entero de Tactical) y
 le salió **"A Ganado Pago Parcial no se mueve a mano: lo mueve el CRM cuando pasa el hecho (A2)."**. El deal quedó en
 Atendido y **el abono no quedó**. Causa en `lib/deals/mover-con-hecho.ts`: `registrarAbono` deja el deal en
 `ganado_completo` (saldo cero); después, como `actual.etapa !== entrada.a` (el botón pedía `ganado_parcial`), se llama

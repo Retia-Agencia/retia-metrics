@@ -15,7 +15,7 @@ aparece su plantilla, escrita en colores, con el valor de hoy al lado.
 
 ## Por qué
 
-Mani, 15-oct, después de usar la pantalla del 122: "Meta" y "Aceptable" no dicen cómo llenarse, la moneda se puede
+Desarrollo, 15-oct, después de usar la pantalla del 122: "Meta" y "Aceptable" no dicen cómo llenarse, la moneda se puede
 elegir aunque la decide el CRM, y aparecen métricas que nada usa. La pantalla pide pensar como el código.
 
 ## Alcance
@@ -36,7 +36,7 @@ elegir aunque la decide el CRM, y aparecen métricas que nada usa. La pantalla p
   últimos 7 días hábiles del programa. Si aún no existe esa función (258 sin construir), la plantilla dice "sin dato
   todavía" en vez de inventar uno.
 - **Dentro:** el área solo aparece en las métricas que la admiten. La tabla de objetivos cargados usa las mismas
-  frases ("hasta 70.000 COP verde, hasta 93.000 amarillo").
+  frases ("hasta [monto] verde, hasta 93.000 amarillo").
 - **Fuera:** el semáforo (258), el reporte por WhatsApp (265), las métricas sin lector.
 
 ## Done cuando
@@ -44,7 +44,7 @@ elegir aunque la decide el CRM, y aparecen métricas que nada usa. La pantalla p
 - [ ] La pantalla ofrece solo `costo_por_agenda`, con su frase, su unidad escrita y los campos en colores; con test
   de la definición (cada métrica ofrecida tiene lector, unidad y sentido).
 - [ ] Una moneda enviada a mano en el cuerpo de la acción se ignora: se guarda la de la definición, con test.
-- [ ] Recorrido con clic: alguien que no conoce el modelo llena el objetivo sin preguntar (Mani lo valida), claro y
+- [ ] Recorrido con clic: alguien que no conoce el modelo llena el objetivo sin preguntar (desarrollo lo valida), claro y
   oscuro, escritorio y celular, sin errores de consola.
 
 ## Notas
@@ -58,9 +58,9 @@ Sin migración: la tabla de la 0083 no cambia.
 - `DefinicionMetricaObjetivo` lleva descripción, unidad, si admite área y lector; `METRICAS_OFRECIDAS` = las que
   tienen lector: **cupos (122) y costo por agenda (258)**. El servidor rechaza crear o editar una métrica sin lector
   (400) e ignora la moneda y el área que lleguen en el cuerpo: la moneda sale de la unidad (`monedaDeMetrica`).
-- La plantilla escribe los umbrales en colores y la tabla los lee igual ("hasta 70.000 COP verde · hasta 93.000 COP
+- La plantilla escribe los umbrales en colores y la tabla los lee igual ("hasta [monto] verde · hasta [monto]
   amarillo"). El valor al lado es el costo por agenda de los **últimos 7 días hábiles cerrados** (la función del 258).
-- **Recorrido con clic** (base local, gerente): editar el umbral a 70.000/93.000 guarda y la tabla lo dice; la vista
-  previa muestra "Últimos 7 días hábiles: 157.500 COP → saldría rojo". Defecto encontrado y arreglado: con la meta
+- **Recorrido con clic** (base local, gerente): editar el umbral a [n]/93.000 guarda y la tabla lo dice; la vista
+  previa muestra "Últimos 7 días hábiles: [monto] → saldría rojo". Defecto encontrado y arreglado: con la meta
   vacía, la vista previa inventaba "rojo" (leía el vacío como 0).
-- Falta la validación de Mani (que alguien que no conoce el modelo lo llene sin preguntar).
+- Falta la validación de desarrollo (que alguien que no conoce el modelo lo llene sin preguntar).

@@ -8,7 +8,7 @@ status: reemplazado
 
 # 256 — El contrato de gráficas y la migración de las que existen
 
-> **Reemplazado el 3-nov por el [370](./370-graficas-que-siguen-los-filtros.md)** (weekly con Daniel Tovar). El contrato y la migración a ECharts están en `main` y se quedan; lo que faltaba (`test:humo` y comparar cifras contra producción) pasó al 370, punto 6, junto con unidad, paso y forma.
+> **Reemplazado el 3-nov por el [370](./370-graficas-que-siguen-los-filtros.md)** (weekly con gerencia). El contrato y la migración a ECharts están en `main` y se quedan; lo que faltaba (`test:humo` y comparar cifras contra producción) pasó al 370, punto 6, junto con unidad, paso y forma.
 
 ## Objetivo
 
@@ -41,7 +41,7 @@ las gráficas hechas a mano se reemplacen.
   `dispose`), con registro explícito de las series que se usan, el tema de Tinta resuelto con `getComputedStyle` y
   reaplicado al cambiar el modo, renderizador SVG por defecto, módulo `aria` y tabla alternativa. Se carga con
   `next/dynamic` solo donde hay gráfica.
-- **El requisito de interacción es el tooltip al pasar el mouse** (Mani, 14-oct): día, valor, contra qué se compara y
+- **El requisito de interacción es el tooltip al pasar el mouse** (desarrollo, 14-oct): día, valor, contra qué se compara y
   el cambio en número y %. El teclado por punto no es requisito, y el clic en un punto para abrir el dato queda para
   después (ticket aparte si se pide); la cifra sigue abriendo su lista desde fuera de la gráfica.
 - **Sin "A" ni "B" en ninguna gráfica**: el tooltip usa el vocabulario de "Comparar con" del 251. Si el 251 no ha

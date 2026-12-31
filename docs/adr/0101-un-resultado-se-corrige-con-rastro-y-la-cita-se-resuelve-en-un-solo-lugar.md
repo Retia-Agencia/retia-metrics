@@ -1,6 +1,6 @@
 # 0101: Un resultado de llamada se corrige con rastro, y una cita se resuelve en un solo lugar
 
-- **Estado:** aceptado, 21-oct-2026 (Mani). Enmendado el 16-dic-2026 (Mani): punto 4.
+- **Estado:** aceptado, 21-oct-2026 (desarrollo). Enmendado el 16-dic-2026 (desarrollo): punto 4.
 - **Confirma:** ADR 0026 (nada se borra; se corrige con quién, cuándo y por qué), ADR 0042 (toda escritura del CRM
   deja rastro), ADR 0096 (Calendly manda el orden; el CRM cancela en Calendly), ADR 0100 (un deal tiene una sola cita
   activa).
@@ -11,12 +11,12 @@
 
 Dos casos del 20 y 21-oct en producción:
 
-1. **Maru marcó Show en una llamada que fue No show y no lo pudo cambiar.** El botón Resultado solo aparece sobre una
+1. **Closer B marcó Show en una llamada que fue No show y no lo pudo cambiar.** El botón Resultado solo aparece sobre una
    cita `agendada` y el servidor rechaza un resultado sobre una ya resuelta (`marcarShow`, `marcarFallida`,
    `reagendarLlamada`: 409). Ninguna otra pantalla lo permite y una llamada no se anula desde la UI. El error de dedo
    queda como un show **sin ningún aviso**: el deal pasó a Atendido, cuenta en la tasa de show y nadie puede arreglarlo
    sin un script.
-2. **Juanjo quiso mover una cita de las 7:30pm a las 8pm del mismo día y no pudo.** Entró por Anotar → "La llamada no
+2. **Customer success A quiso mover una cita de las 7:30pm a las 8pm del mismo día y no pudo.** Entró por Anotar → "La llamada no
    se hizo / se reagenda", que pide motivo y después la hora: dos puertas (Anotar y Resultado → Reagendada) hacen lo
    mismo con pasos distintos. Y solo le salían horas del día siguiente. Medido el 21-oct por la API de Calendly: su
    horario de ese día era de 7 a 10pm, así que las 8pm estaban dentro; lo más probable es el **aviso mínimo** de su

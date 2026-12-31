@@ -1,4 +1,4 @@
-Repo: /Users/mani/Desktop/mani/work/retia/repos/retia-metrics-mani/.claude/worktrees/142 (branch 142-etapas-30x, up to date with main). Work ONLY in this folder. Do NOT commit (your sandbox cannot write .git; Claude commits). Do not push. Do not edit anything under docs/.
+Repo: ~/work/retia/repos/retia-metrics-mani/.claude/worktrees/142 (branch 142-etapas-30x, up to date with main). Work ONLY in this folder. Do NOT commit (your sandbox cannot write .git; Claude commits). Do not push. Do not edit anything under docs/.
 
 Goal: ticket 151 (docs/tasks/151-el-reenvio-sube-la-etapa-de-entrada.md, read it, 40 lines). A form re-send lifts an open deal that is still in an entry stage to the entry stage of that new submission (only upwards), and the CRM flags leads with 2+ submissions.
 

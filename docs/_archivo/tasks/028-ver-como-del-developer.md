@@ -15,7 +15,7 @@ exactamente como la ve un gerente o un closer, sin cambiarse el rol en la base.
 ## Por qué ahora, y cuál es el problema de fondo
 
 El 024 dejó esto explícitamente fuera ("Fuera: `ver como` gerente o closer (futuro)") y el
-tracker lo tenía en Futuro. Mani lo pidió el 18-sep tras el recorrido visual.
+tracker lo tenía en Futuro. Desarrollo lo pidió el 18-sep tras el recorrido visual.
 
 Pero el selector es la mitad menos importante del ticket. **La pregunta "¿con qué rol pinto esta
 pantalla?" hoy está contestada a mano en tres sitios, con tres expresiones distintas:**
@@ -49,7 +49,7 @@ una cuarta copia.
   construcción no nace un segundo camino al privilegio.
 - Dentro: tres vistas — `todo` (por defecto, la proyección más ancha de cada pantalla),
   `gerente`, `closer`.
-- Dentro: la vista vive en una **cookie** (decisión de Mani, 18-sep), escrita por una server
+- Dentro: la vista vive en una **cookie** (decisión de desarrollo, 18-sep), escrita por una server
   action y leída por `rolDeVista`. Un punto de lectura y uno de escritura.
 - Dentro: el selector va en el menú de usuario, donde hoy dice "Desarrollo", y **se renderiza
   siempre, independiente de la vista activa**: es la única salida cuando la vista closer esconde
@@ -82,7 +82,7 @@ una cuarta copia.
 - También la guarda: la simulación es fiel, y es segura porque estrechar nunca otorga privilegio.
   La salida es el selector del menú de usuario, que no depende de la vista.
 
-**DECIDIDO el 18-sep (Mani lo pidió, la sesión lo argumentó): la vista estrecha también la
+**DECIDIDO el 18-sep (desarrollo lo pidió, la sesión lo argumentó): la vista estrecha también la
 guarda.** Tres razones: estrechar nunca otorga (si el rol de sesión no es `developer` el valor de
 vista se ignora entero, así que el único efecto posible es que un developer PIERDA acceso); si solo
 estrechara la proyección no sería una vista sino una etiqueta, porque el developer seguiría viendo
@@ -143,7 +143,7 @@ a mano. Y `esCloserValidoEnPrograma` en `lib/mutations/personas.ts`, que sigue f
 
 ## Notas
 
-**Las escrituras del developer son decisión explícita de Mani (18-sep).** Se le carga su propio
+**Las escrituras del developer son decisión explícita de desarrollo (18-sep).** Se le carga su propio
 `closerId` y, en vista closer, hace lo que hace un closer. El comparativo entre closers se arma
 desde `calls`/`sales`/`abonos` agrupando por `closer_id`, **no** desde `users`: verificado en
 `embudoPorCloser`. Un developer sin actividad no produce grupo y no aparece en el dashboard.

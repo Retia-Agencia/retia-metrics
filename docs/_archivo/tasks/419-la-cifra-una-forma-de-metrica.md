@@ -1,18 +1,18 @@
 ---
 id: 419
 etapa: hub
-serves: "docs/diseno-cifra-y-pauta.md §1, §2, §10 (norte aprobado por Mani el 10-nov: el boceto docs/bocetos/una-forma-de-metrica.html, tal cual) · DM-1, DM-2, DM-9 · anotaciones A-186 a A-190 · structure.md §9 contrato de entendimiento · ADR 0067 · ADR 0115 N3 y N5"
+serves: "docs/diseno-cifra-y-pauta.md §1, §2, §10 (norte aprobado por desarrollo el 10-nov: el boceto docs/bocetos/una-forma-de-metrica.html, tal cual) · DM-1, DM-2, DM-9 · anotaciones A-186 a A-190 · structure.md §9 contrato de entendimiento · ADR 0067 · ADR 0115 N3 y N5"
 depends: []
 status: reemplazado  # 2-dic: se cierra con lo hecho; lo que faltaba pasa a 504, 506 y 508, o se va con Hoy (docs/hub-simple.md §6)
 ---
 
 # 419 — La Cifra: una forma de métrica y su explicación, en todo el Hub
 
-> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** se cierra con lo hecho; lo que faltaba pasa a 504, 506 y 508, o se va con Hoy.
+> **2-dic, reemplazado ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** se cierra con lo hecho; lo que faltaba pasa a 504, 506 y 508, o se va con Hoy.
 
 ## Por qué
 
-Mani aprobó el 10-nov una sola forma de mostrar una métrica: la tarjeta lleva solo lo necesario y **toda cifra se explica al
+Desarrollo aprobó el 10-nov una sola forma de mostrar una métrica: la tarjeta lleva solo lo necesario y **toda cifra se explica al
 abrirla** (qué mide, fórmula en bloque con variables, qué es cada número y etiqueta, filtros, evidencia), sin una sola referencia
 técnica, porque la leen Gerencia y Pauta. Hoy cada bloque resuelve la cifra, el vacío, la variación y "Cómo se calcula" a su
 manera, con texto libre y con dos vocabularios de estado.
@@ -58,7 +58,7 @@ Reacomodar Pauta (420), las filas nuevas (414 a 416), los rótulos que dependen 
 
 **Casillas de la enmienda del 13-nov** (el detalle de cada una está en "Enmienda del 13-nov", abajo; sin ellas el 419 no es `done`):
 
-- [x] **E-0** Decisiones DC-1 a DC-4 respondidas por Mani y escritas aquí, antes de tocar código. *(13-nov: las cuatro, en "Respondidas por Mani".)*
+- [x] **E-0** Decisiones DC-1 a DC-4 respondidas por desarrollo y escritas aquí, antes de tocar código. *(13-nov: las cuatro, en "Respondidas por desarrollo".)*
 - [x] **E-1** El texto de toda explicación vive en la ficha (`lib/metricas/registro.ts`); `lib/metricas/explicaciones-de-pauta.ts` borrado; las 52 fichas con `que`, `formula` y `variables`, y un test que falla si una ficha registrada no los tiene.
 - [ ] **E-2** Constructores puros de `CifraDeMetrica` para Comercial, Dinero, Hoy y "¿Vamos a llegar?", cada uno con su test (los ocho casos raros que apliquen y la paridad cifra = lista).
 - [ ] **E-3** Comercial, Dinero, Hoy y "¿Vamos a llegar?" pintan solo `<Cifra>`; comparados lado a lado con el boceto en claro, oscuro y 375 px; el PDF de Hoy sigue saliendo bien.
@@ -68,9 +68,9 @@ Reacomodar Pauta (420), las filas nuevas (414 a 416), los rótulos que dependen 
 - [ ] **E-7** Guardián `tests/una-forma-de-cifra-guardian.test.ts`, mordido en los dos sentidos.
 - [ ] **E-8** `structure.md` §9 (puntos 5, 8 y 10), `diseno-cifra-y-pauta.md` y el ADR 0067 reescritos en el mismo commit que cierra cada fase (N8). Tracker y `status:` iguales (N9).
 
-## Enmienda del 13-nov: la Cifra en TODO el Hub (decisión de Mani)
+## Enmienda del 13-nov: la Cifra en TODO el Hub (decisión de desarrollo)
 
-> **Decidido por Mani el 13-nov:** Hoy, Comercial y Dinero pasan a la Cifra **antes** de seguir abriendo Pauta. Origen:
+> **Decidido por desarrollo el 13-nov:** Hoy, Comercial y Dinero pasan a la Cifra **antes** de seguir abriendo Pauta. Origen:
 > `docs/reportes/revision-hub-metricas-mcp-2026-11-13.md`, hallazgo H-1. Esta enmienda no abre un ticket nuevo: completa el
 > alcance que el título del 419 ya prometía ("en todo el Hub") y que su "Done cuando" original dejó solo en Pauta.
 
@@ -127,12 +127,12 @@ Las 43 claves del Hub, con su función, su fila del diccionario y su lista, est�
 
 | # | Pregunta | Recomendación y por qué |
 |---|---|---|
-| **DC-1** | El botón **Info** de cada pestaña (`components/hub/info-de-pagina.tsx`, 381, con `?info=<sección>` y los "?" de `EnlaceAInfo`) explica hoy las cifras por sección. Con la explicación por cifra habría dos lugares que explican lo mismo. ¿Se queda, se retira o cambia? | **Se queda como índice de la página, pero deja de tener texto propio de métricas:** cada sección lista sus cifras y pinta `que` y `formula` desde la ficha. Así hay un solo texto (N1) y no se pierde el enlace compartible. Retirarlo del todo es más simple, pero lo pidió Mani el 4-nov y lo usa el PDF de Hoy |
+| **DC-1** | El botón **Info** de cada pestaña (`components/hub/info-de-pagina.tsx`, 381, con `?info=<sección>` y los "?" de `EnlaceAInfo`) explica hoy las cifras por sección. Con la explicación por cifra habría dos lugares que explican lo mismo. ¿Se queda, se retira o cambia? | **Se queda como índice de la página, pero deja de tener texto propio de métricas:** cada sección lista sus cifras y pinta `que` y `formula` desde la ficha. Así hay un solo texto (N1) y no se pierde el enlace compartible. Retirarlo del todo es más simple, pero lo pidió desarrollo el 4-nov y lo usa el PDF de Hoy |
 | **DC-2** | El **universo** ("de pauta" / "todas las áreas") hoy es un campo de `ExplicacionDeConcepto`, o sea del concepto. Pero un concepto se muestra en los dos universos: el puente tiene `agendas` y `agendas_total`, `ventas` y `ventas_total`, `vendido_pauta` y `vendido_total` con el mismo concepto detrás. ¿Dónde vive? | **En la cifra, no en la ficha:** `universo` pasa a `EntradaDeCifra` (el diseño §10 ya lo pone en `CifraDeMetrica`). La ficha guarda el texto general del concepto. Lo que una vista de Pauta necesite decir distinto ("cuenta en la semana del registro", "solo campañas de agenda") va como **variante nombrada** de esa ficha, no como otra ficha. Un concepto, una ficha |
 | **DC-3** | Hoy el primer clic de una cifra abre un **resumen con desgloses** (por closer, por etapa, por antigüedad: `ResumenDeCifra`, ADR 0067 punto 5). La explicación nueva muestra 5 filas y el botón "Ver las N". ¿Se pierden los desgloses? | **No se pierden: pasan a la cabecera de la lista completa** (`/p/[programa]/hub/lista`). Medido el 13-nov: esa página **no** pinta hoy ningún desglose (`grep` de `desglose`, `porCloser` y `Resumen` en `lista/page.tsx` da cero), así que pintarlos ahí es trabajo de E-3, con la misma consulta que hoy alimenta `ResumenDeCifra` (`lib/queries/vista-metrica.ts`). Enmienda al ADR 0067 punto 5 en el mismo commit (N8). Para quien no cumple `veEquipoComercial` nada cambia: no ve listas |
 | **DC-4** | ¿Qué universo dice una cifra de **Mi espacio** (las del closer)? "todas las áreas" es cierto pero no dice que son solo suyas | **Un tercer valor de universo, "tuyas"**, con la explicación "Solo tus deals y tus llamadas". Es un valor nuevo de un tipo cerrado (`UniversoDeCifra`), decisión de vocabulario: se escribe en `overview.md` §11 |
 
-#### Respondidas por Mani (13-nov). Mandan sobre la columna "Recomendación" de la tabla.
+#### Respondidas por desarrollo (13-nov). Mandan sobre la columna "Recomendación" de la tabla.
 
 - **DC-1 · El botón Info se va.** Textual: "se debería ir para evitar redundancia; ya cada tarjeta de cifra abre el popup
   estandarizado para ver el cálculo y los registros". **No es la recomendación de la tabla** (que lo dejaba como índice): se retira
@@ -147,7 +147,7 @@ Las 43 claves del Hub, con su función, su fila del diccionario y su lista, est�
     (`que`, `formula`, `variables`) o, si explica un ajuste (días del ritmo, mínimo para confiar en una tasa, objetivo de leads), en
     la ficha de ese parámetro, que se abre desde donde se configura (`components/dashboard/configuracion-hoy.tsx`). El commit que
     borra una sección lista en su descripción a dónde fue cada frase. Lo que no explique ninguna cifra ni ningún ajuste se anota
-    aquí y lo decide Mani; no se tira en silencio.
+    aquí y lo decide desarrollo; no se tira en silencio.
   - **El PDF de Hoy** (373) no puede depender del Info: verificar el PDF antes y después.
   - Va **por pestaña, en el mismo commit de E-3** que migra esa pestaña (cuando sus cifras ya abren su explicación, su Info sobra),
     no al final: así nunca hay una pestaña sin explicación ni una con dos.
@@ -186,13 +186,13 @@ Las 43 claves del Hub, con su función, su fila del diccionario y su lista, est�
      Antes de crear una clave, buscar si el concepto ya existe con otro nombre (`por_dia_habil`, `proyeccion`, `leads_que_hacen_falta`
      son del mismo tipo de cuenta para ventas y leads): si es el mismo concepto, se reutiliza; si es otro, se dice por qué.
 4. Escribir `que`, `formula` y `variables` de las claves del Hub que no vienen del puente. **El texto es de negocio y lo aprueba
-   Mani**: la sesión redacta una tabla como la de `docs/diseno-cifra-y-pauta.md` §2.1 (clave, rótulo, qué mide, fórmula, variables),
-   la agrega a ese documento como §2.2, Mani la lee y dice sí, y solo entonces entra al código. Fuente de cada texto: la fila del
+   desarrollo**: la sesión redacta una tabla como la de `docs/diseno-cifra-y-pauta.md` §2.1 (clave, rótulo, qué mide, fórmula, variables),
+   la agrega a ese documento como §2.2, desarrollo la lee y dice sí, y solo entonces entra al código. Fuente de cada texto: la fila del
    concepto en `docs/metricas.md`, traducida a palabras de Gerencia. Las fichas de tipo `parametro` (objetivos, `dias_del_ritmo`,
    `citas_minimas`) llevan `que` y, como fórmula, "lo escribe [quién] en [dónde]".
 5. `explicacionDePauta(clave)` se reemplaza por una función que arma la `ExplicacionDeConcepto` desde la ficha más la variante
    (DC-2). Borrar `lib/metricas/explicaciones-de-pauta.ts` y mover sus tipos a `lib/metricas/cifra.ts`.
-5b. **(13-nov, noche) Mani aprobó §2.2** con sus respuestas (diseño §2.2, "Respondidas por Mani"): una clave por concepto
+5b. **(13-nov, noche) desarrollo aprobó §2.2** con sus respuestas (diseño §2.2, "Respondidas por desarrollo"): una clave por concepto
    (Realizadas y Sin resultado se unifican), toda cifra visible queda registrada, y §2.1 se reescribe en palabras por persona
    (Asistencia = Realizadas ÷ Citas del grupo; De cita a venta = Ventas ÷ Agendadas del grupo) sin mover ningún número.
 6. Test nuevo en `tests/registro-de-metricas.test.ts`: toda ficha registrada tiene `que`, `formula` y `variables` (trinquete en 0
@@ -209,7 +209,7 @@ Las 43 claves del Hub, con su función, su fila del diccionario y su lista, est�
 - Lo que hoy decide `CifraDeRazon` (`components/cifra-de-razon.tsx`) se traduce así, una sola vez, en un ayudante
   `entradaDesdeRazon(razon: RazonConCobertura)` junto a `armarCifra`:
   `estadoDeCobertura === "no_calculable"` → `valor: null` + `motivo`; `"parcial"` → `parcial: "…"` con base y faltan en palabras
-  ("12 de 30 citas ya tienen resultado") y, si hay `agendasPendientes`, su frase; completa → nada. El umbral sigue siendo
+  ("parte de las citas ya tienen resultado") y, si hay `agendasPendientes`, su frase; completa → nada. El umbral sigue siendo
   `UMBRAL_COBERTURA_POR_DEFECTO` de `lib/cobertura.ts`.
 - `lista` de cada cifra: `href` sale del `DetalleDeCifra` que ya existe (viene de `urlDeLista`, que exige `origen`); `total` de
   `resumen.subtotal.cantidad`; las 5 filas con `leerEvidencia` (`lib/metas/cumplimiento-de-cohorte.ts`), que ya lee cualquier lista
@@ -289,18 +289,18 @@ los dos sentidos: una fuente sintética con la pieza vieja falla; la pieza nueva
 - **`hub/page.tsx` es archivo caliente** (754 líneas, lo tocan 420, 414, 416 y 422): un solo dueño por commit, `git pull --rebase`
   antes de empujar, y avisar al otro carril.
 - **No cambiar ninguna cifra.** Esta enmienda cambia la forma, no el cálculo. Si un número cambia al migrar, es un hallazgo: se
-  detiene, se anota aquí y se decide con Mani. Verificación: antes de E-3, guardar los valores de cada pestaña en la base local
+  detiene, se anota aquí y se decide con desarrollo. Verificación: antes de E-3, guardar los valores de cada pestaña en la base local
   (captura o CSV) y compararlos después.
 
-### Quién y en qué orden (propuesto; lo confirma Mani en `docs/plan-reparto.md` §4)
+### Quién y en qué orden (propuesto; lo confirma desarrollo en `docs/plan-reparto.md` §4)
 
-E-0 Mani. E-1 carril D (Mani con Codex): es su archivo. E-2 a E-7 carril P (compañero), una pestaña por commit. E-1 y E-2 pueden
+E-0 desarrollo. E-1 carril D (desarrollo con Codex): es su archivo. E-2 a E-7 carril P (compañero), una pestaña por commit. E-1 y E-2 pueden
 ir en paralelo si E-2 arranca con los conceptos que ya tienen texto en el puente; E-3 de una pestaña espera a que sus fichas
 tengan texto aprobado.
 
 ## Lo que falta contra el boceto (18-nov, sesión de UI; medido con `grep` sobre `main` c0cea03c)
 
-Hecho en `main` (Alejo, 13 a 17-nov): el contrato, las 52 fichas, la pieza, y la Cifra en el Hub **de un programa** para Comercial,
+Hecho en `main` (desarrollo B, 13 a 17-nov): el contrato, las 52 fichas, la pieza, y la Cifra en el Hub **de un programa** para Comercial,
 Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
 
 | Pantalla | Falta |
@@ -315,7 +315,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
 
 ## Avance
 
-- **18-nov · Textos nuevos redactados por la sesión de UI (Mani los revisa en el PR #39).** Cuatro conceptos nuevos, cada uno con
+- **18-nov · Textos nuevos redactados por la sesión de UI (desarrollo los revisa en el PR #39).** Cuatro conceptos nuevos, cada uno con
   su ficha en `lib/metricas/registro.ts`, su nombre en `lib/vocabulario-metricas.ts`, su fila en `docs/metricas.md` §3.1 (y §3.0
   regenerado) y su entrada en `docs/overview.md` §11. Sus listas pasan de `shows` a su concepto. Texto de cada uno:
   - `realizadas_sin_grain` · «Realizadas sin Grain»: *Cuántas citas realizadas del periodo no tienen pegado el enlace de la
@@ -332,7 +332,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
     (no anulado) y *Cierre perdido* (inconsistencia de datos, hoy debería dar cero, foto de hoy, sin porcentaje).
   - «Llamadas pasadas sin resultado» **no es concepto nuevo**: es `citas_pendientes` («Sin resultado»), que ya tiene ficha.
     Comisión y Descuento tampoco: `comision`, `descuento_promedio` y `descuento_promedio_porcentaje` ya tienen ficha.
-  - **Rótulo de Pauta:** «Envíos completos» (en Pauta todo envío es completo; decisión de Mani, 18-nov).
+  - **Rótulo de Pauta:** «Envíos completos» (en Pauta todo envío es completo; decisión de desarrollo, 18-nov).
 - **18-nov · Pendiente del 419 que la sesión de UI NO empezó** (quedó anotado para otra sesión):
   - Conectar las cuatro fichas nuevas y `citas_pendientes` a `/hub` Hoy (hoy siguen con `Tarjeta` y `CifraConLista`), y pintar
     Comisión y Descuento de la tabla de Dinero de `/hub` con la Cifra (las fichas existen; falta el constructor).
@@ -351,9 +351,9 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   `CifraDeRazon`, `ComoSeCalcula`, `Variacion` ni `Tarjeta`. Test: `tests/cifras-de-mi-espacio.test.ts`. **Frases del
   diálogo «Cómo se calcula» retirado, a dónde fueron:** «las llamadas que tomaste» y «los deals de los que eres dueño hoy» →
   universo «tuyas» («Solo tus deals y tus llamadas») más `que`/`variables` de cada ficha; «los abonos que registraste» (Entró a
-  caja) NO está en la ficha (la ficha dice abonos del periodo): pendiente de decisión de Mani; el criterio del % de cierre («cada
+  caja) NO está en la ficha (la ficha dice abonos del periodo): pendiente de decisión de desarrollo; el criterio del % de cierre («cada
   deal cuenta contigo si tomaste su último show o, sin show, su última cita») tampoco está en `cierre_de_ventas`: pendiente.
-  **Pendiente del texto de Mani (no se inventó copia):** Realizadas sin Grain, Llamadas pasadas sin resultado y las banderas
+  **Pendiente del texto de desarrollo (no se inventó copia):** Realizadas sin Grain, Llamadas pasadas sin resultado y las banderas
   Atendidos sin valor vendido, Atendidos sin Grain y Cierre perdido con pagos (siguen con la tarjeta vieja en `/hub`).
   **E-6 parcial:** borrado el diálogo `ComoSeCalcula` (`grep -rn ComoSeCalcula app components lib tests` = 0 fuera de su archivo);
   el archivo conserva `BadgeDeEstado`, `PUNTO` y `ExplicacionDeCifra`. Siguen vivos `CifraConLista`, `CifraDeRazon`,
@@ -366,7 +366,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   `lib/hub/explicaciones-de-todos.ts` (universo «todas las áreas»). `secciones.tsx` ya no importa `CifraDeRazon` ni
   `TarjetaVendido`. Ninguna cifra cambia. Test: `tests/cifras-de-todos.test.ts`. **Queda con la forma vieja en `/hub`:**
   Realizadas sin Grain, Llamadas pasadas sin resultado y las tres banderas (Atendidos sin valor, sin Grain, Cierre perdido con
-  pagos) porque no tienen ficha en el registro (escribirla necesita el texto aprobado por Mani); las columnas de Comisión y
+  pagos) porque no tienen ficha en el registro (escribirla necesita el texto aprobado por desarrollo); las columnas de Comisión y
   Descuento de la tabla de Dinero; «Hoy por programa» conserva su Ventas/objetivo en texto; `vamos-a-llegar.tsx` (vista vieja del
   norte) y el Info de `/hub`. Sin cambio de consultas (el guardián por página sigue igual).
 
@@ -381,7 +381,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
     (`tests/norte-evidencia.test.ts`: cierres del mes y de la cohorte = Llevamos de cupos), así que la evidencia quedó
     **conectada**: `cifrasDelNorte` recibe `listas` (puro) y `VamosALlegar` lee las cinco filas con
     `leerEvidenciaDeVentas` solo cuando `conListas`; la misma lista va en Llevamos y en Vendido (USD), como en el
-    cumplimiento de Pauta. Decidido por Alejandro: **la frase de avance se retira** del norte del programa (repetía la
+    cumplimiento de Pauta. Decidido por desarrollo B: **la frase de avance se retira** del norte del programa (repetía la
     barra con el dato redondeado: «3 de 9, vas 2 atrás» junto a «de 8,8 · vamos 1,6 atrás»; su enlace a la lista ahora
     sale de la Cifra) y **en cupos Esperado a hoy y Faltan se escriben con su decimal**, como la barra (antes 5 y 6, ahora
     4,6 y 5,8: la misma cantidad, otra forma). `fraseDeAvance` sigue viva para `/hub` hasta E-4. Rendimiento: el norte
@@ -461,7 +461,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
     completa del paso anterior**, incluidos quienes avanzaron; no es una lista exclusiva de pérdidas.
     Paid trafficker no lee evidencia ni recibe enlaces de los detalles proyectados; no se construyen cifras
     de closers ni de abiertos por owner para él.
-  - **DC-1 — decisión de la revisión, para confirmar con Mani:** aplicado el addendum del brief.
+  - **DC-1 — decisión de la revisión, para confirmar con desarrollo:** aplicado el addendum del brief.
     Comercial de un programa ya no monta `InfoDePagina`, ni con `?info=`; Pauta conserva su condición y su Info.
     `DealsContraAgendas` recibe `sinInfo` solo desde el programa: ambas ramas sustituyen los dos «?» por el
     texto gris conservado. Sin prop queda igual. `hrefInfo` de la ficha del deal apunta ahora a
@@ -472,7 +472,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
 
     | Frase del Info | Destino comprobado / conservación visible |
     |---|---|
-    | Citas creadas dentro del periodo | `citas.que/variables` cuenta por día de cita, no creación: no equivale. Se conserva literal bajo Cifras clave para decisión de Mani; discrepancia preexistente. |
+    | Citas creadas dentro del periodo | `citas.que/variables` cuenta por día de cita, no creación: no equivale. Se conserva literal bajo Cifras clave para decisión de desarrollo; discrepancia preexistente. |
     | Citas realizadas entre citas ya marcadas | `asistencia.que/formula/variables` (Realizadas, Citas del grupo, Sin marcar). |
     | Ventas entre citas marcadas con show | `cierre_de_ventas.formula/variables` (asistieron y compraron / asistieron). |
     | Ventas entre todas las citas marcadas | `cita_a_venta.formula/variables`, grupo de citas con sin marcar fuera. |
@@ -508,10 +508,10 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
     a «0» con el constructor directo; se conserva «—» como contenido del disparador (el valor explicado es 0).
     Sin ventas el dinero sigue «—»; con ventas y cero recaudado sigue «USD 0,00». Porcentajes conservan un decimal.
     Los días con fracción se mantienen en pantalla: Escalera `2,5`, Caminos `2,5 días hábiles`; el constructor
-    de unidad `dias` escribe **«3 días»** en explicación/aria para ese mismo 2,5 (hallazgo pendiente de Mani,
+    de unidad `dias` escribe **«3 días»** en explicación/aria para ese mismo 2,5 (hallazgo pendiente de desarrollo,
     no se cambió ficha, formato central ni contrato). La ficha de `cierre_de_ventas.que` aún dice «de pauta»
     aunque el universo pasado es todas; se conserva el texto real y se reporta, no se inventa una variante.
-    La conservación literal de «Citas creadas» y de «show antes del pago» requiere decisión de Mani frente
+    La conservación literal de «Citas creadas» y de «show antes del pago» requiere decisión de desarrollo frente
     a las fichas actuales. No se verificó paridad contra datos de producción.
   - **Retirado / búsquedas:** `rg -n 'info-de-comercial|seccionesDeInfoDeComercial|info=escalera' app components`
     devuelve cero resultados. `EnlaceAInfo` queda condicional a la rama vieja en Operacion/Escalera y a
@@ -545,9 +545,9 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
     perdían el aviso «parcial» de la tarjeta vieja. Hay dos reglas: la tarjeta usaba `grupo.parcial` (más del 10 % sin marcar,
     `UMBRAL_SIN_MARCAR`) y `entradaDesdeRazon` usa la cobertura de la razón (menos del 80 %); con 1 sin marcar de 8 la primera
     avisa y la segunda no. `cifrasClaveDeComercial` conserva ahora el aviso del grupo (`avisarSinMarcarDelGrupo`, frase de la
-    tarjeta vieja: «Calculado sobre 7 de 8 citas: 1 sin marcar.»); las filas por closer y Hoy no cambian. Test nuevo en
-    `tests/cifras-de-comercial.test.ts`. **Para Mani:** decidir si queda una sola regla de parcial.
-    **Para Mani, además:** (1) los textos grises bajo cada título son las frases del Info que no están en ninguna ficha; el
+    tarjeta vieja: «Calculado sobre parte de las citas: 1 sin marcar.»); las filas por closer y Hoy no cambian. Test nuevo en
+    `tests/cifras-de-comercial.test.ts`. **Para desarrollo:** decidir si queda una sola regla de parcial.
+    **Para desarrollo, además:** (1) los textos grises bajo cada título son las frases del Info que no están en ninguna ficha; el
     de la escalera es largo y pide ficha o recorte; (2) la página cuelga los enlaces de lista de Caminos y de «perdidos» del
     embudo sobre cifras ya armadas, porque esos constructores no reciben lista: conviene pasarlos como parámetro;
     (3) el enlace «Cómo cerró» de la ficha del deal ahora lleva a la tarjeta de la escalera.
@@ -559,11 +559,11 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   con TODAS (escalones y grupos, `porcentaje_de_escalera`, `dias_medianos_de_escalera`, `cita_sin_resultado_de_escalera`,
   `embudo_comercial_{creados,agendaron,tuvieron_show,compraron}`, `conversion_del_paso`, `perdidos_del_paso`, `pasaron`,
   `siguen_en_etapa`, `perdidos_en_etapa`, `dias_medianos_en_etapa`, `citas_futuras`, `deals_perdidos`, `ticket_perdido`, `shows`,
-  `no_asistio`, `citas_sin_marcar`, `deals_abiertos`, `deals_sin_dueno`). **Para Alejo:** la página pasa
+  `no_asistio`, `citas_sin_marcar`, `deals_abiertos`, `deals_sin_dueno`). **Para desarrollo B:** la página pasa
   `explicacionesDeRecorridos()` como `explicaciones` a los constructores; no hay que renombrar ninguna clave del constructor (la de
   `tuvieron_show` se resolvió del lado de las variantes; la lista sigue siendo `embudo_comercial_shows`). Seis fichas nuevas
   (`embudo_comercial`, `conversion_por_etapa`, `tiempo_en_etapa`, `dias_cita_a_pago`, `perdidos_por_motivo`, `ticket_perdido`),
-  texto y fundamento aprobados por Mani en `docs/diseno-cifra-y-pauta.md` §2.2 «Comercial · los recorridos». El catálogo de la
+  texto y fundamento aprobados por desarrollo en `docs/diseno-cifra-y-pauta.md` §2.2 «Comercial · los recorridos». El catálogo de la
   escalera vive ahora en `lib/escalones.ts` (puro; `lib/queries/escalera.ts` lo re-exporta). Ninguna cifra cambió.
 - **14-nov · E-3 Hoy.** Solo el Hub de un programa, sin commit ni push.
   - La página arma `cifrasDeHoy` y, solo con `veEquipoComercial`, `cifrasDeClosersDeHoy`; `Hoy` recibe las
@@ -605,7 +605,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
     - Cupos vendidos → `cupos_vendidos.que/formula/variables`. Objetivo del día **queda** como explicación de
       ajuste en Info, incluida la frase original sobre faltante de cohorte / días hábiles; no está en esa ficha.
     - «Leads de hoy / formularios completos» → `leads.que/formula/variables`, que dice personas distintas y
-      primera aplicación, incluyendo parciales. **Discrepancia ya existente, para Mani:** la frase anterior no
+      primera aplicación, incluyendo parciales. **Discrepancia ya existente, para desarrollo:** la frase anterior no
       describe ese dato; no se trasladó como si fuera correcta. No cambia el número (H12, sigue `null → 0`).
       Objetivo de leads → permanece en Configuración del Info; el valor y avance siguen junto a la Cifra.
     - Entró a caja → `entro_a_caja.que/formula/variables` (fecha del abono, monedas, adicionales y anulados).
@@ -623,16 +623,16 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
       pendiente trasladar ese ejemplo dinámico completo. No se pierde ni cambia su redondeo anterior a entero;
       tampoco se expone el decimal del constructor (otra diferencia visible fuera de los tres días de base).
     - Vendido / Recaudado / Por cobrar → fichas homónimas, `que/formula/variables`; parciales del constructor.
-      «Cómo nació» **se conserva** en la sección Lectura del Info, pendiente de decisión de Mani (describe una
+      «Cómo nació» **se conserva** en la sección Lectura del Info, pendiente de decisión de desarrollo (describe una
       columna de la tabla conservada). No explica las tres Cifras de dinero.
     - Citas / realizadas / canceladas / sin resultado → `citas_del_dia`, `shows`, `citas_canceladas`,
       `citas_pendientes` (`que/formula/variables`). La frase sobre agrupar por closer y abrir el negocio
-      **se conserva** en Lectura, para que Mani decida su destino.
+      **se conserva** en Lectura, para que desarrollo decida su destino.
     - Semana: objetivo × días transcurridos / días de semana → lectura de la barra de `llevamos` y `leads`
       generada por `armarCifra`; Programa y Semana en filtros. La explicación de la asistencia va a su propia ficha.
     - **Permanecen:** Pendientes (mañana, Sin Grain, Sin valor y Alertas por persistencia), Configuración
       (objetivo de leads, días del ritmo, mínimo de citas), Objetivos (fuera de alcance). «Leads y citas son
-      hechos del mismo día, no necesariamente de las mismas personas» queda en Lectura, a decidir por Mani.
+      hechos del mismo día, no necesariamente de las mismas personas» queda en Lectura, a decidir por desarrollo.
     Los «?» de los cinco títulos de bloque migrados se retiran solo en este programa. El «?» de Leads que
     hacen falta sigue apuntando a su fórmula anterior. Pendientes y Objetivos conservan
     su enlace. Ninguna fuente impresa se toma del Info.
@@ -699,26 +699,26 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
     Dinero no tiene Info propio y no se retiró ninguno.
   - **Hallazgo visible / decisión propuesta:** sin abonos, Entró a caja pasa de «—» de la línea base a **USD 0,00**,
     exactamente lo que devuelve el constructor. Propuesta: conservar el cero, conforme a la regla del vacío (se midió
-    y no hubo abonos); requiere revisión explícita de Mani. Las tres cifras de la línea base siguen siendo
-    2.391 / 0 / 2.391 en USD; Tactical sigue 0 / 0 / 0. Cuando no hay valor vendido, el constructor no emite la línea
+    y no hubo abonos); requiere revisión explícita de desarrollo. Las tres cifras de la línea base siguen siendo
+    [n] / 0 / [n] en USD; Tactical sigue 0 / 0 / 0. Cuando no hay valor vendido, el constructor no emite la línea
     porcentual; queda la barra vacía con su descripción accesible, sin inventar una razón. No se comprobó en base/app.
   - **Gráficas pendientes:** existe `GraficaConExplicacion`, pero no es un cambio directo: las dos gráficas actuales
     usan `Grafica`, tramos semana/mes y acumulados, dos cohortes alineadas, extras de dinero por moneda, enlaces y
     resúmenes por punto. La segunda cuenta Cupos con caja, no Entró a caja. Se conserva íntegro
     `graficas-de-dinero.tsx` y su resumen de punto hasta trasladar ese contrato sin perder cifras ni interacción.
   - No se tocó ¿Vamos a llegar?, Comercial, Hoy, Pauta, registro, queries, esquema ni migraciones.
-  - **Revisión (Claude, misma fecha, antes del commit):** `docs/agents/handoff.md` devuelto (lo lleva Mani). Las tres
+  - **Revisión (Claude, misma fecha, antes del commit):** `docs/agents/handoff.md` devuelto (lo lleva desarrollo). Las tres
     cifras y Entró a caja van en una fila de cuatro, sin tarjeta dentro de tarjeta, con la barra bajo las tres.
     `tests/paginas.test.ts` simula `listaDeMetrica` (la página ahora lee las cinco filas de evidencia; sin eso dos casos
     de Dinero pedían la base).
-  - **Hallazgo 20, para Mani (carril D):** la ficha `ventas` dice «Cuántos deals **de personas de pauta** pasaron a
+  - **Hallazgo 20, para desarrollo (carril D):** la ficha `ventas` dice «Cuántos deals **de personas de pauta** pasaron a
     Abonado o Completo», y en Dinero la celda Ventas por cohorte es de todas las áreas: el panel muestra esa frase junto a
     «todas las áreas». No se escribió un texto local. Hace falta una frase neutra en la ficha o una variante para el
     universo de todas las áreas; lo mismo van a necesitar Hoy y Comercial.
   - **Verificación:** typecheck y lint limpios (7 advertencias ajenas); `npm run build` pasa;
     `tests/explicaciones-de-dinero`, `cifras-de-dinero`, `dinero-de-ventas`, `paginas`, `frontera-cliente-guardian` y
     `vigencia-centralizada` en verde (201). Con la base local y el rol developer: mismos valores que la línea base en
-    ComunicArte (2.391 / 0 / 2.391, cohorte C1 con 3 ventas) y «¿Vamos a llegar?» idéntico; cada cifra y cada celda
+    ComunicArte ([n] / 0 / [n], cohorte C1 con 3 ventas) y «¿Vamos a llegar?» idéntico; cada cifra y cada celda
     abre su explicación con fórmula, filtros, evidencia y enlace a la lista; consola sin errores; revisado en oscuro,
     claro y 375 px sin desborde horizontal. **Sin verificar:** dos monedas y sobrepago con datos reales (la semilla no
     tiene abonos), el rol paid trafficker en pantalla, `npm run test:humo` y el tiempo de la página con la evidencia.
@@ -733,7 +733,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   la clave local `tuvieron_show` tampoco coincide con `embudo_comercial_shows` del vocabulario de listas.
   Las cantidades de escalera/grupos pueden corresponder a `ventas_por_escalon`, y
   `cita_sin_resultado_de_escalera` a `escalera_sin_resultado`; eso no resuelve las unidades porcentaje/días ni
-  los otros conceptos. **Se necesita que el carril de Mani registre las fichas faltantes o confirme el mapa a fichas
+  los otros conceptos. **Se necesita que el carril de desarrollo registre las fichas faltantes o confirme el mapa a fichas
   existentes, con su texto aprobado.** No se inventaron explicaciones locales ni se tocó `registro.ts`.
   - Leída la línea base suministrada; ninguna cifra ni pantalla se modificó. No se abrió la app, ninguna base ni secretos.
   - Solo cambia esta entrada del ticket. E-3 queda pendiente; no se construye una migración parcial que deje el Info
@@ -757,19 +757,19 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   `con_show_y_vendidos_hoy`, `deals_abiertos`, `deals_sin_dueno`, `descuento_promedio` (USD) y `descuento_promedio_porcentaje`
   (dos claves porque el USD se suma entre programas y el % nunca, ADR 0048). Retiradas: `citas_realizadas` (queda `shows`) y
   `llamadas_sin_resultado` (queda `citas_pendientes`). "Citas sin marcar" es `citas_pendientes`; "Tasas por programa" es una vista,
-  no un concepto. Ninguna cifra cambió; el texto visible de Pauta solo cambió en Asistencia y De cita a venta, como aprobó Mani.
+  no un concepto. Ninguna cifra cambió; el texto visible de Pauta solo cambió en Asistencia y De cita a venta, como aprobó desarrollo.
   **Para el carril P:** en `lib/hub/` los nombres locales `citas_realizadas` → ficha `shows`, `citas_sin_marcar` → `citas_pendientes`,
   `citas_de_manana` → `citas_del_dia` (mismo concepto, otro día). `ExplicacionDeConcepto` no cambió de forma.
   **Sin fuente, quedaron con el texto de §2.2:** Envíos (¿solo completos o también parciales? el diccionario se contradice) y la
   compensación exacta de `objetivo_semana` (regla del 146). **Revisar:** `agendas_meta` (pixel de Meta) quedó como variante de
   `costo_agenda_meta` según el mapa del ticket, pero es otro número; si se pinta solo, merece clave propia.
 
-- **10-nov · Alejandro (carril P).** Commit 1: `FichaDeMetrica` gana `que`, `formula` (`forma` razón/suma/conteo/resta/producto,
+- **10-nov · desarrollo B (carril P).** Commit 1: `FichaDeMetrica` gana `que`, `formula` (`forma` razón/suma/conteo/resta/producto,
   `terminos`, `por1000?`), `variables` y `aliasExcel?`, todos opcionales; no se tocó ninguna ficha. **Costura con el carril D:**
   Pauta no tiene claves en `ClaveDeMetrica` ni fichas en `REGISTRO` (solo `VOCABULARIO_PAUTA_SEMANAL`). Mientras D las registra,
   los textos de §2.1 de Pauta viven en el módulo de la Cifra ligados a su clave, y pasan a la ficha en un commit propio cuando
   existan.
-- **10-nov · Alejandro.** Contrato y pieza:
+- **10-nov · desarrollo B.** Contrato y pieza:
   - `lib/metricas/cifra.ts`: `armarCifra` arma `CifraDeMetrica` en el servidor, todo ya escrito (valor, los ocho casos raros,
     estado DM-1, barra, comparación en gris, fórmula con "Con los números de esta cifra", cómo leer la tarjeta, filtros,
     evidencia). La escala de estado vive ahí y `cumplimiento-de-cohorte.ts` la importa.
@@ -787,13 +787,13 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   - Nota: `npm run db:local` falla al sembrar (el programa de prueba no tiene % de comisión, `mover-etapa.ts:338`). La base
     queda con datos parciales y sirve para mirar. No es de este carril.
 
-- **11-nov · Mani (desbloqueo).** Decidido por el ADR 0038 (enmienda 11-nov): la llamada de un deal anulado no cuenta. Ya está en
+- **11-nov · desarrollo (desbloqueo).** Decidido por el ADR 0038 (enmienda 11-nov): la llamada de un deal anulado no cuenta. Ya está en
   `main`: la barra de agendas del cumplimiento y la lista `agendas_creadas` cuadran (el `it.fails` pasó a test normal), así que
   **la evidencia de agendas ya se puede conectar**. El enlace de Asistencia de la tabla semanal ya no da 404: `show` abre
   `grupo_shows` y `cierre_ventas` abre `grupo_vendidos`, con área Paid (misma lectura que la cifra). Las dos notas de "Para
   retomar" sobre esto quedan resueltas.
 
-- **13-nov · Alejandro (carril P). E-2, Comercial, primer commit: cifras clave y tabla de closers.** Ninguna pantalla cambia
+- **13-nov · desarrollo B (carril P). E-2, Comercial, primer commit: cifras clave y tabla de closers.** Ninguna pantalla cambia
   todavía (eso es E-3); nada llama aún a los constructores fuera de `tests/`.
   - `lib/metricas/razon-a-cifra.ts`: `entradaDesdeRazon(razon)`, la única traducción de `RazonConCobertura` a la Cifra. Archivo
     aparte y no dentro de `cifra.ts` para no chocar con E-1, que mueve tipos ahí. Si la consulta trae motivo, esa es la frase del
@@ -805,14 +805,14 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   - `tests/cifras-de-comercial.test.ts` (15): contra la pieza vieja (`textoDeRazon`) caso por caso; parcial, «—» con motivo, 0,
     en curso, comparación en puntos, sin jerga; y con base, la paridad cifra = lista (programa y por closer) con una anulada, una
     cancelada, tres sin marcar y otro programa sembrados. Typecheck y lint limpios.
-  - **Hallazgos para Mani (ningún número cambia; son rótulos y texto):**
+  - **Hallazgos para desarrollo (ningún número cambia; son rótulos y texto):**
     1. **Hoy hay dos reglas de "parcial" en la misma pestaña.** La tarjeta usa `grupo.parcial` (más de 10 % sin marcar,
-       `UMBRAL_SIN_MARCAR`) y la tabla de closers usa `estadoDeCobertura` (cobertura bajo 80 %, o citas por venir). El constructor
+       `UMBRAL_SIN_MARCAR`) y la tabla de closers usa `estadoDeCobertura` (cobertura bajo [%], o citas por venir). El constructor
        usa la segunda en los dos lados, como pide esta enmienda. Efecto en E-3: con entre 10 % y 20 % sin marcar la tarjeta deja
        de decir "Parcial" (la cifra "Citas sin marcar" sigue saliendo), y con citas por venir empieza a decirlo.
     2. **"De cita a venta" hoy no avisa parcial** en la tarjeta aunque sale del mismo grupo que Asistencia. Con la Cifra lo dice
        igual que las otras dos (`razonAgendaAVenta`).
-    3. **La cancelada SÍ cuenta en el grupo de citas** (el test lo fija: 8 personas con una cancelada). El borrador §2.2 dice de
+    3. **La cancelada SÍ cuenta en el grupo de citas** (el test lo fija: varias personas con una cancelada). El borrador §2.2 dice de
        Canceladas "no cuentan en Citas ni en Asistencia": para Asistencia no es lo que hace el código. Corregir el texto o decidir.
     4. **En la tabla de closers, 0 citas hoy se pinta «—».** Con la Cifra es "0" (regla del vacío). El dinero de un closer sin
        ventas sigue en «—», ahora con su motivo.
@@ -823,7 +823,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   - **Para E-3 Comercial:** la página lee las cinco filas de evidencia por lista (`leerEvidencia`) y las pasa en `evidencia`;
     la referencia de la comparación sale de `nombreDePedido`; guardar antes los valores de la pestaña en la base local.
 
-- **13-nov · Alejandro (carril P). E-2, Dinero.** Tampoco cambia ninguna pantalla.
+- **13-nov · desarrollo B (carril P). E-2, Dinero.** Tampoco cambia ninguna pantalla.
   - `lib/hub/contexto-de-cifras.ts` (puro): lo que toda Cifra del Hub dice igual (chips de "Calculada con", el periodo en
     palabras, la lista desde su `DetalleDeCifra`, la comparación solo si se pidió). Comercial y Dinero lo importan.
   - `lib/hub/cifras-de-dinero.ts` (puro): `cifrasDeDinero` (Vendido, Recaudado, Por cobrar y **"Entró a caja" como una Cifra
@@ -832,7 +832,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   - `tests/cifras-de-dinero.test.ts` (13): sobrepago, parcial, cero, comparación, una moneda que solo existe en el otro
     periodo, sin jerga; y con base la paridad cifra = lista (ventas y abonos del periodo, ventas por cohorte) con una venta
     anulada, abonos en COP y otro programa.
-  - **Hallazgos para Mani (ningún número cambia):**
+  - **Hallazgos para desarrollo (ningún número cambia):**
     6. **"Parcial" no es igual para las tres.** Una venta con abonos en otra moneda SÍ cuenta en Vendido y queda fuera de
        Recaudado y Por cobrar (así lo fija `tests/dinero-de-ventas.test.ts`); hoy la tarjeta dice una sola frase para las tres.
        El constructor lo separa: Vendido es parcial solo si hay ventas sin valor vendido. Y por eso "Vendido − Recaudado" no da
@@ -847,7 +847,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   - **Falta de E-2 Dinero:** el punto de las gráficas (`graficas-de-dinero.tsx`, hoy `ResumenDeCifra`), que en E-3 pasa a
     `grafica-con-explicacion.tsx`. Después Hoy y el norte.
 
-- **13-nov · Alejandro (carril P). E-2, Hoy.** Tampoco cambia ninguna pantalla.
+- **13-nov · desarrollo B (carril P). E-2, Hoy.** Tampoco cambia ninguna pantalla.
   - `lib/hub/cifras-de-hoy.ts` (puro): `cifrasDeHoy` con las cifras clave (Cupos vendidos, Leads, Leads que hacen falta,
     Entró a caja por moneda, Asistencia y sus sin marcar), el embudo del día, los cuatro conteos de citas, el dinero del día,
     la semana (cupos y leads con barra, asistencia por cita) y Citas de mañana. Recibe `DatosDeHoy`: los campos del reporte
@@ -859,7 +859,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
     Sin ellos el texto es el de siempre; los tests de Pauta y del semáforo siguen en verde.
   - `tests/cifras-de-hoy.test.ts` (13): cada bloque, los casos raros y, con base, la paridad sobre `armarReporteDiario` de
     verdad (citas, realizadas, canceladas, cupos, las dos tasas y sin marcar contra su lista; anulado y otro programa).
-  - **Hallazgos para Mani (ningún número cambia):**
+  - **Hallazgos para desarrollo (ningún número cambia):**
     10. **El paso "Envíos" del embudo del día abre hoy la lista de leads** (`detalleRegistros`): cuenta formularios y lista
         personas. El constructor lo deja sin lista hasta que haya una probada.
     11. **"Leads" de la semana son envíos** (`leadsDeLaSemana` suma `agruparEnvios`), con el rótulo Leads (N4). El constructor
@@ -914,7 +914,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
         esta enmienda. Pueden cambiar las etiquetas de estado en E-3, **no las cantidades**. No hay comparación en Norte
         porque el resultado actual no trae un periodo comparado.
 
-## Para retomar (11-nov, Alejandro)
+## Para retomar (11-nov, desarrollo B)
 
 **Paso 2 hecho: la celda de la tabla semanal es una Cifra.**
 - `lib/pauta/cifra-de-celda-semanal.ts` (puro): `cifraDeCeldaSemanal` arma la Cifra de cada celda con `armarCifra`:
@@ -927,7 +927,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
 - Cada celda con lista abre su evidencia (cinco filas y la lista completa de esa columna, con área Paid y la cohorte),
   solo si la sesión abre esa lista: Agendadas (`agendas_creadas`), Ventas y Vendido (`cierres`), y las tres tasas la
   parte de arriba de su fórmula en el grupo de citas de Paid (Asistencia `grupo_shows`; Cierre y De cita a venta
-  `grupo_vendidos`, con el desbloqueo de Mani del 11-nov). La nota dice "de arriba de la fórmula" (`lista.parte`).
+  `grupo_vendidos`, con el desbloqueo de desarrollo del 11-nov). La nota dice "de arriba de la fórmula" (`lista.parte`).
   `leerEvidencia(metrica, …)` en `lib/metas/cumplimiento-de-cohorte.ts` lee cualquier lista con un rango y la cohorte nula.
 - Columna Total en `marca-suave` y semana abierta con "· en curso" (diseño §4.3).
 - Tests: `tests/pauta-semanal-celdas.test.ts` (puro) y dos casos nuevos en `tests/pauta-semanal.test.ts` (las partes
@@ -953,7 +953,7 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
 - Test: `tests/semaforo-y-proyeccion-cifras.test.ts` (incluye que ningún texto lleve "..": la hora "p. m." lo producía).
 - Verificado: typecheck, lint, build, los tests del cambio y `dev:local` (oscuro, claro, 375 px, consola limpia). La
   proyección no se vio en local (no hay citas pendientes); la cubre el test.
-- **Para Mani:** ¿el costo del bloque "hoy" debe ser el del CRM (como el ejemplo del diseño) o se queda el de Meta (como
+- **Para desarrollo:** ¿el costo del bloque "hoy" debe ser el del CRM (como el ejemplo del diseño) o se queda el de Meta (como
   el semáforo y el WhatsApp)? Cambiarlo es cambiar el semáforo, no la pantalla.
 
 **Paso 4 (11-nov), lo que se cerró y lo que queda abierto:**
@@ -973,21 +973,21 @@ Dinero, Hoy y el norte. Lo que queda, pantalla por pantalla:
   revisó cada bloque en claro, oscuro y 375 px, pero el boceto es una foto estática que no deja mostrar cada vista para una
   captura junto a la app; (3) `quick_review` de Rams no existe en esta sesión. Build, humo y consola limpia sí están.
 
-**Siguiente:** cuando el 403 registre las fichas de Pauta, pasar los textos y borrar el puente; el lado a lado con Mani; y
+**Siguiente:** cuando el 403 registre las fichas de Pauta, pasar los textos y borrar el puente; el lado a lado con desarrollo; y
 el 420.
 
-## Para retomar (10-nov noche, Alejandro)
+## Para retomar (10-nov noche, desarrollo B)
 
 Lo nuevo desde las notas de abajo (commits `31554eea`, `5496e2d7`, `205d23f7`, sin push):
 - **Textos del puente** al día con D-A, D-B y D-E (tasas por deal sobre el grupo de citas de Paid, ROAS y Profit por la
   semana del registro, inversión sin gasto en —). El tipo del puente es `ClaveDeExplicacionDePauta`; `ClaveDePauta` es
-  el de Mani en `lib/vocabulario-metricas.ts` (403 F2, con fichas sin texto). Pasar los textos a la ficha cuando él avise.
+  el de desarrollo en `lib/vocabulario-metricas.ts` (403 F2, con fichas sin texto). Pasar los textos a la ficha cuando él avise.
 - **Paso 1 hecho para ventas.** `dealsDelArea` (`lib/queries/metricas-filtros.ts`) da a la lista de ventas
   (`cierres`, `contratado`) el filtro de área con la misma regla que la cifra; `combinacionDeFiltrosValida` lo admite.
   Las barras "Ventas · de pauta" y "Ventas totales" traen evidencia (`leerEvidenciaDeVentas`, desde
   `cohorte.desdeLista`), solo para quien abre la lista de ventas. Lista vacía: "Todavía no hay …", sin botón.
   Test: `tests/cumplimiento-evidencia.test.ts`.
-- **Agendadas sin evidencia, esperando a Mani** (mensaje enviado el 10-nov): `agendasDeLaCohorte` cuenta agendas de
+- **Agendadas sin evidencia, esperando a desarrollo** (mensaje enviado el 10-nov): `agendasDeLaCohorte` cuenta agendas de
   deals anulados (`incluyendoAnulados(deals)` en `hechos/agenda.ts`) y `agendas_creadas` no. El test es `it.fails`:
   cuando se ponga rojo, conectar la evidencia de agendas.
 - **Bug ajeno visto:** el enlace de Asistencia de la tabla semanal (`shows` con `area=paid`) da 404; `shows` no acepta área.
@@ -997,7 +997,7 @@ Lo nuevo desde las notas de abajo (commits `31554eea`, `5496e2d7`, `205d23f7`, s
 
 **Siguiente:** paso 2 (la celda en la tabla semanal), luego 3 y 4 de abajo.
 
-## Para retomar (10-nov, Alejandro se quedó sin créditos)
+## Para retomar (10-nov, desarrollo B se quedó sin créditos)
 
 Estado: commits `241edac9` (campos de la ficha), `2b518987` (contrato y tests), `9d025099` (status coherente) y `76f75e84`
 (pieza y cumplimiento) en `main`. Typecheck, lint, build y los tests del ticket en verde en local.
@@ -1023,10 +1023,10 @@ Estado: commits `241edac9` (campos de la ficha), `2b518987` (contrato y tests), 
 2. **La celda en la tabla semanal** (`components/pauta/tabla-semanal.tsx`, datos en `lib/queries/hechos/pauta-semanal.ts`):
    cada celda con `<Cifra tamano="celda">`, partes reales en `partes`, `comparacion` contra la columna anterior con
    `etiqueta: "La línea pequeña"` y estado por objetivo en las filas que lo tienen. Esta es la prueba de costura de la ola.
-3. El semáforo como cuatro Cifras (§4.2), la proyección del ROAS (§4.5) y el resto del Hub.
+3. El semáforo como cuatro Cifras (§4.2), la proyección del ROAS (§[n]) y el resto del Hub.
 4. `npm run test:humo` con `dev:local` arriba; ajustar `docs/structure.md` §9 a lo construido; marcar las casillas.
 
-**Pendiente con Mani (carril D):** avisarle del commit `241edac9` en `registro.ts` y preguntarle quién registra las claves y
+**Pendiente con desarrollo (carril D):** avisarle del commit `241edac9` en `registro.ts` y preguntarle quién registra las claves y
 fichas de Pauta (no existen en `ClaveDeMetrica`). Si ya se le mandó el mensaje, esperar su respuesta.
 
 **Trampas que ya costaron tiempo:**
@@ -1034,7 +1034,7 @@ fichas de Pauta (no existen en `ClaveDeMetrica`). Si ya se le mandó el mensaje,
   comentario después de `#`.
 - Docker no arranca solo: `open -a Docker` antes de `npm run db:local`. La siembra falla al final (falta % de comisión
   del programa de prueba, `lib/deals/mover-etapa.ts:338`), pero la base queda usable. Para ver el cumplimiento se
-  cargaron metas a mano en la base LOCAL (`objetivos`: `agendas` 60, `cupos`/`paid` 12, `inversion` 26.000.000 en
+  cargaron metas a mano en la base LOCAL (`objetivos`: `agendas` 60, `cupos`/`paid` 12, `inversion` [n] en
   `tactical-local`). Login local: `dev@retia.local`.
 - Un contenedor flex al lado de un `float` pierde el ancho del float: por eso "Cerrar" del panel va `absolute`.
 - `next build` rompe un `dev` vivo en la misma carpeta: detén el dev antes.

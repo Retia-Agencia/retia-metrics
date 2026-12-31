@@ -1,7 +1,7 @@
 ---
 id: 517
 etapa: roles
-serves: "pedido de Juanjo Gaitán (Customer Success) del 7-dic por WhatsApp · decisión de Mani del 7-dic · restricciones programa-como-frontera, ids-opacos, dato-en-su-objeto"
+serves: "pedido de customer success A (Customer Success) del 7-dic por WhatsApp · decisión de desarrollo del 7-dic · restricciones programa-como-frontera, ids-opacos, dato-en-su-objeto"
 depends: []
 status: done  # 7-dic: PR #173 (dbb0befc), migración 0171 aplicada; recorrido local (CS edita con rastro) y en producción (columna y buscador)
 ---
@@ -10,10 +10,10 @@ status: done  # 7-dic: PR #173 (dbb0befc), migración 0171 aplicada; recorrido l
 
 ## Por qué
 
-Juanjo Gaitán (Customer Success), 7-dic: "Te encargo porfa habilitar una sección de cédula de la persona". Hoy lleva
+Customer success A (Customer Success), 7-dic: "Te encargo porfa habilitar una sección de cédula de la persona". Hoy lleva
 nombre, correo y cédula de cada student en un Excel aparte porque el CRM no tiene dónde guardar la cédula: `leads` solo
 tiene `nombre`, `telefono` y `email_normalizado` (`lib/db/schema.ts:581-589`), y no hay ninguna columna de documento en
-el esquema. Mani, 7-dic: se asocia al lead y tiene que ser fácil de ver en la información del deal y en Students.
+el esquema. Desarrollo, 7-dic: se asocia al lead y tiene que ser fácil de ver en la información del deal y en Students.
 
 ## Qué se hace
 
@@ -41,7 +41,7 @@ el esquema. Mani, 7-dic: se asocia al lead y tiene que ser fácil de ver en la i
 **Fuera:** pedirla en el formulario de Typeform o tomarla de la pasarela; exportarla (es el 518); cualquier
 validación por país o tipo de documento.
 
-## Decisiones que confirma Mani antes de construir
+## Decisiones que confirma desarrollo antes de construir
 
 - Un solo campo de texto llamado "Cédula" (sirve para cédula, CE o pasaporte), sin selector de tipo. Si Retia necesita
   distinguir el tipo, se agrega después sin migrar datos.
@@ -50,8 +50,8 @@ validación por país o tipo de documento.
 ## Done cuando
 
 - Migración aplicada con `db:generate` / `db:migrate` por la sesión principal.
-- Juanjo (CS con membresía) escribe y corrige la cédula de un student desde la vista del lead y la ve en la columna de
+- Customer success A (CS con membresía) escribe y corrige la cédula de un student desde la vista del lead y la ve en la columna de
   Students; un closer la escribe desde la ficha de su deal; un closer ajeno no puede (test de la función de permiso).
-- La búsqueda por cédula con puntos ("1.020.304.050") encuentra a la persona guardada sin puntos.
+- La búsqueda por cédula con puntos ("[n]") encuentra a la persona guardada sin puntos.
 - El cambio queda en la bitácora del lead con actor.
 - Recorrido en claro, oscuro y 375 px como CS y como closer; lint, typecheck y CI en verde.

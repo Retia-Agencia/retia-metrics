@@ -14,7 +14,7 @@ Próxima cohorte es un **pendiente** del deal, no una etapa (ADR 0070): el deal 
 una cohorte destino (`deals.cohorte_destino_id`), y al retomarse se muda a ella. Tres cosas fallan:
 
 1. **A-47:** el destino tiene que existir, y crear una cohorte exige que quien administra teclee el código en
-   `/ajustes/programas/<slug>`. Mani (2-oct): botón **"Crear C{n+1}"** del administrador.
+   `/ajustes/programas/<slug>`. Desarrollo (2-oct): botón **"Crear C{n+1}"** del administrador.
 2. **A-49 (hallazgo del audit):** la ficha promete *"se retoma cuando se registre un contacto desde el {inicio de
    ventas}"*, pero `lib/deals/actividades.ts` (rama `pendiente === "proxima_cohorte"`) lo retoma con **cualquier**
    contacto, sin mirar la fecha, y `moverEtapa` muda el deal a una cohorte que aún no empieza.
@@ -55,7 +55,7 @@ Tests: `tests/esquema-cohorte.test.ts`, `tests/cohortes-errores-driver.test.ts`,
 
 **Estado: `review`**: código, tests del ticket, build y recorrido hechos; pasa a `done` con el checkpoint verde.
 
-**Decisiones (Mani, 2-oct)**
+**Decisiones (desarrollo, 2-oct)**
 
 - **"Crear C{n+1}" prellena el formulario, no inserta.** `cohorts` exige meta, precio, inicio de clases y cierre
   de ventas (NOT NULL) y el ticket va sin migración: insertar con valores copiados serían centinelas que mienten
@@ -89,5 +89,5 @@ la sesión de un closer responde "Esta vista es solo para: gerente." y la base s
   retoma. Los tests lo cubren con canal; si la ficha permite un contacto sin canal, no retomará.
 - Al retomar, `moverEtapa` muda `cohort_id` a la destino pero **no limpia `cohorte_destino_id`**: la cabecera de
   la ficha seguiría diciendo "Cambia a cohorte C2" con el deal ya en C2. Es del motor (S3).
-- Idea de Mani (2-oct): un "Mi espacio" por rol con avisos de operación ("Cohorte creada: configura sus datos").
+- Idea de desarrollo (2-oct): un "Mi espacio" por rol con avisos de operación ("Cohorte creada: configura sus datos").
   Va al [164] o a un ticket nuevo.

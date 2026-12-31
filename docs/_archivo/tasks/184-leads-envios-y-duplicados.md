@@ -12,12 +12,12 @@ Sesión **S4**, ola O4 parte 1. Sin migración.
 
 ## Por qué existe
 
-- **A-91.** En la ficha del lead los envíos se ven como un bloque largo. Mani: cada envío es un desplegable estándar
+- **A-91.** En la ficha del lead los envíos se ven como un bloque largo. Desarrollo: cada envío es un desplegable estándar
   que abre y cierra; abierto muestra lo que respondió el lead. Todo el recuadro del envío es clicable con hover, y el
   deal asociado también.
 - **A-90.** ¿Quién decide un posible duplicado? Hoy: quien trabaja el programa (closer con membresía activa) o quien
   administra, **solo desde la tab Leads** (`components/leads/posibles-duplicados.tsx`, `lib/ingesta/separar.ts`, ADR
-  0035 y 0060). Mani quiere que el closer lo vea como alerta en Mi espacio (lo hace el 183) y en el deal, y lo decida
+  0035 y 0060). Desarrollo quiere que el closer lo vea como alerta en Mi espacio (lo hace el 183) y en el deal, y lo decida
   ahí: **el mismo lead y el mismo deal**, o **dos leads con dos deals**.
 - **A-92 (audit de la sesión central, 3-oct).** 🩸 `separarCorreo` crea el lead nuevo y le mueve sus envíos, pero
   **no le abre deal**: el lead separado queda sin deal, contra GC-27 ("ningún envío se queda sin deal", ADR 0069).

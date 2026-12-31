@@ -19,7 +19,7 @@ status: done
 - Test por bandera: la cifra contra su lista, con anulados y otro programa.
 - Typecheck, lint, tests, `npm run build`; recorrido en `dev:local`.
 
-## Entrega 5-oct (Alejo + Claude)
+## Entrega 5-oct (desarrollo B + Claude)
 
 - `lib/queries/banderas-del-pulso.ts`: el universo (deals vigentes en Atendido, Compromiso Verbal o Ganado, sin
   cortesías ni Cierre perdido, acotados por el dueño del deal) y los dos predicados. **Foto de hoy**, como la
@@ -40,12 +40,12 @@ status: done
 
 - **Bloqueó por "sin valor":** contaba Atendido y Compromiso verbal con valor 0, donde el 128 no exige el valor vendido
   (`PROPIEDADES_POR_ETAPA`: solo Ganado parcial y Completo; antes de ganar es 0 por defecto). La bandera habría marcado
-  casi todo atendido sin ganar. **Decidido con Alejo (opción 1):** "sin valor" es el valor vendido en las etapas que lo
+  casi todo atendido sin ganar. **Decidido con desarrollo B (opción 1):** "sin valor" es el valor vendido en las etapas que lo
   exigen, no "cualquier propiedad exigida" del 148 §8 (eso ya lo dice la ficha de cada deal). Las etapas salen de la
   tabla del 128 (`etapasQueExigen("valor_vendido")` en `lib/deals/requisitos.ts`), sin una segunda regla. El
   denominador sigue siendo todos los atendidos.
 - Test en los dos sentidos: Atendido y Compromiso verbal sin valor no cuentan; Ganado parcial y Completo con 0 sí.
 - Lo aprobado: "sin Grain", el universo, vigencia, frontera de programa, la suma en "todos" y `fotoDeHoy`.
 - Deuda (baja): sin test de `banderas` en `vista-todos.ts` (suma por programa) ni de `fotoDeHoy: true` en sus
-  detalles. El título sigue diciendo "Atendidos sin valor vendido" aunque hoy solo cuenta ganados; renombrarlo es de Mani.
+  detalles. El título sigue diciendo "Atendidos sin valor vendido" aunque hoy solo cuenta ganados; renombrarlo es de desarrollo.
 - Checkpoint `cp-20261005-2` sobre `5910fcb`: CI verde.

@@ -3,12 +3,12 @@ id: 345
 etapa: avisos
 serves: "ADR 0114 punto 8 y su techo aceptado"
 depends: [340]
-status: reemplazado  # 8-dic (decisión de Mani): fusionado en 343
+status: reemplazado  # 8-dic (decisión de desarrollo): fusionado en 343
 ---
 
 # 345 — El banner del Hub cuando Juanito no consulta
 
-> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** fuera del Hub: va con el ticket de alertas (D-6).
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** fuera del Hub: va con el ticket de alertas (D-6).
 
 ## Alcance
 
@@ -19,7 +19,7 @@ status: reemplazado  # 8-dic (decisión de Mani): fusionado en 343
 
 ## Avance
 
-- **8-dic (decisión de Mani):** Fusionado en el 343: el ticket de alertas al que se movió el 2-dic no existe.
+- **8-dic (decisión de desarrollo):** Fusionado en el 343: el ticket de alertas al que se movió el 2-dic no existe.
 
 ## Done cuando
 

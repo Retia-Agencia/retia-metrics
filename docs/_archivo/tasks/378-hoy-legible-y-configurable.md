@@ -1,7 +1,7 @@
 ---
 id: 378
 etapa: hub
-serves: "Recorrido de Mani por Hub › Hoy en Comunícate con Confianza (4-nov) · ADR 0115 (N1, N3, N4, N5) · ADR 0077 · docs/structure.md §9 (Tinta)"
+serves: "Recorrido de desarrollo por Hub › Hoy en Comunícate con Confianza (4-nov) · ADR 0115 (N1, N3, N4, N5) · ADR 0077 · docs/structure.md §9 (Tinta)"
 depends: [373]
 status: done
 ---
@@ -10,13 +10,13 @@ status: done
 
 ## Por qué
 
-Mani, 4-nov, en Hub › Hoy de Comunícate con Confianza:
+Desarrollo, 4-nov, en Hub › Hoy de Comunícate con Confianza:
 
 1. La pantalla satura: todo pesa igual, todo es tabla y texto, no hay jerarquía ni nada visual.
-2. "¿De dónde sale esa Meta de 548 leads?". Medido el 4-nov contra producción (`leerProyeccion`, solo lectura):
-   C1 tiene meta de 50 cupos, 6 vendidos, cierre de ventas el 6-nov. Faltan 44 en 3 hábiles (hoy incluido) = 14,7
-   ventas/día; ÷ 19,4 % de cierre ÷ 45,6 % de show (C1 en curso, madurando, 39 citas pendientes) = 166 agendas/día;
-   ÷ 30,3 % de agenda por lead (ventana de 10 hábiles) = **548,5 leads/día**. No es una meta: es lo que haría
+2. "¿De dónde sale esa Meta de varios leads?". Medido el 4-nov contra producción (`leerProyeccion`, solo lectura):
+   C1 tiene meta de varios cupos, varios vendidos, cierre de ventas el 6-nov. Faltan 44 en 3 hábiles (hoy incluido) = 14,7
+   ventas/día; ÷ [%] de cierre ÷ [%] de show (C1 en curso, madurando, varias citas pendientes) = varias agendas/día;
+   ÷ [%] de agenda por lead (ventana de 10 hábiles) = **548,5 leads/día**. No es una meta: es lo que haría
    falta para llegar, y la pantalla lo llama "Meta" sin decir de dónde sale.
    Y hay **dos definiciones** de la meta de leads (viola N1): la fila Leads de "1. El día" usa
    `proyeccion.leadsRequeridosDia` (`components/dashboard/reporte-diario.tsx`, `ElDia`), y la de "3. La semana"
@@ -24,7 +24,7 @@ Mani, 4-nov, en Hub › Hoy de Comunícate con Confianza:
 3. Cada cita de "La agenda de hoy" debe abrir su llamada.
 4. En el selector de día, el botón "Ver" no aporta y el campo de fecha estorba siempre visible.
 
-## Decisiones (Mani, 4-nov)
+## Decisiones (desarrollo, 4-nov)
 
 - **D1. Meta y requerido son dos cosas.** "Meta de leads" = `cohorts.meta_leads_dia` (la pone alguien, editable),
   en el día **y** en la semana. Aparte, **"Necesarios para llegar"** = `leadsRequeridosDia`, siempre con su cadena
@@ -80,12 +80,12 @@ Cambiar fórmulas de la proyección, el PDF más allá de que siga imprimiendo t
 - [x] La agenda abre el deal; el selector es Hoy · Seleccionar fecha sin "Ver".
 - [x] `npm run typecheck`, `npm run lint` y `npm run build` limpios (4-nov).
 - [x] Los tests del cambio y el checkpoint (no se corrieron en local: swap lleno).
-- [x] Recorrido en `dev:local`: escritorio hecho el 4-nov dos veces (la sesión y Claude desde el chat: Info, Configuración, cifra con datos abre su resumen, consola limpia); falta celular y el PDF. Observado: una cifra en cero no es botón (ADR 0067 punto 5); el bloque "Objetivos del mes y la cohorte" repite parte de "La semana" (punto 13 de Mani, parcial).
+- [x] Recorrido en `dev:local`: escritorio hecho el 4-nov dos veces (la sesión y Claude desde el chat: Info, Configuración, cifra con datos abre su resumen, consola limpia); falta celular y el PDF. Observado: una cifra en cero no es botón (ADR 0067 punto 5); el bloque "Objetivos del mes y la cohorte" repite parte de "La semana" (punto 13 de desarrollo, parcial).
 - [x] `docs/metricas.md` y `docs/overview.md` §11 al día.
 
-## Hecho el 4-nov (sesión del rediseño de Hoy, pedido de Mani del weekly)
+## Hecho el 4-nov (sesión del rediseño de Hoy, pedido de desarrollo del weekly)
 
-Todo lo de la lista de Mani para Hoy, con estas decisiones sobre las de arriba:
+Todo lo de la lista de desarrollo para Hoy, con estas decisiones sobre las de arriba:
 
 - **Vocabulario en un solo módulo** (`lib/vocabulario-metricas.ts`, N4): Objetivo (no "Meta"), Llevamos (no "Real"),
   Leads que hacen falta (no "Necesarios para llegar"), Asistencia a la cita y Cierre de ventas, con su guardián
@@ -117,8 +117,8 @@ Todo lo de la lista de Mani para Hoy, con estas decisiones sobre las de arriba:
 ### Con datos reales (4-nov, tercera vuelta)
 
 - **PDF rediseñado (4-nov, tercera pasada):** hoja A4 blanca sin sombras, encabezado con filete, tarjetas con borde fino, color de barras impreso (`print-color-adjust`), saltos de página con sentido (cifras y embudo · dinero y citas · semana · objetivos) y la fuente pegada a su bloque. Con varios programas, uno debajo del otro a lo ancho de la hoja. Verificado con `page.pdf` de Playwright en A4, página por página: un programa con ventas (4 págs), día vacío (4) y todos los programas (7). No verificado: impresión desde el diálogo real del navegador ni `npm run build` (había un `next dev` ajeno en la carpeta).
-- **El 0,0 % de asistencia era dato, no solo consulta.** En ComunicArte (4-nov) las 11 citas siguen `agendada`: los
-  closers no marcaron resultado, mientras hay 2 ventas y USD 1.594 de caja. Un bug real sí había: el denominador
+- **El 0,0 % de asistencia era dato, no solo consulta.** En ComunicArte (4-nov) las citas siguen `agendada`: los
+  closers no marcaron resultado, mientras hay 2 ventas y [monto] de caja. Un bug real sí había: el denominador
   contaba las **canceladas** (12 en vez de 11) y la lista tampoco las excluía. Ahora cifra y lista usan `citaDebida`.
 - **N3:** la asistencia dice "Parcial: N sin resultado marcado" (con su lista, `citas_sin_marcar`) y es — si no hay
   ningún resultado. En el comparativo, cada closer muestra cuántas citas suyas siguen sin resultado, con su lista.

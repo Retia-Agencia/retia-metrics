@@ -24,7 +24,7 @@ administrar nada más.
 - **Dentro:** acceso a Campañas de sus programas (membresía, ticket 094): crear, editar, generar links y
   cargar gasto.
 - **Dentro:** alta de usuarios con este rol desde `/ajustes/usuarios`.
-- **✅ Mani, 29-sep (tras la reunión con Pauta):** el paid trafficker es un rol del CRM que **crea las UTM
+- **✅ Desarrollo, 29-sep (tras la reunión con Pauta):** el paid trafficker es un rol del CRM que **crea las UTM
   y mide la operación de sus programas**: métricas, metas y lo demás del Dashboard. Falta precisar si ve
   la caja y el comparativo entre closers.
 - **Fuera:** deals, llamadas, abonos, administración.
@@ -44,18 +44,18 @@ Parcial. El código y los tests sí, con revisión de permisos. La migración, l
 
 ## Enmienda 2026-09-29 (reunión con Pauta, [`docs/analytics.md`](../analytics.md))
 
-- **Qué ve (Mani, 29-sep; ADR 0052 enmendado):** el Dashboard de sus programas menos el comparativo entre closers y la comisión; sí ventas contratadas y caja, que el ROAS necesita. Crea links de orgánico en el builder y conecta la cuenta de Meta de sus programas (119).
-- Usuarios de Pauta: Anderson, César y Daniela Rodríguez (entra full time).
+- **Qué ve (desarrollo, 29-sep; ADR 0052 enmendado):** el Dashboard de sus programas menos el comparativo entre closers y la comisión; sí ventas contratadas y caja, que el ROAS necesita. Crea links de orgánico en el builder y conecta la cuenta de Meta de sus programas (119).
+- Usuarios de Pauta: pauta A, pauta B y media B (entra full time).
 
-## Enmienda 2026-09-30 (Mani, ticket 101)
+## Enmienda 2026-09-30 (desarrollo, ticket 101)
 
 - **El paid trafficker maneja los Canales:** `/ajustes/canales` (crear, editar, desactivar y ver los pares sin canal)
   pasa de `esAdministrador` a `manejaPauta`, en la página y en sus server actions. Mapear lo que llega es trabajo de
   Pauta; el CRM solo muestra lo que no casa.
 
-## Entrega 5-oct (Alejo + Claude): su Dashboard
+## Entrega 5-oct (desarrollo B + Claude): su Dashboard
 
-- **Alcance (decidido con Alejo):** ve todos los programas activos, sin membresías (enmienda del ADR 0052, 5-oct).
+- **Alcance (decidido con desarrollo B):** ve todos los programas activos, sin membresías (enmienda del ADR 0052, 5-oct).
 - `veEquipoComercial` (quinta pregunta de `roles.ts`) y `sinListas` (`vista-metrica.ts`). La página
   `/p/[programa]/dashboard` admite al paid trafficker; sin equipo: ni comparativo, ni comisión, ni abiertos por owner,
   ni filtro de closer, ni enlaces a Metas, Programa o listas, y las cifras no abren. El selector no le ofrece "Todos los

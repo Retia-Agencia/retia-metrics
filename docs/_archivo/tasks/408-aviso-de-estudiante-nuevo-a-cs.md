@@ -1,7 +1,7 @@
 ---
 id: 408
 etapa: hub
-serves: "Pedido de Daniel Tovar en Ventas Francisco (9-nov) · ADR 0089 (patrón de Juanito) · ADR 0128 (por escribir)"
+serves: "Pedido de gerencia en Ventas creador C (9-nov) · ADR 0089 (patrón de Juanito) · ADR 0128 (por escribir)"
 depends: [259]
 status: done  # 8-dic (auditoría): Juanito ya entrega y confirma en producción (88 de 88 envíos con enviado_en, 9-nov a 7-dic)
 ---
@@ -10,11 +10,11 @@ status: done  # 8-dic (auditoría): Juanito ya entrega y confirma en producción
 
 ## Por qué
 
-CS de cada programa se entera de un estudiante nuevo revisando el CRM a diario (Michael, 9-nov). Daniel pidió que Juanito
+CS de cada programa se entera de un estudiante nuevo revisando el CRM a diario (operaciones, 9-nov). Gerencia pidió que Juanito
 les avise por WhatsApp apenas pase, con nombre, celular y correo, para arrancar el onboarding lo antes posible.
-Mani lo confirmó: cada vez que un deal entra a **Abonado o Completo por primera vez**.
+Desarrollo lo confirmó: cada vez que un deal entra a **Abonado o Completo por primera vez**.
 
-## Decisiones (Mani, 9-nov)
+## Decisiones (desarrollo, 9-nov)
 
 - **Destino: números individuales**, no un grupo (hoy hay un CS por programa). Los destinatarios son los números de los
   usuarios `customer_success` con membresía ACTIVA del programa del deal. Sin destinatarios, el aviso queda pendiente

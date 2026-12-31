@@ -1,7 +1,7 @@
 ---
 id: 209
 etapa: corte
-serves: "reunión del 8-oct (Jero, setter): ver en Leads lo mismo que en la hoja"
+serves: "reunión del 8-oct (setter A, setter): ver en Leads lo mismo que en la hoja"
 depends: []
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Jero, el setter de los dos programas, abre la conversación desde la respuesta abierta (*"¿Qué te motivó a
+Setter A, el setter de los dos programas, abre la conversación desde la respuesta abierta (*"¿Qué te motivó a
 hacer parte del programa?"*): ahí ve el dolor del lead. En la hoja la tiene como columna. En el CRM solo
 está dentro del envío, en la ficha del lead. Pidió que el CRM no le dé menos información que la hoja, y que
 la columna **Canal** no le sirve como setter.

@@ -18,30 +18,30 @@ medido ese día. Las secciones 7 (sync retirado) y 12 (guion del corte) están e
 |---|---|---|---|
 | Producción (Vercel) | rama `main`, alias `retia-metrics-seven.vercel.app` | Supabase "CRM Retia" (desde el 28-sep; antes seguía en Neon) | ✅ |
 | Local (Docker, desarrollo) | `npm run dev:local` (http://localhost:3000) | Postgres 17 local en Docker (puerto 54329, ticket 113) con datos de prueba | ✅ |
-| Local (Producción) | `npm run dev` (http://localhost:3000) | Supabase de producción: pide ok de Mani para escrituras | ⚠️ |
+| Local (Producción) | `npm run dev` (http://localhost:3000) | Supabase de producción: pide ok de desarrollo para escrituras | ⚠️ |
 | Preview (Vercel) | cada rama | ninguna: sin `DATABASE_URL` a propósito, se trabaja en `main` | — |
 
-- **Supabase:** organización "Agencia - Dani", plan gratis. **Un solo proyecto, "CRM Retia", que es producción** (Mani, 28-sep): ref `hfqmiyiuyqapdsbywrag`,
+- **Supabase:** organización de la agencia, plan gratis. **Un solo proyecto, "CRM Retia", que es producción** (desarrollo, 28-sep): ref `<ref-del-proyecto>`,
   región `us-east-2`, vacío y sembrado (programas, cohortes, productos, fuentes, categorías y dos
   usuarios: un gerente y un developer), 24 migraciones aplicadas, RLS sin políticas en todas las tablas
   y Data API apagada. En plan gratis un proyecto **se pausa tras 7 días sin uso**: pasar producción a
   Pro (25 USD/mes) es la primera compra cuando haya operación real (ADR 0047).
-- **Vercel:** team `agencia-dani`, proyecto `retia-metrics`, **plan Pro** desde el
+- **Vercel:** team `<equipo-de-vercel>`, proyecto `retia-metrics`, **plan Pro** desde el
   12-nov (incidente de ese día, §9).
 - **Google Cloud:** proyecto `retia-growth`, dentro de la organización `retiagrowth.com`. Ahí viven la
-  cuenta de servicio de lectura de hojas (`retia-metrics-sync@retia-growth.iam.gserviceaccount.com`) y
+  cuenta de servicio de lectura de hojas (`<correo-de-la-cuenta-de-servicio>`) y
   el cliente OAuth del login. La pantalla de consentimiento es External y está publicada: cualquiera
   con cuenta de Google podría intentar entrar, y quien lo decide es la tabla `users` (sin
-  auto-registro). `google-workspace-mcp` es el proyecto personal de Mani y no debe tener nada de la app.
+  auto-registro). `google-workspace-mcp` es el proyecto personal de desarrollo y no debe tener nada de la app.
 - **Usuarios:** cada persona entra con su propia cuenta de Google, gerentes incluidos (la cuenta
-  `administrativa@retiagrowth.com` sigue existiendo). El login pide siempre el selector de cuenta (ticket 521).
+  `<correo-administrativo>` sigue existiendo). El login pide siempre el selector de cuenta (ticket 521).
   Un ingreso rechazado deja una línea con el correo enmascarado (`da***@gmail.com`) y el motivo (no está en
   `users` o está inactivo): `vercel logs --environment production --since 7d -q "ingreso rechazado"`. 🔴 Los closers reales no
   están dados de alta en ninguna base de Supabase (ticket 007).
 
 ## 2. Los programas y sus URLs
 
-🆕 **Mani, 27-sep: las URLs de cada programa se guardan completas en el repo.** Revierte la decisión
+🆕 **Desarrollo, 27-sep: las URLs de cada programa se guardan completas en el repo.** Revierte la decisión
 S-13 de la remediación de septiembre, que dejaba fuera los IDs de las hojas porque *"el permiso de una hoja es una casilla
 que alguien puede cambiar a 'cualquiera con el enlace' sin enterarse de que el enlace ya está
 publicado"*. Ese riesgo sigue: **las hojas se comparten solo con cuentas concretas y la cuenta de
@@ -50,12 +50,12 @@ servicio, nunca con "cualquiera con el enlace"**. Los scripts siguen leyendo los
 
 | | ComunicArte | Tactical Investor |
 |---|---|---|
-| Hoja de Sheets | https://docs.google.com/spreadsheets/d/1NN6rlZXJJcgvWXYsbP99vLt9aj7FXVPd6ep4ULAcK54/edit | https://docs.google.com/spreadsheets/d/1DBKL4zwWWeJppe-6mzpJ4jT1G6MdEmT1Dd_uMiNBNwc/edit |
-| Formulario (Typeform) | https://metodocomunicarte.typeform.com/to/nkMLdeh8 (identificado el 18-ago como el destino de los botones "Unirme" de la landing; confirmado por Mani el 27-sep) | https://postulacioness.typeform.com/to/GmPGBOf9 (confirmado por Mani el 27-sep; el ID distingue mayúsculas) |
-| Formulario (Dapta, 30-sep) | `forms.dapta.ai/4bgty3/f/postulacion-evento-comunicarte`, publicado con Calendly real; fuente Dapta activa junto a la de Typeform (131). Redirects finales aún en `example.com` | 🔴 no hay. Memorable (programa nuevo, USD 1.200, inactivo): `forms.dapta.ai/rx4i7a/f/postulacion-memorable`, publicado **sin Calendly**; fuente Dapta activa |
+| Hoja de Sheets | `<enlace-a-la-hoja>` | `<enlace-a-la-hoja>` |
+| Formulario (Typeform) | https://metodocomunicarte.typeform.com/to/nkMLdeh8 (identificado el 18-ago como el destino de los botones "Unirme" de la landing; confirmado por desarrollo el 27-sep) | https://postulacioness.typeform.com/to/GmPGBOf9 (confirmado por desarrollo el 27-sep; el ID distingue mayúsculas) |
+| Formulario (Dapta, 30-sep) | `forms.dapta.ai/4bgty3/f/postulacion-evento-comunicarte`, publicado con Calendly real; fuente Dapta activa junto a la de Typeform (131). Redirects finales aún en `example.com` | 🔴 no hay. Memorable (programa nuevo, inactivo): `forms.dapta.ai/rx4i7a/f/postulacion-memorable`, publicado **sin Calendly**; fuente Dapta activa |
 | Landing | `programavirtual.eventoscomunicarte.com/landing.html` (el contenido vive en ese iframe) | 🔴 falta |
-| Calendly | una organización por programa, un solo tipo de evento ("Postulación Método Comunicarte"); token verificado el 28-sep | una organización, evento "Postulación: De Cero a Tactical Investor"; token verificado el 28-sep (451 citas en ±3 meses) |
-| `calendly_token` en la base (producción) | cargado por Mani el 28-sep (entonces desde `/ajustes/programas`; hoy la tab Programa) | cargado por Mani el 28-sep |
+| Calendly | una organización por programa, un solo tipo de evento ("Postulación Método Comunicarte"); token verificado el 28-sep | una organización, evento "Postulación: De Cero a Tactical Investor"; token verificado el 28-sep |
+| `calendly_token` en la base (producción) | cargado por desarrollo el 28-sep (entonces desde `/ajustes/programas`; hoy la tab Programa) | cargado por desarrollo el 28-sep |
 | **PAT de Calendly** (uno por programa, ADR 0057). **No trae llamadas** (eso lo hace el webhook): el CRM lo usa para preguntarle a Calendly en cuatro momentos, listados en `docs/_archivo/plan.md` §4.3c | en `programs.calendly_token`, verificado presente el 28-sep (sin leer el valor). Lo cambia un administrador en la tab Programa (`/p/<slug>/programa`); ninguna lectura lo devuelve. En local: `CALENDLY_PAT_LOCAL_COMUNICARTE` (§3) | en `programs.calendly_token`, verificado presente el 28-sep. En local: `CALENDLY_PAT_LOCAL_TACTICAL` |
 | Cuenta de Calendly de cada closer (096) | por membresía, en `miembros_programa.calendly_email`: se elige en `/ajustes/usuarios` → "Cuentas de Calendly por programa", de la lista que da el PAT. 🔴 Vincular a las closers al desplegar la 0038 | igual |
 | `web_url` / `calendly_url` en la base | vacías, y desde el 28-sep fuera del formulario (nada las lee) | vacías |
@@ -72,7 +72,7 @@ Cada pieza vive en UN lugar, y ninguna se duplica:
 | Token de Calendly (PAT) | tab Programa, `programs.calendly_token` | administrador | que el CRM le pregunte a Calendly por las citas. Sin token ni fuente principal no se activa el programa (ADR 0057 y 0068) |
 | Webhook de Calendly | Calendly → CRM, uno por programa (096) | ya montado en ComunicArte y Tactical | cuelga la cita del lead **por correo**. **El link de Calendly NO se guarda en el CRM** |
 | Link de Calendly | el paso de agenda del formulario (Dapta) | quien edita el formulario | lo que la persona ve para agendar. En Dapta, conectar Calendly en *Integrations* con la cuenta dueña del evento y escogerlo |
-| El formulario | Dapta, generado por `docs/dapta/generar-base.mjs` | Claude carga el JSON; Mani publica | ver `docs/dapta/README.md` |
+| El formulario | Dapta, generado por `docs/dapta/generar-base.mjs` | Claude carga el JSON; desarrollo publica | ver `docs/dapta/README.md` |
 | Fuente webhook | tab Programa → Formularios → "Nueva fuente", proveedor del formulario, **mapeo vacío** para Dapta | administrador | la URL `/api/webhooks/formularios/<id>` que se pega en el proveedor. Un programa puede tener varias activas (131) |
 | Secreto de la fuente | se genera en la tab Programa (Formularios), se ve una vez | administrador, **a mano** | firma del webhook. Nunca pasa por un chat ni un script |
 | Activar la fuente | tab Programa (Formularios) | administrador | inactiva = 404 a todo |
@@ -93,8 +93,8 @@ parámetro que no declara, y los anuncios de Retia mandan el id del anuncio en `
 plantilla: sin el campo, ese anuncio no se puede recuperar después. **Hecho el 14-oct en los tres Typeform** (TI,
 CA y Confianza, por API, con respaldo; el resto del form y los webhooks quedaron idénticos). ⚠️ Agregar un campo oculto
 a un formulario con hoja conectada corre las columnas de la hoja (27-sep y 30-sep,
-`work/retia/apps-script-sheets/README.md`). Desde el 14-oct las hojas de TI y CA **ya no se usan** (Mani): si alguien
-reporta algo, Mani las arregla. Juanito solo lee las columnas A a C (nombre, correo, WhatsApp), que no se mueven. En un
+`work/retia/apps-script-sheets/README.md`). Desde el 14-oct las hojas de TI y CA **ya no se usan** (desarrollo): si alguien
+reporta algo, desarrollo las arregla. Juanito solo lee las columnas A a C (nombre, correo, WhatsApp), que no se mueven. En un
 programa nuevo los campos van al crear el formulario. En Dapta, verificar con un envío real que esos parámetros llegan.
 El puntaje del formulario sigue el estándar único (`docs/dapta/README.md`, "Estándar de puntaje"). Desde el ADR 0069
 el formulario no decide la etapa: manda agenda, calidad y valor, y el CRM enruta (se construye con las etapas de 30X).
@@ -123,14 +123,14 @@ editor) y en Vercel.
 | `SHEET_ID_COMUNICARTE`, `SHEET_ID_TACTICAL` | los IDs de las hojas, para los scripts | local |
 | `SCRIPT_ACTOR_EMAIL` | quién firma el rastro de un script que escribe en una base viva (ADR 0029) | local |
 | `SEED_GERENTE_EMAIL`, `SEED_GERENTE_NOMBRE` | el gerente que siembra `seed:users` | local |
-| `ENLACES_PAGO_JSON` | los enlaces de pago que carga `cargar-enlaces-pago` (el JSON lo tiene Mani) | local |
-| `TYPEFORM_TOKEN` | token personal de Typeform, **por cuenta**: ve los forms de los tres programas (Comunícate con Confianza: `E5F4chVT`, en la cuenta de Francisco) (lectura de forms, variables, webhooks y respuestas). Solo para scripts y revisiones de devs; la app no lo lee | local |
-| `META_SYSTEM_TOKEN` | token del usuario del sistema `retia-insights` del portafolio Agencia Retia Growth (14-oct): **solo `ads_read`**, caducidad Nunca, ve las 7 cuentas publicitarias (`docs/_archivo/hub.md` §2.4). Solo para scripts y devs; **la app no lo lee**: en producción el token vive en la base (`meta_conexiones`, 119, ADR 0062). Copia de respaldo fuera del repo en `~/.config/retia/meta.env` de Mani. La API exige `v26.0` | local |
+| `ENLACES_PAGO_JSON` | los enlaces de pago que carga `cargar-enlaces-pago` (el JSON lo tiene desarrollo) | local |
+| `TYPEFORM_TOKEN` | token personal de Typeform, **por cuenta**: ve los forms de los tres programas (Comunícate con Confianza: `E5F4chVT`, en la cuenta de creador C) (lectura de forms, variables, webhooks y respuestas). Solo para scripts y revisiones de devs; la app no lo lee | local |
+| `META_SYSTEM_TOKEN` | token del usuario del sistema `retia-insights` del portafolio Agencia Retia Growth (14-oct): **solo `ads_read`**, caducidad Nunca, ve las 7 cuentas publicitarias (`docs/_archivo/hub.md` §2.4). Solo para scripts y devs; **la app no lo lee**: en producción el token vive en la base (`meta_conexiones`, 119, ADR 0062). Copia de respaldo fuera del repo en `~/.config/retia/meta.env` de desarrollo. La API exige `v26.0` | local |
 | `CALENDLY_ACCESS_TOKEN_COMUNICARTE`, `CALENDLY_ACCESS_TOKEN_TACTICAL`, `CALENDLY_ACCESS_TOKEN_COMUNICATE_CONFIANZA` | un access token por programa, de una cuenta OWNER (ve miembros, tipos de evento, citas y webhooks de su organizacion). Solo para scripts y revisiones de devs; en produccion el token vive en la base (ADR 0057) | local |
 | `SEMAFORO_SECRETO` | el secreto con que Juanito llama a `POST /api/semaforo/envios` (ADR 0089, 259); el mismo valor va en `RETIA_SEMAFORO_SECRETO` del `.env` de Juanito, local y VPS. Generado el 15-oct sin mostrarlo | Vercel |
 | `ALERTAS_SECRETO` | el secreto con que Juanito llama a `POST /api/salud/alertas` (ADR 0130, 425) | Vercel |
 | `FLUXI_WEBHOOK_SECRET` | el secreto con que Fluxi firma sus avisos a `POST /api/webhooks/fluxi` (591), uno para toda la cuenta: el mismo valor va en Fluxi, junto con esa dirección. Sin ella responde 401. Lo que llega se ve en Ajustes › Conexión de formularios, «Entregas sin programa» | Vercel |
-| `CALENDLY_PAT_LOCAL_COMUNICARTE`, `CALENDLY_PAT_LOCAL_TACTICAL` | **no se usan** (Mani, 29-sep). Solo los lee `seed-local`; vacios va un token de mentira |
+| `CALENDLY_PAT_LOCAL_COMUNICARTE`, `CALENDLY_PAT_LOCAL_TACTICAL` | **no se usan** (desarrollo, 29-sep). Solo los lee `seed-local`; vacios va un token de mentira |
 
 `npm run build` no necesita `.env.local`: el cliente de la base se crea de forma perezosa.
 
@@ -141,7 +141,7 @@ El cierre diario de las 9 p. m. sale de `textoDeCierre`; cada aviso nuevo que qu
 
 - **Qué se manda y cuándo** se configura en el CRM, Programa › General › Reporte por WhatsApp: encendido, horas del
   día (0 a 23), resumen de cierre y métricas. Al 15-oct los tres programas están encendidos a las 8, 11, 14 y 17 h,
-  con el cierre a las 20 h (pedido de Dani Tovar).
+  con el cierre a las 20 h (pedido de gerencia).
 - **A dónde** se configura por programa en el CRM, Programa › General › Reporte por WhatsApp, con el id del grupo
   terminado en `@g.us`. Vacío usa el grupo por defecto de `RETIA_SEMAFORO_GRUPO` en el `.env` de Juanito (y en
   `environment:` de su `docker-compose.yml`). El mismo número de Juanito tiene que estar dentro de cada grupo.
@@ -192,12 +192,12 @@ llame mientras la persona está caliente.
 - **El SQL que genera `drizzle-kit` se lee antes de aplicarlo, siempre.** La 0020 traía cuatro defectos,
   dos destructivos (habría borrado todos los leads con un `DROP TABLE ... CASCADE`).
 - **Orden (desde el 28-sep, una sola base):** generar → leer y corregir el SQL → `npm test` (PGlite aplica todas) → aplicar en la base **con
-  el ok de Mani**. Un `CHECK` o un índice único se crea después de arreglar los datos, en la misma
+  el ok de desarrollo**. Un `CHECK` o un índice único se crea después de arreglar los datos, en la misma
   migración.
 - **Antes de escribir, mirar el ref del proyecto dentro de la connection string** (`postgres.<ref>@...`),
   no el nombre de la variable.
 - **Lectura libre, escritura con permiso:** consultas de solo lectura contra producción, libres; toda
-  escritura de datos pide el ok de Mani en esa conversación. Desde el 28-sep hay una sola base: todo lo
+  escritura de datos pide el ok de desarrollo en esa conversación. Desde el 28-sep hay una sola base: todo lo
   que corre en local escribe en producción.
 - **`drizzle-kit push` y `drop` están denegados** en `.claude/settings.json`: se saltan el historial.
 - **Toda tabla nueva lleva RLS sin políticas** (lo exige `tests/rls-en-todas-las-tablas.test.ts`), y la
@@ -207,7 +207,7 @@ llame mientras la persona está caliente.
 
 **Producción quedó armada el 28-sep** sobre el proyecto que hacía de `dev` (ADR 0047, enmienda): ya tenía
 todas las migraciones, la Data API apagada, la configuración sembrada y los motivos cargados. Falta:
-cargar los enlaces de pago (`cargar-enlaces-pago`, el JSON lo tiene Mani) y dar de alta a los closers
+cargar los enlaces de pago (`cargar-enlaces-pago`, el JSON lo tiene desarrollo) y dar de alta a los closers
 reales desde `/ajustes/usuarios` (ticket 007).
 
 ### 4.1 Base local para desarrollo de pantallas (Ticket 113)
@@ -316,13 +316,8 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
 - Secretos solo en `.env.local` y en Vercel. Un `.env.local` nunca se abre en un editor ni se pega en un
   chat.
 
-**Pendientes de seguridad** (de sesiones anteriores, sin resolver):
+**Pendiente:**
 
-- 🔴 Rotar la contraseña de PayPal de Retia: está en texto plano en el grupo de WhatsApp de ventas de
-  Tactical desde el 18-ago (decisión de Mani).
-- 🔴 Rotar la llave personal de HubSpot de 30X que se usó el 22-sep para leer el portal: quedó en el log
-  de esa sesión.
-- 🔴 Borrar el cliente OAuth web viejo del proyecto `google-workspace-mcp`.
 - 🔴 Probar el login con una cuenta real de closer, local y en producción.
 
 ### 8.1 Conectar una IA al CRM
@@ -386,14 +381,14 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
 | 20-sep | dos bugs con 669 tests en verde: un botón muerto y una función de `lib/` que nadie llamaba | antes de dar por probada una función, mirar quién la llama |
 | 22-sep | al cambiar de driver se cayó el build: un componente de cliente importaba un módulo que arrastra la base | un componente `"use client"` no importa nada de `lib/db` |
 | 23-sep | `next dev` murió con "Jest worker encountered 2 child process exceptions" tras levantar un segundo servidor sobre la misma `.next` | antes de arrancar un servidor, mirar si ya hay uno en el 3000 |
-| 27-sep | agregar un cálculo en los Typeform activó `score` e insertó la columna "Score" en la O de las dos hojas; los Apps Script leen por posición y dejaron de clasificar leads nuevos, sin error, durante ~40 min (1 lead real afectado, rescatado) | un cambio en Typeform se verifica mirando la fila 1 de la hoja después del primer envío; nunca reconectar la integración con Sheets. Detalle en `work/retia/apps-script-sheets/README.md` |
-| 28-sep | al mudar la base a Supabase, el cron del sync corrió contra la base nueva y metió 5.343 leads sin envíos en producción | cambiar el `DATABASE_URL` de producción también redirige a los crons: revisar `vercel.json` en el mismo cambio |
-| 14-oct | la sesión del Hub agregó `ad_id`, `adset_id` y `campaign_id` a los tres Typeform afirmando que "no rompía nada" sin leer la fila de arriba; el 30-sep el mismo tipo de cambio (`utm_id`) había corrido las columnas de las hojas. Se revirtió al minuto, sin envíos en medio, y se volvió a aplicar cuando Mani confirmó que las hojas ya no se usan. Medido el 15-oct: los closers sí seguían usándolas; se corrieron 3 columnas (Submitted = T, Token = U, Estado = V), en CA el enrutador dejó de clasificar y en TI escribió el Estado encima de `campaign_id` y copió sin fecha. El CRM no se afectó | antes de afirmar que un cambio en un borde no rompe nada, leer esta tabla y el README de los Apps Script |
-| 15-oct | la cita de Calendly de un lead de TI (2-oct) no tenía llamada. El webhook sí la creó el 2-oct: la borró el corte en cero del 7-oct (203), y la recuperación del 8-oct solo trajo citas **futuras**. Medido contra Calendly (inicio desde el 1-oct): 21 citas previas al corte siguen sin llamada: 12 de estudiantes ya vendidos y 2 canceladas de deals en Calificado (se dejan como historia, Mani), 1 prueba de Mani, y 6 de personas que no estaban en el CRM porque el 208 filtró por la fecha del **formulario** (25 a 27-sep, antes de C3) y no por la de la cita (1 y 2-oct, ya en C3), o porque agendaron sin pasar por el formulario. Esas 6 se metieron el 15-oct con el ok de Mani, por las puertas del 208 (formulario rearmado desde Typeform, cita desde Calendly, `crearDealDesdeSuelta` para las 2 sin formulario): Agendado en C3, con la host de dueña y la llamada creada el día en que agendaron. Después del corte, 0 perdidas | un borrado masivo sobre `calls` se recupera sobre **toda** la ventana borrada, no solo lo futuro, y se mide contra Calendly antes de cerrar. Y una llamada recreada hoy cuenta como agenda de hoy (`metricas.md`, agendas por `created_at`) |
-| 21-oct | Tactical y Confianza no tenían id del anuncio en ningún envío pago (1 y 2 de unos 500 cada uno en 14 días), sin un solo error. Los anuncios sí lo mandaban: el botón de postular de sus landings de Lovable copiaba una lista fija de cinco `utm_*` y botaba `utm_id`, `ad_id` y `fbclid`. La de ComunicArte además rellenaba `direct / organic` a quien llegaba sin UTM, así que esos leads contaban como orgánicos (154 en 14 días). Se arreglaron las cuatro el 21-oct (ADR 0099, enmienda) | una landing se prueba abriéndola con parámetros de prueba e interceptando el clic del botón, sin enviar el formulario; y en Lovable, Publish sube todo lo pendiente del proyecto, no solo el cambio: se identifica el proyecto por el dominio publicado antes de pegar un prompt |
-| 31-oct | Daily Tech: las landings de Confianza, ComunicArte y Tactical siguen perdiendo campos UTM, y los anuncios mezclan la plantilla vieja y la nueva. Sin UTM completo no hay métrica por anuncio ni cruce con media. Quien mueve las landings es Ander; el pedido a Paid va por el grupo de Paid, no por privado | cada cambio a una landing se cierra comprobando que el botón de postular pasa todos los UTM (mismo cuidado que el 21-oct); la alarma del 290 avisa de envíos pagos sin id |
-| 12-nov | El proyecto de Vercel estaba en el plan Hobby y dejó de servir de ~00:17 a 19:40 UTC: ningún webhook entró y se perdieron 38 aplicaciones completas de los tres programas, sin un solo error en la base (que nunca se cayó). Volvió en el minuto en que Daniel pasó el equipo a Pro. Nadie se enteró hasta el 13-nov. Las 38 se recuperaron el 13-nov reenviándolas desde la API de Typeform por la ruta real del webhook (marcadas `recuperado-12nov-*` en `sobres_crudos`), con su deal, closer y 13 citas | el equipo de Vercel queda en Pro; desde el 13-nov Juanito avisa al grupo CRM Retia - Health cuando el CRM deja de responder (ADR 0130, ticket 425). Los parciales y los avisos de Calendly de esas horas no se recuperaron |
-| 16-nov | Los 14 leads de LiderArte (31 envíos de Dapta, del 10 al 16-nov) entraron sin nombre, sin un solo error: el paso `name` de Dapta manda `firstname` y `lastname` sueltos en `data` y el adaptador solo los unía si venían anidados. Se arregló el adaptador y se rellenó `submissions.nombre` desde `respuestas` y `leads.nombre` con la regla de `resumirEnvios`, solo donde estaba vacío. El mismo día se quitaron del formulario de LiderArte cuatro outcomes sin camino (cuotas y factura, con links de Stripe de relleno), sin tocar el webhook | al conectar un formulario de Dapta con un tipo de paso nuevo, mirar su primer sobre real en `sobres_crudos` y comprobar nombre, correo y teléfono en el lead antes de dar la fuente por buena |
+| 27-sep | agregar un cálculo en los Typeform activó `score` e insertó la columna "Score" en la O de las dos hojas; los Apps Script leen por posición y dejaron de clasificar leads nuevos, sin error, durante ~40 min (un lead real afectado, rescatado) | un cambio en Typeform se verifica mirando la fila 1 de la hoja después del primer envío; nunca reconectar la integración con Sheets. Detalle en `work/retia/apps-script-sheets/README.md` |
+| 28-sep | al mudar la base a Supabase, el cron del sync corrió contra la base nueva y metió miles de leads sin envíos en producción | cambiar el `DATABASE_URL` de producción también redirige a los crons: revisar `vercel.json` en el mismo cambio |
+| 14-oct | la sesión del Hub agregó `ad_id`, `adset_id` y `campaign_id` a los tres Typeform afirmando que "no rompía nada" sin leer la fila de arriba; el 30-sep el mismo tipo de cambio (`utm_id`) había corrido las columnas de las hojas. Se revirtió al minuto, sin envíos en medio, y se volvió a aplicar cuando desarrollo confirmó que las hojas ya no se usan. Medido el 15-oct: los closers sí seguían usándolas; se corrieron 3 columnas (Submitted = T, Token = U, Estado = V), en CA el enrutador dejó de clasificar y en TI escribió el Estado encima de `campaign_id` y copió sin fecha. El CRM no se afectó | antes de afirmar que un cambio en un borde no rompe nada, leer esta tabla y el README de los Apps Script |
+| 15-oct | la cita de Calendly de un lead de TI (2-oct) no tenía llamada. El webhook sí la creó el 2-oct: la borró el corte en cero del 7-oct (203), y la recuperación del 8-oct solo trajo citas **futuras**. Medido contra Calendly (inicio desde el 1-oct): varias citas previas al corte siguen sin llamada: la mayoría de estudiantes ya vendidos y alguna cancelada de deals en Calificado (se dejan como historia, desarrollo), una prueba de desarrollo, y otras de personas que no estaban en el CRM porque el 208 filtró por la fecha del **formulario** (25 a 27-sep, antes de C3) y no por la de la cita (1 y 2-oct, ya en C3), o porque agendaron sin pasar por el formulario. Esas últimas se metieron el 15-oct con el ok de desarrollo, por las puertas del 208 (formulario rearmado desde Typeform, cita desde Calendly, `crearDealDesdeSuelta` para las que no tenían formulario): Agendado en C3, con la host de dueña y la llamada creada el día en que agendaron. Después del corte, 0 perdidas | un borrado masivo sobre `calls` se recupera sobre **toda** la ventana borrada, no solo lo futuro, y se mide contra Calendly antes de cerrar. Y una llamada recreada hoy cuenta como agenda de hoy (`metricas.md`, agendas por `created_at`) |
+| 21-oct | Tactical y Confianza no tenían id del anuncio en ningún envío pago (salvo uno o dos en 14 días), sin un solo error. Los anuncios sí lo mandaban: el botón de postular de sus landings de Lovable copiaba una lista fija de cinco `utm_*` y botaba `utm_id`, `ad_id` y `fbclid`. La de ComunicArte además rellenaba `direct / organic` a quien llegaba sin UTM, así que esos leads contaban como orgánicos. Se arreglaron las cuatro el 21-oct (ADR 0099, enmienda) | una landing se prueba abriéndola con parámetros de prueba e interceptando el clic del botón, sin enviar el formulario; y en Lovable, Publish sube todo lo pendiente del proyecto, no solo el cambio: se identifica el proyecto por el dominio publicado antes de pegar un prompt |
+| 31-oct | Daily Tech: las landings de Confianza, ComunicArte y Tactical siguen perdiendo campos UTM, y los anuncios mezclan la plantilla vieja y la nueva. Sin UTM completo no hay métrica por anuncio ni cruce con media. Quien mueve las landings es pauta A; el pedido a Paid va por el grupo de Paid, no por privado | cada cambio a una landing se cierra comprobando que el botón de postular pasa todos los UTM (mismo cuidado que el 21-oct); la alarma del 290 avisa de envíos pagos sin id |
+| 12-nov | El proyecto de Vercel estaba en el plan Hobby y dejó de servir de ~00:17 a 19:40 UTC: ningún webhook entró y se perdieron las aplicaciones completas de los tres programas, sin un solo error en la base (que nunca se cayó). Volvió en el minuto en que gerencia pasó el equipo a Pro. Nadie se enteró hasta el 13-nov. Todas se recuperaron el 13-nov reenviándolas desde la API de Typeform por la ruta real del webhook (marcadas `recuperado-12nov-*` en `sobres_crudos`), con su deal, su closer y sus citas | el equipo de Vercel queda en Pro; desde el 13-nov Juanito avisa al grupo CRM Retia - Health cuando el CRM deja de responder (ADR 0130, ticket 425). Los parciales y los avisos de Calendly de esas horas no se recuperaron |
+| 16-nov | Los leads de LiderArte (envíos de Dapta, del 10 al 16-nov) entraron sin nombre, sin un solo error: el paso `name` de Dapta manda `firstname` y `lastname` sueltos en `data` y el adaptador solo los unía si venían anidados. Se arregló el adaptador y se rellenó `submissions.nombre` desde `respuestas` y `leads.nombre` con la regla de `resumirEnvios`, solo donde estaba vacío. El mismo día se quitaron del formulario de LiderArte cuatro outcomes sin camino (cuotas y factura, con links de Stripe de relleno), sin tocar el webhook | al conectar un formulario de Dapta con un tipo de paso nuevo, mirar su primer sobre real en `sobres_crudos` y comprobar nombre, correo y teléfono en el lead antes de dar la fuente por buena |
 | 27-sep | `npm ci` falla porque el lock no está sincronizado (faltan `@emnapi/runtime` y `@emnapi/core`); un `node_modules` viejo tira 46 tests por falta del driver `postgres` | reparar el lock con `npm install` y un commit; mientras tanto, `npm install --no-package-lock` |
 
 ## 10. Deuda que queda
@@ -401,7 +396,7 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
 - **Escalabilidad** (medida el 19-sep en la base de Neon): 15 MB en total; `people.raw` pesaba 551 bytes
   por persona. El almacenamiento no es el problema (un millón de leads son ~550 MB). Los techos reales:
   `change_log` crece con cada cambio y nadie lo poda; el traslado lee la hoja completa en memoria; y los
-  comprobantes en foto (1 a 5 MB cada uno) van a Storage, no a la base. Mani lo quiere en sesión propia.
+  comprobantes en foto (1 a 5 MB cada uno) van a Storage, no a la base. Desarrollo lo quiere en sesión propia.
 - **Extraer los componentes grandes** (`mi-dia-registro`, dashboard y administradores) solo cuando haya
   una frontera de dominio estable (ADR 0033). Buena parte se reescribe igual en la etapa de UI.
 - **Código muerto:** `lib/abonos/plataforma.ts` no lo importa nadie (verificado el 27-sep). Se señala,
@@ -417,38 +412,18 @@ Un script sale con `process.exit`: `postgres-js` deja el pool abierto y el proce
   casan con los archivos porque se aplicaron desde un checkout de Windows (CRLF). Verificado el 28-sep:
   con CRLF casan todas, el contenido es idéntico y no hay que tocar nada. drizzle solo mira la última.
   Desde el 28-sep `.gitattributes` fuerza LF en `drizzle/*.sql` para que no vuelva a pasar.
-- **Detectar que un lead desapareció de la fuente:** nunca se borra un lead (Mani, 19-sep); con el
+- **Detectar que un lead desapareció de la fuente:** nunca se borra un lead (desarrollo, 19-sep); con el
   webhook deja de aplicar, salvo para el traslado.
 
 ## 11. Datos de validación
 
-Cifras que salieron de las hojas reales. Sirven para verificar cualquier motor de métricas: **no se
-escriben en la app**, la app las recalcula. Si el código da otra cosa con los mismos insumos, el bug es
-del código.
+Las cifras de cierre de las cohortes C1 y C2, sacadas de las hojas reales, sirven para verificar cualquier motor de
+métricas. No se guardan en el repo: están en los consolidados del equipo, y la app siempre las recalcula. Si el código da
+otra cosa con los mismos insumos, el bug es del código.
 
-**Cohortes C1 (cerradas; no cambian más):**
-
-| ComunicArte C1 | Tactical Investor C1 |
-|---|---|
-| Leads 1.100 → descartados 561 (51,0%) | Filas 2.932 → personas 1.825 (37,8% duplicados) |
-| Con Calendly 152 (13,8%) → llamadas 135 | Descartados 741 (40,6%) · cola de setteo 883 (48,4%) |
-| Shows 51 (37,8%) → cierres 29 (56,9% sobre show) | Agendaron 200 (11,0%) → llamadas 140 → shows 72 (51,4%) → cierres 17 |
-| **Lead a venta 2,64% · invitado a venta 21,5%** | **Lead a venta 0,93% · invitado a venta 8,5%** (bajo el umbral de 15%) |
-| Pauta COP 10.119.796 · CPL COP 9.200 | ROAS motor de llamadas 1,97 · ROAS lanzamiento 9,04 (motores distintos, no se mezclan) |
-| Ritmo sostenido: 73 leads por día hábil | Matriculados 31, pero solo 17 pasaron por el registro de llamadas |
-
-**Cohortes C2 al 14-sep** (consolidados de Michael; la regla que usaron: si el reporte del equipo y la
-hoja no coinciden, manda el reporte):
-
-| | ComunicArte C2 | Tactical Investor C2 |
-|---|---|---|
-| Cupos vendidos / meta | 22 / 50 (50% de la meta lineal) | 21 / 50 (55% de la meta lineal) |
-| Días hábiles corridos | 22 de 27 | 19 de 30 |
-| Leads del corte (Bogotá) | 775 | 746 |
-| Lead a venta | 2,84% | 2,82% |
-| Agendaron (12-ago al 14-sep) | 125 (14,9%) | 105 (11,9%) |
-| Caja en la hoja de estudiantes | USD 11.154 | USD 19.120 |
-| Pago total / parcial | 12 / 7 (1 sin dato) | 10 / 9 |
+La regla de esos consolidados: si el reporte del equipo y la hoja no coinciden, manda el reporte. En Tactical, los
+matriculados de la C1 fueron más que los que pasaron por el registro de llamadas, y su ROAS de llamadas y el de
+lanzamiento salen de motores distintos: no se mezclan.
 
 Los reportes diarios del equipo contaban los leads por fecha UTC; los consolidados, por fecha de
 Bogotá. Por eso las dos cuentas no coinciden día a día.

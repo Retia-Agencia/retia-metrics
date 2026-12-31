@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Mani: *"un circulito con un número que muestre que hay cosas nuevas sin ver"*.
+Desarrollo: *"un circulito con un número que muestre que hay cosas nuevas sin ver"*.
 
 ## Alcance
 

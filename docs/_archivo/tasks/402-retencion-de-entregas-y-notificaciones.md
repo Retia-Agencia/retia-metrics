@@ -12,7 +12,7 @@ Hijo del [385](./385-mcp-integridad-de-tools-de-metricas.md) (plan F7 en [`docs/
 
 ## Por qué
 
-`sobres_crudos` (22 MB, 8.015 filas) solo purga las rechazadas a los 90 días; `notificaciones_calendly` tiene 1.112 de 1.115 sin leer y sin retención. No urge: es crecimiento, no cifra falsa.
+`sobres_crudos` (22 MB, [n] filas) solo purga las rechazadas a los 90 días; `notificaciones_calendly` tiene [n] de [n] sin leer y sin retención. No urge: es crecimiento, no cifra falsa.
 
 ## Alcance
 

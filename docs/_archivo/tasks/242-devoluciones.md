@@ -1,7 +1,7 @@
 ---
 id: 242
 etapa: dinero
-serves: "Mani, 14-oct: debe haber manera de hacer devoluciones (A-149)"
+serves: "desarrollo, 14-oct: debe haber manera de hacer devoluciones (A-149)"
 depends: [240]
 status: done  # 19-dic: PR #370, ADR 0163, migraciones 0197 y 0198 aplicadas en producción
 ---
@@ -18,11 +18,11 @@ todas las métricas como si la plata nunca hubiera entrado. Una devolución es o
 salió.** Si se registra anulando, la caja del mes del pago queda inflada hacia atrás, la venta desaparece en vez de
 caerse, y la comisión y la conversión mienten. Nada de eso lanza un error.
 
-## Lo que hay que decidir antes de construir (con Gerencia; Michael salió de Retia)
+## Lo que hay que decidir antes de construir (con Gerencia; operaciones salió de Retia)
 
-> **Decisiones aprobadas (8-dic, Mani):** D-1 a D-8 quedan aprobadas tal como están escritas abajo. Como toca dinero, Gerencia las ratifica antes de construir.
+> **Decisiones aprobadas (8-dic, desarrollo):** D-1 a D-8 quedan aprobadas tal como están escritas abajo. Como toca dinero, Gerencia las ratifica antes de construir.
 
-| # | Pregunta | Decisión aprobada (8-dic, Mani; recomendación de Claude del 14-oct) |
+| # | Pregunta | Decisión aprobada (8-dic, desarrollo; recomendación de Claude del 14-oct) |
 |---|---|---|
 | D-1 | ¿Cómo se registra? | Un movimiento **devolución** sobre el deal (monto, moneda, fecha, motivo, quién), no un abono negativo: un abono negativo se suma sin querer en cualquier `sum(monto)` y rompe la regla de que todo dinero derivado vive en `lib/queries/saldo.ts` |
 | D-2 | ¿En qué fecha resta de la caja? | En la **fecha de la devolución**: los cierres contables son a fin de mes (GC-44) y el mes del pago ya se reportó |
@@ -45,12 +45,12 @@ caerse, y la comisión y la conversión mienten. Nada de eso lanza un error.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** Mani aprueba D-1 a D-8 tal como están escritas; la recomendación del 14-oct deja de ser propuesta. Como toca dinero, Gerencia las ratifica antes de construir.
-- **8-dic (noche, decisión de Mani, revisión punto por punto):** D-1, D-2, D-3, D-5, D-7 y D-8 confirmadas. D-4 precisada: el closer pierde la comisión de esa venta solo si la devolución es total; una parcial no la toca. D-5: una devolución parcial grande sigue contando como venta. **D-6 cambia:** el closer también registra devoluciones, con las mismas restricciones que cualquier acción de su deal (comprobante, vista previa, confirmación).
+- **8-dic (decisión de desarrollo):** desarrollo aprueba D-1 a D-8 tal como están escritas; la recomendación del 14-oct deja de ser propuesta. Como toca dinero, Gerencia las ratifica antes de construir.
+- **8-dic (noche, decisión de desarrollo, revisión punto por punto):** D-1, D-2, D-3, D-5, D-7 y D-8 confirmadas. D-4 precisada: el closer pierde la comisión de esa venta solo si la devolución es total; una parcial no la toca. D-5: una devolución parcial grande sigue contando como venta. **D-6 cambia:** el closer también registra devoluciones, con las mismas restricciones que cualquier acción de su deal (comprobante, vista previa, confirmación).
 
-- **19-dic (decisión de Mani, al construir):** D-4 y D-5 se leen con la regla vigente de Cierre Perdido (DA-1): una devolución total mueve el deal a Cierre Perdido y la venta y su comisión salen de todos los periodos, también del mes en que se vendió; no hay descuento aparte en el mes de la devolución. Solo la caja se ancla a la fecha de la devolución (D-2). Se descartó dejar la venta en su mes original y descontarla después porque obligaba a cambiar la definición única de venta.
+- **19-dic (decisión de desarrollo, al construir):** D-4 y D-5 se leen con la regla vigente de Cierre Perdido (DA-1): una devolución total mueve el deal a Cierre Perdido y la venta y su comisión salen de todos los periodos, también del mes en que se vendió; no hay descuento aparte en el mes de la devolución. Solo la caja se ancla a la fecha de la devolución (D-2). Se descartó dejar la venta en su mes original y descontarla después porque obligaba a cambiar la definición única de venta.
 
-- **19-dic (construido, PR #370):** tabla `devoluciones` (0197) y vistas del MCP (0198) aplicadas en producción con el ok de Mani; ficha, MCP (`registrar_devolucion`, `anular_devolucion`), caja neta por fecha, saldo neto y ADR 0163. Revisión adversarial de Codex: un hallazgo (fecha futura), corregido. Queda fuera, para otro ticket: el aviso de reembolso de la pasarela absorbido del 453, que ahora tendría una tercera salida (registrar la devolución).
+- **19-dic (construido, PR #370):** tabla `devoluciones` (0197) y vistas del MCP (0198) aplicadas en producción con el ok de desarrollo; ficha, MCP (`registrar_devolucion`, `anular_devolucion`), caja neta por fecha, saldo neto y ADR 0163. Revisión adversarial de Codex: un hallazgo (fecha futura), corregido. Queda fuera, para otro ticket: el aviso de reembolso de la pasarela absorbido del 453, que ahora tendría una tercera salida (registrar la devolución).
 
 ## Done cuando
 

@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Al closer le sobran Ajustes, Programa, Dashboard y Metas. Mani decidió cerrarlos en el servidor, no solo
+Al closer le sobran Ajustes, Programa, Dashboard y Metas. Desarrollo decidió cerrarlos en el servidor, no solo
 esconderlos (ADR 0082, enmienda del ADR 0048).
 
 ## Alcance

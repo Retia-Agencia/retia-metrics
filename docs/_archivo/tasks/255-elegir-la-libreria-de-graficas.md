@@ -1,10 +1,10 @@
 ---
 id: 255
 etapa: hub
-serves: "docs/hub.md H-8, O5 (Mani: las gráficas están pésimas; ticket aparte para escoger la herramienta)"
+serves: "docs/hub.md H-8, O5 (desarrollo: las gráficas están pésimas; ticket aparte para escoger la herramienta)"
 depends: []
 status: done
-quien: Mani (14-oct)
+quien: desarrollo (14-oct)
 ---
 
 # 255 — Elegir la librería de gráficas, con criterios escritos
@@ -32,5 +32,5 @@ real en cada candidata, para dejar de dibujar SVG a mano (`components/series-lin
 ## Done cuando
 
 - [ ] La tabla de criterios llena para cada candidata, con lo medido (peso, tiempo de render del prototipo).
-- [ ] Mani eligió viendo los prototipos; el ADR está escrito.
+- [ ] Desarrollo eligió viendo los prototipos; el ADR está escrito.
 - [ ] La rama del prototipo se borra después de decidir.

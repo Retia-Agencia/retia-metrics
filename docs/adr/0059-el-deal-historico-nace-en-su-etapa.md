@@ -1,6 +1,6 @@
 # 0059 — El deal histórico nace en su etapa, por un template y con su huella
 
-- **Estado:** aceptado · 29-sep-2026 (Alejo, en grill; ok de Mani el mismo día). **El punto 7 lo enmienda el
+- **Estado:** aceptado · 29-sep-2026 (desarrollo B, en grill; ok de desarrollo el mismo día). **El punto 7 lo enmienda el
   [ADR 0071](./0071-como-se-mueve-un-deal-por-las-etapas-de-30x.md) (2-oct):** los cerrados sin monto entran a
   ganado, no a Compromiso Verbal, y se corrigen con el equipo ya en vivo.
 - **Relacionadas:** ADR 0004 (se guarda como llegó), ADR 0005 (la garantía vive en un índice), ADR 0027
@@ -15,12 +15,12 @@ lo que pasó **antes** del CRM. Las mutaciones que existen no pueden expresarlo:
 
 - `abrirDeal` solo deja nacer un deal en Pendiente Setteo, En Contacto, Compromiso Verbal o Agendado.
   A Abonado y a Completo se entra por un hecho (un abono), no por un alta.
-- `registrarAbono` exige que el actor sea el dueño del deal, y solo Andrea tiene cuenta de closer:
-  Maru, Jero, Juanjo, Dana, Sebastian, Michael y juanse no la tienen (medido el 29-sep).
+- `registrarAbono` exige que el actor sea el dueño del deal, y solo closer A tiene cuenta de closer:
+  closer B, setter A, customer success A, closer E, closer F, operaciones y closer G no la tienen (medido el 29-sep).
 - `agregarLlamada` crea una llamada `agendada` y mueve el deal.
 - `deals` no tiene cómo reconocer lo migrado. Un deal en Completo **no ocupa el cupo** del lead (el
   índice es parcial), así que una segunda corrida lo duplicaría **sin un solo error**.
-- Ya hay 48 deals vivos en producción, entrados por el webhook desde el 28-sep.
+- Ya hay deals vivos en producción, entrados por el webhook desde el 28-sep.
 
 Y la hoja no sabe cuándo pasó cada cosa: los estudiantes de Julio (TI) y Agosto (CA) no traen fecha de
 venta, los 10 `Parcial` de Julio no dicen cuánto se cobró, y los `Registro 1-5` no tienen fecha salvo
@@ -51,7 +51,7 @@ el primero (y el último en Tactical).
 5. **El rastro es del script; los hechos, del sistema.** `change_log` lleva el actor de
    `actorDelScript()` (quién corrió la migración). El historial y las actividades van con `user_id`
    nulo (el sistema), y **toda actividad migrada es una `nota`**: un `contacto` exige usuario y no se le
-   atribuye a Andrea lo que hizo Jero. El nombre del closer queda como lo escribió la hoja: en el texto
+   atribuye a closer A lo que hizo setter A. El nombre del closer queda como lo escribió la hoja: en el texto
    de la nota, y en `closer_id` de llamadas y abonos (texto copiado, ADR 0030). **Dueño del deal:** solo
    si ese nombre es un usuario del CRM (`mismoCloser`); si no, el deal nace sin dueño (080).
 6. **Sin fecha de venta, la fecha es el cierre de ventas de su cohorte, y se marca.** Los abonos de
@@ -66,7 +66,7 @@ el primero (y el último en Tactical).
 
 ## Consecuencias
 
-- Una migración aditiva (las dos columnas de huella con sus índices), que genera y aplica Mani. Va junto
+- Una migración aditiva (las dos columnas de huella con sus índices), que genera y aplica desarrollo. Va junto
   con la tabla de rarezas del 080, que es la lista visible en la app.
 - `lib/deals/` gana un escritor para lo histórico (abrir en etapa, abono con fecha, llamada con
   resultado). Es el único que usa el actor `migracion`, y un guardian lo fija, igual que

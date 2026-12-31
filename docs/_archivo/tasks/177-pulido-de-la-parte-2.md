@@ -46,7 +46,7 @@ El recorrido en `dev:local` encontró tres cosas que ningún test veía:
    devuelve la lista de faltantes y un `moverDeal` forjado sigue dando el 403 de solo lectura.
 3. Los cinco detalles del punto 3.
 
-4. **"Show" se marca y ya; el Grain no bloquea (decisión de Mani, 3-oct).** Hoy "Show" solo pone el foco en el campo
+4. **"Show" se marca y ya; el Grain no bloquea (decisión de desarrollo, 3-oct).** Hoy "Show" solo pone el foco en el campo
    de Grain. Pasa a marcar la llamada `show` en un clic (una acción nueva en `lib/deals/llamadas.ts`, hermana de
    `pegarGrain`, que hace lo mismo sin el link: `resultado = "show"`, `fecha_llamada` y el movimiento a Atendido por E8,
    en una transacción y con rastro). El motor ya lo permite: `llamada_sucedio` se cumple con `resultado = "show"`

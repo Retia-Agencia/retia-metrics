@@ -1,7 +1,7 @@
 ---
 id: 515
 etapa: hub
-serves: "pedido de Mani del 6-dic durante el recorrido del 514 · restricciones programa-como-frontera y definición única"
+serves: "pedido de desarrollo del 6-dic durante el recorrido del 514 · restricciones programa-como-frontera y definición única"
 depends: [514]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-Mani, 6-dic: en `/hub`, «Más filtros» debe tener Cohorte y SKU. En la vista de todos los programas, una cohorte muestra
+Desarrollo, 6-dic: en `/hub`, «Más filtros» debe tener Cohorte y SKU. En la vista de todos los programas, una cohorte muestra
 sus métricas agregadas entre programas (cualquier SKU de esa cohorte); en un programa, esa cohorte con todos sus SKUs.
 
 ## Qué se hace

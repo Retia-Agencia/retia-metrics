@@ -35,4 +35,4 @@ Lo que pertenece a otro hijo del 385 (ver `docs/auditoria-datos-2026-11/f7-plan.
 
 ## Cierre (9-nov)
 
-Migraciones 0128 (M4) y 0129 (M5) aplicadas en producción (ref `hfqmiyiuyqapdsbywrag`), sin transacciones largas y con `lock_timeout` 5 s; 6 relaciones medidas sin filas divergentes antes de aplicar; todas las restricciones validadas después. El SQL de `drizzle-kit` salía con los `UNIQUE` después de las FK que los referencian: se reordenó a mano. ADR 0125; `tests/programa-garantizado.test.ts`. Candidatas fuera de alcance: `notificaciones_calendly`, `avisos_estudiante_nuevo`.
+Migraciones 0128 (M4) y 0129 (M5) aplicadas en producción (ref `<ref-del-proyecto>`), sin transacciones largas y con `lock_timeout` 5 s; 6 relaciones medidas sin filas divergentes antes de aplicar; todas las restricciones validadas después. El SQL de `drizzle-kit` salía con los `UNIQUE` después de las FK que los referencian: se reordenó a mano. ADR 0125; `tests/programa-garantizado.test.ts`. Candidatas fuera de alcance: `notificaciones_calendly`, `avisos_estudiante_nuevo`.

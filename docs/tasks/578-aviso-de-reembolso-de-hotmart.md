@@ -3,8 +3,8 @@ id: 578
 etapa: dinero
 serves: "ADR 0133 · ADR 0163 · D4 del 453 · manual-gestion-comercial D-9"
 depends: []
-status: por grill  # 20-dic: creado al cerrar el 242; solo CRM, nunca mueve plata en Hotmart (Mani)
-pedido_por: "Gerencia, D4 del 453 (7-dic, fusionado en el 242); Mani, 20-dic: «dejémoslo como solo el CRM por ahora»"
+status: por grill  # 20-dic: creado al cerrar el 242; solo CRM, nunca mueve plata en Hotmart (desarrollo)
+pedido_por: "Gerencia, D4 del 453 (7-dic, fusionado en el 242); desarrollo, 20-dic: «dejémoslo como solo el CRM por ahora»"
 usuarios: "gerencia y los closers de los programas que cobran por Hotmart"
 pantalla: "ficha del deal (pendiente de reembolso) y bandeja de pendientes"
 medida_de_uso: "por definir en el grill: cuántos avisos de reembolso llegan y cuántos se resuelven por cada salida"
@@ -18,7 +18,7 @@ Viene del 453, que el 242 absorbió y dejó fuera de su alcance (`docs/_archivo/
 
 El CRM **lee** el aviso que Hotmart manda cuando una compra se reembolsa, tiene contracargo o se cancela, y deja que una persona
 decida qué registrar. **Nunca** pide, aprueba ni ejecuta un reembolso en Hotmart, ni llama a ninguna API de Hotmart que mueva
-plata (Mani, 20-dic: es delicado y queda fuera por ahora). La plata la devuelve quien hoy la devuelve, por fuera del CRM.
+plata (desarrollo, 20-dic: es delicado y queda fuera por ahora). La plata la devuelve quien hoy la devuelve, por fuera del CRM.
 
 ## Hoy
 

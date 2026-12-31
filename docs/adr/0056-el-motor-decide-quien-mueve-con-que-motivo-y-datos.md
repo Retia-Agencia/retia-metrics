@@ -1,6 +1,6 @@
 # 0056 — El motor decide quién mueve, con qué motivo y con qué datos
 
-**Fecha:** 2026-09-27 · **Estado:** aceptado (Mani, 27-sep) · **Implementación:** ticket 103 (hecho, migración
+**Fecha:** 2026-09-27 · **Estado:** aceptado (desarrollo, 27-sep) · **Implementación:** ticket 103 (hecho, migración
 0026) y ticket 104 (el contenido de las listas, bloqueado por los closers) · **Toca:** ADR 0037 (el motor),
 ADR 0015 (los motivos como catálogo), ADR 0053 (la fecha límite)
 
@@ -26,7 +26,7 @@ y equivocadas.
    siguen siendo filas editables. La flecha dice qué lista acepta, como dato en `lib/deals/etapas.ts`:
    P acepta `perdida`, T29 `reagenda`, T15 `retroceso` y R `recuperacion`. A1 y A2 (anular un abono)
    no piden motivo del catálogo: su razón es el motivo en texto de la anulación del abono (ADR 0026,
-   obligatorio; Mani, 28-sep). Un motivo de otra lista cuenta como "sin motivo".
+   obligatorio; desarrollo, 28-sep). Un motivo de otra lista cuenta como "sin motivo".
 3. **Mueven el dueño del deal y quien administra** (`esAdministrador`), y lo revisa el motor. Un closer
    no mueve un deal sin dueño hasta reclamarlo; un administrador sí puede.
 4. **El requisito se llena en el mismo movimiento, como en HubSpot.** `moverEtapa` recibe los datos que

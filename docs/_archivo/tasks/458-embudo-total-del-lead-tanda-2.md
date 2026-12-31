@@ -1,7 +1,7 @@
 ---
 id: 458
 etapa: pauta
-serves: "Dani Rodríguez (Paid Media), audio del 11-nov: ver el embudo de los leads y su origen por campaña y anuncio · D1 enmendada por Mani el 20-nov y decisión B del 20-nov (pauta abre las listas del embudo) · nota `02 Projects/retia/embudo-total-del-lead-borrador.md` del vault"
+serves: "media B (Paid Media), audio del 11-nov: ver el embudo de los leads y su origen por campaña y anuncio · D1 enmendada por desarrollo el 20-nov y decisión B del 20-nov (pauta abre las listas del embudo) · nota `02 Projects/retia/embudo-total-del-lead-borrador.md` del vault"
 depends: [457]
 status: done  # 7-dic: limpieza (README §28)
 ---
@@ -10,11 +10,11 @@ status: done  # 7-dic: limpieza (README §28)
 
 ## Corrección al ticket 457
 
-El 457 dejaba para esta tanda «repetir el bloque en la pestaña Pauta». **Mani lo enmendó el 20-nov (D1): no se repite.**
+El 457 dejaba para esta tanda «repetir el bloque en la pestaña Pauta». **Desarrollo lo enmendó el 20-nov (D1): no se repite.**
 El bloque «¿Dónde se pierden?» ya filtra por área (`area=paid`), así que una copia en Pauta sería casi redundante. En su
 lugar entran un enlace y el embudo por campaña y anuncio, abajo.
 
-## Decisiones (Mani, 20-nov)
+## Decisiones (desarrollo, 20-nov)
 
 1. **Enlace, no copia.** En Pauta, «Ver el embudo de pauta» abre Comercial con `area=paid`, la cohorte y el periodo activos.
 2. **B: pauta abre las listas del embudo.** Antes, quien maneja pauta veía las cifras de «¿Dónde se pierden?» pero no sus
@@ -40,8 +40,8 @@ lugar entran un enlace y el embudo por campaña y anuncio, abajo.
 
 ## Fuera de este ticket
 
-- Tanda 3: «Terminaron de pagar», la tabla con la fecha de cada hito por persona y el panel de traza. Necesitan decisión de Mani
-  y validación con Dani Rodríguez y Daniel Tovar (qué es «calificado», si «Lo trabajaron» entra como corte, «compró» = primer pago).
+- Tanda 3: «Terminaron de pagar», la tabla con la fecha de cada hito por persona y el panel de traza. Necesitan decisión de desarrollo
+  y validación con media B y gerencia (qué es «calificado», si «Lo trabajaron» entra como corte, «compró» = primer pago).
 - Abrir a pauta cualquier otra lista de Comercial (closers, abiertos por owner, ventas sin llamada).
 - Cambiar la tabla del ROAS o sus columnas.
 

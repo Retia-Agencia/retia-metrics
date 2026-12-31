@@ -10,16 +10,16 @@ status: reemplazado
 
 ## Objetivo
 
-Contestar el dolor que Alejo declaro: *"rendimiento de las areas · cantidad de leads por area"*.
+Contestar el dolor que gerencia comercial declaro: *"rendimiento de las areas · cantidad de leads por area"*.
 
 ## 🎯 Y lo que NO es, que es la mitad del ticket
 
-Alejo dijo tambien que lo tedioso de su dia es **"no saber que decisiones tomar"**. El dolor **no es
+Gerencia comercial dijo tambien que lo tedioso de su dia es **"no saber que decisiones tomar"**. El dolor **no es
 recolectar el numero ni leerlo: es que el numero no dice que hacer.** Una tabla de "leads por area"
 con cuatro cifras correctas le da el mismo problema con mejor tipografia.
 
 Y ya hay precedente medido: en el semaforo de 30X el sistema **detecta perfecto** —umbral, semaforo,
-accionable escrito, dueno nombrado— y **nadie atiende los rojos**, hasta 10 dias seguidos con ~$200
+accionable escrito, dueno nombrado— y **nadie atiende los rojos**, hasta 10 dias seguidos con [monto]
 diarios quemandose. *Detectar no es actuar.*
 
 **Por eso esta vista es un tablero de ESTADOS CON ACCION, no una tabla de cifras:** que esta fuera de
@@ -29,7 +29,7 @@ negativo es un sobrepago y no una deuda — una capa mas arriba.
 
 ## ⚠️ Lo que bloquea la mitad de arriba
 
-Un estado necesita un **umbral**, y los umbrales **todavia no existen**: Alejo dijo *"cuando el CRM ya
+Un estado necesita un **umbral**, y los umbrales **todavia no existen**: gerencia comercial dijo *"cuando el CRM ya
 se tenga, se puede definir lo que muestran las metricas"*. Entonces este ticket se construye **con el
 slot del umbral vacio**, no se redisena para recibirlo despues.
 
@@ -41,7 +41,7 @@ slot del umbral vacio**, no se redisena para recibirlo despues.
 - **Dentro:** las **dos** categorias de huerfano visibles, con conteo y porcentaje: **`sin UTM`** y
   **`(sin clasificar)`**. No se suman en una sola: una la arregla Pauta aguas arriba y la otra se
   arregla con una fila del catalogo.
-- **Fuera:** los umbrales. Se piden a Alejo y entran despues.
+- **Fuera:** los umbrales. Se piden a gerencia comercial y entran despues.
 
 ## 🩸 La regla del cero
 
@@ -79,12 +79,12 @@ Si, con revision visual obligatoria.
 ## Enmienda 2026-09-29 (reunión con Pauta, [`docs/analytics.md`](../analytics.md))
 
 - **Conjunto y anuncio vuelven** (ADR 0062): Pauta se rebana por campaña, conjunto, anuncio, placement y fecha. El árbol vive en la tab Campañas (125).
-- **El hueco del umbral se llena** con la tabla `objetivos` (122) y el semáforo de DP-24 (🟡). Primeros valores reales de Pauta: agendas de paid por día meta 15, aceptable 10; costo por agenda meta 60.000 COP, aceptable 80.000 (PQ4).
+- **El hueco del umbral se llena** con la tabla `objetivos` (122) y el semáforo de DP-24 (🟡). Primeros valores reales de Pauta: agendas de paid por día meta 15, aceptable 10; costo por agenda meta [monto], aceptable [n] (PQ4).
 - Los costos por etapa y el embudo son del 123; este ticket queda como la vista de Gerencia por área, con estados y acción.
 
 ---
 
-## Reemplazado 14-oct (audit del Hub, ok de Mani)
+## Reemplazado 14-oct (audit del Hub, ok de desarrollo)
 
 Su idea ("estados con acción, no una tabla") es exactamente el frente F de `docs/hub.md`: lo por área lo muestra el
 **248** (Hub › Origen), los costos por área y por campaña el **123**, y los estados con dueño y acción el semáforo

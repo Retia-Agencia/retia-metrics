@@ -3,7 +3,7 @@ id: 384
 etapa: mcp
 serves: "ADR 0119 punto 8: toda escritura se muestra antes y se confirma en el chat · ADR 0042 (rastro) · ADR 0117 (deshacer)"
 depends: [348]
-status: reemplazado  # absorbido por el 411 como su F2 (D4, Mani, 12-nov)
+status: reemplazado  # absorbido por el 411 como su F2 (D4, desarrollo, 12-nov)
 ---
 
 # 384 — El MCP del CRM: escrituras con vista previa y confirmación en el chat
@@ -13,7 +13,7 @@ status: reemplazado  # absorbido por el 411 como su F2 (D4, Mani, 12-nov)
 > proyecto, porque un error aquí se ve igual que un cambio correcto y **no lanza ningún error**. Puede arrancar con el
 > 348 terminado (los developers lo prueban por token personal); los closers lo usan cuando el 383 también esté.
 
-## La regla fundamental (Mani, 6-nov, punto 8 del ADR)
+## La regla fundamental (desarrollo, 6-nov, punto 8 del ADR)
 
 > "Se confía en el cliente, pero es regla que TODA escritura pide confirmación y antes de eso muestra los datos que se
 > van a cambiar. La idea es que puedan hacer todo desde aquí sin fricción, pero de manera estructurada, visible y
@@ -150,7 +150,7 @@ un enum que usa `change_log` (tabla caliente): `SET lock_timeout = '5s';` al ini
 - **Nada sin vista previa:** confirmar un id inexistente, vencido, ya usado o de otro token → rechazado y la base sin
   moverse.
 - **Cambió en el medio:** preparar, mover el deal por otra vía, confirmar → ese renglón rechazado, los demás aplicados.
-- **Lote:** 51 deals → "divídelo", nada preparado; 50 con 2 inválidos → la vista previa marca los 2 y confirmar aplica 48.
+- **Lote:** varios deals → "divídelo", nada preparado; 50 con 2 inválidos → la vista previa marca los 2 y confirmar aplica 48.
 - **Paridad con la app:** la misma escritura por la server action y por el MCP deja la misma fila y el mismo rastro,
   salvo `origen`.
 - **Permisos forjando la petición:** closer sobre un deal ajeno, token `lectura` llamando `confirmar_cambio`, developer

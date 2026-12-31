@@ -1,7 +1,7 @@
 ---
 id: 500
 etapa: hub
-serves: "docs/hub-simple.md §7 · D-9 · pedidos P-4 y P-5 de Alejo (reunión de diciembre)"
+serves: "docs/hub-simple.md §7 · D-9 · pedidos P-4 y P-5 de gerencia comercial (reunión de diciembre)"
 depends: []
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-En la reunión, Alejo dijo que el filtro de fechas cambia en cuanto se toca y que solo tiene una X, así que no se nota el
+En la reunión, gerencia comercial dijo que el filtro de fechas cambia en cuanto se toca y que solo tiene una X, así que no se nota el
 cambio (P-4). Además, la pregunta de todos los días es ayer y hoy hay que buscarla (P-5). Hoy todas las pestañas abren en
 «Desde el inicio» (`app/(app)/p/[programa]/hub/page.tsx:177`, `porDefecto: "desde_el_inicio"`).
 
@@ -31,7 +31,7 @@ cambio (P-4). Además, la pregunta de todos los días es ayer y hoy hay que busc
 
 ## Decisiones
 
-- **DQ-1 (Mani, 2-dic):** «Últimos N días» **termina ayer**, como el «Last 7 days» de Meta; así son días cerrados.
+- **DQ-1 (desarrollo, 2-dic):** «Últimos N días» **termina ayer**, como el «Last 7 days» de Meta; así son días cerrados.
 - **Menú de Pauta:** «Desde el inicio» aparece únicamente en Pauta de un programa, donde sigue siendo el periodo
   predeterminado. Comercial y Dinero muestran los cinco atajos nuevos más «Elegir fechas»; `/hub` nunca lo muestra.
 

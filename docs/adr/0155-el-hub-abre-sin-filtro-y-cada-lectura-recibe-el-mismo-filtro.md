@@ -1,6 +1,6 @@
 # 0155: El Hub abre sin filtro de cohorte, y cada lectura recibe el mismo filtro
 
-- **Estado:** aceptado, 10-dic-2026 (Mani: «las citas de ayer salen solo 5 pero en realidad son 7», «quiero que el default sea
+- **Estado:** aceptado, 10-dic-2026 (desarrollo: «las citas de ayer salen solo 5 pero en realidad son 7», «quiero que el default sea
   sin filtro» y «que salga siempre la barra»).
 - **Retira:** DH-1 (377), «el Hub abre en la cohorte activa», y «Más filtros» (511, 514).
 - **Enmendado por:** ADR 0157 (el deal de un lead que vuelve sí cambia de cohorte si su SKU ya cerró ventas).
@@ -10,7 +10,7 @@
 
 ## Contexto
 
-El 9-dic Comunicarte tuvo 8 citas y Hub › Comercial mostraba 5. Las otras tres (dos con show) eran de deals con un SKU de C3:
+El 9-dic Comunicarte tuvo más citas de las que mostraba Hub › Comercial. Las que faltaban eran de deals con un SKU de C3:
 el Hub abría filtrado por C4, la activa. Con el periodo por defecto en «Desde el inicio» de la activa el filtro tenía sentido;
 al pasar el periodo a «Ayer» (500) quedó una pantalla que se lee como «lo que pasó ayer» y que callaba una parte.
 
@@ -36,7 +36,7 @@ todos. La comisión y el descuento sumaban el deal entero aunque la cohorte fuer
    sin deal no es de ninguna cohorte.
 7. **En el embudo comercial, un deal creado en el periodo compró si su venta es de cualquier día hasta el fin del periodo.**
    Antes la venta también debía caer dentro, y un deal capturado después de su primer pago salía como «no compró»
-   (5 de 76 ventas en Comunicarte, 12 de 52 en Tactical Investor).
+   (una minoría de las ventas en los dos programas).
 8. **La barra del Hub muestra todos sus filtros siempre,** sin botón que los esconda.
 
 ## Alternativas descartadas

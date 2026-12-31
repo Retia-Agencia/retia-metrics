@@ -44,7 +44,7 @@ precio es de la cohorte.
 
 ## Done cuando
 
-- [x] Un deal de la C2 de ComunicArte con descuento 100 queda con valor vendido 697 y muestra "descuento USD 100,00
+- [x] Un deal de la C2 de ComunicArte con descuento 100 queda con valor vendido 697 y muestra "descuento [monto]
       (12,5%)"; subir después el precio de la C2 no le mueve el valor.
 - [x] Un deal sin cohorte (o con cohorte sin precio) no puede pasar a venta, con el mensaje de arriba.
 - [x] Ninguna consulta de métrica lee `programs.ticket_usd` (grep en el test, o guardián si cuesta poco).
@@ -53,4 +53,4 @@ precio es de la cohorte.
 
 ## Codex
 
-Sí, esfuerzo `medium`; la migración destructiva la lee y la aplica la sesión principal con el ok de Mani.
+Sí, esfuerzo `medium`; la migración destructiva la lee y la aplica la sesión principal con el ok de desarrollo.

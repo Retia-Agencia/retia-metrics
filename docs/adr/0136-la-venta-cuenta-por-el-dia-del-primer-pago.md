@@ -1,11 +1,11 @@
 # 0136 — La venta cuenta por el día del primer pago, no por el día de la etapa
 
-- **Estado:** aceptada · 18-nov-2026 (Mani). Reemplaza la decisión de fechar la venta por la primera entrada del deal a Abonado o Completo (tickets 352 y 392, ADR 0024 y ADR 0115 N1).
+- **Estado:** aceptada · 18-nov-2026 (desarrollo). Reemplaza la decisión de fechar la venta por la primera entrada del deal a Abonado o Completo (tickets 352 y 392, ADR 0024 y ADR 0115 N1).
 - **Relacionadas:** ADR 0013 (caja y ventas separadas: se conservan separadas), ADR 0113 (el abono `adicional` no vende), ADR 0038 (anular no es perder), ADR 0026 (vigencia), ticket 456, hallazgo D-1 de la auditoría de coherencia del 18-nov.
 
 ## Contexto
 
-`ventasConDiaEn` fechaba cada venta con el día de la primera entrada del deal a Abonado o Completo (`dealEtapaHistorial`). Esa fecha mide cuándo alguien anotó la venta, no cuándo ocurrió. Un lote capturado tarde el 11-nov movió 9 ventas de Comunicarte de octubre a noviembre: octubre salió con 28 ventas por etapa frente a 37 por primer pago; noviembre con 20 frente a 11. Cohorte, ROAS y metas por mes se movían igual, sin error y con cifras creíbles.
+`ventasConDiaEn` fechaba cada venta con el día de la primera entrada del deal a Abonado o Completo (`dealEtapaHistorial`). Esa fecha mide cuándo alguien anotó la venta, no cuándo ocurrió. Un lote capturado tarde el 11-nov movió varias ventas de Comunicarte de octubre a noviembre: octubre salió con menos ventas por etapa que por primer pago, y noviembre con más. Cohorte, ROAS y metas por mes se movían igual, sin error y con cifras creíbles.
 
 ## Decisión
 

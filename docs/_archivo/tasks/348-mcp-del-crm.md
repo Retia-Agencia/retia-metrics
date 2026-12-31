@@ -18,7 +18,7 @@ status: done
 Un servidor MCP (Model Context Protocol: el estándar con el que una IA como Claude o ChatGPT usa herramientas de un
 sistema externo) que vive **dentro de esta misma app de Next**. Cada persona del equipo conecta su propia IA y consulta
 o trabaja el CRM desde el chat, **como ella misma**, viendo exactamente lo que la app le muestra y nada más. Lo pidió la
-daily del 28-oct (Michael y Mani): MCP primero, luego Juanito ampliado, luego IA interna; con un MCP el CRM no paga
+daily del 28-oct (operaciones y desarrollo): MCP primero, luego Juanito ampliado, luego IA interna; con un MCP el CRM no paga
 inferencia, la paga cada cuenta.
 
 La fase 1 la usan **solo los developers, desde Claude Code, solo leyendo**. Sirve para validar las herramientas, la
@@ -182,7 +182,7 @@ la pantalla**: usa la que ella usa.
   pidió, guarda solo los argumentos de catálogo (métrica, periodo, página).
 - Se escribe al terminar cada llamada sin demorar la respuesta (`after()` de Next si Next 16 lo sigue ofreciendo:
   verificar en sus docs).
-- **Tope blando por token:** 300 llamadas en los últimos 60 s (contadas con el índice). Al pasarlo, la herramienta
+- **Tope blando por token:** varias llamadas en los últimos 60 s (contadas con el índice). Al pasarlo, la herramienta
   responde `isError` con "Muchas consultas seguidas: espera N segundos" y la fila queda con `resultado = tope`. No hay
   cupo diario. El número es inicial y se ajusta mirando la bitácora.
 

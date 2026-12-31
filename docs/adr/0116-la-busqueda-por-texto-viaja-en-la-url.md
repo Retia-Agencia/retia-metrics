@@ -1,6 +1,6 @@
 # 0116: La búsqueda por texto de las listas viaja en la URL
 
-- **Estado:** aceptado · 31-oct-2026 (Mani, ticket 365).
+- **Estado:** aceptado · 31-oct-2026 (desarrollo, ticket 365).
 - **Confirma:** ADR 0023: el estado de una lista sale de la URL, no de la sesión ni de memoria cliente.
 - **Enmienda:** la regla de privacidad que prohibía todo dato personal en URLs. Los identificadores de rutas siguen
   siendo ids opacos; la única excepción en query strings es `q`, el texto libre del buscador de una lista.

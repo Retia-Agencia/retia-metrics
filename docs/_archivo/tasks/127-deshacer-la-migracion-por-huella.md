@@ -23,7 +23,7 @@ un `pg_dump` que también se lleva lo que entró por el webhook en esas horas (`
   - las llamadas con `huella_fila` que empieza con `sheets:`;
   - las filas de `rarezas_migracion` del programa.
 - **Dentro:** **ensayo por defecto**, como el importador: todo en una transacción que se deshace, imprimiendo
-  solo conteos. Borra de verdad solo con `--aplicar` y con el ok de Mani. Exige `SCRIPT_ACTOR_EMAIL`
+  solo conteos. Borra de verdad solo con `--aplicar` y con el ok de desarrollo. Exige `SCRIPT_ACTOR_EMAIL`
   (ADR 0029) y deja su rastro en `change_log`.
 - **Dentro:** **se niega** (y dice por qué) si alguien ya trabajó sobre lo migrado: un abono, una llamada o
   una actividad **sin** huella colgada de un deal migrado, o una fila de `deal_etapa_historial` con usuario
@@ -48,9 +48,9 @@ script solo existe para el nivel 3 y se niega en cuanto hay trabajo encima.
 
 ## Kiro
 
-Sí para el código y los tests. Correrlo en producción, solo la sesión principal con el ok de Mani.
+Sí para el código y los tests. Correrlo en producción, solo la sesión principal con el ok de desarrollo.
 
-## Cierre (30-sep, Alejo)
+## Cierre (30-sep, desarrollo B)
 
 - `lib/migracion/deshacer.ts` (`deshacerMigracion`) y `npm run migracion:deshacer -- --programa <slug> [--aplicar] [--local]`.
   Los deals migrados se bloquean con `for update`; las FK `restrict` tumban la transacción si algo se cuela.
@@ -64,6 +64,6 @@ Sí para el código y los tests. Correrlo en producción, solo la sesión princi
   como valor anterior. El historial de etapas y las rarezas se van sin fila propia.
 - **Guardián nuevo:** solo este módulo hace `.delete(` sobre deals, llamadas, abonos, actividades o historial.
 - **Probado:** 12 tests en PGlite (`tests/migracion-deshacer.test.ts`). En la base local de Docker, con el template real de
-  Tactical y 300 leads sembrados para que cruzaran: la importación dejó 300 deals, el ensayo no borró nada, un reclamo
-  real (`reclamarDeal`) hizo que se negara, y sin él `--aplicar` borró 300 deals, 300 filas de historial, 315 notas,
-  7 abonos, 229 llamadas y 1.761 rarezas, dejando el programa como estaba sembrado y ComunicArte intacto.
+  Tactical y varios leads sembrados para que cruzaran: la importación dejó varios deals, el ensayo no borró nada, un reclamo
+  real (`reclamarDeal`) hizo que se negara, y sin él `--aplicar` borró varios deals, 300 filas de historial, 315 notas,
+  varios abonos, varias llamadas y [n] rarezas, dejando el programa como estaba sembrado y ComunicArte intacto.

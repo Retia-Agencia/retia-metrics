@@ -21,7 +21,7 @@ status: done
 
 - [x] Fila, ficha, diccionario y vocabulario en el mismo commit (N8).
 - [x] Test con el caso que la haría divergir (venta de otra área, semana sin gasto).
-- [x] Estado contra el objetivo `costo_por_venta` (ver "Avance"). *(13-nov: migración 0136 aplicada en producción con el ok de Mani, verificada (enum y CHECK); código en main en `84f6d23c`.)*
+- [x] Estado contra el objetivo `costo_por_venta` (ver "Avance"). *(13-nov: migración 0136 aplicada en producción con el ok de desarrollo, verificada (enum y CHECK); código en main en `84f6d23c`.)*
 
 ## Avance (13-nov)
 
@@ -31,7 +31,7 @@ status: done
 - **Falta el punto de estado contra objetivo.** El alcance decía que `costo_por_venta` "ya existe en el enum" y no existe:
   `metrica_objetivo` tiene cupos, costo_por_agenda, roas, conversion_agenda_venta, agendas e inversion. Agregarlo es una
   migración (`ALTER TYPE ... ADD VALUE`), su definición en `lib/objetivos/metricas.ts` y `CONCEPTO_DE_OBJETIVO`, y una
-  línea en `METRICAS_DE_OBJETIVO` de `lib/pauta/cifra-de-celda-semanal.ts`. Va por la cola de migraciones (Mani).
+  línea en `METRICAS_DE_OBJETIVO` de `lib/pauta/cifra-de-celda-semanal.ts`. Va por la cola de migraciones (desarrollo).
 
 ## Avance (13-nov, noche, carril D)
 
@@ -43,5 +43,5 @@ status: done
   `METRICAS_DE_OBJETIVO.cac`; la regla "un costo con objetivo en otra moneda no colorea" pasa de solo `costo_por_agenda` a todo
   objetivo en COP. Tests: `tests/objetivos.test.ts` (migración 0136: se guarda con moneda; sin moneda choca con el CHECK) y
   `tests/pauta-semanal-celdas.test.ts` (estado del costo por venta).
-- **Orden de despliegue:** cumplido: la 0136 se aplicó en producción (ok de Mani, 13-nov) antes de empujar `84f6d23c`. Falta el checkpoint verde para `done`.
+- **Orden de despliegue:** cumplido: la 0136 se aplicó en producción (ok de desarrollo, 13-nov) antes de empujar `84f6d23c`. Falta el checkpoint verde para `done`.
 

@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-La Transición tiene tres bloques de botones. Mani: *"o se mueve de etapa o no se mueve, pero se le hace una
+La Transición tiene tres bloques de botones. Desarrollo: *"o se mueve de etapa o no se mueve, pero se le hace una
 anotación"*. Este ticket construye el segundo gesto y deja la tarjeta con los botones de etapa y **Anotar**.
 
 ## Alcance
@@ -21,7 +21,7 @@ anotación"*. Este ticket construye el segundo gesto y deja la tarjeta con los b
 - **Diálogo Anotar** (Base UI `Dialog`, sistema Tinta), con lo que la etapa permite:
   - **Comentario**: texto libre, siempre.
   - **Próximo contacto** (fecha, Bogotá): si viene, el deal queda con Seguimiento y `deals.fecha_seguimiento`.
-    Michael en la reunión: el seguimiento lleva **razón** (*"toca cambiar eso de origen y toca poner Razón"*), así
+    Operaciones en la reunión: el seguimiento lleva **razón** (*"toca cambiar eso de origen y toca poner Razón"*), así
     que con próximo contacto el comentario es obligatorio y hace de razón (validado en el servidor).
   - **Quiere la próxima cohorte** (casilla): Próxima Cohorte, con su cohorte destino como hoy.
   - **En Agendado o Atendido:** "La llamada no se hizo / se reagenda", con motivo (lista de tipo `reagenda`, 218

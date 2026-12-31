@@ -1,16 +1,16 @@
 ---
 id: 284
 etapa: pauta
-serves: "Pauta ve cada anuncio del programa con su creativo y su rendimiento (gasto, agendas, ventas, costos) para sacar las variaciones de los winners (Anderson vía Michael, 19-oct)"
+serves: "Pauta ve cada anuncio del programa con su creativo y su rendimiento (gasto, agendas, ventas, costos) para sacar las variaciones de los winners (pauta A vía operaciones, 19-oct)"
 depends: [120, 262, 125]
-status: todo  # 8-dic (decisión de Mani): se mantiene; primero un prototipo
+status: todo  # 8-dic (decisión de desarrollo): se mantiene; primero un prototipo
 ---
 
 # 284 — La librería de anuncios
 
 ## Por qué
 
-En la lista de Anderson (mensaje de Michael, 19-oct). César saca "variaciones de los winners (los que traen volumen y
+En la lista de pauta A (mensaje de operaciones, 19-oct). Pauta B saca "variaciones de los winners (los que traen volumen y
 los que cierran)" cada 15 días; hoy lo arma a mano desde Ads Manager, que no ve ventas.
 
 ## Alcance
@@ -26,7 +26,7 @@ los que cierran)" cada 15 días; hoy lo arma a mano desde Ads Manager, que no ve
 
 ## Avance
 
-- **8-dic (decisión de Mani):** se mantiene; cuando Mani retome el frente de pauta, se empieza por un prototipo de cómo se vería la librería para medir su utilidad antes de construir la sincronización del creativo.
+- **8-dic (decisión de desarrollo):** se mantiene; cuando desarrollo retome el frente de pauta, se empieza por un prototipo de cómo se vería la librería para medir su utilidad antes de construir la sincronización del creativo.
 
 ## Done cuando
 

@@ -67,7 +67,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 
 | # | Ticket |
 |---|---|
-| 336 | [Cerrar con Majo y Dani lo que falta para construir media](./336-scoping-manejo-de-media-tipo-metricool.md) |
+| 336 | [Cerrar con media A y media B lo que falta para construir media](./336-scoping-manejo-de-media-tipo-metricool.md) |
 | 326 | [La parrilla: semana, mes y lo de hoy](./326-parrilla-del-dia.md) |
 | 322 | [El esquema del cockpit en el CRM y el traslado único](./322-esquema-y-traslado-del-cockpit.md) |
 | 323 | [La fachada del CRM para n8n y el repunte de los workflows](./323-fachada-para-n8n.md) |

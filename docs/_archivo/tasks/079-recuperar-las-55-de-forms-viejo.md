@@ -6,7 +6,7 @@ depends: [111]
 status: done
 ---
 
-# 079 — Recuperar las 55 personas exclusivas de `Forms viejo`, con sus envios
+# 079 — Recuperar las personas exclusivas de `Forms viejo`, con sus envios
 
 ## Objetivo
 
@@ -15,8 +15,8 @@ Cerrar el unico cabo que deja la decision D2.
 ## Los numeros (medidos el 21-sep leyendo las dos pestanas)
 
 ```
-New form      2.258 filas → 2.070 personas unicas   (6/8/2026 a 21/9/2026, VIVA)
-Forms viejo      67 filas →    65 personas unicas   (20/7/2026 a 22/7/2026, MUERTA)
+New form      [n] filas → varias personas unicas   (6/8/2026 a 21/9/2026, VIVA)
+Forms viejo      67 filas →    varias personas unicas   (20/7/2026 a 22/7/2026, MUERTA)
   de esas 65:  10 ya estan en New form
                55 NO estan en New form
 ```
@@ -46,6 +46,6 @@ Si.
 
 ---
 
-## Enmienda 2026-09-28 (plan de reparto §3, ok de Mani)
+## Enmienda 2026-09-28 (plan de reparto §3, ok de desarrollo)
 
 Se hace dentro del traslado (111): las 55 de `Forms viejo` entran por la misma puerta, en la misma corrida.

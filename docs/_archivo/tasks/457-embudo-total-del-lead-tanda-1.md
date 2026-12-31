@@ -1,7 +1,7 @@
 ---
 id: 457
 etapa: comercial
-serves: "Dani Rodríguez (Paid Media), audio del 11-nov: ver el embudo de los leads completo y su vida (formulario, origen, cita, compra) · decisiones D1 a D5 de Mani, 19-nov (nota `02 Projects/retia/embudo-total-del-lead-borrador.md` del vault)"
+serves: "media B (Paid Media), audio del 11-nov: ver el embudo de los leads completo y su vida (formulario, origen, cita, compra) · decisiones D1 a D5 de desarrollo, 19-nov (nota `02 Projects/retia/embudo-total-del-lead-borrador.md` del vault)"
 depends: []
 status: done  # 7-dic: limpieza (README §28)
 ---
@@ -11,12 +11,12 @@ status: done  # 7-dic: limpieza (README §28)
 > ⚠️ **Es una extensión del bloque que ya existe, no una pantalla nueva.** El bloque «¿Dónde se pierden?» de Comercial
 > (`components/dashboard/operacion.tsx`, núcleo en `lib/queries/embudo-comercial.ts`) ya es el embudo por cohorte de deals
 > creados en el periodo: 4 pasos anidados, % del paso anterior, lista por cifra. **Este ticket no crea ninguna métrica
-> registrada, ningún universo ni ninguna pantalla.** Si al implementarlo aparece esa necesidad, se para y se pregunta a Mani.
+> registrada, ningún universo ni ninguna pantalla.** Si al implementarlo aparece esa necesidad, se para y se pregunta a desarrollo.
 
 ## El pedido
 
-Dani Rodríguez quiere ver el embudo de los leads completo, cortado por origen, para saber dónde se pierden (audio del 11-nov;
-el 424 entregó solo una descarga por lista). Mani aprobó el 19-nov (D1 a D5): se extiende el bloque; el origen entra por área;
+Media B quiere ver el embudo de los leads completo, cortado por origen, para saber dónde se pierden (audio del 11-nov;
+el 424 entregó solo una descarga por lista). Desarrollo aprobó el 19-nov (D1 a D5): se extiende el bloque; el origen entra por área;
 la primera barra se parte en completo, parcial y manual; las ventas sin llamada se ven dentro del embudo; las citas sin
 marcar avisan en el paso show.
 

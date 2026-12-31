@@ -1,11 +1,11 @@
 # 0126 — ROAS proyectado
 
-- **Estado:** aceptada · 9-nov-2026 (Mani decidió las cinco reglas en chat) · **enmendada el 9-dic-2026 (Mani): se retira la confirmación automática (punto 4)**
+- **Estado:** aceptada · 9-nov-2026 (desarrollo decidió las cinco reglas en chat) · **enmendada el 9-dic-2026 (desarrollo): se retira la confirmación automática (punto 4)**
 - **Relacionadas:** ADR 0115 (N3 cobertura), ticket 351 (cobertura del gasto), 352 (muestra mínima), 355 (madurez del ROAS), 375, `docs/_archivo/weekly-2026-11-03.md`
 
 ## Contexto
 
-Daniel Tovar (weekly del 3-nov): el gasto del viernes puede agendar una llamada el lunes, así que un ROAS cortado el viernes no ve el retorno de ese gasto. Pidió dos cosas: avisar cuántas agendas faltan por ocurrir y proyectar el ROAS con la tasa de show y de cierre de las últimas semanas por closer, para confirmar después si la proyección fue cierta.
+Gerencia (weekly del 3-nov): el gasto del viernes puede agendar una llamada el lunes, así que un ROAS cortado el viernes no ve el retorno de ese gasto. Pidió dos cosas: avisar cuántas agendas faltan por ocurrir y proyectar el ROAS con la tasa de show y de cierre de las últimas semanas por closer, para confirmar después si la proyección fue cierta.
 
 ## Decisión
 
@@ -24,8 +24,8 @@ Daniel Tovar (weekly del 3-nov): el gasto del viernes puede agendar una llamada 
 ## Enmienda 9-dic-2026: sin confirmación automática
 
 Medido ese día en producción: 4 de 110 filas confirmadas, las 4 de LiderArte, sin valor proyectado y con real en 0. Nunca se
-comparó una proyección con su resultado. De las 106 abiertas, 56 tenían citas pasadas sin resultado marcado, 41 no tenían citas
-pendientes, 8 esperaban citas futuras y 1 solo la frenaba una reagendada.
+comparó una proyección con su resultado. De las abiertas, cerca de la mitad tenía citas pasadas sin resultado marcado y casi todas las demás no
+tenían citas pendientes; muy pocas esperaban citas futuras.
 
 Se quita el cálculo, la línea «Proyectado … · real …» y sus notas. El cron sigue guardando la proyección diaria, así que la
 comparación se puede hacer con una consulta puntual si Gerencia la pide. `confirmada_en` y `roas_real` se borraron

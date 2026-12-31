@@ -1,7 +1,7 @@
 ---
 id: 140
 etapa: NC1
-serves: "comercial.md §9.1 (Mani, 1-oct)"
+serves: "comercial.md §9.1 (desarrollo, 1-oct)"
 depends: []
 status: done
 ---

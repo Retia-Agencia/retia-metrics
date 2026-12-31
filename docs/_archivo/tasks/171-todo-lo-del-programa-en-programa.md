@@ -6,7 +6,7 @@ depends: []
 status: done
 ---
 
-> **3-oct (sesión central):** la migración **0062** hace nula `recursos.categoria_id` (`lib/queries/recursos.ts` ya tipa `categoriaId: string | null`). Un recurso libre se guarda sin categoría. **Aplicada en producción el 3-oct** con el ok de Mani (columna nula verificada).
+> **3-oct (sesión central):** la migración **0062** hace nula `recursos.categoria_id` (`lib/queries/recursos.ts` ya tipa `categoriaId: string | null`). Un recurso libre se guarda sin categoría. **Aplicada en producción el 3-oct** con el ok de desarrollo (columna nula verificada).
 
 
 # 171 — Todo lo del programa vive en la tab Programa
@@ -115,8 +115,8 @@ en local: 13 archivos, 278 en verde, más `roles`, `bitacora-jsonb` y re-corrida
 `dev:local` (base local con la 0062 aplicada): como gerente se creó "Memorable Prueba" desde el selector, se completó
 (Forms Link, token falso, días, comisión, fuente webhook con secreto, activa y principal) y se activó desde la tab sin
 SQL; plataforma "Wompi Prueba" y su link creados en la tab; Carlos agregado al Equipo (el gerente no sale en la lista).
-Como closer: sin "Editar" ni controles de Equipo; Mani Closer (sin membresía en Memorable) no ve su link en Recursos,
-Carlos sí y con "Copiar"; Mani crea un recurso libre. Forjando con la cabecera `Next-Action` desde la sesión de Mani
+Como closer: sin "Editar" ni controles de Equipo; desarrollo Closer (sin membresía en Memorable) no ve su link en Recursos,
+Carlos sí y con "Copiar"; desarrollo crea un recurso libre. Forjando con la cabecera `Next-Action` desde la sesión de desarrollo
 Closer: activar, agregar al Equipo, crear plataforma y crear link en Memorable → los cuatro rechazados, y los conteos de
 `miembros_programa`, `enlaces_pago`, `plataformas_pago`, `plataformas_programa` y `change_log` idénticos antes y
 después. `/ajustes/programas` y `/ajustes/fuentes` redirigen (closer a su inicio, gerente a la tab `#formularios`).

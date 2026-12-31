@@ -1,6 +1,6 @@
 # 0153: Próxima cohorte se retira; pasar a otro ciclo es cambiar el SKU
 
-- **Estado:** aceptado, 9-dic-2026 (Mani: «quiero retirarla y que sea únicamente por medio de asignación de SKUs»).
+- **Estado:** aceptado, 9-dic-2026 (desarrollo: «quiero retirarla y que sea únicamente por medio de asignación de SKUs»).
 - **Reemplaza:** ADR 0104 (Próxima cohorte es una pantalla del programa). **Enmienda:** ADR 0070 (Próxima Cohorte deja
   de ser un pendiente; quedan Re-agenda y Seguimiento) y la consecuencia 4 del ADR 0147 (la excepción de Próxima cohorte
   se cierra). **Confirma:** ADR 0139, 0140, 0147 y 0151: el ciclo de un deal sale de los SKUs de sus líneas.

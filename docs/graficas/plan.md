@@ -1,12 +1,12 @@
 # Gráficas en el Hub (plan del 16-dic-2026)
 
-**Estado:** las cuatro olas en main; la 4 (pantalla del 577, PR 364; Perdido y Sigue abierto y la escalera con canal, PR 363) la aprobó Mani el 17-dic, y todo cuadra con producción en dos programas. 576 y 577 cerrados. Queda el criterio 4: el uso a los 30 días (17-ene-2027).
+**Estado:** las cuatro olas en main; la 4 (pantalla del 577, PR 364; Perdido y Sigue abierto y la escalera con canal, PR 363) la aprobó desarrollo el 17-dic, y todo cuadra con producción en dos programas. 576 y 577 cerrados. Queda el criterio 4: el uso a los 30 días (17-ene-2027).
 
 **Acción central:** gerencia abre una pestaña, ve cómo se mueve la operación con los filtros del Hub, y cada punto abre los
 registros que lo componen.
 
 **Problema.** El Hub dice cuánto va, pero casi nunca cómo se mueve: solo hay tres gráficas, repartidas entre Dinero y Pauta. La
-referencia es el tablero de HubSpot que usa Daniel Tovar; se toma su cobertura, no su diseño.
+referencia es el tablero de HubSpot que usa gerencia; se toma su cobertura, no su diseño.
 
 **No hace.** No crea métricas paralelas a las del Hub. No pone objetivos que gerencia no ha definido. No abre el Hub a los closers
 (ADR 0082). No agrega la pestaña a `/hub` (todos los programas). No deja armar gráficas a mano.
@@ -30,7 +30,7 @@ referencia es el tablero de HubSpot que usa Daniel Tovar; se toma su cobertura, 
 «Cupos vendidos» y «Ventas con caja» salen de Dinero: la primera se muda y la segunda pasa a ser el detalle de «Entró a caja». **El
 movimiento diario se queda en Pauta**, porque depende del filtro de campaña («Ver solo»), con el diseño nuevo.
 
-## Lo que pidió Mani y dónde se responde
+## Lo que pidió desarrollo y dónde se responde
 
 | Pedido | Respuesta |
 |---|---|
@@ -69,15 +69,15 @@ movimiento diario se queda en Pauta**, porque depende del filtro de campaña («
 
 | Decisión | Por qué | Se reabre si |
 |---|---|---|
-| shadcn/ui charts (Recharts) reemplaza a ECharts | Mani, 16-dic: se ve mejor. Hoy solo se dibujan líneas, barras y zoom, y el CRM ya usa shadcn | Se pide un tipo que Recharts no tiene, como un mapa de calor |
+| shadcn/ui charts (Recharts) reemplaza a ECharts | Desarrollo, 16-dic: se ve mejor. Hoy solo se dibujan líneas, barras y zoom, y el CRM ya usa shadcn | Se pide un tipo que Recharts no tiene, como un mapa de calor |
 | Se dibuja el **ritmo esperado**, no la meta como línea horizontal | La línea plana aplasta la serie (ADR 0106, punto 6). El ritmo llega hasta hoy y queda en la escala de lo vendido | No previsto |
 | El periodo por defecto es «Este mes» | «Ayer», el de Comercial y Dinero, daría un solo punto | Gerencia pide otro |
 | Sin ritmo cuando hay closer, SKU o canal elegido | La meta es del programa (ADR 0023): compararía una parte contra el todo | Hay metas por closer |
 | Deals por closer usa el dueño de hoy y muestra «Sin dueño» | Un deal nace sin dueño; la regla de `deals_creados` no cambia | No previsto |
-| Líneas rectas entre puntos, no curvas | Mani, 16-dic: la curva dibuja subidas y bajadas entre un punto y otro que no son datos | No previsto |
-| La unidad va en el eje y no se repite en el título | Mani, 16-dic: decía lo mismo dos veces | No previsto |
-| El objetivo acompaña al título solo con todo el programa (sin closer ni SKU) y una cohorte o un periodo dentro de un mes | Mani, 16-dic: «Objetivo de diciembre» junto a varios meses o a un closer compara cosas distintas | Hay metas por closer |
-| La gráfica que queda sola en su fila ocupa todo el ancho | Mani, 16-dic: dejaba un hueco al lado | No previsto |
+| Líneas rectas entre puntos, no curvas | Desarrollo, 16-dic: la curva dibuja subidas y bajadas entre un punto y otro que no son datos | No previsto |
+| La unidad va en el eje y no se repite en el título | Desarrollo, 16-dic: decía lo mismo dos veces | No previsto |
+| El objetivo acompaña al título solo con todo el programa (sin closer ni SKU) y una cohorte o un periodo dentro de un mes | Desarrollo, 16-dic: «Objetivo de diciembre» junto a varios meses o a un closer compara cosas distintas | Hay metas por closer |
+| La gráfica que queda sola en su fila ocupa todo el ancho | Desarrollo, 16-dic: dejaba un hueco al lado | No previsto |
 | Nada de escalas logarítmicas ni cantidades y dinero en un mismo eje | Esconden los cambios; es lo que no se copia del tablero de referencia | No previsto |
 
 ## Huecos que las gráficas no resuelven
@@ -96,10 +96,10 @@ Los datos de un ticket no dependen del dibujo; las pantallas sí comparten archi
 
 | Ola | En paralelo | Antes de seguir |
 |---|---|---|
-| 1 | 574 completo · 575 datos (`linea`, series, ritmo) · 577 datos de cartera y compromisos | Mani ve las tres gráficas de hoy con el diseño nuevo |
-| 2 | 575 pantalla · 576 datos (canal, `deal`, resultado de citas) | Mani ve la pestaña y el bloque 1: fija el estilo de las demás |
-| 3 | 576 pantalla · 577 datos que faltan (`grupo_de_cierre`, `deals_por_dueno`, por closer) | Mani ve los bloques 2 y 3 |
-| 4 | 577 pantalla | Mani ve la pestaña completa |
+| 1 | 574 completo · 575 datos (`linea`, series, ritmo) · 577 datos de cartera y compromisos | Desarrollo ve las tres gráficas de hoy con el diseño nuevo |
+| 2 | 575 pantalla · 576 datos (canal, `deal`, resultado de citas) | Desarrollo ve la pestaña y el bloque 1: fija el estilo de las demás |
+| 3 | 576 pantalla · 577 datos que faltan (`grupo_de_cierre`, `deals_por_dueno`, por closer) | Desarrollo ve los bloques 2 y 3 |
+| 4 | 577 pantalla | Desarrollo ve la pestaña completa |
 
 Choques conocidos, que resuelve la sesión orquestadora al integrar: `docs/metricas.md`, `docs/mcp.md`, `lib/metricas/registro.ts`,
 `lib/queries/hechos/registro.ts`, `lib/queries/filtros-de-lista.ts` y los topes de `tests/consultas-por-pagina.test.ts`. El canal llega en

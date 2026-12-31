@@ -1,19 +1,19 @@
 # 0117 — Deshacer: un botón en el log, en cualquier momento, con motivo opcional
 
-**Fecha:** 2026-11-03 · **Estado:** aceptado (Mani, 3-nov, pedido de Michael Castellanos) · **Ticket:** 368 ·
+**Fecha:** 2026-11-03 · **Estado:** aceptado (desarrollo, 3-nov, pedido de operaciones) · **Ticket:** 368 ·
 **Enmienda:** ADR 0026 (el motivo de anular es opcional, el closer anula sin ventana de cohorte, las actividades se
 anulan), ADR 0078 (corregir la etapa no es solo el último movimiento ni vuelve solo al `de`) · **Confirma:** ADR 0037,
 0038 y 0042
 
 ## El problema
 
-Michael, 3-nov: *"que no sea como si marca algo mal... que lo pueda revertir. Es deshacerlo con un motivo y ya."* Las
+Operaciones, 3-nov: *"que no sea como si marca algo mal... que lo pueda revertir. Es deshacerlo con un motivo y ya."* Las
 reversiones existían pero repartidas: anular abono (motivo obligatorio y solo con la cohorte activa), anular deal,
 corregir solo el último movimiento de etapa (ADR 0078), corregir el resultado de una cita, desmarcar onboarding. Una nota
 o un contacto mal puesto no se podía quitar, ni una llamada asignada al deal equivocado, ni un cambio de dueño sin
 volver a editarlo a mano. Para quien no es técnico, cada error tenía un camino distinto o ninguno.
 
-Mani, 3-nov: *"que se pueda en cualquier momento y que no sea solo el último movimiento... no puede ser como el save
+Desarrollo, 3-nov: *"que se pueda en cualquier momento y que no sea solo el último movimiento... no puede ser como el save
 final. Un deshacer no se deshace, sí queda como registro. El motivo, opcional, texto libre. Súper sencillo y a futuro
 para que no haya errores."*
 
@@ -66,7 +66,7 @@ filas no muestran "Deshacer" (salvo las de una anulación, punto 5b); el evento 
 qué. La base garantiza que un evento se deshace una sola vez (índice único). Lo que siempre se puede es volver a
 hacer la acción normal, o volver a corregir la etapa.
 
-**5b. Una anulación sí se deshace** (enmienda, 10-dic-2026, Mani; ticket 545). Vuelve exactamente lo que esa
+**5b. Una anulación sí se deshace** (enmienda, 10-dic-2026, desarrollo; ticket 545). Vuelve exactamente lo que esa
 anulación tocó, con sus citas o abonos, y se recalculan etapa y saldo. Si otro registro ocupó su lugar, se rechaza y dice cuál.
 Un lote del MCP se deshace completo con una llamada. La reserva cancelada en Calendly no vuelve (ADR 0096, punto 6b): la cita
 se recupera con el aviso de que hay que agendar otra. Antes no se podía y obligaba a registrar de nuevo, sin la historia.
@@ -117,6 +117,6 @@ historial.
 
 - **A favor:** un error tiene un solo remedio, en el lugar donde se ve el error, y no inventa hechos de negocio.
 - **A favor:** el registro exhaustivo hace que una columna nueva no pueda quedar sin decidir.
-- **En contra:** deshacer un cambio viejo pisa los cambios posteriores del mismo campo. Es la decisión de Mani; el diálogo
+- **En contra:** deshacer un cambio viejo pisa los cambios posteriores del mismo campo. Es la decisión de desarrollo; el diálogo
   lo muestra antes de confirmar y el rastro conserva ambos.
 - **En contra:** sin motivo obligatorio se pierde parte del porqué. Quién y cuándo siguen siendo obligatorios en la base.

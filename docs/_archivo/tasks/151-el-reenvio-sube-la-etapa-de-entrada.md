@@ -8,9 +8,9 @@ status: done
 
 # 151 — Un reenvío sube el deal a la etapa de entrada de su mejor envío, y el CRM avisa los envíos repetidos
 
-**Origen:** revisión del checkpoint `cp-20261002-2` (2-oct). Alejo dejó abierto en el 117 que un parcial sin calidad
+**Origen:** revisión del checkpoint `cp-20261002-2` (2-oct). Desarrollo B dejó abierto en el 117 que un parcial sin calidad
 que después manda su completa High se quedaba en Potencial: el motor no tenía la flecha y un deal abierto no cambia de
-etapa por un reenvío. Mani (2-oct): la flecha se agrega, **todas las subidas**, y "todos los envíos de un Lead deben
+etapa por un reenvío. Desarrollo (2-oct): la flecha se agrega, **todas las subidas**, y "todos los envíos de un Lead deben
 quedar visibles y asociados, y debe avisarse cuando hizo más de un envío". Decisión escrita en el
 [ADR 0073](../../adr/0073-un-reenvio-sube-el-deal-a-su-mejor-etapa-de-entrada.md).
 

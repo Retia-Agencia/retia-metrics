@@ -11,7 +11,7 @@ status: done
 ## Objetivo
 
 Contestar la metrica que pidio Media: cuantos **registros** trae cada canal contra cuantas **agendas**
-produce. Ejemplo que puso Alejo: *TikTok trae muchos registros y pocas agendas.*
+produce. Ejemplo que puso gerencia comercial: *TikTok trae muchos registros y pocas agendas.*
 
 ## Lo bueno: el modelo ya lo soporta, sin agregar una columna
 
@@ -28,7 +28,7 @@ permite dividir agendas entre registros **por UTM**.
 
 El ticket **052** decide que un `estado` Descartado o vacio **no crea deal**. Por eso **el denominador
 sale de `submissions`, no de `deals`**. Si sale de deals, la tasa de calificacion de TikTok daria
-**100%** y el ejemplo que Alejo puso a mano desapareceria de la pantalla.
+**100%** y el ejemplo que gerencia comercial puso a mano desapareceria de la pantalla.
 
 ## Alcance
 
@@ -58,11 +58,11 @@ Si.
 
 ---
 
-## ✅ Construido (1-oct, sesión 67, Alejo)
+## ✅ Construido (1-oct, sesión 67, gerencia comercial)
 
 - `registrosYAgendasPorCanal` en `lib/queries/registros-agendas-canal.ts`. **No define registro ni agenda:** reagrupa
   la serie de `pautaInterina` (093), donde viven las dos definiciones, por el catálogo de Canales (`resolverCanal`).
-  Así esta tabla y la de Pauta no pueden discrepar: en la base local las dos dan 126 registros y 51 agendas.
+  Así esta tabla y la de Pauta no pueden discrepar: en la base local las dos dan varios registros y varias agendas.
 - Filas: cada canal con su área, registros, agendas y tasa (agendas ÷ registros, `—` sin registros); después
   **sin clasificar**, **sin UTM** y **sin envío de origen** (una agenda cuyo deal no nació de un envío), siempre,
   aunque estén en cero. Tarjeta en el dashboard (`components/registros-agendas-canal.tsx`), con el período A.

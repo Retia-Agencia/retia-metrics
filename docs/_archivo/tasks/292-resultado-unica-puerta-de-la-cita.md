@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-El 20-oct Juanjo quiso mover una cita de las 7:30pm a las 8pm del mismo día. Entró por Anotar (motivo, después hora)
+El 20-oct customer success A quiso mover una cita de las 7:30pm a las 8pm del mismo día. Entró por Anotar (motivo, después hora)
 porque hay dos puertas que hacen lo mismo, y solo vio horas del día siguiente sin saber por qué: su horario de Calendly
 permitía las 8pm, lo más probable es el aviso mínimo de su evento, que la API no expone. No tuvo salida (ADR 0101).
 
@@ -60,7 +60,7 @@ permitía las 8pm, lo más probable es el aviso mínimo de su evento, que la API
 
 ## Done cuando
 
-En una cita de Juanjo, Resultado → Reagendada muestra su horario de Calendly y la línea de por qué faltan horas; con
+En una cita de customer success A, Resultado → Reagendada muestra su horario de Calendly y la línea de por qué faltan horas; con
 "Poner una hora fuera de Calendly" se crea la cita de las 8pm con su link, la vieja queda reagendada y cancelada en
 Calendly; y en Anotar ya no aparece selector de hora.
 

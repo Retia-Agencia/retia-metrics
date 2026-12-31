@@ -1,7 +1,7 @@
 ---
 id: 248
 etapa: hub
-serves: "ADR 0087 punto 6 · ADR 0086 punto 2 (pestaña Origen) · docs/hub.md H-3 (Mani: ver cómo el CRM tiene en cuenta cada UTM)"
+serves: "ADR 0087 punto 6 · ADR 0086 punto 2 (pestaña Origen) · docs/hub.md H-3 (desarrollo: ver cómo el CRM tiene en cuenta cada UTM)"
 depends: [246, 250, 262]
 status: descartado  # 7-dic: Hub › Origen ya no existe: Pauta y Origen son una sola pestaña (412) (docs/hub-simple.md §6)
 ---
@@ -24,7 +24,7 @@ y que un par nuevo se note sin tener que mantener nada.
 - **Dentro:** **las plantillas en uso por cuenta**, leídas de los `url_tags` de los anuncios activos que guarda el
   120: cuántos anuncios activos usan la vieja (`facebook / cpc` con `ad_id`), la de Pauta (`paid_social` con
   `utm_id`) u otra, y cuántos no mandan id de anuncio. Es la vista de la migración de plantillas, sin declarar nada
-  por programa (Mani, 14-oct).
+  por programa (desarrollo, 14-oct).
 - **Dentro:** el nivel de la traza de los envíos de Paid del rango (N3, N2, N1), para ver si el `ad_id` está
   llegando.
 - **Dentro:** se mudan aquí desde la pestaña Pauta interina: origen del lead por canal, registros contra agendas por
@@ -34,7 +34,7 @@ y que un par nuevo se note sin tener que mantener nada.
 
 ## Done cuando
 
-- [ ] `instagram francisco / storiesfijadas` aparece como Orgánico · Instagram · Francisco con su regla, y con la marca
+- [ ] `instagram creador_c / storiesfijadas` aparece como Orgánico · Instagram · creador C con su regla, y con la marca
   nuevo mientras tenga menos de siete días.
 - [ ] La suma de los envíos por par da el total de envíos del rango, con test.
 - [x] Un paid trafficker ve la pestaña de sus programas; un closer que forja la ruta recibe 404. (recorrido 10-nov en `dev:local`: pauta@ abre Pauta sin filtro ni comparativo de closers, `?seccion=origen` redirige; carlos.closer@ recibe 404 en hub, hub/lista y /hub)

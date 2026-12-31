@@ -1,6 +1,6 @@
 # 0141 — Un ciclo nuevo hereda los umbrales del ciclo anterior de su programa
 
-- **Estado:** aceptada · 20-nov-2026 (Mani).
+- **Estado:** aceptada · 20-nov-2026 (desarrollo).
 - **Enmienda:** ADR 0139 punto 3 (lo que guarda un ciclo al nacer desde el popup del SKU).
 - **Confirma:** restricción `catalogo-por-molde` (las filas copiadas dejan rastro con actor) y la regla de
   `objetivos` de que el CRM nunca trae un valor escrito en el código (`lib/db/schema.ts:2842`).

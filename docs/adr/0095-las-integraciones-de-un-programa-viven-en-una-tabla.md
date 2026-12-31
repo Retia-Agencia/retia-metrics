@@ -1,6 +1,6 @@
 # 0095: Las integraciones de un programa viven en una tabla, con un solo molde de secreto
 
-- **Estado:** aceptado, 19-oct-2026 (Mani, `/grill-with-docs`). Se construye en el 278; desbloquea el 279.
+- **Estado:** aceptado, 19-oct-2026 (desarrollo, `/grill-with-docs`). Se construye en el 278; desbloquea el 279.
 - **Enmienda:** ADR 0057 (el token de Calendly vivía en `programs` y un CHECK exigía el token para activar un programa),
   ADR 0062 punto del token (uno global en `meta_conexiones`), la decisión del 29-sep del token de Typeform por fuente
   (126 B) y el ADR 0094 punto 4 en lo que toca a Ajustes › Meta.
@@ -11,8 +11,8 @@
 
 Cada conexión con un proveedor cayó donde se construyó: Calendly en `programs`, Typeform y el HMAC en `sources`, Meta en
 `meta_conexiones`, Form30x en Vercel. Cada una copió las mismas reglas de secreto (un escritor, nunca se devuelve, el
-rastro sin el valor, un guardián). La llave de Dapta, que necesita el 279, solo estaba en el `~/.zshrc` de Mani, una por
-workspace, y cada programa tiene su workspace. Mani (19-oct): *"que todo quede por programa, como una pestaña de
+rastro sin el valor, un guardián). La llave de Dapta, que necesita el 279, solo estaba en el `~/.zshrc` de desarrollo, una por
+workspace, y cada programa tiene su workspace. Desarrollo (19-oct): *"que todo quede por programa, como una pestaña de
 integraciones, para que sea súper sencillo agregar nuevas"*.
 
 Medido el 19-oct en producción (solo lectura): 4 programas activos con token y clave de firma de Calendly; el token de

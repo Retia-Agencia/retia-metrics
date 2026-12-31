@@ -8,7 +8,7 @@ status: done
 
 # 474 — Las lecturas del MCP calculan el alcance desde el rol, no desde cookies
 
-> Hallado al cerrar el 386 (1-dic, PR #115). Mani: atacarlo en la próxima sesión de MCP, junto con lo que
+> Hallado al cerrar el 386 (1-dic, PR #115). Desarrollo: atacarlo en la próxima sesión de MCP, junto con lo que
 > sigue del 386.
 
 ## Problema

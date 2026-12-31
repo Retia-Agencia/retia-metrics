@@ -15,7 +15,7 @@ Ver y filtrar los leads **sin deal**: Descartado, Sin Calificar, parciales, y lo
 
 ## Por que esta pantalla importa mas de lo que parece
 
-Es donde vive la parte de arriba del embudo, que hoy **esta vacia**: 4.791 de 4.791 leads con el
+Es donde vive la parte de arriba del embudo, que hoy **esta vacia**: parte de los leads con el
 estado en su valor por defecto. Con el ticket 051, por fin hay algo que mirar. Y los parciales
 huerfanos (236 en Tactical) **existen aqui o no existen en ninguna parte**.
 
@@ -57,18 +57,18 @@ del selector (ADR 0048).
 
 ---
 
-## ✅ Construido (30-sep, Alejo)
+## ✅ Construido (30-sep, desarrollo B)
 
-Medido en producción antes (solo agregados): 68 correos sin confirmar en 65 leads (CA 23, TI 42), 2 de esos leads
-con deal y 1 caso donde el envío a mover es origen de un deal; 98% de los leads sin deal (CA 2.491/2.532, TI
-2.897/2.933); 187 leads de TI con solo parciales.
+Medido en producción antes (solo agregados): 68 correos sin confirmar en varios leads (CA 23, TI 42), 2 de esos leads
+con deal y 1 caso donde el envío a mover es origen de un deal; [%] de los leads sin deal (CA [n]/2.532, TI
+[n]/2.933); varios leads de TI con solo parciales.
 
 **La tab `/p/<programa>/leads`** (`lib/queries/leads.ts`, `app/(app)/p/[programa]/leads/`), tab en la nav. Filtros por
 hecho: con o sin deal vigente (un anulado no cuenta), estado (o "sin estado"), abandonó el formulario (TODOS sus
 envíos parciales), posible duplicado y fechas de la última aplicación en días de Bogotá. 100 por página. **Sin
 búsqueda por texto:** los filtros van en la URL y un correo ahí está prohibido; para buscar está Personas.
 
-**Posibles duplicados: confirmar o separar** (`lib/ingesta/separar.ts`). Decisiones de Alejo, 29-sep:
+**Posibles duplicados: confirmar o separar** (`lib/ingesta/separar.ts`). Decisiones de desarrollo B, 29-sep:
 - **Separar** crea un lead nuevo con ese correo y mueve **los envíos que traen ese correo exacto** (el que lo trajo y
   cualquier otro cuyas respuestas lo contengan, normalizado). Los demás se quedan; el teléfono compartido se queda
   con el lead original. Recalcula los dos resúmenes (`recalcularResumen`, ahora exportado con actor).
@@ -89,7 +89,7 @@ Tests: `tests/leads-tab.test.ts`, `tests/separar-correo.test.ts`, `tests/roles.t
 
 ---
 
-## Anotaciones de UI (30-sep, Mani)
+## Anotaciones de UI (30-sep, desarrollo)
 
 Este ticket recoge de [`docs/anotaciones.md`](../../anotaciones.md): A-09 (tabla tipo hoja, páginas de 25 o 50, campos crudos del envío), A-11 y A-14 (Leads absorbe la búsqueda y Personas se retira: son el mismo objeto) y A-12 (el duplicado trae al candidato lado a lado). El texto vive allá.
 
@@ -98,15 +98,15 @@ Este ticket recoge de [`docs/anotaciones.md`](../../anotaciones.md): A-09 (tabla
 
 ## Enmienda 2026-10-01 (norte comercial, lote 1, [`docs/comercial.md`](../comercial.md))
 
-- La lista suma el selector de fecha relativo (creado, último envío) del **141**, que lo construye sobre el 136. Coordinar con Mani antes: el 141 toca archivos de este ticket.
+- La lista suma el selector de fecha relativo (creado, último envío) del **141**, que lo construye sobre el 136. Coordinar con desarrollo antes: el 141 toca archivos de este ticket.
 - El "Fuera: crear un lead a mano" sigue: crear un **deal** a mano es el **140** (elige un lead existente o crea el lead con el alta manual del 026).
 
 ---
 
-## Recorrido visual (1-oct, sesión 67, Alejo)
+## Recorrido visual (1-oct, sesión 67, desarrollo B)
 
 Base local (`dev:local`, Tactical local, developer), con clics reales:
-- **Filtros contra la base:** todos 124 · con deal 100 · sin deal 24 · Setteo no calificado 53 · Con calendly 48 ·
+- **Filtros contra la base:** todos 124 · con deal 100 · sin deal [n] · Setteo no calificado 53 · Con calendly 48 ·
   Descartado 22 · sin estado 1 (el `estado_local_desconocido` del seed). Cuadran uno a uno con `leads.calificacion`.
 - **Separar** (duplicado sembrado a mano en la base local: un segundo envío con otro correo y su contacto sin
   confirmar): el confirmar es en línea, Cancelar lo deshace, "Sí, separar" deja dos leads con un envío cada uno, el

@@ -1,11 +1,11 @@
 # La Cifra y Hub › Pauta: el diseño aprobado (10-nov)
 
-> **Norte visual aprobado por Mani el 10-nov, textual: "me parece perfecto así TAL CUAL COMO EL ARTIFACT, ese debe ser el norte; que
+> **Norte visual aprobado por desarrollo el 10-nov, textual: "me parece perfecto así TAL CUAL COMO EL ARTIFACT, ese debe ser el norte; que
 > se vea y sienta igual".** El boceto es [`docs/bocetos/una-forma-de-metrica.html`](./bocetos/una-forma-de-metrica.html) (versión 2;
-> se abre con doble clic, sin servidor). También está publicado como artifact privado de Mani
+> se abre con doble clic, sin servidor). También está publicado como artifact privado de desarrollo
 > (`https://claude.ai/artifact/HSVdjQ6QdPdHeQ9obbEAPS`); para quien no tenga acceso, el HTML del repo es el mismo.
 >
-> **Es la referencia visual permanente de todo el CRM** (Mani, 10-nov: "así quiero que se vean los componentes y layouts"), no
+> **Es la referencia visual permanente de todo el CRM** (desarrollo, 10-nov: "así quiero que se vean los componentes y layouts"), no
 > solo de Pauta: toda pantalla nueva o tocada se compara lado a lado con el HTML en claro, oscuro y 375 px.
 >
 > **Este documento escribe en palabras todo lo que el boceto muestra**, para construirlo sin abrirlo y sin perder detalle. Si el
@@ -29,7 +29,7 @@
 5. **Los filtros son flexibles**: programa (frontera), cohorte, periodo con rango libre, comparar con, y "Ver solo" por cuenta,
    canal, campaña, conjunto o anuncio. Toda cifra se recalcula.
 
-Origen de cada regla: el boceto v1 (10-nov) y las cinco observaciones de Mani sobre él (§8, anotaciones A-186 a A-190).
+Origen de cada regla: el boceto v1 (10-nov) y las cinco observaciones de desarrollo sobre él (§8, anotaciones A-186 a A-190).
 
 ## 1. La Cifra (la pieza)
 
@@ -49,7 +49,7 @@ Origen de cada regla: el boceto v1 (10-nov) y las cinco observaciones de Mani so
 | Etiquetas | "Parcial", "En curso", y en el boceto "Por construir" | Badge neutro. **Su significado se explica al abrir**, no en la tarjeta (DM-7) |
 | "Cómo se calcula →" | Texto en el acento, aparece al pasar el mouse o con foco | Toda la tarjeta es el botón; `aria-label` = "Rótulo: valor. Abrir cómo se calcula" |
 
-**Lo que se quitó del v1 a pedido de Mani:** las letras guía a–g, la píldora de universo con borde, la leyenda bajo la barra con
+**Lo que se quitó del v1 a pedido de desarrollo:** las letras guía a–g, la píldora de universo con borde, la leyenda bajo la barra con
 tres números sin rótulo ("412 de 900 · 46 %" a la izquierda y "esperado 558" a la derecha) y la línea de atraso con el dinero
 pegado. Cada número que queda tiene su rótulo.
 
@@ -119,7 +119,7 @@ cifra. En el boceto se ve también incrustado al lado de la tarjeta de ejemplo. 
      aparte para no inflar el costo por agenda"; "7,2× · 6,8×: cada día se guarda lo proyectado y, cuando ya ocurrieron esas citas,
      el real").
 4. **Calculada con:** chips con los filtros vigentes para **esa** cifra: Programa, Cohorte, Periodo (o "Semana: 2–8 nov" / "Día:
-   3 nov" si es una columna o un punto), "Solo: Cuenta · Rosario". El cumplimiento muestra solo programa y cohorte (no sigue el
+   3 nov" si es una columna o un punto), "Solo: Cuenta · creador B". El cumplimiento muestra solo programa y cohorte (no sigue el
    periodo); lo de hoy muestra "hoy hasta las 3 p. m.".
 5. **La evidencia:** las primeras 5 filas de la lista detrás de la cifra y el botón "Ver las 412 agendadas" (la lista completa,
    `urlDeLista`, paginada en el servidor y que sabe volver). En una razón, una línea dice "Son las agendadas de abajo de la
@@ -164,10 +164,10 @@ donde el audit tiene D-C abierta (§7).
 | ventas_sin_anuncio | Ventas sin anuncio identificado | pauta | Ventas de pauta sin saber qué anuncio trajo a la persona | número de ventas de pauta cuyo registro llegó sin id | — |
 | embudo | (nombre del paso) | todas | Cuántas personas llegaron a este paso del formulario | % que llega = Personas en este paso ÷ Personas que abrieron el formulario | Abrieron: cargaron la primera pregunta |
 
-### 2.2 El texto de las demás cifras del Hub (aprobado por Mani el 13-nov, con las respuestas de abajo)
+### 2.2 El texto de las demás cifras del Hub (aprobado por desarrollo el 13-nov, con las respuestas de abajo)
 
 Misma forma y mismas columnas que §2.1. Es el contenido a escribir en las fichas del registro, y la única fuente de cada fórmula es
-`docs/metricas.md` (si otro documento dice distinto, manda el diccionario; las discrepancias están en "Dudas para Mani", al final).
+`docs/metricas.md` (si otro documento dice distinto, manda el diccionario; las discrepancias están en "Dudas para desarrollo", al final).
 Cada clave aparece una sola vez, en la primera pestaña donde se muestra; el pie de cada tabla dice en qué otras sale. El rótulo es el
 del vocabulario del Hub. Las seis cifras que §2.1 ya tiene con universo "pauta" (Agendadas, Ventas, Vendido, Asistencia, Cierre de
 ventas, De cita a venta) son **la misma ficha con otro universo** (DC-2): aquí se repiten solo donde el Hub las muestra con universo
@@ -198,9 +198,9 @@ Pie: el escalón de la escalera, "Citas sin marcar", "Deals abiertos", "Deals si
 registrada" son cifras visibles de esta pestaña sin clave en el registro (ver dudas). Citas, Realizadas, No asistió, Ventas y Entró a
 caja salen también en Mi espacio; Vendido, Recaudado y Por cobrar, en Dinero; Asistencia, Cierre de ventas y Realizadas, en Hoy.
 
-#### Comercial · los recorridos (aprobado por Mani el 14-nov: las 6 fichas, con fundamento)
+#### Comercial · los recorridos (aprobado por desarrollo el 14-nov: las 6 fichas, con fundamento)
 
-Desbloquea el 419 E-3 Comercial (Alejo se detuvo el 13-nov: `lib/hub/cifras-de-recorridos.ts` pide 15 claves sin ficha). **Regla
+Desbloquea el 419 E-3 Comercial (desarrollo B se detuvo el 13-nov: `lib/hub/cifras-de-recorridos.ts` pide 15 claves sin ficha). **Regla
 del borrador:** una clave nueva solo si es una medida nueva (otra unidad u otra pregunta); si es la misma medida vista de otra forma,
 es una **variante** de una ficha que ya existe (el molde de `VARIANTES_DE_PAUTA` en `lib/metricas/explicacion.ts`, que "nunca crea una
 segunda ficha del concepto"). Así salen **6 fichas nuevas**; las demás claves son variantes de una ficha o la misma ficha con otra clave. La fuente de cada fórmula es
@@ -218,20 +218,20 @@ dice, el código que hoy pinta la cifra.
 | perdidos_por_motivo | Perdidos por motivo | todas | Cuántos deals se cerraron como perdidos en el periodo, y por qué | número de deals que pasaron a Cierre perdido en el periodo, agrupados por motivo | Motivo: el que eligió el closer al perder el deal; sin motivo se agrupa en "Sin motivo". Anular un registro no es perderlo: lo anulado no cuenta | **nueva fila** (hoy solo en `calcularEmbudoEtapas`) |
 | ticket_perdido | Ticket perdido | todas | Cuánta plata dejó de entrar por los deals perdidos, a precio de lista. | Σ precio de lista de la cohorte de cada deal perdido, en USD | Precio de lista de la cohorte: El precio de lista del programa, no un valor pactado (el perdido nunca lo tuvo). Un deal cuya cohorte no tiene precio de lista no suma y se avisa como «Parcial». | **nueva fila** (hoy solo en `calcularEmbudoEtapas`) |
 
-**Fundamento de cada cifra** (pedido de Mani, 14-nov: nada sin fundamento; rastreado en las reuniones, el referente de HubSpot de
-Gerencia, los reportes diarios de Michael, el boceto y los Excels de Paid Media):
+**Fundamento de cada cifra** (pedido de desarrollo, 14-nov: nada sin fundamento; rastreado en las reuniones, el referente de HubSpot de
+Gerencia, los reportes diarios de operaciones, el boceto y los Excels de Paid Media):
 
 | Cifra | Quién la pidió o dónde se usa | Veredicto |
 |---|---|---|
-| Embudo comercial (creados → agendaron → show → compraron) | Dani, reunión con Gerencia 30-sep, GC-33: *"si la generación de deals sube y los agendados no, no estoy trayendo leads calificados"* (`comercial.md:130`); su tablero de HubSpot, gráficas #7 Generación de deals, #14 Deals con agenda y #16 a #18 Ganados / show up (`comercial.md` §9.7); weekly 13-nov: *"embudo comercial funcionando al 100 %"* (`weekly-2026-11-13.md:20`) | ✅ se usa |
+| Embudo comercial (creados → agendaron → show → compraron) | Gerencia, reunión con Gerencia 30-sep, GC-33: *"si la generación de deals sube y los agendados no, no estoy trayendo leads calificados"* (`comercial.md:130`); su tablero de HubSpot, gráficas #7 Generación de deals, #14 Deals con agenda y #16 a #18 Ganados / show up (`comercial.md` §9.7); weekly 13-nov: *"embudo comercial funcionando al 100 %"* (`weekly-2026-11-13.md:20`) | ✅ se usa |
 | Citas futuras | HubSpot #10 "Agendas / semana", que mezcla semanas pasadas con futuras (`comercial.md` §9.7): separarlas es el arreglo de esa gráfica | ✅ se usa |
-| Escalones, % del escalón, cita pasada sin resultado | ADR 0109 (Mani, 28-oct); weekly 13-nov, detalle: "Pago rápido contra pago después, y el peso de cada escalón", espera la definición de Daniel (`reportes/weekly-2026-11-13-daniel-detalle.html`); y es la base de media (origen × escalón, 335) | ✅ decidido, con una definición pendiente de Daniel |
-| Días de la cita al pago | ADR 0109; depende de qué cuenta como "pago rápido" (`programs.corte_pago_rapido_dias`), que es justo lo que Daniel tiene que definir | 🟡 entra, marcado: su lectura cambia cuando Daniel defina el corte |
-| Perdidos por motivo y Ticket perdido | Reunión con Pauta 29-sep, PT-34: "ranking de motivos de pérdida con su ticket perdido", Mani: entra (`analytics.md:228` y `:425`); el reporte diario de Michael lee las objeciones (*"El dinero es la objeción dominante: 55 personas"*, 15-sep, v5) y `hub.md` §2.3 lo cruza con esta cifra | ✅ se usa |
-| Conversión por etapa (dos caminos: pasaron, siguen, se perdieron) | Solo el recorrido de Mani del 5-nov (ticket 381) y la propuesta del CRM "Embudo por etapa en número y %" (`comercial.md` §9.8, que es propuesta nuestra, no de Gerencia). Ningún tablero, reporte ni Excel la trae | ✅ Mani, 14-nov: se queda |
-| Días en la etapa | Solo la propuesta "tiempos entre etapas" (`comercial.md` §9.8) y el ticket 065 (plan v2, 4-oct). Nadie la pidió, no está en HubSpot, ni en los reportes, ni en los Excels | ✅ Mani, 14-nov: se queda (no la pidió Gerencia; la decide Mani como Operations Manager) |
+| Escalones, % del escalón, cita pasada sin resultado | ADR 0109 (desarrollo, 28-oct); weekly 13-nov, detalle: "Pago rápido contra pago después, y el peso de cada escalón", espera la definición de gerencia (`reportes/weekly-2026-11-13-daniel-detalle.html`); y es la base de media (origen × escalón, 335) | ✅ decidido, con una definición pendiente de gerencia |
+| Días de la cita al pago | ADR 0109; depende de qué cuenta como "pago rápido" (`programs.corte_pago_rapido_dias`), que es justo lo que gerencia tiene que definir | 🟡 entra, marcado: su lectura cambia cuando gerencia defina el corte |
+| Perdidos por motivo y Ticket perdido | Reunión con Pauta 29-sep, PT-34: "ranking de motivos de pérdida con su ticket perdido", desarrollo: entra (`analytics.md:228` y `:425`); el reporte diario de operaciones lee las objeciones (*"El dinero es la objeción dominante"*, 15-sep, v5) y `hub.md` §2.3 lo cruza con esta cifra | ✅ se usa |
+| Conversión por etapa (dos caminos: pasaron, siguen, se perdieron) | Solo el recorrido de desarrollo del 5-nov (ticket 381) y la propuesta del CRM "Embudo por etapa en número y %" (`comercial.md` §9.8, que es propuesta nuestra, no de Gerencia). Ningún tablero, reporte ni Excel la trae | ✅ Desarrollo, 14-nov: se queda |
+| Días en la etapa | Solo la propuesta "tiempos entre etapas" (`comercial.md` §9.8) y el ticket 065 (plan v2, 4-oct). Nadie la pidió, no está en HubSpot, ni en los reportes, ni en los Excels | ✅ Desarrollo, 14-nov: se queda (no la pidió Gerencia; la decide desarrollo como Operations Manager) |
 
-**Decidido (Mani, 14-nov):** las dos se quedan; son 6 fichas nuevas.
+**Decidido (desarrollo, 14-nov):** las dos se quedan; son 6 fichas nuevas.
 
 **Variantes** (misma ficha, otro texto o unidad; ninguna crea concepto):
 
@@ -250,12 +250,12 @@ Gerencia, los reportes diarios de Michael, el boceto y los Excels de Paid Media)
 | deals_perdidos | perdidos_por_motivo | Deals perdidos | La ficha completa, una fila por motivo |
 | citas_futuras | citas | Citas futuras | Cuántas citas de la semana todavía no ocurren · citas agendadas con hora futura; no son pendientes ni no shows (la lista `agendas_futuras` ya existe) |
 
-**Una clave que no coincide (hallazgo de Alejo):** el paso del embudo se llama `tuvieron_show` en el tipo (`PasoEmbudoComercial`) y su
+**Una clave que no coincide (hallazgo de desarrollo B):** el paso del embudo se llama `tuvieron_show` en el tipo (`PasoEmbudoComercial`) y su
 lista se llama `embudo_comercial_shows` (vocabulario de listas, ya en URLs). Recomendado: no renombrar ninguna de las dos; el
 constructor traduce paso → lista en un solo mapa tipado y exhaustivo. Renombrar la lista rompería enlaces guardados; renombrar el paso
 toca `lib/queries/embudo-comercial.ts` sin ganar nada.
 
-**Respondido por Mani (14-nov):** aprobado tal cual, con fundamento: 6 fichas nuevas y el resto variantes; los rótulos de la tabla; "Ticket perdido" conserva su nombre y su variable dice que es precio de lista. Codex escribe fichas, variantes, filas del diccionario y vocabulario en un commit del carril D y se le avisa a Alejo para que cambie las claves del constructor (su archivo).
+**Respondido por desarrollo (14-nov):** aprobado tal cual, con fundamento: 6 fichas nuevas y el resto variantes; los rótulos de la tabla; "Ticket perdido" conserva su nombre y su variable dice que es precio de lista. Codex escribe fichas, variantes, filas del diccionario y vocabulario en un commit del carril D y se le avisa a desarrollo B para que cambie las claves del constructor (su archivo).
 
 #### Dinero
 
@@ -334,7 +334,7 @@ explicación se abre desde donde se configuran.
 
 Pie: Objetivo del día, Esperado a hoy, Faltan, Por día hábil y Proyección se definen en Hoy y en «¿Vamos a llegar?».
 
-#### Respondidas por Mani (13-nov, noche). Mandan sobre las dudas de abajo.
+#### Respondidas por desarrollo (13-nov, noche). Mandan sobre las dudas de abajo.
 
 - **Asistencia, Cierre de ventas y De cita a venta:** sí. En palabras de la explicación, Asistencia = Realizadas ÷ Citas del grupo, y
   De cita a venta = Ventas ÷ Agendadas ("tal cual"). **Lectura que se construye** (análisis de la sesión, sin cambiar ninguna cifra):
@@ -348,9 +348,9 @@ Pie: Objetivo del día, Esperado a hoy, Faltan, Por día hábil y Proyección se
 - **Cifras sin clave:** todo lo que se pinta va registrado. E-1 crea la clave, la ficha y, si falta, la fila del diccionario de cada
   cifra visible sin clave (escalones, Grupo de citas, Citas sin marcar, Deals abiertos, Deals sin dueño, Ventas sin llamada
   registrada, Con show y vendidos hoy, Descuento promedio, Tasas por programa), reutilizando un concepto existente cuando lo sea.
-- El resto de las dudas lo resuelve E-1 con el diccionario como fuente; lo que no tenga fuente vuelve a Mani.
+- El resto de las dudas lo resuelve E-1 con el diccionario como fuente; lo que no tenga fuente vuelve a desarrollo.
 
-#### Dudas para Mani
+#### Dudas para desarrollo
 
 1. **Rótulos repetidos.** «Realizadas» es `shows` y `citas_realizadas`; «Sin resultado» es `llamadas_sin_resultado` y
    `citas_pendientes` (misma fórmula en el diccionario); «Objetivo» (`meta`) y «Objetivo de la cohorte» son el mismo valor con dos
@@ -398,11 +398,11 @@ Barra en una tarjeta debajo del título, con etiquetas arriba de cada control:
 |---|---|---|
 | Programa | Comunicarte, Tactical Investor, … | **Frontera, no filtro**: un programa a la vez, nunca se mezclan |
 | Cohorte | C6 · en venta, C5 · cerrada | Filtro aparte del periodo (377) |
-| Periodo | Desde que abrió la cohorte · Últimos 7 · 14 · 28 días · **Elegir fechas…** (dos campos de fecha "Del · al") | "De tal fecha a tal fecha" (Dani Rodríguez) |
+| Periodo | Desde que abrió la cohorte · Últimos 7 · 14 · 28 días · **Elegir fechas…** (dos campos de fecha "Del · al") | "De tal fecha a tal fecha" (media B) |
 | Comparar con | Nada · El periodo anterior · C5 al mismo día de venta | Comparación solo a pedido (ADR 0067) |
-| Ver solo | Todo el programa · Cuenta de Meta (Rosario, Milena) · Canal (Instagram, Facebook) · Campaña · Conjunto · Anuncio | Corte de §9.4 del doc del 10-nov. Cuenta y conjunto **faltan como dimensión** (416 y 420) |
+| Ver solo | Todo el programa · Cuenta de Meta (creador B, creador A) · Canal (Instagram, Facebook) · Campaña · Conjunto · Anuncio | Corte de §9.4 del doc del 10-nov. Cuenta y conjunto **faltan como dimensión** (416 y 420) |
 
-Debajo, una línea gris que resume en palabras: "Viendo Comunicarte, cohorte C6, 12 oct a 10 nov, solo Cuenta · Rosario,
+Debajo, una línea gris que resume en palabras: "Viendo Comunicarte, cohorte C6, 12 oct a 10 nov, solo Cuenta · creador B,
 comparado con el periodo anterior. Un programa a la vez: nunca se mezclan." Arriba a la derecha, el interruptor de vista
 **Resultados | Origen y calidad** (DM-5). Todo filtro vive en la URL.
 
@@ -443,7 +443,7 @@ El título cambia con el paso. Controles:
 - Chip **"Cambio contra la semana anterior"** (o "el día anterior"), encendido por defecto.
 - **Descargar CSV**.
 
-**Leyenda encima de la tabla**, que responde la duda de Mani sobre los números pequeños: "Debajo de cada número, en gris: cuánto
+**Leyenda encima de la tabla**, que responde la duda de desarrollo sobre los números pequeños: "Debajo de cada número, en gris: cuánto
 cambió contra la semana (o el día) de la izquierda, en cantidad y en porcentaje. El punto de color solo aparece donde hay
 objetivo cargado."
 
@@ -459,8 +459,8 @@ objetivo cargado."
     agenda según Meta, Frecuencia (por semana "—").
   - **Plan (417):** debajo de Inversión, **Inversión planeada** (suma de los tramos de `plan_inversion` hasta hoy) y
     **Diferencia contra el plan** (real − planeada; positiva = sobregasto). Sin plan para un día con gasto, "—", nunca cero.
-- **Por cuenta:** debajo de Inversión, Agendas según Meta y Costo por agenda según Meta salen subfilas sangradas "Rosario" y
-  "Milena", cada una con su total y sus columnas. **No suma programas.**
+- **Por cuenta:** debajo de Inversión, Agendas según Meta y Costo por agenda según Meta salen subfilas sangradas "creador B" y
+  "creador A", cada una con su total y sus columnas. **No suma programas.**
 - **Punto de estado** solo en filas con objetivo (costo por agenda, costo por venta, ROAS, Agenda → venta).
 - Toda celda abre su explicación, con "Calculada con: Semana 2–8 nov" y "La línea pequeña: comparado con la semana anterior
   (26 oct–1 nov)".
@@ -511,7 +511,7 @@ Subtítulo: "Lo que no se puede atribuir a un anuncio. Es la lista para corregir
 - Dos cifras:
   - **Registros de pauta sin anuncio:** 38, "de **214** registros de pauta (18 %)".
   - **Ventas sin anuncio identificado:** 4, "de **21** ventas de pauta".
-- Debajo, la lista por anuncio: nombre, campaña, "N sin id" (para la sesión con César).
+- Debajo, la lista por anuncio: nombre, campaña, "N sin id" (para la sesión con pauta B).
 
 ### 5.3 "¿Dónde se va la gente del formulario?"
 - Cuatro pasos como barras clicables, con "N · %" a la derecha y "Se fueron **N** en este paso":
@@ -542,15 +542,15 @@ Ninguna cifra desaparece; lo que se quita es la repetición. La gráfica por dí
 
 | # | Qué | Estado (10-nov) | Cómo queda |
 |---|---|---|---|
-| DM-1 | Un solo vocabulario de estado | **Aprobada** | En meta · En seguimiento · Rezagado en todo, también el semáforo. Mani: "en otras sesiones ya había trabajado para centralizar el lenguaje; usar una convención estándar para NO tener confusiones" |
+| DM-1 | Un solo vocabulario de estado | **Aprobada** | En meta · En seguimiento · Rezagado en todo, también el semáforo. Desarrollo: "en otras sesiones ya había trabajado para centralizar el lenguaje; usar una convención estándar para NO tener confusiones" |
 | DM-2 | La variación no lleva color | **Aprobada** | Gris; número y %; en tasas, puntos |
 | DM-3 | Sin tarjetas sueltas arriba de la tabla | **Aprobada** | La columna Total del periodo es la cifra fuerte |
-| DM-4 | Semáforos de Tráfico (CTR, conversión de la landing, frecuencia) | **Aprobada** | Esperan umbrales de Paid Media; luego valores nuevos en `metrica_objetivo` (migración). Mani: "cualquier cosa de objetivos la llenan pauta o gerencia de manera sencilla": se cargan en Programa › Objetivos (`app/(app)/p/[programa]/programa/objetivos-de-la-cohorte.tsx`), que ya existe |
+| DM-4 | Semáforos de Tráfico (CTR, conversión de la landing, frecuencia) | **Aprobada** | Esperan umbrales de Paid Media; luego valores nuevos en `metrica_objetivo` (migración). Desarrollo: "cualquier cosa de objetivos la llenan pauta o gerencia de manera sencilla": se cargan en Programa › Objetivos (`app/(app)/p/[programa]/programa/objetivos-de-la-cohorte.tsx`), que ya existe |
 | DM-5 | Pauta en dos vistas | **Aprobada** | Resultados \| Origen y calidad, mismos filtros, `?vista=` |
 | DM-6 | Qué se mide, siempre visible | **Aprobada** | "de pauta" / "todas las áreas" en cada cifra y el detalle al abrir |
 | DM-7 | Lo que está en curso | **Aprobada** | Última columna "en curso", tasas "Parcial"; toda etiqueta se explica al abrir, "organizada y breve" |
-| DM-8 | Agenda, confirmada y llamada | **Aprobada** (Michael, 17-nov: «Si, cita confirmada así») | §7.1 |
-| DM-9 | Toda cifra se explica al abrirla | **Aprobada** (feedback de Mani, 10-nov) | §2; aplica a todo el Hub |
+| DM-8 | Agenda, confirmada y llamada | **Aprobada** (operaciones, 17-nov: «Si, cita confirmada así») | §7.1 |
+| DM-9 | Toda cifra se explica al abrirla | **Aprobada** (feedback de desarrollo, 10-nov) | §2; aplica a todo el Hub |
 | Q-8 | Por cuenta: ¿columnas fijas o desplegable? | Abierta (Paid Media) | El boceto usa el interruptor Total \| Por cuenta |
 
 ### 7.1 DM-8: una sola cosa, la cita, con estados
@@ -574,20 +574,20 @@ Ninguna cifra desaparece; lo que se quita es la repetición. La gráfica por dí
   - Se escribe en `overview.md` §11 y `metricas.md` con N8.
   - "Confirmada" entra como estado nuevo de la cita, con migración (ticket 421).
   - Antes se pasa por `/grill-with-docs`.
-- **Contexto:** Mani, 10-nov, "las confirmadas es algo que me toca agregar al pipeline comercial para que los closers puedan
+- **Contexto:** desarrollo, 10-nov, "las confirmadas es algo que me toca agregar al pipeline comercial para que los closers puedan
   confirmar las llamadas si el lead ya dijo que va a ir".
 
 ### 7.2 Lo que este diseño no decide: el 403 (audit, F1)
 
 El audit (`docs/_archivo/audit-hub-2026-11-10.md` §8) tiene abiertas D-A (show, cierre y agenda → venta de Pauta con el grupo de citas de
 Paid), D-B (un solo ROAS, por cohorte de registro), D-C (un rótulo por concepto: "Vendido" en vez de "Facturación", "De cita a
-venta", "Asistencia" frente a "% de show por cita") y D-E (inversión "—" sin gasto cargado). **Hasta que Mani decida, la forma se
+venta", "Asistencia" frente a "% de show por cita") y D-E (inversión "—" sin gasto cargado). **Hasta que desarrollo decida, la forma se
 construye pero los rótulos y fórmulas de esas cifras no se fijan** (mensaje de la sesión del 403, 10-nov). La forma ayuda a
 decidir: el universo y la explicación hacen visible qué se está mirando.
 
-## 8. Lo que pidió Mani sobre el v1 (10-nov), cómo quedó
+## 8. Lo que pidió desarrollo sobre el v1 (10-nov), cómo quedó
 
-| # | Observación de Mani | Cómo quedó |
+| # | Observación de desarrollo | Cómo quedó |
 |---|---|---|
 | 1 | "La tarjeta sigue muy saturada y los números a simple vista no se sabe para qué son. La barra tiene una línea blanca que parece puesta de manera aleatoria" | §1.1: sin letras ni leyenda de tres números; "de 900", "a hoy 558" y "146 atrás" rotulados; atraso rayado |
 | 2 | "Lo de ¿vamos a llegar a la meta? igual; no entiendo los números de la tarjeta a simple vista" | §4.1 con la misma tarjeta, Cupos \| Plata y la fila de ritmo con cada número rotulado |
@@ -599,14 +599,14 @@ decidir: el universo y la explicación hacen visible qué se está mirando.
 
 ## 9. Lo que pidió cada uno y dónde quedó (cruce del boceto, 26 pedidos)
 
-Fuentes: reunión con Paid Media (7-nov), weekly con Daniel Tovar (3-nov), Excels de pauta, diario de 30X, imagen KPI.
+Fuentes: reunión con Paid Media (7-nov), weekly con gerencia (3-nov), Excels de pauta, diario de 30X, imagen KPI.
 
 | Pedido | Quién | Dónde queda | Estado | Nota |
 |---|---|---|---|---|
 | Tabla semanal del Excel (inversión, agendas, costo por agenda, ventas, facturación, ROAS) | Paid Media · Excel | Resultados › tabla | En el boceto | — |
-| Una sección diaria | Dani Rodríguez | Tabla Por día y gráfica | En el boceto | Cuadra con el Excel cuando se cierre DM-8 |
-| Filtrar de tal fecha a tal fecha | Dani Rodríguez | Periodo › Elegir fechas | En el boceto | — |
-| Show y cierre al lado del gasto | Dani Rodríguez | Tabla › Comercial | En el boceto | — |
+| Una sección diaria | Media B | Tabla Por día y gráfica | En el boceto | Cuadra con el Excel cuando se cierre DM-8 |
+| Filtrar de tal fecha a tal fecha | Media B | Periodo › Elegir fechas | En el boceto | — |
+| Show y cierre al lado del gasto | Media B | Tabla › Comercial | En el boceto | — |
 | Bloques General / Comercial / Tráfico con semáforo | Imagen KPI | Tabla con punto de estado | En el boceto | Tráfico espera umbrales (DM-4) |
 | Tres barras de cumplimiento | Diario 30X | Cumplimiento | En el boceto | — |
 | Presupuesto usado | Excel | Cumplimiento | En el boceto | Funciona cuando se cargue la inversión de la cohorte |
@@ -621,10 +621,10 @@ Fuentes: reunión con Paid Media (7-nov), weekly con Daniel Tovar (3-nov), Excel
 | Periodo y cohorte separados | Weekly 3-nov | Filtros | En el boceto | Ya existe (377) |
 | Cortar por cuenta, canal, campaña, conjunto, anuncio | Doc 10-nov §9.4 | Ver solo | En el boceto | Cuenta y conjunto faltan |
 | ROAS por día del registro, aviso de pendientes, proyectado | Weekly 3-nov | ROAS a hoy y proyectado | En el boceto | La tabla semanal hoy ancla a la venta (D-B) |
-| Anuncios sin id, lista para César | Weekly 3-nov | ¿Qué llega sin origen? | En el boceto | — |
+| Anuncios sin id, lista para pauta B | Weekly 3-nov | ¿Qué llega sin origen? | En el boceto | — |
 | Ranking de anuncios con "Revisar" y ventas sin anuncio | Diario 30X | Ver por Anuncio · Ventas sin anuncio | En el boceto | — |
 | Descargar lo que se ve | Weekly · Excel | CSV; PDF del día en Hoy | En el boceto | — |
-| Metas y umbrales cargados sin técnico | Mani 10-nov | Programa › Objetivos | Falta decidir | Agregar ahí los de Tráfico |
+| Metas y umbrales cargados sin técnico | Desarrollo 10-nov | Programa › Objetivos | Falta decidir | Agregar ahí los de Tráfico |
 | Plan de inversión diaria y diferencia contra el plan | Excel | — | Falta decidir | 417; Q-4; migración si es tabla |
 | Agendas diarias por programa con interruptores | Diario 30X | Vista de todos los programas | Falta decidir | Solo cantidades, nunca tasas entre programas |
 | Día contra el promedio de 7 días | Diario 30X | — | Falta decidir | Segunda fase (M22) |

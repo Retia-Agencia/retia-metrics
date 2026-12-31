@@ -1,16 +1,16 @@
 ---
 id: 410
 etapa: dinero
-serves: "Pedido de Mani del 9-nov (conversión «perfecta, que nunca falle y que ninguna métrica mienta») · ADR 0124 · AGENTS.md (nunca convertir moneda en silencio) · ADR 0115 N1, N2, N3, N6"
+serves: "Pedido de desarrollo del 9-nov (conversión «perfecta, que nunca falle y que ninguna métrica mienta») · ADR 0124 · AGENTS.md (nunca convertir moneda en silencio) · ADR 0115 N1, N2, N3, N6"
 depends: [395]
-status: reemplazado  # 16-dic (Mani): el abono guarda los pesos del comprobante y el closer fija los USD; sin conversión automática (ADR 0161)
+status: reemplazado  # 16-dic (desarrollo): el abono guarda los pesos del comprobante y el closer fija los USD; sin conversión automática (ADR 0161)
 ---
 
 # 410 — Abonos en COP: la conversión a USD se congela al registrar
 
 **Reemplazado el 16-dic por el [ADR 0161](../../adr/0161-el-abono-guarda-los-pesos-del-comprobante.md):** los closers pactan su propia tasa, así que convertir solo con la TRM dejaría una deuda falsa. El abono guarda los pesos del comprobante (`abonos.monto_cop`) y el closer teclea los USD con los que cuenta.
 
-**Estado (9-nov, Mani): «maybe muy maybe». Todo sigue en USD y este ticket no se construye mientras no haya pagos reales en COP.** Respondió D1 (es previsión, hoy todo entra en USD), D2 (la TRM del día del pago) y D3 (bloquear si no hay TRM); lo demás queda abierto. Mientras tanto un closer **no puede** abonar en COP: `esquemaAbono` exige `z.literal("USD")` (`lib/abonos/esquema.ts`). El `CHECK` del 395 (ADR 0124) solo deja la puerta abierta en la base; nada la usa.
+**Estado (9-nov, desarrollo): «maybe muy maybe». Todo sigue en USD y este ticket no se construye mientras no haya pagos reales en COP.** Respondió D1 (es previsión, hoy todo entra en USD), D2 (la TRM del día del pago) y D3 (bloquear si no hay TRM); lo demás queda abierto. Mientras tanto un closer **no puede** abonar en COP: `esquemaAbono` exige `z.literal("USD")` (`lib/abonos/esquema.ts`). El `CHECK` del 395 (ADR 0124) solo deja la puerta abierta en la base; nada la usa.
 
 ## Por qué
 
@@ -26,7 +26,7 @@ Hoy un abono en otra moneda deja el saldo de su venta en `null` (`moneda_distint
 6. **Pantalla:** el closer elige moneda, escribe el monto original y ve **antes de guardar** la TRM, el día y el equivalente en USD; la ficha muestra siempre ambos montos.
 7. **Qué ya existe y se reemplaza (N7):** el estado `sinSaldoPorque: "moneda_distinta"` y el aviso «sin calcular» desaparecen cuando todo abono tiene `monto_usd`; borrarlos, no dejarlos.
 
-## Decisiones abiertas (de Mani)
+## Decisiones abiertas (de desarrollo)
 
 - **D1:** ¿Se reciben pagos en COP hoy o es previsión? Si ya hay, es prioridad; si no, se puede dejar en `idea`.
 - **D2:** ¿Qué TRM? Propuesta: la del día del pago (`abonos.fecha`). Alternativa: la del día de registro.
@@ -36,15 +36,15 @@ Hoy un abono en otra moneda deja el saldo de su venta en `null` (`moneda_distint
 
 ## Alcance (cuando se cierren las decisiones)
 
-Migración (columnas `monto_usd`, `trm_aplicada`, `trm_dia`, `trm_fuente` y sus `CHECK`; relleno de los 81 abonos USD), ADR nuevo, módulo único de conversión, una sola suma, reja del sobrepago, formulario, ficha, y la enmienda de `docs/metricas.md` §1.5 y de los conceptos de caja/Recaudado/Por cobrar en el mismo commit (N8). Un ticket aparte, no el 395.
+Migración (columnas `monto_usd`, `trm_aplicada`, `trm_dia`, `trm_fuente` y sus `CHECK`; relleno de los abonos USD), ADR nuevo, módulo único de conversión, una sola suma, reja del sobrepago, formulario, ficha, y la enmienda de `docs/metricas.md` §1.5 y de los conceptos de caja/Recaudado/Por cobrar en el mismo commit (N8). Un ticket aparte, no el 395.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** Mani reconfirma: idea, no se construye mientras no haya pagos reales en COP.
+- **8-dic (decisión de desarrollo):** desarrollo reconfirma: idea, no se construye mientras no haya pagos reales en COP.
 
 ## Done cuando
 
-- [ ] Decisiones D1 a D5 cerradas por Mani y escritas en el ADR.
+- [ ] Decisiones D1 a D5 cerradas por desarrollo y escritas en el ADR.
 - [ ] Test de propiedades: para toda combinación de monto, moneda y TRM, `monto_usd` redondea igual en SQL y en TypeScript (N2), y COP a TRM y de vuelta no pierde más de un centavo.
 - [ ] Test adversarial sobre base sembrada: deal con abonos USD y COP; Vendido, Recaudado, Por cobrar, caja, ROAS, metas y la lista detrás de cada cifra cuadran entre sí y con la suma a mano.
 - [ ] La base rechaza un abono COP sin TRM o con `monto_usd` distinto del cálculo.

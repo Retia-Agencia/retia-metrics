@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Mani (2-oct): las llamadas del deal son una lista de texto y no se distingue cuál es la cita **activa**, cuáles se
+Desarrollo (2-oct): las llamadas del deal son una lista de texto y no se distingue cuál es la cita **activa**, cuáles se
 reagendaron, se cancelaron o se tuvieron. Y en la tab Calls cada fila es un enlace al deal
 (`components/deals/llamadas-programa.tsx`): no hay forma de ver la llamada en sí.
 

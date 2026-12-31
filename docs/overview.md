@@ -22,10 +22,10 @@ El pipeline de ventas está desconectado:
 - Los closers mandan los comprobantes de pago como **screenshots a un grupo de WhatsApp**, y se pierden.
 - Hay **una hoja de Google Sheets por programa**. Ahí caen los leads del formulario, un Apps Script los
   clasifica, y los closers registran las llamadas **a mano**, en texto libre.
-- El reporte diario lo armaba Michael a mano: grupo de WhatsApp, calendario compartido y resumen de
+- El reporte diario lo armaba operaciones a mano: grupo de WhatsApp, calendario compartido y resumen de
   las closers, pasados por su Claude personal, y un PDF para Gerencia. **El dato quedaba atrapado ahí.**
 
-La pregunta más cara de la empresa la hizo Daniel Tovar: *"no sé si estoy perdiendo plata o no con la
+La pregunta más cara de la empresa la hizo gerencia: *"no sé si estoy perdiendo plata o no con la
 pauta"*. Nadie la puede responder sin trabajo manual porque la cadena se corta en tres puntos:
 
 1. El UTM entra con el lead y **no llega a la venta**.
@@ -36,7 +36,7 @@ pauta"*. Nadie la puede responder sin trabajo manual porque la cadena se corta e
 |---|---|
 | Comprobantes como screenshots en un grupo | El abono registrado como dato, con su comprobante |
 | Dos hojas manuales, una por programa | Una base central, con la misma forma para todos los programas |
-| Michael reconcilia tres fuentes y arma un PDF | El dashboard se calcula solo desde lo registrado |
+| Operaciones reconcilia tres fuentes y arma un PDF | El dashboard se calcula solo desde lo registrado |
 | "¿Cómo vamos?" depende de que alguien lo genere | Cualquier gerente o closer lo ve en vivo y lo verifica |
 | Las etapas viven en etiquetas de WhatsApp Business | Las etapas viven en el deal, con historial |
 
@@ -66,7 +66,7 @@ etapa con el gasto de Meta, y cómo va la cohorte contra su meta cada día (reun
 - **Base normalizada:** lo derivable se calcula, no se guarda.
 - **Nada escrito a mano en el código que el negocio deba poder cambiar:** programas, cohortes,
   campañas, closers y motivos son filas que el equipo crea (ADR 0012). *"El equipo crea sus productos;
-  Mani construye la herramienta."*
+  desarrollo construye la herramienta."*
 - **Cada programa es independiente:** la misma persona en dos programas son dos leads, y las tasas de
   dos programas nunca se combinan (ADR 0043).
 - **Inspiración: HubSpot**, su forma de conectar objetos (contactos, deals, actividades), adaptada. No
@@ -79,23 +79,23 @@ etapa con el gasto de Meta, y cómo va la cohorte contra su meta cada día (reun
 
 | | ComunicArte | Tactical Investor |
 |---|---|---|
-| Qué es | Comunicación ejecutiva. Virtual en vivo, 2 meses. Facilitan Milena Morales y Rosario Gómez | De Cero a Tactical Investor, trading, con Juan Pablo Vieira. Mes 1: 12 sesiones de 2 h (mar, mié y jue, 6 a 8 p.m.); mes 2: 4 sesiones. Grabaciones por un año |
-| ICP | Gerentes y jefes de área con equipo a cargo, de 30 a 50 años | Personas con ingreso declarado de USD 1.000 o más |
-| Precio de lista | USD 797 desde el 13-ago (antes 697, que se respetó a quien ya lo tenía cotizado). ✅ Confirmado por Mani el 28-sep: el de lista es 797 | USD 1.500 a la TRM del día |
-| Condiciones | Único descuento: USD 100 por dificultad real de pago (beca). Mentoría 1:1 de USD 1.590 (6 sesiones), solo si la piden | Pago único con 10% de descuento, USD 1.350, vigente 24 h desde la llamada. Reserva con USD 500 y saldo con fechas; 2 o 3 cuotas |
-| Quién ve el Calendly en el formulario | ingreso de ~USD 1.500 o más (medido el 23-sep) | ingreso de USD 3.000 o más (observado) |
-| Comisión del closer (hoja) | USD 80 por venta | USD 100 por venta |
-| Cohorte C2 | meta 50 cupos · venta del 14-ago al 21-sep (27 días hábiles) · clases el 22-sep | meta 50 cupos del equipo (lo del webinar no cuenta) · venta del 19-ago al 29-sep (30 días hábiles) · clases el 29-sep · C3: clases el 10-nov, venta desde el 30-sep, meta 60 según Pauta (29-sep; ComunicArte "60 igual") |
+| Qué es | Comunicación ejecutiva. Virtual en vivo, 2 meses. Facilitan creador A y creador B | De Cero a Tactical Investor, trading, con creador D. Mes 1: 12 sesiones de 2 h (mar, mié y jue, 6 a 8 p.m.); mes 2: 4 sesiones. Grabaciones por un año |
+| ICP | Gerentes y jefes de área con equipo a cargo, de 30 a 50 años | Personas con el ingreso mínimo que pide su formulario |
+| Precio de lista | en USD, el de su SKU; al subir se respetó el anterior a quien ya lo tenía cotizado | en USD, a la TRM del día |
+| Condiciones | Único descuento: una beca por dificultad real de pago. Mentoría 1:1 de 6 sesiones, solo si la piden | Pago único con descuento, vigente 24 h desde la llamada. Reserva y saldo con fechas; 2 o 3 cuotas |
+| Quién ve el Calendly en el formulario | quien declara un ingreso por encima del corte del formulario | igual, con un corte más alto |
+| Comisión del closer (hoja) | un monto fijo por venta | un monto fijo por venta |
+| Cohorte C2 | venta del 14-ago al 21-sep (27 días hábiles) · clases el 22-sep | la meta es del equipo (lo del webinar no cuenta) · venta del 19-ago al 29-sep (30 días hábiles) · clases el 29-sep · C3: clases el 10-nov, venta desde el 30-sep |
 
-Datos de los consolidados de C2 de Michael (14-sep) y de las hojas; cada cohorte guarda su propia
+Datos de los consolidados de C2 de operaciones (14-sep) y de las hojas; cada cohorte guarda su propia
 ventana, meta y precio (ADR 0022). Las URLs de cada programa están en `operations.md`.
 
 **Medios de pago en uso:** PayPal, MercadoPago, Hotmart, Bancolombia, Zelle, DollarApp, Global66 y
-Binance/USDT. Los abonos se registran siempre en **USD** (Michael, 16-sep).
+Binance/USDT. Los abonos se registran siempre en **USD** (operaciones, 16-sep).
 
 ## 4. Quién lo usa: los actores
 
-**Esta sección es la ficha canónica de cada actor** (Mani, 2-oct): quiénes son, qué historias de usuario
+**Esta sección es la ficha canónica de cada actor** (desarrollo, 2-oct): quiénes son, qué historias de usuario
 tienen, qué ven y qué operan. Qué hace cada actor en cada componente del CRM está en la matriz de
 [`_archivo/plan.md`](./_archivo/plan.md) §4.0 (foto de octubre); qué pantalla ve cada uno, en [`structure.md`](./structure.md) §8. Leyenda: ✅
 construido · 🟡 en `main`, sin recorrido · ⛔ decidido, sin construir.
@@ -104,15 +104,15 @@ construido · 🟡 en `main`, sin recorrido · ⛔ decidido, sin construir.
 |---|---|---|
 | **El Sistema** | el webhook de formularios, Calendly, el motor de etapas | · (no se cansa, pero si una fuente deja de mandar algo, falla en silencio: por eso las alarmas) |
 | **Setter** (función, no rol) | una persona con cuenta de closer que contacta a quien no agendó (ADR 0076) | mandar el link de agenda y no saber si el lead agendó |
-| **Closer** | Andrea Machado, Maru Marquez y Jero (equipo de Vieira); desde el 2-oct, Nicolás y Francisco (closers nuevos, Mani 2-oct) | al colgar una llamada: sale a mandar un screenshot al grupo o a pedir un link de PayPal |
-| **Gerente** | Alejandro Carvajal (Alejo) y Daniel Tovar; Michael Castellanos (Ops) está saliendo y su papel lo toma Mani (2-oct) | preguntar en el grupo "¿cuántas calls, cuántos no-show, cuántas ventas hoy?" y esperar el PDF |
-| **Paid Trafficker** ⛔ (102) | el equipo de pauta: Anderson, César y Daniela Rodríguez | reconciliar a mano Meta, la hoja de ventas y Calendly para saber qué creativo vende |
+| **Closer** | Closer A, closer B y setter A (equipo de creador D); desde el 2-oct, closer C y creador C (closers nuevos, desarrollo 2-oct) | al colgar una llamada: sale a mandar un screenshot al grupo o a pedir un link de PayPal |
+| **Gerente** | Gerencia comercial y gerencia; operaciones (Ops) está saliendo y su papel lo toma desarrollo (2-oct) | preguntar en el grupo "¿cuántas calls, cuántos no-show, cuántas ventas hoy?" y esperar el PDF |
+| **Paid Trafficker** ⛔ (102) | el equipo de pauta: pauta A, pauta B y media B | reconciliar a mano Meta, la hoja de ventas y Calendly para saber qué creativo vende |
 | **Customer Success** ⛔ (145) | por definir | hacer el onboarding (WhatsApp, grupo, correo, Circle) sin que quede registro |
 | **Consulta comercial** (589) | proveedores externos que solo miran | pedir por chat quién se registró, qué respondió y si compró |
-| **Developer** | Mani y quien mantenga la herramienta | saber si algo falló o qué cambió sin abrir la base a mano |
+| **Developer** | Desarrollo y quien mantenga la herramienta | saber si algo falló o qué cambió sin abrir la base a mano |
 
 **Cuentas.** Cada closer entra con **su propia cuenta de Google**, así sus llamadas y pagos quedan a su
-nombre. Los gerentes comparten `administrativa@retiagrowth.com`, que no registra llamadas atribuidas a un
+nombre. Los gerentes comparten `<correo-administrativo>`, que no registra llamadas atribuidas a un
 closer. El developer entra con cualquier cuenta a la que se le asigne el rol. Quien controla el acceso es la
 tabla `users`, no Google. Los roles son los de
 `ROLES` en `lib/auth/roles.ts`, y a cualquiera menos al developer se le puede poner la marca «Solo lectura» (ADR 0167).
@@ -178,7 +178,7 @@ alcance limitado, da de alta y gestiona usuarios solo dentro de esos programas; 
 meta del mes y la de la cohorte en Hub › Hoy (la página de Metas se fundió en el Hub, ADR 0086); ✅ ve en Hub ›
 Origen y Pauta de dónde vino cada envío y el ROAS por campaña, conjunto y anuncio; 🟡 los costos por etapa (123).
 
-**Paid Trafficker** ⛔ (ADR 0052 enmendado, Mani 29-sep): arma sus UTM de Meta con macros y el CRM las
+**Paid Trafficker** ⛔ (ADR 0052 enmendado, desarrollo 29-sep): arma sus UTM de Meta con macros y el CRM las
 recibe; el gasto de sus anuncios entra solo por la API de Meta (ADR 0062). Genera en el builder los links de
 orgánico. Ve el Hub de sus programas (Hoy, Pauta con el ROAS, Origen) y la tab Programa, **menos el trabajo del equipo
 comercial** (`veEquipoComercial`: comparativo entre closers y comisión); no ve deals, llamadas ni
@@ -248,8 +248,8 @@ Qué mueve cada una y con qué requisito: [`manual-gestion-comercial.md`](./manu
 | Cada abono por separado | la caja cobrada es distinta de las ventas |
 | Todo movimiento, con quién y cuándo | auditoría: *"¿quién cambió esto?"* tiene respuesta |
 
-- **Toda tasa se cuenta sobre personas, nunca sobre filas.** Contar filas infla las tasas cerca de un
-  60% (Tactical tenía ~2.950 filas que eran ~1.840 personas).
+- **Toda tasa se cuenta sobre personas, nunca sobre filas.** Contar filas infla las tasas mucho
+  (en Tactical, más de un tercio de las filas eran personas repetidas).
 - **Caja recaudada ≠ ventas.** La caja es la suma de los abonos por la fecha del abono; las ventas son
   los deals en Ganado Pago Parcial o Ganado Pagado Completo. Nunca se deriva una de la otra.
 - **Anular ≠ Cierre Perdido.** Perdido es "el lead dijo que no" y cuenta en el embudo. Anulado es "este
@@ -260,7 +260,7 @@ Qué mueve cada una y con qué requisito: [`manual-gestion-comercial.md`](./manu
 - **Días hábiles:** todo lo que no sea sábado o domingo; los festivos cuentan como hábiles (regla de
   Retia, no del calendario colombiano).
 - **Nada es público.** Sin sesión no se ve ni una cifra, y ningún dato personal va en una URL.
-- **Retención: para siempre** (Mani, 19-sep). No se borra ni el lead ni sus respuestas.
+- **Retención: para siempre** (desarrollo, 19-sep). No se borra ni el lead ni sus respuestas.
 - **No se guarda** ningún dato de tarjeta, cuenta bancaria ni instrumento de pago (solo monto y
   plataforma). De la persona sí se guardan la cédula y los documentos que entrega, como el RUT. Marco regulatorio revisado con el equipo el 19-sep: sin obligaciones
   extra, porque los datos los entregaron los leads y los pagos no guardan datos delicados.
@@ -279,7 +279,7 @@ Qué mueve cada una y con qué requisito: [`manual-gestion-comercial.md`](./manu
 | Contribución | las ventas de la cohorte de un closer. **No existe meta individual** (ADR 0023) |
 | Conversión etapa a etapa y tiempo en etapa | cuenta deals distintos, no entradas |
 | Registros vs agendas por canal | la métrica de Media: TikTok puede traer muchos registros y pocas agendas |
-| CPL, costo por agenda, por llamada, por llamada calificada, por show y por venta (CAC) | el costo por agenda del semáforo divide por las agendas de Meta (ADR 0088, enmienda del 16-oct); el resto, y el del Hub (249), gasto del área Pauta ÷ el conteo de Pauta, por área, campaña, conjunto y anuncio; sin gasto, "sin pauta" en vez de $0. Umbrales de Pauta (29-sep, en COP): costo por agenda meta 60.000, aceptable 80.000 (antes: estándar de Daniel Tovar, USD 20 y alerta en USD 100) |
+| CPL, costo por agenda, por llamada, por llamada calificada, por show y por venta (CAC) | el costo por agenda del semáforo divide por las agendas de Meta (ADR 0088, enmienda del 16-oct); el resto, y el del Hub (249), gasto del área Pauta ÷ el conteo de Pauta, por área, campaña, conjunto y anuncio; sin gasto, "sin pauta" en vez de $0. Los umbrales los fijó Pauta en COP (29-sep) y viven como objetivos en el CRM |
 | ROAS y ad profit | sobre ventas **contratadas** (valor vendido de los deals vendidos) frente al gasto de Meta (ADR 0063), con la TRM oficial de cada día del gasto, siempre a la vista (ADR 0088) |
 | Llamada calificada | llamada que ocurrió de un lead cuyo `lead_value` del formulario está en el conjunto calificado del programa (por defecto MUY ALTO y ALTO VALOR) |
 | Calidad de la traza | % de **envíos** Paid por nivel de origen: anuncio, conjunto o campaña, solo área (no hay traza por venta) |
@@ -287,7 +287,7 @@ Qué mueve cada una y con qué requisito: [`manual-gestion-comercial.md`](./manu
 | Leads por área | Gerencial, Comercial, Pauta, Media, derivados del canal |
 | Comisión | por closer: lo recaudado en el periodo × el % de su regla ese mes, más su fijo mensual (USD; el fijo en COP va al lado), calculada; nunca se guarda el monto (ADR 0165) |
 
-Lo que pidió cada área (Alejo, 21-sep): **Comercial**, close rate, show rate y el estado del lead por
+Lo que pidió cada área (gerencia comercial, 21-sep): **Comercial**, close rate, show rate y el estado del lead por
 etapa; **Pauta**, todo por UTM, por fecha, canal e inversión; **Media**, registros contra agendas por
 canal; **Gerencial**, rendimiento de las áreas, % de cierre por closer y leads por área. Gerencia pidió
 además números y tablas antes que estética, y un reporte de un botón. Los umbrales de éxito llegan
@@ -298,7 +298,7 @@ es un envío contado una vez aunque llegue parcial y completo. El detalle de cad
 [`metricas.md`](./metricas.md).
 
 Dos cubetas de origen huérfano, siempre visibles y nunca juntas: **sin UTM** (llegó sin origen:
-irrecuperable; el 21-sep era el 15% de los leads, 26% en Tactical) y **sin clasificar** (trae UTM pero
+irrecuperable; el 21-sep era una minoría de los leads, casi toda de Tactical) y **sin clasificar** (trae UTM pero
 no casa con ningún canal o campaña: se arregla con una fila y repara hacia atrás).
 
 ## 8. Alcance
@@ -315,9 +315,9 @@ el traslado y la migración de lo que hay en Sheets.
 **No entra en v1:**
 
 - Kapso o WhatsApp dentro del CRM, y recordatorios automáticos (se guarda la fecha que necesitarían).
-- Análisis de los transcripts de Grain. Mani propuso a futuro algo que prepare el guion de la llamada
+- Análisis de los transcripts de Grain. Desarrollo propuso a futuro algo que prepare el guion de la llamada
   según lo que convierte (24-sep).
-- El PDF narrativo de Michael: el dashboard **es** el reporte.
+- El PDF narrativo de operaciones: el dashboard **es** el reporte.
 - Ventas que vuelven solas desde los checkouts (Hotmart, PayPal, MercadoPago).
 - Acortador de links y URL libre en el builder. (El desglose por conjunto y anuncio **sí entra** desde el
   29-sep, ADR 0062.)
@@ -326,7 +326,7 @@ el traslado y la migración de lo que hay en Sheets.
 - Constructor de consultas y vistas guardadas (entran cuando alguien se queje de rearmar un filtro).
 - Cuotas pactadas fila por fila (ADR 0053), calendario, checklist de onboarding.
 - Unir el lead de un programa con el del otro (solo un aviso en la ficha).
-- El lead magnet de Juan Pablo, el newsletter, el dashboard de videos por creador ("primero ventas").
+- El lead magnet de creador D, el newsletter, el dashboard de videos por creador ("primero ventas").
 - Una API propia para herramientas externas.
 
 ## 9. Criterios de aceptación
@@ -352,22 +352,22 @@ Qué paso del plan original cumplía cada uno: `docs/_archivo/plan.md` §6.
 |---|---|
 | 18 y 19-ago | Esqueleto con login de Google, roles y el motor de datos: sync con Sheets y dedup |
 | 29-ago al 14-sep | Revisión externa y remediación (21 de 33 hallazgos cerrados) |
-| 14-sep | Reunión con Mike, Alejo y Daniel Tovar: CRM propio con dashboard central, los closers registran con su perfil, reporte de un botón, rapidez sobre estética |
+| 14-sep | Reunión con operaciones, gerencia comercial y gerencia: CRM propio con dashboard central, los closers registran con su perfil, reporte de un botón, rapidez sobre estética |
 | 15 al 20-sep | Spec, ADR y el MVP: programas y catálogos configurables, registro de llamadas y abonos, dashboard, recursos, Nerd Stats |
 | 19-sep | Se decide construir el CRM propio y no comprar HubSpot |
-| 20 y 21-sep | Modelo tipo HubSpot (Lead, Envío, Deal, etapas), leyendo las hojas y los Apps Script. Reunión con Alejo: las cuatro áreas y el UTM como base de las métricas |
+| 20 y 21-sep | Modelo tipo HubSpot (Lead, Envío, Deal, etapas), leyendo las hojas y los Apps Script. Reunión con gerencia comercial: las cuatro áreas y el UTM como base de las métricas |
 | 22-sep | Revisión del modelo: el setteo vive en el deal. La base se muda a Supabase. Los leads entrarán por webhook, con corte directo |
-| 23-sep | La ingesta escribe y califica (6.397 de 6.400 envíos coinciden con la hoja). Sistema de diseño Tinta y paleta de la agencia |
-| 24-sep | Dirección de producto (ADR 0048 a 0052). Reunión con los closers (abajo). Mani adopta la tabla de transiciones, el acuerdo de pago como nota (ADR 0053) y "operación antes que analítica" |
-| 27-sep | Comercial da luz verde. Se consolida el plan y la documentación. Mani pide que el Estado lo asigne el formulario y un webhook estándar para cualquier formulario |
+| 23-sep | La ingesta escribe y califica (casi todos los envíos coinciden con la hoja). Sistema de diseño Tinta y paleta de la agencia |
+| 24-sep | Dirección de producto (ADR 0048 a 0052). Reunión con los closers (abajo). Desarrollo adopta la tabla de transiciones, el acuerdo de pago como nota (ADR 0053) y "operación antes que analítica" |
+| 27-sep | Comercial da luz verde. Se consolida el plan y la documentación. Desarrollo pide que el Estado lo asigne el formulario y un webhook estándar para cualquier formulario |
 
 ### Lo que dijeron los closers (24-sep)
 
-Mani con Andrea, Maru y Jero, unos 30 minutos. Las etapas y el modelo Lead → Deal quedaron validados
+Desarrollo con closer A, closer B y setter A, unos 30 minutos. Las etapas y el modelo Lead → Deal quedaron validados
 sin objeciones (*"súper intuitivo"*, *"no vi que se saltaran ninguna parte"*).
 
 - **Validado:** las once etapas y el Kanban; el Grain como requisito para Atendido (todas las llamadas
-  se graban); cada closer tiene su cuenta de Calendly y es dueña de sus llamadas (Andrea y Maru tienen
+  se graban); cada closer tiene su cuenta de Calendly y es dueña de sus llamadas (closer A y closer B tienen
   un correo por programa); el Setteo lo toma el primero que lo ve (el turno fijo de la hoja está
   desactualizado y se retira); onboarding como un sí/no; productos y recursos, sin objeción.
 - **N1. Priorizar el Setteo, ya ordenado y no como filtro:** primero quien declaró más de 10.000, luego
@@ -377,10 +377,10 @@ sin objeciones (*"súper intuitivo"*, *"no vi que se saltaran ninguna parte"*).
 - **N3. Los acuerdos de pago se conversan, no son cuotas fijas.** Regla general: pagar todo antes del
   inicio del programa; como caso extremo, a la mitad. Hay descuentos, con un límite que no se dijo.
 - **N4. Los closers no traen leads propios** hoy.
-- **N5. UTM: prioridad altísima.** Jero consigue la reunión con Pauta.
+- **N5. UTM: prioridad altísima.** Setter A consigue la reunión con Pauta.
 - **N6. Juanito** (la automatización de recordatorios, fuera del CRM) falla en los push; los números
   "equivocados" eran de leads que pusieron un teléfono en el formulario y otro en la agenda.
-- **N7.** Los Grain se analizan a mano: Andrea y Maru solo pegan el link; Jero saca la transcripción y
+- **N7.** Los Grain se analizan a mano: closer A y closer B solo pegan el link; setter A saca la transcripción y
   la pasa por Claude.
 - Ya usan las **etiquetas de WhatsApp Business** como etapas ("seguimiento", "pagado"): la evidencia de
   que el CRM tiene que reemplazarlas.
@@ -455,14 +455,14 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
 - **Llevamos:** lo acumulado desde que empezó el periodo hasta hoy; llena la barra de avance. Cuenta cupos vendidos. *Antes: "Real".*
 - **Realizadas, Personas que asistieron y No asistió:** Realizadas cuenta las citas ocurridas; Personas que asistieron es el porcentaje por persona (deal): quienes asistieron ÷ personas con una cita que ya ocurrió y resultado marcado; No asistió es el complemento marcado por el closer. La cita cancelada y la cita sin marcar no son No asistió. *Evitar: “Show”, “Shows”, “No-show”, “No show”, “Llamadas atendidas”.*
 - **Se conectó sin confirmar:** la tasa de Personas que asistieron entre quienes no confirmaron su cita antes de su hora (confirmar después de la hora no cuenta como confirmada). Conserva el mismo grupo y cobertura.
-- **Cita pasada sin resultado («Sin resultado»):** una cita que sigue «agendada» aunque su hora ya pasó: un dato que falta, no un no show. El Inbox y la bandera del Hub la cuentan sin los negocios ya cerrados; la escalera la muestra aparte de sus escalones. Se empuja al closer a marcarla sin bloquearlo: chip «Sin resultado» en Mi espacio y, en el Inbox del equipo, el conteo por closer (390). La cita suelta no cuenta como por marcar (decidido por Mani, 7-nov).
+- **Cita pasada sin resultado («Sin resultado»):** una cita que sigue «agendada» aunque su hora ya pasó: un dato que falta, no un no show. El Inbox y la bandera del Hub la cuentan sin los negocios ya cerrados; la escalera la muestra aparte de sus escalones. Se empuja al closer a marcarla sin bloquearlo: chip «Sin resultado» en Mi espacio y, en el Inbox del equipo, el conteo por closer (390). La cita suelta no cuenta como por marcar (decidido por desarrollo, 7-nov).
 - **Cierre perdido con pagos registrados:** un negocio que está en Cierre perdido y aun así conserva al menos un abono vigente. Es una inconsistencia (plata cobrada sobre una venta perdida), no un resultado del negocio; aparece como bandera roja del Pulso, por programa, con su 0 explícito, y su cifra abre la lista de esos negocios (405). Impedir el movimiento que la produce queda fuera: hoy es alcanzable por la flecha P y por la corrección de etapa.
 - **Universo de una cifra («de pauta», «todas las áreas», «tuyas»):** lo que la cifra cuenta, siempre visible junto al rótulo. «De pauta» es solo lo que viene de anuncios pagos; «todas las áreas» suma pauta, orgánico, referidos y registros sin origen; «tuyas» es el de Mi espacio: solo los deals y las llamadas del closer que mira (ticket 419, DC-4, 13-nov).
 - **Realizadas sin Grain, Realizadas sin valor vendido, Realizadas sin Grain a hoy y Cierre perdido con pagos:** los controles de calidad del Pulso, cada uno un concepto con su ficha. «Realizadas sin Grain» cuenta las citas realizadas del periodo sin enlace de grabación; «Realizadas sin valor vendido» y «Realizadas sin Grain a hoy» cuentan deals realizados, en foto de hoy; «Cierre perdido con pagos» es la inconsistencia descrita arriba. *Antes: «Atendidos sin valor vendido» y «Atendidos sin Grain».*
 - **Compromisos verbales y Por cobrar hoy:** dos fotos de hoy de la plata por perseguir, solo en el Hub del programa. «Compromisos verbales» cuenta los negocios en Compromiso verbal por vencimiento de su fecha límite de pago; «Por cobrar hoy» suma, en USD, el saldo de los negocios en Abonado por cuánto se pasó su fecha de pago. «Por cobrar hoy» no es «Por cobrar» de Dinero, que mira solo las ventas del periodo.
 - **Deals por dueño:** los deals creados en el periodo repartidos por el dueño que tienen hoy, con «Sin dueño» como grupo propio para poder repartirlos; suma lo mismo que Deals creados, que no se atribuye a un closer.
 - **Agendadas, Citas y Agendas de Meta:** Agendadas cuenta citas creadas en el periodo (el MCP la llama «agendadas», no «citas»); Citas cuenta por la fecha de la cita, sin canceladas ni reagendadas; Agendas de Meta es el universo del pixel. Cada reagenda crea una nueva Agendada, pero la cita vieja reagendada no cuenta en Citas. Meta se muestra aparte y puede diferir. *“Agendas” suelto no se usa.*
-- **Envíos y Leads:** **Envíos (completos y parciales)** cuenta los formularios completos y los parciales de quien se fue a mitad sin completar (429, decidido por Mani el 14-nov), y se muestran las dos cifras, cada una con su lista. Leads cuenta personas distintas, una por programa, incluyendo a quien solo dejó un parcial. La ficha Objetivo de leads se mide contra Leads del día; Envíos conserva sus otras lecturas. Pauta, el costo por registro y la conversión de la landing cuentan solo **Registros completos** (lo que cuentan Meta y el Excel): otra pregunta con su propio nombre. *“Registros” no se usa como rótulo.*
+- **Envíos y Leads:** **Envíos (completos y parciales)** cuenta los formularios completos y los parciales de quien se fue a mitad sin completar (429, decidido por desarrollo el 14-nov), y se muestran las dos cifras, cada una con su lista. Leads cuenta personas distintas, una por programa, incluyendo a quien solo dejó un parcial. La ficha Objetivo de leads se mide contra Leads del día; Envíos conserva sus otras lecturas. Pauta, el costo por registro y la conversión de la landing cuentan solo **Registros completos** (lo que cuentan Meta y el Excel): otra pregunta con su propio nombre. *“Registros” no se usa como rótulo.*
 - **Ventas, Ventas del periodo y Vendidas del grupo con cita:** Ventas es el conteo canónico; Ventas del periodo usa fecha de venta (el día del primer pago, ADR 0136) y Vendidas del grupo con cita es el numerador de Compraron tras asistir. Cupos vendidos es otra cifra: cuenta puestos, no ventas. *Evitar: “Cierres” y “Ventas cerradas”.*
 - **Compraron tras asistir:** asistentes que compraron ÷ asistentes.
 - **Personas con cita que compraron:** personas que compraron después de agendar ÷ personas del grupo de citas.
@@ -563,7 +563,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   cohorte); una lista de hoy, no una suma de periodo. *No es **Por cobrar*** (saldo de las ventas del periodo, sin fechas).
   Definición en `docs/metricas.md` §3.6.
 - **Plataforma de pago:** por dónde entra un pago (PayPal, MercadoPago...). **Enlace de pago:** un link
-  de cobro concreto de un programa ("PayPal 797 USD"). Un enlace siempre es de un programa; una
+  de cobro concreto de un programa ("PayPal, precio de lista"). Un enlace siempre es de un programa; una
   plataforma puede servir a varios.
 
 **El origen**
@@ -576,8 +576,8 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   atribución del CRM, que sale del UTM.*
 - **Asistencia devuelta a Meta:** el evento `Atendido` que el CRM manda la primera vez que un deal entra a Atendido, sin valor (ADR
   0097). La agenda no la manda el CRM: le llega a Meta desde Calendly.
-- **Canal:** la plataforma de donde vino un envío: la primera palabra de su `utm_source` (`instagram rosario` =
-  Instagram, cuenta Rosario). Se define solo; el área sale de una regla sobre el `utm_medium` y los ids de Meta (ADR
+- **Canal:** la plataforma de donde vino un envío: la primera palabra de su `utm_source` (`instagram creador_b` =
+  Instagram, cuenta creador B). Se define solo; el área sale de una regla sobre el `utm_medium` y los ids de Meta (ADR
   0087, se construye en el 246). *Evitar: "origen" a secas.* **Excepción:** en «Ver solo › Canal» de Pauta (420), «Canal» es el área
   de origen del registro (Meta, Orgánico, Referidos, Sin UTM), no esta clave por plataforma y cuenta (`docs/metricas.md` §2).
 - **Campaña:** una campaña de pauta de un programa, dueña de su `utm_campaign` y de su gasto.

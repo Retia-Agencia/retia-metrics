@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-Mani, 9-oct: *"nada de 3 intentos"*. No se usa y llena la Transición de un camino que nadie toma. El seguimiento
+Desarrollo, 9-oct: *"nada de 3 intentos"*. No se usa y llena la Transición de un camino que nadie toma. El seguimiento
 repetido se modela con varias anotaciones, cada una con su fecha (217).
 
 ## Alcance

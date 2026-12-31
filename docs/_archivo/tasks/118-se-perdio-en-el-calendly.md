@@ -10,8 +10,8 @@ status: done
 
 ## Objetivo
 
-Que un closer vea en minutos a quien llegó a la pantalla del Calendly y no agendó (Pauta: 73% de quienes
-llegan son calificados; hoy no agenda el 43% en Tactical y el 51% en ComunicArte).
+Que un closer vea en minutos a quien llegó a la pantalla del Calendly y no agendó (Pauta: [%] de quienes
+llegan son calificados; hoy no agenda el [%] en Tactical y el [%] en ComunicArte).
 
 ## Alcance
 
@@ -23,7 +23,7 @@ llegan son calificados; hoy no agenda el 43% en Tactical y el 51% en ComunicArte
 - **Dentro:** se calcula al leer; nada se guarda y no hay cron (ADR 0024).
 - **Fuera:** el aviso por WhatsApp o correo (A2 de `plan.md` §7).
 
-## Decisión D-7 (ADR 0071; Mani, 2-oct)
+## Decisión D-7 (ADR 0071; desarrollo, 2-oct)
 
 La variable `estado` ya no enruta (ADR 0069), así que la regla deja `estados_llegada`:
 

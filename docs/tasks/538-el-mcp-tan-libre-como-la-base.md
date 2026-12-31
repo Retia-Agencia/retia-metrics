@@ -3,7 +3,7 @@ id: 538
 etapa: mcp
 serves: "ADR 0119: el MCP hace lo mismo que la pantalla, según el rol, pero rápido y en grandes cantidades"
 depends: [539, 540, 541, 542, 543, 545, 546, 547]
-status: todo  # 10-dic: mapa aprobado por Mani. Se cierra con los casos de abajo
+status: todo  # 10-dic: mapa aprobado por desarrollo. Se cierra con los casos de abajo
 ---
 
 # 538 · El MCP tan libre como la base: el mapa y su prueba

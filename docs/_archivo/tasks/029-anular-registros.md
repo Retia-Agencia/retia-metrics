@@ -75,9 +75,9 @@ Decision y razones completas en el **ADR 0026**.
   filas viejas se rechaza con mensaje en vez de adivinar.
 - **`ventasDePersona` se partio en dos** (`ventasDePersona` para `/mi-dia`, `ventasParaHistorial`
   para `/personas/[id]`): son dos preguntas distintas desde que existe la anulacion.
-- **`production` tiene ~4.600 personas y cero llamadas, ventas y abonos**, asi que alla la
+- **`production` tiene ~varias personas y cero llamadas, ventas y abonos**, asi que alla la
   anulacion todavia no tiene nada que tocar. Lo unico del ticket que no se ejercito contra esa base
-  es abrir el dashboard desplegado con sesion; el login es de Mani.
+  es abrir el dashboard desplegado con sesion; el login es de desarrollo.
 - Recorrido visual hecho el 18-sep. Tres hallazgos, los tres arreglados: la pantalla no se
   refrescaba tras anular (`revalidatePath` que no coincidia con nada), tres botones "Anular"
   identicos apilados bajo cada venta, y una venta anulada que seguia mostrando "Saldo pendiente".

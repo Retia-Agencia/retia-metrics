@@ -13,7 +13,7 @@ de aquí.
 
 ## Por qué existe
 
-- **A-97 (Mani, 4-oct).** El Inbox mezcla llamadas y deals en una sola barra y los nombres no dicen qué hay adentro
+- **A-97 (desarrollo, 4-oct).** El Inbox mezcla llamadas y deals en una sola barra y los nombres no dicen qué hay adentro
   ("Sueltas", "Atención"). La barra le gusta como se ve; lo que falla es qué agrupa y cómo se llama. Y todavía no se
   comporta como pantalla fija: algo crece con los registros.
 - La barra de pestañas está **copiada a mano** en `inbox/page.tsx` y `leads/page.tsx` (las mismas clases). Programa,
@@ -32,7 +32,7 @@ de aquí.
      colores a mano.
    - Server component: los enlaces se arman en el servidor (la lección del 185 con la paginación de Calls).
 2. **Leads usa la pieza** para "Leads / Posibles duplicados" (solo cambia la barra; la conducta queda igual).
-3. **El Inbox en dos barras** (decidido con Mani el 4-oct; los textos los puede afinar al revisar):
+3. **El Inbox en dos barras** (decidido con desarrollo el 4-oct; los textos los puede afinar al revisar):
 
    | Barra | Pestaña (`id`) | Antes | Qué muestra (la línea descriptiva) |
    |---|---|---|---|

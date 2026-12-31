@@ -12,7 +12,7 @@ status: reemplazado
 
 Que un lead que llega a las 9am este en el CRM en minutos, **sin pagar Vercel Pro**.
 
-🎯 Verificado por API el 21-sep: el team `agencia-dani` esta en plan **`hobby`**, donde el cron
+🎯 Verificado por API el 21-sep: el team `<equipo-de-vercel>` esta en plan **`hobby`**, donde el cron
 solo corre **una vez al dia**. Los 15 minutos del insumo §5.5 no existen sin Pro, asi que las
 otras capas dejan de ser refuerzo y **pasan a ser el mecanismo** (ADR 0040).
 
@@ -53,4 +53,4 @@ Multiplicar relojes es seguro **porque esa decision ya se tomo**.
 
 ## Kiro
 
-Si, salvo pegar el script en la hoja (eso es de Mani, con su cuenta).
+Si, salvo pegar el script en la hoja (eso es de desarrollo, con su cuenta).

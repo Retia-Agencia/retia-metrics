@@ -164,7 +164,7 @@ Los únicos con fan-in y fan-out altos a la vez son lecturas grandes del Hub (`m
 - **Evidencia:** mismas funciones, distinto cableado: la pantalla pasa un corte de pauta a `cargarRoasDePauta` y el MCP no. Si el corte por defecto de la pantalla no es nulo, el ROAS difiere entre lo que ve la gerencia en la app y lo que le contesta el MCP; sin fuente verificada de que sea intencional. La igualdad se sostiene con tests de paridad (`tests/numeros-dorados.test.ts:184`, `tests/mcp-hechos-paridad.test.ts:114`), que pagan en suite lo que una función compartida daría gratis.
 - **Por qué importa:** la regla de `convenciones.md:80-85` dice "una herramienta del MCP no copia a su pantalla". El lint (`eslint.config.mjs:307-316`) solo impide SQL en `lib/mcp`, no que se recomponga la orquestación.
 - **Severidad:** alta.
-- **Acción:** extraer de `cargarDatosDelHubDelPrograma` una función `resumenComercialDelPrograma(db, entrada)` en `lib/hub-programa/` que devuelva vista, escalera, proyección, cumplimiento, ROAS, show por cita y desglose; que la usen el loader y la herramienta. Decidir con Mani qué corte usa el MCP y escribirlo en esa función.
+- **Acción:** extraer de `cargarDatosDelHubDelPrograma` una función `resumenComercialDelPrograma(db, entrada)` en `lib/hub-programa/` que devuelva vista, escalera, proyección, cumplimiento, ROAS, show por cita y desglose; que la usen el loader y la herramienta. Decidir con desarrollo qué corte usa el MCP y escribirlo en esa función.
 - **Esfuerzo:** M. **Riesgo de romper:** medio; los dos tests de paridad citados son el criterio de hecho.
 
 ### A-05. El Hub está repartido en cinco carpetas sin frontera escrita
@@ -271,7 +271,7 @@ Los únicos con fan-in y fan-out altos a la vez son lecturas grandes del Hub (`m
 - **Evidencia:** 76 tablas; búsqueda de la variable de cada tabla en `lib/`, `app/`, `components/`, `scripts/`; 0 tablas con cero referencias, 13 sin lector fuera de migración. `schema.ts:1870` menciona "el motor de n8n": posible lector externo, sin fuente verificada.
 - **Por qué importa:** el esquema es el mapa del negocio; 13 de 76 tablas que la app no lee confunden a quien modela una cifra.
 - **Severidad:** baja.
-- **Acción:** preguntar a Mani si n8n lee el cockpit. Si no, retirar con la regla "borrar columna en dos tiempos"; si sí, anotarlo en la cabecera de la sección del esquema.
+- **Acción:** preguntar a desarrollo si n8n lee el cockpit. Si no, retirar con la regla "borrar columna en dos tiempos"; si sí, anotarlo en la cabecera de la sección del esquema.
 - **Esfuerzo:** S. **Riesgo de romper:** bajo si se confirma el lector externo antes.
 
 ### A-17. Ninguna regla de capa tiene guardián
@@ -396,7 +396,7 @@ Texto para `convenciones.md`, y la regla de lint correspondiente con las excepci
 | 1 | Reglas de estructura que describen el código | A-01, A-05, A-08 (regla), A-13 (regla) | `docs/agents/restricciones.md`, `docs/agents/convenciones.md`, `AGENTS.md` | P-1, P-2, P-3, P-5, P-6 pegadas; `rg "mi-dia-registro" docs/agents` vacío; una sola cifra de techo de shard |
 | 2 | Guardianes de capa en lint con excepciones nombradas | A-17 | `eslint.config.mjs` | `npm run lint` verde; quitar una excepción (p. ej. `lib/media/cargar-datos.ts`) lo pone rojo |
 | 3 | Romper el ciclo del núcleo de dinero | A-02 | `lib/deals/{lineas,abonos,mover-etapa,valor-vendido,comision-de-linea}.ts`, `lib/queries/saldo.ts`, nuevo `lib/deals/linea-vendida.ts` | `rg "await import" lib/deals` vacío; `import/no-cycle` sobre `lib/deals/**` en verde; CI verde con `tests/saldo-centralizado.test.ts` |
-| 4 | Una composición del resumen del Hub para pantalla y MCP | A-04 | `lib/hub-programa/cargar-datos.ts`, `lib/mcp/herramientas/metricas.ts` | `rg "armarVistaDelDashboard\|cargarRoasDePauta" lib/mcp` vacío; `tests/numeros-dorados.test.ts` y `tests/mcp-hechos-paridad.test.ts` verdes; corte del MCP decidido por Mani y escrito |
+| 4 | Una composición del resumen del Hub para pantalla y MCP | A-04 | `lib/hub-programa/cargar-datos.ts`, `lib/mcp/herramientas/metricas.ts` | `rg "armarVistaDelDashboard\|cargarRoasDePauta" lib/mcp` vacío; `tests/numeros-dorados.test.ts` y `tests/mcp-hechos-paridad.test.ts` verdes; corte del MCP decidido por desarrollo y escrito |
 | 5 | Sacar reglas de negocio de las rutas | A-11 | `app/(app)/hub/page.tsx`, `lib/hub/cifras-de-todos.ts`, `lib/auth/alcance.ts`, `lib/deals/lineas.ts`, `app/(app)/p/[programa]/{deals/[id],programa}/acciones*.ts`, `lib/mcp/acciones/lineas.ts` | `totales` ya no está en la página; `rg "drizzle-orm" app` baja de 14 a ≤ 6 archivos; `actualizarVentaTrasCambiarLineas` tiene un solo llamador fuera de `lib/deals` |
 | 6 | Componentes sin base ni efectos | A-06 | `components/hub/cuerpo-del-hub.tsx`, `components/pauta/{sin-origen,tabla-semanal,movimiento-diario}.tsx`, `components/semaforo/semaforo-del-programa.tsx`, `app/(app)/p/[programa]/hub/page.tsx` | `rg '@/lib/db"' components` vacío; `tests/consultas-por-pagina.test.ts` verde; Hub › Pauta abierto en local sin errores de consola |
 | 7 | `lib` deja de importar `components` | A-07 | 6 archivos de `lib` citados en A-07 | `rg '@/components' lib` vacío |
@@ -406,7 +406,7 @@ Texto para `convenciones.md`, y la regla de lint correspondiente con las excepci
 | 11 | Mover tipos base fuera de `dashboard.ts` | A-03 | `lib/queries/dashboard.ts`, `lib/periodo.ts`, 49 importadores | `rg "Rango.*queries/dashboard" lib app components tests` vacío; `tsc` verde |
 | 12 | Separar mitad pura de mitad SQL para el cliente | A-12 | `lib/deals/etapas.ts`, `lib/deals/resultados-de-llamada.ts`, `lib/busqueda-sin-tildes.ts`, `lib/atribucion/utm-del-envio.ts`, `lib/objetivos/metricas.ts` | ningún archivo `"use client"` alcanza `drizzle-orm` por importación de valor (script del grafo de esta auditoría) |
 | 13 | Fusionar carpetas gemelas | A-14 | `lib/calls`, `lib/llamadas`, `lib/programa`, `lib/programas`, `lib/mutations` | `ls lib` sin `calls`, `programa`, `mutations`; `tsc` verde |
-| 14 | Decidir el destino de las tablas sin lector | A-16 | `lib/db/schema.ts:1263`, `:1866-2187` | respuesta de Mani sobre n8n anotada; o migración de retiro en dos tiempos |
+| 14 | Decidir el destino de las tablas sin lector | A-16 | `lib/db/schema.ts:1263`, `:1866-2187` | respuesta de desarrollo sobre n8n anotada; o migración de retiro en dos tiempos |
 | 15 | Tests nuevos por carpeta dueña | A-18 | `docs/agents/tests.md`, `tests/142-*.ts` | regla escrita; `ls tests | rg '^\d{3}'` vacío |
 
 ## Para otros frentes

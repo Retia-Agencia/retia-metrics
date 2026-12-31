@@ -3,16 +3,16 @@ id: 420
 etapa: pauta
 serves: "docs/diseno-cifra-y-pauta.md §3 a §6 (norte: docs/bocetos/una-forma-de-metrica.html, tal cual) · DM-3, DM-5, DM-6, DM-7 · docs/paid-media-excels-2026-11-10.md §5.3 y §9.4 · ADR 0091 · ADR 0106"
 depends: [419]
-status: done  # 8-dic (noche): test:humo reemplazado por los recorridos del 7 y 8-dic (decisión de Mani)
+status: done  # 8-dic (noche): test:humo reemplazado por los recorridos del 7 y 8-dic (decisión de desarrollo)
 ---
 
 # 420 — Hub › Pauta en dos vistas, con la forma aprobada
 
-> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por Mani):** sigue; se enmienda su §4.1: el cumplimiento se va a Objetivos (505).
+> **2-dic ([hub-simple](../hub-simple.md) §6, aprobado por desarrollo):** sigue; se enmienda su §4.1: el cumplimiento se va a Objetivos (505).
 
 ## Por qué
 
-Hoy Pauta pinta nueve bloques en una pantalla (`app/(app)/p/[programa]/hub/page.tsx:675-694`). Mani aprobó partirla en
+Hoy Pauta pinta nueve bloques en una pantalla (`app/(app)/p/[programa]/hub/page.tsx:675-694`). Desarrollo aprobó partirla en
 **Resultados** (lo que reemplaza al Excel) y **Origen y calidad**, con filtros flexibles y gráficas interactivas.
 
 ## Alcance
@@ -37,7 +37,7 @@ Hoy Pauta pinta nueve bloques en una pantalla (`app/(app)/p/[programa]/hub/page.
 
 ## Fuera
 
-Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se usa el rótulo vigente hasta que Mani decida.
+Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se usa el rótulo vigente hasta que desarrollo decida.
 
 ## Done cuando
 
@@ -45,7 +45,7 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
 - [x] Todo filtro en la URL y toda cifra recalculada con él; el cumplimiento solo sigue la cohorte; "hoy" siempre es hoy. **Hecho:**
   `vista`, `ver_por`, `cumpl`, `g_pauta-diaria`, cohorte, periodo, closer, comparar y **«Ver solo» completo** (cuenta, canal,
   campaña, conjunto, anuncio; fases 1, 2a, 2b y 3, 7-dic). **Falta:** los atajos «Últimos 7 · 14 · 28 días» (el periodo es de todo el
-  Hub; agregarlos enmienda el ADR 0067/0106, decisión de Mani del 18-nov), `npm run build` y `test:humo`.
+  Hub; agregarlos enmienda el ADR 0067/0106, decisión de desarrollo del 18-nov), `npm run build` y `test:humo`.
 - [x] Agendas por día real e inversión por día necesaria con su ficha en `metricas.md` (§3.4; también inversión y costo por agenda por origen en §3.2).
 - [x] Gráfica con clic a la explicación, tooltip, leyenda, zoom y tabla alternativa; ninguna pantalla importa echarts (`components/pauta/movimiento-diario.tsx`, `components/graficas/grafica-con-explicacion.tsx`, enmienda del ADR 0091).
 - [x] Ninguna cifra de los nueve bloques se perdió (tabla del §6 verificada una por una, abajo).
@@ -55,12 +55,12 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
 
 **7-dic · «Ver solo» fase 3: Canal = plataforma de origen**
 
-- **(b) y (c) decididos por Mani el 7-dic e implementados (PR de «Pauta: esconder o mostrar filas sin datos»):** la tabla semanal esconde por defecto las filas sin ningún dato (`?filas_vacias=1` las muestra; `lib/pauta/filas-sin-datos.ts`) y con el canal Meta dice «Meta» en subtítulo, frase de agendadas y caption (`nombreVisibleDelCorte`); la etiqueta «Área» de las explicaciones sigue «Paid».
-  Mani pidió poder esconderlas o mostrarlas; que arranquen escondidas lo eligió la sesión que lo implementó: una fila
+- **(b) y (c) decididos por desarrollo el 7-dic e implementados (PR de «Pauta: esconder o mostrar filas sin datos»):** la tabla semanal esconde por defecto las filas sin ningún dato (`?filas_vacias=1` las muestra; `lib/pauta/filas-sin-datos.ts`) y con el canal Meta dice «Meta» en subtítulo, frase de agendadas y caption (`nombreVisibleDelCorte`); la etiqueta «Área» de las explicaciones sigue «Paid».
+  Desarrollo pidió poder esconderlas o mostrarlas; que arranquen escondidas lo eligió la sesión que lo implementó: una fila
   sin ningún dato solo muestra «—», y el enlace dice cuántas hay («Mostrar 14 filas sin datos»), así que no se pierde nada.
   #197 (996264a2), recorrido en `dev:local` el 8-dic: con Orgánico, 6 filas visibles y «Mostrar 14 filas sin datos» lleva a 20
   y «Esconder» vuelve a 6; con Meta (`corte_id=paid`), «solo Meta» y «agendas de Meta creadas en cada semana».
-- **Decisión (Mani, 18-nov):** «Canal» = la plataforma de origen del registro, no el canal compuesto. La única definición
+- **Decisión (desarrollo, 18-nov):** «Canal» = la plataforma de origen del registro, no el canal compuesto. La única definición
   central es el **área** que decide el emparejador (`resolverCanal`, `lib/atribucion/canal.ts:117`: Paid, Orgánico, Referidos, Sin
   UTM); Paid se rotula **Meta** (`PLATAFORMA_DE_PAUTA`). El selector agrega el grupo «Canal» (`opcionesDeCorteDeCanal`,
   `lib/pauta/corte-de-pauta.ts`); URL `?corte=canal&corte_id=paid|organico|referidos|sin_utm`. Sin ids nuevos ni comparación de textos.
@@ -79,15 +79,15 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
 - **No verificado:** tests (no se corren en local; los corre el CI), `npm run build` y `test:humo`. «¿Qué llega sin origen?» sigue
   con todo el programa. Referidos y Sin UTM comparten el mismo tratamiento que Orgánico.
 
-**7-dic · Recorrido en `dev:local` de «Ver solo › Canal» (fase 3, #179, efb706a7), escritorio y 375 px:** el menú lista Canal (Meta, Orgánico, Referidos, Sin UTM), Cuenta de Meta y Campaña; con Orgánico el costo de hoy dice «No disponible para este corte: el gasto solo existe para Meta» y la inversión queda en «—»; con Meta y «Por cuenta» las subfilas suman el total (COP 14.078.187 = 6.927.760 + 750.427 + 6.400.000). Hallazgos para Mani: (a) «Por cuenta» con Orgánico queda activo sin efecto ni aviso; (b) con un canal que no es Meta, las filas que solo existen para Meta (Inversión, costos, ROAS, Profit, Tráfico) quedan todas en «—»; (c) el menú dice «Meta» y la tabla dice «solo Paid»; (d) a 375 px la tabla semanal muestra los nombres de las métricas y apenas un borde del Total (la página no se desborda, la tabla se desplaza adentro).
+**7-dic · Recorrido en `dev:local` de «Ver solo › Canal» (fase 3, #179, efb706a7), escritorio y 375 px:** el menú lista Canal (Meta, Orgánico, Referidos, Sin UTM), Cuenta de Meta y Campaña; con Orgánico el costo de hoy dice «No disponible para este corte: el gasto solo existe para Meta» y la inversión queda en «—»; con Meta y «Por cuenta» las subfilas suman el total ([monto] = [n]). Hallazgos para desarrollo: (a) «Por cuenta» con Orgánico queda activo sin efecto ni aviso; (b) con un canal que no es Meta, las filas que solo existen para Meta (Inversión, costos, ROAS, Profit, Tráfico) quedan todas en «—»; (c) el menú dice «Meta» y la tabla dice «solo Paid»; (d) a 375 px la tabla semanal muestra los nombres de las métricas y apenas un borde del Total (la página no se desborda, la tabla se desplaza adentro).
 
-**7-dic (noche) · (a) y (d) arreglados** (#196, ff4d5dd4) en `components/pauta/tabla-semanal.tsx`: con un canal sin gasto no aparece el interruptor «Total / Por cuenta» (no hay cuentas de Meta que abrir), y el nombre de cada métrica se parte en dos renglones a 375 px (`max-w-32`, como ya hacían las subfilas por cuenta) para que el Total quede a la vista. (b) y (c) los decidió Mani esa misma noche (#197, ver arriba).
+**7-dic (noche) · (a) y (d) arreglados** (#196, ff4d5dd4) en `components/pauta/tabla-semanal.tsx`: con un canal sin gasto no aparece el interruptor «Total / Por cuenta» (no hay cuentas de Meta que abrir), y el nombre de cada métrica se parte en dos renglones a 375 px (`max-w-32`, como ya hacían las subfilas por cuenta) para que el Total quede a la vista. (b) y (c) los decidió desarrollo esa misma noche (#197, ver arriba).
 
-- **8-dic (auditoría del tracker):** el trabajo ya entró a main. Los atajos «Últimos 7 · 14 · 28 días» que el «Falta» de la segunda casilla daba por pendientes ya existen: #116 (`48f38c0a`, ticket 500, `lib/periodo.ts`), en todo el Hub. `npm run build` pasa en el CI de main (job `chequeos (build)`, verde en `be4c9077`). Queda solo repetir `npm run test:humo` (no corre en el CI; la última corrida es del 11-nov, antes de #179, #196 y #197) y con eso marcar la segunda casilla y pasar a `done`. **8-dic (decisión de Mani): test:humo reemplazado por el recorrido a mano. Cubre los tres cambios del 7-dic en `dev:local`: #179 el 7-dic en escritorio y 375 px (arriba); #196 y #197 el 8-dic (arriba y `docs/agents/handoff.md:275`). Segunda casilla marcada; `done`.** (#196, ff4d5dd4) en `components/pauta/tabla-semanal.tsx`: con un canal sin gasto no aparece el interruptor «Total / Por cuenta» (no hay cuentas de Meta que abrir), y el nombre de cada métrica se parte en dos renglones a 375 px (`max-w-32`, como ya hacían las subfilas por cuenta) para que el Total quede a la vista. (b) y (c) los decidió Mani esa misma noche (#197, ver arriba).
+- **8-dic (auditoría del tracker):** el trabajo ya entró a main. Los atajos «Últimos 7 · 14 · 28 días» que el «Falta» de la segunda casilla daba por pendientes ya existen: #116 (`48f38c0a`, ticket 500, `lib/periodo.ts`), en todo el Hub. `npm run build` pasa en el CI de main (job `chequeos (build)`, verde en `be4c9077`). Queda solo repetir `npm run test:humo` (no corre en el CI; la última corrida es del 11-nov, antes de #179, #196 y #197) y con eso marcar la segunda casilla y pasar a `done`. **8-dic (decisión de desarrollo): test:humo reemplazado por el recorrido a mano. Cubre los tres cambios del 7-dic en `dev:local`: #179 el 7-dic en escritorio y 375 px (arriba); #196 y #197 el 8-dic (arriba y `docs/agents/handoff.md:275`). Segunda casilla marcada; `done`.** (#196, ff4d5dd4) en `components/pauta/tabla-semanal.tsx`: con un canal sin gasto no aparece el interruptor «Total / Por cuenta» (no hay cuentas de Meta que abrir), y el nombre de cada métrica se parte en dos renglones a 375 px (`max-w-32`, como ya hacían las subfilas por cuenta) para que el Total quede a la vista. (b) y (c) los decidió desarrollo esa misma noche (#197, ver arriba).
 
-- **8-dic (noche):** Dónde se corre `test:humo` de forma legítima (8-dic, noche): solo contra `npm run dev:local` (base de Docker). No en producción: el login por correo de `dev:local` no existe allí (`lib/db/es-local.ts`) y el humo escribe lo que una página escribe al renderizar (`e2e/humo.spec.ts:13`). No en el CI: `.github/workflows/ci.yml` no tiene job de Playwright. Corre con los usuarios sembrados (`dev@`, `gerente@`, `carlos.closer@`, `pauta@` y `media@retia.local`), escritorio y celular, 6 a 12 min cada uno. Correrlo exige una excepción de Mani a `feedback-loops.md:25`; pregunta hecha el 8-dic.
+- **8-dic (noche):** Dónde se corre `test:humo` de forma legítima (8-dic, noche): solo contra `npm run dev:local` (base de Docker). No en producción: el login por correo de `dev:local` no existe allí (`lib/db/es-local.ts`) y el humo escribe lo que una página escribe al renderizar (`e2e/humo.spec.ts:13`). No en el CI: `.github/workflows/ci.yml` no tiene job de Playwright. Corre con los usuarios sembrados (`dev@`, `gerente@`, `carlos.closer@`, `pauta@` y `media@retia.local`), escritorio y celular, 6 a 12 min cada uno. Correrlo exige una excepción de desarrollo a `feedback-loops.md:25`; pregunta hecha el 8-dic.
 
-**18-nov · Decisiones de Mani para una sesión futura (NO implementadas):**
+**18-nov · Decisiones de desarrollo para una sesión futura (NO implementadas):**
 
 - **«Ver solo › Canal» = plataforma** (el origen de plataforma del registro: Meta, orgánico, referidos…), no el canal compuesto actual. Va en
   la fase 3 de «Ver solo».
@@ -104,8 +104,8 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
   `aliasExcel` de `asistencia`, `cierre_de_ventas` y `cita_a_venta`. Test nuevo en `tests/pauta-semanal-celdas.test.ts`.
 - **Verificado:** typecheck, lint 0 errores, tests de celdas, corte, páginas, consultas por página y frontera; `dev:local` como
   gerente: la pestaña ya no trae el botón Info y la explicación de una celda con corte de campaña dice «Solo: Campaña · …».
-- **Sigue pendiente:** «Ver solo › Canal» (decisión de Mani), los atajos «Últimos 7 · 14 · 28 días» (enmienda ADR 0067/0106,
-  decisión de Mani), `npm run build` y `test:humo`. `pauta-roas.tsx` ya solo lo usa `/hub` de todos: se reemplaza en el 422.
+- **Sigue pendiente:** «Ver solo › Canal» (decisión de desarrollo), los atajos «Últimos 7 · 14 · 28 días» (enmienda ADR 0067/0106,
+  decisión de desarrollo), `npm run build` y `test:humo`. `pauta-roas.tsx` ya solo lo usa `/hub` de todos: se reemplaza en el 422.
 
 **17-nov · «Ver solo» fase 2b: tabla semanal/diaria, CSV, listas y gráfica**
 
@@ -123,15 +123,15 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
 - **Sin corte nada cambia:** misma rama, mismas consultas y claves; lo fija el test de paridad (las marcas de tiempo
   del reloj de pared que ya usaba una lectura existente se normalizan en la comparación).
 - **Tests:** nuevo `tests/corte-de-pauta-semanal.test.ts`. Ningún test existente cambió.
-- **Verificado:** typecheck; lint 0 errores; suite completa 4.611 verde; dev:local como gerente: Agenda Milena y Agenda
-  Rosario suman las agendas de Meta del total (10 + 30 = 40) y su inversión excluye el gasto manual; conjunto deja
+- **Verificado:** typecheck; lint 0 errores; suite completa [n] verde; dev:local como gerente: Agenda creador A y Agenda
+  creador B suman las agendas de Meta del total (10 + 30 = 40) y su inversión excluye el gasto manual; conjunto deja
   Agendas de Meta sin dato; CSV con corte de campaña corta y con id de nivel equivocado da lo mismo que sin corte;
   consola limpia. En la semilla ninguna cita tiene ids de Meta, así que las agendas por campaña dan 0 (correcto).
 - **Pendiente:** la explicación de cada celda de la tabla no lleva «Solo · …» (`cifraDeCeldaSemanal` arma sus filtros
   por dentro; ampliarlo es otra entrega). `idsDeDealsDelCorte` atribuye todos los deals del programa por lotes en cada
   solicitud con corte: revisar el tiempo con datos reales. Con corte, el costo por agenda de hoy reconoce gasto
   cargado directo a una campaña o conjunto (sin corte cae en «sin campaña» como antes). Sin `npm run build` ni
-  `test:humo`. Fase 3 (Canal) espera a Mani.
+  `test:humo`. Fase 3 (Canal) espera a desarrollo.
 
 **17-nov · «Ver solo» fase 2a: selector, URL, ROAS, proyección y costo de hoy**
 
@@ -154,7 +154,7 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
 - **Tests:** nuevos `tests/corte-de-pauta.test.ts` y `tests/corte-de-pauta-rotulos.test.ts`. En `tests/paginas.test.ts`
   se agregó solo el mock de `opcionesDeCorteDePauta` (la página lee una base que ese test simula); ninguna expectativa
   cambió.
-- **Verificado:** typecheck; lint 0 errores (7 advertencias ajenas); suite completa 4.605 verde; dev:local como gerente:
+- **Verificado:** typecheck; lint 0 errores (7 advertencias ajenas); suite completa [n] verde; dev:local como gerente:
   selector, corte por campaña en las dos vistas, conjunto con el «No disponible», id de nivel equivocado ignorado,
   375 px sin scroll horizontal, consola limpia.
 - **Pendiente (2b y después):** la tabla semanal y la gráfica diaria todavía muestran todo el programa (dicen «La
@@ -187,9 +187,9 @@ Rótulos y fórmulas en D-A, D-B, D-C, D-E (403 F1): se construye la forma y se 
   (`scripts/test.mjs:98`, sandbox). No se eludió el lanzador. Sin suite completa (CI) ni recorrido visual; no se abrió
   la app para evitar acceso a servicios reales. No se declara paridad de resultados ejecutada.
 
-**Decisiones de Alejandro (16-nov)** para las fases siguientes:
+**Decisiones de desarrollo B (16-nov)** para las fases siguientes:
 
-- Canal (plataforma o canal compuesto actual) lo decide Mani; va en la fase 3, no bloquea la 2.
+- Canal (plataforma o canal compuesto actual) lo decide desarrollo; va en la fase 3, no bloquea la 2.
 - Costo por agenda de hoy sigue el corte por cuenta y campaña; con conjunto o anuncio dice «No disponible para este corte:
   el detalle de hoy se guarda por campaña».
 - «¿Qué llega sin origen?» se queda con todo el programa, rotulado «Todo el programa en el periodo: este diagnóstico no sigue
@@ -217,7 +217,7 @@ diaria), `41695ecd` (resumen de filtros y «Elegir fechas…»).
 | Embudo del formulario | «¿Dónde se va la gente del formulario?»: los cuatro pasos en Cifras; no agendaron, sin calidad y por canal, plegados |
 | Embudo por pregunta | Dentro del embudo: «La pregunta que más pierde» y el detalle por pregunta, plegado |
 
-**Decisiones para Mani:**
+**Decisiones para desarrollo:**
 - «Agendas por día necesarias» quedó como la calcula el código (proyección: ventas por día necesarias ÷ cierre × asistencia),
   no como meta − agendadas del diseño; el texto de la explicación lo dice.
 - El costo por agenda de hoy sigue dividiendo entre agendas según Meta (DM-1 abierta: no se tocó).

@@ -7,7 +7,7 @@
 ## El problema
 
 La barra nació ticket por ticket sobre el modelo viejo: "Mi día" (vacío), un ítem por programa que
-abre su dashboard, Personas, Productos, Recursos, Ajustes y Nerd Stats. Mani, 24-sep:
+abre su dashboard, Personas, Productos, Recursos, Ajustes y Nerd Stats. Desarrollo, 24-sep:
 
 - *"Quiero replicar como lo hacen en HubSpot: tab Leads, Deals, Students, Programs, Products, Calls,
   Resources."*

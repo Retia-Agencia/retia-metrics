@@ -1,21 +1,21 @@
 # 0103: El Kanban tiene una columna Re-agenda y tres vistas, sin etapas nuevas
 
-- **Estado:** aceptado, 22-oct-2026 (Mani). Se construye con el ticket 296.
+- **Estado:** aceptado, 22-oct-2026 (desarrollo). Se construye con el ticket 296.
 - **Parcialmente reemplazado por ADR 0142 (ticket 498):** Re-agenda vuelve a ser un tag; las tres vistas se conservan.
-- **Enmendado el 22-oct (Mani):** Setteo suma Compromiso Verbal, Ganado Pago Parcial, Ganado Pagado Completo y
+- **Enmendado el 22-oct (desarrollo):** Setteo suma Compromiso Verbal, Ganado Pago Parcial, Ganado Pagado Completo y
   Cierre perdido, para que el setter cierre por chat (flechas E5 y E6) sin cambiar a la vista Llamada. Llamada no
   cambia: el closer no ve las columnas de setteo.
 - **Confirma:** ADR 0070 (Re-agenda es un pendiente, no una etapa), ADR 0076 (setter es una función, no un rol), ADR
   0037 (el orden de las etapas no es un embudo ni una regla).
-- **Fuentes:** loom de Nicolás (22-oct), `docs/manuales/pipeline-comercial.md` §5, anotaciones A-157 y A-158.
+- **Fuentes:** loom de closer C (22-oct), `docs/manuales/pipeline-comercial.md` §5, anotaciones A-157 y A-158.
 
 ## Contexto
 
-Nicolás, closer de llamada:
+Closer C, closer de llamada:
 
 1. Las citas a re-agendar se mezclan con las nuevas en la columna Agendado (65 de 548 el 22-oct) y le cuesta encontrar
    lo que tiene que mover al salir de una reunión.
-2. No trabaja las cinco columnas de setteo, que son las más llenas (1.108 deals en Potencial y Registrado), y tiene
+2. No trabaja las cinco columnas de setteo, que son las más llenas (sobre todo Potencial y Registrado), y tiene
    que desplazarse a la derecha cada vez que entra.
 
 ## Decisión

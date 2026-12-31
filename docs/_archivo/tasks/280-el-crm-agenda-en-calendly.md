@@ -1,7 +1,7 @@
 ---
 id: 280
 etapa: llamadas
-serves: "Agendar, reagendar y cancelar desde el CRM crea, mueve y cancela la cita real en Calendly, con su Meet y su correo al lead, en cualquier estado del deal (Nicolás y Daniel, grupo Nuevos closers Retia, 14 y 19-oct; Mani, 19-oct)"
+serves: "Agendar, reagendar y cancelar desde el CRM crea, mueve y cancela la cita real en Calendly, con su Meet y su correo al lead, en cualquier estado del deal (closer C y gerencia, grupo Nuevos closers Retia, 14 y 19-oct; desarrollo, 19-oct)"
 depends: []
 status: done  # 9-dic: 20 reagendas reales de closers desde el CRM, confirmadas por los webhooks de Calendly
 ---
@@ -51,23 +51,23 @@ cualquier momento.
    dice con quién queda la cita ("Round robin del programa: Calendly asigna el closer" o "Tu agenda"). Cliente sin
    valores de `lib/` que carguen la base: corre `npm run build`.
 
-## Spike antes de construir (con el token de Confianza, pide el ok de Mani porque escribe)
+## Spike antes de construir (con el token de Confianza, pide el ok de desarrollo porque escribe)
 
 - Reservar con el token del **owner** en el evento personal de otro miembro: ¿lo permite? Si no, este diseño cambia.
 - Una reserva de prueba en un hueco real y su cancelación: payload del webhook, `rescheduled`, link del Meet en
   `location.join_url`, correo al invitado (usar un correo propio).
 
-### Resultado del spike (19-oct, Confianza, ok de Mani)
+### Resultado del spike (19-oct, Confianza, ok de desarrollo)
 
-- ✅ **El token del owner (Francisco) reserva en el evento personal de otro miembro (Nicolás):** `POST /invitees`
-  → 201, host Nicolás, `google_conference` con `join_url`, `rescheduled: false`. El diseño se sostiene.
+- ✅ **El token del owner (creador C) reserva en el evento personal de otro miembro (closer C):** `POST /invitees`
+  → 201, host closer C, `google_conference` con `join_url`, `rescheduled: false`. El diseño se sostiene.
 - `tracking` exige **las seis llaves** (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`,
   `salesforce_uuid`); las que no se usan van en `null`. Sin ellas, 400.
 - La pregunta de texto del evento no es obligatoria; se puede omitir o llenar.
 - El webhook vivo creó la llamada `suelta` con huella `calendly:<uuid>`, host y fecha, **pero sin el link del Meet**
   (`link_calendly` vacío): el 280 guarda el `join_url`, en la reserva del CRM y en el webhook.
 - Cancelar → 201 y el webhook marcó la llamada `cancelada`. La cancelación sale **a nombre del dueño del token**
-  (`canceled_by: "Francisco Vargas"`, `canceler_type: host`), y eso lo ve el lead en el correo. El `reason` se manda
+  (`canceled_by: "creador C"`, `canceler_type: host`), y eso lo ve el lead en el correo. El `reason` se manda
   neutro (sin nombres internos). Cancelar otra vez → **403** `Event is already canceled` (no 409): se trata como éxito.
 - Sin probar: cancelar un evento pasado (documentado como `Event in the past`).
 - Residuo en producción: la llamada suelta cancelada `0953a21e-f3e8-4151-a045-187e7c084615` (Confianza, sin deal),
@@ -75,15 +75,15 @@ cualquier momento.
 
 ## Uso real en producción (9-dic, solo lectura, orquestadora «Operación del closer»)
 
-Las reagendas reales desde el CRM ya ocurrieron y reemplazan la reagenda de prueba con Nicolás:
-- **20 reagendas hechas por closers desde la ficha** desde el 19-oct (`change_log` de `calls.resultado` → `reagendada`
-  con `user_id` de persona, sin developer): Nicolás 10, Dana 5, Andrea 4, Maru 1. Las de Mani del 2-dic son el relleno
+Las reagendas reales desde el CRM ya ocurrieron y reemplazan la reagenda de prueba con closer C:
+- **varias reagendas hechas por closers desde la ficha** desde el 19-oct (`change_log` de `calls.resultado` → `reagendada`
+  con `user_id` de persona, sin developer): closer C, closer E, closer A, closer B. Las de desarrollo del 2-dic son el relleno
   `relleno_reagenda`, no cuentan.
 - **La cita nueva existe en Calendly una sola vez:** en 15 de las 20, la llamada nueva nace en el mismo minuto con huella
   `calendly:<uuid>` y ninguna otra fila con esa huella (sin duplicado entre la escritura del CRM y el webhook). Las 5
   restantes, de octubre y noviembre, no tienen huella: se pusieron fuera de Calendly.
 - **Calendly lo confirma con sus propios webhooks** (`sobres_crudos`, origen `calendly`): la cita nueva llega con su
-  Google Meet (las dos de Andrea del 8-dic y la del 1-dic), y la vieja futura llega cancelada con `canceler_type: host`
+  Google Meet (las dos de closer A del 8-dic y la del 1-dic), y la vieja futura llega cancelada con `canceler_type: host`
   (revisadas cinco: 3c0b2731, 3af6a9cf, 82b24edc, 73e7224e, 6efd5d31), que es la cancelación del CRM con el token del owner.
 - **Recorrido del diálogo en `dev:local`:** el selector abre, pero en local no puede reservar porque el token de Calendly es
   falso (401, recorrido del 153 el 8-dic). El uso real de cuatro closers en producción reemplaza la reserva local.
@@ -94,7 +94,7 @@ Las reagendas reales desde el CRM ya ocurrieron y reemplazan la reagenda de prue
   nada escrito; CRM falla → webhook la cuelga sin duplicar; cancelación falla → aviso y la vieja no cuenta); vieja
   pasada no se cancela; webhook en los dos órdenes con la misma huella; guardián: ningún `fetch` a
   `api.calendly.com` con método de escritura fuera del módulo del cliente.
-- Recorrido en `dev:local` del diálogo (clic en todo, consola limpia) y una reagenda real en producción con Nicolás,
+- Recorrido en `dev:local` del diálogo (clic en todo, consola limpia) y una reagenda real en producción con closer C,
   verificada en su Calendly.
 - Typecheck, lint, build y tests del cambio limpios; checkpoint verde.
 

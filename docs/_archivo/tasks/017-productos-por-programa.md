@@ -15,8 +15,8 @@ reserva, 1:1...) para usarlos al registrar una venta.
 ## Alcance
 - Dentro: tabla `productos` (`programId`, `nombre`, `precioLista`, `moneda`, `activo`,
   `createdAt`), índice único por (`programId`, `nombre`).
-- Dentro: semilla por programa: "Programa completo" (Comunicarte USD 797, Tactical USD 1.500) y
-  "Reserva de cupo" (Comunicarte USD 400).
+- Dentro: semilla por programa: "Programa completo" (Comunicarte [monto], Tactical [monto]) y
+  "Reserva de cupo" (Comunicarte [monto]).
 - Dentro: `lib/catalogo/productos.ts` sobre el molde.
 - Dentro: `/productos` con `paginaConRol("gerente", "closer")`; las escrituras con
   `requireRole("gerente", "closer")`. Un closer solo ve y edita productos de sus programas.

@@ -12,7 +12,7 @@ Sesión **P3**, frente de pantallas de la ola O6. Arranca cuando el 193 esté en
 
 ## Por qué existe
 
-**A-99 (Mani, 4-oct).** Recursos crece en scroll de página con cada recurso y cada link de pago. Tiene que ser
+**A-99 (desarrollo, 4-oct).** Recursos crece en scroll de página con cada recurso y cada link de pago. Tiene que ser
 pantalla fija como el resto del CRM.
 
 ## Alcance

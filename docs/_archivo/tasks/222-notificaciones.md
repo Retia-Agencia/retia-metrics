@@ -10,7 +10,7 @@ status: done
 
 ## Por qué existe
 
-"Necesita atención" es un scroll infinito. Mani quiere enterarse del estado de su operación de un vistazo, filtrar
+"Necesita atención" es un scroll infinito. Desarrollo quiere enterarse del estado de su operación de un vistazo, filtrar
 por tipo y llegar al deal en un clic: *"literalmente las tarjetas que salen en Deals"*, sin Kanban.
 
 ## Alcance

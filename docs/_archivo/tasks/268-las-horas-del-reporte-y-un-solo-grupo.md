@@ -1,7 +1,7 @@
 ---
 id: 268
 etapa: hub
-serves: "ADR 0089 (las horas viven en el CRM) · pedido de Dani Tovar del 15-oct (8, 11, 14, 17 y 20 h) · Mani, 15-oct: un solo grupo para todos los programas"
+serves: "ADR 0089 (las horas viven en el CRM) · pedido de gerencia del 15-oct (8, 11, 14, 17 y 20 h) · desarrollo, 15-oct: un solo grupo para todos los programas"
 depends: [265, 267]
 status: done
 ---
@@ -24,7 +24,7 @@ Las horas ya viven en el CRM (265) y la base acepta de 0 a 23 (`reportes_whatsap
 4. El cron de Juanito `0 6-19 * * 1-5` (`src/scheduler/semaforo-retia.js`): una hora que el CRM acepte y el cron
    no cubra **no se manda, sin ningún error**. Las 20 h hoy caen ahí.
 
-## Decisiones (Mani, 15-oct)
+## Decisiones (desarrollo, 15-oct)
 
 1. **Una sola lista: la del CRM.** Juanito pregunta **cada hora en punto** (`0 * * * 1-5`) y el CRM decide si a esa
    hora toca algo (`queTocaAhora` ya lo hace). Así una hora nueva no exige tocar Juanito.
@@ -53,10 +53,10 @@ Las horas ya viven en el CRM (265) y la base acepta de 0 a 23 (`reportes_whatsap
       `.env.bak-<fecha>`) y compose; tests; suite en Linux con la línea base; deploy `alcance: todo` mirando antes
       los pushes de closers agendados (`calendly_pushes`, ver el handoff del CRM del 15-oct).
 - [x] Recorrido local: cargar 8, 11, 14, 17 y cierre 20; la vista previa del cierre dice 20:00.
-- [x] En producción, con el ok de Mani: el reporte de los tres programas con esas horas, encendido.
+- [x] En producción, con el ok de desarrollo: el reporte de los tres programas con esas horas, encendido.
 
 ## Fuera
 
-- El **presupuesto del día** en el mensaje (Michael, 15-oct: "presupuesto para ese día, no se mueve en todo el
+- El **presupuesto del día** en el mensaje (operaciones, 15-oct: "presupuesto para ese día, no se mueve en todo el
   día"): espera la respuesta de Pauta sobre de dónde sale (ver las preguntas del 15-oct en el handoff).
 - Cambiar qué métricas lleva el mensaje.

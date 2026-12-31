@@ -1,14 +1,14 @@
 ---
 id: 528
 etapa: mcp
-serves: "restricciones.md (escala real, diseña para diez veces) · docs/mcp.md §4 regla 7 (listas largas se paginan en SQL) · pedido de Mani del 9-dic: todo el equipo usará el MCP y no puede estar hecho a fuerza bruta"
+serves: "restricciones.md (escala real, diseña para diez veces) · docs/mcp.md §4 regla 7 (listas largas se paginan en SQL) · pedido de desarrollo del 9-dic: todo el equipo usará el MCP y no puede estar hecho a fuerza bruta"
 depends: [526]
 status: done  # 16-dic: p95 medido
 ---
 
 # 528 · Las lecturas del MCP sin fuerza bruta: el Hub y las listas a la escala del equipo
 
-> Pedido de Mani, 9-dic, tras el brief «Estado del MCP del CRM de Retia»: todo el equipo de Retia empieza a usar el MCP; tiene que
+> Pedido de desarrollo, 9-dic, tras el brief «Estado del MCP del CRM de Retia»: todo el equipo de Retia empieza a usar el MCP; tiene que
 > ser un sistema que aguante, no uno armado a fuerza bruta.
 
 ## Por qué
@@ -17,8 +17,8 @@ Medido en producción (`mcp_llamadas`, últimos 30 días al 9-dic, solo lectura)
 | Herramienta | Mediana | p95 | Consultas SQL por llamada |
 |---|---|---|---|
 | `resumen_del_hub` | 0,9 s | 6,8 s | mediana 207, máx. 470 |
-| `ficha_de_deal` | 1,5 s | 2,8 s | 73 |
-| `tablero_de_deals` | 0,7 s | 2,0 s | 27 |
+| `ficha_de_deal` | 1,5 s | 2,8 s | [n] |
+| `tablero_de_deals` | 0,7 s | 2,0 s | [n] |
 
 Además, cuatro listas se arman completas y se cortan en memoria: `students` (`lib/mcp/herramientas/students.ts:53`),
 `cartera_vencida` (`decisiones.ts:74`), `bandeja` (`operacion.ts:312`) y `consultar_hechos` agrupado por SKU (`hechos.ts:163`).
@@ -48,7 +48,7 @@ peticiones.
 - [x] `students`, `cartera_vencida`, `bandeja` y `consultar_hechos` por SKU paginan en SQL; sus tests de paginación siguen verdes.
   **9-dic: `consultar_hechos` por SKU pagina en SQL (#260). Las otras tres no, por decisión del ADR 0119 punto 15:** leen con la
   función de su pantalla para no tener una segunda definición; su costo en consultas es fijo y tiene tope, y el ADR fija
-  cuándo revisarlo (bandeja con más de 10.000 filas de atención o p95 de más de 3 s).
+  cuándo revisarlo (bandeja con más de [n] filas de atención o p95 de más de 3 s).
 - [x] Paridad con el Hub verde en el CI (#260, 9-dic, medida con la memoria de producción).
 - [x] Una semana después del merge, p95 de `resumen_del_hub` en producción medido y anotado aquí (16-dic: 2,1 s, antes 6,8 s).
 
@@ -79,13 +79,13 @@ peticiones.
   |---|---|---|
   | `resolverContextoDeVista` | 3 | 0 |
   | `armarVistaDelDashboard` (compartido con la pantalla) | 40 | 8 (6) |
-  | `cargarPautaSemanal` | 47 | 17 (13) |
+  | `cargarPautaSemanal` | [n] | 17 (13) |
   | `vistaDeEscalera` | 5 | 0 |
   | `leerProyeccion` | 8 (10) | 0 (1) |
   | `leerCumplimientoDeCohorte` | 22 (24) | 1 (2) |
-  | `cargarRoasDePauta` | 24 | 4 |
-  | `calcularProyeccionDeRoas` | 3 | 0 |
-  | show por cita, citas por tipo, ventas por tipo de cierre, desglose por SKU | 1 cada uno | 0 |
+  | `cargarRoasDePauta` | [n] | [n] |
+  | `calcularProyeccionDeRoas` | [n] | [n] |
+  | show por cita, citas por tipo, ventas por tipo de cierre, desglose por SKU | 1 cada uno | [n] |
 
   **Después**, 0 idénticas en todos: `este_mes` 77 (1 de todo) y 80 (4, 8 y 10 de todo); `hoy` y `mes_pasado` 75 / 78;
   `ultimos_28` y custom desde marzo (37 semanas) 81 / 84. El costo ya no crece con semanas, cohortes ni closers. Costo marginal
@@ -102,7 +102,7 @@ peticiones.
   de su deal). Test nuevo en `tests/mcp-hechos.test.ts`: el grupo de un SKU da la misma cifra que el filtro por ese SKU y pagina.
 
   **Guardián:** `tests/consultas-por-herramienta-mcp.test.ts`, tope exacto por herramienta (80 resumen, 84 resumen desde marzo,
-  13 students, 9 cartera, 23 bandeja general y por sección, 7 hechos por SKU), 0 idénticas, y el mismo costo con 4 y con 8 de
+  varios students, 9 cartera, 23 bandeja general y por sección, 7 hechos por SKU), 0 idénticas, y el mismo costo con 4 y con 8 de
   todo.
 
   **No hecho: paginar en SQL `students`, `cartera_vencida` y `bandeja`.** Quién entra en esas listas y en qué orden lo deciden
@@ -128,45 +128,45 @@ peticiones.
     ordenar por X, agrupa por X.» en vez de romper la consulta.
   - **Día en curso.** `sincronizarDiaEnCurso` olvidaba prefijos que no existen y no olvidaba `gastoCrudoDeLaUnion:` ni
     `diasConGastoDeLaUnion:`: tras sincronizar, la misma llamada seguía leyendo el gasto de antes.
-  - **Guardián ampliado:** `resumen_del_hub` como closer 79, `ficha_de_deal` (closer) 48, `tablero_de_deals` 20,
+  - **Guardián ampliado:** `resumen_del_hub` como closer, `ficha_de_deal` (closer) 48, `tablero_de_deals` 20,
     `mis_cifras` (closer) 41; medidas sin cambio de código, sin idénticas y sin N+1.
 - **9-dic, producción justo después del deploy de #260** (`mcp_llamadas`, una llamada por caso, en frío): `resumen_del_hub`
-  hizo 79 consultas en LiderArte (31 leads), 84 y 96 a 97 en Comunicarte y Tactical Investor (más de mil leads cada uno),
+  hizo 79 consultas en LiderArte (varios leads), 84 y 96 a 97 en Comunicarte y Tactical Investor (más de mil leads cada uno),
   contra la mediana de 207 y el máximo de 470 de antes. El costo no crece con el tamaño del programa; la diferencia sale de
   las ramas que activan los datos reales (más cohortes y cuentas de pauta que la siembra del guardián). Duración: de 0,4 a
-  2,4 s. Abono por SKU de Comunicarte en noviembre: 22.384 USD, igual a la caja del Hub.
+  2,4 s. Abono por SKU de Comunicarte en noviembre: [monto], igual a la caja del Hub.
 - **9-dic, tercera entrega: el costo de cada consulta, no solo cuántas son.** Medido con `EXPLAIN ANALYZE` sobre producción, solo
   lectura, Comunicarte. Dos causas:
   - `crm_definicion.citas` numera todas las citas con una ventana, y Postgres la recalculaba por cada fila que la unía (271
     veces en una consulta). Ahora la primera cita se calcula una vez por consulta (`esPrimeraCitaDelDeal`) y el tipo de cierre
     lee solo las citas de su deal (LATERAL en `ventasConTipoDeCierreDelAlcance`). Tiempo de base de `resumen_del_hub`: `este_mes`
-    714 → 368 ms, `desde_el_inicio` 1.628 → 562 ms.
-  - `alertasDelDeal` armaba la bandeja del equipo entero (unos 2.200 deals) para quedarse con un deal. Ahora lee
+    714 → 368 ms, `desde_el_inicio` [n] → 562 ms.
+  - `alertasDelDeal` armaba la bandeja del equipo entero (unos deals) para quedarse con un deal. Ahora lee
     `pendientesDelDeal`, las mismas secciones con el alcance de un deal (la cartera también): `ficha_de_deal` pasa de 57 a 46 consultas.
-  - Mismas cifras: 12 resúmenes (4 programas por 3 periodos) y las alertas de 315 deals, sin diferencias con el código anterior.
+  - Mismas cifras: 12 resúmenes (4 programas por 3 periodos) y las alertas de varios deals, sin diferencias con el código anterior.
   - Por mirar: con 5 resúmenes a la vez cada uno tarda de 1,6 a 2,0 s, contra 0,6 a 0,8 s solo. No está medido si el límite es
     el pool de 5 conexiones o la CPU de la base; se vuelve a medir con este cambio en producción antes de tocar el pool.
 - **9-dic, producción después del #287: el límite con llamadas a la vez es la CPU de la base, no el pool.** Cinco
   `resumen_del_hub` de Comunicarte a la vez (este mes, mes pasado, últimos 28, desde el inicio, octubre), en caliente: 2,0 a
   3,0 s cada uno. No se compara con los 1,6 a 2,0 s de antes: no se guardó qué periodos eran. `pg_stat_activity` durante la
   corrida: hasta 16 consultas activas a la vez y 458 de 475 muestras sin espera (CPU). Subir el pool lo empeora.
-  `pg_stat_statements`: 17,5 s de base, y cuatro consultas suman el 75 % (una vez por llamada cada una): los deals del programa con
+  `pg_stat_statements`: 17,5 s de base, y cuatro consultas suman el [%] (una vez por llamada cada una): los deals del programa con
   sus ciclos (`string_agg` por deal, 5,2 s), los envíos crudos de pauta (2,9 s), las agendas de pauta por día (2,9 s) y las
   agendas de pauta de la cohorte (2,1 s). Ese es el siguiente arreglo. `ficha_de_deal`: 0,39 s y 47 consultas (una sola llamada).
 - **Cuarta entrega (9-dic): las cuatro consultas que cargan la CPU.** (a) Los ciclos de los deals se calculan una vez por consulta
-  (`ciclosPorDeal`) y no una vez por deal: de 120 a 17 ms, medido sin la proyección UTM, que la quita (b). 0 distintos en los 5.684 deals
+  (`ciclosPorDeal`) y no una vez por deal: de 120 a 17 ms, medido sin la proyección UTM, que la quita (b). 0 distintos en los deals
   vigentes de los cinco programas, con y sin `soloCupo`. (b) Las llaves de atribución de `respuestas` quedan guardadas en
-  `submissions.respuestas_utm` (migración 0183): extraerlas al leer costaba 105 de 110 ms. Mismo contenido en los 9.885 envíos.
-  (c) `crm_definicion.id_en_arbol` pasa a plpgsql con el mismo cuerpo: en la base local, 3.000 filas bajan de 275 a 56 ms, 0
+  `submissions.respuestas_utm` (migración 0183): extraerlas al leer costaba 105 de 110 ms. Mismo contenido en los envíos.
+  (c) `crm_definicion.id_en_arbol` pasa a plpgsql con el mismo cuerpo: en la base local, [n] filas bajan de 275 a 56 ms, 0
   distintas. La 0183 va **antes** del deploy. El efecto de (b) y (c) en producción se mide después de aplicarla.
 - **9-dic, producción con la 0183 aplicada y el #288 vivo.** Los mismos cinco `resumen_del_hub` de Comunicarte a la vez: 0,9 a 2,1 s
   cada uno, contra 2,0 a 3,0 s.
-- **9-dic, ¿aguanta al equipo entero a la vez?** 21 personas (todas menos media) con lo típico de su rol en el mismo instante:
-  62 llamadas por tanda, dos tandas, 0 fallas; la más lenta 6,3 s (`resumen_del_hub`, 2,6 s solo). Corrido desde un solo proceso
-  local con 25 conexiones a producción, así que mide el código y la base, no las instancias de Vercel. La base gastó unos 18 s en 138 llamadas.
-- **9-dic, cada persona contra cada lectura.** Las 23 personas activas, cada herramienta de lectura que ven en cada programa que
+- **9-dic, ¿aguanta al equipo entero a la vez?** varias personas (todas menos media) con lo típico de su rol en el mismo instante:
+  varias llamadas por tanda, dos tandas, 0 fallas; la más lenta 6,3 s (`resumen_del_hub`, 2,6 s solo). Corrido desde un solo proceso
+  local con 25 conexiones a producción, así que mide el código y la base, no las instancias de Vercel. La base gastó unos 18 s en varias llamadas.
+- **9-dic, cada persona contra cada lectura.** Las personas activas, cada herramienta de lectura que ven en cada programa que
   ven (menos `consultar_metrica`, `consultar_datos`, `definiciones_de_metricas` y `horas_disponibles`), en sesión de solo lectura:
-  743 llamadas, 0 fallas, la salida cumple su esquema. Salió un hueco: `pauta_roas` pedía un id que ninguna herramienta
+  varias llamadas, 0 fallas, la salida cumple su esquema. Salió un hueco: `pauta_roas` pedía un id que ninguna herramienta
   entregaba; desde el #289 lista campañas, conjuntos y anuncios. Media solo veía
   `programas_visibles` y `capacidades`; desde el #290 también consulta su pantalla (`contenido_de_media`, solo lectura).
 - **16-dic, medición en producción.** `mcp_llamadas` desde el 9-dic 06:50 UTC hasta el 16-dic 14:27 UTC, solo lectura. Antes: los 30
@@ -175,14 +175,14 @@ peticiones.
   | Herramienta | Llamadas | Mediana antes → después | p95 antes → después | Consultas antes → después |
   |---|---|---|---|---|
   | `resumen_del_hub` | 203 | 0,9 → 0,8 s | 6,8 → 2,1 s | mediana 207, máx. 470 → mediana 84, máx. 100 |
-  | `ficha_de_deal` | 58 | 1,5 → 0,2 s | 2,8 → 0,4 s | 73 → mediana 48, máx. 68 |
-  | `tablero_de_deals` | 97 | 0,7 → 0,1 s | 2,0 → 0,2 s | 27 → mediana 23, máx. 36 |
+  | `ficha_de_deal` | [n] | 1,5 → 0,2 s | 2,8 → 0,4 s | 73 → mediana 48, máx. 68 |
+  | `tablero_de_deals` | [n] | 0,7 → 0,1 s | 2,0 → 0,2 s | 27 → mediana 23, máx. 36 |
   | `bandeja` | 54 | sin medir → 0,25 s | sin medir → 0,6 s | mediana 31, máx. 38 |
   | `students` | 42 | sin medir → 0,1 s | sin medir → 0,2 s | mediana 17, máx. 20 |
   | `cartera_vencida` | 38 | sin medir → 0,1 s | sin medir → 0,2 s | mediana 13, máx. 16 |
   | `consultar_hechos` | 89 | sin medir → 0,1 s | sin medir → 0,2 s | mediana 8, máx. 14 |
 
-  Se cumplen los cuatro criterios de cierre: `resumen_del_hub` con 20 llamadas o más (203), p95 menor que 6,8 s (2,1 s) y máximo de
+  Se cumplen los cuatro criterios de cierre: `resumen_del_hub` con varias llamadas o más (203), p95 menor que 6,8 s (2,1 s) y máximo de
   120 consultas o menos (100); `bandeja` con p95 de 3 s o menos (0,6 s), así que no se dispara la revisión del ADR 0119 punto 15.
-  Sesgo revisado: 150 de las 203 llamadas son del 14-dic y 31 hacen menos de 10 consultas o no las registran. Sin el 14-dic
-  ni esas 31 quedan 52 llamadas con p95 de 2,8 s, que también cumple.
+  Sesgo revisado: parte de las llamadas son del 14-dic y 31 hacen menos de 10 consultas o no las registran. Sin el 14-dic
+  ni esas 31 quedan varias llamadas con p95 de 2,8 s, que también cumple.

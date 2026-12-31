@@ -4,7 +4,7 @@ etapa: avisos
 serves: "docs/pushes/plan.md · enmienda del ADR 0114 · restricciones nada-publico, fechas-de-bogota, escala-real"
 depends: [570]
 status: todo
-pedido_por: "Mani, 15-dic: que los pushes le lleguen directo al lead desde el número oficial y se configuren y vigilen en el CRM. Problema: el closer los reenvía a mano y nadie sabe si salieron"
+pedido_por: "desarrollo, 15-dic: que los pushes le lleguen directo al lead desde el número oficial y se configuren y vigilen en el CRM. Problema: el closer los reenvía a mano y nadie sabe si salieron"
 usuarios: "los leads con cita de Comunicarte; gerencia y sus closers miran los envíos"
 pantalla: "Programa, pestaña «Pushes», y la ficha del deal junto a la llamada"
 medida_de_uso: "select estado, count(*) from push_envios where created_at > now() - interval '30 days' group by 1"

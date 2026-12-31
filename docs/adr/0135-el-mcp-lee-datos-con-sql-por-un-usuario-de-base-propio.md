@@ -1,12 +1,12 @@
 # 0135 — El MCP lee datos con SQL de solo lectura, por un usuario de base propio y un alcance que fija el servidor
 
-- **Estado:** aceptado · 18-nov-2026 (Mani: decisiones del 18-nov sobre el ticket 407, y aprobación del cambio de diseño tras el hallazgo de abajo).
+- **Estado:** aceptado · 18-nov-2026 (desarrollo: decisiones del 18-nov sobre el ticket 407, y aprobación del cambio de diseño tras el hallazgo de abajo).
 - **Amplía:** ADR 0119 (el MCP del CRM). **Confirma:** ADR 0043 y 0048 (el programa es frontera), ADR 0115 N1 (un concepto, una definición), ADR 0026 y 0038 (lo anulado no cuenta), ADR 0025 (el developer no se restringe).
 - **Ticket:** 407, fase 1. La enmienda del 10-dic, en el 542.
 
 ## Enmienda del 10-dic: se lee todo menos los secretos, y todos los roles
 
-Decisión de Mani en el grill del ticket 538. Manda sobre los puntos 4, 5, 6 y 7 de abajo en lo que los contradiga.
+Decisión de desarrollo en el grill del ticket 538. Manda sobre los puntos 4, 5, 6 y 7 de abajo en lo que los contradiga.
 
 - **Todas las tablas.** Una vista por tabla, además de las nueve de hechos, generada desde el registro por columna. Las siete
   columnas secretas no están en ninguna vista, tampoco para el developer.
@@ -84,7 +84,7 @@ con el rol ya bajado devolvió todas las filas de `public`, de todos los program
 9. **Toda respuesta de `consultar_datos`** trae `como_se_calculo`, `es_cifra_del_hub: false` y las métricas del Hub relacionadas; las instrucciones del servidor mandan responder una métrica registrada con `consultar_metrica` y reservar `consultar_datos` para explorar.
 10. **La validación del texto** (`validarSoloSelect`: un solo SELECT, sin escrituras, `set_config`, `fijar_alcance` ni esquemas ajenos) **solo da mejores mensajes**; la base es la barrera y sus pruebas la ejercen con SQL hostil sin pasar por la validación (`ejecutarAcotado`).
 
-## Enmienda del 18-nov (tres decisiones de Mani, auditoría de coherencia §5)
+## Enmienda del 18-nov (tres decisiones de desarrollo, auditoría de coherencia §5)
 
 - **La venta se fecha por el primer pago** (abono vigente más antiguo, en Bogotá), con respaldo al día de la etapa si no hay abono. `ventas` expone `dia_de_venta` (la definición nueva; es también `dia`, `semana` y `mes`) y `dia_de_etapa` (la anterior). Otra sesión cambia `lib/queries/metricas-filtros.ts`; mientras no aterrice, el test de paridad compara el módulo contra `dia_de_etapa` y afirma `dia_de_venta` aparte. Al aterrizar, la paridad pasa a `dia`.
 - **`envios` expone `tipo`** (`completo` o `parcial`); su día es `coalesce(fecha_envio, created_at)` en Bogotá (todos los parciales tienen `fecha_envio` nulo). Un parcial de alguien que después completó (mismo formulario y token) no aparece. Registros = `tipo = 'completo'`.

@@ -32,7 +32,7 @@ mañana cambia el % de ComunicArte, la comisión de septiembre no se mueve (ADR 
   `comision_por_venta_usd` del código y de la pantalla; la columna se quita en una migración posterior al
   despliegue (AGENTS: primero el código sin ella).
 - **Dentro:** el dashboard muestra la comisión por programa, nunca sumada (ADR 0048), con la moneda al lado.
-- **Fuera:** los números de cada programa: los da Dani (QD-5). Se cargan como dato desde la pantalla.
+- **Fuera:** los números de cada programa: los da gerencia (QD-5). Se cargan como dato desde la pantalla.
 
 ## Done cuando
 

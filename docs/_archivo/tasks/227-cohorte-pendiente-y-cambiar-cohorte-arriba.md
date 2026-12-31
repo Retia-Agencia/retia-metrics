@@ -1,7 +1,7 @@
 ---
 id: 227
 etapa: O8
-serves: "A-134, A-135; decisión de Mani del 9-oct"
+serves: "A-134, A-135; decisión de desarrollo del 9-oct"
 depends: []
 status: done
 ---
@@ -10,11 +10,11 @@ status: done
 
 ## Por qué existe
 
-Mani (9-oct): el cambio de cohorte tiene que ser **muy evidente**. Hoy el botón vive dentro de Facturación y nadie
+Desarrollo (9-oct): el cambio de cohorte tiene que ser **muy evidente**. Hoy el botón vive dentro de Facturación y nadie
 lo encuentra. Y para mandar a alguien a Próxima cohorte, la cohorte futura tiene que existir, pero Gerencia muchas
 veces todavía no sabe cuándo abren las ventas ni cuándo arrancan las clases: hoy no la puede crear sin inventar fechas.
 
-Son dos cosas distintas y se quedan separadas (Mani, 9-oct):
+Son dos cosas distintas y se quedan separadas (desarrollo, 9-oct):
 - **Cambiar cohorte**: mueve el deal **ya** a otra cohorte que vende hoy (o futura/activa si es student). Sube arriba.
 - **Próxima cohorte**: el deal **espera** una cohorte futura. Sigue en Anotar.
 

@@ -1,6 +1,6 @@
 # Lo que toca hacer
 
-Weekly del 4-nov-2026 con Daniel Tovar. Este documento es el plan de trabajo que sale de ahí. Si hay que retomar o reforzar algo, la fuente oficial de lo que pidió Daniel es la transcripción: [`docs/reportes/weekly-2026-11-04-transcripcion.md`](../reportes/weekly-2026-11-04-transcripcion.md). Las partes del Hub están en las líneas 148 a 430.
+Weekly del 4-nov-2026 con gerencia. Este documento es el plan de trabajo que sale de ahí. Si hay que retomar o reforzar algo, la fuente oficial de lo que pidió gerencia es la transcripción: `docs/reportes/weekly-2026-11-04-transcripcion.md` (insumo fuera del repo). Las partes del Hub están en las líneas 148 a 430.
 
 ## 1. Las dos prioridades
 
@@ -18,7 +18,7 @@ Weekly del 4-nov-2026 con Daniel Tovar. Este documento es el plan de trabajo que
 
 Estos cuatro criterios ya son el ADR 0115 (N1 a N9). Lo nuevo es que ahora son la vara con la que se cierra cada página.
 
-## 3. Lo que pidió Daniel (resumen, con línea de la transcripción)
+## 3. Lo que pidió gerencia (resumen, con línea de la transcripción)
 
 - Los filtros deben servir: hoy "la data está metida pero todavía no es útil por los filtros" (l. 290 aprox.).
 - Periodo y cohorte/SKU son filtros **separados**, y debe verse la fecha de la primera venta de la cohorte (l. 224 a 235). Ya existe el 377.
@@ -28,7 +28,7 @@ Estos cuatro criterios ya son el ADR 0115 (N1 a N9). Lo nuevo es que ahora son l
 - Fuente única de verdad: reporte descargable en PDF con los filtros puestos (l. 296 a 300). Ya existe el 373.
 - La usabilidad pesa tanto como los datos: si es difícil, no se usa (l. 301).
 
-## 4. Lo que pidió Mani en el recorrido del 4-nov (Hub › Hoy)
+## 4. Lo que pidió desarrollo en el recorrido del 4-nov (Hub › Hoy)
 
 Se numera igual que su nota para poder citarlo. Cada ítem apunta a la sección del Hub que toca.
 
@@ -47,7 +47,7 @@ Se numera igual que su nota para poder citarlo. Cada ítem apunta a la sección 
 
 ### B. Hub › Hoy, ítem por ítem
 
-| # de Mani | Qué dijo | Qué hay que hacer |
+| # de desarrollo | Qué dijo | Qué hay que hacer |
 |---|---|---|
 | 1 | Botón Info | Es A1 |
 | 2 | "Cupos del día" y "leads del día" no se presionan. La meta sale vacía y se define en configuración. "Objetivo", "agenda", "flecha", "venta", "porcentaje" son convenciones nuestras. "Ventana del ritmo" y "muestra mínima de conversión" no se entienden en el pop-up de configuración | Hacer presionables las dos cifras. Meta vacía muestra "—" y el botón para configurarla. Renombrar cada término (sección 5) y reescribir el panel de configuración con una frase por campo y un ejemplo |
@@ -55,7 +55,7 @@ Se numera igual que su nota para poder citarlo. Cada ítem apunta a la sección 
 | 4 | "% de show" y "% de cierre" están metidos entre las barras sin relación | Sacarlos del medio. Van como cifra propia encima del embudo, o al lado de la transición que miden |
 | 5 | ¿Qué define qué tan llena está la barra? ¿Cuál es el máximo? "Meta" y "real" no se entienden. "Meta" es ambiguo (pauta, empresa, objetivo) | Regla visible: el 100 % de la barra es el total de leads del día y cada barra siguiente se mide contra él. Con el número a la vista. Ver glosario de "meta" en la sección 5 |
 | 6 | "Necesarios para llegar" no se sabe de dónde sale. Tiene un dropdown con las ventas por día y el cálculo. No hay jerarquía ni historia | Es la decisión D1 del ticket 378. La cadena (ventas por día ÷ cierre ÷ show ÷ agenda por lead) pasa al Info como diagrama de pasos. En la pantalla queda una tarjeta con el número y su enlace al Info |
-| 7 | "26 leads por día" y "ventas del día" no se sabe qué son. Sin títulos ni cuadros | Cada una pasa a tarjeta con título |
+| 7 | "varios leads por día" y "ventas del día" no se sabe qué son. Sin títulos ni cuadros | Cada una pasa a tarjeta con título |
 | 8 | "Moneda", "ventas del día", "detalle de caja": sin conteo ni jerarquía | Una tarjeta Dinero del día con vendido, recaudado y por cobrar, el conteo de ventas y el detalle por moneda como filas, no como texto corrido |
 | 9 | "Agendas del día" repite datos y "por closer" repite. Debe ser su tarjeta, sin dropdown | Una sola tarjeta de agendas, con el desglose por closer como parte de ella |
 | 10 | "¿Qué pasó con cada agenda?" debe ser más descriptivo y trazable: canceladas, pendientes y las 8 de cada closer | Estados con conteo, cada uno abre la lista. Cada cita abre su llamada (ya pedido en el 378) |
@@ -80,12 +80,12 @@ Orden de arriba hacia abajo. Cada bloque es una tarjeta. Nada plegado.
 
 Hoy solo se detalló Hoy. Cada una repite el mismo ciclo: **Info + tarjetas + vocabulario + cada cifra abre su lista + datos contrastados con producción**.
 
-| Página | Estado de partida | Lo que Daniel pidió y falta cerrar |
+| Página | Estado de partida | Lo que gerencia pidió y falta cerrar |
 |---|---|---|
 | Comercial | 379 en main, sin checkpoint verde | Filtros útiles. Agendas por día, no solo acumulado. Periodo anterior solo a pedido |
 | Dinero | 380 en main, sin checkpoint verde | Tres columnas siempre. Histórico de la cohorte en las gráficas. Fecha de la primera venta del SKU visible |
 | Pauta | Sin ticket de entendimiento | ROAS por fecha de creación de la cita, alerta de agendas pendientes, ROAS proyectado por closer. Es la más densa: partirla en origen y rendimiento |
-| Origen | Sin ticket de entendimiento | Sentarse con César a entender el tracking de UTM antes de tocarla (acuerdo del weekly) |
+| Origen | Sin ticket de entendimiento | Sentarse con pauta B a entender el tracking de UTM antes de tocarla (acuerdo del weekly) |
 
 ## 5. Glosario de vocabulario (aplicado a Hoy el 4-nov)
 
@@ -104,11 +104,11 @@ El problema de fondo es que "meta" se usa para tres cosas distintas y "real" no 
 | Venta / ventas | Puede ser deal o dinero | **Cupo vendido** (conteo) y **Vendido** (dinero) |
 | Objetivo (sin decir de qué) | Nadie sabe objetivo de qué | Siempre con su apellido: **Objetivo del mes**, **Objetivo de la cohorte**, **Objetivo de la semana**. Con una frase al lado: "lo que queremos vender" |
 | Flecha (↑ ↓ junto a una cifra) | No dice contra qué compara | **Cambio frente a ayer / la semana pasada**, con el periodo escrito: "▲ 12 % vs. semana pasada" |
-| Porcentaje suelto (% show, % cierre) | No dice de qué sobre qué | Siempre con su cuenta a la vista: "Show 46 % (18 de 39 citas)". Nombre: **Asistencia a la cita** y **Cierre de ventas**. "Show" queda como palabra de uso interno del equipo, se acepta junto al nombre largo |
+| Porcentaje suelto (% show, % cierre) | No dice de qué sobre qué | Siempre con su cuenta a la vista: "Show [%] (parte de las citas)". Nombre: **Asistencia a la cita** y **Cierre de ventas**. "Show" queda como palabra de uso interno del equipo, se acepta junto al nombre largo |
 
 Regla para todo el Hub: ninguna cifra sin su unidad, su periodo y su base ("de qué sobre qué"). Si no cabe en la tarjeta, va en el Info.
 
-**Dónde aparecen esas palabras (aclaración de Mani):** "objetivo", "agenda", "venta", "porcentaje", "ventana del ritmo" y "muestra mínima de conversión" son los textos de los **6 campos del panel Configuración de Hoy**. No se entiende qué es cada uno, para qué se define ni sobre qué cifra incide. Cada campo lleva: nombre humano, para qué sirve, qué cifras de Hoy cambia, un ejemplo con números y de dónde sale el valor si no está configurado. Los campos se agrupan por tarjeta y su explicación vive en el Info.
+**Dónde aparecen esas palabras (aclaración de desarrollo):** "objetivo", "agenda", "venta", "porcentaje", "ventana del ritmo" y "muestra mínima de conversión" son los textos de los **6 campos del panel Configuración de Hoy**. No se entiende qué es cada uno, para qué se define ni sobre qué cifra incide. Cada campo lleva: nombre humano, para qué sirve, qué cifras de Hoy cambia, un ejemplo con números y de dónde sale el valor si no está configurado. Los campos se agrupan por tarjeta y su explicación vive en el Info.
 
 **Estado:** aplicado a Hoy, a "¿Vamos a llegar?" y a Metas del mes desde `lib/vocabulario-metricas.ts` (un solo módulo; un guardián caza "Meta del…", "Necesarios para llegar" y "Cumplimiento a la fecha"). Falta aplicarlo a Comercial, Dinero, Pauta y Origen cuando se hagan.
 
@@ -139,8 +139,8 @@ Tickets existentes que quedan absorbidos o se cierran con esto: 378 (Hoy legible
 
 ## 7. Otros acuerdos del weekly (fuera del Hub)
 
-- Mani agenda 30 minutos con Andrea, Maru y Dana esta semana.
-- Sentarse con César para entender el tracking de UTM.
-- Majo y Dani Rodríguez (media) esperan a la semana que viene.
-- Escribirle a Alfredo y a Mariana de EstadoX para estar visible.
-- Los SKU los crean solo gerencia o Mani, con nomenclatura uniforme.
+- Desarrollo agenda 30 minutos con closer A, closer B y closer E esta semana.
+- Sentarse con pauta B para entender el tracking de UTM.
+- Media A y media B (media) esperan a la semana que viene.
+- Escribirle a los contactos de EstadoX de EstadoX para estar visible.
+- Los SKU los crean solo gerencia o desarrollo, con nomenclatura uniforme.

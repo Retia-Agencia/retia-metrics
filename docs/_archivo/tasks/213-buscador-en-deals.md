@@ -1,7 +1,7 @@
 ---
 id: 213
 etapa: corte
-serves: "Mani, 9-oct: encontrar un deal rápido"
+serves: "desarrollo, 9-oct: encontrar un deal rápido"
 depends: [207]
 status: done
 ---
@@ -10,8 +10,8 @@ status: done
 
 ## Por qué existe
 
-Leads tiene buscador; Deals no. Con más de 100 deals por programa, encontrar uno obliga a recorrer el
-Kanban o la tabla. Mani: una barra de búsqueda en Deals para filtrar por nombre, correo o número.
+Leads tiene buscador; Deals no. Con más de varios deals por programa, encontrar uno obliga a recorrer el
+Kanban o la tabla. Desarrollo: una barra de búsqueda en Deals para filtrar por nombre, correo o número.
 
 ## Alcance
 
@@ -36,6 +36,6 @@ Kanban o la tabla. Mani: una barra de búsqueda en Deals para filtrar por nombre
 - El texto NO va en la URL: `buscarDealsAccion` (server action, igual que Leads) devuelve ids de deals del programa;
   el Kanban filtra sus tarjetas y recalcula conteo, Potencial y Confirmado por columna (`columnasVisibles`). Los
   filtros de la URL y el orden no cambian.
-- Teléfono por dígitos (`regexp_replace`): "+57 300 111 0004" y "3001110004" encuentran el mismo deal. No encuentra
+- Teléfono por dígitos (`regexp_replace`): "+57 300 000 0000" y "3001110004" encuentran el mismo deal. No encuentra
   un número guardado SIN indicativo si se busca CON él.
 - Deals no tiene vista de tabla: solo Kanban.

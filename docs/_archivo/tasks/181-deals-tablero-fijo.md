@@ -12,7 +12,7 @@ Sesión **S1**, ola O4 parte 1. Sin migración.
 
 ## Por qué existe
 
-Mani usando el CRM (3-oct, noche): el tablero de Deals crece hacia abajo con cada deal nuevo y la página entera hace
+Desarrollo usando el CRM (3-oct, noche): el tablero de Deals crece hacia abajo con cada deal nuevo y la página entera hace
 scroll vertical. En HubSpot la página es fija, el tablero solo se desplaza a los lados y cada etapa hace scroll por
 dentro. Con la página fija queda lugar para ver cuánto dinero hay en cada etapa. Y con más deals, el closer necesita
 ordenar y filtrar por cohorte para que no se le sature. La tarjeta solo abre si se hace clic en el nombre.
@@ -27,7 +27,7 @@ ordenar y filtrar por cohorte para que no se le sature. La tarjeta solo abre si 
    scroll horizontal y columnas de ancho fijo.
 2. **Dinero al pie de cada etapa (A-82).** Debajo de cada columna, siempre visible, dos cifras en USD con `cifra`:
    - **Potencial:** la suma del **valor vendido** de los deals de esa etapa; un deal sin valor vendido cuenta el
-     **ticket base de su cohorte**. Cuentan todas las etapas, también Ganado y Cierre perdido (Mani).
+     **ticket base de su cohorte**. Cuentan todas las etapas, también Ganado y Cierre perdido (desarrollo).
    - **Confirmado:** lo abonado de esos deals.
    Las dos salen de `lib/queries/saldo.ts` (`saldosDeDeals` y su `sumaDeAbonos`): **ninguna suma de abonos a mano**
    (ADR 0024, `tests/saldo-centralizado.test.ts`). Abonos anulados no cuentan (`vigente`). Las cifras respetan los

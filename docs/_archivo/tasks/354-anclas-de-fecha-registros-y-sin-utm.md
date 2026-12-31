@@ -14,7 +14,7 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 
 - **C-04:** el 100 % de los parciales de Typeform llega con `fecha_envio` NULL (515/515, 675/675, 517/517) y
   `embudo-formulario.ts:~97-111` los descarta: "Dejó datos" = "Completó". El ROAS sí los cuenta (`created_at`). Faltan
-  178, 261 y 179 personas que solo dejaron datos.
+  178, 261 y varias personas que solo dejaron datos.
 - **R-07:** ~19 `AT TIME ZONE 'America/Bogota'` fuera de `hechos/fechas.ts`, y el día del envío tiene cuatro expresiones.
 - **C-11:** "Deals creados" por día del envío en el Hub y por `created_at` en la escalera (Tactical 885 contra 948).
 - **C-10:** "Leads" son personas en Comercial (875) y registros en Hoy (927).
@@ -26,7 +26,7 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 1. En `lib/queries/hechos/fechas.ts`, un ancla con nombre por hecho (envío = `coalesce(fecha_envio, created_at)`, agenda
    creada, cita, venta, abono) y un solo `diaEnBogota(col)`. Filtros, hechos, embudo del formulario, ROAS y Pauta las
    importan. O, si es más limpio, la ingesta escribe `fecha_envio` en el parcial y se rellena lo viejo (escribe en la
-   base: ok de Mani).
+   base: ok de desarrollo).
 2. "Deals creados" con una sola ancla, también en la escalera.
 3. `leadsDelRango` se borra o pasa a llamarse "Personas nuevas"; la meta de leads por día mide registros con
    `hechos/envio.ts`.
@@ -43,6 +43,6 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 - [x] Guardián de anclas de fecha mordido en los dos sentidos.
 - [x] Regla N8 (ADR 0115): la fila de `docs/metricas.md`, el vocabulario de `overview.md` §11 y cualquier ADR que cambie quedan reescritos en el mismo commit, título e índice incluidos.
 
-Pendiente: alcance 3. **Decisión de Mani, 7-nov: ambas cifras visibles con nombre propio, "Envíos" (registros, `hechos/envio.ts`) y "Leads" (personas); `leadsDelRango` deja de llamarse así en pantalla.** Falta decidir contra cuál de las dos se mide la meta de leads por día antes de construirlo.
+Pendiente: alcance 3. **Decisión de desarrollo, 7-nov: ambas cifras visibles con nombre propio, "Envíos" (registros, `hechos/envio.ts`) y "Leads" (personas); `leadsDelRango` deja de llamarse así en pantalla.** Falta decidir contra cuál de las dos se mide la meta de leads por día antes de construirlo.
 
 Cerrado el 7-nov (plan F7 del 385, §3): el alcance 3 sale al [397](./397-un-nombre-por-concepto-glosario-y-rotulos.md); los alcances 1, 2, 4, 5 y 6 están hechos y sus casillas marcadas.

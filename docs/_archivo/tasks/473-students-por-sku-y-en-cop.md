@@ -12,13 +12,13 @@ la tarjeta "Cohorte activa". Y que cualquier persona que abra Students (gerencia
 sola mirada, en USD y en COP, qué SKUs tiene cada estudiante y cuánto ha pagado de cada uno, con cada comprobante
 atribuido a su SKU.
 
-## Lo decidido (Mani, 1-dic)
+## Lo decidido (desarrollo, 1-dic)
 
 - **La ventana y la cohorte activa se quedan por dentro.** El Hub, «¿Vamos a llegar?», proyección, ritmo, semáforo,
   alertas, Juanito y la cartera siguen leyendo `cohorteActiva` por fechas (ADR 0139 punto 3, ADR 0140 punto 7). Este
   ticket **no** toca `lib/queries/cohortes.ts`, `lib/cohortes/estado.ts`, ni el popup de SKU. Solo quita la activa de
-  las pantallas donde sobra (Mani: "dejemos eso ya cableado si está sirviendo").
-- **COP = USD × TRM, y por defecto TODO a la TRM de hoy** (Mani, 1-dic): la publicación vigente hoy en Bogotá al
+  las pantallas donde sobra (desarrollo: "dejemos eso ya cableado si está sirviendo").
+- **COP = USD × TRM, y por defecto TODO a la TRM de hoy** (desarrollo, 1-dic): la publicación vigente hoy en Bogotá al
   abrir la pantalla, para cada cifra en COP (totales, valor vendido, descuento, pagado, saldo y cada abono). Un
   interruptor opcional, **"TRM del día del pago"**, apagado por defecto, cambia la tasa de lo que tiene fecha propia:
   cada abono (y por tanto Pagado y Recaudado) a la TRM del día en que se pagó, y Valor vendido y Descuento de cada SKU
@@ -40,10 +40,10 @@ atribuido a su SKU.
   (`pagos-de-student.tsx:77`), el texto que el 460 iba a retirar.
 - El detalle solo lista líneas **vendidas** (`lib/queries/pagos-de-students.ts`, filtro `linea.vendida`): una línea
   propuesta (1 en Students hoy) no se ve.
-- Todos los abonos están en USD (167; 156 vigentes). La TRM de hoy existe (3.495,77, 1-dic). **8 abonos** (del 16 al
+- Todos los abonos están en USD (167; 156 vigentes). La TRM de hoy existe ([n],77, 1-dic). **varios abonos** (del 16 al
   30-sep) son anteriores a la primera TRM guardada (1-oct): sin relleno, su COP del día sale "sin TRM".
-- Ejemplo de por qué importa la TRM del pago: un abono de USD 900 del 27-nov vale COP 3.267.801 a su TRM (3.630,89) y
-  COP 3.146.193 a la de hoy (3.495,77). Diferencia: COP 121.608.
+- Ejemplo de por qué importa la TRM del pago: un abono de [monto] del 27-nov vale [monto] a su TRM ([n],89) y
+  [monto] a la de hoy ([n]). Diferencia: [monto].
 
 ## Alcance
 
@@ -72,17 +72,17 @@ atribuido a su SKU.
 ### Parte 2 — Dinero: USD y COP, y lo pagado de cada SKU
 
 1. **TRM en una función de dominio** (`lib/trm/consultar.ts`): `trmDeHoy(db)` = la publicación vigente hoy en Bogotá
-   (`hoyEnBogota`); si no hay, la última publicada con su fecha ("TRM 3.495,77, publicada el 28-nov"); si no hay
+   (`hoyEnBogota`); si no hay, la última publicada con su fecha ("TRM [n],77, publicada el 28-nov"); si no hay
    ninguna, nulo. Las TRM de los abonos salen de **una** llamada a `tasasDelRango(min fecha, max fecha)`.
 2. **Relleno de las fechas sin TRM:** `leerTrm` (`lib/trm/registrar.ts:34-43`) baja su relleno hasta la primera fecha
    de abono, como ya hace con el primer gasto. Sin script aparte: el cron de pauta lo hace en su próxima corrida, por el
    único escritor (`registrarTasa`).
 3. **Selector "Ver en: USD · COP"** en la barra de Students (parámetro `moneda=cop`, servidor). En COP: columna Saldo
-   y pie (Recaudado, Por cobrar) en COP, y debajo del pie una línea fija: "COP a TRM 3.495,77 vigente hoy, 1-dic-2026
+   y pie (Recaudado, Por cobrar) en COP, y debajo del pie una línea fija: "COP a TRM [n],77 vigente hoy, 1-dic-2026
    (Superintendencia Financiera)". En USD, todo como hoy. La moneda va siempre al lado del número.
    Con COP elegido aparece el interruptor **"TRM del día del pago"** (parámetro `trm=pago`, servidor, apagado por
    defecto). Prendido: Recaudado del pie suma cada abono a su TRM y el rótulo pasa a "Recaudado a la TRM de cada pago;
-   Por cobrar a TRM 3.495,77 de hoy". La URL conserva el estado (se puede compartir con contabilidad).
+   Por cobrar a TRM [n],77 de hoy". La URL conserva el estado (se puede compartir con contabilidad).
 4. **Detalle de pagos por estudiante, atribuido por SKU** (`components/deals/pagos-de-student.tsx`,
    `lib/queries/pagos-de-students.ts`). Al abrirlo desde cualquier línea muestra **todo el estudiante**, con la línea
    abierta resaltada:
@@ -91,8 +91,8 @@ atribuido a su SKU.
      saldo, estado (vendida / propuesta sin abonos / anulada). En USD y COP (TRM de hoy).
    - **Total del estudiante:** suma de los SKUs (misma moneda; nada de sumar USD con COP).
    - Las cifras del detalle siguen el mismo selector e interruptor de la barra (USD; COP a hoy; COP a la TRM del pago).
-   - **Abonos agrupados bajo su SKU**: monto USD, fecha, su COP con la tasa usada ("COP 3.146.193 a TRM 3.495,77 de
-     hoy" o, con el interruptor, "COP 3.267.801 a TRM 3.630,89 del 27-nov"), plataforma,
+   - **Abonos agrupados bajo su SKU**: monto USD, fecha, su COP con la tasa usada ("[monto] a TRM [n],77 de
+     hoy" o, con el interruptor, "[monto] a TRM [n],89 del 27-nov"), plataforma,
      enlace, registrado por, nota y **Ver comprobante** con el SKU al lado ("Comprobante · Programa virtual C4").
      Anulados tachados con motivo, como hoy. La insignia "Adicional" sale: el SKU ya dice qué se pagó.
    - **Acuerdo de pago y fecha límite** en un bloque aparte rotulado "Del deal", porque no son de un SKU.
@@ -153,7 +153,7 @@ sale de la vista del programa; el descuento va en la línea).
       «COP sin TRM» es copy de `components/deals/pagos-de-student.tsx` y no se afirma: el contrato es el nulo.)
 - [x] La tarjeta "Cohorte activa" no aparece en la vista del programa; `git grep "Cohorte activa" -- app/(app)/p/[programa]/programa app/(app)/p/[programa]/students` vacío. (8-dic: `grep -rn "Cohorte activa"` en `programa/` y `students/` no devuelve nada en main `be4c9077`.)
 - [x] Recorrido en producción con los tres roles (gerente, closer, customer success): filtros, USD/COP, detalle con
-      (8-dic, solo developer: Students de Comunicarte en producción con 75 estudiantes, USD/COP y «Del día del pago» con la nota de TRM al pie; faltan closer y customer success con sus cuentas.)
+      (8-dic, solo developer: Students de Comunicarte en producción con varios estudiantes, USD/COP y «Del día del pago» con la nota de TRM al pie; faltan closer y customer success con sus cuentas.)
       comprobante atribuido.
-      (8-dic, reemplazo decidido por Mani porque no tiene cuentas ajenas: recorrido local con gerente, closer y customer success. Las 10 combinaciones de filtros dan 200 con conteos y totales iguales entre roles; «N abonos» abre el detalle con plataforma, «Registrado por», enlace al comprobante y el abono anulado aparte, sin sumar.)
-- [x] Los 8 abonos de septiembre tienen TRM del día después de la siguiente corrida del cron de pauta. (8-dic, auditoría, lectura de producción: `tasas_cambio` ya empieza el 27-ago (`min(vigente_desde)`) y los 188 abonos vigentes caen dentro de una TRM vigente, 0 sin TRM. La nota anterior del 8-dic, que decía 2 sin TRM, quedó superada.)
+      (8-dic, reemplazo decidido por desarrollo porque no tiene cuentas ajenas: recorrido local con gerente, closer y customer success. Las 10 combinaciones de filtros dan 200 con conteos y totales iguales entre roles; «N abonos» abre el detalle con plataforma, «Registrado por», enlace al comprobante y el abono anulado aparte, sin sumar.)
+- [x] Los abonos de septiembre tienen TRM del día después de la siguiente corrida del cron de pauta. (8-dic, auditoría, lectura de producción: `tasas_cambio` ya empieza el 27-ago (`min(vigente_desde)`) y los abonos vigentes caen dentro de una TRM vigente, 0 sin TRM. La nota anterior del 8-dic, que decía 2 sin TRM, quedó superada.)

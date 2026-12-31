@@ -162,7 +162,7 @@ La latencia y el peso por herramienta están en la columna final de [01-matriz.m
 
 ## No se hace
 
-Pulido de severidad baja que no rompe ningún flujo ni da una cifra equivocada. Mani, 14-dic: queda como plus para cuando todo lo demás
+Pulido de severidad baja que no rompe ningún flujo ni da una cifra equivocada. Desarrollo, 14-dic: queda como plus para cuando todo lo demás
 esté cerrado (fase 7 de [03-plan-de-ataque.md](03-plan-de-ataque.md)). Cada uno conserva su reproducción.
 
 - **H-ACD-13** · hueco · baja · `marcar_confirmacion`, developer — acepta casos sin sentido. Reproducir: quitar la confirmación a una llamada sin confirmar → «sin confirmar → sin confirmar: se puede aplicar»; confirmar una llamada vencida ya marcada no_show → aplicable; `capacidades` dice «llamada próxima». Causa: `lib/deals/llamadas.ts:422-436` solo retorna si es igual y el chequeo de `agendada` vive en la versión masiva (`:449+`). Arreglo: avisar «no cambia nada» y rechazar llamadas ya resueltas o pasadas.

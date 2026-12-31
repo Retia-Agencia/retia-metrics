@@ -3,7 +3,7 @@ id: 383
 etapa: mcp
 serves: "ADR 0119 (fases 2 y 3): el MCP para todos los roles desde claude.ai, Claude Code y cualquier proveedor"
 depends: [348]
-status: done  # 9-dic (decisión de Mani): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso
+status: done  # 9-dic (decisión de desarrollo): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso
 ---
 
 # 383 — El MCP del CRM, fase 2: el CRM emite sus propios tokens (OAuth) y entran todos los roles
@@ -70,7 +70,7 @@ Quienes usan el CRM no son técnicos: nadie debería copiar un token. Con este t
   `bloqueado_en` (para cortar un cliente entero si hiciera falta).
 - **Verificar al arrancar qué método usa cada cliente** y anotarlo aquí: claude.ai tiene "Use Claude's published
   identity" (CIMD). Claude Code dice que, si el servidor no tiene DCR, se registra una app y se pasa `--client-id`: hay
-  que comprobar si usa CIMD. Si un cliente que necesitamos **solo** sabe DCR, se decide con Mani entre agregar DCR
+  que comprobar si usa CIMD. Si un cliente que necesitamos **solo** sabe DCR, se decide con desarrollo entre agregar DCR
   (`registration_endpoint`, obsoleto pero vigente) o un cliente pre-registrado; no se agrega por defecto.
 - Redirect URIs conocidas (verificar): claude.ai `https://claude.ai/api/mcp/auth_callback` y
   `https://claude.com/api/mcp/auth_callback`; Claude Code usa un callback en `localhost` con puerto; ChatGPT, el de su
@@ -101,7 +101,7 @@ Quienes usan el CRM no son técnicos: nadie debería copiar un token. Con este t
     `redirect_uri`), verifica PKCE (`sha256(code_verifier)` = `code_challenge`), marca el código usado y emite el par.
     Un código usado dos veces **revoca todo lo emitido con él** (señal de robo, recomendación de OAuth 2.1).
   - `grant_type=refresh_token`: rota el refresh (el viejo deja de servir) y emite un acceso nuevo.
-- Acceso: **1 hora**. Refresh: rota en cada uso y **vence tras 90 días sin uso** (propuesta: confírmala con Mani al
+- Acceso: **1 hora**. Refresh: rota en cada uso y **vence tras 90 días sin uso** (propuesta: confírmala con desarrollo al
   arrancar; el ADR dice "inactividad larga").
 - Los dos van a `mcp_tokens` con `tipo = 'oauth'` y columnas nuevas: `client_id`, `resource`, `vence_en`,
   `refresh_hash` (único), `refresh_vence_en`. El verificador del 348 solo suma "si tiene `vence_en`, que no haya
@@ -119,14 +119,14 @@ Quienes usan el CRM no son técnicos: nadie debería copiar un token. Con este t
   explícito.
 - Herramientas: las de la fase 1 ya filtran por capacidad. Revisar con cada rol (gerente, gerente con alcance limitado,
   closer, paid trafficker, customer success, media) qué recibe y que coincida con lo que ve en la app. **Media** hoy no
-  ve nada comercial (ADR 0107): recibe solo `programas_visibles` salvo que Mani diga otra cosa.
+  ve nada comercial (ADR 0107): recibe solo `programas_visibles` salvo que desarrollo diga otra cosa.
 
 ### 6. Operación
 
 - `docs/operations.md`: cómo agregar el conector en claude.ai (Owner del plan Team o Enterprise: Organization settings ›
   Connectors › Add › Custom, URL `https://<host>/api/mcp`, "Use Claude's published identity"), cómo se conecta un
   miembro, cómo en Claude Code (`claude mcp add --transport http retia-crm https://<host>/api/mcp` y luego `/mcp`) y en
-  ChatGPT. **Pregunta a Mani quién es el Owner del plan de Claude del equipo**: lo necesitas para la prueba.
+  ChatGPT. **Pregunta a desarrollo quién es el Owner del plan de Claude del equipo**: lo necesitas para la prueba.
 - Las llamadas de claude.ai y ChatGPT salen de la nube de cada proveedor, no de la máquina de la persona: el endpoint
   tiene que ser público (Vercel ya lo es). No hay preview con base (AGENTS.md: los previews no tienen `DATABASE_URL`):
   el flujo completo se prueba en local con Claude Code y, para claude.ai, en producción con un usuario de prueba.
@@ -183,7 +183,7 @@ si está); margen del tope por minuto aceptado y documentado; customer success y
 ## Avance (8-dic, cierre del MCP)
 
 **Uso real en producción (solo lectura sobre `mcp_tokens` y `mcp_llamadas`):** gerencia se conectó desde claude.ai por
-OAuth (cliente CIMD de Claude) cuatro veces entre el 9 y el 20 de noviembre y lleva unas 1.470 llamadas en 19
+OAuth (cliente CIMD de Claude) cuatro veces entre el 9 y el 20 de noviembre y lleva unas llamadas en 19
 herramientas. Customer success se conectó el 4-dic. Ningún closer, paid trafficker, ChatGPT ni Claude Code se ha
 conectado por OAuth todavía.
 
@@ -213,10 +213,10 @@ conectado por OAuth todavía.
 1. Un closer real se conecta con su propia cuenta desde claude.ai web, Desktop y celular. Gerencia ya lo hizo en web.
 2. Claude Code con `/mcp` (OAuth interactivo). Necesita una persona con navegador y cuenta. El developer usa hoy un
    token personal.
-3. Fase 3 (ChatGPT): necesita una cuenta de ChatGPT con modo desarrollador y probar contra producción. Se decide con Mani
+3. Fase 3 (ChatGPT): necesita una cuenta de ChatGPT con modo desarrollador y probar contra producción. Se decide con desarrollo
    si se hace o se descarta.
 
-**8-dic (decisión de Mani): test:humo reemplazado por el recorrido a mano.** Se hizo en `dev:local` desde el navegador,
+**8-dic (decisión de desarrollo): test:humo reemplazado por el recorrido a mano.** Se hizo en `dev:local` desde el navegador,
 con usuarios sembrados y el cliente CIMD real de Claude Code (`https://claude.ai/oauth/claude-code-client-metadata`, que
 devuelve el código a un puerto loopback; ningún código salió de la máquina):
 - **Closer (`mani.closer`), celular a 375 px:** la pantalla dice «Claude Code quiere usar el CRM como … (Closer)» y
@@ -232,16 +232,16 @@ devuelve el código a un puerto loopback; ningún código salió de la máquina)
 
 ## Done cuando
 
-- [x] **9-dic (decisión de Mani): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso.** El Owner agrega el conector en claude.ai; un closer y un gerente se conectan con su propia cuenta desde web,
+- [x] **9-dic (decisión de desarrollo): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso.** El Owner agrega el conector en claude.ai; un closer y un gerente se conectan con su propia cuenta desde web,
       Desktop y celular, y cada uno ve solo lo suyo.
-- [x] **9-dic (decisión de Mani): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso.** En Claude Code, un closer se conecta con `/mcp` sin pegar ningún token.
-- [x] **9-dic (decisión de Mani): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso.** **Fase 3:** el mismo flujo pasa en ChatGPT sin código nuevo (si algo falla, se anota aquí qué pidió y se decide con
-      Mani; no se parcha por cliente).
+- [x] **9-dic (decisión de desarrollo): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso.** En Claude Code, un closer se conecta con `/mcp` sin pegar ningún token.
+- [x] **9-dic (decisión de desarrollo): cerrado con el recorrido a mano; la fase ChatGPT se descarta y las conexiones reales quedan al uso.** **Fase 3:** el mismo flujo pasa en ChatGPT sin código nuevo (si algo falla, se anota aquí qué pidió y se decide con
+      desarrollo; no se parcha por cliente).
 - [x] Desconectar desde Mi espacio o revocar desde Ajustes › Usuarios corta en la siguiente llamada.
   *8-dic: recorrido local, 401 en `tools/list` y 400 en el refresh (ver Avance 8-dic).*
 - [x] Tests de arriba en verde; typecheck, lint y `npm run build` limpios; recorrido de la pantalla de consentimiento
       en escritorio y celular (`npm run test:humo` sigue verde).
-  *8-dic (decisión de Mani): test:humo reemplazado por el recorrido a mano (ver Avance 8-dic). Tests, typecheck, lint y
+  *8-dic (decisión de desarrollo): test:humo reemplazado por el recorrido a mano (ver Avance 8-dic). Tests, typecheck, lint y
   build los cubre el CI de cada PR (#247 y #249 en verde).*
 - [x] Los cinco puntos de "Antes de abrir el MCP a otros roles" resueltos y probados.
   *Avance 9-nov: caducidad, retención a 90 días, paginación del tablero y la cartera, margen del tope documentado y forja por rol en `tests/mcp-roles.test.ts`. La bandeja se paginó el 8-dic (#249).*
@@ -250,5 +250,5 @@ devuelve el código a un puerto loopback; ningún código salió de la máquina)
 
 ## Fuera de este ticket
 
-Escrituras (384). DCR o clientes pre-registrados, salvo que un cliente lo exija y Mani lo apruebe. Restringir qué
+Escrituras (384). DCR o clientes pre-registrados, salvo que un cliente lo exija y desarrollo lo apruebe. Restringir qué
 proveedores se aceptan (el ADR dice cualquiera; si cambia, se bloquea por `oauth_clientes.bloqueado_en`).

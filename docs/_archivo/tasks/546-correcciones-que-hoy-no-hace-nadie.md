@@ -4,7 +4,7 @@ etapa: mcp
 serves: "ADR 0119 punto 3: las correcciones que la app todavía no tiene"
 depends: [540, 543, 545]
 status: done  # 19-dic: el setter de la cita pasó al 544 (va por editar_registro)
-pedido_por: "Mani, 10-dic: escogió las cuatro y sumó el correo. Nació de una cita duplicada que tomó dos rodeos"
+pedido_por: "desarrollo, 10-dic: escogió las cuatro y sumó el correo. Nació de una cita duplicada que tomó dos rodeos"
 usuarios: "gerencia en todas; el closer, la cita duplicada y los datos de contacto de sus deals"
 pantalla: "la ficha de la persona, para corregir la persona (pedido de una closer, 19-dic); lo demás, ninguna todavía"
 medida_de_uso: "`change_log` con origen `mcp` en `leads`, `deal_lineas` y `calls`"
@@ -34,7 +34,7 @@ llega a una reunión que el CRM no tiene.
 
 ## El caso que lo volvió urgente (19-dic)
 Una closer pidió cambiar la persona de un deal: se registró una persona y la que compró fue su pareja. Ni la app ni el MCP podían
-hacerlo; se hizo con SQL a mano y el ok de Mani. La corrección de la persona tiene que hacer en un paso lo que hizo ese SQL, desde la
+hacerlo; se hizo con SQL a mano y el ok de desarrollo. La corrección de la persona tiene que hacer en un paso lo que hizo ese SQL, desde la
 ficha de la persona en la app y desde el MCP:
 1. Nombre, correo, teléfono y cédula a la vez. Llegan juntos, así que nombre y cédula no esperan a `editar_registro` (544).
 2. El correo y el teléfono nuevos quedan principales y los viejos se quedan como contactos no principales de la misma persona.
@@ -69,7 +69,7 @@ Hub leen el porcentaje por `saldosDeLineas` (`lib/queries/saldo.ts`); la tabla d
       corrección deja los contactos viejos como no principales, el `submission_origen_id` del deal igual y una fila de
       `change_log` por campo con una `operacion_id`. Customer success y una closer sin deal de la persona se rechazan.
 - [x] La comisión corregida sale igual en la comisión por línea y en Mi espacio.
-      19-dic, banco local: una línea de 10,04 % a 5 %; `comision_por_linea` da 5 % en la línea y el mismo total del closer que
+      19-dic, banco local: una línea de [%] a [%]; `comision_por_linea` da [%] en la línea y el mismo total del closer que
       `mis_cifras`. El closer no ve la acción.
 - [x] Repetir el webhook de una cita anulada, el de creada o el de cancelada, no crea ni cambia nada.
       `tests/anular-cancela-en-calendly.test.ts`; la reconciliación salta la cita anulada.

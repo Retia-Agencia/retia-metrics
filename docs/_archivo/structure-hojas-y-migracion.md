@@ -38,20 +38,20 @@ mira el Typeform al decidir quién ve el Calendly):
 
 | Paso | Qué pasa | 🩸 El dolor |
 |---|---|---|
-| Formulario | 3.949 filas: Descartado 52%, Setteo 39%, Con Calendly 9%. Typeform escribe la fecha en **UTC** (cinco horas adelante de Bogotá) | 1.152 filas son parciales con fecha `1/1/0001`; 193 correos solo existen como parcial (abandonos contactables) |
+| Formulario | [n] filas: Descartado [%], Setteo [%], Con Calendly [%]. Typeform escribe la fecha en **UTC** (cinco horas adelante de Bogotá) | [n] filas son parciales con fecha `1/1/0001`; 193 correos solo existen como parcial (abandonos contactables) |
 | Re-envíos | 245 correos enviaron más de un formulario completo; 29 pasaron de Descartado a Setteo y 9 de Setteo a Calendly | el script ignora el segundo envío: ~50 notas de closers tipo "ya había agendado" |
 | Identidad | 37 teléfonos con más de un correo | el script deduplica por correo **o** teléfono y puede suprimir a otra persona |
 | Setteo | reparto por turno fijo en el código (ciego a la carga y a quién está activo); en ComunicArte otro modelo, "Closer asignado" | el turno está desactualizado y nadie lo sigue (closers, 24-sep); solo la mitad del Setteo tiene algún registro |
-| Llamada | el closer la registra a mano; categorías de no cierre (FIN, FIT, FU, RD, PRA) casi sin usar | solo el 53% de los Calendly de Tactical termina con fila; `si`, `Si` o `no ` no cuentan porque el KPI busca `Sí` exacto |
-| Venta | la verdad de "cuántas ventas" vive en Estudiantes, no en el registro | Tactical: 29 cierres registrados contra 56 estudiantes; ComunicArte: 51 contra 60. Jero: 10 estudiantes y 0 llamadas |
+| Llamada | el closer la registra a mano; categorías de no cierre (FIN, FIT, FU, RD, PRA) casi sin usar | solo el [%] de los Calendly de Tactical termina con fila; `si`, `Si` o `no ` no cuentan porque el KPI busca `Sí` exacto |
+| Venta | la verdad de "cuántas ventas" vive en Estudiantes, no en el registro | Tactical: varios cierres registrados contra varios estudiantes; ComunicArte: 51 contra 60. Setter A: varios estudiantes y 0 llamadas |
 | Cartera | lo que se debe vive en cuatro lugares (columna Cartera, notas, `Cash collected` contra `Precio final`, pestaña de Hotmart) | nada marca una cuota como pagada |
 | Atribución | el origen de una venta es un `VLOOKUP` por correo hacia la hoja madre; el ROAS por cohorte se calculaba a mano | un correo mal escrito rompe el vínculo; el semáforo `🚨 Urgencias` mide registros y agendas, no ventas |
 
-Llamadas registradas al 20-sep: Tactical 184 (show 55,4%, cierre 28,4% sobre shows) y ComunicArte 235
-(show 43,8%, cierre 49,5%). Andrea hacía el 66% de las llamadas de Tactical y el 76% de las de
+Llamadas registradas al 20-sep: Tactical 184 (show [n],4%, cierre [%] sobre shows) y ComunicArte 235
+(show [n],8%, cierre [%]). Closer A hacía el [%] de las llamadas de Tactical y el [%] de las de
 ComunicArte.
 
-**El incidente que justifica la ingesta idempotente:** entre el 27-ago y el 4-sep, 462 leads de
+**El incidente que justifica la ingesta idempotente:** entre el 27-ago y el 4-sep, varios leads de
 Tactical etiquetados como Setteo nunca se copiaron a su pestaña. Nadie se enteró hasta que se revisó a
 mano.
 
@@ -66,7 +66,7 @@ mano.
 Las dos hojas son la fuente del **traslado** único y de la **migración** de la etapa 7. Leídas con
 `npm run descubrir` (19-ago) y barridas completas el 20-sep. Las URLs completas están en
 `operations.md`. La cuenta de servicio con la que hay que compartir una hoja es
-`retia-metrics-sync@retia-growth.iam.gserviceaccount.com` (proyecto `retia-growth`).
+`<correo-de-la-cuenta-de-servicio>` (proyecto `retia-growth`).
 
 **Tactical Investor** · "Aplicación De Cero a Tactical Investor"
 
@@ -89,7 +89,7 @@ Las dos hojas son la fuente del **traslado** único y de la **migración** de la
 | Pestaña | Para qué sirve |
 |---|---|
 | `New form` | **el formulario actual**: la fuente de leads (desde el 23-jul) |
-| `Forms viejo` | el formulario anterior (20 al 22-jul): fuente inactiva; 55 personas solo existen ahí |
+| `Forms viejo` | el formulario anterior (20 al 22-jul): fuente inactiva; varias personas solo existen ahí |
 | `Registro de llamadas` | las llamadas registradas a mano (con encabezados corridos, ver §11) |
 | `Estudiantes Agosto` · `Estudiantes Septiembre` | matriculados |
 | `📞 Setteo No Calificados` · `🗑️ Descartados` | cola de setteo y descartados |
@@ -99,7 +99,7 @@ Las dos hojas son la fuente del **traslado** único y de la **migración** de la
 **Al leerlas:** hay emojis en los nombres de pestaña (el rango va entre comillas simples); el conteo de
 filas de la API es del grid, no de datos; las pestañas que empiezan con `_` y las de dashboard son
 derivadas y leerlas rompería el dedup; la fecha `Submitted At` de Typeform está en **UTC**
-(`sources.tz_fechas`). La duplicación es muy distinta entre programas (ComunicArte ~5%, Tactical ~38%):
+(`sources.tz_fechas`). La duplicación es muy distinta entre programas (ComunicArte ~[%], Tactical ~[%]):
 no se asume una tasa común.
 
 ---
@@ -125,14 +125,14 @@ rastro (ADR 0029):
 - El `Origen` de Estudiantes es un `VLOOKUP` que da `#REF!` en septiembre: la atribución se **re-deriva**
   del envío del lead, no se copia.
 - `Estudiantes Septiembre` de ComunicArte: una columna de fecha sin encabezado y un contador de filas que
-  no son campos; 12 estudiantes de "cohorte pasada" entran en septiembre con una fila de historial
+  no son campos; varios estudiantes de "cohorte pasada" entran en septiembre con una fila de historial
   "movido desde agosto".
 - `Registro de llamadas` de ComunicArte tiene los encabezados corridos por un bug del `onEdit`: mapear
   por posición y por nombre, y revisar a mano.
 - `_kpis` apunta a pestañas equivocadas: se leen las pestañas **con datos**, no las que nombra el script.
-- Cobros en COP: **no se convierten** (Mani, 28-sep: solo USD). Un monto en COP se lista como rareza (080).
-- ✅ **Setteo con deal (Mani, 28-sep):** lo trabajado (En proceso o con actividad) + los Pendiente de los últimos 30 días; la cola vieja sin actividad y los No interesado/Cerrado quedan solo como lead. El alcance es un parámetro del script y se puede pedir la migración TOTAL (080).
-- 🔴 Cuando los consolidados de C2 de Michael y la hoja difieran: la regla que usaron los consolidados
+- Cobros en COP: **no se convierten** (desarrollo, 28-sep: solo USD). Un monto en COP se lista como rareza (080).
+- ✅ **Setteo con deal (desarrollo, 28-sep):** lo trabajado (En proceso o con actividad) + los Pendiente de los últimos 30 días; la cola vieja sin actividad y los No interesado/Cerrado quedan solo como lead. El alcance es un parámetro del script y se puede pedir la migración TOTAL (080).
+- 🔴 Cuando los consolidados de C2 de operaciones y la hoja difieran: la regla que usaron los consolidados
   fue *"si el reporte del equipo y la hoja no coinciden, manda el reporte; la hoja queda como nota"*.
   Confirmarla antes de migrar. Los consolidados (con el detalle fila por fila y sus discrepancias) están
   en git: `git show da68cdf:docs/insumos/historico-c2/comunicarte-c2-consolidado.md` y

@@ -13,10 +13,10 @@ status: reemplazado
 
 > ⚠️ **21-sep: se muda a la etapa 4 de [plan-crm-v2](../plan.md).** Lo unico que cambia es
 > que colgara de `abonos.deal_id` en vez de `abonos.sale_id`. **Siguen debiendose los dos analisis
-> que Mani exigio antes de codear**: cuanto crece el almacenamiento por mes, y quien puede ver el
+> que desarrollo exigio antes de codear**: cuanto crece el almacenamiento por mes, y quien puede ver el
 > comprobante de un abono ajeno (esa segunda NO la contesta el ADR 0009).
 
-> **Mani, 20-sep:** *"Quiero que permita links y/o fotos de comprobantes."* Y sobre el costo:
+> **Desarrollo, 20-sep:** *"Quiero que permita links y/o fotos de comprobantes."* Y sobre el costo:
 > *"toca analizar el pedo de archivos y cómo crece con el tiempo."*
 
 ## Objetivo
@@ -42,9 +42,9 @@ nuevo; este queda superseded"*.
 
 🎯 **El ADR nuevo lo supersede SOLO en la mitad del comprobante.** Los recursos siguen siendo
 links. Escribir "queda superseded" a secas abriria la subida de archivos para todo, que no es lo
-que Mani pidio.
+que desarrollo pidio.
 
-## Lo que hay que analizar ANTES de decidir (Mani lo pidio explicito)
+## Lo que hay que analizar ANTES de decidir (desarrollo lo pidio explicito)
 
 **El crecimiento.** Esta es la parte del ticket que no se puede saltar, y hay numeros para
 dimensionarla, medidos en `production` el 19-sep: la base entera pesa **15 MB**, y `people.raw`

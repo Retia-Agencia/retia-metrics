@@ -10,7 +10,7 @@ status: done
 
 ## Objetivo
 
-La gráfica que pidió Dani: *"si la generación de deals sube y los agendados no, no estoy trayendo leads
+La gráfica que pidió gerencia: *"si la generación de deals sube y los agendados no, no estoy trayendo leads
 calificados"*.
 
 ## Alcance
@@ -34,7 +34,7 @@ calificados"*.
 
 Sí, esfuerzo `medium`.
 
-## Hecho (1-oct, Alejo)
+## Hecho (1-oct, desarrollo B)
 
 - **Fechas:** el deal nace el día de su envío de origen (`coalesce(submissions.fecha_envio, deals.created_at)`,
   GC-07 verificado; los históricos sin envío usan su alta). La agenda, el día en que se agendó

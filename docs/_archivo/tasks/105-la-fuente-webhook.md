@@ -33,14 +33,14 @@ recibirlo, sin tocar código.
       mirando la pantalla).
 - [x] `npm test`, `npm run typecheck` y `npm run lint` limpios.
 
-**Cerrado el 28-sep:** Mani forjó las dos acciones desde la vista closer y confirmó que un closer no
+**Cerrado el 28-sep:** desarrollo forjó las dos acciones desde la vista closer y confirmó que un closer no
 puede crear ni rotar el secreto de una fuente webhook.
 
 ## Cómo se cierra la forja (28-sep)
 
 El modo automático de Claude Code bloquea que el agente invoque `rotarSecretoFuenteAccion` aunque se
 espere un 403 (lo clasifica como escritura sobre secretos), y el permiso dado por chat no lo cambia. La
-corre Mani, con la app local (`npm run dev`, que escribe en producción: por eso el blanco es la fuente
+corre desarrollo, con la app local (`npm run dev`, que escribe en producción: por eso el blanco es la fuente
 `google_sheet` inactiva "Formulario actual", que no es el webhook vivo):
 
 1. Entrar como developer y poner la vista en **closer** (selector "Ver como").

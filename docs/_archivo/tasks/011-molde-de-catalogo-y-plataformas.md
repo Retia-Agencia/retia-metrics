@@ -27,4 +27,4 @@ la primera entidad que la usa es `plataformas_pago`.
 ## Done cuando
 - [x] Ninguna función del molde hace `DELETE`.
 - [x] El molde no conoce ninguna entidad concreta (genérico sobre tabla + esquema).
-- [x] La migración se genera pero **no se aplica** contra Neon sin Mani.
+- [x] La migración se genera pero **no se aplica** contra Neon sin desarrollo.

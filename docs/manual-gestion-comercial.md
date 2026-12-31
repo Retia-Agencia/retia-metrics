@@ -1,14 +1,14 @@
 # Manual de gestión comercial: cómo se mueve un deal por las etapas de 30X
 
 > **Qué es:** la respuesta a la **QD-8** de [`comercial.md`](./_archivo/comercial.md) §7.0: cuándo y cómo pasa un
-> deal de una etapa a otra, qué tiene que tener para entrar a cada una y quién lo mueve. Lo escribe Alejo
-> (carril de Alejo en NC1, [`plan-reparto.md`](./_archivo/plan-reparto.md) §4) y es el insumo del ticket **142**
+> deal de una etapa a otra, qué tiene que tener para entrar a cada una y quién lo mueve. Lo escribe desarrollo B
+> (carril de desarrollo B en NC1, [`plan-reparto.md`](./_archivo/plan-reparto.md) §4) y es el insumo del ticket **142**
 > (las once etapas en una migración), que abre NC2.
 >
 > **Para quién:** closers, gerencia y quien construya el 142. Está escrito para leerse sin saber de código;
 > las referencias técnicas van entre paréntesis para quien las necesite.
 >
-> **Estado: aprobado el 2-oct-2026 por Mani**, con las dudas de §10 contestadas en el
+> **Estado: aprobado el 2-oct-2026 por desarrollo**, con las dudas de §10 contestadas en el
 > [ADR 0071](./adr/0071-como-se-mueve-un-deal-por-las-etapas-de-30x.md) y la QM-10 en el
 > [ADR 0070](./adr/0070-re-agenda-seguimiento-y-proxima-cohorte-son-pendientes-del-deal.md). Donde este texto
 > diga 🟡 o 🔴 sobre algo que esos ADR deciden, mandan los ADR. Norte de 30X:
@@ -27,7 +27,7 @@ decisión abierta · ⚫ lo hace 30X y aquí no se copia.
 
 ## 0. El método de Retia desde el 2-oct: el ciclo de vida de 30X
 
-**Mani, 2-oct:** *el diagrama del ciclo de vida de 30X es como se maneja la gestión comercial en Retia.* Está
+**Desarrollo, 2-oct:** *el diagrama del ciclo de vida de 30X es como se maneja la gestión comercial en Retia.* Está
 transcrito en [`insumos/30x-ciclo-de-vida.md`](./_archivo/insumos/30x-ciclo-de-vida.md). Donde Retia se aparta, lo dice
 un ADR: la etapa de entrada (0069), los pendientes (0070) y las reglas de movimiento (0071). Lo demás de este
 manual baja de ahí.
@@ -74,7 +74,7 @@ alrededor de ellas, y esas sirven:
 
 1. ✅ M-1 a M-6 contestadas (ADR 0072).
 2. **142**, las once etapas en una migración (Codex implementa; la sesión principal genera y aplica la migración
-   con el ok de Mani).
+   con el ok de desarrollo).
 3. **143** propiedades por etapa y **128** alertas (con los tres intentos y DESATENDIDO).
 4. **117** enmendado (la etapa de entrada por agenda y calidad) y **118** (D-7).
 5. **078 `--aplicar`**: la migración de las hojas a las etapas nuevas.
@@ -158,20 +158,20 @@ y qué alertas le aplican. Las flechas entre etapas están todas juntas en la ta
 
 En 30X **Potencial y Registrado no son pasos en orden: son dos puertas** por las que entra un lead que no
 agendó, según cómo llenó el formulario. Calificado es la puerta del lead bueno (`hubspot-30x-workflow.md`
-§3; Mani, QD-1). La regla de entrada es una sola para todos los programas y la decide el CRM, no el
+§3; desarrollo, QD-1). La regla de entrada es una sola para todos los programas y la decide el CRM, no el
 formulario (✅ ADR 0069; QD-3):
 
 | Formulario | Calidad (Lead Quality) | ¿Agendó? | El deal nace en |
 |---|---|---|---|
 | cualquiera | cualquiera | sí | **Agendado** (§3.4) |
-| parcial | cualquiera | no | **Potencial** (✅ Mani, 16-oct: un parcial High ya no nace en Calificado) |
+| parcial | cualquiera | no | **Potencial** (✅ desarrollo, 16-oct: un parcial High ya no nace en Calificado) |
 | completo | High | no | **Calificado** |
 | completo | Low, Mid o sin calidad | no | **Registrado** |
 
 - **Ningún envío se descarta:** todo envío abre un deal o actualiza el abierto (✅ GC-27, ADR 0069).
 - **Lead Value no cambia la etapa:** se guarda y ordena el trabajo dentro de la etapa (✅ ADR 0069 punto 4;
   GC-29). Lead Quality y Lead Value se muestran en el deal (✅ QD-10, QD-12).
-- **La regla vale para cada envío, no solo para el primero** (✅ ADR 0073, Mani 2-oct). Si el lead ya tiene un deal
+- **La regla vale para cada envío, no solo para el primero** (✅ ADR 0073, desarrollo 2-oct). Si el lead ya tiene un deal
   abierto que **sigue en una puerta** (Potencial o Registrado), el envío nuevo lo sube a la etapa que le tocaría:
   Potencial → Registrado al llegar el completo, Potencial o Registrado → Calificado al llegar un completo High. Solo hacia
   arriba, lo hace el sistema y deja nota en el log del deal. Si el deal ya está En gestión o más adelante, alguien lo
@@ -185,7 +185,7 @@ formulario (✅ ADR 0069; QD-3):
 **Potencial**
 
 - **Significa:** empezó el formulario y no lo terminó. Puede traer calidad (un parcial High llegó al Calendly), pero
-  todavía no está listo: por eso no es Calificado (✅ Mani, 16-oct).
+  todavía no está listo: por eso no es Calificado (✅ desarrollo, 16-oct).
 - **Entra:** solo el sistema, al llegar un envío parcial sin agenda, con la calidad que traiga.
 - **Tiene:** lead, envío de origen, cohorte activa del programa (✅ ADR 0065, segunda enmienda), sin dueño.
 - **Sale a:** En gestión · Registrado o Calificado cuando llega otro envío que le toca esa puerta (✅ S1, S2, ADR
@@ -200,7 +200,7 @@ formulario (✅ ADR 0069; QD-3):
 **Calificado**
 
 - **Significa:** calidad alta (High) y todavía no agendó: es el lead al que hay que ofrecerle la agenda.
-  En 30X es la etapa más llena (7.107 de 9.790 deals): el calificado que nunca agenda se queda aquí.
+  En 30X es la etapa más llena: el calificado que nunca agenda se queda aquí.
 - **Entra:** el sistema (puerta High). 🟡 También una persona desde En gestión o Contactado cuando confirma
   en el contacto que el lead califica (en 30X lo hace el bot; `hubspot-30x-workflow.md` §3). Requisito
   propuesto: un contacto registrado con fecha y canal, igual que la T1 de hoy.
@@ -257,7 +257,7 @@ formulario (✅ ADR 0069; QD-3):
   Agendado marcado como "por re-agendar", que es lo que hace 30X (Estado de agenda = Cancelada o No asistió,
   y una tarea "Contactar para reprogramar").
 - **Sale a:** Atendido · Cierre perdido.
-- **Alertas:** la llamada de hoy (o ya pasada) sin resultado (ticket 128, GC-32: el "no value" de Dani);
+- **Alertas:** la llamada de hoy (o ya pasada) sin resultado (ticket 128, GC-32: el "no value" de gerencia);
   la re-agenda sin fecha nueva (Inbox).
 
 ### 3.5 Atendido
@@ -292,7 +292,7 @@ formulario (✅ ADR 0069; QD-3):
 
 - **Significa:** dijo que sí y promete pagar en una fecha.
 - **Entra:** el dueño, desde Atendido, desde el estado Seguimiento, o sin llamada desde las etapas de
-  setteo (venta por chat: ✅ T4, *"Jero: 10 estudiantes, 0 llamadas"*).
+  setteo (venta por chat: ✅ T4, *estudiantes de setter A sin llamada*).
 - **Tiene** (✅ lo que pide hoy el motor, `lib/deals/requisitos.ts`):
   - **fecha límite de pago**, prellenada con el inicio de clases de su cohorte y editable (ADR 0053);
     opcional, la nota del acuerdo de pago;
@@ -320,7 +320,7 @@ formulario (✅ ADR 0069; QD-3):
   - el área declarada.
   - La comisión no se fija al vender: cada abono paga el porcentaje del closer en el mes en que entra (ADR 0165).
 - **Ganado Pago Parcial también tiene:** la fecha límite de pago (ADR 0053). 🔴 La **próxima fecha de
-  pago** que pidió Dani (GC-14) y la lista de cartera por fecha esperan la QM-3 y la charla con los closers
+  pago** que pidió gerencia (GC-14) y la lista de cartera por fecha esperan la QM-3 y la charla con los closers
   (GC-17); ticket 144.
 - **Ganado Pagado Completo es terminal:** no se pierde (✅ ADR 0037).
 - **Ganado Pago Parcial sí se puede perder** (desiste a mitad de pago): lo abonado sigue contando en la caja
@@ -396,7 +396,7 @@ Reglas de la tabla que siguen igual (✅ ADR 0037):
 
 ## 5. Los estados dentro del deal (🔴 QM-10)
 
-Dani: **Pendiente Re-agenda y Seguimiento no son etapas (Próxima Cohorte se retiró, ADR 0153: pasar a otro ciclo = Cambiar SKU; si el ciclo no tiene SKU todavía, Seguimiento con la fecha en que abren ventas (ADR 0153)), son estados dentro del deal**
+Gerencia: **Pendiente Re-agenda y Seguimiento no son etapas (Próxima Cohorte se retiró, ADR 0153: pasar a otro ciclo = Cambiar SKU; si el ciclo no tiene SKU todavía, Seguimiento con la fecha en que abren ventas (ADR 0153)), son estados dentro del deal**
 (QD-1). Cómo se guardan (¿una propiedad del deal con su lista, como fila de catálogo?) y **en qué etapa queda
 el deal mientras tiene uno** es la QM-10, que se decide con un ADR antes del 142. Este manual no lo decide;
 deja la lectura de lo que hace 30X para esa conversación:
@@ -494,15 +494,15 @@ ADR 0076), QD-2 (confirmada el 2-oct). Lo que toca a este manual (al 2-oct; lo a
 
 | # | Qué | Quién decide | Bloquea |
 |---|---|---|---|
-| QM-3 · GC-17 | La próxima fecha de pago al lado de la fecha límite; cómo pactan los abonos los closers | Mani con 2 o 3 closers | 144 |
-| QM-11 | De qué métricas son los umbrales de la alerta por persistencia | Mani | 147 |
-| QM-5 | Los cuatro pasos del onboarding, fijos o por programa | ✅ Mani, 28-oct: filas por programa, las edita el CS | 145 |
-| Objeciones | Cómo se registran al responder "¿Cómo terminó?" | Mani con Michael | 158 |
+| QM-3 · GC-17 | La próxima fecha de pago al lado de la fecha límite; cómo pactan los abonos los closers | Desarrollo con 2 o 3 closers | 144 |
+| QM-11 | De qué métricas son los umbrales de la alerta por persistencia | Desarrollo | 147 |
+| QM-5 | Los cuatro pasos del onboarding, fijos o por programa | ✅ Desarrollo, 28-oct: filas por programa, las edita el CS | 145 |
+| Objeciones | Cómo se registran al responder "¿Cómo terminó?" | Desarrollo con operaciones | 158 |
 | · | Construir la marca de cortesía y la alerta de tres intentos (ya decididas en el ADR 0071) | · | · |
 
 ---
 
-## 10. Dudas para Mani (contradicciones y huecos entre fuentes)
+## 10. Dudas para desarrollo (contradicciones y huecos entre fuentes)
 
 > **Contestadas el 2-oct (ADR 0071):** D-1, primera actividad comercial → En gestión (no al reclamar) ·
 > D-2, el contacto logrado mueve a Contactado · D-3, seis botones · D-4 y D-10, avisos: los arregla el 142 ·
@@ -536,7 +536,7 @@ ADR 0076), QD-2 (confirmada el 2-oct). Lo que toca a este manual (al 2-oct; lo a
   rol de setter y el dueño hace las dos cosas. ¿Se mantiene así en v1?
 - **D-7. "Se perdió en el Calendly" sin `estado`.** El 118 se define con la variable `estado`
   (`con_calendly_sin_agenda` y sus `alerta_minutos`), que el ADR 0069 retira. ¿Se reescribe como "nació en
-  Calificado por un parcial y su completo no llegó en X minutos", y dónde vive la X? ✅ **Sí (Mani, 2-oct)**: X = 5
+  Calificado por un parcial y su completo no llegó en X minutos", y dónde vive la X? ✅ **Sí (desarrollo, 2-oct)**: X = 5
   minutos, una constante del código; ver el ticket 118.
 - **D-8. Ganado Pago Parcial que se pierde.** El ADR 0037 deja perder un Abonado (lo abonado sigue en la caja),
   pero entonces deja de ser venta (no está en ganado) y su gente deja de ser Student. En 30X Ganado Pago
@@ -546,7 +546,7 @@ ADR 0076), QD-2 (confirmada el 2-oct). Lo que toca a este manual (al 2-oct; lo a
   Verbal** los `Parcial` sin monto cobrado y los `Ya pago` sin monto. ¿Sigue valiendo el 0059 para esos
   casos?
 - **D-10. Documentos atrasados (sin decisión, solo aviso).** `overview.md` §11 todavía marca 🔴 si Student
-  empieza en el primer abono o con el pago completo; GC-41 (Dani) ya dijo que con el primer pago. Y el ADR
+  empieza en el primer abono o con el pago completo; GC-41 (gerencia) ya dijo que con el primer pago. Y el ADR
   0037 punto 7 sigue diciendo comisión de monto fijo, que el ADR 0065 reemplazó. `comercial.md` §4 dice que
-  la probabilidad de Agendado y Atendido "no se vio": por API son 60% y 70% (aquí no se usa el ponderado, §9.1,
+  la probabilidad de Agendado y Atendido "no se vio": se leyó por API (aquí no se usa el ponderado, §9.1,
   así que no cambia nada).

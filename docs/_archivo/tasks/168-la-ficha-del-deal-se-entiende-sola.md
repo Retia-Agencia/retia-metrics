@@ -12,7 +12,7 @@ Sesión **S1** de la ola O3 (`docs/plan-reparto.md` §4). Sin migración.
 
 ## Por qué existe
 
-Mani (3-oct): la ficha funciona, pero un closer no técnico no sabe qué hace cada botón, qué es urgente y qué solo le
+Desarrollo (3-oct): la ficha funciona, pero un closer no técnico no sabe qué hace cada botón, qué es urgente y qué solo le
 falta para avanzar. Los colores de las alertas se ven mal y "Otra ruta" con desplegable no se entiende.
 
 ## Alcance
@@ -119,7 +119,7 @@ aire, 7,8 GB de swap): **los tests con base los valida el CI**.
 
 **Bug encontrado en el recorrido y arreglado (anterior a este ticket).** `DialogoMover` arrancaba SIEMPRE con
 `descuentoUsd: 0` y la fecha límite sugerida, y los mandaba en cualquier movimiento aunque la flecha no los
-pidiera: mover a Atendido **borró el descuento de USD 50 recién puesto** (747 → 797 en `change_log`) y escribió
+pidiera: mover a Atendido **borró el descuento de [monto] recién puesto** (747 → 797 en `change_log`) y escribió
 una fecha límite que nadie pidió, sin error. Con el descuento ahora en Facturación, el siguiente movimiento lo
 habría deshecho. Ahora el diálogo solo arranca con lo que `camposDeDialogo` pide; probado: descuento 50, "Otra
 llamada", el valor sigue en 747. **Revisar en producción** si hay deals cuyo descuento se perdió así

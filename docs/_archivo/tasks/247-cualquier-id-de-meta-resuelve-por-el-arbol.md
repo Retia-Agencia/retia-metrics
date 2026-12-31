@@ -15,7 +15,7 @@ y que los anuncios de TI y CA (que mandan `ad_id`) lleguen a nivel anuncio sin p
 
 ## Alcance
 
-- ✅ **Ops, hecho el 14-oct (ok de Mani):** los campos ocultos `ad_id`, `adset_id` y `campaign_id` en los tres
+- ✅ **Ops, hecho el 14-oct (ok de desarrollo):** los campos ocultos `ad_id`, `adset_id` y `campaign_id` en los tres
   Typeform (Tactical `GmPGBOf9`, ComunicArte `nkMLdeh8`, Confianza `E5F4chVT`), por API, con respaldo; el resto del
   form y los webhooks quedaron idénticos. El webhook ya guarda todo campo oculto en `respuestas` (ADR 0058). Falta:
   verificar en la base el primer envío real de TI y de CA con `ad_id`, y si los formularios de Dapta reciben esos
@@ -30,7 +30,7 @@ y que los anuncios de TI y CA (que mandan `ad_id`) lleguen a nivel anuncio sin p
 
 ## Done cuando
 
-- [x] El `utm_id` de CA (`52532647547375`, una campaña) resuelve a N2 con su campaña, con test sobre un árbol
+- [x] El `utm_id` de CA (`<id-de-la-campaña>`, una campaña) resuelve a N2 con su campaña, con test sobre un árbol
   grabado.
 - [x] Un envío con `ad_id` de un anuncio de TI resuelve a N3 con su conjunto y su campaña, con test.
 - [x] El primer envío real de TI con `ad_id` después del cambio en el Typeform se ve en N3 (nota de cierre).
@@ -42,7 +42,7 @@ Un id que no se capturó no existe después: por eso el cambio en los Typeform s
 14-oct, antes del cambio: 0 envíos de TI con id, 113 de CA con el id de una campaña, 2 de 11 de Confianza con el del
 anuncio.
 
-**No hay plantilla por programa** (Mani preguntó, 14-oct): cada envío dice cómo leerse por su `utm_medium` (246), y
+**No hay plantilla por programa** (desarrollo preguntó, 14-oct): cada envío dice cómo leerse por su `utm_medium` (246), y
 en una misma cuenta conviven varias plantillas (Tactical tiene anuncios con cuatro). Lo que sí se ve es qué
 plantilla usa cada anuncio activo: el 120 guarda sus `url_tags` y el 248 los muestra por cuenta.
 
@@ -56,13 +56,13 @@ Codex implementó; la sesión revisó e integró (`8d91b4b`, `96a4612`, `6fc448d
   (`idEnArbolSql`, un `exists` sobre `pauta_objetos` del MISMO programa) entra en `areaSql` y la usan los cinco hechos.
   `utm_id` cae a `respuestas` igual que en TypeScript.
 - `anuncio_desconocido` se avisa una vez, y solo si algún id es numérico: medido en producción, los links orgánicos de
-  ComunicArte mandan `ad_id=organic` (14 envíos), que es un centinela y no un anuncio que falte.
+  ComunicArte mandan `ad_id=organic` (varios envíos), que es un centinela y no un anuncio que falte.
 - El embudo del formulario carga el árbol real; la ingesta sigue con `ARBOL_VACIO` (solo lee el código del closer).
 
-Medido en producción el 14-oct (lectura): ComunicArte, 34 envíos con `ad_id` desde el cambio del Typeform, 20 caen en
+Medido en producción el 14-oct (lectura): ComunicArte, varios envíos con `ad_id` desde el cambio del Typeform, 20 caen en
 un anuncio del árbol (N3) y los otros 14 son `organic`; sus 111 `utm_id` de 14 días están todos en el árbol
-(campaña, N2). **Falta:** Tactical no trae el id. Medido el 14-oct en la noche: 22 envíos de TI (y 4 de Confianza) llegan con la
-llave `ad_id` en NULL, aunque sus 17 anuncios activos sí ponen `ad_id={{ad.id}}` en sus `url_tags`. El Typeform declara
+(campaña, N2). **Falta:** Tactical no trae el id. Medido el 14-oct en la noche: varios envíos de TI (y 4 de Confianza) llegan con la
+llave `ad_id` en NULL, aunque sus anuncios activos sí ponen `ad_id={{ad.id}}` en sus `url_tags`. El Typeform declara
 el campo, pero la página que lo embebe no le pasa ese parámetro (CA sí lo pasa). Es configuración de la landing de TI
 (pasar `ad_id`, `adset_id` y `campaign_id` al embed), no código; cuando llegue el primero, verlo en N3.
 
@@ -75,7 +75,7 @@ el campo, pero la página que lo embebe no le pasa ese parámetro (CA sí lo pas
   (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`). ComunicArte funciona porque su landing pasa
   todos los parámetros.
 - El Typeform de TI había perdido `ad_id`, `adset_id` y `campaign_id` en una edición del 19-oct; se le devolvieron
-  por API el 20-oct (ok de Mani, con respaldo, el resto del form idéntico).
+  por API el 20-oct (ok de desarrollo, con respaldo, el resto del form idéntico).
 - **Falta (operación):** que cada landing agregue a su lista `utm_id`, `ad_id`, `adset_id`, `campaign_id` y `fbclid`.
   Cuando entre el primer envío de TI con id, verlo en N3 y cerrar.
 

@@ -23,13 +23,13 @@ consulta de Calendly pasa de 20 ms de promedio (hoy, mínimo 160 ms) y el Securi
   (`.../invitees/<uuid>`) vive enterrado en `submissions.respuestas`, y cada búsqueda recorre y aplica una regex a todo
   el JSON de todos los envíos del programa:
   - `alarmasCalendlyDe` (`lib/calendly/reconciliar.ts:69`): `jsonb_path_query(respuestas, 'strict $.**')` + `regexp_match`
-    por cada valor. 4.909 llamadas, **mínimo 160 ms, promedio 258 ms**, máximo 1,8 s. La llama `saludDeFuentes`
+    por cada valor. varias llamadas, **mínimo 160 ms, promedio 258 ms**, máximo 1,8 s. La llama `saludDeFuentes`
     (`lib/queries/salud-fuentes.ts:222`), que corre en 8 lugares (Juanito, Mi espacio, alertas, Nerd Stats, ficha de
     programa, cierre de salud, vista previa del reporte de WhatsApp, ajustes), y la bandeja (`lib/queries/inbox.ts`).
   - `dealDelEnvioConLaCita` (`lib/calendly/colgar-llamada.ts:309`) y el conteo de dudas de `reconciliarCalendly`
-    (`lib/calendly/reconciliar.ts:166`): `respuestas::text like '%/invitees/<uuid>%'`. 8.760 llamadas, promedio 170 ms,
+    (`lib/calendly/reconciliar.ts:166`): `respuestas::text like '%/invitees/<uuid>%'`. varias llamadas, promedio 170 ms,
     máximo 3,1 s. Corre en el webhook de Calendly, en el cron de Calendly y en la ingesta.
-  - Datos (1-dic): 1.456 de 8.978 envíos traen UUID de cita, **ninguno trae más de uno**. Crece con cada lead
+  - Datos (1-dic): parte de los envíos traen UUID de cita, **ninguno trae más de uno**. Crece con cada lead
     (regla "diseña para la escala real").
 - **Funciones sin `search_path` fijo** (Security Advisor, lint 0011): `mcp_lectura.id_meta_limpio`, `utm_area`,
   `utm_canal`, `utm_categoria`, `utm_cuenta`, `utm_fuente`, `utm_normalizado` y `crm_definicion.id_en_arbol`. Sin él, la
@@ -37,7 +37,7 @@ consulta de Calendly pasa de 20 ms de promedio (hoy, mínimo 160 ms) y el Securi
 - **Llaves foráneas sin índice:** el advisor lista 71, pero casi todas ya tienen un índice por su primera columna
   (`abonos_deal_idx`, `calls_deal_idx`, `deal_lineas_deal_idx`) o apuntan a columnas que nadie filtra (`anulado_por`,
   `creado_por`). Las que sí pagan: los borrados de retención (`lib/retencion/retencion.ts:61`) borran
-  `entregas_webhook` por `sobre_id` sin índice (`entregas_webhook`: 10.954 recorridos completos contra 460 por índice), y
+  `entregas_webhook` por `sobre_id` sin índice (`entregas_webhook`: [n] recorridos completos contra 460 por índice), y
   borrar un sobre revisa `compras_pasarela.sobre_id`, también sin índice.
 
 ## Alcance, en orden
@@ -50,7 +50,7 @@ consulta de Calendly pasa de 20 ms de promedio (hoy, mínimo 160 ms) y el Securi
    sobre cada string del JSON ya desescapado); si sobre `respuestas::text` no es equivalente (escapes `\"` o `\/`),
    usar una función SQL `IMMUTABLE` con `search_path` fijo. Verificar en PGlite (tests) y en Postgres 17.
    Comprobar en producción, solo lectura, antes de migrar: la columna calculada coincide con la regex actual en los
-   1.456 envíos.
+   varios envíos.
 2. **Los tres lectores usan la columna.** `dealDelEnvioConLaCita`, el conteo de dudas de `reconciliarCalendly` y
    `alarmasCalendlyDe` comparan `submissions.calendly_invitado_uuid = $uuid` (o contra `uuidDeHuellaSql(calls.huellaFila)`)
    en vez de LIKE o `jsonb_path_query`. Una sola definición de "el envío que trae esta cita" (regla de definición
@@ -61,7 +61,7 @@ consulta de Calendly pasa de 20 ms de promedio (hoy, mínimo 160 ms) y el Securi
    `mcp_lectura.*` calificado y a funciones de `pg_catalog` (que siempre se resuelve); `crm_definicion.id_en_arbol` lee
    `public.pauta_objetos` calificado. Con `search_path = ''` no cambia nada; confirmarlo con el cuerpo completo antes
    de migrar. Ojo: `SET` en una función SQL impide que el planificador la expanda en línea; medir con `EXPLAIN` una
-   vista de `mcp_lectura` que use `utm_area` antes y después, y si empeora, anotarlo y decidir con Mani. `mcp_lectura` es la frontera del MCP (`docs/agents/restricciones.md#nada-publico`): no se cambia lo
+   vista de `mcp_lectura` que use `utm_area` antes y después, y si empeora, anotarlo y decidir con desarrollo. `mcp_lectura` es la frontera del MCP (`docs/agents/restricciones.md#nada-publico`): no se cambia lo
    que una vista expone, solo cómo resuelve nombres.
 4. **Índices de los borrados de retención.** `entregas_webhook (sobre_id)` y `compras_pasarela (sobre_id)`. Nada más
    de la lista de 71 sin una consulta o un borrado que lo use (anotar aquí cuál se revisó y por qué no entró).
@@ -87,8 +87,8 @@ consulta de Calendly pasa de 20 ms de promedio (hoy, mínimo 160 ms) y el Securi
 
 ## Verificación
 
-- Antes de migrar: foto de `pg_stat_statements` a `~/Desktop/mani/work/retia/diagnosticos/` (mismo método del 471).
-- Después del despliegue, **reset de `pg_stat_statements`** (`select pg_stat_statements_reset()`, con ok de Mani: es
+- Antes de migrar: foto de `pg_stat_statements` a `~/work/retia/diagnosticos/` (mismo método del 471).
+- Después del despliegue, **reset de `pg_stat_statements`** (`select pg_stat_statements_reset()`, con ok de desarrollo: es
   producción, aunque solo borra estadísticas) para tener una ventana limpia; a las 24 h, foto y tabla antes/después
   aquí, por consulta.
 - `EXPLAIN (ANALYZE, BUFFERS)` de las tres consultas de Calendly antes y después, en producción y solo lectura.
@@ -118,31 +118,31 @@ ALTER FUNCTION crm_definicion.id_en_arbol(uuid, text, jsonb) SET search_path = '
 
 - Migración `drizzle/0165_optimizar_consultas_472.sql`: columna generada `calendly_invitado_uuid` + 4 índices
   (puntos 1, 4 y 5). Puntos 1 y 2 en código; test dueño en `tests/calendly-reconciliar.test.ts`.
-- La expresión de la migración se verificó en producción (solo lectura): mismo UUID que la regex anterior en los 8.978
-  envíos, 1.456 con cita. La primera versión generada tenía `\]` en vez de `\\]` y Postgres la rechazaba
+- La expresión de la migración se verificó en producción (solo lectura): mismo UUID que la regex anterior en los [n]
+  envíos, [n] con cita. La primera versión generada tenía `\]` en vez de `\\]` y Postgres la rechazaba
   ("brackets [] not balanced"); corregido en `schema.ts` antes del PR.
 - **Punto 3 (`search_path`) va aparte**, con el SQL de arriba: antes se mide con `EXPLAIN` si fijar `search_path` en
   las funciones de `mcp_lectura` (que impide expandirlas en línea) empeora las vistas del MCP.
-- **Migración 0165 aplicada en producción el 1-dic** (antes del merge del PR #112): 1.456 de 8.978 envíos con UUID, los
+- **Migración 0165 aplicada en producción el 1-dic** (antes del merge del PR #112): parte de los envíos con UUID, los
   4 índices creados.
-- **Ventana de medición:** foto previa en `~/Desktop/mani/work/retia/diagnosticos/pg_stat_statements-2026-12-01-1712.csv`
+- **Ventana de medición:** foto previa en `~/work/retia/diagnosticos/pg_stat_statements-2026-12-01-1712.csv`
   (acumulado desde el 23-sep) y `pg_stat_statements_reset()` el 1-dic a las 17:12:49 UTC. Leer a partir del 2-dic
   17:13 UTC y comparar por consulta contra esa foto (promedios; los totales no son comparables).
 
 ### Estado (7-dic)
 
 Los puntos 1, 2, 4 y 5 ya están en main y aplicados desde el 1-dic (PR #112, migración 0165). Queda el punto 3, en
-`drizzle/0170_search_path_funciones_472.sql`, **aplicada en producción el 7-dic con el ok de Mani**: dos `ALTER FUNCTION … SET search_path = ''` (el título del PR #169 dice 8 funciones; se midió y solo 2 lo necesitaban). Las otras 6 son `IMMUTABLE` y con `search_path` dejan de expandirse en línea (las vistas se vuelven ~2,3× más lentas), así que quedan como WARN 0011 aceptados (lista exacta en `tests/mcp-lectura-vistas.test.ts`, `SIN_SEARCH_PATH_ACEPTADAS`). Calendly bajó de 160 ms de mínimo a 0,07 / 0,04 / 12,5 ms de promedio (`pg_stat_statements`, misma tarde). Falta la ventana limpia de 24 h (leer el 8-dic) para cerrar la medición.
+`drizzle/0170_search_path_funciones_472.sql`, **aplicada en producción el 7-dic con el ok de desarrollo**: dos `ALTER FUNCTION … SET search_path = ''` (el título del PR #169 dice 8 funciones; se midió y solo 2 lo necesitaban). Las otras 6 son `IMMUTABLE` y con `search_path` dejan de expandirse en línea (las vistas se vuelven ~2,3× más lentas), así que quedan como WARN 0011 aceptados (lista exacta en `tests/mcp-lectura-vistas.test.ts`, `SIN_SEARCH_PATH_ACEPTADAS`). Calendly bajó de 160 ms de mínimo a 0,07 / 0,04 / 12,5 ms de promedio (`pg_stat_statements`, misma tarde). Falta la ventana limpia de 24 h (leer el 8-dic) para cerrar la medición.
 
 **Paridad de la columna, producción solo lectura, 7-dic.** Consulta: por cada envío, los UUID que saca la regex vieja
 (`jsonb_path_query(respuestas, 'strict $.**')` + `regexp_match` sobre cada string) contra `calendly_invitado_uuid`.
-Resultado sobre 9.595 envíos: 1.552 con cita por los dos caminos, 0 con dos citas, 0 que difieren.
+Resultado sobre varios envíos: [n] con cita por los dos caminos, 0 con dos citas, 0 que difieren.
 `submissions` pesa 14 MB (12 MB la tabla, 1,7 MB de índices): la columna ya está creada; nada pendiente de reescribir.
 
 **Meta medida (ventana desde el reset del 1-dic 17:12 UTC, `pg_stat_statements`, 7-dic).** Los lectores de la cita ahora
-leen la columna: `select distinct deals.id ... from submissions` (dealDelEnvioConLaCita) 1.949 llamadas, 0,1 ms de
-promedio, máximo 2,8 ms; el de dudas de reconciliación 1.849 llamadas, 0,0 ms; el conteo por programa que usa
-`alarmasCalendlyDe` 1.810 llamadas, **12,5 ms de promedio** (mínimo 7,5), máximo 65,6 ms. Antes: mínimo 160 ms, promedio
+leen la columna: `select distinct deals.id ... from submissions` (dealDelEnvioConLaCita) varias llamadas, 0,1 ms de
+promedio, máximo 2,8 ms; el de dudas de reconciliación varias llamadas, 0,0 ms; el conteo por programa que usa
+`alarmasCalendlyDe` varias llamadas, **12,5 ms de promedio** (mínimo 7,5), máximo 65,6 ms. Antes: mínimo 160 ms, promedio
 258 y 170 ms. Cumple la meta de 20 ms. Falta solo la foto final y la tabla por consulta de este ticket (pegarla aquí al
 cerrar).
 
@@ -155,14 +155,14 @@ función de `mcp_lectura` y `crm_definicion` lleva `search_path` (si no, vuelve 
 
 **Costo medido del punto 3 y decisión (7-dic, producción, `EXPLAIN ANALYZE` en transacción con `ROLLBACK`, 2-3 corridas
 tibias, mismos conteos antes y después).** Una función SQL con `SET` no se expande en línea. Con las 8 `ALTER`:
-`crm_definicion.envios` 2.090-2.508 ms → 4.977-5.113 ms, `agendas` 550-602 → 1.340-1.439 ms, `ventas` 40-41 → 90-95 ms
+`crm_definicion.envios` [n]-2.508 ms → [n]-5.113 ms, `agendas` 550-602 → [n]-1.439 ms, `ventas` 40-41 → 90-95 ms
 (unas 2,3 veces): las 6 `IMMUTABLE` que llaman las vistas por fila dejan de expandirse. Solo con `mcp_lectura.utm_area` y
-`crm_definicion.id_en_arbol` (ya `STABLE` y sin expandirse): `envios` 2.102-2.117 → 2.115-2.138 ms, `agendas` 568-569 →
+`crm_definicion.id_en_arbol` (ya `STABLE` y sin expandirse): `envios` [n]-2.117 → [n]-2.138 ms, `agendas` 568-569 →
 562-570, `ventas` 51-57 → 41-46, `gasto` 5-34 → 5-7. Sin costo. **Decisión:** la 0170 fija `search_path` solo en esas dos;
 las 6 `IMMUTABLE` quedan con el aviso aceptado. El guardián de `tests/mcp-lectura-vistas.test.ts` lista las 6 por firma y
 falla en los dos sentidos (función nueva sin `search_path`, o una de la lista que ya lo tenga).
 
-**Hallazgo sin acción:** el recorrido completo de `crm_definicion.envios` tarda ~2,1 s (6.290 filas) y casi todo es
+**Hallazgo sin acción:** el recorrido completo de `crm_definicion.envios` tarda ~2,1 s ([n] filas) y casi todo es
 `utm_area` → `id_en_arbol` por fila.
 
 **Puntos 4 y 5: llaves foráneas revisadas (7-dic).** De las 71 del advisor, hoy 53 siguen sin índice por su primera
@@ -176,7 +176,7 @@ calls y abonos; sus hijos sin índice son `rarezas_migracion` y `cuotas_pactadas
 `deals.submission_origen_id`) no las filtra ninguna consulta ni cuelgan de un borrado. Se revisan de nuevo si
 `pg_stat_user_tables` muestra recorridos completos sobre alguna.
 
-**Cómo se aplicó la 0170 (7-dic, orquestadora, con el ok de Mani).** Migrar (`npm run db:migrate`): dos `ALTER FUNCTION`,
+**Cómo se aplicó la 0170 (7-dic, orquestadora, con el ok de desarrollo).** Migrar (`npm run db:migrate`): dos `ALTER FUNCTION`,
 milisegundos, candado breve (`lock_timeout` de 5 s). Revertir: `ALTER FUNCTION <f> RESET search_path;` en las mismas dos
 firmas. `get_advisors` dejará 6 WARN 0011 aceptados (las `IMMUTABLE`) más el de `btree_gist`.
 
@@ -189,14 +189,14 @@ limpia de 6,4 días, más que las 24 h de la meta. La 0170 (7-dic) no hacía fal
 costo se midió con `EXPLAIN ANALYZE` (ver «Costo medido del punto 3»).
 
 **Antes y después, por consulta** (producción, solo lectura; antes = foto
-`~/Desktop/mani/work/retia/diagnosticos/pg_stat_statements-2026-12-01-1712.csv`, acumulado del 23-sep al 1-dic;
+`~/work/retia/diagnosticos/pg_stat_statements-2026-12-01-1712.csv`, acumulado del 23-sep al 1-dic;
 después = `pg_stat_statements-2026-12-08-0352.csv`):
 
 | Consulta (quién la llama) | Antes: llamadas · promedio · máximo | Después: llamadas · promedio · máximo |
 |---|---|---|
-| El deal de la cita (`dealDelEnvioConLaCita`, webhook, cron e ingesta) | 8.760 · 170,1 ms · 3.142,6 ms | 2.049 · 0,07 ms · 2,8 ms |
-| Conteo por programa (`alarmasCalendlyDe`) | 4.918 · 257,8 ms (mín 159,9) · 1.761,3 ms | 1.932 · 12,6 ms (mín 7,5) · 65,6 ms |
-| Dudas de reconciliación | 7.462 · 41,7 ms · 482,6 ms | 1.945 · 0,03 ms · 0,1 ms |
+| El deal de la cita (`dealDelEnvioConLaCita`, webhook, cron e ingesta) | [n] · 170,1 ms · 3.142,6 ms | [n] · 0,07 ms · 2,8 ms |
+| Conteo por programa (`alarmasCalendlyDe`) | [n] · 257,8 ms (mín 159,9) · 1.761,3 ms | [n] · 12,6 ms (mín 7,5) · 65,6 ms |
+| Dudas de reconciliación | [n] · 41,7 ms · 482,6 ms | [n] · 0,03 ms · 0,1 ms |
 
 Ninguna consulta de Calendly pasa de 20 ms de promedio. La única fila de más de 20 ms que nombra la columna (315 ms,
 1 llamada) es la consulta de paridad que se corrió a mano el 7-dic, no la app.

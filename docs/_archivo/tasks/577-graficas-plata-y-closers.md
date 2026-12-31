@@ -3,8 +3,8 @@ id: 577
 etapa: hub
 serves: "docs/graficas/plan.md · ADR 0053 (cartera) · criterios de closer de docs/metricas.md"
 depends: [576]
-status: done # 17-dic: datos (#360, #362, #363) y pantalla (#364) en main, aprobada por Mani y cuadrada con producción en dos programas
-pedido_por: "Mani, 16-dic: cuándo se cierran los deals (en llamada, reagenda, después, setteo), compromisos verbales, por cobrar, y agendas, ventas y deals por closer. Problema: los compromisos vencidos y lo que falta cobrar no se ven juntos en ninguna parte"
+status: done # 17-dic: datos (#360, #362, #363) y pantalla (#364) en main, aprobada por desarrollo y cuadrada con producción en dos programas
+pedido_por: "desarrollo, 16-dic: cuándo se cierran los deals (en llamada, reagenda, después, setteo), compromisos verbales, por cobrar, y agendas, ventas y deals por closer. Problema: los compromisos vencidos y lo que falta cobrar no se ven juntos en ninguna parte"
 usuarios: "gerencia y developer; el paid trafficker ve el bloque 4 sin listas y no recibe el 5"
 pantalla: "Hub del programa, pestaña «Gráficas», bloques 4 y 5"
 medida_de_uso: "la del 575, y en `mcp_llamadas` las consultas a `compromisos_verbales` y `por_cobrar_hoy`; a los 30 días"
@@ -14,9 +14,9 @@ medida_de_uso: "la del 575, y en `mcp_llamadas` las consultas a `compromisos_ver
 
 Plan: [`docs/graficas/plan.md`](../../graficas/plan.md). Cierra la pestaña. Cada gráfica termina en una lista de personas a quienes llamar.
 
-## Antes de «Cuándo cierran»: una sola forma de medir el cierre (Mani, 16-dic)
+## Antes de «Cuándo cierran»: una sola forma de medir el cierre (desarrollo, 16-dic)
 
-Hoy el Hub clasifica la misma venta de dos maneras, una al lado de la otra en Comercial. Mani pidió dejar **una sola, fundamentada y
+Hoy el Hub clasifica la misma venta de dos maneras, una al lado de la otra en Comercial. Desarrollo pidió dejar **una sola, fundamentada y
 confiable**. Bloquea solo la gráfica 1; las demás de este ticket no dependen de esto.
 
 | | Grupo de cierre (escalera, ADR 0109) | Tipo de cierre (503b) |
@@ -37,15 +37,15 @@ Lo que se encontró al cruzarlas venta por venta en producción (16-dic, solo le
   Ninguna clasificación es confiable mientras eso siga así.
 - Perdido y Sigue abierto cuentan deals por su fecha de creación y los otros dos grupos por fecha de venta: no son partes de un mismo total.
 
-**Decidido (Mani, 16-dic):** queda el **grupo de cierre** como única medida. Es lo que pidió Daniel Tovar el 3-nov (en la llamada, con
+**Decidido (desarrollo, 16-dic):** queda el **grupo de cierre** como única medida. Es lo que pidió gerencia el 3-nov (en la llamada, con
 seguimiento, no cerró, hoy partido en Perdido y Sigue abierto) y es la clasificación que usarán los insights de llamadas (329 y 330). El tipo de cita queda solo para contar
 **Citas**; deja de clasificar Ventas.
 
 Por hacer:
 
-- [x] Mani elige la medida única: los 3 grupos (16-dic).
+- [x] Desarrollo elige la medida única: los 3 grupos (16-dic).
 - [ ] (pasa al handoff) Validar «mismo día = en la llamada» y «días después» contra una muestra de ventas revisada con las closers.
-- [x] Mani parte «No cerró» en **Perdido** (deal en Cierre Perdido) y **Sigue abierto** (deal vigente sin venta), 17-dic: piden
+- [x] Desarrollo parte «No cerró» en **Perdido** (deal en Cierre Perdido) y **Sigue abierto** (deal vigente sin venta), 17-dic: piden
   acciones distintas. Datos hechos (ola 4): `grupoDeCierre(escalon, etapa)` y `esDelGrupoDeCierre` en `lib/queries/escalera.ts`, grupos
   `perdido` y `sigue_abierto` en `lib/escalones.ts`; los escalones no cambian. Pantalla en #364.
 - [ ] (pasa al handoff) Qué pasa con una venta pagada el día de una segunda llamada (en producción, cerca de una venta; sin fuente de regla aún).
@@ -110,7 +110,7 @@ no la carga.
 
 ## Done cuando
 
-- [x] Cada gráfica cuadra con la cifra del Hub que le corresponde, su lista y el MCP, en dos programas, con y sin canal y en dos periodos (17-dic, solo lectura, cero diferencias). Las cifras se mostraron a Mani en el chat. Sin datos reales hoy para probar: por cobrar de 1 a 7 días y sin fecha de referencia, saldo no calculable, y compromisos de hoy y sin fecha.
+- [x] Cada gráfica cuadra con la cifra del Hub que le corresponde, su lista y el MCP, en dos programas, con y sin canal y en dos periodos (17-dic, solo lectura, cero diferencias). Las cifras se mostraron a desarrollo en el chat. Sin datos reales hoy para probar: por cobrar de 1 a 7 días y sin fecha de referencia, saldo no calculable, y compromisos de hoy y sin fecha.
 - [x] Desde un compromiso vencido se llega a la ficha del deal en dos clics: la cifra de la tabla abre la lista y la fila abre la ficha. Desde la barra son tres, porque pasa por el resumen.
 - [x] Recorrido por rol (17-dic): gerente ve todo; el paid trafficker ve el bloque 4 sin listas y no recibe el 5 ni nombres de closers en el HTML; el closer no ve el Hub. La acción del punto rechaza todo rol sin `veEquipoComercial` (`acciones-graficas.ts`). Developer no se recorrió aparte: tiene todas las capacidades.
 - [x] Recorrido en claro, oscuro y 375 px (17-dic). Criterios del plan: 1, 2 y 3 revisados; el 4 (uso a los 30 días) queda para el 17-ene-2027.

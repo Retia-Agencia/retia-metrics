@@ -3,7 +3,7 @@ id: 330
 etapa: media
 serves: "ADR 0112 puntos 4, 5 y 6 · propuesta.md §3.3 y §3.5"
 depends: [319, 321, 329]
-status: descartado  # 25-dic (Mani): depende del 329 y el peso por escalón (pregunta 10) nunca tuvo dueño
+status: descartado  # 25-dic (desarrollo): depende del 329 y el peso por escalón (pregunta 10) nunca tuvo dueño
 ---
 
 # 330 — El reporte semanal de insights
@@ -17,7 +17,7 @@ status: descartado  # 25-dic (Mani): depende del 329 y el peso por escalón (pre
 
 ## Avance
 
-- **8-dic (decisión de Mani):** la pregunta 10 (peso por escalón) la pensaba Michael, que salió: queda sin dueño hasta que Mani diga quién.
+- **8-dic (decisión de desarrollo):** la pregunta 10 (peso por escalón) la pensaba operaciones, que salió: queda sin dueño hasta que desarrollo diga quién.
 
 ## Done cuando
 

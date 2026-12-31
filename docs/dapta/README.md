@@ -28,10 +28,10 @@ etiqueta final). Por eso el score guarda los tres ejes del Typeform:
 - El envío parcial va después de la pregunta 8 (inversión): es el parcial previo al Calendly del ADR 0061.
 
 Se verificó contra el motor real de Dapta (`packages/engine/src/form-logic.ts`), con las 216 combinaciones de
-respuestas de cada programa contra la lógica de su Typeform: cero diferencias. Mani revisó la lógica en el
+respuestas de cada programa contra la lógica de su Typeform: cero diferencias. Desarrollo revisó la lógica en el
 editor el 30-sep.
 
-## Estándar de puntaje (el mismo en TODO formulario, Typeform o Dapta; Mani, 1-oct, ADR 0069)
+## Estándar de puntaje (el mismo en TODO formulario, Typeform o Dapta; desarrollo, 1-oct, ADR 0069)
 
 Solo puntúan tres preguntas; motivación y urgencia "Muy urgente" o "Puede esperar" no suman. Cambia por programa
 solo la tabla de ingresos (abajo, en `PROGRAMAS` del generador). Un formulario que se aparte de esto es un bug.
@@ -41,7 +41,7 @@ solo la tabla de ingresos (abajo, en `PROGRAMAS` del generador). Un formulario q
 - **Descalificantes** (−100 cada uno en el score de Dapta): ingreso en un rango marcado como descalificante, urgencia
   "No es prioridad", inversión "No, en este momento no cuento con los recursos".
 - **`lead_quality`:** `High` sin descalificantes (ve el Calendly), `Low` con alguno.
-- **Excepción nombrada (Mani, 16-oct): AI Second Brain Jurídico (Form30x)** descalifica además "No lo tengo permitido"
+- **Excepción nombrada (desarrollo, 16-oct): AI Second Brain Jurídico (Form30x)** descalifica además "No lo tengo permitido"
   (instalar o usar programas de IA), porque sin eso no puede implementar el producto. Su ingreso descalifica por debajo
   de USD 1.000 (`docs/operations.md` §2.2).
 - **`lead_value`:** 30-50 puntos → MUY ALTO VALOR (con descalificantes, ALTO VALOR) · 15-29 → ALTO VALOR (VALOR
@@ -66,10 +66,10 @@ solo la tabla de ingresos (abajo, en `PROGRAMAS` del generador). Un formulario q
 
 | Programa | Workspace de Dapta | Form id | Ticket | Rangos de ingreso |
 |---|---|---|---|---|
-| ComunicArte | Eventos ComunicArte SAS | `003e5f13-3b73-45cf-b922-d0504b5b8548` | USD 797 | los de su Typeform: descalifica menos de 1.500 |
-| Memorable en Instagram & TikTok | Memorable en Instagram & TikTok | `36772ec5-c79e-45de-97fb-791b7cd8f668` | USD 1.200 | los de Tactical: descalifica menos de 1.000 |
-| Tactical Investor | Tactical Investor S.A.S. (`uszmwp`) | `4c702036-f76f-4318-9a78-48ca7e882295` | USD 1.500 | descalifica menos de 1.000 |
-| Comunícate con Confianza | Comunícate con Confianza (`68d3sh`) | `136161d3-b671-45d0-9238-db2866f192b5` | USD 800 | descalifica menos de 1.000 |
+| ComunicArte | Eventos ComunicArte SAS | `003e5f13-3b73-45cf-b922-d0504b5b8548` | el de su catálogo | los de su Typeform: descalifica menos de 1.500 |
+| Memorable en Instagram & TikTok | Memorable en Instagram & TikTok | `36772ec5-c79e-45de-97fb-791b7cd8f668` | el de su catálogo | los de Tactical: descalifica menos de 1.000 |
+| Tactical Investor | Tactical Investor S.A.S. (`uszmwp`) | `4c702036-f76f-4318-9a78-48ca7e882295` | el de su catálogo | descalifica menos de 1.000 |
+| Comunícate con Confianza | Comunícate con Confianza (`68d3sh`) | `136161d3-b671-45d0-9238-db2866f192b5` | el de su catálogo | descalifica menos de 1.000 |
 
 **Tactical y Confianza se crearon por la API pública de Dapta el 19-oct** (`POST /v1/forms`, una llave por workspace:
 `DFORMS_API_KEY_<WORKSPACE>` en `~/.zshrc`). Esa API rechaza `flowGroup` distinto del que deriva del tipo y pide `question`
@@ -77,12 +77,12 @@ en todo paso, también en los ocultos: por eso el nombre quedó en `qualificatio
 tiene destino webhook todavía. El Typeform vivo de Tactical (`GmPGBOf9`) no tiene `hvm_points` ni `lead_value` y le
 faltan `utm_id`, `ad_id`, `adset_id` y `campaign_id`: su form de Dapta sigue el estándar de puntaje, no esa versión.
 
-**Publicados por Mani el 30-sep, con los placeholders todavía puestos** (Calendly `calendly.com/REEMPLAZAR` y redirects
+**Publicados por desarrollo el 30-sep, con los placeholders todavía puestos** (Calendly `calendly.com/REEMPLAZAR` y redirects
 `example.com/REEMPLAZAR-*`, verificado en la página pública). Links: ComunicArte
 `forms.dapta.ai/4bgty3/f/postulacion-evento-comunicarte`, Memorable `forms.dapta.ai/rx4i7a/f/postulacion-memorable`.
-**El 117 ya está y el 130 se cerró el 1-oct; ComunicArte recibe por Dapta en producción. Falta la pantalla final (redirects, ver abajo) antes de repartir el link.** Calendly de ComunicArte confirmado por Mani:
-`calendly.com/eventoscomunicarte-info/postulacion-comunicarte`, ya en el generador; Mani conectó Calendly en Dapta
-(`info@eventoscomunicarte.com`) y publicó: **en vivo desde el 30-sep** (verificado en la página pública). Memorable
+**El 117 ya está y el 130 se cerró el 1-oct; ComunicArte recibe por Dapta en producción. Falta la pantalla final (redirects, ver abajo) antes de repartir el link.** Calendly de ComunicArte confirmado por desarrollo:
+`calendly.com/eventoscomunicarte-info/postulacion-comunicarte`, ya en el generador; desarrollo conectó Calendly en Dapta
+(`<correo-de-ComunicArte>`) y publicó: **en vivo desde el 30-sep** (verificado en la página pública). Memorable
 todavía no tiene Calendly: su formulario publicado muestra `calendly.com/REEMPLAZAR`. Cómo se configura un programa de
 punta a punta: `docs/operations.md` §2.1.
 
@@ -122,12 +122,12 @@ El Typeform no redirige, muestra un mensaje final: sin redirect, Dapta mostrarí
 - **Un paso de tipo `name` manda `firstname` y `lastname` sueltos en `data`**, no `nombre` ni un objeto (medido el
   16-nov en `sobres_crudos` de LiderArte). Los formularios de ComunicArte y Memorable preguntan el nombre con un paso
   `text` de llave `nombre` y no se afectan. Hasta el 16-nov el adaptador solo unía las dos partes si llegaban anidadas,
-  así que los 14 leads de LiderArte entraron sin nombre; arreglado y recuperado (operations.md §9, 16-nov).
+  así que los leads de LiderArte entraron sin nombre; arreglado y recuperado (operations.md §9, 16-nov).
 - **Los placeholders de un `redirectUrl` solo son respuestas de pasos** (`[correo]`, `[telefono]`, `[firstname]`…).
   Dapta no expone el id del envío para pegarlo en un link de pago, así que un checkout se empareja con su lead por el
   correo, no por el token.
 - **Un outcome con `redirectUrl` a Hotmart o Stripe prueba que la persona llegó al link de pago, no que pagó.** El
-  webhook trae la etiqueta del outcome (`submission.outcome`, p. ej. "Checkout Black Friday USD 99 (desde P7)"), pero
+  webhook trae la etiqueta del outcome (`submission.outcome`, p. ej. "Checkout Black Friday (desde P7)"), pero
   la venta solo la confirma la pasarela.
 - **El botón "enviar prueba" de la destinación** manda un parcial firmado con `data.test: true`,
   `submission.id: "test-submission"` y `sample@example.com`. El CRM lo responde con 200 y lo deja en `sobres_crudos`
@@ -155,7 +155,7 @@ de ComunicArte hay además un formulario viejo, **"Postulación Método ComunicA
 trabajo y no se toca. El enlace público del nuevo será `forms.dapta.ai/4bgty3/f/postulacion-evento-comunicarte`
 (`4bgty3` es el código de la cuenta) cuando se publique.
 
-## Fuentes en el CRM (30-sep: activas y con secreto, puestos por Mani en `/ajustes/fuentes`, que desde el 178 vive en la tab Programa)
+## Fuentes en el CRM (30-sep: activas y con secreto, puestos por desarrollo en `/ajustes/fuentes`, que desde el 178 vive en la tab Programa)
 
 **El mapeo de una fuente Dapta va VACÍO.** El adaptador encuentra solo `nombre`, `email` y `whatsapp`; las UTM salen
 de su lugar fijo, y el Estado, `lead_value`, `lead_quality` y el puntaje salen del outcome y del score, no del

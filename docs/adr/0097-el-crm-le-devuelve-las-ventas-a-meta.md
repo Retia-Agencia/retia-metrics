@@ -1,6 +1,6 @@
 # 0097: El CRM le devuelve las ventas a Meta por la API de Conversiones
 
-- **Estado:** aceptado, 19-oct-2026 (Mani, `/grill-with-docs`, tras la reunión con Michael y el mensaje del grupo de
+- **Estado:** aceptado, 19-oct-2026 (desarrollo, `/grill-with-docs`, tras la reunión con operaciones y el mensaje del grupo de
   Pauta del mismo día). Se construye en el 281; el 282 y el 283 lo amplían.
 - **Cierra:** CAPI-1 del backlog de `docs/_archivo/plan.md`.
 - **Enmienda:** ADR 0095 (entra el tipo `meta_capi` en `integraciones`).
@@ -9,8 +9,8 @@
 
 ## Contexto
 
-Michael (19-oct): *"algo clave es que el CRM pueda devolverle a Meta el evento de conversión con el valor de cada venta
-y de dónde vino"*; Anderson lo puso antes que todo lo demás. Hoy Meta solo ve el `Lead` del pixel del formulario, así
+Operaciones (19-oct): *"algo clave es que el CRM pueda devolverle a Meta el evento de conversión con el valor de cada venta
+y de dónde vino"*; pauta A lo puso antes que todo lo demás. Hoy Meta solo ve el `Lead` del pixel del formulario, así
 que la pauta optimiza por formularios llenos y no por ventas. La venta pasa en el CRM (el closer la cierra en la
 llamada y el abono la marca), un lugar al que el pixel no llega.
 
@@ -67,7 +67,7 @@ Lo que se averiguó en la documentación de Meta (19-oct):
 - Para generar el token hace falta acceso en cada portafolio cliente; sin él, ese programa no puede encenderse.
 - `utm_id` y la atribución del CRM no cambian: siguen siendo la vista propia de Retia, al lado de la de Meta.
 
-## Enmienda 10-dic-2026 (Mani, auditoría de la conexión con Meta, ticket 294)
+## Enmienda 10-dic-2026 (desarrollo, auditoría de la conexión con Meta, ticket 294)
 
 Se comparó lo que sale con lo que pide la documentación de Meta (`server-event`, `customer-information-parameters`,
 `fbp-and-fbc`, `deduplicate-pixel-and-server-events`) y con lo que Meta dice recibir (`dataset_quality`). Las ventas salen

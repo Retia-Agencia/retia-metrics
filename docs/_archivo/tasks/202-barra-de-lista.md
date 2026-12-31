@@ -17,10 +17,10 @@ etiqueta **encima** de la caja (~56 px por control). Leads gasta unas cinco fran
 registro: buscador a lo ancho, fila de fecha, fila de 4 selects, pestañas con descripción y el encabezado
 "Leads · N" con Tarjetas/Tabla. Deals parte 7 selects en dos filas. Además Deals (`FiltroKanban`), el Dashboard
 (`FiltroDashboard`) y la fecha de las listas (`FiltroFechaLista`) arman sus `Select` a mano en vez de usar
-`components/filtros/`, así que no hay un solo componente. Mani (6-oct, A-105): que ocupe mucho menos, sea intuitivo,
+`components/filtros/`, así que no hay un solo componente. Desarrollo (6-oct, A-105): que ocupe mucho menos, sea intuitivo,
 y sea UNA pieza reutilizable que escale a más filtros, orden y búsqueda.
 
-## Decidido (Mani + sesión central, 6-oct)
+## Decidido (desarrollo + sesión central, 6-oct)
 
 Guía: Uxcel, *Filter & sort best practices* (Baymard): lo popular a la vista y el resto guardado, filtrar y ordenar
 son dos cosas, siempre conteo de resultados, filtros aplicados visibles con quitar uno y quitar todo, aplicar al
@@ -177,6 +177,6 @@ ABRIR):
 ## Cierre (checkpoint, 6-oct)
 
 Checkpoint `cp-20261006-1` sobre `3b68a82`: CI verde (suite completa, Postgres real y build), deploy de producción
-en Vercel creado con el push (23:01:00 -05) y `Ready`. Fuentes de Typeform recibiendo (38, 14 y 39 envíos en 24 h);
+en Vercel creado con el push (23:01:00 -05) y `Ready`. Fuentes de Typeform recibiendo (38, 14 y varios envíos en 24 h);
 las dos de Dapta sin envíos desde el 1-oct, como en el checkpoint anterior. Los 5 sobres con error son las mismas
 entregas de prueba que no se ingieren a propósito.

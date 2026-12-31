@@ -1,7 +1,7 @@
 ---
 id: 294
 etapa: pauta
-serves: "Meta ve cada paso de la operación comercial que el CRM conoce, no solo la venta, para medir y optimizar la pauta por calidad (Mani, 22-oct)"
+serves: "Meta ve cada paso de la operación comercial que el CRM conoce, no solo la venta, para medir y optimizar la pauta por calidad (desarrollo, 22-oct)"
 depends: [281]
 status: en curso  # 10-dic: Atendido y las correcciones del envío van en su PR; falta que Pauta corrija las URL de Tactical
 ---
@@ -10,7 +10,7 @@ status: en curso  # 10-dic: Atendido y las correcciones del envío van en su PR;
 
 ## Por qué
 
-Mani (22-oct): si se puede mandar Atendido, mapear toda la operación comercial a Meta y tener el CRM y Meta en sync.
+Desarrollo (22-oct): si se puede mandar Atendido, mapear toda la operación comercial a Meta y tener el CRM y Meta en sync.
 La API de Conversiones acepta cualquier evento estándar o personalizado, con el mismo `user_data`, `event_id` y `fbc` del
 281. La bandeja `eventos_meta` ya sirve: un evento nuevo es un valor del enum y un disparo en `moverEtapa`.
 
@@ -41,8 +41,8 @@ Qué eventos quiere Pauta y para qué campañas; si conviene "Conversion Leads" 
 
 ## Avance
 
-- **8-dic (decisión de Mani):** Absorbe el 283: la recomendación vigente es mandar solo Atendido si Pauta lo pide para optimizar.
-- **10-dic (Mani):** pidió verificar la conexión completa con Meta y construir lo que faltara. Qué optimiza la pauta queda
+- **8-dic (decisión de desarrollo):** Absorbe el 283: la recomendación vigente es mandar solo Atendido si Pauta lo pide para optimizar.
+- **10-dic (desarrollo):** pidió verificar la conexión completa con Meta y construir lo que faltara. Qué optimiza la pauta queda
   resuelto con la API de Meta: todas las campañas de agenda activas usan `invitee_meeting_scheduled`. Se construye `Atendido` y
   se corrigen `event_time`, `fbc`, el país, el reintento por lotes y la alarma (ADR 0097, enmienda del 10-dic).
 - **Falta, en Meta y no en el CRM (Pauta):** los anuncios de Tactical llevan `&fbclid={{click_id}}` en los parámetros de URL.

@@ -1,6 +1,6 @@
 # 0140 — El ciclo de un deal lo define su SKU; gerencia marca SKUs predeterminados que todo deal nuevo recibe
 
-- **Estado:** aceptada · 20-nov-2026 (Mani, después del audit `docs/norte-del-sku.html`).
+- **Estado:** aceptada · 20-nov-2026 (desarrollo, después del audit `docs/norte-del-sku.html`).
 - **Enmendado por:** ADR 0151 (8-dic-2026): la meta de cupos, la ventana y el inicio de clases pasan al SKU; el no solape es entre ciclos distintos.
 - **Enmendado por:** ADR 0157 (10-dic-2026): el deal abierto de un lead que vuelve sí cambia de SKU si el suyo ya cerró ventas.
 - **Resuelve:** D-0, D-2 y D-3 del Norte del SKU, en la variante "más barata" que el Norte deja como alternativa
@@ -18,7 +18,7 @@ Hoy un deal que nace toma el ciclo de la fecha del día: `abrirDeal` llama a `co
 el 20-nov: "ya estamos vendiendo corte 2; me llegó un deal y apareció en la corte 2 pero no estoy seguro". Una fecha mal
 escrita reubica deals en silencio (Norte, H0).
 
-Mani, 20-nov: que todo lo maneje gerencia desde la app, sin que él mantenga fechas en código; que exista un interruptor
+Desarrollo, 20-nov: que todo lo maneje gerencia desde la app, sin que él mantenga fechas en código; que exista un interruptor
 "SKU predeterminado" para que los deals nuevos nazcan con SKU y no sea todo manual; que se pueda activar, desactivar y
 cambiar; varios predeterminados, sin bloqueo, "como el de si cuenta para los cupos".
 
@@ -51,10 +51,10 @@ cambiar; varios predeterminados, sin bloqueo, "como el de si cuenta para los cup
 
 | Alternativa | Por qué no |
 |---|---|
-| Un solo predeterminado por programa (índice único) | Mani, 20-nov: "no debe haber bloqueante, solo es un interruptor" |
+| Un solo predeterminado por programa (índice único) | Desarrollo, 20-nov: "no debe haber bloqueante, solo es un interruptor" |
 | Ciclo del deal por fecha del día (lo de hoy) | Es lo que confunde a los closers y reubica deals en silencio (Norte, H0) |
 | Prohibir crear el deal si no hay predeterminado | Pararía el webhook de leads; un deal "Sin SKU" visible es mejor que un lead perdido |
-| Quitar ya la ventana de fechas | Rompe «¿Vamos a llegar?», proyección y semáforo que Daniel Tovar usa (ADR 0139) |
+| Quitar ya la ventana de fechas | Rompe «¿Vamos a llegar?», proyección y semáforo que gerencia usa (ADR 0139) |
 
 ## Consecuencias
 

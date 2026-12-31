@@ -12,7 +12,7 @@ Sesión **S7**, ola O3 parte 3 (al final: toca todas las pantallas). Sin migraci
 
 ## Por qué existe
 
-Mani (3-oct): no hay forma de regresar a la pantalla de la que se venía (A-57). El botón Atrás del navegador sirve a
+Desarrollo (3-oct): no hay forma de regresar a la pantalla de la que se venía (A-57). El botón Atrás del navegador sirve a
 medias: un pop-up o un filtro cambian la URL, y entrar a una ficha desde un enlace compartido no tiene "atrás".
 
 ## Alcance

@@ -1,7 +1,7 @@
 ---
 id: 313
 etapa: hub
-serves: "Mani, 24-oct: los que llegan a la agenda son los más probables de comprar; hay que poder contactarlos · ADR 0067 (toda cifra abre su lista)"
+serves: "desarrollo, 24-oct: los que llegan a la agenda son los más probables de comprar; hay que poder contactarlos · ADR 0067 (toda cifra abre su lista)"
 depends: [309, 312]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-Mani, viendo el embudo por pregunta: los que "se fueron" en la pregunta de la agenda existen en el CRM y hay que
+Desarrollo, viendo el embudo por pregunta: los que "se fueron" en la pregunta de la agenda existen en el CRM y hay que
 contactarlos. Dos cosas distintas, y solo una se puede listar:
 
 - **"Se fueron aquí"** (`components/embudo-por-pregunta.tsx`) es el `dropoffs` de la API de insights de Typeform
@@ -30,7 +30,7 @@ contactarlos. Dos cosas distintas, y solo una se puede listar:
   Un test compara la cifra con el total de su lista.
 - **Dentro:** un registro que agendó después (deal en Agendado o más adelante) deja de estar en la lista: lo decide la
   cita, no la foto del día del envío. Se escribe en `docs/metricas.md`.
-- **Decidido (Mani, 24-oct):**
+- **Decidido (desarrollo, 24-oct):**
   - **El closer ve la lista con nombres** en los programas donde tiene membresía activa: son sus propios deals y la
     lista existe para que alguien llame. Excepción nombrada a la regla de nombres del 309, solo para esta lista.
   - **La cifra es viva y va aparte del embudo:** "No agendaron" = llegó al Calendly y hoy no tiene cita vigente ni deal

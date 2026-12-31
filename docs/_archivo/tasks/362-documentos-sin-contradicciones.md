@@ -55,15 +55,15 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
   `drizzle/0059_retirar-estados-llegada.sql`, `app/(app)/ajustes/canales/page.tsx` (redirect),
   `app/(app)/p/[programa]/metas/page.tsx` (redirect), `lib/nav.ts` (`SECCIONES_DEL_HUB`).
 - El título del ADR 0088 cambió; el nombre del archivo no, para no romper enlaces.
-- **K-05, lo que el test encontró y NO se corrigió aquí** (lo pone al día Mani en el checkpoint):
+- **K-05, lo que el test encontró y NO se corrigió aquí** (lo pone al día desarrollo en el checkpoint):
   - Estado distinto entre tracker y archivo: 143, 152, 156, 157 (done contra en curso), 258 (`v1 done` contra
     `en curso`), 281 (`en main` contra `todo`), 314 (`en producción` contra `doing`), 308, 322 y 328 (`en curso` contra
     `todo`).
   - `done` con casillas vacías en su "Done cuando": el 350 y 81 tickets cerrados antes de la N9 (lista congelada
-    `CERRADOS_ANTES_DE_N9_SIN_CASILLAS` en el test). Mani decide si se marcan con su evidencia o se reabren.
+    `CERRADOS_ANTES_DE_N9_SIN_CASILLAS` en el test). Desarrollo decide si se marcan con su evidencia o se reabren.
 - Fuera de alcance, ya con dueño: los comentarios de `estados_llegada` (`lib/ingesta/` y
   `tests/ingesta-estado.test.ts:44`) y la redirección de `/ajustes/canales` que deja afuera al paid trafficker van al
-  **361**; el closer veía el Hub de "todos" aunque el de un programa le respondía 404: Mani decidió quitárselo (HUB-1)
+  **361**; el closer veía el Hub de "todos" aunque el de un programa le respondía 404: desarrollo decidió quitárselo (HUB-1)
   y quedó hecho el mismo día (enmienda del 30-oct al ADR 0082). Nada de esto se midió en el navegador.
 
 ## Cierre (7-nov, auditoría 385 F0)

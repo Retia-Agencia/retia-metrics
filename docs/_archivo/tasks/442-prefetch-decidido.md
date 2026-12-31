@@ -20,7 +20,7 @@ filtros sin precarga automática.
 - Lee antes: `node_modules/next/dist/docs/01-app/03-api-reference/02-components/link.md` (§ `prefetch`),
   `01-app/02-guides/prefetching.md` y `optimizing-prefetching.md`. Esta versión de Next cambió el prefetch.
 
-## Política (decisión 4 del estudio; Mani la confirma al aprobar el ticket)
+## Política (decisión 4 del estudio; desarrollo la confirma al aprobar el ticket)
 | Enlace | Precarga |
 |---|---|
 | Menú lateral y pestañas del programa (navegación principal, pocos y fijos) | Sí, la de por defecto |

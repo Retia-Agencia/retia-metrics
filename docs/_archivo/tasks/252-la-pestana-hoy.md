@@ -4,7 +4,7 @@ etapa: hub
 serves: "ADR 0086 punto 3 · docs/hub.md O1, §2.3 (el reporte diario contra el CRM)"
 depends: [250]
 status: done
-quien: Alejandro (14-oct)
+quien: desarrollo B (14-oct)
 ---
 
 # 252 — Hub › Hoy: el reporte diario sale del CRM
@@ -38,7 +38,7 @@ que el CRM ya calcula, para que nadie tenga que armarlo a mano.
 - [x] Las cifras de Hoy son las mismas que las de su pestaña de origen, con test sobre las consultas (no se recalcula).
 - [x] Recorrido en escritorio y 375 px, con clic en cada cifra; `npm run test:humo` en verde.
 
-## Hecho (14-oct, Alejandro)
+## Hecho (14-oct, desarrollo B)
 
 - **Hoy es siempre de hoy:** la página arma `armarVistaDelDashboard` con `periodo: { preset: "hoy" }` y sin closer,
   sin importar la URL, y en Hoy no se muestra el selector (en las demás pestañas sigue igual). Es la misma consulta de
@@ -83,8 +83,8 @@ gerente). Typecheck, lint, build y los tests del cambio en verde. Falta el check
 
 ## Enmienda 19-oct: la vista de cumplimiento diario de Pauta
 
-Anderson pidió (mensaje de Michael, 19-oct) una "vista de cumplimiento diario" y dijo que mandaría su artefacto de
-cumplimiento de pauta contra comercial. Decidido con Mani: la vista es el 252 (Hub › Hoy) con el 124 (cumplimiento por
+Pauta A pidió (mensaje de operaciones, 19-oct) una "vista de cumplimiento diario" y dijo que mandaría su artefacto de
+cumplimiento de pauta contra comercial. Decidido con desarrollo: la vista es el 252 (Hub › Hoy) con el 124 (cumplimiento por
 área); cuando llegue el artefacto, cada fila suya se mapea a una métrica de `docs/metricas.md` o se vuelve métrica
-nueva, y se enmienda este ticket. **Bloqueado por ese insumo.** El artifact de Daniel Tovar (19-oct) se cruzó y
+nueva, y se enmienda este ticket. **Bloqueado por ese insumo.** El artifact de gerencia (19-oct) se cruzó y
 terminó en el 288 (Hub › Cierres).

@@ -1,12 +1,12 @@
 # 0057 — El programa lleva su formulario y su token de Calendly
 
-- **Estado:** aceptada · 28-sep-2026 (Mani)
+- **Estado:** aceptada · 28-sep-2026 (desarrollo)
 - **Relacionadas:** ADR 0012 (instancias en la base), ADR 0049 (Calendly), ADR 0054 (el agendo),
   ADR 0055 (el secreto del webhook, que es el precedente), tickets 092, 100 y 109
 
 ## Contexto
 
-Mani, 28-sep: *"para crear un programa en el CRM, sí o sí toca asociarle su forms link base y su
+Desarrollo, 28-sep: *"para crear un programa en el CRM, sí o sí toca asociarle su forms link base y su
 Calendly access token"*. Hoy `programs` no tiene ninguno de los dos.
 
 El token hace falta para leer la fecha de una cita. El link que Typeform guarda de la pregunta de
@@ -34,7 +34,7 @@ de evento, y los 10 ids de invitado tomados de la hoja aparecieron en la API **c
 
 ## Consecuencias
 
-- Los dos programas actuales no tienen ninguno de los dos valores: la columna nace nula, Mani los carga
+- Los dos programas actuales no tienen ninguno de los dos valores: la columna nace nula, desarrollo los carga
   desde la app, y solo después un `CHECK` en la base puede exigirlos en todo programa activo (un
   `CHECK` se crea después de arreglar los datos).
 - Mientras la pantalla no exista, los tokens viven en `.env.local` (`CALENDLY_TOKEN_COMUNICARTE`,
@@ -51,7 +51,7 @@ de evento, y los 10 ids de invitado tomados de la hoja aparecieron en la API **c
   `programs_activo_con_formulario_y_token` exige los dos valores en todo programa activo.
 - **Punto 4, en el 052:** la cita se lee en la ruta del webhook, **antes** de la transacción de ingesta
   (`lib/calendly/resolver-cita.ts`). Una cita **cancelada**, no encontrada o un error de Calendly no
-  llevan el deal a Agendado: queda en **Pendiente Setteo** con una nota (Mani, 28-sep). Esa nota la
+  llevan el deal a Agendado: queda en **Pendiente Setteo** con una nota (desarrollo, 28-sep). Esa nota la
   escribe el sistema en `deal_actividades` con `user_id` nulo (migración 0032); el sistema solo deja
   notas, nunca contactos (CHECK `deal_actividades_contacto_con_usuario`).
 - Que el lead no se quede sin llamada para siempre es del 096: la llamada que llegue después desde

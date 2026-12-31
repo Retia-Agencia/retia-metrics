@@ -1,6 +1,6 @@
 # 0060 — El origen es del envío; la venta hereda el del envío que abrió su deal
 
-- **Estado:** aceptado · 29-sep-2026 (Mani). Cierra la ficha D5 de `docs/_archivo/plan.md` §7.1.
+- **Estado:** aceptado · 29-sep-2026 (desarrollo). Cierra la ficha D5 de `docs/_archivo/plan.md` §7.1.
 - **Relacionadas:** ADR 0004 (se guarda como llegó), ADR 0005 (el dedup vive en un índice), ADR 0024
   (lo derivado no se guarda), ADR 0035 (a qué lead pertenece un envío), ADR 0037 (el deal y el cupo),
   ADR 0045 (el emparejador de atribución), ADR 0051 (la convención de UTM); ticket 115.
@@ -13,10 +13,10 @@ envíos: si el primero trae `facebook / cpc / campana_a` y el segundo `instagram
 lead queda `instagram / cpc / campana_a`, una combinación que no vino de ningún clic. No lanza error, y el
 Kanban (`lib/queries/kanban.ts`) y el Inbox (`lib/queries/inbox-sin-dueno.ts`) leen esa copia.
 
-Medido el 29-sep en producción: **1.220 leads tienen más de un envío** (2.797 envíos; uno tiene 18).
+Medido el 29-sep en producción: **muchos leads tienen más de un envío**, y alguno tiene más de diez.
 
 Se evaluó y **se descartó** la alternativa de no juntar los envíos (un deal por envío, fusión manual por
-el closer): convertía 1.220 personas en ~2.800 tarjetas, pedía ~1.577 fusiones a mano y calculaba la
+el closer): convertía cada persona en varias tarjetas, pedía cientos de fusiones a mano y calculaba la
 conversión sobre filas, que infla las tasas ~60% sin error (ADR 0005, primera regla dura de `AGENTS.md`).
 
 ## Decisión
@@ -36,7 +36,7 @@ Dos preguntas distintas, dos unidades distintas, y ninguna se mezcla:
    envíos (ficha y lista de leads). Primero se mueven los lectores, después la migración quita las
    columnas.
 5. **El dedup no cambia** (ADR 0005, 0035): el correo junta automáticamente dentro del programa, el
-   teléfono solo marca y un humano separa o confirma. **Mani, 29-sep:** esa pantalla de separar o
+   teléfono solo marca y un humano separa o confirma. **Desarrollo, 29-sep:** esa pantalla de separar o
    confirmar (050, 072) debe poder usarla el closer, no solo el gerente.
 6. **Un envío nuevo sobre un deal abierto** se guarda, avisa al dueño y no cambia la etapa (ADR 0037).
    **Sobre un deal cerrado** (Completo o Cierre Perdido) el lead no tiene deal abierto, así que la regla
@@ -48,8 +48,8 @@ Dos preguntas distintas, dos unidades distintas, y ninguna se mezcla:
 
 - Una venta se atribuye a una sola campaña real, la del clic que abrió su deal. Los envíos anteriores y
   posteriores se ven en la ficha del lead (073), pero no reparten la venta.
-- Hoy **0 de 58 deals** tienen `submission_origen_id`: `aplicarReglaDeDeal` no lo pasa a `abrirDeal`.
-  Se arregla y se rellena en el ticket 115 (la escritura en producción, con el ok de Mani).
+- Hoy **ningún deal** tiene `submission_origen_id`: `aplicarReglaDeDeal` no lo pasa a `abrirDeal`.
+  Se arregla y se rellena en el ticket 115 (la escritura en producción, con el ok de desarrollo).
 - 087, 088, 090, 093 y 067 leen el origen según esta regla: pauta por envío, venta por
   `submission_origen_id`.
 - 🩸 El olor, para revisar código: cualquier lectura de UTM que no venga de `submissions` directamente o a

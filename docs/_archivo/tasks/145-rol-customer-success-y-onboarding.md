@@ -8,18 +8,18 @@ status: done
 
 # 145 — El rol Customer Success y el onboarding en cuatro pasos
 
-## Enmienda del 8-oct (reunión con Michael y Jero): primero el rol con UNA marca
+## Enmienda del 8-oct (reunión con operaciones y setter A): primero el rol con UNA marca
 
 Se desbloquea con un alcance más chico. **Primera entrega:** el rol Customer Success, que ve Students con la
 misma información que ve hoy un closer y **solo** puede marcar onboarded sí o no (la marca `onboarded_at`
 que ya existe, 063/099). Nada más: no mueve deals, no ve Leads ni Deals.
 
-Las personas: **Dani Rincón** (Tactical) y **Juanjo** (ComunicArte). Cada uno con membresía en su programa.
-**Creados en producción el 28-oct** por Mani, con su membresía activa.
+Las personas: **customer success B** (Tactical) y **customer success A** (ComunicArte). Cada uno con membresía en su programa.
+**Creados en producción el 28-oct** por desarrollo, con su membresía activa.
 
 Los cuatro pasos de abajo quedan para la segunda parte.
 
-## Segunda parte: los pasos del onboarding (QM-5 cerrada por Mani, 28-oct)
+## Segunda parte: los pasos del onboarding (QM-5 cerrada por desarrollo, 28-oct)
 
 **Decisión:** los pasos son **filas por programa** (ADR 0012) y **los edita el Customer Success de ese programa**
 (con membresía activa) además de quien administra. El código no decide nada según cuál paso es: solo cuenta si

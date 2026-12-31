@@ -11,7 +11,7 @@ status: done
 ## Por qué existe
 
 El % de cierre dividía ventas por fecha de venta entre shows por fecha de llamada: dos grupos distintos, y podía
-pasar de 100%. Por closer mezclaba al dueño del deal con quien tomó la llamada. Mani decidió (4-oct, ADR 0079) que
+pasar de 100%. Por closer mezclaba al dueño del deal con quien tomó la llamada. Desarrollo decidió (4-oct, ADR 0079) que
 toda tasa sea real: el mismo grupo arriba y abajo.
 
 ## Alcance
@@ -35,7 +35,7 @@ toda tasa sea real: el mismo grupo arriba y abajo.
 - Cada tasa abre su lista y la lista tiene tantas filas como dice la cifra.
 - Typecheck, lint, tests del ticket, `npm run build`; recorrido en `dev:local` como gerente y closer, 375 px.
 
-## Decidido al construir (5-oct, Alejo + Claude)
+## Decidido al construir (5-oct, desarrollo B + Claude)
 
 1. **Qué cita mete a un deal en el grupo:** toda cita del rango cuya hora ya pasó, salvo la **reagendada** (la
    representa su cita nueva). Entran el show, el no-show, la cancelada y la que sigue sin resultado (cuenta como
@@ -48,7 +48,7 @@ toda tasa sea real: el mismo grupo arriba y abajo.
    el "% del paso" sale del grupo, y debajo una línea con el grupo (con cita, con show, vendidos), cada número con su
    lista (`grupo_citas`, `grupo_shows`, `grupo_vendidos`), agenda → venta y "Aún madurando".
 
-## Nota de cierre (5-oct, Alejo + Claude)
+## Nota de cierre (5-oct, desarrollo B + Claude)
 
 - `lib/queries/tasas-del-grupo.ts`: cuenta pura (`calcularTasasDelGrupo`) y lectura (`leerCitasDelGrupo`, con la
   clave del closer resuelta como en el comparativo). `embudoDelRango` y `embudoPorCloser` toman de ahí `pctShow`,
@@ -59,10 +59,10 @@ toda tasa sea real: el mismo grupo arriba y abajo.
 - Nivel 1: typecheck y lint limpios; tests de métricas, guardianes y páginas en verde. `npm run build` compila; su
   chequeo de tipos local cae solo por `.next/dev/types` viejo (rutas borradas), no por este cambio: lo valida el CI.
 - **Recorrido en `dev:local` (5-oct, por HTTP: la extensión de Chrome no conectó, otra cuenta de claude.ai).** Septiembre
-  en ComunicArte como developer: grupo 65, con show 42, vendidos 14 (65% × 33% = 21,5%); Carlos 22 shows y 5
+  en ComunicArte como developer: grupo [n], con show [n], vendidos 14 ([%] × [%] = [%]); Carlos varios shows y 5
   vendidos (22,7%), María 20 y 9 (45%), que suman el grupo. El mismo 22,7% en el comparativo, en el dashboard
   filtrado por Carlos y en su Mi espacio (con "Aún madurando"). Las listas `grupo_*` dan 65 (50 + 15 en dos
-  páginas), 42 y 14, y con el código opaco de Carlos, 5. "Todos los programas" y Tactical cuadran (64% = 32/50,
+  páginas), 42 y 14, y con el código opaco de Carlos, 5. "Todos los programas" y Tactical cuadran ([%] = 32/50,
   34,4% = 11/32). Los tres números del grupo son clicables. Servidor sin errores.
 - **5-oct (tarde):** 375 px hechos el 5-oct con Chrome headless por CDP (viewport 375, móvil): sin scroll horizontal ni elementos fuera, sin errores (Operación, Mi espacio › Mis métricas como closer). Consola limpia en el navegador. **Falta:** el checkpoint.
 - **Revisión de Codex (solo lectura):** sin hallazgos en la identidad del closer (grupo y comparativo usan el mismo

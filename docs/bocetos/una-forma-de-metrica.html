@@ -198,7 +198,7 @@ code{font-family:var(--mono);font-size:12px;background:var(--neutro-suave);paddi
           <label>Comparar con<select id="f-comparar"><option value="nada">Nada</option><option value="anterior">El periodo anterior</option><option value="cohorte">C5 al mismo día de venta</option></select></label>
           <label>Ver solo<select id="f-corte">
             <option value="todo">Todo el programa</option>
-            <optgroup label="Cuenta de Meta"><option value="Cuenta · Rosario">Rosario</option><option value="Cuenta · Milena">Milena</option></optgroup>
+            <optgroup label="Cuenta de Meta"><option value="Cuenta · creador B">Creador B</option><option value="Cuenta · creador A">Creador A</option></optgroup>
             <optgroup label="Canal"><option value="Canal · Instagram">Instagram</option><option value="Canal · Facebook">Facebook</option></optgroup>
             <optgroup label="Campaña"><option value="Campaña · Video testimonio">Agenda · Video testimonio</option><option value="Campaña · Carrusel método">Agenda · Carrusel método</option></optgroup>
             <optgroup label="Conjunto"><option value="Conjunto · Mujeres 30-45">Mujeres 30-45</option></optgroup>
@@ -343,7 +343,7 @@ code{font-family:var(--mono);font-size:12px;background:var(--neutro-suave);paddi
     <!-- ===================== COBERTURA ===================== -->
     <section id="v-cobertura" data-vista="cobertura" class="grid" hidden>
       <div><h1>Lo que pidió cada uno, y dónde quedó</h1>
-      <p class="sub">Cruce de la reunión con Paid Media (7 nov), el weekly con Daniel Tovar (3 nov), los Excel de pauta, el diario de 30X y la imagen KPI contra este boceto.</p></div>
+      <p class="sub">Cruce de la reunión con Paid Media (7 nov), el weekly con gerencia (3 nov), los Excel de pauta, el diario de 30X y la imagen KPI contra este boceto.</p></div>
       <div class="grid g4" id="cobertura-resumen"></div>
       <div class="tarjeta"><div class="tabla-scroll"><table class="tabla-doc" id="tabla-cobertura"></table></div></div>
     </section>
@@ -384,7 +384,7 @@ code{font-family:var(--mono);font-size:12px;background:var(--neutro-suave);paddi
             <tr><td><b>Realizadas</b></td><td>De las citas del día, las que ocurrieron</td><td>El día de la llamada</td><td>Las dos: base del % de show y del cierre</td></tr>
             <tr><td><b>Agendas según Meta</b></td><td>Lo que reporta el pixel</td><td>El día en que Meta la vio</td><td>Pauta, solo para revisar la medición, nunca como dato de negocio</td></tr>
           </tbody></table></div>
-        <p class="xs muted">Consecuencia: «llamada» deja de ser una métrica (una llamada es una cita realizada) y por eso el número del día nunca cuadra: las 30 agendadas hoy y las 8 realizadas hoy son citas distintas, porque las de hoy se reservaron días antes. Para el Excel, «Agendas del día» = Agendadas y «Llamadas realizadas» = Realizadas. Falta que Michael y Paid Media confirmen que eso es lo que querían decir; si sí, se escribe en el vocabulario y en el diccionario, y «Confirmada» entra al pipeline comercial como estado nuevo de la cita.</p>
+        <p class="xs muted">Consecuencia: «llamada» deja de ser una métrica (una llamada es una cita realizada) y por eso el número del día nunca cuadra: las 30 agendadas hoy y las 8 realizadas hoy son citas distintas, porque las de hoy se reservaron días antes. Para el Excel, «Agendas del día» = Agendadas y «Llamadas realizadas» = Realizadas. Falta que operaciones y Paid Media confirmen que eso es lo que querían decir; si sí, se escribe en el vocabulario y en el diccionario, y «Confirmada» entra al pipeline comercial como estado nuevo de la cita.</p>
       </div>
     </section>
   </div></main>
@@ -625,7 +625,7 @@ function lectura(ctx){
 }
 const LISTAS={
   gasto:{nombre:"días de gasto",fila:i=>[["Agenda · Video testimonio","Agenda · Carrusel método","Lanzamiento · Masterclass"][i%3],`${3+i} nov`,FMT.COP(380000+i*21000)]},
-  citas_creadas:{nombre:"agendadas",fila:i=>[`Persona de ejemplo ${i+1}`,`reservó el ${3+i} nov`,["Instagram · Rosario","Facebook · Milena"][i%2]]},
+  citas_creadas:{nombre:"agendadas",fila:i=>[`Persona de ejemplo ${i+1}`,`reservó el ${3+i} nov`,["Instagram · creador B","Facebook · creador A"][i%2]]},
   citas:{nombre:"citas",fila:i=>[`Persona de ejemplo ${i+1}`,`cita el ${4+i} nov`,["Realizada","No asistió","Realizada","Reagendada","Pendiente"][i]]},
   realizadas:{nombre:"citas realizadas",fila:i=>[`Persona de ejemplo ${i+1}`,`${4+i} nov`,["Vendió","No vendió","Vendió","No vendió","No vendió"][i]]},
   ventas:{nombre:"ventas",fila:i=>[`Persona de ejemplo ${i+1}`,["Abonado","Completo"][i%2],FMT.USD([1497,797,1497,1497,797][i])]},
@@ -729,7 +729,7 @@ function pintarTabla(){
       };
       h+=fila(cols,tot);
       if(detalle==="cuenta"&&POR_CUENTA.includes(k)){
-        [["Rosario",.6],["Milena",.4]].forEach(([n,f])=>{ const cs=cols.map(c=>escalar(c,f)); h+=fila(cs,sumar(cs),n); });
+        [["creador B",.6],["creador A",.4]].forEach(([n,f])=>{ const cs=cols.map(c=>escalar(c,f)); h+=fila(cs,sumar(cs),n); });
       }
     }
   }
@@ -785,7 +785,7 @@ function pintarTablaGraf(){
 /* ---------- Origen y calidad ---------- */
 let verPor="campana";
 const ORIGEN={
-  cuenta:[["Rosario",2190000,52,6,""],["Milena",1210000,31,3,""]],
+  cuenta:[["creador B",2190000,52,6,""],["creador A",1210000,31,3,""]],
   canal:[["Instagram",1820000,46,6,"de pauta"],["Facebook",1210000,31,3,"de pauta"],["Instagram (orgánico)",0,12,2,"orgánico"],["Referido de closer",0,8,3,"referidos"],["Sin origen",0,9,1,"sin origen"]],
   campana:[["Agenda · Video testimonio",1640000,41,5,""],["Agenda · Carrusel método",1020000,29,3,""],["Lanzamiento · Masterclass",370000,0,1,""]],
   anuncio:[["Testimonio Ana 30s",980000,27,4,""],["Carrusel 5 pasos",640000,19,2,""],["Video método v2",410000,0,0,"Revisar"],["Reel pregunta",260000,8,1,""]]
@@ -814,9 +814,9 @@ function pintarCalidad(){
 /* ---------- Cobertura, bloques y decisiones (documentación del boceto) ---------- */
 const COB=[
  ["La tabla semanal del Excel: inversión, agendas, costo por agenda, ventas, facturación, ROAS","Paid Media 7 nov · Excel","Resultados › tabla","ok"],
- ["Una sección diaria","Dani Rodríguez","Tabla «Por día» y gráfica por día","ok","El número diario cuadra con el Excel cuando se cierre DM-8"],
- ["Filtrar de tal fecha a tal fecha","Dani Rodríguez","Filtros › Periodo › Elegir fechas","ok"],
- ["Show y cierre al lado del gasto","Dani Rodríguez","Tabla › bloque Comercial","ok"],
+ ["Una sección diaria","media B","Tabla «Por día» y gráfica por día","ok","El número diario cuadra con el Excel cuando se cierre DM-8"],
+ ["Filtrar de tal fecha a tal fecha","media B","Filtros › Periodo › Elegir fechas","ok"],
+ ["Show y cierre al lado del gasto","media B","Tabla › bloque Comercial","ok"],
  ["Bloques General, Comercial y Tráfico con semáforo","Imagen KPI 30X","Tabla, con el punto de estado","ok","Semáforos de Tráfico esperan umbrales (DM-4)"],
  ["Tres barras de cumplimiento: agendas, ventas de pauta, ventas totales","Diario 30X","Cumplimiento","ok"],
  ["Presupuesto usado","Excel","Cumplimiento","ok","Funciona cuando se cargue la inversión planeada de la cohorte"],
@@ -825,16 +825,16 @@ const COB=[
  ["Inversión por día necesaria (al objetivo y al promedio)","Diario 30X","Cumplimiento › ritmo","falta","Sencillo, sin cambios en la base"],
  ["Costo por agenda sin otras campañas, y otras campañas nombradas","Diario 30X","¿Cómo va hoy? › costo por agenda","ok"],
  ["Costo por venta (CAC)","Excel","Tabla › General","falta","Sin cambios en la base"],
- ["Inversión, agendas según Meta y costo por cuenta (Milena, Rosario)","Excel","Tabla › Por cuenta · Qué trae ventas › Cuenta · Filtro Ver solo","falta","Sin cambios en la base; falta decidir si columnas fijas o desplegable"],
+ ["Inversión, agendas según Meta y costo por cuenta (creador A, creador B)","Excel","Tabla › Por cuenta · Qué trae ventas › Cuenta · Filtro Ver solo","falta","Sin cambios en la base; falta decidir si columnas fijas o desplegable"],
  ["CPM, CTR, llegada y conversión de la landing, frecuencia","Imagen KPI 30X · PowerTalk","Tabla › Tráfico","falta","Hay que traer impresiones, clics y vistas de Meta"],
  ["Gráficas en cupos y en plata","Weekly 3 nov","Gráfica › Unidad; Cumplimiento › Cupos | Plata","ok"],
  ["Periodo y cohorte como filtros separados","Weekly 3 nov","Filtros","ok"],
  ["Cortar por cuenta, canal, campaña, conjunto, anuncio","Doc. 10 nov","Filtros › Ver solo","ok","Cuenta y conjunto faltan como corte"],
  ["ROAS por el día del registro, aviso de citas pendientes, ROAS proyectado","Weekly 3 nov","ROAS a hoy y proyectado","ok","La tabla semanal hoy ancla el ROAS al día de la venta: se unifica en el audit"],
- ["Lista de anuncios que llegan sin id (para César)","Weekly 3 nov","Origen y calidad › ¿Qué llega sin origen?","ok"],
+ ["Lista de anuncios que llegan sin id (para pauta B)","Weekly 3 nov","Origen y calidad › ¿Qué llega sin origen?","ok"],
  ["Ranking de anuncios con «Revisar» y ventas sin anuncio","Diario 30X","Qué trae ventas › Anuncio · Ventas sin anuncio identificado","ok"],
  ["Descargar lo que se ve","Weekly 3 nov · Excel","Botón Descargar CSV; PDF del día en Hoy","ok"],
- ["Que Pauta y Gerencia carguen metas y umbrales sin técnico","Mani 10 nov","Programa › Objetivos (ya existe para la cohorte)","decidir","Los umbrales de Tráfico necesitan agregarse ahí"],
+ ["Que Pauta y Gerencia carguen metas y umbrales sin técnico","desarrollo 10 nov","Programa › Objetivos (ya existe para la cohorte)","decidir","Los umbrales de Tráfico necesitan agregarse ahí"],
  ["Plan de inversión diaria por cuenta y diferencia contra el plan","Excel","No está","decidir","Necesita guardar un plan nuevo en la base"],
  ["Agendas diarias por programa, con interruptores","Diario 30X","No está: es la vista de todos los programas","decidir","Solo suma cantidades; nunca tasas entre programas"],
  ["Día contra el promedio de 7 días","Diario 30X","No está","decidir","Segunda fase"],
@@ -860,7 +860,7 @@ const TD=[
  ["DM-5","Pauta en dos vistas","Aprobada","Resultados | Origen y calidad, con los mismos filtros."],
  ["DM-6","Qué se mide, siempre visible","Aprobada","«de pauta» o «todas las áreas» en cada cifra, y el detalle en la explicación."],
  ["DM-7","Lo que está en curso","Aprobada","La última columna dice «en curso»; «Parcial» y toda etiqueta se explican al abrir la cifra."],
- ["DM-8","Agenda, confirmada y llamada","Propuesta","Un solo objeto, la cita, con estados. Ver abajo. Falta el visto bueno de Michael y Paid Media."],
+ ["DM-8","Agenda, confirmada y llamada","Propuesta","Un solo objeto, la cita, con estados. Ver abajo. Falta el visto bueno de operaciones y Paid Media."],
  ["DM-9","Toda cifra se explica al abrirla","Propuesta (de tu feedback)","Qué mide, fórmula con variables, qué es cada número y etiqueta de la tarjeta, filtros y la lista. Ninguna referencia técnica a la vista. Aplica a todo el Hub, no solo a Pauta."],
  ["Q-8","Por cuenta: ¿columnas fijas o desplegable?","Abierta","El boceto usa un interruptor Total | Por cuenta. Lo decide Paid Media."]
 ];

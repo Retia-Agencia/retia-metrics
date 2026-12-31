@@ -30,5 +30,5 @@ programa en la navegación y en su propia ruta.
 - [x] El test del ticket 009 pasa en verde sin `it.fails`.
 - [x] Un programa insertado a mano en la base aparece en el sidebar y su ruta responde.
       _Cubierto a nivel de dato (`tests/roles.test.ts`, `tests/paginas.test.ts` con la consulta
-      mockeada). Pendiente la prueba manual contra la rama `dev` de Neon con login real (Mani)._
+      mockeada). Pendiente la prueba manual contra la rama `dev` de Neon con login real (desarrollo)._
 - [x] Un closer y un gerente entran a `/programas/<slug>`; sin sesión, redirige a login.

@@ -1,7 +1,7 @@
 ---
 id: 111
 etapa: E3
-serves: "plan.md §4.3d · ADR 0004 · ADR 0054 · plan-reparto §3 y E1 (carril Alejo)"
+serves: "plan.md §4.3d · ADR 0004 · ADR 0054 · plan-reparto §3 y E1 (carril desarrollo B)"
 depends: [106, 048]
 status: done
 ---
@@ -28,7 +28,7 @@ historia sin inventar nada.
 
 - [x] El ensayo reporta cuántos leads, envíos y contactos crearía, por programa, y cuadra con la hoja
       deduplicada por `(programa, correo)`.
-- [x] Corrió en producción con el ok de Mani, y la conciliación del [110] marca cero faltantes.
+- [x] Corrió en producción con el ok de desarrollo, y la conciliación del [110] marca cero faltantes.
 - [x] Un lead trasladado que vuelve a llenar el formulario no se duplica (prueba de costura de E1).
 - [x] Cierra [048] y [049], y la parte de datos del [050].
 
@@ -38,7 +38,7 @@ historia sin inventar nada.
   que el programa ya tiene (la hoja y el webhook traen el mismo token de Typeform; sin eso, los envíos
   del webhook se duplicaban como envíos de la hoja). Prueba de costura en `tests/costura-e1.test.ts`.
 - ⚠️ **El primer ensayo contra las hojas reales se cortó a los 12 min sin terminar.** La ingesta va lead
-  por lead (`update "leads"` por fila) a través del pooler: ~3.300 filas de Tactical no caben en un
+  por lead (`update "leads"` por fila) a través del pooler: ~[n] filas de Tactical no caben en un
   tiempo razonable, y el ensayo tiene una transacción abierta en producción todo ese rato (bloquea al
   webhook sobre los mismos leads). No quedó nada escrito (se revirtió). **Antes de `--aplicar`:**
   (1) que la ingesta escriba los leads por lotes (regla de AGENTS.md "Rendimiento y escala": el sync
@@ -49,10 +49,10 @@ historia sin inventar nada.
 
 - La causa de la lentitud era `recalcularResumen`: un `UPDATE` y un `INSERT` de bitácora por lead. Ahora
   es un `UPDATE ... FROM (VALUES)` por lote de 200 (`actualizarResumenes`, con casts y fechas en ISO).
-- Ensayo cotejado contra la hoja deduplicada por (programa, correo): ComunicArte esperaba 2.488 y entraron
-  2.465 (diferencia 23 = 23 unidos por teléfono); Tactical esperaba 2.919 y entraron 2.877 (42 = 46 unidos
+- Ensayo cotejado contra la hoja deduplicada por (programa, correo): ComunicArte esperaba [n] y entraron
+  [n] (diferencia 23 = 23 unidos por teléfono); Tactical esperaba [n] y entraron [n] (42 = 46 unidos
   por teléfono menos 4 envíos sin correo que se pegaron a un lead existente).
-- `--aplicar` en producción: ComunicArte 2.478 leads, 2.739 envíos, 4.986 contactos; Tactical 2.891 leads,
-  4.199 envíos, 5.843 contactos. Un segundo ensayo crea 0. Conciliación del 110 en 0 en los dos.
-- Quedan para revisión humana: 18 envíos de Tactical sin correo ni teléfono conocido (sin lead), 2 teléfonos
+- `--aplicar` en producción: ComunicArte varios leads, varios envíos, varios contactos; Tactical varios leads,
+  varios envíos, varios contactos. Un segundo ensayo crea 0. Conciliación del 110 en 0 en los dos.
+- Quedan para revisión humana: varios envíos de Tactical sin correo ni teléfono conocido (sin lead), 2 teléfonos
   de otro lead, 1 Estado `Cerrado` no reconocido y 1 sin Estado.

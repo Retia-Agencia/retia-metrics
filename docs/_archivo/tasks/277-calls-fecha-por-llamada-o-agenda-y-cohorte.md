@@ -1,7 +1,7 @@
 ---
 id: 277
 etapa: llamadas
-serves: "Bajar los Grain de una semana de llamadas, de una semana de agendas o de una cohorte (Mani, 16-oct, tras el recorrido del 275)"
+serves: "Bajar los Grain de una semana de llamadas, de una semana de agendas o de una cohorte (desarrollo, 16-oct, tras el recorrido del 275)"
 depends: [275]
 status: done
 ---
@@ -11,7 +11,7 @@ status: done
 ## Por qué
 
 En el recorrido del 275, el filtro Desde/Hasta de Calls usaba la fecha de la cita y la columna del CSV mostraba la de la
-llamada. Una llamada reagendada caía fuera de "la última semana" aunque hubiera ocurrido esa semana. Mani pidió dos
+llamada. Una llamada reagendada caía fuera de "la última semana" aunque hubiera ocurrido esa semana. Desarrollo pidió dos
 formas de filtrar por fecha, y además poder filtrar por cohorte. "Todas las del programa" ya existe: es Calls sin
 filtros.
 

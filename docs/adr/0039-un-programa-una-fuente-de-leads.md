@@ -7,7 +7,7 @@
 
 `sources` mezclaba cuatro clases de cosas: los formularios de leads, las pestañas de estudiantes, de
 registro de llamadas y de pauta. Era "pestaña de una hoja que el CRM lee", no "de dónde llegan los
-leads de un programa". Mani, 21-sep:
+leads de un programa". Desarrollo, 21-sep:
 
 > *"Borrar todas. Porque eso era solo para la migración inicial ya que todo se manejaba manual en
 > Sheets. Pero cuando el CRM se vuelva el centro, las llamadas, etc. solo van a vivir aquí. Lo único
@@ -26,7 +26,7 @@ la migración de la etapa 7.
 `sources_una_activa_por_programa_idx` (`WHERE activo`). Parcial y no único a secas porque una fuente
 se reemplaza alguna vez (de Typeform a otro formulario) y el registro de la anterior no se destruye:
 los envíos que llegaron por ella siguen apuntándole. Así quedó `Forms viejo` de ComunicArte: inactiva,
-con 55 personas que solo existen ahí y que la etapa 7 recupera con sus envíos. `activarFuente`
+con personas que solo existen ahí y que la etapa 7 recupera con sus envíos. `activarFuente`
 traduce el choque del índice a un 409 que dice la regla.
 
 **3. Con el webhook, la fuente es el formulario.** El programa de un envío sale de la fuente

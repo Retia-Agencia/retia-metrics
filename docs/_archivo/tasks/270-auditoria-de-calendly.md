@@ -1,7 +1,7 @@
 ---
 id: 270
 etapa: calendly
-serves: "Incidente del 15-oct (cita de Edwin Yesod sin llamada): que una cita sin llamada o una suscripción caída se vean sin buscarlas a mano"
+serves: "Incidente del 15-oct (cita de lead H sin llamada): que una cita sin llamada o una suscripción caída se vean sin buscarlas a mano"
 depends: [096, 110]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-El 15-oct la cita de Calendly de Edwin Yesod (Tactical, 2-oct) no tenía llamada. El webhook sí funcionó: la
+El 15-oct la cita de Calendly de lead H (Tactical, 2-oct) no tenía llamada. El webhook sí funcionó: la
 llamada se creó y la borró el corte en cero del 7-oct (203); la recuperación del 8-oct solo trajo citas futuras.
 Después del corte no se perdió ninguna cita. Pero dos cosas que el código no vigila romperían lo mismo **sin un
 solo error**: que Calendly deshabilite la suscripción por fallos repetidos, o que un borrado masivo deje citas sin
@@ -55,15 +55,15 @@ llamada. Hoy nadie se enteraría hasta notar el hueco a mano. Esta auditoría es
 
 Se corrió `auditarCalendly` contra Calendly y la base de producción moviendo `ahora` del 4 al 15-oct (ventanas de
 48 h). Hoy los tres programas tienen la suscripción activa y **0 citas sin llamada**. Desde la ventana del 8-oct en
-adelante, cero en todas. La ventana del 4-oct y la del 6-oct encuentran **6 citas sin llamada** (ComunicArte 3,
+adelante, cero en todas. La ventana del 4-oct y la del 6-oct encuentran **varias citas sin llamada** (ComunicArte 3,
 Tactical 3), creadas el 4 y 6-oct con inicio el 7 y 8-oct, ninguna cancelada. Las seis tienen lead y **ninguna
-llamada en el programa**, ni por huella ni por correo. Es el mismo hueco del caso de Edwin Yesod: el corte en cero del
+llamada en el programa**, ni por huella ni por correo. Es el mismo hueco del caso de lead H: el corte en cero del
 7-oct (203) borró la llamada y la recuperación del 8-oct solo trajo citas futuras, así que se quedaron afuera las que
 empezaban el 7 y el 8. No es una falla del webhook. Las reagendas viejas de ese periodo no salieron como faltantes
 (la cadena `new_invitee` las resolvió). Las seis resultaron ser estudiantes que importó el 208, con deal ya vendido (3 Abonado, 3 Completo).
 Registrarlas por el escritor de Calendly le habría cambiado el dueño a un deal vendido (comisión) y habría dejado
-sueltas las de Completo. **Corregido el 15-oct con el ok de Mani:** un script desechable creó las 6 llamadas
-directo en su deal con `crearConRastro` (actor: Mani por `SCRIPT_ACTOR_EMAIL`), resultado **Cerrada**, fecha de la
+sueltas las de Completo. **Corregido el 15-oct con el ok de desarrollo:** un script desechable creó las llamadas
+directo en su deal con `crearConRastro` (actor: desarrollo por `SCRIPT_ACTOR_EMAIL`), resultado **Cerrada**, fecha de la
 cita, closer la dueña de la cuenta host, huella `calendly:<uuid>` y origen `calendly`, sin tocar etapa, dueño ni
 notificaciones. Re-corrida la auditoría sobre esas ventanas: 0 faltantes.
 

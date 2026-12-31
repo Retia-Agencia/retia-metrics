@@ -42,7 +42,7 @@ Que el gasto de cada anuncio entre solo al CRM, colgado del mismo id que traen l
 
 ## Kiro
 
-Sí, con revisión. La migración y la primera corrida en producción, la sesión principal con el ok de Mani.
+Sí, con revisión. La migración y la primera corrida en producción, la sesión principal con el ok de desarrollo.
 
 ---
 
@@ -56,7 +56,7 @@ Sí, con revisión. La migración y la primera corrida en producción, la sesió
   cada campaña su **objetivo** (`OUTCOME_LEADS`, `OUTCOME_ENGAGEMENT`...), para HQ-4.
 - **Un registro de cada corrida** (`pauta_sincronizaciones`: inicio, fin, estado, filas, error), para que "no corrió"
   no se vea igual que "no pasó nada"; el semáforo (258) lo lee para su nota de calidad.
-- **El árbol completo, paginado:** Tactical tiene 818 anuncios y Milena 815 (la mayoría inactivos y sin `url_tags`). Se
+- **El árbol completo, paginado:** Tactical tiene varios anuncios y creador A 815 (la mayoría inactivos y sin `url_tags`). Se
   traen todos los niveles con su estado; el gasto solo existe para lo que entregó.
 - **La moneda:** cada fila en la de su cuenta; dos cuentas USD de CA hacen que un programa sume gasto en dos monedas.
   Convertir es de la consulta, con la TRM del 244.
@@ -69,11 +69,11 @@ Sí, con revisión. La migración y la primera corrida en producción, la sesió
 - Implementó Codex; el arreglo (corrida cortada, gasto corregido a cero, monto como texto) lo hizo Kiro porque Codex
   se quedó sin cuota. La sesión cambió la puesta en cero a "cero la ventana de la cuenta y reescribir" en una
   transacción, y bajó la página de anuncios a 100 (Meta rechaza 500 con el creativo anidado en las cuentas grandes).
-- Migración 0081 aplicada en producción con el ok de Mani (`lock_timeout`, RLS en las tres tablas, `ad_spend` sin
+- Migración 0081 aplicada en producción con el ok de desarrollo (`lock_timeout`, RLS en las tres tablas, `ad_spend` sin
   `CASCADE`: tenía 0 filas y ninguna FK).
-- Primera corrida real: 107 s, 435 filas, 1.883 anuncios en el árbol. Del 9 al 13-oct contra el audit (`docs/hub.md`
-  §2.4): TI 4.238.878 COP contra 4.235.327 y 47/47 agendas; CA 4.375.799 contra 4.372.647 y 51/51; CcC 510.281
-  contra 510.266 y 5/5. La diferencia (< 0,1%) es el ajuste hacia atrás de Meta.
+- Primera corrida real: 107 s, 435 filas, varios anuncios en el árbol. Del 9 al 13-oct contra el audit (`docs/hub.md`
+  §2.4): TI [monto] contra [monto] y [monto]/47 agendas; CA [n] contra [n] y 51/51; CcC [n]
+  contra [n] y 5/5. La diferencia (< [%]) es el ajuste hacia atrás de Meta.
 - Queda para otros tickets: el hecho del gasto en la capa del 262 y conectar `arbolDePauta` al emparejador (247).
   Propuesta para el 259 (sin decidir): sincronizar al abrir el Hub con `after()` si la última corrida tiene más de
   1 h, en modo liviano (solo hoy, el árbol si tiene más de 24 h).

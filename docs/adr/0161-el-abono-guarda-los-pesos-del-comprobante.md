@@ -1,6 +1,6 @@
 # 0161: El abono guarda los pesos del comprobante
 
-- **Estado:** aceptado, 16-dic-2026 (Mani). Punto 6 enmendado el 23-dic-2026 (Mani): la cédula entra por `registrar_abono`.
+- **Estado:** aceptado, 16-dic-2026 (desarrollo). Punto 6 enmendado el 23-dic-2026 (desarrollo): la cédula entra por `registrar_abono`.
 - **Enmienda:** ADR 0124 (la moneda del abono sigue siendo USD; la columna de pesos no es otra moneda) y descarta la conversión
   automática que proponía el ticket 410.
 - **Confirma:** ADR 0024 (el saldo y lo abonado tienen una sola definición) y 0013 (caja y ventas son métricas separadas).

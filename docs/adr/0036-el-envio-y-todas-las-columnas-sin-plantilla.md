@@ -7,8 +7,8 @@
 
 El MVP guardaba una fila por persona con ~10 campos mapeados y tiraba el resto a una bolsa sin forma
 (`people.raw`). Tres cosas se rompían: **se perdía el historial** (quien aplica tres veces era una
-fila; medido el 21-sep: 1.146 personas con más de una aplicación, 6.233 envíos donde el CRM guardaba
-4.791 filas), **una columna nueva del formulario no aparecía sola**, y **los envíos parciales no
+fila; medido el 21-sep: muchas personas con más de una aplicación, y más envíos que filas guardaba
+el CRM), **una columna nueva del formulario no aparecía sola**, y **los envíos parciales no
 existían**.
 
 ## Decidimos
@@ -31,7 +31,7 @@ ficha.
 
 **4. Parcial y completa se guardan las dos.** La completa manda para el Lead; la parcial es el evento
 "inició el formulario" y, si queda huérfana, es un abandono contactable. El CRM **recalcula cuando
-llega la hermana**, no decide una sola vez. (Medido en Tactical: 193 correos solo existen como
+llega la hermana**, no decide una sola vez. (Medido en Tactical: hay correos que solo existen como
 parcial.)
 
 **5. Qué columna es cada campo promovido es configuración de la fuente, no código.** En el traslado

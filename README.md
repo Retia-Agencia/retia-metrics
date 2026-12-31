@@ -48,7 +48,7 @@ Las URIs de redirección autorizadas en Google Cloud son
 | `npm run dev:local` | servidor de desarrollo contra la base local. `npm run dev` apunta a producción: no lo uses para probar |
 | `npm run typecheck` · `npm run lint` | chequeos locales opcionales; los tests los corre solo el CI del PR (`docs/agents/feedback-loops.md`) |
 | `npm run build` | build de producción |
-| `npm run db:generate` · `npm run db:migrate` | migraciones: **se lee el SQL generado antes de aplicarlo**, y producción pide el ok de Mani |
+| `npm run db:generate` · `npm run db:migrate` | migraciones: **se lee el SQL generado antes de aplicarlo**, y producción pide el ok de desarrollo |
 | `npm run usuarios` | acceso de emergencia (la vía normal es `/ajustes/usuarios`) |
 
 La lista completa está en [`docs/operations.md`](./docs/operations.md) §5.

@@ -1,13 +1,13 @@
 # 0055 — Un webhook estándar para cualquier formulario; el programa sale de la URL
 
-**Fecha:** 2026-09-27 · **Estado:** aceptado (Mani, 27-sep) · **Cierra:** la decisión A2 de
+**Fecha:** 2026-09-27 · **Estado:** aceptado (desarrollo, 27-sep) · **Cierra:** la decisión A2 de
 `docs/_archivo/plan.md` §7 · **Toca:** ADR 0004, ADR 0036, ADR 0039, ADR 0054 · **Track propio:** Integraciones
 (`docs/_archivo/plan.md` §4.3a)
 
 ## El problema
 
 Los leads tienen que entrar solos al CRM (hito A). El 22-sep se arrancó un endpoint solo de Typeform.
-Mani quiere **un webhook nuestro, estándar**, al que no le importe de qué formulario viene el lead
+Desarrollo quiere **un webhook nuestro, estándar**, al que no le importe de qué formulario viene el lead
 (Typeform, Dapta Forms u otro), que sepa de qué programa llegó, y que después lo mande por el mismo
 camino de siempre: la ingesta, que decide si se descarta, a qué etapa va su deal y si cae en el Inbox.
 
@@ -33,7 +33,7 @@ no corresponde a una fuente activa es un **error visible**, no un lead en cualqu
 El webhook no escribe leads, envíos ni contactos por su cuenta. Lo que decide qué pasa con el lead
 (descarte, deal, etapa, Inbox) es de la ingesta y del motor (tickets 051, 052, 045), no del webhook.
 
-**4. Los parciales llegan.** El formulario manda el parcial con un *partial submission point* (Mani:
+**4. Los parciales llegan.** El formulario manda el parcial con un *partial submission point* (desarrollo:
 en Typeform eso dispara el webhook igual). La ingesta ya es idempotente por
 `(fuente, token, es_parcial)`: el parcial y el completo del mismo envío conviven y un reintento no
 duplica (migración 0022).
@@ -60,7 +60,7 @@ el registro y cubre automaticamente a cada proveedor.
 
 ## Por decidir en los tickets del track
 
-> ✅ **Cerrados por Mani el 27-sep en la noche**, las dos como se recomendaba: el sobre crudo + 200 va en
+> ✅ **Cerrados por desarrollo el 27-sep en la noche**, las dos como se recomendaba: el sobre crudo + 200 va en
 > el ticket 106 y el aviso en la app en el 107.
 
 1. **Dónde queda un envío que llega y no se puede procesar.** Recomendación: guardar el sobre crudo y

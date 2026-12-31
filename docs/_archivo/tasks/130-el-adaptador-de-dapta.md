@@ -17,9 +17,9 @@ Que un envío de Dapta Forms entre al CRM igual que uno de Typeform: por la ruta
 ## Por qué ahora
 
 El 30-sep se crearon en Dapta los formularios de **ComunicArte** (workspace "Eventos ComunicArte SAS") y de
-**Memorable en Instagram & TikTok**, el programa nuevo (ticket USD 1.200), con la misma lógica de los
+**Memorable en Instagram & TikTok**, el programa nuevo (ticket [monto]), con la misma lógica de los
 Typeform. Están en borrador, sin publicar. Los genera `docs/dapta/generar-base.mjs` (ver
-`docs/dapta/README.md`). Mani verificó la lógica; falta que el CRM los reciba.
+`docs/dapta/README.md`). Desarrollo verificó la lógica; falta que el CRM los reciba.
 
 ## Hoy no se rompe nada (verificado en el código el 30-sep)
 
@@ -66,7 +66,7 @@ Fuente: `packages/destinations/src/adapters/webhook.ts` de `Dapta-Tech/dapta-for
 - **Fuera:** usar la API de Dapta desde el CRM (crear formularios, leer respuestas). Su API solo acepta la
   sesión de un usuario logueado, no una API key. Ver `docs/plan.md` §7, A9.
 
-## Decidido (Mani, 30-sep) y construido
+## Decidido (desarrollo, 30-sep) y construido
 
 1. **`lead_quality`:** tercer pedazo del outcome (`estado|lead_value|High|Low`). El generador lo escribe y los dos
    borradores se volvieron a subir. El CRM no la calcula (A8).
@@ -79,7 +79,7 @@ Fuente: `packages/destinations/src/adapters/webhook.ts` de `Dapta-Tech/dapta-for
    Ninguna condición usa el value (los saltos van por `@score`).
 
 ⚠️ **Hasta el 117, `con_calendly_sin_agenda` entra sin Estado y no abre deal**, y la cita de Calendly queda suelta
-en el Inbox. Por eso ningún formulario de Dapta se publica antes del 117 (Mani, 30-sep).
+en el Inbox. Por eso ningún formulario de Dapta se publica antes del 117 (desarrollo, 30-sep).
 
 ## Lo que se construyó
 
@@ -97,7 +97,7 @@ en el Inbox. Por eso ningún formulario de Dapta se publica antes del 117 (Mani,
 1. En Dapta: escoger el evento de Calendly del paso 9 y las dos URLs de gracias (`docs/dapta/README.md`).
 2. En `/ajustes/fuentes`: generar el secreto de la fuente Dapta (se muestra una vez) y pegarlo con la URL en la
    destinación webhook de Dapta. Activar la fuente.
-3. Publicar y correr los 7 envíos de abajo; guardar el primer cuerpo real de cada camino como fixture.
+3. Publicar y correr los envíos de abajo; guardar el primer cuerpo real de cada camino como fixture.
 
 ## Decisiones que estaban abiertas (historial)
 
@@ -120,7 +120,7 @@ en el Inbox. Por eso ningún formulario de Dapta se publica antes del 117 (Mani,
    no trae la definición del formulario. ¿Se guarda así en `respuestas`, o el generador pone como `value` el
    mismo texto de la etiqueta? Verificar con el primer envío real antes de decidir.
 
-## Pruebas con envíos reales (Mani, 30-sep: "va a tocar hacer pruebas de envíos reales")
+## Pruebas con envíos reales (desarrollo, 30-sep: "va a tocar hacer pruebas de envíos reales")
 
 Con la fuente registrada y el formulario publicado en Dapta, uno por cada camino, mirando `sobres_crudos` y
 `entregas_webhook`:
@@ -143,10 +143,10 @@ El primer cuerpo real de cada camino se guarda como fixture de `tests/` (sin dat
 - `tests/adaptador-dapta.test.ts`: cada fila de la tabla de arriba, con fixtures reales.
 - `tests/webhook-matriz.test.ts` cubre Dapta: firma hex buena y mala, parcial y completa del mismo token, y la
   frontera de programa.
-- Los 7 envíos reales de arriba entran a producción como dice cada uno, con el ok de Mani para publicar.
+- Los envíos reales de arriba entran a producción como dice cada uno, con el ok de desarrollo para publicar.
 - `npm test`, `npm run typecheck`, `npm run lint` y `npm run build` limpios.
 
-## Resultado (1-oct, sesión 65, Mani)
+## Resultado (1-oct, sesión 65, desarrollo)
 
 Seis envíos reales en ComunicArte por el formulario publicado, revisados en `sobres_crudos`, `entregas_webhook`, el
 lead, el deal y la llamada; los deals de prueba se anularon después con su motivo.
@@ -164,5 +164,5 @@ lead, el deal y la llamada; los deals de prueba se anularon después con su moti
 
 Fixtures reales anonimizados: `tests/fixtures/dapta-real-*.json`. El contrato de proveedores ahora pasa un cuerpo
 REAL de cada proveedor por la ruta real y exige en la base todas sus UTM y todos sus campos intactos (`f435a66`;
-muerde con el adaptador viejo). Regla de Mani: **las UTM y los campos del formulario llegan siempre, de cualquier
+muerde con el adaptador viejo). Regla de desarrollo: **las UTM y los campos del formulario llegan siempre, de cualquier
 formulario.**

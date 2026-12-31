@@ -8,15 +8,15 @@ status: done
 
 # 169 — La llamada siempre tiene closer, y el handoff se prueba en local
 
-Sesión **S2** de la ola O3. **Prioridad de Mani:** el emparejamiento entre el dueño de la cita en Calendly y el
+Sesión **S2** de la ola O3. **Prioridad de desarrollo:** el emparejamiento entre el dueño de la cita en Calendly y el
 closer del CRM. Sin migración de esquema; el relleno de las llamadas existentes escribe en producción y **pide el ok
-de Mani**.
+de desarrollo**.
 
 ## Por qué existe
 
 En la ficha de una cita de Calendly sale "Sin closer". El audit (3-oct): la llamada nace sin `closer_user_id` a
 propósito (`lib/calendly/colgar-llamada.ts`, comentario de la función de colgar) y el deal pasa al host
-(`darDealAlHost`) solo si el host tiene su cuenta de Calendly en la membresía. Mani: *"las llamadas siempre deben
+(`darDealAlHost`) solo si el host tiene su cuenta de Calendly en la membresía. Desarrollo: *"las llamadas siempre deben
 autoasignarse"*. Y el handoff del setter (157) no hay cómo verlo sin esperar una cita real.
 
 ## Alcance
@@ -32,7 +32,7 @@ autoasignarse"*. Y el handoff del setter (157) no hay cómo verlo sin esperar un
    futuras casan solas; las ya guardadas se reasignan con el mismo relleno del punto 3.
 3. **Relleno de lo que ya existe.** Un script en `scripts/` (por `lib/`, con `actorDelScript()`, ADR 0029) que pone
    `closer_user_id` en las llamadas de Calendly vigentes cuyo `calendly_host_email` casa con una membresía, y lista
-   las que no casan. Primero corre en seco y muestra el conteo; `--aplicar` solo con el ok de Mani.
+   las que no casan. Primero corre en seco y muestra el conteo; `--aplicar` solo con el ok de desarrollo.
 4. **La cuenta de Calendly se elige bien (A-67).** `components/calendly-membresias.tsx` (perfil y Ajustes →
    Usuarios hoy; el Equipo del programa con el 171):
    - El desplegable muestra **solo el correo**.
@@ -63,7 +63,7 @@ línea del script), el manual. **No toca** la página `/perfil` (172) ni la fich
 - [ ] Una cita con host registrado deja la llamada con closer y el deal con ese dueño; probado con `simular:cita` en
   `dev:local` y en tests de la ruta real.
 - [x] Una cita con host sin cuenta sale en rojo en el Inbox y no se pierde.
-- [ ] El relleno en seco reporta cuántas llamadas casan y cuáles no; aplicado solo con el ok de Mani.
+- [ ] El relleno en seco reporta cuántas llamadas casan y cuáles no; aplicado solo con el ok de desarrollo.
 - [ ] El desplegable muestra solo correos libres y guarda al elegir; elegir una cuenta ya tomada, forjando la acción, da
   error sin mover la base.
 - [ ] `npm run build` en verde; recorrido del handoff en `dev:local`, consola abierta.
@@ -78,7 +78,7 @@ ruta firmada, rastro, vigencia y frontera por programa.
 
 Verificado: `npm run typecheck`, `npm run lint` y 200 pruebas focalizadas en 11 archivos. El wrapper `npm test` no pudo
 usar `ps` por la restricción del sandbox; los mismos archivos pasaron con Vitest y `--configLoader runner`. Quedan para
-la sesión con Mani el relleno aplicado, el recorrido en `dev:local` y el build, que esta sesión tenía prohibido correr.
+la sesión con desarrollo el relleno aplicado, el recorrido en `dev:local` y el build, que esta sesión tenía prohibido correr.
 
 ## Estado al empujar (S2, 3-oct)
 
@@ -88,12 +88,12 @@ la sesión con Mani el relleno aplicado, el recorrido en `dev:local` y el build,
 - Revisión del diff contra el alcance: el closer se escribe en los caminos A, B/C, la reagenda y la suelta asignada,
   siempre con rastro y `vigente()`. La sesión pasó el bloque "Hosts sin cuenta" del Inbox a `Card` (Tinta, sin borde
   a mano).
-- **Pendiente, sesión principal (Mani):** el recorrido del handoff en `dev:local` con `npm run simular:cita`
+- **Pendiente, sesión principal (desarrollo):** el recorrido del handoff en `dev:local` con `npm run simular:cita`
   (consola abierta), forjar la acción de Calendly con una cuenta tomada (409 y base quieta), y el relleno en seco
-  contra producción (`npm run rellenar:closer-llamadas`, solo lee; `--aplicar` con el ok de Mani). Por eso quedan
+  contra producción (`npm run rellenar:closer-llamadas`, solo lee; `--aplicar` con el ok de desarrollo). Por eso quedan
   sin marcar el primero, el tercero, el cuarto y el quinto punto del "Done cuando".
 
 
 ## Cierre de la sesión central (3-oct)
 
-CI verde en `eb99ffc` (dos excepciones nombradas en los guardianes de alcance y de la clave de firma) y checkpoint `cp-20261003-2`. Recorrido con `simular:cita` en `dev:local`: host registrada → el deal y la llamada pasan a ella y el setter queda; host sin cuenta → rojo en el Inbox. Relleno aplicado en producción con el ok de Mani: 134 llamadas, re-ensayo en 0. Hueco que cierra el pulido de la parte 1: al asignar una cuenta de Calendly, sus llamadas sin closer se asignan solas.
+CI verde en `eb99ffc` (dos excepciones nombradas en los guardianes de alcance y de la clave de firma) y checkpoint `cp-20261003-2`. Recorrido con `simular:cita` en `dev:local`: host registrada → el deal y la llamada pasan a ella y el setter queda; host sin cuenta → rojo en el Inbox. Relleno aplicado en producción con el ok de desarrollo: varias llamadas, re-ensayo en 0. Hueco que cierra el pulido de la parte 1: al asignar una cuenta de Calendly, sus llamadas sin closer se asignan solas.

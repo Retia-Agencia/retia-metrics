@@ -3,8 +3,8 @@ id: 588
 etapa: media
 serves: "docs/media/norte.md §2 y §6 · maqueta docs/bocetos/media-simple.html"
 depends: [325, 326, 333, 334, 579, 580, 581]
-status: en curso  # 29-dic: A y B en producción (#423, #424, #425; Daniel Tovar vio la base); C (#427) y D (#426) en PR; E y los guiones en bloque, en construcción
-pedido_por: "Mani, 29-dic, después de recorrer Media en producción: «averiguar qué toca hacer uno después de otro es muy jodido porque todo está separado»"
+status: en curso  # 29-dic: A y B en producción (#423, #424, #425; gerencia vio la base); C (#427) y D (#426) en PR; E y los guiones en bloque, en construcción
+pedido_por: "desarrollo, 29-dic, después de recorrer Media en producción: «averiguar qué toca hacer uno después de otro es muy jodido porque todo está separado»"
 usuarios: "2 de coordinación de media y gerencia, los editores y 1 de audiovisual"
 pantalla: "todo el módulo Media, `/edicion` y `/grabaciones`"
 medida_de_uso: "piezas que llegan a Publicado por semana, y días entre Grabado y Enviado"
@@ -32,7 +32,7 @@ formularios siempre abiertos, mucho texto y sin decir qué sigue.
 
 ## Entregas
 
-Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
+Cada una es un PR. Gerencia ve cada pantalla antes de que entre a `main`.
 
 ### A · La base
 - Seis pestañas, en este orden: **Hoy, Colecciones, Grabaciones, Edición, Parrilla, Resultados**, con un número donde hay algo por hacer
@@ -44,13 +44,13 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
 - Piezas compartidas para las demás entregas: tarjeta de video, lista con «crear», campo de redes, ventana y panel.
 - **Los dos errores:** cambiar solo «Rige desde» activa «Aplicar» y mueve la semana (`components/media/horario-de-creador.tsx`); y «Volver»
   desde una colección lleva a Colecciones aunque se haya abierto un video (abrir y cerrar no deja pasos en el historial).
-- **En producción (29-dic, #423 y #425):** los dos errores y la base, con el visto bueno de Daniel Tovar. Hoy vive en `/media/inicio`, el Tablero en `/media` y Ajustes en
+- **En producción (29-dic, #423 y #425):** los dos errores y la base, con el visto bueno de gerencia. Hoy vive en `/media/inicio`, el Tablero en `/media` y Ajustes en
   `/media/ajustes`; los enlaces viejos de Piezas siguen filtrando el Tablero, y `?tab=` lleva a donde quedó cada pestaña.
 - **Arreglos de Hoy (30-dic):** el botón principal de cada video sale de `loQueSigue` (`lib/media/estado-de-pieza.ts`): sin aprobar es «Aprobar», y publicar queda al lado porque a veces
   ya salió. «Por publicar» cuenta los que tienen «Publicar» de principal y baja a la lista. «Hasta dónde alcanza» ya no repite en una frase lo que dicen las barras.
   Lo más urgente es primero revisar lo ya grabado (con crudo y sin confirmar), aunque el cruce esté apagado; es la misma lectura del número de la pestaña.
   Un espacio dice lo mismo en Hoy y en la Parrilla (`textoDeEspacio`), y el Tablero abre en el celular en la primera columna con algo.
-- **El Tablero carga como Deals** (pedido de Mani, 29-dic): cada columna tiene su scroll y pide más al bajar; la página no crece. La cuenta y el corte
+- **El Tablero carga como Deals** (pedido de desarrollo, 29-dic): cada columna tiene su scroll y pide más al bajar; la página no crece. La cuenta y el corte
   los hace la base. En «No salió», un video sin grabar dice «Falta grabar» y se abre, sin los botones de publicar.
 - **Lo que comparten C, D y E**, en `components/media/`: `tarjeta-de-video.tsx`, `lista-con-crear.tsx`, `campo-de-redes.tsx`, `ventana-de-formulario.tsx`,
   `panel-lateral.tsx`, `menu-de-mas.tsx` y `persona.tsx`. El panel de una pieza se abre en cualquier pantalla con `app/(app)/media/pieza-abierta.tsx`.
@@ -76,15 +76,15 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   la página de la grabación está en `components/media/guiones-de-grabacion.tsx` y `cruce-de-grabacion.tsx`. Se agenda con los guiones de una vez.
 - El tipo, las redes y el editor son uno para toda la grabación; lo distinto se cambia en el panel de cada video. «En edición» también guarda las que ya
   se publicaron: los estados no cambian.
-- **Falta:** que Daniel Tovar vea las pantallas.
+- **Falta:** que gerencia vea las pantallas.
 
 ### D · Edición (después de A)
 - Columnas: Por enviar, una por editor (Ahora, Hoy, Después y su cupo), Por aprobar. «Ahora» es el primero de la cola, no un estado.
-- Corregir exige una nota y la nota le llega al editor (Mani, 30-dic). La columna acepta vacío: una pieza que nunca volvió no tiene nota.
+- Corregir exige una nota y la nota le llega al editor (desarrollo, 30-dic). La columna acepta vacío: una pieza que nunca volvió no tiene nota.
 - La vista del editor: un video a la vez, con su crudo, su guion y Entregar.
 - **Avance (29-dic):** construida. Cada columna baja con su propio scroll y trae 30 videos por vez.
   «Hoy 2 de 3» es el cupo del día: cuenta lo entregado hoy y lo que está en cola, y con un creador filtrado cuenta solo lo de él.
-- **Visto bueno (30-dic):** Daniel Tovar ya vio las pantallas.
+- **Visto bueno (30-dic):** gerencia ya vio las pantallas.
 
 ### E · Colecciones y Parrilla (después de A)
 - Cartas con miniatura para escoger. De 1.311 videos en colecciones, 552 tienen dirección de miniatura y esas direcciones vencen: se
@@ -105,7 +105,7 @@ Cada una es un PR. Daniel Tovar ve cada pantalla antes de que entre a `main`.
   - **Dónde:** bucket privado `miniaturas` en nuestro Supabase, a 360 px de ancho (16 KB cada una, 7,5 MB en total), con una dirección firmada por diez años en
     `videos_referentes.miniatura_url`. Quien tenga el link ve la imagen, y si se rota la llave que firma hay que volver a firmar.
 - **Los videos de Instagram consiguen solos su ficha (30-dic, construido; falta aplicar la 0231 y después poner `APIFY_TOKEN` en Vercel):** miniatura, título, referente,
-  vistas, me gusta y duración. Pedido por Mani: un video nuevo salía sin imagen, porque las fichas solo llegaron con el traslado del cockpit. Lo usan las 2 personas de
+  vistas, me gusta y duración. Pedido por desarrollo: un video nuevo salía sin imagen, porque las fichas solo llegaron con el traslado del cockpit. Lo usan las 2 personas de
   coordinación de media y gerencia, en Colecciones. `lib/media/fichas-de-video.ts` los compra y [operations.md](../operations.md) §6 dice cuánto gasta y cuándo se detiene.
   - El mismo camino completa los viejos sin imagen y los que quedaron con una dirección de Meta. TikTok queda por fuera.
   - `compras_de_ficha` cuenta las compras de cada video, para no pagarlo dos veces a la vez ni sin fin. Va aparte de `videos_referentes` para no regenerar las vistas del MCP.
@@ -153,7 +153,7 @@ Todo lo construible está en producción (PR 425 a 454) y recorrido de punta a p
 
 ## Done cuando
 
-- [ ] Majo o Dani llevan un video de una colección a Publicado sin preguntar qué sigue.
+- [ ] Media A o media B llevan un video de una colección a Publicado sin preguntar qué sigue.
 - [ ] Un editor y audiovisual hacen lo suyo desde el celular sin ayuda.
 - [x] Ninguna pantalla de Media tiene un formulario abierto al entrar (comprobado en producción el 30-dic, las 13 direcciones).
 - [x] Los dos errores del recorrido no se repiten (prueba o recorrido anotado en su PR).

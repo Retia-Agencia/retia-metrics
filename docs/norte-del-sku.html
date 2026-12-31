@@ -86,7 +86,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <nav class="toc" aria-label="Secciones">
     <a href="#hallazgos">Hallazgos que cambian el plan</a>
     <a href="#inventario">Inventario por superficie</a>
-    <a href="#decisiones">Decisiones para Mani</a>
+    <a href="#decisiones">Decisiones para desarrollo</a>
     <a href="#cortes">Orden de los cortes</a>
     <a href="#restricciones">Restricciones tocadas</a>
   </nav>
@@ -101,7 +101,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <div class="fact"><b>45 · 16</b><span><code>ticketUsd</code> en código; 440 usos en 259 archivos de test</span></div>
     <div class="fact"><b>56 · 17</b><span><code>comisionPorcentaje</code> (programa, deal y SKU)</span></div>
     <div class="fact"><b>18 · 5</b><span><code>cuentaComoCupo</code> · <code>cohortesVendiendo</code> 8 · 4</span></div>
-    <div class="fact"><b>1.575 vs 173</b><span>deals abiertos de Tactical en C3 contra C4 tras la redistribución (CRM vivo, tarde del 20-nov)</span></div>
+    <div class="fact"><b>C3 muy por encima de C4</b><span>en deals abiertos de Tactical tras la redistribución (CRM vivo, tarde del 20-nov)</span></div>
     <div class="fact"><b>6</b><span>joins obligatorios a <code>productos</code> que el popup volvería ciegos</span></div>
   </div>
 </section>
@@ -111,8 +111,8 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <p class="prose muted">Ordenados por riesgo. Los tres primeros no están en ningún ticket o los rompe el 459 tal como está escrito.</p>
 
   <article class="finding crit">
-    <div class="head"><span class="pill crit">Crítico · contradice el ADR 0139</span><h3>H0. Las ventanas que alguien mantiene a mano son el problema que Mani quiere quitar</h3></div>
-    <p>Dato de Mani (20-nov): las fechas del CRM estaban mal en los dos programas. Tactical C3 cerró ventas el <b>16-nov</b>, no el 10. ComunicArte C3 cerró el 10-nov y la C4 vende desde el 11, pero el CRM decía 13 y 14. Hubo que redistribuir cientos de deals entre C3 y C4 con un script, por fecha de creación o de primer abono. Lo que pide: <i>«que solo sea necesario crear los productos y los closers son los que asocian a los Deals y ya»</i>.</p>
+    <div class="head"><span class="pill crit">Crítico · contradice el ADR 0139</span><h3>H0. Las ventanas que alguien mantiene a mano son el problema que desarrollo quiere quitar</h3></div>
+    <p>Dato de desarrollo (20-nov): las fechas del CRM estaban mal en los dos programas. Tactical C3 cerró ventas el <b>16-nov</b>, no el 10. ComunicArte C3 cerró el 10-nov y la C4 vende desde el 11, pero el CRM decía 13 y 14. Hubo que redistribuir cientos de deals entre C3 y C4 con un script, por fecha de creación o de primer abono. Lo que pide: <i>«que solo sea necesario crear los productos y los closers son los que asocian a los Deals y ya»</i>.</p>
     <p>El ADR 0139 (puntos 3 y 8) hace la ventana <b>obligatoria</b> y la deja decidiendo a qué ciclo va cada cosa: la cohorte activa (<code>lib/cohortes/estado.ts:15</code>) alimenta el ciclo de un deal nuevo (<code>mover-etapa.ts:654</code>), el filtro por defecto del tablero y del Hub, Hotmart (<code>traducir.ts:26</code>), «Cambiar cohorte» (<code>estudiante.ts:181</code>), Juanito, semáforo y alertas. Una fecha mal escrita reubica deals en silencio. Mientras eso siga, el 459 solo cambia la pantalla donde se teclea la fecha equivocada. Es la decisión <b>D-0</b>; H1, D-2 y el 464 dependen de ella.</p>
   </article>
 
@@ -121,8 +121,8 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <div class="head"><span class="pill crit">Crítico · sin ticket</span><h3>H1. El ciclo de un deal se congela el día que nace</h3></div>
     <p><code>abrirDeal</code> le pone la cohorte activa del día de creación y le asigna la línea con cupo de esa cohorte (<code>lib/deals/mover-etapa.ts:654</code>, <code>:713-718</code>). Nada la mueve después: el primer abono reutiliza esa línea (<code>lib/deals/abonos.ts:214</code> → <code>lib/deals/valor-vendido.ts:49-70</code>), así que vende el SKU viejo, a su precio, y cuenta en la meta de un ciclo cerrado.</p>
     <ul>
-      <li>Tactical, después del script de redistribución: <b>1.575 deals abiertos en C3</b> contra 173 en C4; ComunicArte: 1.697 abiertos en C3 y 0 en C4 (CRM vivo, tarde del 20-nov).</li>
-      <li>Antes del script, 1 venta de Tactical (1.055 USD) y 1 de ComunicArte (597 USD) con primer pago desde el 11-nov estaban en C3; con las fechas corregidas (H0) hay que revisarlas una por una.</li>
+      <li>Tactical, después del script de redistribución: <b>casi todos los deals abiertos en C3</b> y pocos en C4; ComunicArte: todos en C3 y ninguno en C4 (CRM vivo, tarde del 20-nov).</li>
+      <li>Antes del script, una venta de Tactical y una de ComunicArte con primer pago desde el 11-nov estaban en C3; con las fechas corregidas (H0) hay que revisarlas una por una.</li>
       <li>El tablero de Deals filtra por la activa por defecto (<code>lib/queries/kanban.ts:303</code>): los abiertos del ciclo anterior no se ven.</li>
     </ul>
     <p>El ADR 0139 asume que «la cohorte se lee de los SKUs», pero el SKU lo eligió el sistema con la fecha del día, no el closer. Propuesta: D-0 y ticket <b>464</b> (abajo).</p>
@@ -146,14 +146,14 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <p>Hoy se congela en el deal el % del programa (<code>lib/deals/mover-etapa.ts:361-374</code>) y se paga ese % sobre todo lo vendido (<code>lib/queries/comision.ts:61</code>, <code>:77</code>). El % del SKU solo actúa como interruptor: 0 % excluye la línea de la base (<code>comision.ts:15-25</code>). Un SKU al 5 % en un programa al 10 % paga 10 %. <code>deal_lineas</code> no tiene columna de %.</p>
     <ul>
       <li>Si el 463 retira <code>programs.comision_porcentaje</code> antes de que el 461 congele por línea, vender falla con 422 (<code>mover-etapa.ts:368</code>).</li>
-      <li>Un programa nuevo sin % no puede vender hoy (mismo 422). Aplica a los programas de Nicolás y Francisco.</li>
+      <li>Un programa nuevo sin % no puede vender hoy (mismo 422). Aplica a los programas de closer C y creador C.</li>
       <li><code>lib/deals/rellenar-comision.ts:30-65</code> rellena desde el programa: sale con el 461.</li>
     </ul>
   </article>
 
   <article class="finding">
     <div class="head"><span class="pill warn">Alto · hasta el 460</span><h3>H5. «Adicional» recrea lo que 0156 borró</h3></div>
-    <p>Un abono «adicional» crea una línea en <code>sin_clasificar</code> y, si el producto no existe, lo vuelve a crear (<code>lib/deals/abonos.ts:226-231</code> → <code>lib/deals/lineas.ts:144-197</code>). La 0156 sacó <code>sin_clasificar</code> de ComunicArte (<code>drizzle/0156_sku_cupo_comision_376.sql:44-50</code>): el próximo pago del 1:1 con Rosario registrado como adicional vuelve ahí, a 0 USD de lista. El MCP solo conoce <code>ticket | adicional</code> (<code>lib/mcp/acciones/registrar-abono.ts:19</code>, <code>:57</code>) y el 460 no lo nombra.</p>
+    <p>Un abono «adicional» crea una línea en <code>sin_clasificar</code> y, si el producto no existe, lo vuelve a crear (<code>lib/deals/abonos.ts:226-231</code> → <code>lib/deals/lineas.ts:144-197</code>). La 0156 sacó <code>sin_clasificar</code> de ComunicArte (<code>drizzle/0156_sku_cupo_comision_376.sql:44-50</code>): el próximo pago del 1:1 con creador B registrado como adicional vuelve ahí, a 0 USD de lista. El MCP solo conoce <code>ticket | adicional</code> (<code>lib/mcp/acciones/registrar-abono.ts:19</code>, <code>:57</code>) y el 460 no lo nombra.</p>
     <p>Mientras llega el 460: instrucción operativa a closers (no usar «Aparte del programa» para el 1:1) o re-colgar a mano con rastro.</p>
   </article>
 
@@ -174,7 +174,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 
   <article class="finding">
     <div class="head"><span class="pill acc">Contradicción de fechas</span><h3>H9. La urgencia del 459 se calculó con una fecha vieja</h3></div>
-    <p>ADR 0139 punto 8 y el 376 (<code>docs/_archivo/tasks/376-productos-y-skus.md:135-136</code>, <code>:168</code>) dicen que la C3 de Tactical cierra el 15-dic y que el popup existe para crear la C4. Según Mani, la C3 de Tactical cerró ventas el 16-nov y la C4 ya existe, creada por la pantalla puente (ComunicArte: C3 hasta el 10-nov, C4 desde el 11). El criterio «gerencia crea la C4 de Tactical desde el popup» ya no se puede cumplir. La fecha real la ponen el próximo ciclo que haya que crear (la C5 de Tactical o la siguiente de ComunicArte) y los programas nuevos.</p>
+    <p>ADR 0139 punto 8 y el 376 (<code>docs/_archivo/tasks/376-productos-y-skus.md:135-136</code>, <code>:168</code>) dicen que la C3 de Tactical cierra el 15-dic y que el popup existe para crear la C4. Según desarrollo, la C3 de Tactical cerró ventas el 16-nov y la C4 ya existe, creada por la pantalla puente (ComunicArte: C3 hasta el 10-nov, C4 desde el 11). El criterio «gerencia crea la C4 de Tactical desde el popup» ya no se puede cumplir. La fecha real la ponen el próximo ciclo que haya que crear (la C5 de Tactical o la siguiente de ComunicArte) y los programas nuevos.</p>
   </article>
 
   <article class="finding ok">
@@ -256,7 +256,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <tr><td class="sup">Comisiones (Hub, Operación)</td>
         <td class="loc">lib/queries/comision.ts:15-80<br>lib/queries/vista-dashboard.ts:38, :132, :279, :321<br>components/dashboard/operacion.tsx:72-74</td>
         <td>Σ valor comisionable × % del deal. Pasa a Σ por línea; el texto «X % del valor vendido de cada venta» deja de ser cierto con % por SKU.</td>
-        <td><span class="pill crit">alto</span></td><td>461 (D9 con Daniel)</td></tr>
+        <td><span class="pill crit">alto</span></td><td>461 (D9 con gerencia)</td></tr>
       <tr><td class="sup">Vista y creación del programa</td>
         <td class="loc">components/program-switcher.tsx:60, :178<br>components/programas-admin.tsx:17-167<br>lib/catalogo/programas.ts:61, :70<br>app/(app)/p/[programa]/programa/acciones-programa.ts:100<br>app/(app)/p/[programa]/programa/page.tsx:142-143, :266, :321-327, :496, :605<br>lib/programas/hechos.ts:25, :45<br>lib/queries/configuracion-de-hoy.ts:11-55<br>lib/queries/ficha-programa.ts:38-40, :99-166</td>
         <td>Piden y muestran ticket y %. <code>programs.ticket_usd</code> es NOT NULL (<code>lib/db/schema.ts:334</code>): quitar el campo del formulario antes del 463 exige un defecto o la migración.</td>
@@ -303,23 +303,23 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
 </section>
 
 <section class="stack" aria-labelledby="decisiones">
-  <h2 id="decisiones">Decisiones abiertas para Mani</h2>
+  <h2 id="decisiones">Decisiones abiertas para desarrollo</h2>
   <p class="prose muted">Ninguna reabre lo decidido (SKU como única fila administrada, programas sin ticket ni %, cohortes sin creación manual). Son las preguntas que el código obliga a contestar para cumplirlo. Cada una lleva una recomendación argumentada.</p>
   <div class="panel">
     <div class="dec"><span class="id">D-0</span><div><b>¿Cómo se ubica un deal en su ciclo sin fechas que alguien mantenga?</b> (H0, la decisión de la que cuelgan las demás)
-      <p>Tensión: Mani quiere que solo se creen SKUs y los closers los asignen; el ADR 0139 deja la ventana obligatoria porque de ella salen «¿Vamos a llegar?», la proyección, el ritmo, la meta de leads del día y el semáforo. Hoy la ventana responde dos preguntas distintas, y conviene separarlas:</p>
+      <p>Tensión: desarrollo quiere que solo se creen SKUs y los closers los asignen; el ADR 0139 deja la ventana obligatoria porque de ella salen «¿Vamos a llegar?», la proyección, el ritmo, la meta de leads del día y el semáforo. Hoy la ventana responde dos preguntas distintas, y conviene separarlas:</p>
       <ul>
         <li><b>Pertenencia</b> (¿de qué ciclo es este deal, esta venta, este cupo?): la responde <b>el SKU de la línea</b> (<code>skus.cohort_id</code>), que asigna el closer. Ninguna fecha decide. <code>abrirDeal</code> deja de asignar ciclo; un deal sin línea queda «sin ciclo» y se ve así en el tablero y el Hub. Hotmart ubica por la oferta (449) y, mientras tanto, la compra ambigua va a revisión, como hoy.</li>
         <li><b>Ritmo</b> (¿vamos a llegar?): la responden la meta del ciclo y su ventana, que solo alimentan proyección, esperado y semáforo. Una fecha mal escrita mueve un pronóstico, nunca un deal.</li>
         <li><b>Ciclo que vende hoy</b> (lo que necesitan el filtro por defecto, Juanito y el popup del closer): el ciclo cuyo SKU con cupo está <b>activo</b>. Cerrar ventas = desactivar el SKU, que el admin igual tiene que hacer para que nadie lo siga asignando. Una acción que ya existe reemplaza dos fechas.</li>
       </ul>
-      <p class="rec">Recomendado: pertenencia por SKU, ciclo vigente por SKU activo, ventana opcional con una sola fecha (cierre de ventas) que solo usa la proyección; sin cierre, «¿Vamos a llegar?» muestra llevamos contra meta y dice «sin cierre declarado» en el esperado y el ritmo. La meta de cupos se queda en el ciclo (un número, no mantenimiento). Por qué: elimina exactamente el trabajo que falló el 20-nov, conserva las cifras que Daniel Tovar usa y no inventa fechas. Costo: enmienda a los puntos 3 y 8 del ADR 0139 y al punto 5 del 0137; reescribe <code>cohorteActiva</code> (42 usos en 16 archivos), <code>cohortesVendiendo</code> (8 usos en 4) y el sentido del <code>EXCLUDE</code> sin solape (ADR 0123). Alternativa más barata: dejar la ventana como hoy pero solo para ritmo, y aplicar ya la pertenencia por SKU (464); el ciclo vigente sigue por fechas hasta un segundo corte.</p></div></div>
+      <p class="rec">Recomendado: pertenencia por SKU, ciclo vigente por SKU activo, ventana opcional con una sola fecha (cierre de ventas) que solo usa la proyección; sin cierre, «¿Vamos a llegar?» muestra llevamos contra meta y dice «sin cierre declarado» en el esperado y el ritmo. La meta de cupos se queda en el ciclo (un número, no mantenimiento). Por qué: elimina exactamente el trabajo que falló el 20-nov, conserva las cifras que gerencia usa y no inventa fechas. Costo: enmienda a los puntos 3 y 8 del ADR 0139 y al punto 5 del 0137; reescribe <code>cohorteActiva</code> (42 usos en 16 archivos), <code>cohortesVendiendo</code> (8 usos en 4) y el sentido del <code>EXCLUDE</code> sin solape (ADR 0123). Alternativa más barata: dejar la ventana como hoy pero solo para ritmo, y aplicar ya la pertenencia por SKU (464); el ciclo vigente sigue por fechas hasta un segundo corte.</p></div></div>
     <div class="dec"><span class="id">D-1</span><div><b>¿Cuántos SKUs con cupo puede tener un ciclo?</b> (H2)
       <p class="rec">Recomendado: exactamente uno activo por ciclo, garantizado por un índice único parcial en <code>skus</code> (<code>cohort_id</code> donde <code>cuenta_como_cupo</code> y <code>activo</code>). Por qué: los cuatro caminos automáticos (abrir deal, primer abono, cambiar cohorte, Hotmart) ya dependen de esa regla y la base la hace imposible de romper (ADR 0005). Si algún día un ciclo vende dos productos con cupo, se levanta junto con el 449 (oferta → SKU), que es cuando el sistema deja de adivinar.</p></div></div>
     <div class="dec"><span class="id">D-2</span><div><b>¿A qué ciclo va un deal que se abrió en la C3 y compra en la C4?</b> (H1)
-      <p class="rec">Con D-0 recomendado: al ciclo del SKU que el closer asigna; el formulario de abono le pide elegirlo si el deal no tiene línea o su línea es de un SKU desactivado, y sugiere el SKU activo del mismo nombre. Si Mani elige mantener las fechas: al ciclo que vende el día del primer abono (misma regla que Hotmart, <code>traducir.ts:26</code>), con el riesgo de H0 intacto. En los dos casos el precio cambia al del SKU nuevo y el closer lo ve antes de guardar; no es un cron.</p></div></div>
+      <p class="rec">Con D-0 recomendado: al ciclo del SKU que el closer asigna; el formulario de abono le pide elegirlo si el deal no tiene línea o su línea es de un SKU desactivado, y sugiere el SKU activo del mismo nombre. Si desarrollo elige mantener las fechas: al ciclo que vende el día del primer abono (misma regla que Hotmart, <code>traducir.ts:26</code>), con el riesgo de H0 intacto. En los dos casos el precio cambia al del SKU nuevo y el closer lo ve antes de guardar; no es un cron.</p></div></div>
     <div class="dec"><span class="id">D-3</span><div><b>¿Qué muestra por defecto el tablero de Deals?</b>
-      <p class="rec">Recomendado: sin filtro de cohorte para etapas no vendidas, y el ciclo como filtro opcional. Por qué: un deal abierto no pertenece a un ciclo hasta que el closer le asigna un SKU (D-0); filtrar por la activa esconde hoy 1.575 deals de Tactical y 1.697 de ComunicArte a los closers.</p></div></div>
+      <p class="rec">Recomendado: sin filtro de cohorte para etapas no vendidas, y el ciclo como filtro opcional. Por qué: un deal abierto no pertenece a un ciclo hasta que el closer le asigna un SKU (D-0); filtrar por la activa esconde hoy la mayoría de los deals abiertos a los closers.</p></div></div>
     <div class="dec"><span class="id">D-4</span><div><b>Filtro Cohorte del Hub: ¿cohorte del deal o ciclo de la línea?</b>
       <p class="rec">Recomendado: Ventas y conversión por el deal (una persona cuenta una vez, ADR 0137 punto 6); Vendido, cupos y «SKUs vendidos» por el ciclo de la línea. Por qué: el 1:1 C4 de alguien que compró la Virtual C3 es plata de la C4.</p></div></div>
     <div class="dec"><span class="id">D-5</span><div><b>Mover a un estudiante de ciclo con abonos: ¿qué pasa con su línea?</b>
@@ -331,9 +331,9 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <p class="rec">Recomendado: la línea propuesta si existe, el precio de referencia si no. Por qué: el deal ya dice qué se le ofreció; el de referencia es el respaldo que el ADR 0139 previó para «cuando no hay SKU».</p></div></div>
     <div class="dec"><span class="id">D-8</span><div><b>¿El popup copia los umbrales del ciclo anterior?</b> (H8)
       <p class="rec">Recomendado: sí, marcado por defecto y visible en el popup. Por qué: hoy la copia es un botón que se olvida, y sin umbrales Juanito, semáforo y alertas callan.</p></div></div>
-    <div class="dec"><span class="id">D-9</span><div><b>Programas nuevos (Nicolás y Francisco) antes del lunes</b>
+    <div class="dec"><span class="id">D-9</span><div><b>Programas nuevos (closer C y creador C) antes del lunes</b>
       <p class="rec">Hoy necesitan ticket y % al crearse y su primera cohorte por la pantalla puente (H4: sin % no venden). Recomendado: crearlos así y no esperar al 459; el 461 los limpia.</p></div></div>
-    <div class="dec"><span class="id">D-10</span><div><b>Ya pendiente en el plan:</b> D9 con Daniel Tovar (cupo y comisión por SKU) antes de la parte de comisión del 461.</div></div>
+    <div class="dec"><span class="id">D-10</span><div><b>Ya pendiente en el plan:</b> D9 con gerencia (cupo y comisión por SKU) antes de la parte de comisión del 461.</div></div>
   </div>
 </section>
 
@@ -343,8 +343,8 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <div class="panel">
     <div class="cut"><span class="id new">0</span><div><b>Operación, ya (sin código)</b>
       <ul>
-        <li>Corregir en el CRM las ventanas reales (Tactical C3 hasta el 16-nov; ComunicArte C3 hasta el 10-nov, C4 desde el 11) si el script de redistribución no lo hizo, y revisar con esas fechas las ventas de Tactical (1.055 USD) y ComunicArte (597 USD) que pagaron desde el 11-nov.</li>
-        <li>Avisar a closers: el 1:1 con Rosario no va como «Aparte del programa» hasta el 460 (H5).</li>
+        <li>Corregir en el CRM las ventanas reales (Tactical C3 hasta el 16-nov; ComunicArte C3 hasta el 10-nov, C4 desde el 11) si el script de redistribución no lo hizo, y revisar con esas fechas las ventas de Tactical y ComunicArte que pagaron desde el 11-nov.</li>
+        <li>Avisar a closers: el 1:1 con creador B no va como «Aparte del programa» hasta el 460 (H5).</li>
         <li>Verificar que la C4 de Tactical tenga umbrales (H8).</li>
       </ul></div></div>
     <div class="cut"><span class="id new">464</span><div><b>Nuevo · El ciclo del deal lo define el SKU que asigna el closer</b> · depende de D-0, D-2 y D-3 · antes del 459 o con él
@@ -369,7 +369,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
         <li>Agregar: definir D-5 (cambiar SKU de una línea con abonos) en los permisos.</li>
         <li>No retirar <code>abonos.concepto</code> hasta que 465 cambie la vista <code>mcp_lectura.abonos</code> y <code>registrar_abono</code>.</li>
       </ul></div></div>
-    <div class="cut"><span class="id">461</span><div><b>Dinero sin ticket del programa</b> · depende de 459 · D9 con Daniel antes de la comisión
+    <div class="cut"><span class="id">461</span><div><b>Dinero sin ticket del programa</b> · depende de 459 · D9 con gerencia antes de la comisión
       <ul>
         <li>Agregar a la lista de lectores: <code>lib/deals/rellenar-comision.ts</code>, <code>components/dashboard/operacion.tsx:72</code>, <code>lib/deals/mover-etapa.ts:361-388</code> (H4) y la regla D-7.</li>
         <li>Anotar las tres columnas en el guardián de columnas sin lector hasta el 463.</li>
@@ -415,7 +415,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <tr><td class="sup">norte-de-las-metricas (N1 a N9)</td><td>461, 462</td><td>«Sin precio» es nulo con su razón, nunca 0 (N7 «reemplazar es borrar»: columnas viejas fuera en el 463).</td></tr>
       <tr><td class="sup">dato-en-su-objeto · ui-ux</td><td>459, 460, 461</td><td>Precio y % salen de la vista del programa y viven en la tabla de SKUs; la ficha del deal muestra sus líneas. Quitar la pantalla de cohortes, no esconderla.</td></tr>
       <tr><td class="sup">nada-publico · ids-opacos</td><td>462, 465</td><td>Filtros nuevos por id o slug del SKU, nunca por nombre de persona.</td></tr>
-      <tr><td class="sup">escala-real · sync-en-lotes</td><td>464, 463</td><td>Re-apuntar ciclo ocurre por deal en su abono, no sobre los 1.648 a la vez; cualquier backfill va por lotes.</td></tr>
+      <tr><td class="sup">escala-real · sync-en-lotes</td><td>464, 463</td><td>Re-apuntar ciclo ocurre por deal en su abono, no sobre todos a la vez; cualquier backfill va por lotes.</td></tr>
       <tr><td class="sup">organizacion-por-dominio</td><td>461</td><td><code>precioDeReferenciaDelCiclo</code> en <code>lib/cohortes/</code>; nada de carpetas genéricas.</td></tr>
     </tbody>
   </table>

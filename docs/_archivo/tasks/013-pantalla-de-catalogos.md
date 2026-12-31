@@ -32,9 +32,9 @@ nativos con los tokens del tema, sin instalar `tabs`/`input` de shadcn.
 
 ---
 
-## Enmienda (Mani, 19 y 20-sep) — IMPLEMENTADA el 20-sep (segunda sesion)
+## Enmienda (desarrollo, 19 y 20-sep) — IMPLEMENTADA el 20-sep (segunda sesion)
 
-### Lo que Mani decidio
+### Lo que desarrollo decidio
 
 1. **Los closers pueden crear plataformas de pago** (19-sep).
 2. **Las plataformas de pago pasan a tener programa** (20-sep, textual: *"quiero que las
@@ -45,7 +45,7 @@ nativos con los tokens del tema, sin instalar `tabs`/`input` de shadcn.
 ### Lo que ya esta hecho y no hay que construir
 
 **`enlaces_pago.programId` ya existe y es NOT NULL** (ticket 022). Un link de pago YA esta atado a
-un programa, y `/recursos` ya los agrupa por programa y producto. La mitad de la frase de Mani
+un programa, y `/recursos` ya los agrupa por programa y producto. La mitad de la frase de desarrollo
 —"cada link se asocia a un programa"— **ya se cumple hoy**.
 
 Lo que falta es lo otro: que el **selector de plataforma** se acote al programa. Hoy
@@ -53,7 +53,7 @@ Lo que falta es lo otro: que el **selector de plataforma** se acote al programa.
 `components/resources/recursos-pantalla.tsx` (crear enlace de pago) muestran TODAS las plataformas
 activas.
 
-### ✅ DECIDIDO el 20-sep por Mani — ADR 0034
+### ✅ DECIDIDO el 20-sep por desarrollo — ADR 0034
 
 **Tabla puente `plataformas_programa`** (opcion B), no una columna `program_id`.
 
@@ -67,12 +67,12 @@ lado, y sin lanzar un solo error.**
 Con la tabla puente el indice queda intacto y PayPal sirviendo a dos programas son dos vinculos.
 Mismo molde que `miembros_programa`.
 
-**Una plataforma SI puede existir sin programa** (Mani corrigio el 20-sep). Queda invisible en los
+**Una plataforma SI puede existir sin programa** (desarrollo corrigio el 20-sep). Queda invisible en los
 selectores hasta que se asocie, y eso esta bien. Lo que no puede existir sin programa es el
 METODO de pago, o sea el ENLACE, y `enlaces_pago.program_id` ya es `NOT NULL` desde el 022: ahi no
 habia nada que construir.
 
-**La tabla puente se gana su lugar por los abonos sin enlace** (Mani): una transferencia a
+**La tabla puente se gana su lugar por los abonos sin enlace** (desarrollo): una transferencia a
 Bancolombia o un Zelle no pasan por un link, y el closer tiene que poder elegir esa plataforma
 igual. Derivar el vinculo de `enlaces_pago` haria invisible justo ese caso. Por eso el vinculo es
 dato propio: nace al crear un enlace de pago, y tambien se puede poner a mano.
@@ -81,8 +81,8 @@ dato propio: nace al crear un enlace de pago, y tambien se puede poner a mano.
 
 | plataforma | enlaces | abonos |
 |---|---|---|
-| PayPal | 5, todos de `comunicarte` | 0 |
-| Bancolombia, DollarApp, Global66, Hotmart, MercadoPago, Zelle | **0** | **0** |
+| PayPal | 5, todos de `comunicarte` | [n] |
+| Bancolombia, DollarApp, Global66, Hotmart, MercadoPago, Zelle | **0** | [n] |
 
 **Seis de siete no tienen de donde derivar su programa.** Y derivar el de PayPal seria peor que no
 derivar nada: lo dejaria solo en `comunicarte` y **Tactical Investor perderia PayPal de su
@@ -139,7 +139,7 @@ pantalla tiene una pestana por catalogo, asi que a un closer se le proyecta unic
 plataformas. No se escribe `rol === "closer"` a mano: sale de las funciones de `lib/auth/roles.ts`
 (ADR 0025), o el developer se queda afuera de su propia app.
 
-### Que puede hacer un closer con una plataforma (decidido por Mani el 20-sep)
+### Que puede hacer un closer con una plataforma (decidido por desarrollo el 20-sep)
 
 **Crear y asociar a SUS programas.** Renombrar, desactivar y borrar quedan para gerente y
 developer: cambiarle el nombre a PayPal toca las metricas de los DOS programas.
@@ -156,6 +156,6 @@ son dos preguntas distintas.
 
 ### Supuesto aplicado mientras tanto
 
-**Un closer no crea, ni edita, ni desactiva un recurso GLOBAL** (`programId` nulo). Mani declaro
+**Un closer no crea, ni edita, ni desactiva un recurso GLOBAL** (`programId` nulo). Desarrollo declaro
 la asimetria para crear; se extiende a editar y desactivar por coherencia: lo que no se puede
-crear tampoco se puede cambiar. **Si Mani lo corrige, se corrige aqui.**
+crear tampoco se puede cambiar. **Si desarrollo lo corrige, se corrige aqui.**

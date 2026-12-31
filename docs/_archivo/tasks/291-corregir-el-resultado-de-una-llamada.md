@@ -10,7 +10,7 @@ status: done
 
 ## Por qué
 
-El 21-oct Maru marcó Show en una llamada que fue No show y no lo pudo cambiar: Resultado solo existe sobre una cita
+El 21-oct closer B marcó Show en una llamada que fue No show y no lo pudo cambiar: Resultado solo existe sobre una cita
 `agendada` y el servidor rechaza con 409 un resultado sobre una ya resuelta. El deal quedó en Atendido y el show cuenta
 en las tasas sin que nadie pueda arreglarlo sin un script (ADR 0101).
 

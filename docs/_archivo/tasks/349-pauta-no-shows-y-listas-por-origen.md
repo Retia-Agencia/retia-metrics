@@ -8,21 +8,21 @@ status: done
 
 # 349 — Hub › Pauta: no shows por origen, cifras que abren sus personas y periodo visible
 
-Pedido por Pauta (29-oct): "demasiados no shows y el ROAS de pauta es como 0,2"; quieren ver de qué anuncios y
+Pedido por Pauta (29-oct): "demasiados no shows y el ROAS de pauta es como [n]"; quieren ver de qué anuncios y
 campañas llegan más no shows, en una vista fácil de leer que enseñe **quiénes** son las personas detrás de cada cifra.
 
 ## Hecho (29-oct)
 
 - **Pauta (`pautaInterina`)** suma por origen los **shows** y **no shows** de las agendas del periodo (`calls.resultado`;
   show = `RESULTADOS_QUE_OCURRIERON`). La tasa de no show es no shows ÷ (shows + no shows): lo pendiente o cancelado
-  no entra. La tabla dice "2 de 5 citas" bajo cada tasa, para que nadie lea una tasa de 2 citas como la de 80.
+  no entra. La tabla dice "parte de las citas" bajo cada tasa, para que nadie lea una tasa de 2 citas como la de 80.
 - **Cada cifra abre su lista** (`hub/lista`): registros y agendas creadas por canal y por campaña, y shows y no shows
   por canal y campaña. Se agregaron dos filtros a las dos listas de origen, no una métrica nueva: `campaign`
   (`utm_campaign` crudo, ambas listas) y `resultado` (`show` | `no_show`, solo agendas creadas), así que la cifra y su
   lista salen del mismo universo (`tests/origen.test.ts`, `tests/pauta-interina.test.ts`).
-- **Ventas por origen (pedido de Michael, 29-oct: "falta show / venta / tipo de venta"):** la tabla gana la columna
+- **Ventas por origen (pedido de operaciones, 29-oct: "falta show / venta / tipo de venta"):** la tabla gana la columna
   **Ventas**, con dos líneas debajo: *cuándo pagaron* (en llamada = escalón 1, después = escalones 2 y 3, sin llamada =
-  escalón 4, ADR 0109) y *cuánto* (completas = Ganado completo, parciales = Ganado parcial). Mani: tipo de venta = "en
+  escalón 4, ADR 0109) y *cuánto* (completas = Ganado completo, parciales = Ganado parcial). Desarrollo: tipo de venta = "en
   llamada o luego" + "pago completo o parcial". Las ventas son las **cerradas en el periodo** (fecha de la venta), la misma
   definición del Hub y de `escaleraDeDeals` (una sola, ADR 0024): se cargan con `cargarEscalera` y se reparten por el envío
   que abrió el deal; cortesías y anulados fuera; sin envío de origen, su propia fila. La lista `escalera` ganó los filtros

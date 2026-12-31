@@ -4,7 +4,7 @@ etapa: hub
 serves: "ADR 0086 puntos 1, 2 y 5 · docs/hub.md H-1, H-12"
 depends: []
 status: done
-quien: Alejandro (14-oct)
+quien: desarrollo B (14-oct)
 ---
 
 # 250 — El Dashboard y Metas pasan a ser el Hub
@@ -35,7 +35,7 @@ cambiar ninguna cifra.
 - [x] Las cifras de cada pestaña son las mismas antes y después, en un programa y en todos (recorrido comparando).
 - [x] `npm run test:humo` pasa con los tres roles (ADR 0083); `npm run build` antes de empujar.
 
-## Hecho (14-oct, Alejandro)
+## Hecho (14-oct, desarrollo B)
 
 - **Rutas:** `app/(app)/p/[programa]/hub` y `app/(app)/hub` (con sus `lista`), movidas con `git mv`. Las viejas
   (`dashboard`, `metas` y sus `lista`) son páginas que solo redirigen con la MISMA guarda que tenían (como `/mi-dia`):

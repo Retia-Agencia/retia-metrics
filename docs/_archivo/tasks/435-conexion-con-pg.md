@@ -119,7 +119,7 @@ de 15 s. Y un guardián de código: `import … from "postgres"` o `new Pool(` f
       **Parcial (14-nov, 1 h tras el deploy):** `/api/health` 200, `/api/salud/alertas` 401 sin secreto (responde en 0,5 s),
       `/nerd-stats` 307 a login; `vercel logs --status-code 5xx --since 1h`: sin registros. Faltan las dos rutas con sesión
       y las 24 h: se revisan el 15-nov con `vercel logs --status-code 5xx --since 24h`.
-      **17-nov:** `vercel logs --status-code 5xx --since 24h`: sin registros; `POST /api/salud/alertas` 200 cada 5 min en los logs reales; el medidor del 436 muestra `/p/[programa]/programa` (4 peticiones, p95 1,3 s) y 0 errores. **Falta** `/nerd-stats` con sesión (sin tráfico en 24 h; el navegador del agente no tiene sesión de Google): lo abre Mani una vez.
+      **17-nov:** `vercel logs --status-code 5xx --since 24h`: sin registros; `POST /api/salud/alertas` 200 cada 5 min en los logs reales; el medidor del 436 muestra `/p/[programa]/programa` (4 peticiones, p95 1,3 s) y 0 errores. **Falta** `/nerd-stats` con sesión (sin tráfico en 24 h; el navegador del agente no tiene sesión de Google): lo abre desarrollo una vez.
 - [x] `postgres` fuera de `package.json` (N7); ADR 0047 enmendado en el mismo commit (título, índice, punto 1 y la
       nota de `prepare: false`); AGENTS.md actualizado. Verificado el 17-nov: sin `postgres` en `package.json` ni imports en `lib/`, `app/`, `scripts/`, `tests/`; ADR 0047 con la enmienda del 14-nov (`2812687a`).
 - [x] Ticket 243 cerrado con referencia a este; tracker y `status:` iguales (N9).

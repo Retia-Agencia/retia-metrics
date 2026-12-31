@@ -4,7 +4,7 @@ etapa: mcp
 serves: "ADR 0119 punto 3: todo lo que una persona hace a mano, la IA también"
 depends: [542, 549]
 status: doing  # 19-dic: los 5 puntos en main (#315). Queda la medida de uso del 12-ene-2027; `mcp_llamadas` no distingue la corrección de etapa ni buscar sin texto (guarda herramienta y resultado), así que se mide el uso de preparar_accion y buscar_leads en conjunto o se decide cómo marcar la variante
-pedido_por: "Mani, 10-dic: el MCP debe cubrir todo lo que se hace a mano"
+pedido_por: "desarrollo, 10-dic: el MCP debe cubrir todo lo que se hace a mano"
 usuarios: "closers y gerencia"
 pantalla: "ninguna; ya existen en la app"
 medida_de_uso: "`mcp_llamadas` de `mover_etapa` con corrección y de `buscar_leads` sin texto"

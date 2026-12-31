@@ -1,6 +1,6 @@
 # 0024 — Una sola definicion por pregunta: el dinero derivado primero, y despues cualquier otra
 
-**Fecha:** 2026-09-17 · **Reescrito:** 2026-09-27 (la enmienda del mismo dia pasa al cuerpo; `sales` ya no existe) · **Estado:** aceptado (Mani, al cerrar el ticket 006)
+**Fecha:** 2026-09-17 · **Reescrito:** 2026-09-27 (la enmienda del mismo dia pasa al cuerpo; `sales` ya no existe) · **Estado:** aceptado (desarrollo, al cerrar el ticket 006)
 
 > ⚠️ **Hoy `lib/queries/saldo.ts` y `tests/saldo-centralizado.test.ts` NO EXISTEN:** salieron con `sales`
 > en el corte de la migracion 0020 (22-sep). Los recrea el ticket 060 sobre el deal
@@ -8,7 +8,7 @@
 > deal es `precio del producto - suma de abonos vigentes`, definido una sola vez.
 
 Al cerrar el 006 se reporto que `historialDePersona` "compone `ventasDePersona` en vez de repetir
-el SQL del saldo". Mani lo leyo y respondio la regla general: **no podemos dejar que el saldo se
+el SQL del saldo". Desarrollo lo leyo y respondio la regla general: **no podemos dejar que el saldo se
 desincronice; hay que priorizar el bajo acoplamiento y la centralizacion cuando se pueda, para
 poder rastrear el funcionamiento con claridad.**
 

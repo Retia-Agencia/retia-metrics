@@ -1,7 +1,7 @@
 ---
 id: 108
 etapa: E3
-serves: "decisión de Mani del 28-sep (cierra A6 de docs/plan.md §7) · ADR 0004 (corte directo)"
+serves: "decisión de desarrollo del 28-sep (cierra A6 de docs/plan.md §7) · ADR 0004 (corte directo)"
 depends: [106]
 status: done
 ---
@@ -10,13 +10,13 @@ status: done
 
 ## Objetivo
 
-Mani, 28-sep: *"lo de sync sheets se DESCARTA, vamos a usar el webhook directo"*. Los leads entran solo
+Desarrollo, 28-sep: *"lo de sync sheets se DESCARTA, vamos a usar el webhook directo"*. Los leads entran solo
 por el webhook (106). El sync vivo de las hojas deja de existir: código muerto que sigue desplegado es
 una segunda puerta de entrada que nadie vigila.
 
 ## Qué se va
 
-- El cron: `app/api/cron/sync/route.ts`. Su entrada en `vercel.json` ya se quitó el 28-sep (metió 5.343
+- El cron: `app/api/cron/sync/route.ts`. Su entrada en `vercel.json` ya se quitó el 28-sep (metió [n]
   leads sin envíos en producción; ver `docs/operations.md`).
 - La corrida manual: `app/api/sync/[programa]/route.ts`, `components/boton-sincronizar.tsx` y su uso en
   `/ajustes/fuentes`.
@@ -37,15 +37,15 @@ queda sin ningún llamador, se reporta: no se borra a ciegas.
 ## La base
 
 `sync_runs` y su índice quedan **sin tocar** en este ticket: quitarlos es una migración y la hace la
-sesión principal, si Mani la quiere. Lo mismo `sources.estado` (salud del 055) y `tz_fechas` (053).
+sesión principal, si desarrollo la quiere. Lo mismo `sources.estado` (salud del 055) y `tz_fechas` (053).
 
 ## Done cuando
 
 - [x] `grep -rn "cron/sync\|api/sync\|sincronizar" app lib components scripts proxy.ts vercel.json` no
       devuelve nada vivo (solo `sincronizarMembresias`, que es de usuarios).
 - [x] `/ajustes/fuentes` carga y ya no ofrece sincronizar.
-- [x] `npm test` (1.053), `npm run typecheck`, `npm run lint` y `npm run build` limpios.
-- [ ] Quitar de Vercel `CRON_SECRET` y `SHEET_ID_*` (lo hace Mani o con su ok).
+- [x] `npm test` ([n]), `npm run typecheck`, `npm run lint` y `npm run build` limpios.
+- [ ] Quitar de Vercel `CRON_SECRET` y `SHEET_ID_*` (lo hace desarrollo o con su ok).
       ⚠️ **`GOOGLE_SERVICE_ACCOUNT_JSON_B64` se QUEDA en Vercel:** "probar" y activar una fuente de hoja
       en `/ajustes/fuentes` leen la hoja en tiempo de ejecución (`lib/sheets/probar-fuente.ts`). Quitarla
       rompería esa pantalla sin error de build.

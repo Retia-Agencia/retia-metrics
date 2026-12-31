@@ -60,7 +60,7 @@ Si, con revision. La enmienda de los ADR la escribe la sesion principal.
 
 ---
 
-## Cierre 2026-09-30 (sesión 55, Mani)
+## Cierre 2026-09-30 (sesión 55, desarrollo)
 
 **Se cerró sin código de costo, porque no había costo que arreglar.** Medido al tomarlo: ninguna consulta calcula
 un CPL, `ad_spend` estaba vacía y nadie la leía (el 120 la retira). La regla vieja vivía solo en dos comentarios
@@ -73,7 +73,7 @@ un CPL, `ad_spend` estaba vacía y nadie la leía (el 120 la retira). La regla v
   meta de leads, que no es costo).
 - **ADR:** el 0021 está retirado; la regla vive en el **0044 punto 5**, enmendado con el cierre. El 0037 no la
   repite. `docs/analytics.md` §6 ya tenía la fórmula ("costo por X = gasto del área ÷ X del área").
-- **Decisión de Mani:** la meta de leads por día (`leadsDelRango`) sigue contando `entrada = 'formulario'`: es
+- **Decisión de desarrollo:** la meta de leads por día (`leadsDelRango`) sigue contando `entrada = 'formulario'`: es
   cumplimiento de meta, no costo. Si con los objetivos por área (122) esa meta pasa a ser por área, se revisa ahí.
 - **Queda para el 123:** el denominador por token y por área con `emparejar`, y los dos tests de arriba sobre
   la consulta real.

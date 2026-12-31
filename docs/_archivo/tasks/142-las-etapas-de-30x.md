@@ -12,7 +12,7 @@ status: done
 Potencial, Registrado, En gestión y Contactado) y **QD-8 (el manual de gestión comercial)**. Sin el manual
 las reglas de movimiento no se pueden reescribir. No se toca nada de etapas antes.
 
-> **1-oct (Mani, `comercial.md` §7.0):** QD-1 contestada: cada etapa se define como en `insumos/hubspot-30x-workflow.md` §3, y Pendiente Re-agenda, Seguimiento y Próxima Cohorte son **estados dentro del deal**, no etapas (cómo se modelan: QM-10, ADR antes de este ticket). QD-2: descartados y setteo a la cola del setter (propuesta: En gestión), cerrados a ganado en su cohorte. Sigue esperando el manual de Alejo (QD-8).
+> **1-oct (desarrollo, `comercial.md` §7.0):** QD-1 contestada: cada etapa se define como en `insumos/hubspot-30x-workflow.md` §3, y Pendiente Re-agenda, Seguimiento y Próxima Cohorte son **estados dentro del deal**, no etapas (cómo se modelan: QM-10, ADR antes de este ticket). QD-2: descartados y setteo a la cola del setter (propuesta: En gestión), cerrados a ganado en su cohorte. Sigue esperando el manual de desarrollo B (QD-8).
 
 > **1-oct, QM-10 cerrada por el [ADR 0070](../../adr/0070-re-agenda-seguimiento-y-proxima-cohorte-son-pendientes-del-deal.md):**
 > Re-agenda, Seguimiento y Próxima Cohorte son **Pendientes** del deal: `deals.pendiente`, un `pgEnum` nullable de
@@ -33,7 +33,7 @@ las reglas de movimiento no se pueden reescribir. No se toca nada de etapas ante
 > al entrar a Atendido; nada automatizado. El orden de la cola (Lead Value, días en la etapa, última actividad, próximo
 > paso) es del hub del closer, no de este ticket.
 
-> **2-oct, sesión de Mani (en curso, rama `142-etapas-30x`, worktree `.claude/worktrees/142`):**
+> **2-oct, sesión de desarrollo (en curso, rama `142-etapas-30x`, worktree `.claude/worktrees/142`):**
 > - ✅ **Esquema y migración 0058 hechos** (commit `fe64ded` en la rama, **sin aplicar**): once etapas de 30X, enum
 >   `pendiente_deal`, `deals.pendiente`, `deals.cortesia`, `tipo_actividad` + `intento`, historial con
 >   `pendiente_de`/`pendiente_a`. La migración se reescribió a mano sobre el borrador de drizzle-kit (casteaba los
@@ -41,18 +41,18 @@ las reglas de movimiento no se pueden reescribir. No se toca nada de etapas ante
 >   vieja. Producción hoy (medido, solo lectura): 145 en Pendiente Setteo → 115+28 Registrado, 3 Potencial, 3
 >   Calificado (por el envío de origen, ADR 0069); 2 en Re-agenda → Agendado + pendiente `reagenda`; 93 Agendado.
 >   `estados_llegada`: Pendiente Setteo alta → Calificado, normal → Registrado.
-> - **Decidido por Mani:** las de ganado se llaman `ganado_parcial` / `ganado_completo`; el área declarada al entrar a
+> - **Decidido por desarrollo:** las de ganado se llaman `ganado_parcial` / `ganado_completo`; el área declarada al entrar a
 >   Atendido (ADR 0072 p6) **va al 143** (choca con el paso a Atendido por Grain, que hace el sistema); el 142 se
 >   parte en **tres tandas de Codex** sobre la misma rama: (1) el motor en `lib/deals/`, (2) el resto de consumidores
 >   y tests hasta typecheck verde + reescribir `structure.md` §3.1, (3) la UI: la pregunta de la etapa en la ficha y al
 >   soltar en el Kanban (ADR 0072 p1 y p2).
 > - **Brief de la tanda 1 listo:** [`142-brief-codex-tanda-1.md`](./142-brief-codex-tanda-1.md) (tabla de flechas E1
 >   a E13, RETRO, P, R, A1, A2 y de pendientes PR1, PR2, PS1 a PS3, PC, RET, con todas las decisiones). **No se
->   despachó** (Mani cortó por usage). Las tandas 2 y 3 se escriben al revisar la 1.
+>   despachó** (desarrollo cortó por usage). Las tandas 2 y 3 se escriben al revisar la 1.
 > - 🔴 **Abierto, no bloquea la tanda 1:** la cortesía (ADR 0071 p10) no tiene flecha a ganado (a ganado solo se
 >   entra con un abono y una cortesía no tiene). El 142 solo crea la columna; el flujo y su exclusión de ventas y
->   comisión necesitan decisión de Mani (¿abono de 0 con marca, o flecha propia?).
-> - **Cierre del 142:** typecheck, lint y tests de las tres tandas; con el ok de Mani, aplicar 0058 en producción
+>   comisión necesitan decisión de desarrollo (¿abono de 0 con marca, o flecha propia?).
+> - **Cierre del 142:** typecheck, lint y tests de las tres tandas; con el ok de desarrollo, aplicar 0058 en producción
 >   (`SET lock_timeout`, mirar `pg_stat_activity` antes) **en el mismo momento** que se empuja la rama a `main`: el
 >   código viejo no lee el enum nuevo y el nuevo no lee el viejo. Hoy los closers aún no trabajan en el CRM (el
 >   corte es después), así que la ventana es tolerable.
@@ -61,16 +61,16 @@ las reglas de movimiento no se pueden reescribir. No se toca nada de etapas ante
 > - **Tanda 1** (Codex, `75dfe98`): el motor. Codex había borrado tests de reglas vivas (abonos 31 → 4); se le devolvió
 >   y los restauró (441 tests). E7 pasó de "sistema" a "ambos" (error del brief: el historial perdía quién agregó la llamada).
 > - **Tanda 2** (Codex hasta quedarse sin cuota, cerrada por Claude, `8acf69d`): consumidores, `structure.md` §3, notas
->   del sistema en el log del deal (Mani, 2-oct). Se restauró el camino PR2 de `marcarFallida` (Atendido + Re-agenda con
+>   del sistema en el log del deal (desarrollo, 2-oct). Se restauró el camino PR2 de `marcarFallida` (Atendido + Re-agenda con
 >   motivo), que la tanda 1 había perdido sin que sus tests lo vieran.
 > - **Tanda 3** (Claude): la pregunta de la etapa en ficha, Kanban y Calls; `revisarMovimiento` (ensayo del motor);
->   "Negocia" en Contactado (Mani, 2-oct, ADR 0072 enmendado). Recorrido en el navegador contra la base local, sin errores
+>   "Negocia" en Contactado (desarrollo, 2-oct, ADR 0072 enmendado). Recorrido en el navegador contra la base local, sin errores
 >   de consola.
 > - **0058 corregida** antes de aplicarse: un deal que nació directo en Re-agenda o Seguimiento caía en la puerta
 >   (Registrado + Re-agenda, combinación que el motor no produce). Producción no tiene ese caso hoy (3 en Re-agenda,
 >   los 3 venían de Agendado, medido en solo lectura); test en `tests/migracion-0058.test.ts`. Probada en Postgres 17
 >   real con la base local. ⚠️ Una base local que ya aplicó la 0058 vieja no la vuelve a correr.
-> - ✅ **En `main` y 0058 aplicada en producción** el mismo momento (ok de Mani por `/goal`, 2-oct). Falta el checkpoint
+> - ✅ **En `main` y 0058 aplicada en producción** el mismo momento (ok de desarrollo por `/goal`, 2-oct). Falta el checkpoint
 >   verde que lo incluya para marcarlo `done`. La cortesía (ADR 0071 p10) sigue sin decidir.
 
 ## Objetivo
@@ -118,5 +118,5 @@ Contra el Alcance, punto por punto:
 
 **Quedó fuera, a propósito:** la cortesía (ADR 0071 p10, sin decidir); el área declarada al entrar a Atendido (143);
 las alertas (128); el orden de la cola del closer (ADR 0072 p5). Deuda chica: `tests/142-nuevas-*.ts`.
-**El tracker lo marca Mani en el próximo checkpoint** (`plan-reparto.md` §6); la punta `b0b8d32` ya está verde.
+**El tracker lo marca desarrollo en el próximo checkpoint** (`plan-reparto.md` §6); la punta `b0b8d32` ya está verde.
 

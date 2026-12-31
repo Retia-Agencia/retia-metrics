@@ -1,6 +1,6 @@
 # 0089: El CRM calcula el semáforo de pauta y Juanito lo manda
 
-- **Estado:** aceptado, 14-oct-2026 (Mani, audit del Hub, `docs/_archivo/hub.md` H-6). Se construye en los tickets 245,
+- **Estado:** aceptado, 14-oct-2026 (desarrollo, audit del Hub, `docs/_archivo/hub.md` H-6). Se construye en los tickets 245,
   258, 259 y 260.
 - **Enmienda:** la restricción de `AGENTS.md` "nada de la app es público; única excepción `/api/health`": se
   agrega **una segunda excepción nombrada**, el endpoint de máquina del semáforo. El handoff de Meta del 13-oct
@@ -15,7 +15,7 @@
 la trayectoria del día, la comparación contra ayer a la misma hora, el detalle por campaña con un accionable y un
 resumen a las 18 h (`semaforo-30x-analisis` en el vault). Retia lo quiere por WhatsApp.
 
-Mani, 14-oct: usar **Juanito**, el bot de los pushes antes de la llamada. Vive en un VPS, habla por WhatsApp con
+Desarrollo, 14-oct: usar **Juanito**, el bot de los pushes antes de la llamada. Vive en un VPS, habla por WhatsApp con
 Baileys, ya tiene crons y una cola anti-ban, y ya sirve a los programas de Retia. Vercel está en plan Hobby: su
 cron corre una vez al día, y el semáforo necesita varias lecturas en horario hábil.
 
@@ -61,7 +61,7 @@ cron corre una vez al día, y el semáforo necesita varias lecturas en horario h
 
 ---
 
-## Enmienda 15-oct-2026 (Mani): el reporte se configura en el CRM, por programa
+## Enmienda 15-oct-2026 (desarrollo): el reporte se configura en el CRM, por programa
 
 Cambian los puntos 3 y el cierre de "Consecuencias" ("el destino, los horarios... son datos" seguía siendo cierto,
 pero dejaba el destino y los horarios en el `.env` de Juanito). Ahora:
@@ -87,14 +87,14 @@ pero dejaba el destino y los horarios en el `.env` de Juanito). Ahora:
 Las decisiones abiertas HQ-2 y HQ-3 (`docs/_archivo/plan.md` §7) dejan de ser configuración de Juanito: se responden llenando
 esa pantalla.
 
-## Enmienda 15-oct (Mani): el texto también lo arma el CRM
+## Enmienda 15-oct (desarrollo): el texto también lo arma el CRM
 
 El mensaje deja de armarse en Juanito: el CRM lo arma (`armarMensaje` en `lib/reporte-whatsapp/mensaje.ts`) y lo
 manda como `texto` en cada envío, y la pantalla de Programa › General muestra ese mismo texto como vista previa. Una
 sola función para lo que se ve y lo que sale. Juanito solo conserva el aviso de "el CRM no respondió". Se construye
 en el 267.
 
-## Enmienda 15-oct (Mani, ticket 268): un solo grupo y las horas son las del día
+## Enmienda 15-oct (desarrollo, ticket 268): un solo grupo y las horas son las del día
 
 Un solo grupo de WhatsApp ("Alertas Paid Media - Retia") recibe todos los programas, así que el grupo deja de ser
 configuración del programa: vive en el `.env` de Juanito (`RETIA_SEMAFORO_GRUPO`) y el CRM quitó el campo, la
@@ -102,7 +102,7 @@ columna `destino` (migración 0087) y la llave del contrato. Las horas válidas 
 no una lista de negocio) y Juanito pregunta **cada hora en punto** (`0 * * * 1-5`): una hora nueva no exige tocar
 Juanito. La trayectoria del cierre sale de las horas configuradas del reporte más la del cierre.
 
-## Enmienda 15-oct (Mani, ticket 269): un mensaje por hora
+## Enmienda 15-oct (desarrollo, ticket 269): un mensaje por hora
 
 A cada hora sale **un solo** mensaje al grupo con los bloques de todos los programas que tocan, en orden de nombre y
 separados por `━━━━━━━━━━`. El endpoint devuelve a lo sumo un envío (`hora`, `texto`, `bloques`); cada bloque es el
@@ -111,7 +111,7 @@ programa que falla deja su error en su bloque y los demás salen igual. La vista
 mostrando el bloque del programa.
 
 
-## Enmienda 16-oct (Mani, ticket 274): el grupo vuelve al programa, con un grupo por defecto
+## Enmienda 16-oct (desarrollo, ticket 274): el grupo vuelve al programa, con un grupo por defecto
 
 AI Second Brain Jurídico (EstadoX) no es de Retia y su reporte va a otro grupo, así que el grupo vuelve a ser
 configuración del programa, pero **opcional**: `reportes_whatsapp.destino` (texto, nulo) guarda el id del grupo de
@@ -124,9 +124,9 @@ RETIA_SEMAFORO_GRUPO` y sigue siendo el mismo número; tiene que estar en el gru
 hoy ignora `destino`, así que un CRM nuevo con un Juanito viejo mandaría el reporte de SBJ al grupo de Retia. El id
 del grupo no es un dato personal y no rompe la lista blanca del contrato (259).
 
-## Enmienda 16-oct-2026 (Mani): color contra la meta, cierre a medianoche y todos los días
+## Enmienda 16-oct-2026 (desarrollo): color contra la meta, cierre a medianoche y todos los días
 
-Sale del mensaje de las 8 a.m. del 16-oct: ComunicArte salió 🟢 con 218.653 COP por agenda y una meta de 85.000,
+Sale del mensaje de las 8 a.m. del 16-oct: ComunicArte salió 🟢 con un costo por agenda muy por encima de su meta,
 porque de día el color comparaba contra ayer a la misma hora (ayer a las 8 había 0 agendas, hoy 1). Cambian los
 puntos 5 y el horario:
 

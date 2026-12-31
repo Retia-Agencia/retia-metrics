@@ -12,17 +12,17 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 
 ## Por qué
 
-- **C-09:** 16 de 32 ventas vigentes de ComunicArte y 9 de 18 de Tactical no tienen `comision_porcentaje` (comprobado el
+- **C-09:** parte de las ventas vigentes de ComunicArte y 9 de 18 de Tactical no tienen `comision_porcentaje` (comprobado el
   30-oct). `moverEtapa` (`lib/deals/mover-etapa.ts:~327`) solo lo congela si el programa lo tenía al vender, y
   `comisionDeDeal` (`lib/queries/comision.ts:16`) devuelve `null`. La comisión de octubre visible se queda corta unos
-  USD 702 (ComunicArte) y USD 790 (Tactical) con el % actual del programa.
+  [monto] (ComunicArte) y [monto] (Tactical) con el % actual del programa.
 - **C-16:** en Mis métricas, citas y shows van por quien tomó la llamada, cierres y comisión por el dueño actual del deal,
   y caja por quien tecleó el abono; 3 ventas de ComunicArte no tienen dueño y no entran en ninguna comisión individual.
 
 ## Decisión abierta
 
-- **DA-9:** backfill del % de las 25 ventas sin % con el % vigente del programa el día de la venta. Escribe en la base:
-  **pide el ok de Mani**, por el molde de rastro (ADR 0042).
+- **DA-9:** backfill del % de las ventas sin % con el % vigente del programa el día de la venta. Escribe en la base:
+  **pide el ok de desarrollo**, por el molde de rastro (ADR 0042).
 
 ## Alcance
 
@@ -35,11 +35,11 @@ Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026
 ## Done cuando
 
 - [x] Test: mover a Abonado en un programa sin % se rechaza y la base no se mueve. (`tests/mover-etapa.test.ts`, "no vende si el programa no tiene porcentaje de comisión")
-- [x] Tras el backfill (con ok), `count(*) where comision_porcentaje is null` en ventas vigentes = 0. Script listo: `npm run rellenar:comision-ventas` (ensayo) y `-- --aplicar`; probado en `tests/rellenar-comision.test.ts`. Ensayo de solo lectura en producción (30-oct): rellenaría 16 ventas de ComunicArte al 10,04 % y 9 de Tactical al 6,67 %; Comunícate con Confianza ya está completo. Aplicado el 30-oct con el ok de Mani (DA-9): 25 ventas rellenas, 25 filas en `change_log`, y el conteo quedó en 0.
+- [x] Tras el backfill (con ok), `count(*) where comision_porcentaje is null` en ventas vigentes = 0. Script listo: `npm run rellenar:comision-ventas` (ensayo) y `-- --aplicar`; probado en `tests/rellenar-comision.test.ts`. Ensayo de solo lectura en producción (30-oct): rellenaría varias ventas de ComunicArte al [%] y 9 de Tactical al [%]; Comunícate con Confianza ya está completo. Aplicado el 30-oct con el ok de desarrollo (DA-9): varias ventas rellenas, 25 filas en `change_log`, y el conteo quedó en 0.
 - [x] La fila "Sin closer" aparece cuando hay ventas sin dueño. (`tests/vista-dashboard.test.ts`, "muestra las ventas sin dueño en una fila sin closer")
 - [x] Regla N8 (ADR 0115): la fila de `docs/metricas.md`, el vocabulario de `overview.md` §11 y cualquier ADR que cambie quedan reescritos en el mismo commit, título e índice incluidos.
 
-> 30-oct: "AI Second Brain Jurídico" estaba activo y sin %; la reja le habría bloqueado la primera venta. Mani pidió 8 % y se cargó en producción por `editarPrograma` (queda en `change_log`).
+> 30-oct: "AI Second Brain Jurídico" estaba activo y sin %; la reja le habría bloqueado la primera venta. Desarrollo pidió [%] y se cargó en producción por `editarPrograma` (queda en `change_log`).
 
 ## Cierre (7-nov, auditoría 385 F0)
 

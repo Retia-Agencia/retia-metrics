@@ -1,7 +1,7 @@
 ---
 id: 243
 etapa: plataforma
-serves: "Mani, 14-oct: /nerd-stats responde como 404 en producción (A-150)"
+serves: "desarrollo, 14-oct: /nerd-stats responde como 404 en producción (A-150)"
 depends: []
 status: reemplazado  # 7-dic: fusionado en 435
 ---
@@ -10,7 +10,7 @@ status: reemplazado  # 7-dic: fusionado en 435
 
 ## Por qué existe
 
-Mani (developer) abre `/nerd-stats` en producción y la página no carga (la ve como 404). No es un 404 de ruta: la
+Desarrollo (developer) abre `/nerd-stats` en producción y la página no carga (la ve como 404). No es un 404 de ruta: la
 página existe (`app/(app)/nerd-stats/page.tsx`, guarda `paginaDeAccesoTotal`, que a quien no es developer lo
 **redirige**, no le da 404). Es un error del servidor al renderizar.
 
@@ -65,8 +65,8 @@ A-150.
 ### 14-nov: SÍ falla, y la causa es la conexión (hipótesis 1 confirmada)
 
 Primera lectura de los logs (7 días) dio `/nerd-stats` en 200 todo el día y ningún `22P02`; se concluyó que ya no fallaba.
-**Era falso:** Mani la abrió a las 21:04 y se quedó cargando; abierta desde el navegador del agente, **504
-`FUNCTION_INVOCATION_TIMEOUT` a los 300 s**. `/nerd-stats/bitacora` entrando directo cargó (72.818 escrituras).
+**Era falso:** desarrollo la abrió a las 21:04 y se quedó cargando; abierta desde el navegador del agente, **504
+`FUNCTION_INVOCATION_TIMEOUT` a los 300 s**. `/nerd-stats/bitacora` entrando directo cargó ([n] escrituras).
 Lección: "200 en los logs de hoy" no prueba nada en un fallo intermitente; el 504 por tiempo no deja mensaje de error.
 
 **Lo medido** (solo lectura contra producción, scripts desechables ya borrados):
@@ -94,8 +94,8 @@ haga. Explica los 504 de 7 días en `/p/[programa]/programa`, `/api/salud/alerta
 
 ### Pendiente
 
-El arreglo pide una decisión de Mani porque enmienda el ADR 0047 (la app entra hoy por el pooler en modo transaction).
-Mani se inclina por el driver `pg` (14-nov) y lo manda a una sesión propia de estudio, junto con la optimización de
+El arreglo pide una decisión de desarrollo porque enmienda el ADR 0047 (la app entra hoy por el pooler en modo transaction).
+Desarrollo se inclina por el driver `pg` (14-nov) y lo manda a una sesión propia de estudio, junto con la optimización de
 consultas y navegación y el contrato de rendimiento: **todo el detalle, el arnés que lo reproduce y cómo retomar viven en
 `docs/estudio-rendimiento-y-conexion.md`** (§0). Este ticket se cierra cuando ese arreglo esté en producción y
 `/nerd-stats` cargue varias veces seguidas.

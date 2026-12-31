@@ -1,6 +1,6 @@
 # 0157: El lead que vuelve pasa al SKU que vende
 
-- **Estado:** aceptado, 10-dic-2026 (Mani).
+- **Estado:** aceptado, 10-dic-2026 (desarrollo).
 - **Enmienda:** ADR 0140 (consecuencia «los deals abiertos que ya existen no se tocan»), ADR 0147 (el SKU de un deal solo lo
   cambia una persona) y ADR 0155 (descartaba mover deals de cohorte por la fecha de su cita: aquí manda que el lead volvió). **Confirma:** ADR 0137 (una línea sin abonos es una propuesta) y 0151 (la ventana es del SKU).
 

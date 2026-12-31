@@ -25,7 +25,7 @@ closers aunque el índice les esconda la tarjeta.
    de la ruta nueva. Primero `grep` de cada export: lo que nadie llame se va.
 2. **Borrar** `app/(app)/ajustes/programas/` y `app/(app)/ajustes/fuentes/` cuando nada las importe ni las enlace
    (`grep -rn "ajustes/programas\|ajustes/fuentes" app components lib`). Un enlace viejo guardado responde 404, no
-   redirige: ya no existen como puerta (si Mani prefiere redirigir una semana, se decide en la revisión).
+   redirige: ya no existen como puerta (si desarrollo prefiere redirigir una semana, se decide en la revisión).
 3. **Motivos solo para quien administra:** `/ajustes/catalogos` pasa a `paginaConRol("gerente")` +
    `esAdministrador` (como Áreas), y sus acciones igual. Mordida: un closer forjando la acción recibe 403 y la base no
    se mueve.

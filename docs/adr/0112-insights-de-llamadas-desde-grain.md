@@ -1,6 +1,6 @@
 # 0112: Los insights de cada llamada salen del link público de Grain y media los ve sin identidad
 
-- **Estado:** aceptado · 28-oct-2026 (Mani, grill del plan de media; `docs/media/propuesta.md` §3.2 a §3.4).
+- **Estado:** aceptado · 28-oct-2026 (desarrollo, grill del plan de media; `docs/media/propuesta.md` §3.2 a §3.4).
 - **Confirma:** ADR 0066 (atendido sin Grain es una alarma), ADR 0004 (lo que llega se guarda como llegó), ADR 0067
   (toda cifra abre su lista), ADR 0109 (la escalera), ADR 0089 (el endpoint del semáforo).
 

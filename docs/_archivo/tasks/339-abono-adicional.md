@@ -1,7 +1,7 @@
 ---
 id: 339
 etapa: deals
-serves: "ADR 0113 (abono adicional con nota opcional) · reporte de Michael Castellanos del 28-oct: Maru no pudo registrar un 1:1 de ComunicArte"
+serves: "ADR 0113 (abono adicional con nota opcional) · reporte de operaciones del 28-oct: closer B no pudo registrar un 1:1 de ComunicArte"
 depends: []
 status: reemplazado  # 8-dic (auditoría): reemplazado por el 520 (ADR 0137 reemplaza al 0113); `abonos.concepto` borrada en producción (0172)
 ---
@@ -10,7 +10,7 @@ status: reemplazado  # 8-dic (auditoría): reemplazado por el 520 (ADR 0137 reem
 
 ## Por qué
 
-La reja del sobrepago rechazó un 1:1 de USD 1.431 sobre un deal con saldo de USD 797: el CRM solo sabe recibir plata
+La reja del sobrepago rechazó un 1:[monto] [n] sobre un deal con saldo de [monto]: el CRM solo sabe recibir plata
 contra el ticket. El ADR 0113 decide que lo vendido aparte entra como **abono adicional** del mismo deal: suma a la
 caja y no toca saldo, valor vendido, etapa, ventas, meta ni comisión.
 
@@ -46,10 +46,10 @@ caja y no toca saldo, valor vendido, etapa, ventas, meta ni comisión.
 
 ## Done cuando
 
-- Maru puede registrar el 1:1 de su caso con nota, en escritorio y a 375 px, y el saldo del deal del programa sigue
-  en USD 797.
+- Closer B puede registrar el 1:1 de su caso con nota, en escritorio y a 375 px, y el saldo del deal del programa sigue
+  en [monto].
 - Acción forjada: un closer que no es dueño del deal recibe 403 y la base no se mueve.
 
-**14-nov (orquestador):** estaba en `todo` pero el código está en main desde el 28-oct (`296cf639`, `e1d82944`): enum `concepto_abono`, nota obligatoria en `lib/deals/abonos.ts:149` y 403 al no dueño en `tests/abonos-del-deal.test.ts:239`. Falta el caso real de Maru (1:1 con nota, saldo sigue en USD 797) en escritorio y 375 px.
+**14-nov (orquestador):** estaba en `todo` pero el código está en main desde el 28-oct (`296cf639`, `e1d82944`): enum `concepto_abono`, nota obligatoria en `lib/deals/abonos.ts:149` y 403 al no dueño en `tests/abonos-del-deal.test.ts:239`. Falta el caso real de closer B (1:1 con nota, saldo sigue en [monto]) en escritorio y 375 px.
 
-- **8-dic (auditoría del tracker):** el abono adicional se retiró por completo: el ADR 0137 reemplaza al 0113, el 520 migró los 3 abonos `adicional` a `ticket` (#172) y borró `abonos.concepto` y el enum `concepto_abono` (#188, migración 0172, verificado ausente en producción el 8-dic). El caso de Maru (1:1 de ComunicArte) hoy es una línea con su SKU «1:1 con Rosario» en el deal `bf940c18`; lo que queda abierto de ese deal vive en el 512.
+- **8-dic (auditoría del tracker):** el abono adicional se retiró por completo: el ADR 0137 reemplaza al 0113, el 520 migró los 3 abonos `adicional` a `ticket` (#172) y borró `abonos.concepto` y el enum `concepto_abono` (#188, migración 0172, verificado ausente en producción el 8-dic). El caso de closer B (1:1 de ComunicArte) hoy es una línea con su SKU «1:1 con creador B» en el deal `bf940c18`; lo que queda abierto de ese deal vive en el 512.

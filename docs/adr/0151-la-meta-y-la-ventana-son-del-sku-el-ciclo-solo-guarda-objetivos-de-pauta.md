@@ -1,6 +1,6 @@
 # 0151: La meta, la ventana y el inicio de clases son del SKU; el ciclo solo guarda los objetivos de pauta
 
-- **Estado:** aceptado, 8-dic-2026 (Mani, grill del ticket 525). Se construye por fases en el ticket 525.
+- **Estado:** aceptado, 8-dic-2026 (desarrollo, grill del ticket 525). Se construye por fases en el ticket 525.
 - **Enmendado por:** ADR 0159 (16-dic-2026): el avance de la meta del punto 4 cuenta cada línea vendida con cupo, no cada deal.
 - **Enmienda:** ADR 0139 punto 3 (el ciclo guardaba ventana, meta de cupos, meta de leads por día e inicio de clases) y
   su fila «Ventana y meta en cada SKU» de Descartado; ADR 0140 punto 7 (la ventana se quedaba en el ciclo); ADR 0123
@@ -10,13 +10,13 @@
 
 ## Contexto
 
-Mani, 8-dic: «hay que sacar cohortes por completo del CRM; cada SKU trae la cohorte a la que pertenece; la cohorte no es
+Desarrollo, 8-dic: «hay que sacar cohortes por completo del CRM; cada SKU trae la cohorte a la que pertenece; la cohorte no es
 un objeto individual». La pertenencia ya salía de los SKUs (ADR 0140, 0147), pero el ciclo seguía guardando lo que el
 negocio quiere fijar por producto: la ventana de ventas, la meta de cupos y el inicio de clases. Virtual C4 y Presencial
 C4 pueden cerrar ventas, arrancar clases y perseguir metas distintas.
 
 Medido el 8-dic en producción: 13 SKUs en 9 ciclos; solo Comunicarte C3 tiene dos (Programa virtual con cupo y 1:1 con
-Rosario sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 0 compras y 0 enlaces de pago.
+creador B sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 0 compras y 0 enlaces de pago.
 
 ## Decisión
 
@@ -57,12 +57,12 @@ Rosario sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 
 
 | Alternativa | Por qué no |
 |---|---|
-| Una meta y una ventana por ciclo (ADR 0139) | Mani, 8-dic: cada SKU fija su propia meta y ventana |
+| Una meta y una ventana por ciclo (ADR 0139) | Desarrollo, 8-dic: cada SKU fija su propia meta y ventana |
 | No cruce SKU contra SKU (`EXCLUDE` en `skus`) | Deja pasar ciclos intercalados (C4 del 1 al 10 y del 20 al 30, C5 del 12 al 18): el periodo de C4 contiene a C5 |
-| Sin ninguna regla de solape | Mani la propuso; se descartó al ver que los objetivos de pauta del ciclo contarían dos veces la inversión de los días en que C4 y C5 venden a la vez |
+| Sin ninguna regla de solape | Desarrollo la propuso; se descartó al ver que los objetivos de pauta del ciclo contarían dos veces la inversión de los días en que C4 y C5 venden a la vez |
 | No solape por programa (ADR 0123 tal cual) | Impide que Virtual C4 y Presencial C4 vendan a la vez |
 | Inversión de días cruzados al ciclo más nuevo, o «—» | Más reglas que explicar; prohibir el cruce al crear es más simple y no miente |
-| Objetivos de pauta por mes del programa | Mani prefiere el ciclo; con el punto 2 el ciclo es exacto |
+| Objetivos de pauta por mes del programa | Desarrollo prefiere el ciclo; con el punto 2 el ciclo es exacto |
 | Objetivos de pauta en cada SKU | La inversión es del programa: dos SKUs que venden a la vez la contarían dos veces |
 | Meta de leads por SKU | Un lead no tiene SKU al entrar; sería un reparto inventado |
 | Solo SKUs con cupo, sin total del programa | Gerencia necesita «¿vamos a llegar?» del programa; la suma de cupos del mismo programa es compatible |
@@ -78,7 +78,7 @@ Rosario sin cupo) y comparten la meta de 50. Ninguna ventana se cruza. Hotmart: 
 
 ## Precisiones de la implementación (8-dic, orquestador del ticket 525)
 
-Decisiones tomadas al construir, dentro de lo que Mani decidió arriba; ninguna cambia un punto:
+Decisiones tomadas al construir, dentro de lo que desarrollo decidió arriba; ninguna cambia un punto:
 
 - **Punto 5.** La meta de leads del programa puede faltar (migración 0175): un programa pausado no persigue leads y la
   pantalla dice «—», nunca 0. Vale para todo periodo, también el pasado y los días sin ciclo vendiendo: «Hoy» y «La

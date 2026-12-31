@@ -3,8 +3,8 @@ id: 576
 etapa: hub
 serves: "docs/graficas/plan.md · ADR 0155 (un solo filtro de deals) · ADR 0115 (N3, el dato que falta se ve)"
 depends: [575]
-status: done # 17-dic: datos (#357, #363) y pantalla (#361) en main, aprobada por Mani y cuadrada con producción en dos programas
-pedido_por: "Mani, 16-dic: origen de los deals por UTM, deals del mes, llamadas agendadas y ocurridas, y el estado de llamadas y deals. Problema: no se ve si entra suficiente ni cuántas citas quedan sin resultado"
+status: done # 17-dic: datos (#357, #363) y pantalla (#361) en main, aprobada por desarrollo y cuadrada con producción en dos programas
+pedido_por: "desarrollo, 16-dic: origen de los deals por UTM, deals del mes, llamadas agendadas y ocurridas, y el estado de llamadas y deals. Problema: no se ve si entra suficiente ni cuántas citas quedan sin resultado"
 usuarios: "gerencia y developer; el paid trafficker sin datos por closer"
 pantalla: "Hub del programa, pestaña «Gráficas», bloques 2 y 3"
 medida_de_uso: "la del 575, y en `mcp_llamadas` las consultas al hecho `deal`; a los 30 días"
@@ -73,7 +73,7 @@ un día supera por mucho a los demás, la gráfica lo muestra; no se recorta ni 
 
 ## Done cuando
 
-- [x] Cada gráfica cuadra con la cifra del Hub y su lista, con y sin canal, en dos programas (17-dic, solo lectura, cero diferencias). Las cifras se mostraron a Mani en el chat.
+- [x] Cada gráfica cuadra con la cifra del Hub y su lista, con y sin canal, en dos programas (17-dic, solo lectura, cero diferencias). Las cifras se mostraron a desarrollo en el chat.
 - [x] Al salir de Gráficas con un canal elegido, las otras pestañas no cambian ni lo llevan en la URL.
 - [x] El plan de las consultas nuevas está medido con datos reales, en solo lectura (17-dic): ninguna pasa de 42 ms y ningún recorrido entero preocupa a la escala de hoy. `opcionesDeCanalDelHub` se leía dos veces con `?canal=`; desde #365 se lee una vez por solicitud.
 - [x] Recorrido en claro, oscuro y 375 px, con un canal de nombre largo y un periodo sin datos (17-dic). El canal más largo de producción filtra igual en gráfica y lista; con un periodo vacío cada gráfica lo dice en texto.
@@ -97,7 +97,7 @@ Falta:
 
 - [x] Con canal elegido, una cifra cuya lista no admite canal (leads, cortesías, `sin_resultado`, `shows_sin_grain`, `atendidos_*`,
   `perdidos_con_pagos`, `grupo_*`, `etapa_*` y `embudo_comercial_*`) va filtrada y **sin enlace**, con el motivo «Esta lista no se puede
-  filtrar por canal» (decidido por Mani, 17-dic). `listaAdmiteCanal` (`lib/queries/filtros-de-lista.ts`) es la única respuesta y la usan
+  filtrar por canal» (decidido por desarrollo, 17-dic). `listaAdmiteCanal` (`lib/queries/filtros-de-lista.ts`) es la única respuesta y la usan
   `combinacionDeFiltrosValida`, `detalleDeCifra`, `detalleDeDeals` y `detalleDelResumen`: `href` vacío y `motivoSinLista`. La escalera
   admite canal y sus cifras enlazan con él. El motivo se escribe en el diálogo (`ResumenDeCifra`) y en la evidencia (`lista.motivoSinLista`,
   sin botón).

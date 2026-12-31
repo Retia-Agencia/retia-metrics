@@ -3,7 +3,7 @@
 **Fecha:** 2026-09-17 · **Reescrito:** 2026-09-27 (el dueño vive en el deal desde el ADR 0037; el
 dashboard es una tab desde el ADR 0050) · **Estado:** aceptado
 
-Mani, 17-sep: **saber todas las métricas a nivel individual de closer es no negociable.**
+Desarrollo, 17-sep: **saber todas las métricas a nivel individual de closer es no negociable.**
 
 ## Decidimos
 

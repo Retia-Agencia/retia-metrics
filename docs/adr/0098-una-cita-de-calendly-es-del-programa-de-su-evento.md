@@ -1,6 +1,6 @@
 # 0098: Una cita de Calendly es del programa de su evento, y la org compartida se declara
 
-- **Estado:** aceptado, 19-oct-2026 (Mani). Se construye en el 289.
+- **Estado:** aceptado, 19-oct-2026 (desarrollo). Se construye en el 289.
 - **Enmienda:** ADR 0049 (toda cita que llega al webhook de un programa era de ese programa).
 - **Confirma:** ADR 0058 (el sobre se guarda siempre), ADR 0096 (round robin en setteo, evento personal en el resto),
   ADR 0043 (el programa es frontera), ADR 0005 (la garantía vive en un índice).
@@ -9,7 +9,7 @@
 
 El webhook de Calendly de un programa se suscribe a TODA su organización. En Retia cada programa tiene su propia org,
 así que toda cita que llega es del programa. EstadoX no: AI Second Brain Jurídico comparte la org con Líderes Públicos
-e IA para Abogados. Medido el 19-oct en producción (solo lectura): las 24 llamadas vigentes del programa son sueltas y
+e IA para Abogados. Medido el 19-oct en producción (solo lectura): las llamadas vigentes del programa son sueltas y
 **todas** son de otros eventos (19 del `52d5a5c0…`, 5 de IA para Abogados `953f7b35…`), y cuentan como agendas.
 
 También medido: el round robin del programa (`/d/dv7d-pg2-692/postulacion-second-brain-juridico-estadox`) no sale en

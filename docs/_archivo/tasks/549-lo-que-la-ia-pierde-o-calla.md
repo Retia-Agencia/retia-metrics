@@ -4,7 +4,7 @@ etapa: mcp
 serves: "ADR 0119: la vista previa dice todo lo que cambia, y lo que la persona aprueba es lo que queda"
 depends: [545]
 status: done  # 11-dic: los 14 puntos, con su revisión
-pedido_por: "Mani, 10-dic: el MCP no puede ser ineficiente, inexacto ni peligroso, y debe cubrir lo que se hace a mano"
+pedido_por: "desarrollo, 10-dic: el MCP no puede ser ineficiente, inexacto ni peligroso, y debe cubrir lo que se hace a mano"
 usuarios: "closers, gerencia y pauta: todos los que escriben por el MCP"
 pantalla: "ninguna; es lo que la IA muestra y guarda"
 medida_de_uso: "`mcp_llamadas` de `preparar_accion` y `confirmar_cambio`, y sus errores"

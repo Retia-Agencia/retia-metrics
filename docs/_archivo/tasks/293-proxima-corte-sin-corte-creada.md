@@ -1,7 +1,7 @@
 ---
 id: 293
 etapa: corte
-serves: "Daily Tech 21-oct (Michael: caso de Andre, corte 2027); decisión de Mani del 21-oct"
+serves: "Daily Tech 21-oct (operaciones: caso de closer A, corte 2027); decisión de desarrollo del 21-oct"
 depends: [231]
 status: done
 ---
@@ -10,12 +10,12 @@ status: done
 
 ## Por qué existe
 
-Daily Tech del 21-oct: Andre tenía un lead interesado en la corte de 2027 y no pudo marcarlo. Próxima cohorte
+Daily Tech del 21-oct: closer A tenía un lead interesado en la corte de 2027 y no pudo marcarlo. Próxima cohorte
 solo ofrece cohortes `futuro` (`lib/deals/anotar.ts`, rechazo 409 "solo admite una cohorte futura") y en
 producción Comunicarte y Tactical no tienen ninguna (medido el 21-oct: solo C3 activa en cada uno). El diálogo
 dice "No hay cohortes futuras. Gerencia la crea en Programa" (`components/deals/dialogo-anotar.tsx:113`).
 
-Mani (21-oct): **no quiere que haya que crear la corte para poder mandar a alguien a la próxima corte.** El deal
+Desarrollo (21-oct): **no quiere que haya que crear la corte para poder mandar a alguien a la próxima corte.** El deal
 cae en una bandeja con una **nota de texto libre, obligatoria**, que dice a qué corte quiere entrar ("2027",
 "la de enero"). Cuando la corte ya exista, de esa bandeja se sacan los deals hacia ella.
 
@@ -48,7 +48,7 @@ nueva: Próxima cohorte ya es un Pendiente, no una etapa (ADR 0070), y una etapa
 - Un deal en espera se sale de ella como cualquier pendiente (ADR 0070 punto 7): otro pendiente, un movimiento
   hacia adelante o Cierre perdido. Al salir se limpia el texto.
 
-## Decisiones que confirma Mani antes de construir
+## Decisiones que confirma desarrollo antes de construir
 
 - **D-1. ¿En qué cohorte cuenta el deal mientras espera?** Propuesta: en la de origen (`cohort_id` no cambia),
   como decía el ADR 0070 punto 8 antes del 231. Razón: no hay cohorte destino a la que contarlo, e inventarle

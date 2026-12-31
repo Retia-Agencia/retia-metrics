@@ -1,9 +1,9 @@
 ---
 id: 387
 etapa: mcp
-serves: "ADR 0119 · docs/mcp.md §7 y §8 · pedido de Mani del 7-nov: ver y administrar el MCP sin abrir el código, y gráficas dentro del chat"
+serves: "ADR 0119 · docs/mcp.md §7 y §8 · pedido de desarrollo del 7-nov: ver y administrar el MCP sin abrir el código, y gráficas dentro del chat"
 depends: [348, 385]
-status: descartado  # 9-dic (decisión de Mani): se descarta entero; lo que sirve de él (medir el uso, robustez) vive en el 528 al 531
+status: descartado  # 9-dic (decisión de desarrollo): se descarta entero; lo que sirve de él (medir el uso, robustez) vive en el 528 al 531
 ---
 
 # 387 — El MCP del CRM: administración visual, evaluación de descubrimiento y visualizaciones en el chat
@@ -11,7 +11,7 @@ status: descartado  # 9-dic (decisión de Mani): se descarta entero; lo que sirv
 > **Para una sesión sin contexto.** Lee `docs/mcp.md` entero (arquitectura, contrato y deuda) y el ADR 0119. Hoy el MCP
 > **se configura solo con código**: qué herramientas existen (`lib/mcp/herramientas/index.ts`), quién las ve
 > (`lib/auth/roles.ts`) y el tope por minuto (`TOPE_POR_MINUTO` en `lib/mcp/bitacora.ts`). La única pantalla es Mi espacio ›
-> Conexiones de IA, y solo emite y revoca tokens del developer. Este ticket es **idea**: no se construye hasta que Mani lo
+> Conexiones de IA, y solo emite y revoca tokens del developer. Este ticket es **idea**: no se construye hasta que desarrollo lo
 > apruebe y el 385 haya dejado la salida limpia.
 
 ## Tres frentes, independientes entre sí
@@ -48,19 +48,19 @@ cifras sin ambigüedad (385) y esquema de salida propio.
 
 ## Por qué está en `idea`
 
-Una gráfica sobre una cifra ambigua la hace parecer más correcta, no lo es (hallazgo del 7-nov: 17 ventas y 11 deals
+Una gráfica sobre una cifra ambigua la hace parecer más correcta, no lo es (hallazgo del 7-nov: varias ventas y varios deals
 vendidos en la misma respuesta). El orden es 385 (cifras y esquema), luego B (medir), luego A y C.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** Mani lo mantiene como idea; se retoma con la guía de onboarding del MCP.
-- **8-dic (noche), propuesta para Mani al cerrar la guía (no decidida):** descartar A y C, y reducir B a un
-  documento sin código. Por qué: con la salida de Mani «nada nuevo se construye». A es una pantalla que solo usaría
+- **8-dic (decisión de desarrollo):** desarrollo lo mantiene como idea; se retoma con la guía de onboarding del MCP.
+- **8-dic (noche), propuesta para desarrollo al cerrar la guía (no decidida):** descartar A y C, y reducir B a un
+  documento sin código. Por qué: con la salida de desarrollo «nada nuevo se construye». A es una pantalla que solo usaría
   el developer, y la actividad ya se ve con SQL de solo lectura sobre `mcp_llamadas`. C es una superficie nueva que nadie
   mantendría. B es lo único que protege al equipo después de enero: detecta si un deploy rompe una respuesta. **B
   mínimo:** 15 preguntas reales en `docs/mcp.md` (cinco de gerencia, cinco de closer, tres de pauta y dos de CS), cada
   una con la herramienta que debe escoger el modelo y la cifra esperada contra el Hub o la pantalla. Quien herede el
-  CRM las corre a mano después de un cambio del MCP. Sin arnés ni métricas de tokens. Si Mani dice sí, la «Done
+  CRM las corre a mano después de un cambio del MCP. Sin arnés ni métricas de tokens. Si desarrollo dice sí, la «Done
   cuando» se reduce a B; si dice no, el ticket pasa a `descartado`.
 
 ## Done cuando (cuando se apruebe)

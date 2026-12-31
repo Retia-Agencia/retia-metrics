@@ -1,7 +1,7 @@
 ---
 id: 310
 etapa: hub
-serves: "Mani, 24-oct (recorrido del Hub): configurar lo que se lee sin tener que buscar dónde · ADR 0077 (cada dato en la pantalla de su objeto)"
+serves: "desarrollo, 24-oct (recorrido del Hub): configurar lo que se lee sin tener que buscar dónde · ADR 0077 (cada dato en la pantalla de su objeto)"
 depends: []
 status: done
 ---
@@ -13,7 +13,7 @@ status: done
 Metas del mes (Hub, `components/metas/metas-del-mes.tsx`) muestra la meta del mes, la meta por cohorte y las cohortes
 sin ventana de ventas, pero ninguna enlaza a donde se cambian: la meta del mes es un umbral (`meta_mes`,
 `lib/catalogo/umbrales.ts`) y las metas de cohorte, los leads por día y la ventana de ventas viven en Programa › Ventas
-(`/p/[programa]/programa?seccion=ventas`). Mani: "debería poder presionar alguna parte para ir a configurarlo de una vez
+(`/p/[programa]/programa?seccion=ventas`). Desarrollo: "debería poder presionar alguna parte para ir a configurarlo de una vez
 desde allí".
 
 ## Alcance

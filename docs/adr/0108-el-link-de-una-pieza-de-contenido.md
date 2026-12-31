@@ -1,6 +1,6 @@
 # 0108: El link de una pieza de contenido: medio `contenido` y código opaco
 
-- **Estado:** aceptado · 28-oct-2026 (Mani, grill del plan de media; cierra D4 de `docs/media/extraccion.md` §8).
+- **Estado:** aceptado · 28-oct-2026 (desarrollo, grill del plan de media; cierra D4 de `docs/media/extraccion.md` §8).
 - **Enmendado por:** ADR 0166 (29-dic): una pieza sale en varias redes y tiene un link por red, con el mismo código.
 - **Enmienda:** ADR 0051 punto 1 (qué lleva `utm_content` en Media) y ADR 0087 (el emparejador lee `utm_content`
   también en el medio `contenido`).
@@ -10,7 +10,7 @@
 ## Contexto
 
 Para saber qué contenido vende, cada lead tiene que llegar con la pieza que lo trajo. Hoy el orgánico de media
-llega con UTM escritas a mano (`instagram rosario / linktree`) y no hay forma de saber qué historia fue. La
+llega con UTM escritas a mano (`instagram creador_b / linktree`) y no hay forma de saber qué historia fue. La
 recomendación vieja (D4) ponía el día en `utm_campaign` y emparejaba por texto: un renombre o un typo perdía la pieza
 sin error.
 

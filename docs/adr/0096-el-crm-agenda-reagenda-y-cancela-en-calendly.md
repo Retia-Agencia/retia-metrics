@@ -1,6 +1,6 @@
 # 0096: El CRM agenda, reagenda y cancela en Calendly; una llamada del CRM siempre es una cita real
 
-- **Estado:** aceptado, 19-oct-2026 (Mani, `/grill-with-docs`). Se construye en el 280.
+- **Estado:** aceptado, 19-oct-2026 (desarrollo, `/grill-with-docs`). Se construye en el 280.
 - **Enmienda:** ADR 0049 (Calendly era solo lectura: el CRM recibía las citas y nunca las escribía).
 - **Confirma:** ADR 0049 punto 3 (una cita se cuelga de un deal solo sin duda), ADR 0076 (la cita entrega el deal del
   setter al host y el setter conserva el crédito), ADR 0057 (un token de Calendly por programa), ADR 0043 (el programa
@@ -9,7 +9,7 @@
 ## Contexto
 
 Hasta hoy el CRM solo lee Calendly (webhook, ADR 0049). Reagendar desde la ficha del deal crea una llamada que existe
-solo en la base: sin evento, sin Google Meet y sin correo al lead. Los closers lo descubren tarde. Nicolás (14-oct y
+solo en la base: sin evento, sin Google Meet y sin correo al lead. Los closers lo descubren tarde. Closer C (14-oct y
 19-oct, grupo Nuevos closers Retia) reagendó en el CRM y la cita no apareció en Calendly; otra vez Calendly no lo dejó
 mover una cita y tuvo que esperar. Gerencia pidió que se pueda reagendar "en cualquier momento". El A-148 (237) ya
 mostró el otro lado: reagendar en los dos lados duplica la llamada.
@@ -21,7 +21,7 @@ Medido el 19-oct (solo lectura, API con el token de cada programa):
 - **No hay endpoint de reagendar.** Se cancela con `POST /scheduled_events/{uuid}/cancellation`, que **rechaza un evento
   pasado** (`Event in the past`). Desde la API, reagendar es reservar la nueva y cancelar la vieja.
 - `start_time` tiene que ser un hueco libre del tipo de evento; fuera de la disponibilidad, la API rechaza la reserva.
-- El evento del formulario de Comunícate con Confianza es **round robin** (Nicolás y Juanjo): Calendly escoge el host y
+- El evento del formulario de Comunícate con Confianza es **round robin** (closer C y customer success A): Calendly escoge el host y
   la API no deja forzarlo. Cada closer tiene además eventos personales en la organización del programa.
 
 ## Decisión
@@ -36,7 +36,7 @@ Medido el 19-oct (solo lectura, API con el token de cada programa):
      nada por su cuenta.
    - **Cualquier otra etapa** (Agendado, Atendido, con Re-agenda, Seguimiento...): se reserva en el **evento personal
      del dueño** para ese programa. El dueño no cambia.
-   Se descartó reservar siempre en el round robin (una reagenda de un deal de Nicolás le podía caer a Juanjo) y dejar
+   Se descartó reservar siempre en el round robin (una reagenda de un deal de closer C le podía caer a customer success A) y dejar
    que el closer escogiera (la propiedad del deal la decidiría un clic).
 3. **El evento personal vive en la membresía** (`miembros_programa`, el par closer × programa, donde ya está su correo
    de Calendly). Se escoge de un selector que lista por API los eventos de ese closer en el Calendly del programa;
@@ -60,7 +60,7 @@ Medido el 19-oct (solo lectura, API con el token de cada programa):
    usuarios).
 6. **"En cualquier momento" sale de agendar, no de mover.** Como el CRM reserva una cita nueva en vez de mover la
    vieja, no importa si la vieja ya pasó, se canceló o fue no-show: un deal con Re-agenda se agenda igual.
-6b. **Anular una cita también cancela su reserva** (enmienda, 10-dic-2026, Mani; se construye en el ticket 546). Vale en la app y
+6b. **Anular una cita también cancela su reserva** (enmienda, 10-dic-2026, desarrollo; se construye en el ticket 546). Vale en la app y
    por el MCP, para una cita suelta, un lote y las citas de un deal que se anula. La pregunta viene respondida que sí y quien
    anula puede decir que no: queda anulada en el CRM y la reserva sigue viva. Solo aplica a una cita futura. Se anula primero y
    se cancela después, como en el punto 5: si Calendly falla, la anulación queda y el deal muestra el aviso con «reintentar».

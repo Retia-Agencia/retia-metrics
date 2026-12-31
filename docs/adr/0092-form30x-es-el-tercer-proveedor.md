@@ -25,7 +25,7 @@ La documentación (leída el 15-oct) y el form real (leído por la API, solo GET
   devuelve el mismo formato que el webhook. **Una key lee y edita CUALQUIER form de la compañía** (30X y EstadoX).
   Los scopes separan lectura de escritura, no un form de otro.
 - **El form de SBJ empuja a HubSpot** por su `salesFlow` (pipeline, team, producto
-  `segundocerebrojuridico_noviembre_2026`, USD 1.750). Es la integración de 30X y sigue viva.
+  `segundocerebrojuridico_noviembre_2026`). Es la integración de 30X y sigue viva.
 
 ## Decisión
 
@@ -41,13 +41,13 @@ La documentación (leída el 15-oct) y el form real (leído por la API, solo GET
    `tag_lead_quality` que trae el form hoy es un texto fijo en `High` y **no se lee**: miente para los descalificados.
 4. **El estándar de puntaje es el mismo de todos los formularios** (`docs/dapta/README.md`): `score` = puntos de valor
    − 100 × descalificantes, con los puntos y los −100 puestos en las opciones. El form de SBJ hoy se aparta (ingreso
-   sin puntos, −129 en inversión, situación por cargo); se corrige en el form, con el ok de Mani, antes del primer
+   sin puntos, −129 en inversión, situación por cargo); se corrige en el form, con el ok de desarrollo, antes del primer
    envío real.
 5. *(Enmendado por el ADR 0093: los parciales se leen por la API cada 30 minutos.)* **Los parciales llegan solo si Form30x los manda por webhook.** Si no, SBJ no tiene la etapa Potencial: es un
    hecho del proveedor, se dice en la pantalla del programa y no se rellena consultando la API.
 6. *(Enmendado por el ADR 0093: la app la lee en producción, solo para leer respuestas.)* **La API key (`FORM_30X_API_KEY`) es de dev, y se usa con UN solo form:** el de título exacto
    `AI Second Brain Jurídico | Registro | EstadoX` (id `cmulcaari04c001s6m0x1ats6`). Todo script la usa con ese id
-   explícito, nunca lista y recorre. Leer ese form es libre; escribir en él pide el ok de Mani; **tocar cualquier
+   explícito, nunca lista y recorre. Leer ese form es libre; escribir en él pide el ok de desarrollo; **tocar cualquier
    otro form está prohibido**. ~~Ninguna ruta de la app la lee~~: desde el ADR 0093 la lee `lib/form30x/api.ts`, solo `GET /responses`.
 7. **El `salesFlow` del form hacia HubSpot no se toca.** El CRM recibe en paralelo, como una fuente más. Si 30X lo
    apaga, es decisión de ellos.

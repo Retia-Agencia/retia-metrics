@@ -57,11 +57,11 @@ test o script (no se mueve sin tocar el test), **N** = nadie lo referencia.
 | `pruebas-operacion-comercial.md` | guion de recorrido manual | 116 | 2026-12-09 | H | vigente | mantener |
 | `norte-del-sku.html` | norte del SKU | 431 | 2026-11-20 | H | vigente según memoria del proyecto (sin fuente en repo) | mantener |
 | `plan.md` | plan por componentes, "punto de entrada" | 515 | 2026-11-03 | A, H | obsoleto: §2 "3-oct" (D-06) | archivar; §8 (mapa de refs viejas) a `_archivo` |
-| `plan-reparto.md` | olas para Mani y Alejo, checkpoints | 1.226 | 2026-11-20 | A (y comentarios de `tests/costura-e1.test.ts:27`, `tests/costura-e2.test.ts:44`) | obsoleto (D-06) | archivar |
+| `plan-reparto.md` | olas para desarrollo y gerencia comercial, checkpoints | 1.226 | 2026-11-20 | A (y comentarios de `tests/costura-e1.test.ts:27`, `tests/costura-e2.test.ts:44`) | obsoleto (D-06) | archivar |
 | `analytics.md` | reunión con Pauta 29-sep | 434 | 2026-10-30 | A | histórico, se declara así (skills.md:19-20) | archivar |
 | `comercial.md` | reunión con Gerencia 30-sep | 592 | 2026-12-09 | A, H | histórico (comercial.md:7-9) | archivar |
 | `hub.md` | plan del Hub 14-oct | 576 | 2026-12-07 | A; 7 comentarios de código | histórico: ADR 0146 decide las pestañas | archivar y repuntar comentarios |
-| `hub-simple.md` | plan Hub de Alejo, tickets 500-510 | 441 | 2026-12-07 | N (1 comentario) | cerrado: 500-508 y 510 done, 509 en curso | archivar al cerrar 509 |
+| `hub-simple.md` | plan Hub de gerencia comercial, tickets 500-510 | 441 | 2026-12-07 | N (1 comentario) | cerrado: 500-508 y 510 done, 509 en curso | archivar al cerrar 509 |
 | `diseno-registro-de-metricas.md` | diseño del registro (F4 del 385) | 81 | 2026-11-10 | A | obsoleto (D-07) | archivar |
 | `estudio-rendimiento-y-conexion.md` | estudio de rendimiento 14-nov | 670 | 2026-12-08 | A | cerrado: 435-447 done o absorbidos; lo vivo ya está en contratos.md | archivar |
 | `onboarding-de-programa.md` | análisis 14-nov | 181 | 2026-11-14 | N | cerrado (ADR 0132, 430-434 done) | archivar |
@@ -78,7 +78,7 @@ test o script (no se mueve sin tocar el test), **N** = nadie lo referencia.
 | `docs/tasks/` | 504 tickets + README + `373-pdfs/` | 36.589 + 1.169 líneas, 4,1 MB | 2026-12-09 | A, H | 93 % cerrado (D-11) | archivar cerrados |
 | `docs/media/` | subproyecto de media (24 archivos) | 2.938 líneas | 2026-12-08 | H | vigente (322-346 abiertos) | mantener |
 | `docs/manuales/` | manuales y mapa HTML | 148 líneas + 2 HTML | 2026-12-09 | H | `mapa-crm.html` es de 2026-10-30 y se regenera de plan.md §4 (manuales/README.md:13) | regenerar o archivar al archivar plan.md |
-| `docs/reportes/` | transcripciones y reportes a Daniel | 1.273 líneas + 2 HTML | 2026-12-02 | H | históricos de negocio, ciertos a su fecha | mantener (doc de negocio) |
+| `docs/reportes/` | transcripciones y reportes a gerencia | 1.273 líneas + 2 HTML | 2026-12-02 | H | históricos de negocio, ciertos a su fecha | mantener (doc de negocio) |
 | `docs/dapta/` | formularios JSON de Dapta | 180 líneas | 2026-11-16 | T (`tests/adaptador-dapta.test.ts:53`) | vigente | mantener |
 | `docs/insumos/` | material de 30X y reuniones de sep | 3.213 líneas, 1,8 MB | 2026-10-03 | N | histórico | archivar |
 | `docs/bocetos/` | `una-forma-de-metrica.html`, `503-tipo-de-cita.html` | 2 HTML | 2026-12-03 | A (skills.md:62-64) | vigente (norte visual) | mantener |
@@ -122,7 +122,7 @@ test o script (no se mueve sin tocar el test), **N** = nadie lo referencia.
 - **Dónde:** `docs/agents/handoff.md`; `skills.md:94` y `README.md:20` lo presentan como lectura de arranque.
 - **Evidencia:** el propio prompt (`handoff.md:13`) ya pide leer solo 5 entradas, no todo; la versión larga vieja vive
   en git (`handoff.md:8`). Pesa 595 KB, el 31 % de todo lo que pide `skills.md`.
-- **Por qué importa:** el estado real (qué sigue, qué espera a Mani) está enterrado; la historia ya está en git y en los
+- **Por qué importa:** el estado real (qué sigue, qué espera a desarrollo) está enterrado; la historia ya está en git y en los
   tickets. Para heredar, el sucesor necesita 1 página de estado, no 55 sesiones.
 - **Severidad:** Alta. **Acción:** `docs/agents/estado.md` ≤ 150 líneas (prompt, frentes abiertos, decisiones
   pendientes); Memory a `docs/_archivo/handoff-memory-2026.md`. Ajustar el skill `/handoff` para que reescriba
@@ -348,7 +348,7 @@ Categorías: (a) por qué no obvio, mantener · (b) repite el código o una regl
 | `lib/sheets/tokens-hoja.ts:8-9` | 50 % | e | "el ticket 111 está tocando…": borrar |
 | `lib/db/es-local.ts:2-4`, `:8-10` | 49 % | b, c | regla global repetida e historia: borrar |
 | `lib/auth/vista.ts:14-17` | 49 % | c | cómo era antes: borrar |
-| `lib/mi-espacio/secciones.ts:5`, `:8` | 49 % | c | "ticket 179", "decisión de Mani, 3-oct": borrar la cita, mantener la regla |
+| `lib/mi-espacio/secciones.ts:5`, `:8` | 49 % | c | "ticket 179", "decisión de desarrollo, 3-oct": borrar la cita, mantener la regla |
 | `lib/cohortes/del-sku.ts:7`, `:10` | 47 % | c | "ticket 525 fase 2b", "migración 0176": borrar |
 | `lib/cohortes/del-sku.ts:12-16` | | a | mantener (por qué QueryBuilder y no `sql`) |
 | `lib/ingesta/envio.ts:7-8` | 47 % | e | Sheets "hoy", webhook "mañana": corregir |
@@ -379,9 +379,9 @@ Categorías: (a) por qué no obvio, mantener · (b) repite el código o una regl
 | `lib/trm/registrar.ts:41-42` | 4 % | a | mantener |
 | `lib/media/estado-de-pieza.ts:5`, `:9-11` | 25 % | c, a | borrar "ticket 321", mantener el resto |
 | `lib/queries/hechos/fechas.ts:27` | 3 % | a | mantener |
-| `lib/migracion/extraer-setteo.ts:21` | 14 % | c | "decisión de Mani del 28-sep (ticket 080)": borrar cita |
+| `lib/migracion/extraer-setteo.ts:21` | 14 % | c | "decisión de desarrollo del 28-sep (ticket 080)": borrar cita |
 | `lib/metas/cumplimiento-de-cohorte.ts:22`, `:77`, `:99` | 10 % | c | "419, DM-1", "420, diseño §4.1", "D-20": borrar ids |
-| `lib/rangos.ts:5`, `:13-15` | 34 % | c | "ticket 005", "decisión de Mani, 17-sep": borrar cita, mantener la regla "hasta hoy" |
+| `lib/rangos.ts:5`, `:13-15` | 34 % | c | "ticket 005", "decisión de desarrollo, 17-sep": borrar cita, mantener la regla "hasta hoy" |
 | `lib/rangos.ts:54`, `:79` | | d | "El día 1 del mes de la fecha", "Hoy en Bogotá": borrar |
 | `lib/queries/vista-metrica.ts:40`, `:51` | 13 % | c | "ticket 167", "ADR 0067 punto 5": borrar ids |
 
@@ -390,14 +390,14 @@ líneas en total); 259 con 5 o más. Los diez más largos y qué sobra:
 
 | Archivo | Líneas | Qué sobra |
 |---|---|---|
-| `lib/crm/rastro.ts:9-50` | 42 | §"Por qué existe AHORA" (18-28: cita de Mani y la historia de PayPal); "esas cuatro" (e). Quedan las tres garantías en 6 líneas |
+| `lib/crm/rastro.ts:9-50` | 42 | §"Por qué existe AHORA" (18-28: cita de desarrollo y la historia de PayPal); "esas cuatro" (e). Quedan las tres garantías en 6 líneas |
 | `lib/ingesta/mapeo-webhook.ts:6-42` | 37 | 25-31 (historia). Quedan tabla y exclusiones |
 | `lib/deals/reclamar.ts:16-48` | 33 | "ticket 070", ADR por línea; "Quién puede" repite `esDuenoPosible`. Queda la carrera (35-40) |
 | `lib/db/texto-de-bitacora.ts:3-33` | 31 | todo salvo 2 líneas (ver muestra) |
 | `lib/queries/inbox-sin-dueno.ts:8-36` | 29 | §"Reglas duras respetadas" (27-35) repite AGENTS |
 | `lib/deals/anular-deal.ts:14-42` | 29 | los 🩸 son historia; queda "anular no es perder" en 2 líneas y la cascada de llamadas |
 | `lib/deals/duenos.ts` | 29 | sin revisar línea por línea (sin fuente verificada) |
-| `lib/calendly/emparejar-llamada.ts:3-30` | 28 | citas de ADR por punto y "decisión de Mani del 28-sep"; la regla (13-22) se mantiene |
+| `lib/calendly/emparejar-llamada.ts:3-30` | 28 | citas de ADR por punto y "decisión de desarrollo del 28-sep"; la regla (13-22) se mantiene |
 | `lib/closers/identidad.ts:5-30` | 26 | 8-18 (historia de migraciones y 18-sep) |
 | `lib/ingesta/etapa-de-entrada.ts:4-28` | 25 | 16 y lo que cita ADR; la tabla se queda |
 | `lib/auth/solicitud.ts:3-25` | 23 | 4 y 21-24 |
@@ -424,7 +424,7 @@ CLAUDE.md                      1      @AGENTS.md
 README.md                      ≤ 80   humano: qué es, setup con dev:local, dónde está todo, roles desde roles.ts
 docs/
   agents/
-    estado.md                  ≤ 150  prompt de arranque, frentes abiertos, decisiones que esperan a Mani (lista única)
+    estado.md                  ≤ 150  prompt de arranque, frentes abiertos, decisiones que esperan a desarrollo (lista única)
     reglas.md                  ≤ 250  hoy restricciones.md: solo el porqué y las excepciones nombradas; sin historia
     trabajo.md                 ≤ 200  feedback-loops + convenciones + tests + skills: comandos, verificación, trampas vivas
     contratos.md               ≤ 100  igual que hoy + lo vivo de contrato-metricas-y-datos.md

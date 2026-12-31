@@ -1,6 +1,6 @@
 # Onboarding de un programa: análisis y propuesta (14-nov)
 
-Estado: **aprobado el 14-nov (ADR 0132, tickets 430 a 434).** D-1: solo los dos de hoy; D-2: tres pestañas; D-3: WhatsApp en Integraciones; D-4: ADR nuevo. Pedido de Mani (14-nov): crear y configurar un programa desde la UI tiene
+Estado: **aprobado el 14-nov (ADR 0132, tickets 430 a 434).** D-1: solo los dos de hoy; D-2: tres pestañas; D-3: WhatsApp en Integraciones; D-4: ADR nuevo. Pedido de desarrollo (14-nov): crear y configurar un programa desde la UI tiene
 demasiada fricción; la ficha tiene cinco pestañas, las integraciones están partidas, y con un programa inactivo
 elegido el menú ofrece rutas que fallan. Este documento mide el código de hoy, nombra la causa de cada fricción y
 propone los cambios y su reparto en tickets. Rango N8: documento de análisis; manda ADR > ticket > este archivo.
@@ -80,7 +80,7 @@ type PasoDeConfiguracion = {
 - Los pasos vienen de `docs/operations.md` §2.1, que deja de ser el único lugar donde existe el procedimiento y pasa a
   citar el registro.
 
-**Qué pasos bloquean la activación es una decisión de Mani, no mía.** Hoy bloquean dos (ADR 0057, ADR 0068). Los
+**Qué pasos bloquean la activación es una decisión de desarrollo, no mía.** Hoy bloquean dos (ADR 0057, ADR 0068). Los
 candidatos a sumarse, cada uno con su costo:
 
 | Paso | ¿Bloquea hoy? | A favor de exigirlo | En contra |
@@ -133,7 +133,7 @@ el Hub, `components/dashboard/alertas.tsx:26` y `components/pauta/cumplimiento.t
 `lib/programas/configuracion.ts`, para que ningún enlace guardado se rompa.
 
 Por qué tres y no dos: Ventas tiene cuatro tarjetas con tablas editables; fundida en Programa, la pestaña se vuelve un
-scroll largo y "lo principal nunca plegado" (contrato de `docs/structure.md` §9) deja de cumplirse. Si Mani prefiere
+scroll largo y "lo principal nunca plegado" (contrato de `docs/structure.md` §9) deja de cumplirse. Si desarrollo prefiere
 dos, Ventas entra en Programa y se pierde eso.
 
 ### 3.4 El alta sin slug (resuelve F6)
@@ -172,7 +172,7 @@ Orden por dependencias; los números se asignan al aprobar.
 Antes de construir: comparar el recorrido contra `docs/bocetos/una-forma-de-metrica.html` en claro, oscuro y 375 px,
 y agregar el recorrido a `docs/anotaciones.md` con su id.
 
-## 6. Decisiones abiertas (de Mani)
+## 6. Decisiones abiertas (de desarrollo)
 
 - **D-1.** Qué pasos bloquean la activación (tabla de 3.1). Cada uno que se sume exige enmendar su ADR.
 - **D-2.** Tres pestañas o dos en el modo activo (3.3).

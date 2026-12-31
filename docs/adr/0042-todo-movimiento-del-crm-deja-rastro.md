@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-09-21 · **Reescrito:** 2026-09-27 (implementado el 22-sep) · **Estado:** aceptado
 
-Mani, 21-sep: *"modificar la info de un Deal se puede hacer cuando sea necesario (para asegurar
+Desarrollo, 21-sep: *"modificar la info de un Deal se puede hacer cuando sea necesario (para asegurar
 integridad, todo movimiento en el CRM debe quedar en logs en Nerd Stats, trackeado, eso puede ser de
 lo último que configuramos)"*.
 

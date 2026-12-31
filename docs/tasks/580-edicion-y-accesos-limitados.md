@@ -3,8 +3,8 @@ id: 580
 etapa: media
 serves: "ADR 0164 puntos 4 y 7 · docs/media/norte.md §2 (pasos 4 a 6) y §6"
 depends: [333]
-status: en curso  # 24-dic: base en producción (0203 y 0204); accesos y pantallas en main con el sí de Daniel; falta la semana de un editor real
-pedido_por: "Daniel Tovar, 24-dic: «que él tenga un acceso con ciertos permisos»; Dani Rodríguez: «que ellos pudieran poner el link»"
+status: en curso  # 24-dic: base en producción (0203 y 0204); accesos y pantallas en main con el sí de gerencia; falta la semana de un editor real
+pedido_por: "gerencia, 24-dic: «que él tenga un acceso con ciertos permisos»; media B: «que ellos pudieran poner el link»"
 usuarios: "los editores (sin contar, pregunta 4 del 336), 1 de audiovisual y 2 de media"
 pantalla: "Media › Edición; el editor y audiovisual ven solo su propia pantalla"
 medida_de_uso: "piezas entregadas por el propio editor contra las que media registra por él"
@@ -14,8 +14,8 @@ medida_de_uso: "piezas entregadas por el propio editor contra las que media regi
 
 ## Alcance
 
-- **Quién edita a quién y cuántos al día:** un dato por pareja editor y creador (F7: Vieira tiene dos, uno saca 2 y otro 1), con los
-  días que edita y **desde qué fecha rige**. Media lo cambia en la pantalla; nada queda fijo en el código (Mani, 24-dic).
+- **Quién edita a quién y cuántos al día:** un dato por pareja editor y creador (F7: creador D tiene dos, uno saca 2 y otro 1), con los
+  días que edita y **desde qué fecha rige**. Media lo cambia en la pantalla; nada queda fijo en el código (desarrollo, 24-dic).
 - **Repartir:** media envía las piezas grabadas a un editor. Quedan en Enviado, con fecha.
 - **El orden lo pone media:** sube o baja un video en la cola para no editar ocho seguidos con la misma camisa y el mismo fondo (F8).
 - **La cola del editor:** lo que le toca hoy y lo que sigue. De cada video, solo su guion, su crudo con el minuto y dónde pegar el
@@ -25,7 +25,7 @@ medida_de_uso: "piezas entregadas por el propio editor contra las que media regi
 - **Primero lo orgánico;** los anuncios pueden esperar (F8). En la grabación real vienen en su propia carpeta.
 - **Permisos en el servidor, en cada ruta:** ninguno de los dos ve leads, ventas, costos ni piezas ajenas.
 
-## Decidido en el grill (Mani, 24-dic)
+## Decidido en el grill (desarrollo, 24-dic)
 
 | # | Decisión | Qué implica |
 |---|---|---|
@@ -38,7 +38,7 @@ medida_de_uso: "piezas entregadas por el propio editor contra las que media regi
 
 ## Supuestos
 
-Mani decidió arrancar sin esperar a media (24-dic). Si responden otra cosa, se suma encima de lo guardado.
+Desarrollo decidió arrancar sin esperar a media (24-dic). Si responden otra cosa, se suma encima de lo guardado.
 
 - **Una sola aprobación, la da media.** Lo que diga el creador se conversa por fuera (pregunta 9 del 336).
 - **Media reparte a mano y pone el orden.** La app no sugiere editor (pregunta 19).
@@ -53,13 +53,13 @@ pareja editor y creador (videos al día, días que edita, desde qué fecha rige)
 
 ## Avance
 
-- **24-dic, la base:** 0203 y 0204 aplicadas en producción con el sí de Mani: `capacidades_de_edicion`, `piezas.orden_en_cola` y los
+- **24-dic, la base:** 0203 y 0204 aplicadas en producción con el sí de desarrollo: `capacidades_de_edicion`, `piezas.orden_en_cola` y los
   dos valores del rol. La app no los asigna hasta que entren a `ROLES`, cada uno con su pantalla. La de audiovisual va en el
   [579](./579-grabaciones-y-crudos.md): hoy la base no tiene dónde guardar la carpeta de una grabación.
 - **24-dic, accesos y pantallas:** `/media/edicion` (media) y `/edicion` (el editor, lo único que abre). Las puertas que se abrían por
   descarte («cualquier rol menos media») preguntan ahora `soloAbreSuPantalla`; la conexión de IA se revisa también al autorizarla y en
   cada llamada, así que una clave anterior al cambio de rol deja de servir.
-- **24-dic, en main** ([#393](https://github.com/Retia-Agencia/retia-metrics/pull/393)): Daniel Tovar vio las pantallas en capturas y las aprobó. El despliegue
+- **24-dic, en main** ([#393](https://github.com/Retia-Agencia/retia-metrics/pull/393)): gerencia vio las pantallas en capturas y las aprobó. El despliegue
   está vivo, así que ya se puede crear al primer editor. `audiovisual` entra con el
   [579](./579-grabaciones-y-crudos.md): no se crea a nadie con ese rol hasta que su PR esté en producción.
 - **Cómo cuenta «hoy»:** por creador, lo que rige ese día menos lo que el editor ya entregó en el día. El editor puede adelantar.

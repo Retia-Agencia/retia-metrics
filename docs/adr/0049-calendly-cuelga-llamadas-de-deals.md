@@ -1,6 +1,6 @@
 # 0049 — Calendly reconcilia cada cita por UUID; si hay duda la llamada queda suelta
 
-**Fecha:** 2026-09-24 · **Reescrito:** 2026-09-27 (confirmado por los closers el 24-sep; el apéndice de Seguimiento pasó al ADR 0037) · **Estado:** aceptado (Mani); la forma técnica (webhook o consulta periódica)
+**Fecha:** 2026-09-24 · **Reescrito:** 2026-09-27 (confirmado por los closers el 24-sep; el apéndice de Seguimiento pasó al ADR 0037) · **Estado:** aceptado (desarrollo); la forma técnica (webhook o consulta periódica)
 queda abierta · **Implementación:** ticket 096 · **Enmienda:** la spec del 16-sep (Calendly quedaba fuera),
 ADR 0037 (dueño por reclamo), ticket 057 ("una Call no puede existir sin deal") · **Enmendado:** 2026-10-30,
 ticket 363 (UUID del invitado, barrido idempotente y alarma)
@@ -8,7 +8,7 @@ ticket 363 (UUID del invitado, barrido idempotente y alarma)
 ## El problema
 
 - Hoy el closer se entera de una agenda por su propia cuenta de Calendly y por los push de Juanito
-  (reunión del 24-sep), y **solo el 53%
+  (reunión del 24-sep), y **solo cerca de la mitad
   de los Calendly de Tactical terminan con fila** en el registro de llamadas.
 - El diseño vigente (ticket 052) crea la Call **sin fecha** cuando el envío dice "Con Calendly", y el
   closer completa fecha y link a mano al reclamar. Es trabajo manual y es la fecha que más se olvida.
@@ -47,7 +47,7 @@ cambia. Una cancelación o un no-show reportado mueve a Pendiente Re-agenda solo
 Agendado (transición T8, adoptada el 24-sep).
 
 **5. El dueño.** Cada closer registra su cuenta de Calendly **en cada programa**, en su membresía
-(confirmado el 24-sep: cada closer es dueña de sus llamadas, y Andrea y Maru tienen un correo por programa). Si
+(confirmado el 24-sep: cada closer es dueña de sus llamadas, y closer A y closer B tienen un correo por programa). Si
 el deal no tiene dueño y el host es un closer registrado en el programa, **el host queda como dueño**.
 Si el host no está registrado, el deal sigue sin dueño en el Inbox. Si el deal ya tenía dueño, se
 respeta y se avisa. 🔴 Quién se queda el deal en ese último caso no se alcanzó a preguntar el 24-sep.

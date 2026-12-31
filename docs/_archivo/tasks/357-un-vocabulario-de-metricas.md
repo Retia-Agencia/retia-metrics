@@ -8,7 +8,7 @@ status: reemplazado
 
 # 357 — Un vocabulario de métricas, y un guardián
 
-> **Reemplazado el 3-nov por el [374](./374-el-hub-habla-un-solo-idioma.md)** (weekly con Daniel Tovar), que hace este vocabulario junto con la parte del Hub del 358 y del 359. El alcance de abajo queda como historia.
+> **Reemplazado el 3-nov por el [374](./374-el-hub-habla-un-solo-idioma.md)** (weekly con gerencia), que hace este vocabulario junto con la parte del Hub del 358 y del 359. El alcance de abajo queda como historia.
 
 Auditoría: [`docs/auditoria-metricas-2026-10-30.md`](../auditoria-metricas-2026-10-30.md). Reglas: ADR 0115.
 

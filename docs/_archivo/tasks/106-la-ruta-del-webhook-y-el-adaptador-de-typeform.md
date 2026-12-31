@@ -32,7 +32,7 @@ Que un envío de Typeform llegue solo al CRM: la ruta verifica, el adaptador tra
 - **Nunca responde con redirección** y la ruta va en la lista pública de `proxy.ts`, o cada envío falla
   sin que nadie lo vea.
 - **Un envío que no se puede procesar (firma buena, contenido malo o la ingesta falla): se guarda el
-  sobre crudo y se responde 200** (Mani, 27-sep). Así no se pierde el lead y se puede reprocesar.
+  sobre crudo y se responde 200** (desarrollo, 27-sep). Así no se pierde el lead y se puede reprocesar.
   Guardarlo es una tabla nueva (migración de la sesión principal) con la fuente, el cuerpo, el error y
   si ya se reprocesó.
 - El programa sale de la fuente, **nunca** del payload.
@@ -77,18 +77,18 @@ Sí el código y los tests, con revisión. La migración de los sobres la escrib
 
 ## Avance 2026-09-28 (tarde, envío real)
 
-- Las dos fuentes webhook existen en producción (Mani, desde la app): `f919d215…` ComunicArte y
+- Las dos fuentes webhook existen en producción (desarrollo, desde la app): `f919d215…` ComunicArte y
   `e3007c99…` Tactical, activas, con `{"agenda": "agenda aqui tu entrevista"}`; las de Sheets quedaron
   inactivas. Una petición sin firma recibe 401 en las dos.
 - 🩸 **Primeras 4 entregas de Typeform: 401.** El secreto se generó en la app pero no se pegó en el campo
   Secret del webhook de Typeform; sin él Typeform no firma. La ruta hizo lo correcto, pero el log no
   distinguía "sin firma" de "firma que no cuadra".
-- **Partial Submit Point: decisión abierta del equipo** (Mani lo consulta). Hoy ningún formulario lo
+- **Partial Submit Point: decisión abierta del equipo** (desarrollo lo consulta). Hoy ningún formulario lo
   tiene, así que un abandono no sale de Typeform. El envío real del parcial queda fuera del "Done
   cuando" hasta que se decida; el código lo soporta sin probar contra el payload real.
 - **Ya llegan envíos reales de los dos programas** (con el secret pegado). Las dos entregas rechazadas de
-  ComunicArte: la de las 12:18 era un lead real y entró con Redeliver (Carolina Agudelo); la de las
-  12:24 (17:24:35Z) **no corresponde a ninguna respuesta** en ningún Typeform (Mani lo verificó): era una
+  ComunicArte: la de las 12:18 era un lead real y entró con Redeliver (lead W); la de las
+  12:24 (17:24:35Z) **no corresponde a ninguna respuesta** en ningún Typeform (desarrollo lo verificó): era una
   petición de prueba de Typeform, no un lead. No se perdió ninguno.
 
 ## Cierre 2026-09-28 (ADR 0058)
@@ -104,9 +104,9 @@ principal, que escribió y aplicó en producción las migraciones **0033** y **0
 - **Caja negra** (0034): el cuerpo crudo de cada envío con firma buena; `error` nulo = procesado.
 - **Variables genéricas**: toda variable de Typeform entra a `respuestas` como `variable:<nombre>`; cuál es
   el Estado lo dice el mapeo (`estadoHoja`, defecto `estado`).
-- **`xxxxx` en un UTM = sin UTM** (Mani).
+- **`xxxxx` en un UTM = sin UTM** (desarrollo).
 - **Re-agenda:** una cita vigente sobre un deal en 4-7 crea su llamada en el mismo deal
-  (`agregar_llamada`, Mani). **Agendó y después descartado:** el deal sigue en Agendado (Mani).
+  (`agregar_llamada`, desarrollo). **Agendó y después descartado:** el deal sigue en Agendado (desarrollo).
 - **Matriz de casos** contra la ruta real: `tests/webhook-matriz.test.ts`.
 - **Fuera:** el parcial real, hasta que el equipo decida el Partial Submit Point; y distinguir en el log
   "sin firma" de "firma que no cuadra" (propuesto, sin decidir).

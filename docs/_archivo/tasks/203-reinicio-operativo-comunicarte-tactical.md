@@ -6,7 +6,7 @@ status: done
 
 ## Decisión
 
-El 7-oct-2026 Mani decidió que el corte comercial no trae la historia dispersa de Sheets. ComunicArte y Tactical
+El 7-oct-2026 desarrollo decidió que el corte comercial no trae la historia dispersa de Sheets. ComunicArte y Tactical
 Investor empiezan desde cero en el CRM; Comunícate con Confianza queda intacto. Las hojas dejan de ser herramienta
 operativa y no se ejecuta el 078 para estos dos programas.
 
@@ -37,13 +37,13 @@ operativa y no se ejecuta el 078 para estos dos programas.
 
 - Respaldo completo validado con PostgreSQL 17 en
   `~/retia-backups/retia-production-antes-reinicio-comercial-20261007-204022.dump` (fuera del repo).
-- La transacción borró 6.003 leads, 7.667 envíos, 1.064 sobres, 1.052 entregas, 666 deals, 241 llamadas,
-  683 movimientos, 442 actividades, 38 notificaciones y 12.113 contactos de los dos programas.
+- La transacción borró varios leads, varios envíos, varios sobres, [n] entregas, varios deals, varias llamadas,
+  683 movimientos, 442 actividades, 38 notificaciones y varios contactos de los dos programas.
 - Conteo final de ambos: cero en todas las tablas operativas. Comunícate con Confianza conservó exactamente 8
-  leads, 18 envíos, 40 sobres/entregas, 9 deals, 7 llamadas y 18 contactos.
+  leads, varios envíos, varios sobres/entregas, varios deals, varias llamadas y varios contactos.
 - La huella de programas, fuentes, secretos, tokens, firmas y membresías fue idéntica antes y después.
 - Typeform y Calendly: suscripciones externas activas hacia producción. Prueba firmada completa en cada programa:
   formulario crea lead/deal, Calendly lo mueve a Agendado y lo entrega al host; los dos casos sintéticos se borraron.
-- Configuración confirmada por Mani: Jero opera solo como setter. Aunque técnicamente usa la capacidad comercial del
+- Configuración confirmada por desarrollo: setter A opera solo como setter. Aunque técnicamente usa la capacidad comercial del
   rol `closer`, no hospeda llamadas y por eso **no debe** tener `calendly_email` ni pertenecer a las organizaciones de
-  Calendly. Andrea y Maru sí están vinculadas y la cita les entrega el deal automáticamente como hosts.
+  Calendly. Closer A y closer B sí están vinculadas y la cita les entrega el deal automáticamente como hosts.

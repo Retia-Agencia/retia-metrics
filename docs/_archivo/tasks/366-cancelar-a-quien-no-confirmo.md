@@ -3,7 +3,7 @@ id: 366
 etapa: avisos
 serves: "ADR 0114 punto 10 (enmienda del 3-nov, PUSH-1)"
 depends: [343]
-status: descartado  # 25-dic (Mani): dependía del 343. Revierte la decisión del 8-dic
+status: descartado  # 25-dic (desarrollo): dependía del 343. Revierte la decisión del 8-dic
 ---
 
 # 366 — El CRM cancela en Calendly a quien no confirmó, en los casos seguros
@@ -11,8 +11,8 @@ status: descartado  # 25-dic (Mani): dependía del 343. Revierte la decisión de
 ## Por qué
 
 Es el corte del protocolo de confirmación de 30X (Instructivo del Confirmador v3.3, 23-oct): la agenda que no se
-confirma se libera la víspera para que entre otra. En 30X Luigi canceló a quien no respondió 3 mensajes y en ese
-espacio entraron dos agendas, una cerró. Mani, 3-nov: "todo lo que reduzca fricción es bueno".
+confirma se libera la víspera para que entre otra. En 30X un closer canceló a quien no respondió 3 mensajes y en ese
+espacio entraron dos agendas, una cerró. Desarrollo, 3-nov: "todo lo que reduzca fricción es bueno".
 
 ## Alcance
 
@@ -36,7 +36,7 @@ espacio entraron dos agendas, una cerró. Mani, 3-nov: "todo lo que reduzca fric
 
 ## Avance
 
-- **8-dic (decisión de Mani):** se mantiene, depende del 343.
+- **8-dic (decisión de desarrollo):** se mantiene, depende del 343.
 
 ## Done cuando
 

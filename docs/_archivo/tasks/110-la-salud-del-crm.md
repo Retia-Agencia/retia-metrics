@@ -1,7 +1,7 @@
 ---
 id: 110
 etapa: E3
-serves: "ADR 0058 (el webhook no pierde nada) · ADR 0055 · pedido de Mani del 28-sep"
+serves: "ADR 0058 (el webhook no pierde nada) · ADR 0055 · pedido de desarrollo del 28-sep"
 depends: [106]
 status: done
 ---
@@ -10,7 +10,7 @@ status: done
 
 ## Objetivo
 
-Mani, 28-sep: *"un lugar donde ver los logs de todos los webhooks, por programa, el código que suelta el
+Desarrollo, 28-sep: *"un lugar donde ver los logs de todos los webhooks, por programa, el código que suelta el
 método HTTP y el lead que trae, para hacer seguimiento al comienzo y ver que lo que entra al Sheets
 siempre va al CRM también"*.
 

@@ -1,16 +1,16 @@
 ---
 id: 501
 etapa: hub
-serves: "docs/hub-simple.md §3, §4 y §4.1 · D-2, D-3, D-12, D-13, D-17, D-18 · pedidos P-1, P-2, P-3 y P-6 de Alejo"
+serves: "docs/hub-simple.md §3, §4 y §4.1 · D-2, D-3, D-12, D-13, D-17, D-18 · pedidos P-1, P-2, P-3 y P-6 de gerencia comercial"
 depends: [500]
 status: done
 ---
 
-# 501 · Las seis tarjetas del Excel de Alejo, arriba de Comercial
+# 501 · Las seis tarjetas del Excel de gerencia comercial, arriba de Comercial
 
 ## Por qué
 
-Alejo le pasa cada mañana a la trafficker tres números del día anterior y tres porcentajes: las filas amarillas de su
+Gerencia comercial le pasa cada mañana a la trafficker tres números del día anterior y tres porcentajes: las filas amarillas de su
 Excel (`docs/hub-simple.md` §3, filas 8 a 14). Hoy el Hub los tiene repartidos, con otros nombres y sin el absoluto al
 lado del porcentaje (P-3).
 
@@ -37,7 +37,7 @@ lado del porcentaje (P-3).
 8. **Documentos en el mismo commit:** `docs/metricas.md` §1.3 y §3.1, `docs/overview.md` §11, y un **ADR nuevo** (siguiente
    número libre): «El Hub en cuatro pestañas y el bloque del Excel». Enmienda los ADR 0086 a 0090 (pestañas) y el ADR 0079
    (dónde viven las tasas por persona), y corrige el DM-8 de `docs/diseno-cifra-y-pauta.md` §7.1: «Agendas del día» es
-   Citas, no Agendadas (`docs/hub-simple.md` §3, último párrafo). Mani lo acepta antes del merge.
+   Citas, no Agendadas (`docs/hub-simple.md` §3, último párrafo). Desarrollo lo acepta antes del merge.
 
 ## Fuera de este ticket
 
@@ -56,4 +56,4 @@ aplica; «rol en servidor» (el filtro de closer respeta el alcance del rol); N1
 - `resumen_del_hub` con el mismo periodo y programa da las mismas seis cifras.
 - Con el filtro de closer, las seis tarjetas son las de esa closer; el panel de Ventas dice que la venta se acredita al
   dueño del deal.
-- ADR aceptado por Mani; boceto comparado en claro, oscuro y 375 px.
+- ADR aceptado por desarrollo; boceto comparado en claro, oscuro y 375 px.

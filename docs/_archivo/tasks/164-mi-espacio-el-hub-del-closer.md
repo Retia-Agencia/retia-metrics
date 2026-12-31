@@ -10,7 +10,7 @@ status: reemplazado
 
 # 164 — Mi espacio: el hub del closer
 
-## Decisión (Mani, 2-oct)
+## Decisión (desarrollo, 2-oct)
 
 `/mi-dia` deja de ser una pantalla vacía (ticket 038 la vació) y pasa a ser **"Mi espacio"**: la landing de cada
 closer con lo que le incumbe. El **Inbox se queda como está**: es la cola compartida del programa (deals sin dueño
@@ -33,7 +33,7 @@ para reclamar, llamadas sueltas) más "lo mío que necesita atención". Resuelve
    sus membresías (ADR 0028). Un closer sin membresía ve un mensaje claro ("todavía no tienes programas
    asignados"), que es el pendiente de A-04.
 6. `rutaInicial` (`lib/nav.ts`): decidir si el closer entra a Mi espacio o sigue entrando al Inbox. Recomendación:
-   Mi espacio, con su bloque de Pendientes arriba. `lib/nav.ts` es del dominio de Alejo: el cambio se le avisa.
+   Mi espacio, con su bloque de Pendientes arriba. `lib/nav.ts` es del dominio de desarrollo B: el cambio se le avisa.
 
 ## Archivos
 

@@ -4,7 +4,7 @@ etapa: E6
 serves: "ADR 0062 puntos 3 y 4 · docs/analytics.md PT-38"
 depends: []
 status: done
-quien: Mani (14-oct)
+quien: desarrollo (14-oct)
 ---
 
 # 119 — La conexión con Meta: un solo token y las cuentas de cada programa
@@ -46,7 +46,7 @@ Sí para el código y los tests, con revisión de permisos. La migración, la se
 
 ---
 
-## Respuesta de Mani, 29-sep
+## Respuesta de desarrollo, 29-sep
 
 - Una cuenta publicitaria por programa, en COP y zona Bogotá; un token por portafolio (varias conexiones). La relación cuenta → programa es 1 a 1 por ahora; no hace falta asignar campañas a mano.
 
@@ -56,11 +56,11 @@ Sí para el código y los tests, con revisión de permisos. La migración, la se
 
 La respuesta del 29-sep (una cuenta por programa, en COP, un token por portafolio) **ya no es cierta**:
 
-- **Una sola conexión:** el portafolio **Agencia Retia Growth** (`1671066217989493`) con el usuario del sistema
+- **Una sola conexión:** el portafolio **Agencia Retia Growth** (`<id-de-meta>`) con el usuario del sistema
   `retia-insights` (solo `ads_read`, caducidad Nunca). El token existe y vive hoy fuera del repo
   (`~/.config/retia/meta.env`); entra a la base solo por `guardarTokenMeta`, desde la pantalla, a mano.
 - **N cuentas por programa, cada una con su moneda:** TI 1 (COP), Power Talk = Comunícate con Confianza 1 (COP),
-  ComunicArte 4 que importan (2 COP, 2 USD; las confirmó Anderson el 13-oct), más `[CP] Milena Nas & Be` (USD), que se
+  ComunicArte 4 que importan ([monto], [monto]; las confirmó pauta A el 13-oct), más `cuenta publicitaria restringida de creador A` (USD), que se
   vincula inactiva (HQ-6), y una restringida por Meta que no se puede asignar. Moneda y zona horaria se leen de Meta; hoy las cuatro activas están en `America/Bogota`.
 - **La API exige la versión:** `https://graph.facebook.com/v26.0/...` (sin versión, error #2635).
 - **Dónde va la pantalla** (ADR 0077): la conexión, en Ajustes (no es de ningún objeto); las cuentas de un programa,
@@ -70,7 +70,7 @@ La respuesta del 29-sep (una cuenta por programa, en COP, un token por portafoli
 
 ---
 
-## Enmienda 14-oct (Mani): no hay token por portafolio
+## Enmienda 14-oct (desarrollo): no hay token por portafolio
 
 El usuario del sistema `retia-insights` vive en el portafolio de Retia, que es **socio** de los portafolios de los
 clientes: con **un** token se leen todas sus cuentas. Verificado el 14-oct por API (solo lectura): el token ve las 7

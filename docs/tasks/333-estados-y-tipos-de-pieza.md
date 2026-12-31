@@ -4,7 +4,7 @@ etapa: media
 serves: "ADR 0164 puntos 1 y 2 · docs/media/norte.md §2 y §3"
 depends: [316, 317]
 status: en curso  # 24-dic: la pantalla está en main (#390); lo que falta lo traen el 580 y la pantalla de Resultados
-pedido_por: "Daniel Tovar, 24-dic: «debería tener su script, su carpeta de crudos de solamente ese reel, el video editado y la UTM»"
+pedido_por: "gerencia, 24-dic: «debería tener su script, su carpeta de crudos de solamente ese reel, el video editado y la UTM»"
 usuarios: "2 de coordinación de media y gerencia; después el editor y audiovisual (580)"
 pantalla: "Media › Piezas y la ficha de la pieza"
 medida_de_uso: "piezas creadas por semana y cuántas llegan a Publicado"
@@ -38,7 +38,7 @@ Repartir y aprobar (580), confirmar la grabación (579), agendar sola (334).
 
 ## Supuestos
 
-Mani aprobó los dos primeros el 24-dic con el piso común; el tercero lo confirma media.
+Desarrollo aprobó los dos primeros el 24-dic con el piso común; el tercero lo confirma media.
 
 - **El guion es su propia tabla** (`guiones`) y la pieza apunta a él. Si fuera un texto dentro de la pieza, lo que no se grabó no
   tendría dónde vivir.
@@ -51,15 +51,15 @@ La migración entra sola, primero: es el piso común de los dos carriles ([plan]
 ## Avance
 
 - **24-dic, piso común, en main** ([#387](https://github.com/Retia-Agencia/retia-metrics/pull/387)): `guiones`, `grabaciones` mínima, clase y parte del UTM en los tipos, y en `piezas` el guion, el
-  crudo, el editor y los hechos. Las migraciones 0201 y 0202 quedaron aplicadas y verificadas en producción el 24-dic, con el sí de Mani.
+  crudo, el editor y los hechos. Las migraciones 0201 y 0202 quedaron aplicadas y verificadas en producción el 24-dic, con el sí de desarrollo.
 - **24-dic, anular, en main** ([#384](https://github.com/Retia-Agencia/retia-metrics/pull/384)): `descartarPieza` pasa a `anularPieza` y «descartada» sale de los textos de piezas.
-- **24-dic, la maqueta:** Daniel Tovar dio el sí (lo confirmó Mani). La pantalla se puede construir; la ve funcionando antes de entrar a
+- **24-dic, la maqueta:** gerencia dio el sí (lo confirmó desarrollo). La pantalla se puede construir; la ve funcionando antes de entrar a
   main.
 - **24-dic, la pantalla, en main** ([#390](https://github.com/Retia-Agencia/retia-metrics/pull/390), que absorbe el #385): carpetas, ficha, filtros por estado, mes y «Atrasada»,
-  alta sin fecha y el link con la parte del UTM del tipo. Recorrida en local con datos inventados; se unió con el sí de Mani. El PR 375 toca los mismos
+  alta sin fecha y el link con la parte del UTM del tipo. Recorrida en local con datos inventados; se unió con el sí de desarrollo. El PR 375 toca los mismos
   archivos (`page.tsx`, `cargar-datos.ts`, `link-de-pieza.ts`): le toca resolver el choque.
 - **28-dic, Resultados, en PR borrador** ([#419](https://github.com/Retia-Agencia/retia-metrics/pull/419)): `/media/resultados`, una fila por pieza publicada en el mes con sus leads, citas y ventas; el nombre abre el
-  video. Reemplaza la pestaña vacía Insights y sale Banco (338, descartado). Falta que Daniel Tovar la vea para unirlo, y que media
+  video. Reemplaza la pestaña vacía Insights y sale Banco (338, descartado). Falta que gerencia la vea para unirlo, y que media
   confirme que el mes se cierra por fecha de publicación.
 
 ## Done cuando

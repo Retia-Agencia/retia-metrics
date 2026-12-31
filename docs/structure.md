@@ -184,7 +184,7 @@ pendiente anterior (ADR 0117, que enmienda el 0078).
 
 Anular el deal entero no es una flecha: es una marca aparte que lo saca de todas las métricas (ADR 0038). Los T1–T29 del 24-sep se retiraron con el 142.
 
-**Lo que el sistema decide solo, lo explica en el log del deal** (Mani, 2-oct). Cada movimiento del sistema que no sale de una acción de la persona (Calendly marca no-show o cancelada, una cita nueva quita un pendiente, una cita fallida hace nacer el deal en Calificado, un re-envío del formulario que solo agrega la llamada o solo avisa) deja una nota firmada "Sistema" en `deal_actividades`, en la misma transacción (`lib/deals/nota-del-sistema.ts`). Una nota nunca mueve el deal ni cuenta como actividad comercial.
+**Lo que el sistema decide solo, lo explica en el log del deal** (desarrollo, 2-oct). Cada movimiento del sistema que no sale de una acción de la persona (Calendly marca no-show o cancelada, una cita nueva quita un pendiente, una cita fallida hace nacer el deal en Calificado, un re-envío del formulario que solo agrega la llamada o solo avisa) deja una nota firmada "Sistema" en `deal_actividades`, en la misma transacción (`lib/deals/nota-del-sistema.ts`). Una nota nunca mueve el deal ni cuenta como actividad comercial.
 
 ### 3.1.1 La pregunta de la etapa: cómo se toma una flecha en pantalla
 
@@ -390,10 +390,10 @@ flowchart LR
 - **Qué significan `utm_content` y `utm_term` lo declara el canal** y lo lee solo el emparejador: en
   `paid_social`, anuncio y placement; en el `facebook / cpc` histórico de Retia (medido el 29-sep),
   conjunto y anuncio; en `closer / referido`, el código del closer.
-- Una macro que llega sin expandir (`{{campaign.name}}`, 20 envíos al 29-sep) es un centinela: se guarda como
+- Una macro que llega sin expandir (`{{campaign.name}}`, vista el 29-sep) es un centinela: se guarda como
   llegó y cuenta aparte.
 
-**Catálogo inicial de canales** 🟡 (sale de los valores reales de las hojas; el área la confirma Alejo y
+**Catálogo inicial de canales** 🟡 (sale de los valores reales de las hojas; el área la confirma gerencia comercial y
 la convención se cierra con Pauta):
 
 | Canal | `utm_source` | `utm_medium` | Área propuesta |
@@ -409,13 +409,13 @@ la convención se cierra con Pauta):
 | Lead magnet | `leadmagnet` | `pdf` | 🔴 Media o Pauta |
 | Closer | `closer` | `referido` | Comercial |
 | WhatsApp masivo (Kapso) | `whatsapp` | `masivo` | 🔴 Comercial o Gerencial |
-| Juanito / automatizado | 🔴 | 🔴 | 🔴 pregunta para Michael |
+| Juanito / automatizado | 🔴 | 🔴 | 🔴 pregunta para operaciones |
 
 🩸 Los pares reales que traían las hojas: `facebook / cpc`, `direct / organic`,
-`instagram rosario / linktree`, `instagram milena / linktree`, `instagram rosario / stories`,
+`instagram creador_b / linktree`, `instagram creador_a / linktree`, `instagram creador_b / stories`,
 `leadmagnetdiagnostico / pdf`. Se clasifican hacia atrás con reglas del canal; el crudo no se reescribe.
 Medidos otra vez el 29-sep (`analytics.md` §2.1): además `manychat`, `storiesfijadas`, `dm`,
-`storiesmanychat`, `tiktok / linktree`, `youtube / linktree`, `whatsapp rosario / chat`, `fb / paid` y
+`storiesmanychat`, `tiktok / linktree`, `youtube / linktree`, `whatsapp creador_b / chat`, `fb / paid` y
 filas de prueba (`prueba`, `test`).
 
 **El builder v1:**
@@ -525,10 +525,10 @@ desglose por canal; ticket 066) y el ROAS por cohorte (067).
 
 **Obligatorio antes de tocar cualquier pantalla. Manda sobre cualquier estilo escrito en una
 pantalla:** si una pantalla necesita algo que esto no cubre, se agrega aquí y en los tokens. Vigente
-desde el 23-sep (elegido por Alejandro entre Pizarra, Tinta y Cabina); paleta de la agencia del mismo
-día (Daniel Tovar): blanco, negro y morado.
+desde el 23-sep (elegido por desarrollo B entre Pizarra, Tinta y Cabina); paleta de la agencia del mismo
+día (gerencia): blanco, negro y morado.
 
-**La idea:** el marco enmarca, el trabajo es la hoja. La barra lateral sigue el tema claro u oscuro (Mani, 30-dic; antes
+**La idea:** el marco enmarca, el trabajo es la hoja. La barra lateral sigue el tema claro u oscuro (desarrollo, 30-dic; antes
 era negra en los dos); en claro el contenido va sobre un gris muy claro y cada bloque es una hoja blanca. Es la
 estructura que el equipo conoce de HubSpot, a propósito.
 
@@ -695,14 +695,14 @@ cada etapa están en la tabla de §3.
 5. Estado vacío escrito (qué falta y cómo llenarlo), nunca una tarjeta en blanco.
 6. La regla del vacío (ADR 0115 N5, ticket 374), en `components/dato-o-vacio.tsx`: "—" es que no se puede calcular (su motivo va en el tooltip), "0" es cero y "Sin datos" es que aún no hay periodo medido. Ninguna pantalla del Hub decide eso a mano; el rótulo de cada cifra sale de `lib/vocabulario-metricas.ts` y el guardián `tests/hub-vocabulario-guardian.test.ts` falla con jerga visible.
 7. Revisarla en claro **y** en oscuro, y abrir todo lo que se abre: cargar una pantalla no es probarla.
-8. **Crear es un botón que abre un diálogo** (Mani, 15-oct, A-154): la pantalla muestra lo que ya existe y el
+8. **Crear es un botón que abre un diálogo** (desarrollo, 15-oct, A-154): la pantalla muestra lo que ya existe y el
    formulario de alta vive en un `<Dialog>`, nunca abierto debajo de la lista. Editar puede usar el mismo diálogo. Un
    campo de configuración se lee como frase con huecos ("Avísame si llevo menos del [80] % ...") antes que como
    etiquetas sueltas, y un valor de ejemplo nunca se confunde con uno guardado.
 
 **Estado de carga (6-nov).** Toda pantalla responde al clic al instante: cada `page.tsx` tiene un `loading.tsx` en su carpeta o en un ancestro (lo vigila `tests/loading-guardian.test.ts`), y todos llaman a `EsqueletoDePantalla` (`components/layout/esqueleto-de-pantalla.tsx`) con la variante `lista`, `tablero` o `ficha`. Un `loading.tsx` tambien es lo que hace que Next precargue una ruta dinamica hasta ese limite. Un cambio de filtro u orden no lo muestra: la transicion mantiene la lista vieja hasta que llega la nueva.
 
-**Contrato de entendimiento (Mani, 4-nov; obligatorio en toda pantalla, primero en el Hub).** La prioridad de una
+**Contrato de entendimiento (desarrollo, 4-nov; obligatorio en toda pantalla, primero en el Hub).** La prioridad de una
 pantalla es que se entienda a la primera y sirva para decidir; lo que no cumple eso es deuda aunque la cifra esté bien.
 Nació del recorrido por Hub › Comercial, Hoy y Dinero del 4-nov ("satura, todo pesa igual, todo es tabla y texto").
 
@@ -749,7 +749,7 @@ Nació del recorrido por Hub › Comercial, Hoy y Dinero del 4-nov ("satura, tod
    `lib/pauta/cifras-de-proyeccion.ts`). La evidencia ("Ver las N") solo se conecta con una lista que cuenta exactamente lo mismo,
    probado por test; en una razón la lista dice si es la parte de arriba o la de abajo de la fórmula. `ComoSeCalcula` (el diálogo de
    texto libre) queda solo en la tabla de ROAS de pauta (pasa a Cifras con el 420) y en Mi espacio (con los textos del 403 F4). Las gráficas son interactivas: tooltip, clic en un punto abre su explicación, leyenda y zoom.
-   **Referencia visual permanente de todo el CRM** (componentes y layouts, Mani 10-nov): `docs/bocetos/una-forma-de-metrica.html`;
+   **Referencia visual permanente de todo el CRM** (componentes y layouts, desarrollo 10-nov): `docs/bocetos/una-forma-de-metrica.html`;
    copia publicada https://claude.ai/artifact/HSVdjQ6QdPdHeQ9obbEAPS (privada). Si discrepan, manda el HTML del repo.
 
 **Criterios de uso** (de los closers, 24-sep): el cierre de una llamada cuesta pegar el Grain y un clic;

@@ -3,8 +3,8 @@ id: 579
 etapa: media
 serves: "ADR 0164 puntos 3 y 4 · docs/media/norte.md §2, pasos 2 y 3"
 depends: [333]
-status: en curso  # 24-dic: agendar, crudos, confirmar y el rol audiovisual en main (#395) con el sí de Daniel; falta que «no gustó» frene la sugerencia, que llega con el 323
-pedido_por: "Daniel Tovar, 24-dic: «entender finalmente cuáles se grabaron [...] qué crudos corresponden a esos videos»"
+status: en curso  # 24-dic: agendar, crudos, confirmar y el rol audiovisual en main (#395) con el sí de gerencia; falta que «no gustó» frene la sugerencia, que llega con el 323
+pedido_por: "gerencia, 24-dic: «entender finalmente cuáles se grabaron [...] qué crudos corresponden a esos videos»"
 usuarios: "2 de coordinación de media y 1 de audiovisual"
 pantalla: "Media › Grabaciones; audiovisual ve solo las suyas en /grabaciones"
 medida_de_uso: "grabaciones confirmadas contra grabaciones agendadas"

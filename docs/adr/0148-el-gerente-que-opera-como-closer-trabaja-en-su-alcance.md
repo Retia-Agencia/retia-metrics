@@ -1,6 +1,6 @@
 # 0148: El gerente que opera como closer trabaja leads en todo su alcance, sin membresía
 
-- **Estado:** aceptado, 7-dic-2026 (Mani, "opción A"). Se construye en el ticket 516.
+- **Estado:** aceptado, 7-dic-2026 (desarrollo, "opción A"). Se construye en el ticket 516.
 - **Enmienda:** ADR 0084 punto 4 (con la capacidad **y una membresía activa**, la persona es dueño posible).
 - **Enmendado por el 0149** (7-dic-2026): la operación se abre por capacidad a cualquier rol; su punto 5 (quien no
   administra necesita membresía) se conserva y lo aplica `operaEnPrograma` (`lib/auth/operacion.ts`).
@@ -9,11 +9,11 @@
 
 ## Contexto
 
-Alejo Carvajal es gerente, opera como closer (ADR 0084) y tiene membresía en un solo programa. Vendió un cupo de Tactical
+Gerencia comercial es gerente, opera como closer (ADR 0084) y tiene membresía en un solo programa. Vendió un cupo de Tactical
 Investor por fuera del formulario y, al crear la persona, el CRM respondió "No puedes crear personas en un programa donde
 no vendes." (`lib/mutations/personas.ts`). La regla del 0084 exigía membresía activa, y la membresía significa otra cosa:
 "está en la rotación del equipo de ese programa" (Calendly, round-robin, setter por defecto, captación, avisos de CS).
-Darle una membresía en cada programa solo para que pueda vender lo metería en esa rotación. Mani: "los gerentes deberían
+Darle una membresía en cada programa solo para que pueda vender lo metería en esa rotación. Desarrollo: "los gerentes deberían
 tener acceso a TODO para hacer TODO".
 
 ## Decisión

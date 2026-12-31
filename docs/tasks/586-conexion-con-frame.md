@@ -1,10 +1,10 @@
 ---
 id: 586
 etapa: media
-serves: "docs/media/norte.md §2, paso 5 · grill del 580 (Mani, 24-dic)"
+serves: "docs/media/norte.md §2, paso 5 · grill del 580 (desarrollo, 24-dic)"
 depends: [580]
 status: bloqueado  # 24-dic: falta saber qué plan y versión de Frame tiene Retia y quién la administra (pregunta 17 del 336)
-pedido_por: "Mani, 24-dic: la conexión va en un ticket aparte del 580"
+pedido_por: "desarrollo, 24-dic: la conexión va en un ticket aparte del 580"
 usuarios: "los editores y 2 de coordinación de media"
 pantalla: "Media › Edición y la ficha de la pieza"
 medida_de_uso: "entregas que registró Frame contra las que alguien pegó a mano"

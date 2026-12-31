@@ -1,6 +1,6 @@
 # 0065 — El valor vendido lo escribe el closer; el ticket base es de la cohorte y la comisión es un porcentaje congelado
 
-- **Estado:** aceptado · 1-oct-2026 (Mani, `/grill-with-docs` del lote 1 del norte comercial). **Reemplaza
+- **Estado:** aceptado · 1-oct-2026 (desarrollo, `/grill-with-docs` del lote 1 del norte comercial). **Reemplaza
   el ADR 0016** en lo que dice del precio (el producto ya no es el ticket del deal; la parte de recursos y
   plataformas de pago sigue vigente) y **el punto 2 del ADR 0037** (el precio sale del producto). Cambia la
   regla de la comisión del ticket 062 (monto fijo vigente).
@@ -16,14 +16,14 @@ descartó: *"no crees varios productos"* por cada descuento. Cada venta lleva lo
 lo escribe el closer. En producción, el 1-oct, **ningún deal de 157 tiene producto** y hay tres precios que
 contestan la misma pregunta: `programs.ticket_usd`, `cohorts.precio_usd` y `productos.precio_lista`.
 
-La cohorte ya cambia de precio: la C1 de ComunicArte se vendió a USD 697 y la C2 a 797. Un ticket en el
+La cohorte ya cambia de precio: la C2 de ComunicArte se vendió más cara que la C1. Un ticket en el
 programa reescribiría hacia atrás la meta en cash y el descuento de una cohorte cerrada el día que suba el
 precio.
 
 ## Decisión
 
 1. **Valor vendido.** Cada deal lleva `valor_vendido_usd`, **siempre en USD**. En la base es `null` mientras
-   nadie lo escribe; en la pantalla el campo arranca en **0** para obligar a cambiarlo (lo que pidió Dani).
+   nadie lo escribe; en la pantalla el campo arranca en **0** para obligar a cambiarlo (lo que pidió gerencia).
    `null` es "sin escribir", nunca un precio: así un cupo vendido de verdad a 0 (una cortesía, QD-9) sigue
    siendo posible sin confundirse con un olvido. **Enmienda del 14-dic-2026 (decisión 9 del ticket 561):** el 0 vive
    en el deal de la cortesía (`marcarCortesia`); el valor vendido de una línea no puede ser 0.
@@ -48,12 +48,12 @@ precio.
    al deal. La comisión del deal = valor vendido × porcentaje congelado, calculada (nunca se guarda el
    monto: si el valor vendido se corrige, la comisión lo sigue). Cambiar el porcentaje del programa solo
    toca las ventas nuevas. Sin porcentaje cargado, la comisión es `null`, no 0. Por programa, nunca sumada
-   (ADR 0048). Los números de cada programa son dato, no diseño: los da Dani (QD-5; hoy 80/797 = 10,04% y
-   100/1.500 = 6,67%).
+   (ADR 0048). Los números de cada programa son dato, no diseño: los da gerencia (QD-5): la comisión por venta
+   dividida entre el ticket.
 
-## Enmienda 1-oct (Mani, sesión 69): el closer escribe el DESCUENTO, no el valor vendido
+## Enmienda 1-oct (desarrollo, sesión 69): el closer escribe el DESCUENTO, no el valor vendido
 
-Al cerrar el 132, Mani: *"los Deals tienen ticket price que lo pone el programa; dentro del deal se modifica
+Al cerrar el 132, desarrollo: *"los Deals tienen ticket price que lo pone el programa; dentro del deal se modifica
 si hay descuento o no, que modifica el total al cual se tiene que llegar"*. Se mantiene todo lo de arriba
 sobre **qué es** el valor vendido (el precio al que se cerró: 797, o 697 con descuento; lo pagado es la suma
 de los abonos y nunca se escribe a mano, ADR 0024). Cambia **cómo se escribe**:
@@ -66,7 +66,7 @@ de los abonos y nunca se escribe a mano, ADR 0024). Cambia **cómo se escribe**:
    así no hay dos cifras que puedan discrepar. La pantalla muestra ticket, descuento, total a pagar (= valor
    vendido), abonado y saldo.
 4. **Sin cohorte o cohorte sin precio**, no se puede vender: el motor lo rechaza con "La cohorte del deal no
-   tiene precio" (antes de este cambio, el closer podía teclear cualquier valor). Confirmado por Mani el 1-oct.
+   tiene precio" (antes de este cambio, el closer podía teclear cualquier valor). Confirmado por desarrollo el 1-oct.
 5. Las rejas del 132 siguen iguales: el descuento no puede dejar el total por debajo de lo ya abonado ni por
    debajo de 0, y un deal en Completo no se edita.
 6. **Cortesía** (descuento = ticket, total 0) sigue abierta en la QM-12: hoy el motor exige valor vendido > 0.
@@ -74,9 +74,9 @@ de los abonos y nunca se escribe a mano, ADR 0024). Cambia **cómo se escribe**:
 Se construye en el **134**, que es el que trae el ticket base de la cohorte. El 132 (en `main` desde el 1-oct)
 deja el campo "Valor vendido (USD)" en la pantalla hasta entonces; la base no cambia.
 
-## Enmienda 1-oct, segunda (Mani): cohorte desde que nace y todo cambio con explicación
+## Enmienda 1-oct, segunda (desarrollo): cohorte desde que nace y todo cambio con explicación
 
-Medido al arrancar el 134: **ninguno de los 210 deals de producción tenía cohorte**, así que "sin cohorte no se
+Medido al arrancar el 134: **ningún deal de producción tenía cohorte**, así que "sin cohorte no se
 vende" habría frenado toda venta.
 
 1. **Todo deal nace en la cohorte activa de su programa** (alta manual o automática). Los históricos traen la
@@ -85,13 +85,13 @@ vende" habría frenado toda venta.
    precio congela el valor vendido. Sin ninguna cohorte activa, no se vende.
 3. **Nada queda "fijo para siempre":** cambiar la cohorte de cualquier deal, o el descuento de una venta (también
    en Completo), se permite, pero **siempre con una explicación obligatoria que queda como actividad del deal**
-   (Mani: *"visibilidad pura de todo"*). Cambiar de cohorte no reescribe el valor vendido: lo vendido no cambia,
+   (desarrollo: *"visibilidad pura de todo"*). Cambiar de cohorte no reescribe el valor vendido: lo vendido no cambia,
    y la ficha muestra el descuento contra el precio de la cohorte nueva. Si el descuento deja el saldo en 0, el
    deal pasa solo a Completo; si lo sube en un Completo, vuelve solo a Abonado.
 
 ## Lo que queda abierto
 
-- **Deals históricos sin valor vendido** (los que traiga el 078 en Abonado o Completo): Mani, 1-oct, se
+- **Deals históricos sin valor vendido** (los que traiga el 078 en Abonado o Completo): desarrollo, 1-oct, se
   llenan con el ticket de su cohorte. Si quedan marcados como *estimados* se decide con el equipo comercial
   al aplicar la migración (lote 2, ticket 078), porque fueron ellos quienes los cerraron.
 
@@ -104,4 +104,4 @@ vende" habría frenado toda venta.
 | Valor vendido opcional, solo como alarma | Una venta sin valor cuenta USD 0 de contratado y un abono queda como sobrepago, sin error |
 | Comisión con el porcentaje vigente | Es plata que se le paga a personas: una cifra de septiembre no puede moverse en noviembre |
 | Comisión sobre lo recaudado | No es lo que dijo Gerencia: *"si vendiste a 600, no te voy a dar los mismos 80"* |
-| Dejar `productos` como catálogo opcional | Sería una segunda fuente de precio que nadie usa (0 de 157 deals) |
+| Dejar `productos` como catálogo opcional | Sería una segunda fuente de precio que nadie usa |

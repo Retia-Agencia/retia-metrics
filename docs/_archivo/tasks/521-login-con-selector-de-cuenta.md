@@ -1,19 +1,19 @@
 ---
 id: 521
 etapa: plataforma
-serves: "pedido de Mani del 7-dic · restricción rol-en-servidor (la allowlist `users` no cambia)"
+serves: "pedido de desarrollo del 7-dic · restricción rol-en-servidor (la allowlist `users` no cambia)"
 depends: []
-status: done  # 8-dic: Mani confirma que Daniel ya entra
+status: done  # 8-dic: desarrollo confirma que gerencia ya entra
 ---
 
 # 521 · El login pide el selector de cuenta de Google
 
 ## Por qué
 
-Daniel Tovar (CEO, gerente) no lograba entrar. Medido el 7-dic: su fila en `users` está bien (gerente, activo) y con
+Gerencia (CEO, gerente) no lograba entrar. Medido el 7-dic: su fila en `users` está bien (gerente, activo) y con
 «ver como» su perfil carga el Hub sin error. Google acepta el cliente y el `redirect_uri`, pero el pedido de
 autorización no llevaba `prompt=select_account`: Google entra con la cuenta que el navegador tenga abierta y no deja
-elegir otra. Daniel tiene otra cuenta de Google de trabajo distinta a la registrada. Además, el 2-dic 19:14 hubo un
+elegir otra. Gerencia tiene otra cuenta de Google de trabajo distinta a la registrada. Además, el 2-dic 19:14 hubo un
 `[auth][error] AccessDenied` (correo fuera de `users`) sin forma de saber qué correo era.
 
 ## Qué se hizo
@@ -30,4 +30,4 @@ elegir otra. Daniel tiene otra cuenta de Google de trabajo distinta a la registr
 ## Done cuando
 
 - [x] PR en main con CI verde. *(8-dic, auditoría: #166 (02a0e9e7) mergeado el 7-dic 18:52 UTC, los 11 checks en SUCCESS.)*
-- [x] Daniel entra en producción (verificación de Mani). *(8-dic: Mani confirma que el login de Daniel ya sirve.)*
+- [x] Gerencia entra en producción (verificación de desarrollo). *(8-dic: desarrollo confirma que el login de gerencia ya sirve.)*

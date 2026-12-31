@@ -3,7 +3,7 @@ id: 449
 etapa: dinero
 serves: "ADR 0133 punto 2 · D1, D3"
 depends: [448]
-status: descartado  # 8-dic (decisión de Mani): LiderArte no vende por Hotmart
+status: descartado  # 8-dic (decisión de desarrollo): LiderArte no vende por Hotmart
 ---
 
 # 449 — La oferta de la compra dice programa, monto y moneda
@@ -29,8 +29,8 @@ plataforma; el descuento lo escribe gerencia después.
 
 ## Avance
 
-- **8-dic (decisión de Mani):** el código queda en main y funciona si un día entra una compra, pero la línea no sigue: LiderArte no vende por Hotmart.
+- **8-dic (decisión de desarrollo):** el código queda en main y funciona si un día entra una compra, pero la línea no sigue: LiderArte no vende por Hotmart.
 
 ## Done cuando
-- [x] Tests con las tres ofertas de LiderArte (USD 99 desde P6, USD 99 desde P7, USD 49) y una oferta desconocida.
+- [x] Tests con las tres ofertas de LiderArte ([monto] desde P6, [monto] desde P7, [monto]) y una oferta desconocida.
 - [ ] Los enlaces de LiderArte están cargados en producción con su `off=`.

@@ -1,7 +1,7 @@
 ---
 id: 536
 etapa: mcp
-serves: "Mani, 9-dic: que un cambio de salida del MCP no obligue a todo el equipo a reconectar · docs/mcp.md §5 · sigue al 529"
+serves: "desarrollo, 9-dic: que un cambio de salida del MCP no obligue a todo el equipo a reconectar · docs/mcp.md §5 · sigue al 529"
 depends: [529]
 status: done  # 9-dic: PR #269 mergeado; los clientes conectados antes del deploy reconectan una vez
 ---

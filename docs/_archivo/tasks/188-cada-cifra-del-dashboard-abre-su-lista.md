@@ -33,7 +33,7 @@ closers. Y dos detalles de la lista que se ven raros.
   programa da 404 o lista vacía, nunca filas ajenas.
 - Typecheck, lint, tests, `npm run build`; recorrido en `dev:local`.
 
-## Nota de cierre (5-oct, Alejo + Claude; Codex sin cuota)
+## Nota de cierre (5-oct, desarrollo B + Claude; Codex sin cuota)
 
 - **Embudo por etapas:** `lib/queries/embudo-con-filas.ts` decide qué deals forman cada cifra (entraron, cada paso,
   salieron de cada etapa, abiertos por etapa, sin dueño por tramo) desde el MISMO cálculo que la pinta;
@@ -53,7 +53,7 @@ closers. Y dos detalles de la lista que se ven raros.
 - Tests: `tests/cifras-del-embudo-y-comparativo.test.ts` (cada cifra del embudo contra todas las páginas, con anulados y
   otro programa; cada celda del comparativo; la agenda histórica sin FK; forjar el código de otra closer) y el de `sin_b`
   en `metricas-con-filas.test.ts`. 18 archivos vecinos en verde (230 tests), typecheck, lint y `npm run build`.
-- Recorrido en `dev:local`: diálogos abiertos con clic (caja de carlos 9 registros = USD 4.643,65 en la lista; abiertos
+- Recorrido en `dev:local`: diálogos abiertos con clic (caja de carlos varios registros = [monto] en la lista; abiertos
   en Agendado de maria 15 = 15), consola limpia, "todos los programas" con sus celdas, y 375 px sin desborde.
 - **Revisión del cadenero (otra sesión):** sin fuga de programa ni anulados. Encontró que "sin dueño por antigüedad"
   medía en horas y su lista en días de calendario (un deal de las 18:00 caía en "0-7" con 8 días en la lista): ahora

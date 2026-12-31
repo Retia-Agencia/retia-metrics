@@ -54,7 +54,7 @@ Que el dinero entre por el deal y que la etapa la mueva **el sistema**, nunca el
 
 Si, con revision: aqui se cruzan dinero y etapas.
 
-## Cierre (28-sep, sesión 43) — decisiones de Mani
+## Cierre (28-sep, sesión 43) — decisiones de desarrollo
 
 - **D3:** se mantiene: Abonado ocupa el cupo del lead (un segundo producto espera a que se complete el pago).
 - **Anular y volver:** Completo → Abonado (A2) si queda saldo; sin abonos vigentes, a la etapa de donde vino
@@ -70,7 +70,7 @@ Si, con revision: aqui se cruzan dinero y etapas.
   closer solo lo suyo y con la cohorte activa.
 - El comprobante lo exige el motor solo cuando el abono MUEVE el deal (a Abonado o a Completo): sin él, se
   deshace el abono entero. El comprobante con foto sigue siendo el 035.
-- **Revisión de Alejo (28-sep, `7598185`, ok de Mani):** T18 también exige comprobante; producto en otra moneda
+- **Revisión de desarrollo B (28-sep, `7598185`, ok de desarrollo):** T18 también exige comprobante; producto en otra moneda
   se rechaza de entrada; `anularAbono` relee el abono tras bloquear el deal; test de concurrencia contra
   Postgres real (corre en el CI; sin `DATABASE_URL_PRUEBA_POSTGRES` se salta).
 - **D3 aplicada a la anulación (28-sep):** anular el abono de un deal Completo cuando el lead ya tiene OTRO deal

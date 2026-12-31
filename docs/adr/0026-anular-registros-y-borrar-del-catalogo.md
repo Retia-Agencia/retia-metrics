@@ -10,7 +10,7 @@
 En el recorrido del 18-sep apareció que no había forma de deshacer nada: ni un solo `.delete(` en la
 app y ninguna columna para desactivar una llamada. **Un closer que se equivoca inventa un registro
 que nadie puede quitar**, y ese registro cuenta en el embudo, en la caja y en el comparativo para
-siempre. Mani, 18-sep: *"se debe poder anular un registro y borrar cosas desde la app"*.
+siempre. Desarrollo, 18-sep: *"se debe poder anular un registro y borrar cosas desde la app"*.
 
 ## Decidimos
 

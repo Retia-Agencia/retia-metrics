@@ -1,7 +1,7 @@
 ---
 id: 297
 etapa: deals
-serves: "Mani, 22-oct: los deals que esperan otra cohorte se procesan en un solo lugar y se mudan solos cuando su cohorte se activa (ADR 0104)"
+serves: "desarrollo, 22-oct: los deals que esperan otra cohorte se procesan en un solo lugar y se mudan solos cuando su cohorte se activa (ADR 0104)"
 depends: [293, 296]
 status: done  # 7-dic: limpieza (README §28)
 ---
@@ -10,7 +10,7 @@ status: done  # 7-dic: limpieza (README §28)
 
 ## Por qué
 
-ADR 0104 (Mani, 22-oct). Una columna del Kanban solo vería la cohorte elegida; los deals que esperan otra cohorte
+ADR 0104 (desarrollo, 22-oct). Una columna del Kanban solo vería la cohorte elegida; los deals que esperan otra cohorte
 vienen de cualquiera y hay que procesarlos en un lugar. Enmienda el 231 (ya no se muda en el acto) y retira la bandeja
 de Programa del 293.
 

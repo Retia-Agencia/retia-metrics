@@ -12,7 +12,7 @@ status: done
 
 `comision = tasa_del_programa × precio_lista del producto`, visible en el dashboard por closer.
 
-🩸 Las tasas reales de hoy: **80 sobre 697** en ComunicArte y **100 sobre 1.500** en Tactical.
+🩸 Las tasas reales de hoy: **80 sobre 697** en ComunicArte y **100 sobre [n]** en Tactical.
 
 ## Alcance
 
@@ -46,14 +46,14 @@ Si.
 
 ---
 
-## ✅ Decisión y construcción (29-sep, Alejo)
+## ✅ Decisión y construcción (29-sep, desarrollo B)
 
-**La comisión es un monto FIJO por venta, en USD, por programa** (no un porcentaje del precio): USD 80 por venta en
-ComunicArte y USD 100 en Tactical, como pagaba la hoja. El precio de lista puede cambiar (ComunicArte pasó a 797) sin
+**La comisión es un monto FIJO por venta, en USD, por programa** (no un porcentaje del precio): [monto] por venta en
+ComunicArte y [monto] en Tactical, como pagaba la hoja. El precio de lista puede cambiar (ComunicArte pasó a 797) sin
 que cambie lo que gana el closer. Enmendados `overview.md` §11 y el ADR 0037.
 
-- **Migración `0044_comision-por-venta`** (rama `062-comision`, **SIN aplicar**; era la 0043, renumerada porque la 0043 de `main` es la del 115 de Mani, que va antes): `programs.comision_por_venta_usd`
-  numeric(10,2) nullable, con CHECK `>= 0`. SQL leído: solo agrega. **La aplica Mani ANTES de mergear**, o el código
+- **Migración `0044_comision-por-venta`** (rama `062-comision`, **SIN aplicar**; era la 0043, renumerada porque la 0043 de `main` es la del 115 de desarrollo, que va antes): `programs.comision_por_venta_usd`
+  numeric(10,2) nullable, con CHECK `>= 0`. SQL leído: solo agrega. **La aplica desarrollo ANTES de mergear**, o el código
   que lee la columna llega a Vercel antes que ella.
 - Editable en **Ajustes → Programas** (campo "Comisión por venta (USD)"): pasa por el molde, así que cambiarla deja
   su fila en `change_log`. Vacío = nulo, y la pantalla dice "sin comisión cargada", nunca un cero.
@@ -65,21 +65,21 @@ que cambie lo que gana el closer. Enmendados `overview.md` §11 y el ADR 0037.
 **Pendiente:** cargar los montos (80 y 100) en producción desde Ajustes, después de aplicar la migración. Ocultar la
 comisión al paid trafficker va con el 102 (el rol todavía no existe).
 
-🩸 **Hallazgo para Mani (064):** `ventasPorCloser` y `ventasDelRango` cuentan un deal en CADA rango donde entró a
+🩸 **Hallazgo para desarrollo (064):** `ventasPorCloser` y `ventasDelRango` cuentan un deal en CADA rango donde entró a
 Abonado **o** a Completo. Un deal que pasa a Abonado en septiembre y a Completo en octubre es cierre en los dos
 meses: la venta se cuenta dos veces entre períodos, y con la comisión se pagaría dos veces. Lo correcto sería
 contar la PRIMERA entrada a Abonado o Completo. No se tocó aquí: es del 064.
 - La 0044 empieza con `SET lock_timeout = '5s';` (regla del 29-sep en `AGENTS.md`: `programs` es tabla caliente).
   Antes de aplicarla, mirar `pg_stat_activity` por transacciones largas.
 
-**Aplicado (29-sep, Alejo, con el ok de Mani):** `0044` aplicada en producción con `npm run db:migrate` (ref
-`hfqmiyiuyqapdsbywrag`, conexión directa 5432; `pg_stat_activity` sin transacciones largas antes). Verificado: 45
+**Aplicado (29-sep, desarrollo B, con el ok de desarrollo):** `0044` aplicada en producción con `npm run db:migrate` (ref
+`<ref-del-proyecto>`, conexión directa 5432; `pg_stat_activity` sin transacciones largas antes). Verificado: 45
 migraciones, la columna `numeric(10,2)` nullable y el CHECK. Merge a `main` en `7bae817`. **Falta:** cargar los
-montos en Ajustes → Programas (USD 80 ComunicArte, USD 100 Tactical); hoy los dos están en nulo.
+montos en Ajustes → Programas ([monto] ComunicArte, [monto] Tactical); hoy los dos están en nulo.
 
-**Cerrado (29-sep, Alejo, con el ok de Mani para tocar su parte):**
-- **Montos cargados en producción** por `editarPrograma` (molde, `change_log` con actor `a.davila0423@gmail.com`):
-  ComunicArte USD 80, Tactical USD 100. Verificado: solo cambió `comisionPorVentaUsd` (2 filas en `change_log`).
+**Cerrado (29-sep, desarrollo B, con el ok de desarrollo para tocar su parte):**
+- **Montos cargados en producción** por `editarPrograma` (molde, `change_log` con actor `<correo-de-desarrollo-B>`):
+  ComunicArte [monto], Tactical [monto]. Verificado: solo cambió `comisionPorVentaUsd` (2 filas en `change_log`).
 - **El doble conteo, corregido** en `lib/queries/dashboard.ts`: la fecha de venta es la PRIMERA entrada del deal a
   Abonado o Completo (`vendidosEn`, una sola subconsulta que usan `ventasDelRango`, `ventasPorCloser` y los cierres
   de `embudoPorOrigen`). Test en `tests/comision.test.ts`, mordido contra el código anterior (fallaba) y probado en
@@ -90,4 +90,4 @@ montos en Ajustes → Programas (USD 80 ComunicArte, USD 100 Tactical); hoy los 
 
 ## Enmienda 2026-10-01 (norte comercial, lote 1, [`docs/comercial.md`](../comercial.md))
 
-- **La comisión pasa a porcentaje del valor vendido, congelado en el deal al entrar a venta** (ADR 0065 punto 7; ticket 133). `comision_por_venta_usd` se retira. Los porcentajes de cada programa los da Dani (QD-5).
+- **La comisión pasa a porcentaje del valor vendido, congelado en el deal al entrar a venta** (ADR 0065 punto 7; ticket 133). `comision_por_venta_usd` se retira. Los porcentajes de cada programa los da gerencia (QD-5).

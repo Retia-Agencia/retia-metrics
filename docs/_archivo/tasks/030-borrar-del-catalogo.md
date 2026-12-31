@@ -15,12 +15,12 @@ por que.
 
 ## Por que
 El ADR 0012 dice "nunca se borra, se desactiva", y su motivo sigue siendo bueno: un motivo de
-perdida referenciado por 300 llamadas no se puede borrar sin romper el historial, y por eso sus
+perdida referenciado por varias llamadas no se puede borrar sin romper el historial, y por eso sus
 FKs son `restrict`.
 
 Pero eso deja sin salida el caso corriente: **escribir mal el nombre de un producto y darle a
 guardar.** Hoy esa fila queda desactivada para siempre, ensuciando una lista de administracion,
-sin haber participado nunca en una metrica. Mani lo pidio el 18-sep.
+sin haber participado nunca en una metrica. Desarrollo lo pidio el 18-sep.
 
 Decision en el **ADR 0026 punto 5**.
 

@@ -37,14 +37,14 @@ cambió en número y en %.
 - [x] Un porcentaje con base 0 sale "—".
 - [x] El selector abre, cambia la URL y la página recarga con el periodo (recorrido visual, consola).
 
-## Cierre (1-oct-2026, Alejo)
+## Cierre (1-oct-2026, desarrollo B)
 
 Implementó Codex en un worktree; revisó Claude (pidió el estilo del repo y unificar las dos búsquedas de
 hábiles en `diaQueCompletaHabiles`). Contrato, URL y decisiones en `docs/structure.md` §9. A alimenta las
 consultas existentes del dashboard; B se resuelve y se muestra sin cablear KPI ni gráficas (095). La gráfica
 de varias series (SVG propio) queda sin montar. Sin paquetes ni migraciones.
 
-Validación: suite completa 1.777 en verde, typecheck, lint y build limpios. **Recorrido visual** contra la
+Validación: suite completa [n] en verde, typecheck, lint y build limpios. **Recorrido visual** contra la
 base local (`dev:local`, usuario developer): el selector abre, cada atajo cambia la URL (`?periodo=este_mes`)
 y la página recarga con A en las cifras y B en el disparador; los rangos libres van a
 `?periodo=custom&a_desde…&b_hasta`; claro y oscuro; consola sin errores. Hoy (jue 1-oct) compara contra el

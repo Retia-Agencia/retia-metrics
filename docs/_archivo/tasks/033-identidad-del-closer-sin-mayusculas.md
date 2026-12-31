@@ -6,21 +6,21 @@ depends: [028]
 status: done
 ---
 
-# 033 — `Mani` y `mani` no pueden ser dos closers
+# 033 — `Ana` y `ana` no pueden ser dos closers
 
 > **CERRADO el 18-sep.** 570 tests, typecheck y lint limpios. Migracion `0015` aplicada en `dev` y
-> en `production`. `users.closer_id` de Mani corregido a `Mani` en `production`, por el molde.
+> en `production`. `users.closer_id` de desarrollo corregido a `Ana` en `production`, por el molde.
 
 ## De donde salio
 
-No de un plan: del **primer recorrido real contra `production`**. Mani se cargo su `closer_id`
-desde `/ajustes/usuarios` y quedo en `mani`; el de la otra closer activa es `Maru`, y la columna
-Closer de las hojas usa nombres capitalizados (`Andrea` tiene 317 llamadas historicas atadas a esa
+No de un plan: del **primer recorrido real contra `production`**. Desarrollo se cargo su `closer_id`
+desde `/ajustes/usuarios` y quedo en `ana`; el de la otra closer activa es `closer B`, y la columna
+Closer de las hojas usa nombres capitalizados (`closer A` tiene varias llamadas historicas atadas a esa
 ortografia).
 
 ## Por que era grave y no cosmetico
 
-`closerId` se comparaba como texto crudo en cuatro sitios distintos, asi que `Mani` y `mani` eran
+`closerId` se comparaba como texto crudo en cuatro sitios distintos, asi que `Ana` y `ana` eran
 **dos closers en todas las metricas**: el comparativo mostraba dos filas donde hay una persona, el
 filtro por closer devolvia la mitad de sus llamadas, `esCloserValidoEnPrograma` habria negado un
 programa donde si vende, y la reja de la anulacion le habria dicho *"la registro otro closer"* a
@@ -44,7 +44,7 @@ centinela del ano 1 y que la subconsulta correlacionada del 025.
 
 ## Done cuando
 
-- [x] `Mani`, `mani` y `  MANI  ` cuentan como un solo closer en el comparativo y en el filtro.
+- [x] `Ana`, `ana` y `  ANA  ` cuentan como un solo closer en el comparativo y en el filtro.
 - [x] Dos cuentas no pueden reclamar el mismo closer (lo impide la base, no el codigo).
 - [x] Un guardian falla si alguien vuelve a comparar `closerId` en crudo.
 - [x] El guardian esta probado mordiendo en los DOS sentidos: caza las formas malas y **no marca la
@@ -66,5 +66,5 @@ Por eso la expresion es `'[[:space:]]+'` (sin backslash, nada que cocinar) y hay
 
 ## Lo que NO resuelve
 
-Que alguien escriba `Andre` en vez de `Andrea`. Eso no es un problema de mayusculas sino de un
+Que alguien escriba `closer A` en vez de `closer A`. Eso no es un problema de mayusculas sino de un
 identificador de texto libre, y sigue siendo el riesgo de fondo del ADR 0011 y del ticket 031.

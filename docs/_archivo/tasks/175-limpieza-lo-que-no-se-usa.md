@@ -6,18 +6,18 @@ depends: [170, 171, 172, 173]
 status: done
 ---
 
-> **3-oct (sesión central), medido en producción (solo lectura):** `origenes` 7 filas activas, **0** llamadas con `origen_id`, 0 filas en `change_log`; `categorias_recurso` 6 filas, **0** recursos. Nada que decidir con Mani: cero referencias. El orden es obligatorio: (1) se empuja y despliega el código sin `origenes` ni `categoriasRecurso`, (2) la sesión central genera la migración (`ALTER TABLE calls DROP COLUMN origen_id; DROP TABLE origenes; ALTER TABLE recursos DROP COLUMN categoria_id; DROP TABLE categorias_recurso;`, sin `CASCADE`, con `SET lock_timeout`), (3) se aplica. Al revés, drizzle pide las columnas por nombre y producción revienta.
+> **3-oct (sesión central), medido en producción (solo lectura):** `origenes` 7 filas activas, **0** llamadas con `origen_id`, 0 filas en `change_log`; `categorias_recurso` 6 filas, **0** recursos. Nada que decidir con desarrollo: cero referencias. El orden es obligatorio: (1) se empuja y despliega el código sin `origenes` ni `categoriasRecurso`, (2) la sesión central genera la migración (`ALTER TABLE calls DROP COLUMN origen_id; DROP TABLE origenes; ALTER TABLE recursos DROP COLUMN categoria_id; DROP TABLE categorias_recurso;`, sin `CASCADE`, con `SET lock_timeout`), (3) se aplica. Al revés, drizzle pide las columnas por nombre y producción revienta.
 
 
 # 175 — Limpieza: se quita lo que ya no usa nadie
 
-Sesión **S8**, ola O3 parte 3. **Lleva migración** (la genera y aplica la sesión principal con el ok de Mani).
+Sesión **S8**, ola O3 parte 3. **Lleva migración** (la genera y aplica la sesión principal con el ok de desarrollo).
 
 ## Alcance
 
 1. **Medir antes de borrar** (solo lectura en producción, el conteo va en la nota de cierre): filas de `origenes` y
    llamadas con `calls.origen_id`; filas de `categorias_recurso` y recursos con categoría. Lo que tenga referencias se
-   decide con Mani antes de soltar la columna (ADR 0026: lo usado no se borra en silencio).
+   decide con desarrollo antes de soltar la columna (ADR 0026: lo usado no se borra en silencio).
 2. **Orígenes del lead:** fuera `lib/catalogo/origenes.ts`, su pestaña, su lectura en Nerd Stats y su registro en
    `lib/catalogo/registro.ts`; migración que quita `calls.origen_id` y la tabla `origenes`.
 3. **Categorías de recurso:** fuera `lib/catalogo/categorias-recurso.ts` y su lectura; migración que quita
@@ -31,7 +31,7 @@ Sesión **S8**, ola O3 parte 3. **Lleva migración** (la genera y aplica la sesi
 ## Done cuando
 
 - `grep -rn "origenes\|categoriasRecurso\|/urgencias\|/documentos" app components lib` solo encuentra la migración.
-- Migración leída (sin `DROP ... CASCADE` sorpresa, `SET lock_timeout = '5s'`), aplicada con el ok de Mani, y el
+- Migración leída (sin `DROP ... CASCADE` sorpresa, `SET lock_timeout = '5s'`), aplicada con el ok de desarrollo, y el
   código sin las columnas desplegado ANTES de aplicarla (AGENTS.md).
 - Typecheck, lint, build y los tests tocados en verde; la suite completa en el checkpoint.
 
@@ -51,7 +51,7 @@ El borrador de `drizzle-kit` traía el defecto de la 0020: `DROP TABLE ... CASCA
 (habría fallado). Reescrita: `SET lock_timeout`, primero las columnas (sus FK y el índice viejo se van con ellas),
 después el índice nuevo `recursos_vigente_idx (programa, lower(titulo))` y al final las tablas **sin CASCADE**. Antes,
 en producción y solo lectura: 0 llamadas con `origen_id`, 0 recursos con categoría, 0 duplicados para el índice nuevo,
-solo esas dos FK, ninguna transacción larga. Probada en el Postgres local de Docker, y aplicada con el ok de Mani
+solo esas dos FK, ninguna transacción larga. Probada en el Postgres local de Docker, y aplicada con el ok de desarrollo
 después de confirmar que el deploy vivo (`8537d3b`) ya no leía las columnas. Producción: 65 de 65.
 
 Las filas borradas, por si alguien pregunta (catálogo, sin referencias): **Orígenes:** Agenda del día, Follow-up, Cola

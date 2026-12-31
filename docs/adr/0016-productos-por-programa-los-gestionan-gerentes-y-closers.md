@@ -4,8 +4,7 @@
 suma la decisión del 19-sep sobre recursos y plataformas) · **Estado:** aceptado
 
 Un programa no vende una sola cosa: el programa completo, la reserva de cupo, la mentoría 1:1, y cada
-precio con descuento que el equipo usa (ComunicArte 797, 697, 627, 557, 397; Tactical 1.500, 1.350,
-1.200, 1.000, 900, 800, 400).
+precio con descuento que el equipo usa: el de lista y varios por debajo, en los dos programas.
 
 ## Decidimos
 

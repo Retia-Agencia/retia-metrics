@@ -3,7 +3,7 @@
 > **Punto de entrada único del trabajo.** Quien retome (persona o agente) lee `AGENTS.md`, después este
 > plan, y después el ticket.
 >
-> **Reorganizado el 2-oct-2026 por componentes** (Mani): el plan ya no se ordena por tres tracks técnicos
+> **Reorganizado el 2-oct-2026 por componentes** (desarrollo): el plan ya no se ordena por tres tracks técnicos
 > sino por los **componentes del CRM** (§4), cruzados con los **actores** que los usan (§4.0). Así cada
 > pendiente se escribe una sola vez, en el componente que lo dueña, y los cruces entre roles quedan a la
 > vista. El texto anterior, con los tracks y la historia de las integraciones: `git show 951b62a:docs/plan.md`.
@@ -26,17 +26,17 @@ Leyenda: ✅ hecho o decidido · 🟡 en `main`, falta checkpoint o recorrido ·
 
 El CRM es el lugar donde vive la operación comercial de Retia, y tiene que trackear dos cosas: **el
 camino de cada deal** y **el origen de cada lead** (`overview.md` §2). Existe para contestar la
-pregunta de Daniel Tovar: *"no sé si estoy perdiendo plata o no con la pauta"*.
+pregunta de gerencia: *"no sé si estoy perdiendo plata o no con la pauta"*.
 
-Las tres exigencias de Mani del 27-sep siguen siendo el criterio de todo componente:
+Las tres exigencias de desarrollo del 27-sep siguen siendo el criterio de todo componente:
 
-| Exigencia | En palabras de Mani |
+| Exigencia | En palabras de desarrollo |
 |---|---|
 | **La base** | *"asegurando escalabilidad y total integridad de TODA la información que se va a manejar, tanto del proceso comercial como para poder sacar métricas confiables"* |
 | **Las pantallas** | *"debe ser súper intuitivo y debe eliminar el error humano ya que se va a trabajar todo con valores y protocolos estandarizados"* |
 | **Las entradas** | un webhook propio y estándar para cualquier formulario y Calendly, *"que este se rutee correctamente en nuestro CRM sin perder nada de info"* |
 
-**La prioridad desde el 30-sep es la v1 comercial** ([`comercial.md`](./comercial.md)): Dani, *"la versión 1
+**La prioridad desde el 30-sep es la v1 comercial** ([`comercial.md`](./comercial.md)): gerencia, *"la versión 1
 es solamente la visual de comercial"*. **Desde el 2-oct (ola O2), la meta es que toda la operación
 comercial, de la entrada del lead a student, se maneje en el CRM**; métricas, dashboard y pauta van encima.
 
@@ -51,20 +51,20 @@ el CRM y lo histórico ya migró. Los hitos intermedios están en §5.
 - **Base:** una sola, y es producción ("CRM Retia", ADR 0047 enmendado). **65 migraciones (0000 a 0064)**,
   todas aplicadas. Hay base local en Docker con login local para probar pantallas (113, 069).
 - **`main`:** el último checkpoint verde es `cp-20261003-8`. Las olas O2 (sesiones de código) y O3 están cerradas;
-  la vigente es la **O4** (`plan-reparto.md` §4), que sale del recorrido 8 de Mani (A-82 a A-92) y trae dentro el 167.
-- **Producción (consulta de solo lectura, 3-oct noche):** la entrada funciona (Typeform de ComunicArte 289 envíos,
-  Tactical 174, Dapta de ComunicArte 11), pero **nadie opera todavía**: 396 deals, todos en Registrado, Agendado,
+  la vigente es la **O4** (`plan-reparto.md` §4), que sale del recorrido 8 de desarrollo (A-82 a A-92) y trae dentro el 167.
+- **Producción (consulta de solo lectura, 3-oct noche):** la entrada funciona (Typeform de ComunicArte varios envíos,
+  Tactical 174, Dapta de ComunicArte 11), pero **nadie opera todavía**: varios deals, todos en Registrado, Agendado,
   Calificado o Contactado, y **0 abonos**. Ningún programa tiene **fuente principal** marcada (sin ella no hay links
   de captación, ADR 0068).
 - **Memorable (arranca el lunes 5-oct) NO está listo:** el programa existe pero está **inactivo**, **sin token de
-  Calendly** y **sin cohorte**; su fuente Dapta está activa con 0 envíos; **Nicolás y Francisco no tienen cuenta**.
-  Lo que falta es configuración y lo hace Mani (frente A de O2, A.2 a A.10), no código.
+  Calendly** y **sin cohorte**; su fuente Dapta está activa con 0 envíos; **closer C y creador C no tienen cuenta**.
+  Lo que falta es configuración y lo hace desarrollo (frente A de O2, A.2 a A.10), no código.
 
 El estado de cada componente, en una línea:
 
 | Componente | Estado | Lo que falta, en corto |
 |---|---|---|
-| 1 · Entrada y lead | ✅ en producción | 117: anotar el primer parcial real · 184 duplicados donde se trabaja (y separar abre deal, A-92) |
+| 1 · Entrada y lead | ✅ en producción | 117: anotar el primer parcial real · varios duplicados donde se trabaja (y separar abre deal, A-92) |
 | 2 · Deal y motor de etapas | ✅ las 11 etapas de 30X, cortesía, tres intentos | 182 corregir el último movimiento y Transición en dos columnas · 181 Kanban fijo con dinero por etapa |
 | 3 · Inbox | ✅ · Mi espacio es el hub (172, 179) | 183 Mi espacio con alertas y métricas del closer · la cola por Lead Value |
 | 4 · Llamadas y Calendly | ✅ | 🟡 152 y 157 · Grain por API (🔴 QM-4) |
@@ -168,7 +168,7 @@ Customer Success están decididos y **sin construir** (102, 145).
 | X5 | Closer → Customer Success | un deal ganado es Student; hoy el onboarding lo marca el closer con una sola marca | 6 | ⛔ 145 |
 | X6 | Closer → Pauta | el área declarada al cerrar informa las ventas sin UTM; Mi link marca los referidos | 7 | ✅ área · ❌ 086 |
 | X7 | Gerente ↔ closer | reasignar dueño, deals sin dueño, cartera vencida, anular | 2, 3, 5 | ✅ |
-| X8 | Closer → gerencia | el reporte del día; hoy por WhatsApp a Michael | 9 | ⛔ 158 |
+| X8 | Closer → gerencia | el reporte del día; hoy por WhatsApp a operaciones | 9 | ⛔ 158 |
 | X9 | Pauta → sistema | UTM con macros al emparejador; el gasto por la API | 7, 8 | ✅ UTM · ❌ gasto |
 
 ### 4.1 Entrada y lead
@@ -186,7 +186,7 @@ etapa de entrada la decide el CRM con agenda y calidad (ADR 0004, 0005, 0035, 00
 - Falta (23-oct): **301 a 307**, los envíos falsos (ADR 0105): un deal cuyo envío no parece de una persona real
   queda **Sospechoso** (reglas de teléfono y correo más Haiku), visible y contando, y se resuelve con "Es real" o
   "Anular por envío falso", que anula en cascada sin borrar. Envíos y leads entran a la vigencia.
-- ✅ **A-41 cerrada (Mani, 2-oct): los parciales siguen abriendo deal en Potencial**, como en 30X; las etapas
+- ✅ **A-41 cerrada (desarrollo, 2-oct): los parciales siguen abriendo deal en Potencial**, como en 30X; las etapas
   se manejan como están.
 - Frena: 🔴 **B2** las preguntas del formulario que no deciden nada.
 
@@ -200,7 +200,7 @@ anular no es Cierre perdido; un solo deal abierto por lead (ADR 0037, 0038, 0042
 - ✅ Las 11 etapas de 30X (142), pendientes del deal (ADR 0070), una pregunta por etapa (ADR 0072), alertas
   del deal (128), Atendido sin Grain (135), ficha por bloques (139), crear un deal a mano (140).
 - 🟡 **143** propiedades obligatorias en rojo por etapa · **156** Transición por etapa destino con un solo
-  pop-up, el closer ve solo lo suyo. Los dos esperan checkpoint y recorrido de Mani.
+  pop-up, el closer ve solo lo suyo. Los dos esperan checkpoint y recorrido de desarrollo.
 - ✅ (3-oct) cortesía (160) y alerta de tres intentos (161).
 - Falta: **182** corregir el último movimiento hecho por una persona, con motivo (ADR 0078; los retrocesos que ya
   existen: RETRO, perder y recuperar, E9, A1 y A2) y Transición en dos columnas · **181** Kanban fijo con potencial
@@ -252,7 +252,7 @@ marca; con el 145, Customer Success. **Pantallas:** Students.
 
 - ✅ Students por cohorte con saldo y cartera (099), cohorte al primer abono y cambio de cohorte (063).
 - Falta: **145** el rol Customer Success y los cuatro pasos (WhatsApp interno, grupo, correo, Circle).
-- ✅ **QM-5 cerrada (Mani, 28-oct): filas por programa que edita el CS de ese programa**, casillas con quién y
+- ✅ **QM-5 cerrada (desarrollo, 28-oct): filas por programa que edita el CS de ese programa**, casillas con quién y
   cuándo y un botón "Marcar todo". Es la segunda parte del 145; el diseño está en el ticket.
 
 ### 4.7 Origen y atribución
@@ -281,7 +281,7 @@ sistema trae el gasto; gerencia mira. **Pantallas:** tab Campañas y secciones d
 - Falta todo: **102** rol Paid Trafficker (el enum de roles hoy no lo tiene) · **119** conexión con Meta ·
   **120** árbol y gasto por anuncio y día · **122** objetivos de la cohorte por área · **123** embudo y costos
   por etapa · **124** cumplimiento por área · **125** tab Campañas · **067** ROAS por cohorte.
-- Frena: el **token de Meta** (Anderson) · 🔴 **A12** el ROAS sin la TRM de la cohorte · Pauta (PQ2 a PQ4).
+- Frena: el **token de Meta** (pauta A) · 🔴 **A12** el ROAS sin la TRM de la cohorte · Pauta (PQ2 a PQ4).
 
 ### 4.9 Métricas, dashboard y metas (desde el 14-oct: el Hub)
 
@@ -310,8 +310,8 @@ Recursos, Perfil.
 
 - ✅ Programas y cohortes (014, 100), usuarios y membresías (015, 007), catálogos y molde (011 a 013, 030),
   fuentes webhook (105), Calendly y formulario del programa (109), recursos y enlaces de pago (022, 023).
-- Falta: **crear los programas nuevos de punta a punta** antes de que arranquen (Memorable, Francisco, Majo;
-  `operations.md` §2.1: programa, Calendly, formulario, fuente, secreto) · dar de alta a Nicolás y Francisco, los closers nuevos ·
+- Falta: **crear los programas nuevos de punta a punta** antes de que arranquen (Memorable, creador C, media A;
+  `operations.md` §2.1: programa, Calendly, formulario, fuente, secreto) · dar de alta a closer C y creador C, los closers nuevos ·
   **149** el manual de uso por rol, enlazado en el CRM.
 
 ### 4.11 Plataforma
@@ -376,10 +376,10 @@ El orden por sesiones vive en [`plan-reparto.md`](./plan-reparto.md) §4. En cor
 | Hito | Qué | Componentes | Termina cuando |
 |---|---|---|---|
 | ✅ A | los leads entran solos al CRM | 1 | hecho el 28-sep |
-| **O2** (prioridad: el frente A) | la operación comercial lista: frente 0 (checkpoint, recorridos, 160, 161, S1, manual), **frente A: programas que nacen en el CRM (Nicolás y Francisco, antes del 5-oct)** y frente B: ✅ CA y TI reiniciados en cero (203; 078 reemplazado). La lista completa: `plan-reparto.md` §4 | 2, 3, 4, 5, 10, 12 | toda la operación de entrada a student se hace en el CRM |
+| **O2** (prioridad: el frente A) | la operación comercial lista: frente 0 (checkpoint, recorridos, 160, 161, S1, manual), **frente A: programas que nacen en el CRM (closer C y creador C, antes del 5-oct)** y frente B: ✅ CA y TI reiniciados en cero (203; 078 reemplazado). La lista completa: `plan-reparto.md` §4 | 2, 3, 4, 5, 10, 12 | toda la operación de entrada a student se hace en el CRM |
 | ✅ O4 | la operación sin fricción: 181 a 184, 186 y el 167 (`cp-20261004-1`); el 185 pasa a la O5 | 1, 2, 3, 5, 9, 10, 11 | hecho el 4-oct |
 | ✅ O5 | las métricas comerciales y la pantalla fija: 148, 065 (✅), 146, 185 (el 158 se descartó); después 147 y 102 (`plan-reparto.md` §4) | 3, 9, 10, 11 | hecho el 4-oct: 065, 146, 148, 185 |
-| **HG** (vigente desde el 3-nov, manda sobre O10) | **la entrega del Hub a Gerencia** (`hub.md` §0): fase 1 = 352, 374, 377, 369, 371, 372, 370, 373 (decisiones cerradas el 3-nov); el resto del componente 9 espera | 9 | Daniel Tovar usa el Hub y recibe el reporte en PDF desde él; objetivo, la semana del 9-nov |
+| **HG** (vigente desde el 3-nov, manda sobre O10) | **la entrega del Hub a Gerencia** (`hub.md` §0): fase 1 = 352, 374, 377, 369, 371, 372, 370, 373 (decisiones cerradas el 3-nov); el resto del componente 9 espera | 9 | Gerencia usa el Hub y recibe el reporte en PDF desde él; objetivo, la semana del 9-nov |
 | **O10** (vigente, 14-oct) | **el Hub** (`hub.md`): dos carriles que cualquiera toma, A el Hub y las consultas, B Meta, moneda, gráficas, acciones y semáforo (`plan-reparto.md` §4) | 7, 8, 9 | el Hub reemplaza Dashboard y Metas, el gasto de Meta entra solo y el semáforo llega por Juanito |
 | **O6** | el dashboard confiable: 187, 190, 192, 147; después 188, 189, 191, 102 (`plan-reparto.md` §4) | 9 | cada cifra es real (ADR 0079) y abre su lista |
 | **B** | el corte: los closers dejan las hojas, con capacitación. Antes: 🔴 S1 | 12 | los closers operan en el CRM |
@@ -390,7 +390,7 @@ El orden por sesiones vive en [`plan-reparto.md`](./plan-reparto.md) §4. En cor
 
 **Reglas de ejecución** (de `AGENTS.md`, no se negocian): typecheck, lint y los tests del ticket antes de
 empujar; la suite completa en los checkpoints; las migraciones las genera y aplica la sesión principal con el
-ok de Mani, y su SQL se lee antes; en paralelo se reparte por archivos.
+ok de desarrollo, y su SQL se lee antes; en paralelo se reparte por archivos.
 
 ---
 
@@ -415,7 +415,7 @@ Lo que no está aquí, está decidido. Cuando una se cierra, baja a un ADR (con 
 ticket, y **sale de esta lista**. Las cerradas hasta el 2-oct salieron el día de la reorganización; su texto
 sigue en `git show 951b62a:docs/plan.md` §7.
 
-**A. Mani** (técnicas y de producto):
+**A. Desarrollo** (técnicas y de producto):
 
 | # | Qué | Componente | Bloquea | Cuándo |
 |---|---|---|---|---|
@@ -426,10 +426,10 @@ sigue en `git show 951b62a:docs/plan.md` §7.
 | R2 | El rastro por triggers en la base (recomendación: sí) | 11 | · | después del corte |
 | P3 | El costo del proceso: `AGENTS.md` y el handoff pesan mucho en cada sesión (recomendación: solo reglas y estado actual) | 11 | · | cuando se quiera |
 | A2 | Las alertas también por correo, con un solo mecanismo | 11 | · | no bloquea |
-| MCP-1 | **Un servidor MCP del CRM para que los closers y los paid traffickers trabajen desde Claude** (Mani, 15-oct; ampliado el 19-oct): mover muchos deals rápido con herramientas bien definidas. Antes del `/grill-with-docs`, Mani quiere **investigar y entender** cómo se arma uno: tecnología (servidor remoto en la misma app o aparte, SDK), login por persona (OAuth contra `users`, para que rijan el rol y el alcance del ADR 0048), costos, operación, y qué implica que los datos de los leads pasen por un proveedor de IA. Lo que ya se sabe: las herramientas envuelven funciones de `lib/` que ya existen (`moverEtapa`, el rastro, `registrarAbono`), sin lógica de negocio nueva; las escrituras en lote piden confirmación. **19-oct:** el "chat con IA" que pidió Anderson es este MCP (el agente lo pone el Claude de cada uno, el CRM no paga inferencia), con herramientas de solo lectura para Pauta: métricas de los hechos, el árbol de anuncios, deals con su atribución y los links de Grain (sin API de Grain, la transcripción depende del link). REST solo si aparece otro cliente | 11 | · | después de v1, al cerrar la investigación |
-| CAPI-1 | ✅ **Cerrada el 19-oct (ADR 0097):** el CRM manda `Purchase` a Meta por la API de Conversiones, una vez por deal al entrar a Abonado o Completo, con el valor vendido; token por portafolio cliente en Integraciones (278 fase A). Tickets 281 (venta), 282 (fbclid), 283 (Schedule y Atendido) | 7, 11 | 281 | prioridad de Pauta (Michael, 19-oct) |
-| PUSH-1 | **Los pushes de show de 30X (PDF de Michael, 31-oct) por Juanito.** Michael: seguir la estructura del PDF e implementarla vía Juanito, sin volverlo autónomo, porque es lo que mejor funciona para el show en 30X. Mani: el riesgo es el baneo de WhatsApp, que tumbaría a Juanito entero (por eso hoy manda el link al closer y no escribe al lead en seco); propone probar con un solo closer. Mani evalúa casos borde y riesgo de baneo, y avisa a Michael; Michael quiere poder probar el lunes 3-nov. **Decidido el 3-nov (Mani):** (1) es el playbook que Juanito ya corre en 30X desde el 16-oct (§18.CU de su handoff: toque al agendar, 48 h, corte de la víspera, link 1 h antes y "¿se conectó?" a los 10 min), donde Juanito le manda el link al closer y el closer le escribe al lead; el modelo del PDF (el número del closer escribe solo al lead) se descarta por el riesgo de baneo. (2) Sin venta cruzada: cada lead recibe solo el material del programa al que llegó. (3) La confirmación entra al CRM antes de prender nada en Retia (343), sin puente temporal guardado en Juanito. (4) Cancelar sí, en casos seguros y con modo aprobar (ADR 0114 punto 10, ticket 366). (5) Los buzones de Calendly (registro@, equipo@, info@) se quedan: Juanito traduce el correo del CRM de cada closer (346). No se pudo probar el 3-nov porque el playbook de Juanito está amarrado a HubSpot | 4 | 343, 366, 346 | prueba con un closer al cerrar 343 y 346 |
-| MEDIA-GRAIN-1 | **Cómo se usan los transcripts de Grain para generar guiones de media:** parámetros, limpieza y plantilla de guion. Michael agenda una review con Mahu y Dani. Requisito de Mani: nada fijo en el código, configurable desde la vista del rol media. El CRM ya extrae el transcript completo de cada lead nuevo (sin probar) | 4 | cableado a media (`docs/media/`) | review por agendar |
+| MCP-1 | **Un servidor MCP del CRM para que los closers y los paid traffickers trabajen desde Claude** (desarrollo, 15-oct; ampliado el 19-oct): mover muchos deals rápido con herramientas bien definidas. Antes del `/grill-with-docs`, desarrollo quiere **investigar y entender** cómo se arma uno: tecnología (servidor remoto en la misma app o aparte, SDK), login por persona (OAuth contra `users`, para que rijan el rol y el alcance del ADR 0048), costos, operación, y qué implica que los datos de los leads pasen por un proveedor de IA. Lo que ya se sabe: las herramientas envuelven funciones de `lib/` que ya existen (`moverEtapa`, el rastro, `registrarAbono`), sin lógica de negocio nueva; las escrituras en lote piden confirmación. **19-oct:** el "chat con IA" que pidió pauta A es este MCP (el agente lo pone el Claude de cada uno, el CRM no paga inferencia), con herramientas de solo lectura para Pauta: métricas de los hechos, el árbol de anuncios, deals con su atribución y los links de Grain (sin API de Grain, la transcripción depende del link). REST solo si aparece otro cliente | 11 | · | después de v1, al cerrar la investigación |
+| CAPI-1 | ✅ **Cerrada el 19-oct (ADR 0097):** el CRM manda `Purchase` a Meta por la API de Conversiones, una vez por deal al entrar a Abonado o Completo, con el valor vendido; token por portafolio cliente en Integraciones (278 fase A). Tickets 281 (venta), 282 (fbclid), 283 (Schedule y Atendido) | 7, 11 | 281 | prioridad de Pauta (operaciones, 19-oct) |
+| PUSH-1 | **Los pushes de show de 30X (PDF de operaciones, 31-oct) por Juanito.** Operaciones: seguir la estructura del PDF e implementarla vía Juanito, sin volverlo autónomo, porque es lo que mejor funciona para el show en 30X. Desarrollo: el riesgo es el baneo de WhatsApp, que tumbaría a Juanito entero (por eso hoy manda el link al closer y no escribe al lead en seco); propone probar con un solo closer. Desarrollo evalúa casos borde y riesgo de baneo, y avisa a operaciones; operaciones quiere poder probar el lunes 3-nov. **Decidido el 3-nov (desarrollo):** (1) es el playbook que Juanito ya corre en 30X desde el 16-oct (§18.CU de su handoff: toque al agendar, 48 h, corte de la víspera, link 1 h antes y "¿se conectó?" a los 10 min), donde Juanito le manda el link al closer y el closer le escribe al lead; el modelo del PDF (el número del closer escribe solo al lead) se descarta por el riesgo de baneo. (2) Sin venta cruzada: cada lead recibe solo el material del programa al que llegó. (3) La confirmación entra al CRM antes de prender nada en Retia (343), sin puente temporal guardado en Juanito. (4) Cancelar sí, en casos seguros y con modo aprobar (ADR 0114 punto 10, ticket 366). (5) Los buzones de Calendly (registro@, equipo@, info@) se quedan: Juanito traduce el correo del CRM de cada closer (346). No se pudo probar el 3-nov porque el playbook de Juanito está amarrado a HubSpot | 4 | 343, 366, 346 | prueba con un closer al cerrar 343 y 346 |
+| MEDIA-GRAIN-1 | **Cómo se usan los transcripts de Grain para generar guiones de media:** parámetros, limpieza y plantilla de guion. Operaciones agenda una review con media A y media B. Requisito de desarrollo: nada fijo en el código, configurable desde la vista del rol media. El CRM ya extrae el transcript completo de cada lead nuevo (sin probar) | 4 | cableado a media (`docs/media/`) | review por agendar |
 | D-1 a D-8 | Devoluciones: cómo se registran, en qué fecha restan de la caja, qué pasa con el deal, la comisión y la venta, quién puede y el tope. Recomendaciones en el ticket | 5 | 242 | antes del primer caso |
 
 **B. Closers** (por chat, cuando llegue el ticket que la necesita): uso desde el celular y cómo se paga la comisión · revisar los 13 motivos cargados (104) ·
@@ -439,7 +439,7 @@ confirmar la venta sin llamada y la recuperación de perdidos.
 situación profesional)? ¿Quién fija el criterio y las que no sirvan se quitan? Se cruza con el scoring de
 cada formulario.
 
-**C. Gerencia (Alejo Carvajal, Daniel Tovar):** el nombre visible de las áreas (PQ7) · los umbrales de éxito
+**C. Gerencia (gerencia comercial, gerencia):** el nombre visible de las áreas (PQ7) · los umbrales de éxito
 del dashboard (PQ4) · el límite de los descuentos · si un lead traído por un closer cuenta distinto en su
 comisión · ratificar que se construye y no se compra HubSpot (R10).
 
@@ -452,15 +452,15 @@ agenda→venta, la ventana del ritmo y cuándo dejan de contar agendas (PQ3) · 
 
 | # | Qué | A quién |
 |---|---|---|
-| HQ-1 | 🟡 Los umbrales de costo por agenda por programa (meta y aceptable). **Provisionales en producción desde el 15-oct** para probar los mensajes (ComunicArte C3 85.000/105.000, Comunícate con Confianza C1 100.000/125.000, Tactical C3 75.000/90.000); Pauta los confirma después del daily y los cambia ella misma en el CRM | Pauta y Gerencia |
-| HQ-2 | ✅ 15-oct: un solo grupo para todos los programas ("Alertas Paid Media - Retia", en el `.env` de Juanito, 268); los rojos los atienden Gerencia y Pauta | Mani |
-| HQ-3 | ✅ 15-oct (Dani Tovar): 8, 11, 14 y 17 h, y el resumen de cierre a las 20 h. Lo hace posible el 268; encendido en los tres programas el 15-oct | Mani y Pauta |
-| HQ-4 | ✅ 15-oct (Michael): con el gasto de **todas** las campañas. El mensaje debe traer además el **presupuesto del día** (fijo todo el día), el gasto y las agendas hasta ese momento y el costo por agenda | Pauta |
+| HQ-1 | 🟡 Los umbrales de costo por agenda por programa (meta y aceptable). **Provisionales en producción desde el 15-oct** para probar los mensajes (ComunicArte C3 [n]/105.000, Comunícate con Confianza C1 [n]/125.000, Tactical C3 [n]/90.000); Pauta los confirma después del daily y los cambia ella misma en el CRM | Pauta y Gerencia |
+| HQ-2 | ✅ 15-oct: un solo grupo para todos los programas ("Alertas Paid Media - Retia", en el `.env` de Juanito, 268); los rojos los atienden Gerencia y Pauta | Desarrollo |
+| HQ-3 | ✅ 15-oct (gerencia): 8, 11, 14 y 17 h, y el resumen de cierre a las 20 h. Lo hace posible el 268; encendido en los tres programas el 15-oct | Desarrollo y Pauta |
+| HQ-4 | ✅ 15-oct (operaciones): con el gasto de **todas** las campañas. El mensaje debe traer además el **presupuesto del día** (fijo todo el día), el gasto y las agendas hasta ese momento y el costo por agenda | Pauta |
 | HQ-5 | PQ3: la ventana del ritmo y la conversión agenda → venta de los requeridos | Pauta y Gerencia |
-| HQ-6 | ✅ 15-oct: tres programas en curso y todas sus cuentas mapeadas: Tactical = Tactical Assets SAS (de Juan Pablo Vieira), Comunícate con Confianza = la de Francisco (Power Talk), ComunicArte = las de Milena y Rosario (COP y USD). `[CP] - Milena - [Nas & Be]` está restringida y no entra (Mani) | Pauta |
-| HQ-7 | Las dos propuestas de `docs/metricas.md` §3.4: CAC en las dos monedas y los tres grupos del origen del cierre | Mani |
+| HQ-6 | ✅ 15-oct: tres programas en curso y todas sus cuentas mapeadas: Tactical = la de creador D, Comunícate con Confianza = la de creador C (Power Talk), ComunicArte = las de creador A y creador B (COP y USD). `Cuenta publicitaria restringida de creador A` está restringida y no entra (desarrollo) | Pauta |
+| HQ-7 | Las dos propuestas de `docs/metricas.md` §3.4: CAC en las dos monedas y los tres grupos del origen del cierre | Desarrollo |
 | HQ-8 | ¿Adoptan la plantilla del 29-sep en las campañas **nuevas** de TI y CA? ¿Editar los `url_tags` de un anuncio activo lo manda a revisión o reinicia su aprendizaje? (si sí, los activos no se tocan) | Pauta |
-| HQ-9 | El **presupuesto del día** en el mensaje (pedido de Michael): ¿la suma de los presupuestos diarios activos en Meta a primera hora, o un número que fija Pauta? ¿por programa? | Pauta |
+| HQ-9 | El **presupuesto del día** en el mensaje (pedido de operaciones): ¿la suma de los presupuestos diarios activos en Meta a primera hora, o un número que fija Pauta? ¿por programa? | Pauta |
 | HQ-10 | El color de cada hora: contra el día hábil anterior a la misma hora (hoy, como 30X) o contra la meta (`docs/metricas.md` §3.3) | Pauta |
 | HQ-11 | ¿Mensaje los fines de semana? (hoy, lunes a viernes; 30X sí manda: el análisis de su semáforo trae un sábado) | Pauta y Gerencia |
 | HQ-12 | Los correos de Pauta para crearles usuario Paid Trafficker y la sesión para mostrarles dónde se ajustan los umbrales | Pauta |

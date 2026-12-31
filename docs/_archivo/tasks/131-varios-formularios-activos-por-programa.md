@@ -15,7 +15,7 @@ un día en que uno de los dos deje de entrar al CRM.
 
 ## Por qué ahora
 
-Mani, 30-sep: *"cada programa puede tener 1 o más links de forms, porque cuando se hace una migración va a
+Desarrollo, 30-sep: *"cada programa puede tener 1 o más links de forms, porque cuando se hace una migración va a
 haber un punto en el que ambos siguen activos"*. ComunicArte ya tiene su formulario de Dapta creado. Hoy
 `activarFuente` le respondería 409 a la segunda fuente activa (`sources_una_activa_por_programa_idx`), y el
 webhook de una fuente inactiva responde 404.
@@ -34,7 +34,7 @@ webhook de una fuente inactiva responde 404.
   ADR 0039.
 - **Fuera:** el adaptador de Dapta (130).
 
-## Decisión abierta (de Mani)
+## Decisión abierta (de desarrollo)
 
 **¿Qué link reparte el CRM?** El generador de links de captación (ADR 0051, ticket 092) usa
 `programs.form_url`, que es uno solo. Con dos formularios activos:
@@ -52,7 +52,7 @@ webhook de una fuente inactiva responde 404.
 - Migración 0050 (quita el índice) aplicada en producción; `activarFuente` ya no da 409; la pantalla cuenta las
   fuentes activas de cada programa. Probado en `tests/fuentes.test.ts` y `tests/webhook-matriz.test.ts` (Typeform y
   Dapta activos en el mismo programa, la misma persona por los dos = un lead con dos envíos).
-- **La decisión del link quedó abierta como A11** (`docs/plan.md` §7). Mani (30-sep): varios formularios activos por
+- **La decisión del link quedó abierta como A11** (`docs/plan.md` §7). Desarrollo (30-sep): varios formularios activos por
   programa son una realidad permanente, no solo de migración. Mientras se decide, el generador sigue usando
   `programs.form_url`.
 

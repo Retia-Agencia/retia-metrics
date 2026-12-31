@@ -22,7 +22,7 @@ La base guarda los links del equipo con su programa, categoría, versión vigent
   `reemplazar(id, nuevaUrl)`: crea la fila nueva vigente y marca la anterior no vigente.
 - Dentro: zod exige `https://`.
 - Dentro: semilla con los 5 links de PayPal de Comunicarte publicados en el grupo el 8-sep
-  (797, 697, 400, 300, 200 USD), cargada desde un script que lee de variables o de un archivo
+  (797, 697, 400, 300, [monto]), cargada desde un script que lee de variables o de un archivo
   fuera del repo, no escrita en código.
 - Fuera: la pantalla (023).
 
@@ -49,4 +49,4 @@ dos entidades (ADR 0024).
 
 **Los 5 enlaces de PayPal NO están cargados.** `scripts/cargar-enlaces-pago.ts` los lee de
 `ENLACES_PAGO_JSON` (ruta a un archivo fuera del repo) y falla con mensaje explícito si no está
-configurada. Ningún link real ni placeholder vive en el repo. Cargarlos es una tarea de Mani.
+configurada. Ningún link real ni placeholder vive en el repo. Cargarlos es una tarea de desarrollo.

@@ -1,6 +1,6 @@
 # 0158: Crear a mano avisa a quién se parece, y un comprobante no se pierde ni se repite en silencio
 
-- **Estado:** aceptado, 10-dic-2026 (Mani).
+- **Estado:** aceptado, 10-dic-2026 (desarrollo).
 - **Enmienda:** ADR 0154 (cuando el deal abierto es de otro dueño, el aviso ahora dice de quién es y en qué etapa; sigue sin
   enlace ni id) y ADR 0017 punto 3 y 0085 punto 6 (el link de un comprobante no puede ser uno que vence).
 - **Confirma:** ADR 0005 y 0035 (el correo une; el teléfono y el nombre solo avisan, nunca fusionan), 0048 (el programa es

@@ -1,7 +1,7 @@
 ---
 id: 199
 etapa: O6
-serves: "Manual de operación para los closers (Mani, 4-oct); regla 'nada de la app es público'"
+serves: "Manual de operación para los closers (desarrollo, 4-oct); regla 'nada de la app es público'"
 depends: []
 status: done
 ---
@@ -12,7 +12,7 @@ Sin migración.
 
 ## Por qué existe
 
-Mani, 4-oct: los closers nuevos (Memorable) necesitan el manual de operación a mano, dentro del CRM. Hoy el manual es
+Desarrollo, 4-oct: los closers nuevos (Memorable) necesitan el manual de operación a mano, dentro del CRM. Hoy el manual es
 `docs/manuales/operacion-comercial.html` y solo se abre en el navegador de quien tiene el repo o publicado como
 artifact privado, que un closer no puede abrir.
 

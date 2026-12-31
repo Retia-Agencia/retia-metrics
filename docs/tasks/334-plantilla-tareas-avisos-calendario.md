@@ -3,8 +3,8 @@ id: 334
 etapa: media
 serves: "ADR 0164 punto 5 · docs/media/norte.md §4"
 depends: [333]
-status: en curso  # 24-dic: en producción (#405, migraciones 0214 y 0215), vista por Daniel Tovar; falta que media cargue las normas
-pedido_por: "Daniel Tovar, 24-dic: «generar normas que se puedan cambiar con mucha facilidad [...] de tal fecha en adelante»; Mani, 24-dic: espacios, reparto y tipos, todo configurable"
+status: en curso  # 24-dic: en producción (#405, migraciones 0214 y 0215), vista por gerencia; falta que media cargue las normas
+pedido_por: "gerencia, 24-dic: «generar normas que se puedan cambiar con mucha facilidad [...] de tal fecha en adelante»; desarrollo, 24-dic: espacios, reparto y tipos, todo configurable"
 usuarios: "2 de coordinación de media y gerencia"
 pantalla: "Media › Parrilla, pestaña Espacios y normas, y «+ Espacio» en el calendario"
 medida_de_uso: "normas creadas por mes, y piezas movidas a mano contra agendadas solas"
@@ -74,4 +74,4 @@ se construyen mientras nadie las vuelva a pedir. Se ve funcionando en la maqueta
 - [x] Una norma con fecha futura no mueve nada antes de esa fecha, y lo publicado queda igual (test sobre la función de espacios).
 - [x] Un espacio de un solo día no aparece la semana siguiente; uno de «todos los martes» sí (la misma función, mismo test).
 - [x] Si se quita un espacio que tenía una pieza movida a mano, la pieza vuelve a la fila y no se pierde (test del motor, en #406).
-- [ ] Majo o Dani crean un espacio y cambian una norma sin ayuda, y la parrilla se reacomoda.
+- [ ] Media A o media B crean un espacio y cambian una norma sin ayuda, y la parrilla se reacomoda.

@@ -15,7 +15,7 @@ el cruce con el gasto de Meta (120) las lean sin abrir `respuestas`.
 
 ## 🩸 Lo medido el 29-sep
 
-`utm_content` y `utm_term` **ya llegan**, pero viven en `submissions.respuestas` (6.911 envíos de la hoja y
+`utm_content` y `utm_term` **ya llegan**, pero viven en `submissions.respuestas` (varios envíos de la hoja y
 101 del webhook); sus columnas están vacías y marcadas "deliberadamente sin leer". `utm_id` no llega:
 Typeform no tiene ese campo oculto (tarea O-1 de `docs/analytics.md` §7, sin código).
 
@@ -48,17 +48,17 @@ Typeform no tiene ese campo oculto (tarea O-1 de `docs/analytics.md` §7, sin c�
 ## Kiro
 
 Sí para el adaptador y los tests. La migración y el relleno en producción, la sesión principal con el ok de
-Mani.
+desarrollo.
 
-## Cierre (30-sep, Alejo)
+## Cierre (30-sep, desarrollo B)
 
-- **0048 aplicada en producción** con el ok de Mani (ref y `pg_stat_activity` revisados, sin transacciones largas).
+- **0048 aplicada en producción** con el ok de desarrollo (ref y `pg_stat_activity` revisados, sin transacciones largas).
   Relleno verificado con:
   ```sql
   select count(utm_content), count(*) filter (where trim(coalesce(respuestas->>'utm_content','')) <> ''
          and lower(trim(respuestas->>'utm_content')) <> 'xxxxx') from submissions;  -- igual para term e id
   ```
-  Resultado: `utm_content` 4.612 = 4.612, `utm_term` 4.612 = 4.612, `utm_id` 22 = 22 (de 7.109 envíos); las 20
+  Resultado: `utm_content` [n] = [n], `utm_term` [n] = [n], `utm_id` 22 = 22 (de varios envíos); las 20
   macros sin expandir quedaron tal cual. `respuestas` no se tocó.
 - La ingesta (hoja y webhook) promueve las tres y deja de repetirlas en `respuestas`.
 - **Costura con el 085:** `utmsDelEnvio` leía `id` solo de `respuestas`; ahora lee la columna `utm_id` primero (sin

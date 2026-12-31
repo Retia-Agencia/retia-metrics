@@ -1,6 +1,6 @@
 # 0085: Los archivos viven en Storage y la base solo los referencia
 
-- **Estado:** aceptado, 13-oct-2026 (Mani). Se construye en los tickets 238 a 241 (salen del 235).
+- **Estado:** aceptado, 13-oct-2026 (desarrollo). Se construye en los tickets 238 a 241 (salen del 235).
 - **Enmienda:** ADR 0017 punto 3 (el comprobante puede ser una foto). Lo concreta; **los recursos y los enlaces de
   pago siguen siendo links** (puntos 1 y 2 del 0017, sin cambios).
 
@@ -10,7 +10,7 @@
 
 ## Contexto
 
-Michael pidió subir la foto del comprobante en vez de pegar un link de Drive (A-146). El 0017 ya había dicho "Supabase
+Operaciones pidió subir la foto del comprobante en vez de pegar un link de Drive (A-146). El 0017 ya había dicho "Supabase
 Storage, bucket privado, detrás de `lib/archivos/`, URLs firmadas". El audit del 235 (13-oct) midió y encontró tres
 cosas que deciden la forma: una foto sin comprimir llena el plan gratis en un mes; Vercel corta el cuerpo en 4,5 MB, así
 que el archivo no puede pasar por la función; y **los respaldos de Supabase no incluyen los archivos de Storage**.

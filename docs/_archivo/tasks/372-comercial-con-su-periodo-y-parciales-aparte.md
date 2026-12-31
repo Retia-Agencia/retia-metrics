@@ -1,7 +1,7 @@
 ---
 id: 372
 etapa: hub
-serves: "Weekly con Daniel Tovar del 3-nov (docs/hub.md §0, G-8, G-9) · ADR 0069 · absorbe la parte de Comercial del 359 (punto 3)"
+serves: "Weekly con gerencia del 3-nov (docs/hub.md §0, G-8, G-9) · ADR 0069 · absorbe la parte de Comercial del 359 (punto 3)"
 depends: [377]
 status: done
 ---
@@ -12,12 +12,12 @@ Entrega del Hub a Gerencia, fase 1 (`docs/hub.md` §0).
 
 ## Por qué
 
-Daniel Tovar, weekly del 3-nov, en Hub › Comercial:
+Gerencia, weekly del 3-nov, en Hub › Comercial:
 
 > "Agendas, agendas, agendas en qué periodo de tiempo?"
 
 > "Deals (...) Pero son envíos completos o parciales? (...) Si yo llené el formulario hasta la mitad, ¿me cuenta como
-> un deal?" Mani: "Sí (...) Entonces puede estar mezclado."
+> un deal?" Desarrollo: "Sí (...) Entonces puede estar mezclado."
 
 Hoy (3-nov): las tarjetas de Comercial (`components/dashboard/operacion.tsx`) siguen el periodo de arriba, pero no lo
 dicen en la tarjeta; "Deals creados" cuenta igual un deal nacido de un formulario completo que uno nacido de un parcial
