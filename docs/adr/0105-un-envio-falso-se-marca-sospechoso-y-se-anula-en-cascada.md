@@ -11,8 +11,8 @@ El 22-oct entró a Tactical un troll con una amenaza contra un niño: nombre "No
 presente", correo `tevoyamatar@`, teléfono `+57 312 345 6789`, y un segundo envío con otro correo y el mismo
 teléfono. El dedup lo dejó en un lead con un deal **Agendado con su llamada**: ocupaba la agenda de un closer.
 
-Medido en producción el 23-oct (envíos de los últimos 90 días, solo lectura): **unas 5 personas falsas externas en
-2.564 envíos**. Hay que filtrar, pero el volumen no justifica decidir sin un humano.
+Medido en producción el 23-oct (envíos de los últimos 90 días, solo lectura): **muy pocas personas falsas externas
+entre miles de envíos**. Hay que filtrar, pero el volumen no justifica decidir sin un humano.
 
 - Teléfono con un tramo de 6 dígitos en secuencia o iguales: cazó 4 falsos y 2 personas reales. Con 7, cero
   falsos positivos en la muestra (sobreajuste posible: son 6 casos).
@@ -43,7 +43,7 @@ Medido en producción el 23-oct (envíos de los últimos 90 días, solo lectura)
    orden del ADR 0096. Todo queda con quién, cuándo y por qué, y se puede deshacer.
 6. **El juicio corre después de guardar, fuera de `lib/ingesta/`.** La ingesta no cambia (ADR 0058, y el guardián que
    le prohíbe calificar). Al terminar, `after()` juzga ese envío **y cualquier otro que haya quedado sin veredicto
-   o sin revisar por IA** (API caída, timeout). Sin cron (desarrollo, 23-oct): con ~28 envíos al día, el siguiente envío
+   o sin revisar por IA** (API caída, timeout). Sin cron (desarrollo, 23-oct): con el volumen diario de hoy, el siguiente envío
    recoge lo pendiente. Un pendiente puede esperar un fin de semana sin envíos, y eso se acepta.
 
 7. **Una cita suelta también se juzga** (desarrollo, 23-oct). La cita viva del troll no colgaba de ningún deal: era una
@@ -59,8 +59,8 @@ Medido en producción el 23-oct (envíos de los últimos 90 días, solo lectura)
   real, y destruye la evidencia de una amenaza que puede terminar en una denuncia.
 - **Anular solo el deal.** El lead y sus envíos seguirían inflando los leads por día y los envíos del Hub.
 - **Esconder el deal sospechoso.** Con la precisión medida, un falso positivo con cita hoy se queda sin llamada.
-- **Jev de TypeSafe en vez de Haiku (por ahora).** El costo no decide: con ~860 envíos al mes, Haiku cuesta unos
-  USD 0,27 al mes y Jev unos USD 0,03 (estimado el 23-oct con el tamaño real de las respuestas). Jev promete certeza
+- **Jev de TypeSafe en vez de Haiku (por ahora).** El costo no decide: con el volumen de hoy los dos cuestan
+  centavos de dólar al mes (estimado el 23-oct con el tamaño real de las respuestas). Jev promete certeza
   calibrada, que es lo que algún día habilitaría el anulado automático, pero su fuerte es el inglés y la propia doc
   marca el contenido adversarial como punto débil. Se arranca con Haiku y se compara después con los veredictos
   guardados.

@@ -126,7 +126,7 @@ del grupo no es un dato personal y no rompe la lista blanca del contrato (259).
 
 ## Enmienda 16-oct-2026 (desarrollo): color contra la meta, cierre a medianoche y todos los días
 
-Sale del mensaje de las 8 a.m. del 16-oct: ComunicArte salió 🟢 con 218.653 COP por agenda y una meta de 85.000,
+Sale del mensaje de las 8 a.m. del 16-oct: ComunicArte salió 🟢 con un costo por agenda muy por encima de su meta,
 porque de día el color comparaba contra ayer a la misma hora (ayer a las 8 había 0 agendas, hoy 1). Cambian los
 puntos 5 y el horario:
 

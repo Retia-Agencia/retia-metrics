@@ -25,7 +25,7 @@ mismo día, y setter A consigue la reunión con Pauta.
 ⚠️ `utm_content` cambia de significado según el canal. Es aceptable **solo** porque el canal lo
 declara y **un único módulo** lo interpreta. Leerlo sin mirar el canal repite el error medido el 21-sep
 (anuncio en ComunicArte, conjunto en Tactical). Se conserva `facebook` (no `meta`) para no romper el
-histórico; los valores viejos (`instagram rosario / linktree`) se clasifican hacia atrás con reglas del
+histórico; los valores viejos (`instagram creador_b / linktree`) se clasifican hacia atrás con reglas del
 canal, no se reescriben (ADR 0004).
 
 **2. El Canal es el "Origen" del builder:** un par `utm_source + utm_medium` con su Área (ADR 0043).

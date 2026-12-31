@@ -101,7 +101,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <div class="fact"><b>45 · 16</b><span><code>ticketUsd</code> en código; 440 usos en 259 archivos de test</span></div>
     <div class="fact"><b>56 · 17</b><span><code>comisionPorcentaje</code> (programa, deal y SKU)</span></div>
     <div class="fact"><b>18 · 5</b><span><code>cuentaComoCupo</code> · <code>cohortesVendiendo</code> 8 · 4</span></div>
-    <div class="fact"><b>1.575 vs 173</b><span>deals abiertos de Tactical en C3 contra C4 tras la redistribución (CRM vivo, tarde del 20-nov)</span></div>
+    <div class="fact"><b>C3 muy por encima de C4</b><span>en deals abiertos de Tactical tras la redistribución (CRM vivo, tarde del 20-nov)</span></div>
     <div class="fact"><b>6</b><span>joins obligatorios a <code>productos</code> que el popup volvería ciegos</span></div>
   </div>
 </section>
@@ -121,8 +121,8 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <div class="head"><span class="pill crit">Crítico · sin ticket</span><h3>H1. El ciclo de un deal se congela el día que nace</h3></div>
     <p><code>abrirDeal</code> le pone la cohorte activa del día de creación y le asigna la línea con cupo de esa cohorte (<code>lib/deals/mover-etapa.ts:654</code>, <code>:713-718</code>). Nada la mueve después: el primer abono reutiliza esa línea (<code>lib/deals/abonos.ts:214</code> → <code>lib/deals/valor-vendido.ts:49-70</code>), así que vende el SKU viejo, a su precio, y cuenta en la meta de un ciclo cerrado.</p>
     <ul>
-      <li>Tactical, después del script de redistribución: <b>1.575 deals abiertos en C3</b> contra 173 en C4; ComunicArte: 1.697 abiertos en C3 y 0 en C4 (CRM vivo, tarde del 20-nov).</li>
-      <li>Antes del script, 1 venta de Tactical (1.055 USD) y 1 de ComunicArte (597 USD) con primer pago desde el 11-nov estaban en C3; con las fechas corregidas (H0) hay que revisarlas una por una.</li>
+      <li>Tactical, después del script de redistribución: <b>casi todos los deals abiertos en C3</b> y pocos en C4; ComunicArte: todos en C3 y ninguno en C4 (CRM vivo, tarde del 20-nov).</li>
+      <li>Antes del script, una venta de Tactical y una de ComunicArte con primer pago desde el 11-nov estaban en C3; con las fechas corregidas (H0) hay que revisarlas una por una.</li>
       <li>El tablero de Deals filtra por la activa por defecto (<code>lib/queries/kanban.ts:303</code>): los abiertos del ciclo anterior no se ven.</li>
     </ul>
     <p>El ADR 0139 asume que «la cohorte se lee de los SKUs», pero el SKU lo eligió el sistema con la fecha del día, no el closer. Propuesta: D-0 y ticket <b>464</b> (abajo).</p>
@@ -319,7 +319,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <div class="dec"><span class="id">D-2</span><div><b>¿A qué ciclo va un deal que se abrió en la C3 y compra en la C4?</b> (H1)
       <p class="rec">Con D-0 recomendado: al ciclo del SKU que el closer asigna; el formulario de abono le pide elegirlo si el deal no tiene línea o su línea es de un SKU desactivado, y sugiere el SKU activo del mismo nombre. Si desarrollo elige mantener las fechas: al ciclo que vende el día del primer abono (misma regla que Hotmart, <code>traducir.ts:26</code>), con el riesgo de H0 intacto. En los dos casos el precio cambia al del SKU nuevo y el closer lo ve antes de guardar; no es un cron.</p></div></div>
     <div class="dec"><span class="id">D-3</span><div><b>¿Qué muestra por defecto el tablero de Deals?</b>
-      <p class="rec">Recomendado: sin filtro de cohorte para etapas no vendidas, y el ciclo como filtro opcional. Por qué: un deal abierto no pertenece a un ciclo hasta que el closer le asigna un SKU (D-0); filtrar por la activa esconde hoy 1.575 deals de Tactical y 1.697 de ComunicArte a los closers.</p></div></div>
+      <p class="rec">Recomendado: sin filtro de cohorte para etapas no vendidas, y el ciclo como filtro opcional. Por qué: un deal abierto no pertenece a un ciclo hasta que el closer le asigna un SKU (D-0); filtrar por la activa esconde hoy la mayoría de los deals abiertos a los closers.</p></div></div>
     <div class="dec"><span class="id">D-4</span><div><b>Filtro Cohorte del Hub: ¿cohorte del deal o ciclo de la línea?</b>
       <p class="rec">Recomendado: Ventas y conversión por el deal (una persona cuenta una vez, ADR 0137 punto 6); Vendido, cupos y «SKUs vendidos» por el ciclo de la línea. Por qué: el 1:1 C4 de alguien que compró la Virtual C3 es plata de la C4.</p></div></div>
     <div class="dec"><span class="id">D-5</span><div><b>Mover a un estudiante de ciclo con abonos: ¿qué pasa con su línea?</b>
@@ -343,7 +343,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <div class="panel">
     <div class="cut"><span class="id new">0</span><div><b>Operación, ya (sin código)</b>
       <ul>
-        <li>Corregir en el CRM las ventanas reales (Tactical C3 hasta el 16-nov; ComunicArte C3 hasta el 10-nov, C4 desde el 11) si el script de redistribución no lo hizo, y revisar con esas fechas las ventas de Tactical (1.055 USD) y ComunicArte (597 USD) que pagaron desde el 11-nov.</li>
+        <li>Corregir en el CRM las ventanas reales (Tactical C3 hasta el 16-nov; ComunicArte C3 hasta el 10-nov, C4 desde el 11) si el script de redistribución no lo hizo, y revisar con esas fechas las ventas de Tactical y ComunicArte que pagaron desde el 11-nov.</li>
         <li>Avisar a closers: el 1:1 con creador B no va como «Aparte del programa» hasta el 460 (H5).</li>
         <li>Verificar que la C4 de Tactical tenga umbrales (H8).</li>
       </ul></div></div>
@@ -415,7 +415,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <tr><td class="sup">norte-de-las-metricas (N1 a N9)</td><td>461, 462</td><td>«Sin precio» es nulo con su razón, nunca 0 (N7 «reemplazar es borrar»: columnas viejas fuera en el 463).</td></tr>
       <tr><td class="sup">dato-en-su-objeto · ui-ux</td><td>459, 460, 461</td><td>Precio y % salen de la vista del programa y viven en la tabla de SKUs; la ficha del deal muestra sus líneas. Quitar la pantalla de cohortes, no esconderla.</td></tr>
       <tr><td class="sup">nada-publico · ids-opacos</td><td>462, 465</td><td>Filtros nuevos por id o slug del SKU, nunca por nombre de persona.</td></tr>
-      <tr><td class="sup">escala-real · sync-en-lotes</td><td>464, 463</td><td>Re-apuntar ciclo ocurre por deal en su abono, no sobre los 1.648 a la vez; cualquier backfill va por lotes.</td></tr>
+      <tr><td class="sup">escala-real · sync-en-lotes</td><td>464, 463</td><td>Re-apuntar ciclo ocurre por deal en su abono, no sobre todos a la vez; cualquier backfill va por lotes.</td></tr>
       <tr><td class="sup">organizacion-por-dominio</td><td>461</td><td><code>precioDeReferenciaDelCiclo</code> en <code>lib/cohortes/</code>; nada de carpetas genéricas.</td></tr>
     </tbody>
   </table>

@@ -1,7 +1,7 @@
 ---
 id: 336
 etapa: media
-serves: "F7 (gerencia, 24-dic): «una llamadita con majo y con media B [...] que tú puedas identificar toda la posibilidad de normas que hay» · docs/media/norte.md §8"
+serves: "F7 (gerencia, 24-dic): «una llamadita con media A y con media B [...] que tú puedas identificar toda la posibilidad de normas que hay» · docs/media/norte.md §8"
 depends: []
 status: en curso  # 24-dic: el ciclo quedó claro con F6 y F7; faltan las respuestas de abajo, antes de mediados de enero
 ---

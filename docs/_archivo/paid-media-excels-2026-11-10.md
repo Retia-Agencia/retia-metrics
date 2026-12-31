@@ -18,7 +18,7 @@
 4. **El Excel miente en tres lugares que el CRM no debe copiar**: ingresos = ventas × un ticket fijo y una TRM fija ([n]), ROAS y
    conversión del mismo día (se vio [%] y `#DIV/0!`), y totales con rangos que no cubren toda la hoja.
 5. **Medido con el CRM de producción (solo lectura, Tactical, 5 a 11 oct)**: ventas 5 en el Excel contra 6 en el CRM ([monto]
-   vendido contra [monto] que da 5 × el ticket fijo); agendas 88 contra 124 de Paid creadas (162 en todas las áreas), y
+   vendido contra [monto] que da [n] × el ticket fijo); agendas [n] contra [n] de Paid creadas (162 en todas las áreas), y
    llamadas realizadas 30 contra varios shows con tasa "parcial". **Las agendas y las llamadas no cuadran y no sé decir por qué**: Q-2 y Q-3.
 6. **El bloqueo real para apagar el Excel es el dato, no la pantalla**: el CRM tiene pocos resultados de llamada marcados y el gasto de
    Meta cargado solo desde el 1-oct (el ROAS de la semana del 21 al 27 de sep sale "—", y el CRM ve 1 venta donde el Excel ve 13).
@@ -67,7 +67,7 @@ Mismas filas en las dos hojas. `F` = fórmula; `M` = captura manual.
 | 20 | CAC (costo por venta) | F `=IF(18>0, 13/18, "NONE")` | Gasto total del día ÷ ventas del día. |
 | 21 | Ingresos | F `=IF(18>0, 18 × $ticket, "NONE")` | **Ventas × ticket fijo en COP** ([n] = [monto] × [n]). No es la plata vendida ni la caja. |
 | 22 | ROAS estimado | F `=IF(18>0, 21/13, "NONE")` | Ingresos ÷ inversión del mismo día. Da `#DIV/0!` un día con ventas y sin inversión. |
-| 23 | Ventas necesarias hoy | F solo en el último tramo: `=(meta − ventas acumuladas) ÷ NETWORKDAYS(hoy, fecha fija)` | La fecha fija (22-sep) y la meta (`$AB[monto]`, celda vacía) están mal: no calcula. |
+| 23 | Ventas necesarias hoy | F solo en el último tramo: `=(meta − ventas acumuladas) ÷ NETWORKDAYS(hoy, fecha fija)` | La fecha fija (22-sep) y la meta (`$AB$29`, celda vacía) están mal: no calcula. |
 | 24 | Inversión sugerida (total) | F `=creador A sugerida + creador B sugerida`; en octubre constantes ([n], [n]) | Se escalona por semana: [n], [n], [n], [n]. |
 | 25 | Diferencia vs plan | F `=inversión real − sugerida` | Positivo = gastó de más. |
 | 29 a 40 | Resumen del periodo | meta de cupos ([n]/60), ticket, presupuesto del periodo ([n] M / [monto]), "agendas/día necesarias" (texto a mano: `~12`, `~16`), ventas acumuladas (`SUM`), % cumplimiento, inversión acumulada, % presupuesto usado, agendas totales, agendas/día real, CAC del periodo, ROAS del periodo | En la hoja de octubre solo hay las constantes; **las fórmulas no están** (F34 a F40 vacías). |
@@ -86,10 +86,10 @@ Tactical usa 12 renglones diarios más 6 filas de resumen y 4 de notas. Diferenc
 | 9 | Llamadas realizadas | M |
 | 10 | Ventas | M |
 | 11 | Porcentaje de cierre | F `ventas/llamadas` (el mismo día) |
-| 12 | Ingresos | F `ventas × $Q[monto]` ([n] = [monto] × [n]) |
+| 12 | Ingresos | F `ventas × $Q$20` ([n] = [monto] × [n]) |
 | 13 | ROAS | F `ingresos ÷ inversión` |
 | 14 a 16 | Ventas necesarias hoy / Inversión sugerida / Diferencia vs plan | La "sugerida" es **la inversión real copiada** (`=(B5)`) hasta una fecha y después `real − …`: no es un plan, es un espejo. |
-| 19 a 30 | Resumen | meta de cupos ([n]), ticket COP, presupuesto del periodo ([monto]), agendas/día necesarias ([n] escrito a mano), ventas acumuladas, % cumplimiento, inversión acumulada, `% presupuesto utilizado = AW5/$Q[monto]` (usa el total de la columna de la hoja, no la suma del rango), agendas acumuladas, agendas/día promedio real (cuenta los días en cero), CAC del periodo, ROAS del periodo `= ventas × ticket ÷ inversión` |
+| 19 a 30 | Resumen | meta de cupos ([n]), ticket COP, presupuesto del periodo ([monto]), agendas/día necesarias ([n] escrito a mano), ventas acumuladas, % cumplimiento, inversión acumulada, `% presupuesto utilizado = AW5/$Q$21` (usa el total de la columna de la hoja, no la suma del rango), agendas acumuladas, agendas/día promedio real (cuenta los días en cero), CAC del periodo, ROAS del periodo `= ventas × ticket ÷ inversión` |
 | 33 a 36 | Notas | *Celdas azules: captura manual diaria. Inversión y agendas se toman de Meta; llamadas y ventas del CRM. Plan: [monto]/día sobre [n] días. Ticket [monto] (TRM [n]). Referencia al 3 de septiembre: costo por agenda [monto], cierre [%].* |
 | 41 a 50 | Bloque semanal | [n] filas: inversión, agendas Meta, costo, agendas del día, llamadas, ventas, conversión, CAC, ingresos, ROAS |
 
@@ -114,7 +114,7 @@ Tres hechos nuevos que se suman a los errores de §1.4: la tasa "% de presentaci
 
 | # | Hecho | Dónde |
 |---|---|---|
-| E-1 | Ticket y TRM fijos ([n]); no cambian con el día. | Comunicarte `$X[monto]`, Tactical `$Q[monto]` |
+| E-1 | Ticket y TRM fijos ([n]); no cambian con el día. | Comunicarte `$X$30`, Tactical `$Q$20` |
 | E-2 | Conversión y ROAS del mismo día; ventas de hoy ÷ llamadas de hoy puede pasar de [n]; sin inversión da `#DIV/0!`. | filas [n], [n] / [n], [n] |
 | E-3 | `AU21` suma `c-45 : c-4`: deja fuera las tres últimas columnas de día. | Comunicarte fila 21 |
 | E-4 | `% presupuesto utilizado` usa una celda de total de otra zona (`AU13`, `AW5`, `AR5`) en vez de la suma del rango. | resumen |
@@ -193,7 +193,7 @@ nada). Ninguna cifra de persona está en este documento.
 | Inversión | [monto] (con un 5-oct en [n] y 11-oct con gasto) | **No se pudo medir**: `pauta_roas` respondió "Error interno" (se reportó al final) | Sin dato |
 | Agendas según Meta | [n] | No expuesto por las herramientas de lectura | Sin dato |
 
-**Semana 21 a 27 de septiembre, Comunicarte** (Excel: varias ventas, varias llamadas, varias agendas, [monto] de inversión). CRM: **1
+**Semana 21 a 27 de septiembre, Comunicarte** (Excel: varias ventas, varias llamadas, varias agendas, [monto] de inversión). CRM: **[n]
 venta**, 0 citas, 0 agendas creadas; el ROAS de la ventana sale **"—, Gasto de Meta desde el 1 oct 2026"**. Es la cobertura (N3)
 funcionando: el CRM empezó a guardar gasto el 1-oct y las agendas anteriores a esa fecha no están en su base. **Consecuencia práctica:**
 mientras Paid Media quiera ver septiembre, tiene que seguir en el Excel; el CRM solo reemplaza lo posterior al 1-oct. (Aplica a Comunicarte; PowerTalk empieza el 5-oct.)
@@ -339,7 +339,7 @@ Y una decisión sobre la que no propongo ticket aún: ordenar Pauta en dos vista
 - La inversión y las agendas de Meta de la semana medida (§3): `pauta_roas` falló con "Error interno" en producción. **Conviene
   revisar ese error** (no es de esta sesión; lo anoto aquí para que alguien lo vea).
 - PowerTalk: la inversión y las agendas de Meta de la semana comparada, por la misma razón de §3.
-- Por qué ventas 5 contra 6: se necesita la lista de deals de la semana, que no traje para no meter datos de personas en este documento.
+- Por qué ventas [n] contra [n]: se necesita la lista de deals de la semana, que no traje para no meter datos de personas en este documento.
 
 ## 9. Prioridad 1: audit total del Hub, de la parte gerencial y de Pauta (pedido de desarrollo, 10-nov)
 

@@ -88,7 +88,7 @@ Cockpit: base Supabase propia un solo tenant con datos de Retia (`client_id = re
 `reels`). Los tenants `estadox` y `30x` y la instancia `linkedin` no tienen filas de contenido que migrar.
 
 **Dos hallazgos que cambian la lectura del ADR 0111:** (1) el "cliente" del cockpit es la empresa (`retia`), no la persona; el
-**creador** del CRM sale de las **voces** (6: creador B, María José, creador A, creador D, creador C, closer C), que son quienes
+**creador** del CRM sale de las **voces** (6: creador B, creador E, creador A, creador D, creador C, closer C), que son quienes
 aparecen en cámara. (2) El "proyecto" del cockpit es una **temática** (28, cada una atada a una voz), no un cliente. Los referentes
 cuelgan del creador **por sus temáticas** (246 vínculos, todos los referentes tienen al menos una).
 

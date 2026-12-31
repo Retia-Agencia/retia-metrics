@@ -184,7 +184,7 @@ en el CRM, así que el reporte diario ya puede salir de aquí.
 
 | Del reporte diario | En el CRM | Dónde | Queda en |
 |---|---|---|---|
-| Contexto: "semana día 2 de 5, mes día 11 de 22, cohorte día 20 de 30" | ✅ encabezado del reporte | Hoy | [n] |
+| Contexto: "semana día [n] de [n], mes día [n] de [n], cohorte día [n] de [n]" | ✅ encabezado del reporte | Hoy | [n] |
 | Cupos del día contra la meta dinámica (faltan ÷ hábiles que quedan) | ✅ meta dinámica (020) | Pulso, Metas | [n] |
 | Leads del día contra su meta | ❌ `cohorts.meta_leads_dia` está vacía en las [n] cohortes y no se deriva | · | [n] |
 | Leads de pauta del día | ✅ por área | Pauta | [n], [n] |
@@ -213,7 +213,7 @@ con otro supuesto (un portafolio por programa, una cuenta por programa, todo en 
 
 | Programa | Cuenta | Moneda | Gasto [n] a 13-oct | Agendas según Meta |
 |---|---|---|---|---|
-| Tactical Investor | Tactical Assets SAS (`<id-de-la-cuenta-publicitaria>`) | COP | [n] | [n] |
+| Tactical Investor | Cuenta publicitaria de creador D (`<id-de-la-cuenta-publicitaria>`) | COP | [n] | [n] |
 | ComunicArte | Cuenta publicitaria de creador B (`<id-de-la-cuenta-publicitaria>`) + cuenta publicitaria de creador A (`<id-de-la-cuenta-publicitaria>`) | COP | [n] (las cuatro de CA) | [n] |
 | ComunicArte | Cuenta en USD de creador A (`<id-de-la-cuenta-publicitaria>`) · cuenta en USD de creador B (`<id-de-la-cuenta-publicitaria>`) | USD | [n] en la ventana | · |
 | ComunicArte (fuera de la alarma) | Cuenta publicitaria restringida de creador A (`<id-de-la-cuenta-publicitaria>`) | USD | [n] | · |
@@ -259,13 +259,13 @@ justo lo que el control de H-4 tiene que explicar.
 ### 2.5 La atribución
 
 El área de un envío sale del catálogo `canales` (par `utm_source` / `utm_medium`, ADR 0051). Tiene **26 filas, y
-22 son combinaciones de orgánico** (`instagram rosario` con `dm`, `linktree`, `manychat`, `stories`,
-`storiesfijadas`...). Cada creadora nueva suma unas cinco filas: `instagram francisco` ya llega **sin
+22 son combinaciones de orgánico** (`instagram creador_b` con `dm`, `linktree`, `manychat`, `stories`,
+`storiesfijadas`...). Cada creadora nueva suma unas cinco filas: `instagram creador_c` ya llega **sin
 clasificar** desde que arrancó Comunícate con Confianza. La sospecha de desarrollo es correcta: no se sostiene.
 
-Pares que llegaron desde el 7-oct (completos): CA `facebook/cpc` 204, `direct/organic` 40, `instagram rosario` y
-`instagram milena` con cinco medios; TI `facebook/cpc` 164, **sin UTM 27 ([%])**, `instagram` con tres medios,
-`tiktok` y `youtube`; Confianza `ig/paid_social` 11 y `instagram francisco` 6.
+Pares que llegaron desde el 7-oct (completos): CA `facebook/cpc` 204, `direct/organic` 40, `instagram creador_b` y
+`instagram creador_a` con cinco medios; TI `facebook/cpc` 164, **sin UTM 27 ([%])**, `instagram` con tres medios,
+`tiktok` y `youtube`; Confianza `ig/paid_social` 11 y `instagram creador_c` 6.
 
 ### 2.6 Lo que no cuadra entre documentos
 
@@ -541,7 +541,7 @@ Vive en `plan.md` §7, **letra E (Hub)**, la lista única. Aquí el índice:
 | HQ-3 | ✅ 15-oct (gerencia): [n], [n], [n] y [n] h, y el resumen de cierre a las [n] h. Lo hace posible el 268; encendido en los tres programas el 15-oct | Desarrollo y Pauta |
 | HQ-4 | ✅ 15-oct (operaciones), **enmendado 26-oct por el 314**: el costo usa solo campañas de agenda (sin clasificar cuenta como agenda); lanzamiento se muestra aparte y el mensaje conserva el gasto total del programa. Debe traer además el **presupuesto del día** (fijo todo el día), el gasto y las agendas hasta ese momento y el costo por agenda | Pauta |
 | HQ-5 | PQ3: la ventana del ritmo y la conversión agenda → venta de los requeridos | Pauta y Gerencia |
-| HQ-6 | ✅ 15-oct: tres programas en curso y todas sus cuentas mapeadas: Tactical = Tactical Assets SAS (de creador D), Comunícate con Confianza = la de creador C (Power Talk), ComunicArte = las de creador A y creador B (COP y USD). `Cuenta publicitaria restringida de creador A` está restringida y no entra (desarrollo) | Pauta |
+| HQ-6 | ✅ 15-oct: tres programas en curso y todas sus cuentas mapeadas: Tactical = la de creador D, Comunícate con Confianza = la de creador C (Power Talk), ComunicArte = las de creador A y creador B (COP y USD). `Cuenta publicitaria restringida de creador A` está restringida y no entra (desarrollo) | Pauta |
 | HQ-7 | Las dos propuestas de `docs/metricas.md` §3.4: CAC en las dos monedas y los tres grupos del origen del cierre | Desarrollo |
 | HQ-8 | ¿Adoptan la plantilla del 29-sep en las campañas **nuevas** de TI y CA? ¿Editar los `url_tags` de un anuncio activo lo manda a revisión o reinicia su aprendizaje? (si sí, los activos no se tocan) | Pauta |
 | HQ-9 | El **presupuesto del día** en el mensaje (pedido de operaciones): ¿la suma de los presupuestos diarios activos en Meta a primera hora, o un número que fija Pauta? ¿por programa? | Pauta |

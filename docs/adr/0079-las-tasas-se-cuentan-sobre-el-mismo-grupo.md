@@ -60,7 +60,7 @@ muestra"*, y el % de cierre de un closer es *"sobre las llamadas que hizo show"*
 - El número de una semana pasada puede subir días después. Es lo esperado y la pantalla lo anuncia.
 - `overview.md` §7 y `analytics.md` §6 se corrigen para decir esta definición.
 - **Por la enmienda del 24-oct**, las tasas suben cuando hay citas sin registrar (en Tactical C3, el 24-oct, 221 de
-  288 deals estaban en `agendada` con la cita ya pasada y el % de show daba 11%). El hueco ya no se esconde dentro de
+  muchos deals estaban en `agendada` con la cita ya pasada y el % de show salía muy bajo). El hueco ya no se esconde dentro de
   la tasa: aparece como un conteo de pendientes, que es un problema de registro de los closers y no de conversión.
   `docs/metricas.md` se actualiza en el mismo commit.
 
@@ -71,7 +71,7 @@ La cita pasada sin resultado sigue fuera del cociente y se muestra aparte; lo qu
 ## Enmienda 10-nov-2026 (desarrollo, audit del Hub 403 F1, D-A): Pauta usa este grupo, restringido a Paid
 
 La tabla semanal de Pauta (412) le pasaba a `showPorCita` **todas** las citas del rango, con las futuras y las sin resultado
-en el denominador: 4 % a 11 % de show donde el grupo da 33 % a 75 % (`docs/_archivo/audit-hub-2026-11-10.md` §1, I-1). El cierre y la
+en el denominador: un % de show varias veces menor que el del grupo (`docs/_archivo/audit-hub-2026-11-10.md` §1, I-1). El cierre y la
 agenda → venta mezclaban ventas de una semana con shows de otra. Pauta pidió ver show y close rate junto al gasto (reunión del
 7-nov), no otra fórmula. Por eso:
 

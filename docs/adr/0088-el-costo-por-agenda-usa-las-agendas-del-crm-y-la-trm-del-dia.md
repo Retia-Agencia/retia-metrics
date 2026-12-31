@@ -14,8 +14,8 @@
 ## Contexto
 
 - Meta cuenta las agendas con su pixel (`conversions` → `offsite_conversion.fb_pixel_custom.invitee_meeting_scheduled`)
-  y el CRM con las citas reales de Calendly. En 30X difieren hasta 166%. En Retia, del 9 al 13-oct: TI 47 contra
-  46, CA 51 contra 35 (preliminar). Con las del CRM, el costo por agenda de CA sale ~45% más caro.
+  y el CRM con las citas reales de Calendly. En 30X la diferencia es grande. En Retia, del 9 al 13-oct, TI casi coincide
+  y en CA Meta cuenta bastantes más (preliminar). Con las del CRM, el costo por agenda de CA sale más caro.
 - El ticket está en USD; el gasto, en COP, salvo dos cuentas de ComunicArte que están en USD. La migración 0057
   quitó `cohorts.trm_cohorte` y dejó abierta de dónde sale la tasa (A12).
 - Desarrollo, 14-oct: la TRM oficial, *"con cuidado: mostrar la tasa de cambio que se está usando en el momento en que

@@ -40,7 +40,7 @@ a través de esa jerarquía, así que tiene que tener **una** definición.
 
 ## Enmienda del 28-oct-2026: «Pagó sin llamada registrada» (medición del ticket 319)
 
-La medición en producción encontró que 25 de las 52 ventas históricas (18 de 32 en comunicarte, 7 de 18 en tactical)
+La medición en producción encontró que cerca de la mitad de las ventas históricas (más en comunicarte que en tactical)
 no tienen **ninguna** llamada en su deal: 20 vienen de la migración de las hojas (traen el deal y los abonos, no las
 llamadas) y 5 se crearon a mano sin pasar por una cita. No hay contra qué medir «mismo día» ni días hábiles, y
 meterlas en «Pagó después» lo habría inflado con ventas que no son un seguimiento. Desarrollo decidió un escalón aparte

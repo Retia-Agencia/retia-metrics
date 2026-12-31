@@ -57,8 +57,8 @@ miembros). Se cargan desde la UI una vez desplegado.
 ## Decisiones de implementación (lado CRM, 7-dic)
 
 - **Todas las cohortes.** Las cifras son las de Comercial › El día filtrado por closer y día **con la cohorte en «Todas»**,
-  no con la activa (el filtro por defecto del Hub). Medido en producción del 30-nov al 7-dic: entre 1 y 4 citas diarias por
-  programa son de deals de otra cohorte (Comunicarte 30-nov: 10 citas, 6 de la cohorte vigente); con la activa la closer
+  no con la activa (el filtro por defecto del Hub). Medido en producción del 30-nov al 7-dic: pocas citas diarias por
+  programa son de deals de otra cohorte (Comunicarte 30-nov: varias citas, no todas de la cohorte vigente); con la activa la closer
   vería menos de lo que hizo y no podría confirmar.
 - **Quién tiene línea:** el closer con citas, realizadas o ventas ese día. Las citas sin closer salen como «Sin closer», al
   final, para que la suma del bloque cuadre con El día del programa.

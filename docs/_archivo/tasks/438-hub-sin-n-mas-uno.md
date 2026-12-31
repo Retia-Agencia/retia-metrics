@@ -26,10 +26,10 @@ Con varias personas abriendo Hub › Pauta a la vez, el servidor local tardó 18
 25.000 consultas hacen fila en el pool. En producción cada consulta suma además una ida y vuelta de red.
 
 Firmas vistas en el registro (sentencia y veces por render):
-- `select "deal_id","moneda",sum("monto") … from "abonos" where "deal_id" in ([monto])` ×18 y
-  `select "id","valor_vendido_usd" from "deals" where "id" in ([monto])` ×18: `saldosDeDeals` (`lib/queries/saldo.ts`)
+- `select "deal_id","moneda",sum("monto") … from "abonos" where "deal_id" in ($1)` ×18 y
+  `select "id","valor_vendido_usd" from "deals" where "id" in ($1)` ×18: `saldosDeDeals` (`lib/queries/saldo.ts`)
   llamada **con un deal a la vez** desde un bucle. La función ya acepta una lista.
-- `select ("created_at" AT TIME ZONE 'America/Bogota')::date, count(*) from "calls" where program_id = [monto] …` ×12: una
+- `select ("created_at" AT TIME ZONE 'America/Bogota')::date, count(*) from "calls" where program_id = $1 …` ×12: una
   serie por closer o por tipo.
 - `select null::text, … min(coalesce("users"."closer_id", …))` ×12 y la de comisión
   (`deals left join users … comision_porcentaje`) ×8 a ×10: una por closer o por cohorte.

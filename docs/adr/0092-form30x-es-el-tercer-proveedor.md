@@ -25,7 +25,7 @@ La documentación (leída el 15-oct) y el form real (leído por la API, solo GET
   devuelve el mismo formato que el webhook. **Una key lee y edita CUALQUIER form de la compañía** (30X y EstadoX).
   Los scopes separan lectura de escritura, no un form de otro.
 - **El form de SBJ empuja a HubSpot** por su `salesFlow` (pipeline, team, producto
-  `segundocerebrojuridico_noviembre_2026`, USD 1.750). Es la integración de 30X y sigue viva.
+  `segundocerebrojuridico_noviembre_2026`). Es la integración de 30X y sigue viva.
 
 ## Decisión
 

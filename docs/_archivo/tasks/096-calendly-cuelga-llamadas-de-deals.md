@@ -284,7 +284,7 @@ y documentados en `.env.example` y `docs/operations.md` §3 y §4.1; `scripts/se
 `.env.local` solo esas dos llaves.
 
 **Para cerrar, en orden:**
-1. ✅ desarrollo aplicó su **0038** y el trabajo de desarrollo B quedó empujado a `main`.
+1. ✅ Desarrollo aplicó su **0038** y el trabajo de desarrollo B quedó empujado a `main`.
 2. Recorrido de `/ajustes/usuarios` en navegador (consola abierta, abrir cada selector) y vincular la
    cuenta de Calendly de cada closer en cada programa. Hasta entonces nadie es host registrada.
 3. **El webhook** (A5 decidida por desarrollo: ver "A5: webhook" arriba), lo único de código que bloquea: sin él

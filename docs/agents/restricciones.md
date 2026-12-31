@@ -6,7 +6,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 
 <a id="dedup-obligatorio-por-correo"></a>
 - **Dedup obligatorio por correo.** Toda tasa se calcula sobre personas, nunca sobre filas. La
-  BBDD de Tactical Investor tiene ~2.950 filas que son ~1.840 personas, y hay un correo con 12
+  BBDD de Tactical Investor tiene muchas mas filas que personas, y hay un correo con varias
   aplicaciones. Calcular sobre filas infla las tasas ~60% y toda decision de presupuesto sale
   mal. La garantia vive en un indice unico de la base, no solo en el codigo (ADR 0005).
 <a id="programa-como-frontera"></a>
@@ -18,7 +18,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   `calls_huella_idx`, `ad_spend_huella_idx`, `productos_programa_nombre_idx`,
   `cohorts_programa_codigo_idx`— y `lead_contactos.program_id` esta **denormalizado a proposito**
   para poder hacerlo. **De nada sirve combinar metricas de programas:** ComunicArte y Tactical tienen
-  tickets distintos (USD 797 vs 1.500), economia distinta y umbrales distintos, asi que una cifra
+  tickets distintos, economia distinta y umbrales distintos, asi que una cifra
   que los sume no significa nada y **se ve perfectamente creible**. **Desde el 9-nov (ADR 0125) la base lo garantiza:** `UNIQUE (id, program_id)` y FK compuestas impiden un hijo de otro programa, y `programs` borra con `restrict` hacia leads, deals, llamadas, abonos, cohortes y fuentes. **Excepcion unica, 24-sep (ADR
   0048):** el Dashboard ofrece "todos los programas" y ahi **solo suma magnitudes sumables en la misma
   unidad** (conteos, caja en USD, gasto); tasas, meta, meta dinamica, CPL, ROAS y comision van por
@@ -32,7 +32,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 - **El ORIGEN de un lead tiene dos mitades y ninguna se inventa (ADR 0044, ADR 0045).** De donde vino
   el clic lo dice el **UTM**, que es texto copiado de la fuente y **no se normaliza ni se reescribe**
   (ADR 0004). Quien lo trajo lo dice `leads.traido_por_user_id`, que es una **FK real a `users`,
-  nunca texto** — escribirlo como nombre repetiria el ADR 0030 con `closer B`, `maru` y `closer maru`
+  nunca texto** — escribirlo como nombre repetiria el ADR 0030 con `Eva`, `eva` y `closer eva`
   como tres closers. **Un closer no teclea un UTM: tiene un enlace de captacion**, por closer y
   programa, **calculado y no guardado** (ADR 0024). Y el estandar de UTM son **TRES campos,
   uno solo para todos los programas** (desarrollo, 21-sep): `utm_source` la plataforma, `utm_medium` el tipo
@@ -48,7 +48,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   Tactical; y el 29-sep: en el `facebook / cpc` historico de Retia es el conjunto). **Desde el 14-oct (ADR 0087, ticket 246) el area y el canal salen de una REGLA, no
   de un catalogo:** `utm_medium` pago (`cpc`, `paid_social`, `paid`) = Paid; `referido` = Referidos; con
   `utm_source` o `utm_medium` = Organico; sin ninguno = Sin UTM. El canal es la primera palabra de
-  `utm_source` (con alias: `ig`, `fb`...) y la cuenta el resto (`instagram rosario` = Instagram · creador B). La
+  `utm_source` (con alias: `ig`, `fb`...) y la cuenta el resto (`instagram creador_b` = Instagram · creador B). La
   respuesta vive en `resolverCanal` (`lib/atribucion/canal.ts`) y nadie la duplica; la tabla `canales` sigue
   en el esquema pero ya no la lee nadie: su pantalla de Ajustes es un redirect a Hub › Origen (248). Ningun link de organico o
   de closer se arma a mano: sale del builder del CRM; los de Meta los arma Meta con sus macros. Una macro que
@@ -294,7 +294,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
 <a id="prueba-de-necesidad"></a>
 - **Prueba de necesidad antes de construir.** El ticket que crea un módulo de `lib/`, una tabla, una ruta, un cron, un
   endpoint de máquina o una herramienta o acción MCP responde en su encabezado:
-  1. `pedido_por:` persona y cita (transcripción, reporte, mensaje). "Desarrollo" vale solo si dice qué problema de negocio resuelve.
+  1. `pedido_por:` persona y cita (transcripción, reporte, mensaje). "Ana" vale solo si dice qué problema de negocio resuelve.
   2. `usuarios:` cuántas personas y con qué rol.
   3. `pantalla:` el objeto donde vive (Programa, Deal, Lead, Perfil, Hub) o "ninguna" con su porqué.
   4. `medida_de_uso:` la consulta que dirá si se usa (filas, `mcp_llamadas`, `change_log.origen`, logs).
@@ -364,14 +364,14 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   cuantas tiene. Lo que no puede pasar es que la app diga "borrado" habiendo desactivado.
   Ningun slug de programa aparece en `lib/`, `app/` ni `components/`.
 <a id="identidad-de-closer"></a>
-- **`Desarrollo` y `mani` son el MISMO closer (ADR 0030).** `closerId` es texto copiado (ADR 0030) que
+- **`Ana` y `ana` son el MISMO closer (ADR 0030).** `closerId` es texto copiado (ADR 0030) que
   producen dos fuentes que no se hablan: la columna Closer de las hojas, escrita a mano, y el
   formulario de la app. **El texto se guarda como se escribio** —la ortografia de la hoja es suya,
   ADR 0004—, pero la pregunta "¿son el mismo closer?" la contesta `lib/closers/identidad.ts` y
   nadie mas: `mismoCloser` en memoria, `igualCloser` en SQL, `claveDeCloser`/`claveDeCloserSql`
   para agrupar. Que no haya dos cuentas reclamando el mismo closer lo garantiza un **indice unico
   sobre la forma normalizada** (migracion 0015), no el codigo (ADR 0005). 🩸 Salio del primer
-  recorrido real en `production`: el `closer_id` quedo en `mani` mientras el de la otra closer era
+  recorrido real en `production`: el `closer_id` quedo en `ana` mientras el de la otra closer era
   `closer B`, y con comparacion cruda eso son **dos closers en todas las metricas, sin un solo error**
   — el comparativo muestra dos filas, el filtro devuelve la mitad, y la reja de la anulacion le
   dice "la registro otro closer" a quien la registro.
@@ -430,13 +430,13 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   ataja lo que no se puede leer; el agujero que quedaba era lo que SI se lee y no significa nada.
   Una hoja traia `1/1/0001 0:00:00` como "vacio", `parsearFecha` lo leia sin un solo error como el
   1 de enero del ano 1, y esas personas caian fuera de todo rango de fechas: dejaban de contar como
-  lead **sin error, sin cifra rara y sin nada que revisar**. Era el 39% de un programa. Por eso
+  lead **sin error, sin cifra rara y sin nada que revisar**. Era mas de un tercio de un programa. Por eso
   `parsearFecha` tiene un piso de plausibilidad (`ANO_MINIMO_PLAUSIBLE`, ano 2000) y devuelve
   `null`, que es lo que el centinela de verdad significa. **Cuando entre otro tipo de dato desde una
   hoja, preguntale lo mismo: ¿cual es el valor que esta fuente escribe cuando no sabe?** Y ojo con
   el efecto de segundo orden, que fue el peor: el dedup conserva la fecha mas antigua, asi que el
   ano 1 le ganaba a las buenas y **una sola fila envenenada le borraba la fecha real a alguien que
-  si la tenia** (839 de las 1.034). Tests en `tests/sheets-mapeo.test.ts`.
+  si la tenia** en la mayoria de los casos. Tests en `tests/sheets-mapeo.test.ts`.
 
 **Rendimiento y escala** — observados en produccion, no decididos en una reunion. Trata cualquier
 cambio que los rompa como una regresion, y cualquier crecimiento que los supere como una senal de
@@ -444,7 +444,7 @@ que hay que re-pensar el diseno:
 
 <a id="sync-en-lotes"></a>
 - **Toda operación sobre el set completo se escribe por lotes desde el principio**, para caber en una función de Vercel.
-  Medido con 1.253 personas: fila por fila tardaba 161 segundos y se pasaba; con lotes de 200, 4,0 segundos.
+  Medido con más de mil personas: fila por fila tardaba 161 segundos y se pasaba; con lotes de 200, 4,0 segundos.
 <a id="costo-medido"></a>
 - **El costo de una pantalla es el número de idas y vueltas a la base y los megas que baja, no lo que tarda cada
   consulta** (medido el 14-nov, `docs/_archivo/estudio-rendimiento-y-conexion.md` §13.2): las consultas tardan de 0,06 a 23 ms

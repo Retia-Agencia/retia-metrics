@@ -101,7 +101,7 @@ misma categoria en dos programas.
   su redaccion), pero eso choca con querer un embudo comparable entre programas. No se decide de
   paso.
 
-## 🎯 desarrollo, 20-sep: son DOS campos, no uno. `estado` y `etapa`
+## 🎯 Desarrollo, 20-sep: son DOS campos, no uno. `estado` y `etapa`
 
 Esto **desarma la tension de "dos escritores sobre el mismo campo"** que este ticket tenia
 escrita arriba, y hay que leerlo antes de disenar nada.

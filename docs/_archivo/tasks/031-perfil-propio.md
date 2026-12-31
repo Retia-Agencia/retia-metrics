@@ -124,7 +124,7 @@ la pantalla: se hizo clic en todo lo que abre, que es lo que rompe en Base UI.
   Se ve la cabecera, el grupo "Ver como" con sus tres radios, "Mi perfil" y "Cerrar sesión".
 - **"Mi perfil" navega a `/perfil`** y la pantalla renderiza identidad (nombre, correo) + el
   `closer_id` con su explicación.
-- **Escritura real:** `desarrollo` → `desarrollo Prueba` → toast *"closer_id actualizado"* → en la base quedó
+- **Escritura real:** `Ana` → `Ana Prueba` → toast *"closer_id actualizado"* → en la base quedó
   el valor nuevo y **exactamente UNA fila** en `change_log` (`campo: closerId`, `origen: app`, con
   el `userId` de quien lo hizo). El molde hizo lo que promete: solo registra la columna que cambió.
 - **En vista `closer` el input desaparece** y queda texto plano con *"Solo un administrador puede
@@ -145,5 +145,5 @@ ajenos metidos a mano. **Se ignoraron los dos** y la escritura cayó en la propi
 esquema zod solo admite `closerId` y la acción pasa `session.user.id`. No hay camino para que el
 objetivo venga del input.
 
-Los tres cambios de prueba en `dev` quedaron revertidos (`closer_id` volvió a `desarrollo`); las 4 filas
+Los tres cambios de prueba en `dev` quedaron revertidos (`closer_id` volvió a `Ana`); las 4 filas
 de `change_log` que generaron se dejan porque son historia real de la base de pruebas.

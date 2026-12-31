@@ -16,7 +16,7 @@ El concepto `adicional` quedó como compatibilidad y hoy confunde: dos formas de
 descarta para mantener una sola forma, la que se usa.
 
 Producción, 7-dic (lectura de solo lectura): **3 abonos `adicional`, 1 vigente y 2 anulados, contra 171 de `ticket`**.
-El vigente ([monto], 21-oct, nota "1:1 con rosario") ya cuelga de la línea `comunicarte_1_1_c3`, cuyo
+El vigente ([monto], 21-oct, nota "1:1 con creador_b") ya cuelga de la línea `comunicarte_1_1_c3`, cuyo
 valor vendido es [monto] y no tiene ningún abono `ticket`, en un deal Abonado.
 
 Dónde vive hoy el concepto: el enum `concepto_abono` y `abonos.concepto` (`lib/db/schema.ts:90`, `:1554`);

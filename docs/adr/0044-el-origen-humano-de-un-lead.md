@@ -24,7 +24,7 @@ CRM y **calculado, nunca guardado** (el mismo generador de los links de campaña
   &utm_campaign=<campaña de referidos del programa>&utm_content=<código opaco del closer>
 ```
 
-El código es opaco, nunca el nombre (`closer B`, `maru` y `closer B` serían tres closers, ADR 0030).
+El código es opaco, nunca el nombre (`Eva`, `eva` y `Eva Díaz` serían tres closers, ADR 0030).
 El formulario ya captura `utm_content`: cero cambios en Typeform. El lead que entra así trae sus
 respuestas del formulario, que es lo que el closer necesita para trabajarlo.
 

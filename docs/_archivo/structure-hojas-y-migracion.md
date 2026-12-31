@@ -47,8 +47,8 @@ mira el Typeform al decidir quién ve el Calendly):
 | Cartera | lo que se debe vive en cuatro lugares (columna Cartera, notas, `Cash collected` contra `Precio final`, pestaña de Hotmart) | nada marca una cuota como pagada |
 | Atribución | el origen de una venta es un `VLOOKUP` por correo hacia la hoja madre; el ROAS por cohorte se calculaba a mano | un correo mal escrito rompe el vínculo; el semáforo `🚨 Urgencias` mide registros y agendas, no ventas |
 
-Llamadas registradas al 20-sep: Tactical 184 (show [%], cierre [%] sobre shows) y ComunicArte 235
-(show [%], cierre [%]). Closer A hacía el [%] de las llamadas de Tactical y el [%] de las de
+Llamadas registradas al 20-sep: Tactical 184 (show [n],4%, cierre [%] sobre shows) y ComunicArte 235
+(show [n],8%, cierre [%]). Closer A hacía el [%] de las llamadas de Tactical y el [%] de las de
 ComunicArte.
 
 **El incidente que justifica la ingesta idempotente:** entre el 27-ago y el 4-sep, varios leads de

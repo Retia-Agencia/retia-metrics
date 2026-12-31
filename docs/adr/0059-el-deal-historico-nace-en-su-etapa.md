@@ -20,7 +20,7 @@ lo que pasó **antes** del CRM. Las mutaciones que existen no pueden expresarlo:
 - `agregarLlamada` crea una llamada `agendada` y mueve el deal.
 - `deals` no tiene cómo reconocer lo migrado. Un deal en Completo **no ocupa el cupo** del lead (el
   índice es parcial), así que una segunda corrida lo duplicaría **sin un solo error**.
-- Ya hay 48 deals vivos en producción, entrados por el webhook desde el 28-sep.
+- Ya hay deals vivos en producción, entrados por el webhook desde el 28-sep.
 
 Y la hoja no sabe cuándo pasó cada cosa: los estudiantes de Julio (TI) y Agosto (CA) no traen fecha de
 venta, los 10 `Parcial` de Julio no dicen cuánto se cobró, y los `Registro 1-5` no tienen fecha salvo

@@ -52,8 +52,7 @@ dependencias), PNG y CSV.
 
 Queda una pregunta sin responder que conviene resolver ANTES de codear: **cómo es el reporte
 diario de operaciones que este PDF viene a reemplazar.** La sesión del 18-sep no lo pudo mirar (el
-clasificador de permisos bloqueó la lectura del grupo *Ventas ComunicArte*, con razón: esos grupos
-tienen credenciales). Sin ese formato a la vista, el PDF se va a inventar una estructura y el
+clasificador de permisos bloqueó la lectura del grupo *Ventas ComunicArte*, con razón). Sin ese formato a la vista, el PDF se va a inventar una estructura y el
 equipo va a seguir mandando el de operaciones.
 
 ## Done cuando

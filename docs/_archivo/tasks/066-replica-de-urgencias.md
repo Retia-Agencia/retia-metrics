@@ -16,11 +16,11 @@ dia y un cubo de "otros".
 
 ## Los canales reales (medidos en la hoja)
 
-`facebook / cpc` · `direct / organic` · `instagram rosario / linktree` ·
-`instagram milena / linktree` · `instagram rosario / stories` ·
+`facebook / cpc` · `direct / organic` · `instagram creador_b / linktree` ·
+`instagram creador_a / linktree` · `instagram creador_b / stories` ·
 `leadmagnetdiagnostico / pdf` · `(sin atribucion)`
 
-🎯 Los `utm_source` **ya nombran personas** (`instagram rosario`, `instagram milena`). Salen de los
+🎯 Los `utm_source` **ya nombran personas** (`instagram creador_b`, `instagram creador_a`). Salen de los
 encabezados de `_urg_data` de la hoja de ComunicArte, fila 1. Se quedan como `utm_source`; si
 alguna vez se normalizan a un catalogo de origen humano, es otro ticket.
 
@@ -48,7 +48,7 @@ Si.
 El cubo único `(sin atribucion)` de arriba contradice el ADR 0045 y el ticket 085. Se muestran
 **dos**, siempre, con conteo y porcentaje: **sin UTM** (llegó sin origen) y **(sin clasificar)** (trae
 UTM pero no casa con ningún canal ni campaña). Los canales se leen del catálogo de Canales (ticket
-101), y los valores históricos como `instagram rosario / linktree` se clasifican con sus reglas.
+101), y los valores históricos como `instagram creador_b / linktree` se clasifican con sus reglas.
 
 ---
 
@@ -66,7 +66,7 @@ UTM pero no casa con ningún canal ni campaña). Los canales se leen del catálo
 - **Las cubetas:** las dos de la corrección del 24-sep, **sin UTM** y **sin clasificar**, salen siempre con
   conteo y % del día, aunque estén en cero. Sale también **sin envío de origen** (una agenda cuyo deal no
   nació de un envío): sin ella el % del día no sumaría 100. Una macro sin expandir cuenta como ausente
-  (`resolverCanal`). Los valores históricos como `instagram rosario / linktree` se clasifican con su fila en
+  (`resolverCanal`). Los valores históricos como `instagram creador_b / linktree` se clasifican con su fila en
   el catálogo (probado).
 - **Semáforo:** `semaforoDelDia`, puro: el día ≥ promedio es `exito` ("En ruta"); ≥ 75% del promedio,
   `alerta` ("Atento"); debajo, `peligro` ("Atrasado"); sin promedio, ninguno ("no hay contra qué

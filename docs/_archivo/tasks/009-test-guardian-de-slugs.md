@@ -14,7 +14,7 @@ Un test falla si alguien escribe el slug o el nombre de un programa en `lib/`, `
 
 ## Alcance
 - Dentro: `tests/contrato-extension.test.ts` que recorre esos tres directorios y busca
-  `comunicarte`, `tactical` y `vieira` (sin distinguir mayúsculas). Reporta archivo y línea.
+  `comunicarte`, `tactical` y `<apellido-del-creador>` (sin distinguir mayúsculas). Reporta archivo y línea.
 - Dentro: excepciones explícitas y comentadas solo si son inevitables (por ejemplo un comentario
   histórico en `lib/sheets/dedup.ts`); preferir reescribir el comentario.
 - Fuera: arreglar las violaciones. Eso es el ticket 010. Este test nace en rojo y 010 lo pone en

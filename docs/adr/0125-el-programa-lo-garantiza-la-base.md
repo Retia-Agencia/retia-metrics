@@ -6,7 +6,7 @@
 
 ## Contexto
 
-La frontera de programa en las tablas hijas (`lead_contactos`, `deals`, `calls`, `abonos`, `eventos_meta`) vivía solo en el código: `program_id` está denormalizado a propósito y nada impedía que apuntara a un padre de otro programa. Medido el 9-nov en producción (solo SELECT): 0 filas divergen en las seis relaciones (4.062 leads, 4.066 deals, 1.130 llamadas, 82 abonos). Además `programs` borraba en cascada hacia `leads`, `deals`, `calls`, `abonos`, `cohorts` y `sources`, contra el ADR 0026, y los hijos de esos hijos ya eran `restrict`, así que un `DELETE` de programa habría fallado a medias.
+La frontera de programa en las tablas hijas (`lead_contactos`, `deals`, `calls`, `abonos`, `eventos_meta`) vivía solo en el código: `program_id` está denormalizado a propósito y nada impedía que apuntara a un padre de otro programa. Medido el 9-nov en producción (solo SELECT): 0 filas divergen en las seis relaciones. Además `programs` borraba en cascada hacia `leads`, `deals`, `calls`, `abonos`, `cohorts` y `sources`, contra el ADR 0026, y los hijos de esos hijos ya eran `restrict`, así que un `DELETE` de programa habría fallado a medias.
 
 ## Decisión
 

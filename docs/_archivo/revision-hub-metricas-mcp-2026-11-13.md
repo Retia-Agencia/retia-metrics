@@ -95,7 +95,7 @@ viva: ComunicArte trae varias ventas en el Excel contra 28 en el CRM (fila 412 d
 | 414 | Igualar al boceto |
 | 412 | Tabla semanal en producción fila por fila; nota del ROAS en "Cómo se calcula" |
 | 350 | Las 5 casillas: caso armado a mano, anulados y otro programa, CSV sin columnas de persona, cobertura, recorrido |
-| 248 | 3 casillas: el par `instagram francisco`, la suma por par con test, recorrido |
+| 248 | 3 casillas: el par `instagram creador_c`, la suma por par con test, recorrido |
 | 390 | Medir la cobertura antes y después; el "parcial" en toda razón que dependa del resultado |
 | 348, 383 | Conectar clientes reales (Claude Code, claude.ai, ChatGPT), comparar una cifra con el Hub, `test:humo`, guía en `operations.md` |
 | 424 | El sí de media B |

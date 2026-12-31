@@ -21,7 +21,7 @@ Base de medida: `lib` 88.163 + `components` 25.268 + `app` 13.099 = **126.530 l�
 | Retirable (pasarela de pagos, migración y lectura de Sheets, rutas viejas de redirección) | ~3.800 | **3,0 %** |
 
 El CRM es de verdad un CRM: tres cuartas partes del código sirven a lo que gerencia y los closers usan, y el uso medido
-lo confirma (closers: 3.323 cambios en 30 días; gerencia: 1.473 llamadas al MCP de lectura). El exceso está concentrado
+lo confirma (los closers registran cambios a diario y gerencia consulta el MCP de lectura). El exceso está concentrado
 y es medible: una capa de 64 acciones MCP usada 14 veces en 33 días, 16 tablas del cockpit vacías, un cron de Grain que
 guarda transcripts que nadie lee, un webhook de pasarela con 0 compras y tablas de funciones sin una sola fila. Lo más
 caro no es el código de producto sino lo que lo rodea: 84k líneas de tests, 75k de docs, 138 ADR y 506 tickets.
@@ -37,46 +37,46 @@ producción medida el 9-dic.
 
 | Módulo / ruta | Qué hace | Rol | Quién lo pidió | Estado | Líneas | Veredicto |
 |---|---|---|---|---|---:|---|
-| `lib/deals` + `components/deals` + `p/[programa]/deals` | Deal central, etapas por `moverEtapa`, líneas por SKU, abonos, citas | closer, gerente | ADR 0037, 0137, 0139 (G-13 de gerencia, `docs/hub.md:47`) | vivo: 5.679 deals, 9.732 cambios de etapa | 8.482 + 8.179 + 355 | Núcleo: es el objeto central |
+| `lib/deals` + `components/deals` + `p/[programa]/deals` | Deal central, etapas por `moverEtapa`, líneas por SKU, abonos, citas | closer, gerente | ADR 0037, 0137, 0139 (G-13 de gerencia, `docs/hub.md:47`) | vivo | 8.482 + 8.179 + 355 | Núcleo: es el objeto central |
 | `lib/queries` (sin `mcp-lectura`) | Las consultas de métricas y listas (C-2) | todos | ADR 0115, `lo-que-toca-hacer.md:16` | vivo | ~19.860 núcleo + 2.911 soporte | Núcleo; el tamaño es tema de frente 1 |
 | `lib/catalogo` | Molde de catálogos editables con rastro | gerente | ADR 0012, 0029 | vivo | 6.490 | Núcleo (regla #catalogo-por-molde) |
 | `lib/db` | Esquema, cliente y medidor | todos | ADR 0047 | vivo; 77 tablas | 4.322 (450 son del cockpit) | Núcleo, menos el bloque del cockpit |
-| `lib/calendly` | Webhook de citas, agendar, reagendar, cancelar | closer | ADR 0049, 0096, 0100, 0145 | vivo: 1.753 llamadas | 4.135 | Núcleo |
-| `lib/ingesta` + `api/webhooks/formularios` | Entrada de leads por webhook (Typeform, Dapta) | sistema | ADR 0055, 0058 | vivo: 9.847 envíos, 13.241 sobres | 3.616 + 181 | Núcleo: es la única puerta de leads |
+| `lib/calendly` | Webhook de citas, agendar, reagendar, cancelar | closer | ADR 0049, 0096, 0100, 0145 | vivo | 4.135 | Núcleo |
+| `lib/ingesta` + `api/webhooks/formularios` | Entrada de leads por webhook (Typeform, Dapta) | sistema | ADR 0055, 0058 | vivo | 3.616 + 181 | Núcleo: es la única puerta de leads |
 | `lib/auth` | Roles, capacidades, guardas | todos | ADR 0003, 0025, 0149 | vivo | 1.849 | Núcleo |
 | `lib/metricas`, `lib/hub`, `lib/hub-programa`, `lib/hub-todos`, `components/hub`, `components/dashboard`, `components/graficas`, `components/filtros`, rutas `hub`, `p/[programa]/hub` | El Hub: Comercial, Dinero, Pauta, Objetivos, por programa y de todos | gerente | Weekly 3 y 4-nov (`docs/hub.md:21-53`), gerencia comercial (`docs/hub-simple.md:33-45`), D-8 de desarrollo (`docs/hub-simple.md:63`) | vivo | 2.534 + 1.598 + 567 + 302 + 878 + 1.631 + 906 + 588 + ~1.000 | Núcleo: es lo que gerencia pidió |
 | `lib/metas`, `lib/cohortes`, `lib/cohortes-por-defecto.ts` | Objetivo de cupos por SKU y ciclo | gerente | ADR 0151, G-7 (`docs/hub.md:41`) | vivo | 433 + 219 + 6 | Núcleo (ver P-10 por el nombre) |
 | `lib/mi-espacio` + `mi-espacio` | Pantalla del closer: métricas, novedades, conexiones | closer | ADR 0082, ticket 164 | vivo | 938 + 1.083 + 335 | Núcleo |
-| `p/[programa]/leads`, `lib/leads`, `components/leads` | Lista y ficha de leads | closer, gerente | ADR 0035 | vivo: 5.671 leads | 285 + 87 + 213 + 1.145 | Núcleo |
+| `p/[programa]/leads`, `lib/leads`, `components/leads` | Lista y ficha de leads | closer, gerente | ADR 0035 | vivo | 285 + 87 + 213 + 1.145 | Núcleo |
 | `p/[programa]/inbox`, `lib/inbox` | Qué hacer hoy, sin filtrar | closer | ADR 0050 | vivo | 194 + 20 | Núcleo |
 | `p/[programa]/students`, `lib/students` | Quién pagó, onboarding, saldo | customer success (5 activos) | tickets 517, 518 | vivo | 431 + 234 | Núcleo |
 | `p/[programa]/calls`, `lib/calls`, `lib/llamadas` | Lista de llamadas y CSV de Grain | gerente | ADR 0066 | vivo | 160 + 68 + 21 + 55 | Núcleo (ver P-10 por el nombre) |
 | `p/[programa]/programa`, `lib/programa`, `lib/programas` | Configurar un programa (formularios, Calendly, integraciones) | gerente | ADR 0057, 0132 | vivo: 5 programas | 641 + 83 + 195 | Núcleo |
 | `ajustes/usuarios`, `ajustes/catalogos`, `ajustes/canales`, `lib/ajustes`, `components/admin` | Usuarios, roles, catálogos | gerente | ADR 0118, 0077 | vivo: 28 usuarios | 112 + 117 + 1.142 | Núcleo |
-| `lib/deshacer` | Revertir un movimiento con motivo | closer, gerente | ADR 0117 (pedido de operaciones, `docs/adr/0117-deshacer-con-motivo-opcional.md:3`) | vivo: 32 reversiones, 28 de closers | 713 | Núcleo: se usa de verdad |
+| `lib/deshacer` | Revertir un movimiento con motivo | closer, gerente | ADR 0117 (pedido de operaciones, `docs/adr/0117-deshacer-con-motivo-opcional.md:3`) | vivo, sobre todo por closers | 713 | Núcleo: se usa de verdad |
 | `lib/crm`, `lib/closers`, `lib/mutations`, `lib/abonos`, `lib/navegacion`, raíz de `lib/*.ts` | Rastro, identidad de closer, personas, formato, periodo | todos | ADR 0042, 0030 | vivo | 289 + 167 + 190 + 70 + 199 + 2.607 | Núcleo (infraestructura de dominio) |
-| `lib/archivos`, `api/cron/comprobantes` | Comprobantes en Storage y respaldo en Drive | closer | ADR 0085 | vivo: 152 archivos | 773 + 30 | Núcleo |
+| `lib/archivos`, `api/cron/comprobantes` | Comprobantes en Storage y respaldo en Drive | closer | ADR 0085 | vivo | 773 + 30 | Núcleo |
 | `lib/cierre-de-ventas`, `api/cierre-de-ventas` | Texto del cierre de ayer por closer para Juanito a las 7 | grupo de ventas | Gerencia comercial P-8 (`docs/hub-simple.md:40`), ticket 509 | a medias: lado CRM en main, lado Juanito sin verificar (`docs/tasks/509-*.md:5`) | 160 + 29 | Núcleo (pedido explícito) |
-| `lib/pendientes-de-closer`, `api/pendientes/*` | Recordatorio de pendientes a cada closer | closer | Desarrollo, 13-nov (ticket 428) | vivo: 135 envíos | 451 + 51 | Núcleo débil: pedido de desarrollo, no de negocio; ver P-09 |
+| `lib/pendientes-de-closer`, `api/pendientes/*` | Recordatorio de pendientes a cada closer | closer | Desarrollo, 13-nov (ticket 428) | vivo | 451 + 51 | Núcleo débil: pedido de desarrollo, no de negocio; ver P-09 |
 
 ### 2.2 Soporte necesario
 
 | Módulo / ruta | Qué hace | Rol | Quién lo pidió | Estado | Líneas | Veredicto |
 |---|---|---|---|---|---:|---|
-| `lib/pauta`, `components/pauta`, `api/cron/pauta`, consultas de ROAS y atribución | Gasto de Meta, ROAS, costo por agenda, origen | gerente, pauta | Gerencia (`lo-que-toca-hacer.md:27`), Pauta 7-nov (`docs/paid-media-2026-11-09.md`) | vivo: 744 sincronizaciones, 4.874 filas de gasto | 2.816 + 1.298 + ~2.900 | Soporte: es la métrica de pauta pedida |
+| `lib/pauta`, `components/pauta`, `api/cron/pauta`, consultas de ROAS y atribución | Gasto de Meta, ROAS, costo por agenda, origen | gerente, pauta | Gerencia (`lo-que-toca-hacer.md:27`), Pauta 7-nov (`docs/paid-media-2026-11-09.md`) | vivo | 2.816 + 1.298 + ~2.900 | Soporte: es la métrica de pauta pedida |
 | `lib/semaforo`, `api/semaforo/*`, `lib/reporte-whatsapp`, `lib/objetivos` | Semáforo de costo por agenda por WhatsApp, horas configurables | grupo de pauta | "pedido de gerencia" (`docs/operations.md:139`), ADR 0089 | vivo: 2 de 4 reportes activos | 1.060 + 332 + 637 + 142 | Soporte, con reserva: gerencia comercial dijo que Juanito manda demasiado (`docs/hub-simple.md:41`). Ver P-09 |
 | `api/cron/proyeccion-roas` | ROAS proyectado y su confirmación | gerente | Gerencia, weekly 3-nov (`docs/adr/0126-roas-proyectado-y-su-confirmacion.md:8`) | vivo: 110 proyecciones, **4 confirmadas** | 38 + consultas | Soporte; el paso de confirmar no se usa (P-13) |
-| `lib/avisos-cs`, `api/semaforo/estudiantes-nuevos` | Aviso de estudiante nuevo a Customer Success | CS | Gerencia en Ventas creador C (`docs/adr/0128-aviso-de-estudiante-nuevo-a-customer-success.md:3`) | vivo: 89 envíos | 232 + 37 | Soporte (pedido explícito y usado) |
-| `lib/alertas`, `lib/salud`, `api/salud/*` | Alertas técnicas y cierre diario al grupo Health | developer | Desarrollo tras la caída del 12-nov (`docs/adr/0130-toda-alerta-tecnica-sale-por-un-solo-contrato.md:3,14`) | vivo | 208 + 106 + 40 | Soporte: la caída perdió 38 aplicaciones (`docs/operations.md`, tabla §9, 12-nov) |
+| `lib/avisos-cs`, `api/semaforo/estudiantes-nuevos` | Aviso de estudiante nuevo a Customer Success | CS | Gerencia en Ventas creador C (`docs/adr/0128-aviso-de-estudiante-nuevo-a-customer-success.md:3`) | vivo | 232 + 37 | Soporte (pedido explícito y usado) |
+| `lib/alertas`, `lib/salud`, `api/salud/*` | Alertas técnicas y cierre diario al grupo Health | developer | Desarrollo tras la caída del 12-nov (`docs/adr/0130-toda-alerta-tecnica-sale-por-un-solo-contrato.md:3,14`) | vivo | 208 + 106 + 40 | Soporte: la caída perdió aplicaciones (`docs/operations.md`, tabla §9, 12-nov) |
 | `ajustes/salud` | Entregas del webhook y salud de fuentes | gerente | ticket 110 | vivo | 371 + 38 | Soporte |
 | `lib/integraciones` | Secretos por programa (Calendly, Meta, Dapta, CAPI) | gerente | ADR 0095 | vivo: 20 filas | 376 + 495 | Soporte |
 | `lib/meta-capi`, `api/cron/meta-capi` | Devuelve las ventas a Meta como Purchase | pauta | Operaciones y pauta A, 19-oct (`docs/adr/0097-el-crm-le-devuelve-las-ventas-a-meta.md:3`) | vivo: 114 enviados hasta el 9-dic, disparado por `pg_cron` cada 5 min | 317 + 18 | Soporte, sin dueño: operaciones salió y nadie ve el dataset (P-14) |
 | `lib/trm` | Tasa oficial del día (datos.gov.co) | sistema | ADR 0088 | vivo: 68 tasas | 235 | Soporte: evita convertir moneda en silencio |
 | `lib/retencion`, `api/cron/retencion`, `api/cron/mcp-retencion` | Poda de sobres, entregas, notificaciones y bitácora MCP | sistema | ADR 0127 | vivo | 151 + 35 | Soporte (egress de Supabase) |
 | `lib/typeform` | Abandono por pregunta del formulario | pauta | ticket 126, `docs/analytics.md` PT-08 | vivo (embudo del formulario en Pauta) | 127 | Soporte |
-| `lib/notificaciones-calendly` | Novedades de Calendly en Mi espacio | closer | ticket 201 (anotaciones A-102 a A-104) | **a medias**: 1.764 creadas, 3 leídas; roto del 9-oct al 9-dic (`docs/tasks/537-novedad-calendly-vista-al-abrir.md:12-18`) | 177 | Soporte en prueba (P-06) |
+| `lib/notificaciones-calendly` | Novedades de Calendly en Mi espacio | closer | ticket 201 (anotaciones A-102 a A-104) | **a medias**: casi ninguna leída; roto del 9-oct al 9-dic (`docs/tasks/537-novedad-calendly-vista-al-abrir.md:12-18`) | 177 | Soporte en prueba (P-06) |
 | `recursos`, `p/[programa]/recursos`, `components/resources` | Links de brochures y pagos | closer | ADR 0017, closers 24-sep (`docs/overview.md:162,368`) | **construido sin contenido**: tabla `recursos` con 0 filas | 22 + 155 + 622 | Soporte sin uso (P-07) |
-| MCP de lectura: `lib/mcp` (sin acciones), `lib/queries/mcp-lectura`, `lib/oauth`, `api/mcp`, `api/oauth`, `.well-known`, `oauth/autorizar` | 23 herramientas, SQL de solo lectura, OAuth por persona | gerente, developer | ADR 0119 (daily 28-oct), ADR 0135 (pedido de desarrollo 8-nov para gerencia y pauta) | vivo: 1.791 llamadas en 33 días, 1.473 de 3 gerentes | 4.873 + 519 + 559 + 371 | Soporte: gerencia lo usa a diario |
+| MCP de lectura: `lib/mcp` (sin acciones), `lib/queries/mcp-lectura`, `lib/oauth`, `api/mcp`, `api/oauth`, `.well-known`, `oauth/autorizar` | 23 herramientas, SQL de solo lectura, OAuth por persona | gerente, developer | ADR 0119 (daily 28-oct), ADR 0135 (pedido de desarrollo 8-nov para gerencia y pauta) | vivo, casi todo de gerencia | 4.873 + 519 + 559 + 371 | Soporte: gerencia lo usa a diario |
 
 ### 2.3 Sobre-ingeniería
 
@@ -110,8 +110,7 @@ producción medida el 9-dic.
 - **Dónde:** `lib/mcp/acciones/` (51 archivos, 5.217 líneas); `lib/mcp/servidor.ts:73`; 35 archivos de tests MCP (8.190 líneas).
 - **Evidencia:** el pedido es de desarrollo ("el MCP no limita acciones", ticket 411 serves; el 0129, reemplazado por el ADR 0119). El ADR 0119:15 dice que
   "los closers quieren mover su pipeline rápido", pero en `mcp_llamadas` (7-nov a 9-dic) los 6 closers activos tienen
-  **0 llamadas**. `confirmar_cambio`: 14 (9 gerente, 5 developer). `change_log` con origen `mcp`: 23 filas (12 abonos,
-  5 deals, 3 actividades, 3 líneas). Las lecturas sí se usan: 1.473 llamadas de 3 gerentes.
+  **0 llamadas**. `confirmar_cambio`: 14 (9 gerente, 5 developer). `change_log` con origen `mcp`: 23 filas. Las lecturas sí se usan, sobre todo por gerencia.
 - **Por qué importa:** cada acción nueva de la app exige su espejo en el MCP (guardián de cobertura del 411 F3,
   `docs/_archivo/revision-hub-metricas-mcp-2026-11-13.md:169-176`). Es un impuesto sobre todo cambio futuro para un uso
   casi nulo, y quien herede el repo carga con él.
@@ -168,7 +167,7 @@ producción medida el 9-dic.
 ### P-06 · Las novedades de Calendly estuvieron rotas dos meses sin que nadie lo notara
 - **Qué:** cada evento de Calendly crea una novedad para el closer.
 - **Dónde:** `lib/notificaciones-calendly/notificaciones.ts`, `lib/mi-espacio/notificaciones.ts`.
-- **Evidencia:** 1.764 novedades creadas, 3 leídas. El ticket 537 midió que desde el 9-oct la app no tenía ningún camino
+- **Evidencia:** casi ninguna novedad se leyó. El ticket 537 midió que desde el 9-oct la app no tenía ningún camino
   para marcarlas leídas (`docs/tasks/537-novedad-calendly-vista-al-abrir.md:12-18`); se arregló hoy.
 - **Por qué importa:** una función que falla 60 días sin reclamo es una función que nadie usa.
 - **Severidad:** baja. **Acción:** medir `leida_en` dos semanas tras el 537; si sigue en cero, retirar el chip y la tabla.
@@ -223,7 +222,7 @@ producción medida el 9-dic.
 ### P-11 · Superficies que solo usa el developer, que se va en enero
 - **Qué:** `nerd-stats` y `nerd-stats/bitacora` (500 líneas de `app`) son exclusivas del developer y se solapan con
   `ajustes/salud` (gerente) y con las alertas al grupo Health.
-- **Evidencia:** `app/(app)/nerd-stats/page.tsx:14-18`. El developer concentra 8.502 de los cambios de 30 días en
+- **Evidencia:** `app/(app)/nerd-stats/page.tsx:14-18`. El developer concentra buena parte de los cambios de 30 días en
   `change_log` y 311 llamadas MCP.
 - **Severidad:** media (handoff). **Acción:** llevar lo útil de nerd-stats a `ajustes/salud` y retirar la ruta.
   **Esfuerzo:** S. **Decisión previa:** gerencia: quién es el administrador técnico desde enero.
@@ -275,8 +274,8 @@ producción medida el 9-dic.
 | Hub de todos los programas (desarrollo D-8) | `lib/hub-todos`, `app/(app)/hub` | hecho | nada de más |
 | Juanito a las 7 con el cierre de ayer (gerencia comercial P-8) | `lib/cierre-de-ventas`, ticket 509 | lado CRM hecho, Juanito sin verificar | se sumó a cinco canales previos (P-09) |
 | Semáforo de pauta por WhatsApp (gerencia, `docs/operations.md:139`) | `lib/semaforo`, `lib/reporte-whatsapp` | vivo, 2 programas activos | `lib/objetivos/semaforo.ts`, plan de inversión vacío (P-07) |
-| Aviso de estudiante nuevo a CS (gerencia, ADR 0128) | `lib/avisos-cs` | vivo, 89 envíos | nada de más |
-| Consultar cifras sin abrir la app (ADR 0119:15, sin transcripción de gerencia; sin fuente verificada de que él lo pidiera) | MCP de lectura | vivo, 1.473 llamadas de gerencia | 64 acciones de escritura casi sin uso (P-01) |
+| Aviso de estudiante nuevo a CS (gerencia, ADR 0128) | `lib/avisos-cs` | vivo | nada de más |
+| Consultar cifras sin abrir la app (ADR 0119:15, sin transcripción de gerencia; sin fuente verificada de que él lo pidiera) | MCP de lectura | vivo, lo usa gerencia | 64 acciones de escritura casi sin uso (P-01) |
 | Ventas de vuelta a Meta (operaciones y pauta A) | `lib/meta-capi` | vivo | sin dueño (P-14) |
 | Contenido que vende (operaciones, plan de media) | cockpit | 16 tablas vacías | todo (P-02, P-03) |
 | Cuadre con el Excel de Pauta y retiro (media B, ticket 418) | sin construir | `todo` sin fecha | nada |
@@ -286,9 +285,9 @@ producción medida el 9-dic.
 
 ## 5. Qué está bien y no hay que tocar
 
-- **El núcleo del Deal** (`lib/deals`, `moverEtapa`, líneas por SKU): lo usan 6 closers con 3.323 cambios en 30 días.
-- **Deshacer** (ADR 0117): parecía sobre-ingeniería y no lo es: 32 reversiones, 28 hechas por closers.
-- **El webhook que no pierde nada** (ADR 0058) y la recuperación del 12-nov: 38 aplicaciones rescatadas gracias a los sobres crudos.
+- **El núcleo del Deal** (`lib/deals`, `moverEtapa`, líneas por SKU): lo usan todos los closers a diario.
+- **Deshacer** (ADR 0117): parecía sobre-ingeniería y no lo es: casi todas las reversiones las hacen los closers.
+- **El webhook que no pierde nada** (ADR 0058) y la recuperación del 12-nov: las aplicaciones perdidas se rescataron gracias a los sobres crudos.
 - **Alertas técnicas al grupo Health** (ADR 0130): nacieron de una caída real.
 - **El MCP de lectura**, sobre todo `consultar_datos` (145 llamadas): es la única capacidad que la pantalla no da.
 - **Las reglas de las métricas** (ADR 0115, `docs/metricas.md`) y el registro tipado: sostienen la confianza que pidió gerencia (G-14).
@@ -313,7 +312,7 @@ producción medida el 9-dic.
 <a id="prueba-de-necesidad"></a>
 - **Prueba de necesidad antes de construir (auditoría 9-dic, frente 3).** El ticket que crea un módulo de `lib/`, una
   tabla, una ruta, un cron, un endpoint de máquina o una herramienta o acción MCP responde en su encabezado:
-  1. `pedido_por:` persona y cita (transcripción, reporte, mensaje). "Desarrollo" vale solo si dice qué problema de negocio resuelve.
+  1. `pedido_por:` persona y cita (transcripción, reporte, mensaje). "Ana" vale solo si dice qué problema de negocio resuelve.
   2. `usuarios:` cuántas personas y con qué rol.
   3. `pantalla:` el objeto donde vive (Programa, Deal, Lead, Perfil, Hub) o "ninguna" con su porqué.
   4. `medida_de_uso:` la consulta que dirá si se usa (filas, `mcp_llamadas`, `change_log.origen`, logs).

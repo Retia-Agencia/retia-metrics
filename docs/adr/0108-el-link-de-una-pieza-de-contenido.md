@@ -10,7 +10,7 @@
 ## Contexto
 
 Para saber qué contenido vende, cada lead tiene que llegar con la pieza que lo trajo. Hoy el orgánico de media
-llega con UTM escritas a mano (`instagram rosario / linktree`) y no hay forma de saber qué historia fue. La
+llega con UTM escritas a mano (`instagram creador_b / linktree`) y no hay forma de saber qué historia fue. La
 recomendación vieja (D4) ponía el día en `utm_campaign` y emparejaba por texto: un renombre o un typo perdía la pieza
 sin error.
 

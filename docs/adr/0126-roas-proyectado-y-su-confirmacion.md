@@ -24,8 +24,8 @@ Gerencia (weekly del 3-nov): el gasto del viernes puede agendar una llamada el l
 ## Enmienda 9-dic-2026: sin confirmación automática
 
 Medido ese día en producción: 4 de 110 filas confirmadas, las 4 de LiderArte, sin valor proyectado y con real en 0. Nunca se
-comparó una proyección con su resultado. De las 106 abiertas, 56 tenían citas pasadas sin resultado marcado, 41 no tenían citas
-pendientes, 8 esperaban citas futuras y 1 solo la frenaba una reagendada.
+comparó una proyección con su resultado. De las abiertas, cerca de la mitad tenía citas pasadas sin resultado marcado y casi todas las demás no
+tenían citas pendientes; muy pocas esperaban citas futuras.
 
 Se quita el cálculo, la línea «Proyectado … · real …» y sus notas. El cron sigue guardando la proyección diaria, así que la
 comparación se puede hacer con una consulta puntual si Gerencia la pide. `confirmada_en` y `roas_real` se borraron

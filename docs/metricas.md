@@ -175,23 +175,23 @@ Filtrar por cohorte usa la pertenencia al ciclo (ADR 0147: cohorte derivada o l�
 
   | Fuente | Agendas |
   |---|---|
-  | Calendly (citas creadas, 49 activas y 5 canceladas) | 54 |
-  | CRM, todas las áreas | 54, una por cita de Calendly |
-  | CRM, Paid (por el UTM del envío que abrió el deal) | 35 |
-  | CRM, no Paid | 19: 10 `direct / organic` (campaña `direct`), 9 de Instagram de las creadoras (linktree, manychat, stories) |
-  | Meta (`invitee_meeting_scheduled`) | 51 |
+  | Calendly (citas creadas, activas y canceladas) | la referencia |
+  | CRM, todas las áreas | igual, una por cita de Calendly |
+  | CRM, Paid (por el UTM del envío que abrió el deal) | cerca de dos tercios |
+  | CRM, no Paid | el resto: la mitad `direct / organic` (campaña `direct`), la otra mitad de Instagram de las creadoras (linktree, manychat, stories) |
+  | Meta (`invitee_meeting_scheduled`) | casi todas |
 
   - El total del CRM es confiable: coincide uno a uno con Calendly.
-  - Meta se atribuye 51 de las 54 citas, casi todas, incluidas las que entraron por enlaces orgánicos. El pixel
+  - Meta se atribuye casi todas las citas, incluidas las que entraron por enlaces orgánicos. El pixel
     se dispara en toda cita del sitio, y Meta la cuenta como suya si la persona vio o tocó un anuncio en su ventana
     de atribución, aunque haya entrado por el Instagram de la creadora. No se puede revisar persona por persona.
   - El CRM solo cuenta como Paid la agenda cuyo formulario llegó con un UTM de anuncio. Es el piso: no cuenta a
     quien vio un anuncio y entró después por otro enlace.
-  - Ninguna de las 54 llegó sin UTM: la plantilla vieja de Meta (`facebook / cpc`) también cuenta como Paid. La
+  - Ninguna llegó sin UTM: la plantilla vieja de Meta (`facebook / cpc`) también cuenta como Paid. La
     plantilla solo decide si se sabe **qué anuncio** trajo la agenda, no si cuenta como pauta.
   - Ninguna agenda "se pierde" del CRM: lo que puede quedar mal es la **etiqueta** (orgánica cuando era de pauta).
-  - **Lo que no se sabe:** de dónde sale el enlace `utm_source=direct&utm_medium=organic&utm_campaign=direct` (10
-    agendas). Si está dentro del recorrido de un anuncio (una landing, un mensaje automático), esas agendas son de
+  - **Lo que no se sabe:** de dónde sale el enlace `utm_source=direct&utm_medium=organic&utm_campaign=direct`.
+    Si está dentro del recorrido de un anuncio (una landing, un mensaje automático), esas agendas son de
     pauta y se están perdiendo; se le preguntó a Pauta (15-oct).
 
 ### 1.10 Casos borde: qué cuenta cada cifra
@@ -249,7 +249,7 @@ gemelas que se prueban iguales: `resolverCanal` (`lib/atribucion/canal.ts`) y `a
 - Los valores se comparan sin mayúsculas ni espacios de más; una macro sin expandir (`{{campaign.name}}`) cuenta
   como ausente.
 - **Canal:** la primera palabra de `utm_source`, con alias (`ig` = instagram, `fb` = facebook); **cuenta**: el
-  resto (`instagram rosario` = Instagram · creador B).
+  resto (`instagram creador_b` = Instagram · creador B).
 - El área **no se guarda**: se calcula al leer, así que cambiar la regla reclasifica hacia atrás.
 - **«Ver solo › Canal» en Pauta (420 fase 3, decisión de desarrollo del 18-nov) es la plataforma de origen del registro, o sea el
   ÁREA de esta tabla** (Meta = Paid, Orgánico, Referidos, Sin UTM), no el canal compuesto de arriba. Un deal pertenece al corte
@@ -517,7 +517,7 @@ un escalón, y el escalón se calcula al leer, nunca se guarda.
 | Vendido de esta cohorte de registro | **El numerador del ROAS y del Profit como fila** (D-2, 18-nov; nombre aprobado por desarrollo, el de ventas es su gemelo propuesto): valor vendido (USD, `valoresVendidosDeDeals`) y número de ventas de Paid de las personas **registradas** en la semana (ancla = día del envío), aunque compren después. De la MISMA lectura que el ROAS (`cargarRoasDePauta`, `total.valorVendidoUsd` y `total.ventas`): ROAS = esta fila ÷ gasto en USD, en cada semana y en el Total. **No es «Vendido»/«Ventas»**, que se anclan al día de venta (por eso Vendido y ROAS no cuadraban a la vista). Con ventas sin valor vendido la cifra es parcial. Verificar: `tests/numeros-dorados-pauta.test.ts` («el numerador del ROAS a la vista») | USD | no | `cargarPautaSemanal` en `lib/queries/hechos/pauta-semanal.ts` | ✅ |
 | Ventas de esta cohorte de registro | El número de ventas de Paid de las personas registradas en la semana (mismo universo y ancla que «Vendido de esta cohorte de registro»; `cargarRoasDePauta`, `total.ventas`). No es «Ventas», que se ancla al día de venta. La celda abre su lista (8-dic, 386): la de Pauta en el paso «venta» del Total Paid, con el mismo periodo, cohorte y corte. Verificar: `tests/numeros-dorados-pauta.test.ts`; la lista cuenta lo mismo que la celda en `tests/pauta-semanal.test.ts` | ventas | no | `cargarPautaSemanal` en `lib/queries/hechos/pauta-semanal.ts` | ✅ |
 | Profit | Vendido de Paid menos el gasto total de Paid. Vendido sale de `valoresVendidosDeDeals` sobre las ventas de la **cohorte de registro** de Paid (misma ancla que el ROAS, D-B: semana del envío); el gasto se convierte a USD por día. Si falta TRM o valor vendido, no se calcula. Fecha: día del envío y día del gasto, Bogotá. Verificar: Vendido de la cohorte − gasto USD del mismo rango | USD | no | `cargarPautaSemanal` en `lib/queries/hechos/pauta-semanal.ts` | ✅ |
-| Total de la tabla de Pauta (pantalla y `resumen_del_hub`) | La columna Total se calcula sobre el **periodo entero** (no es la suma de las semanas) y con **la cohorte que filtra el resto de la vista** (`cohorteDeLaPauta` = `filtroDeCohorte.cohorteId`), nunca con `elegida`: sin cohorte pedida (la pantalla por defecto y el MCP, ADR 0155) es «Todas». D-13 (auditoría 18-nov): el MCP pasaba la cohorte activa y daba Agendadas 257 contra 258, Profit USD 8.294 contra 9.091. Verificar: `tests/pauta-total-una-definicion.test.ts` | — | no | `cohorteDeLaPauta` en `lib/queries/vista-dashboard.ts`; la usan `app/(app)/p/[programa]/hub/page.tsx` y `resumenDelHubMcp` | ✅ |
+| Total de la tabla de Pauta (pantalla y `resumen_del_hub`) | La columna Total se calcula sobre el **periodo entero** (no es la suma de las semanas) y con **la cohorte que filtra el resto de la vista** (`cohorteDeLaPauta` = `filtroDeCohorte.cohorteId`), nunca con `elegida`: sin cohorte pedida (la pantalla por defecto y el MCP, ADR 0155) es «Todas». D-13 (auditoría 18-nov): el MCP pasaba la cohorte activa y daba Agendadas y Profit distintos de los de la pantalla. Verificar: `tests/pauta-total-una-definicion.test.ts` | — | no | `cohorteDeLaPauta` en `lib/queries/vista-dashboard.ts`; la usan `app/(app)/p/[programa]/hub/page.tsx` y `resumenDelHubMcp` | ✅ |
 | Metas del mes y cohorte de `resumen_del_hub` (D-8) | `norte.metas_del_mes` y `norte.cohorte` son del **mes en curso** y de la **cohorte activa a hoy**, nunca del periodo pedido; ya no se confunden: la salida trae `rotulo` en las dos y `mes_en_curso` (AAAA-MM de Bogotá) en las metas. Verificar: `tests/pauta-total-una-definicion.test.ts` (pide octubre y exige el rótulo) | cupos / USD | no | `aSalidaDeResumen` en `lib/mcp/salidas/resumen.ts` | ✅ |
 | % de show, Ventas sobre llamadas y Ventas sobre citas de la tabla semanal de Pauta | Son las fórmulas del Excel restringidas a leads de Paid: llamadas realizadas ÷ citas que ya debían ocurrir, ventas de la fila Ventas ÷ llamadas realizadas y ventas de la fila Ventas ÷ citas vivas. Las citas y llamadas salen de `showPorCitaDelRango` con el recorte de pauta; las citas sin resultado dejan cobertura parcial en % de show y en Ventas sobre llamadas (su denominador depende del resultado; Ventas sobre citas no) y toda base cero muestra «—» con motivo. Ventas sobre llamadas y sobre citas cuentan las ventas por su fecha de venta, así que una celda puede pasar de 100 %: no se acota y su explicación lleva la nota «Incluye ventas de llamadas (o citas) de periodos anteriores…» (una nota, no cobertura parcial). Cada celda abre la lista de su numerador con el mismo recorte de área o corte de Meta. | % + cobertura | no | `showPorCitaDelRango` en `lib/queries/tasa-show-por-cita.ts` y `cargarPautaSemanal` en `lib/queries/hechos/pauta-semanal.ts` · 507 | ✅ 507 |
 | Inversión de la tabla semanal | gasto de Meta de la semana en COP. Una semana sin gasto cargado (antes de la primera fila de `gasto_pauta`, o un día sin fila) muestra **«—» con «Gasto de Meta desde el …»**, igual que Profit y CPM; 0 solo cuando el gasto cargado sumó cero (D-E, ADR 0115 enmienda 10-nov; N3, N5) | COP | sí | `cargarPautaSemanal` en `lib/queries/hechos/pauta-semanal.ts` · 403 F3 bis | 🟡 403 |
@@ -670,9 +670,8 @@ Lo que hoy suma el gasto de cada programa (`cuentas_publicitarias`, todas en `Am
 | ComunicArte | Cuenta publicitaria de creador A · cuenta publicitaria de creador B | COP |
 | ComunicArte | Cuenta en USD de creador A · cuenta en USD de creador B | USD |
 | Comunícate con Confianza | `<id-de-la-cuenta-publicitaria>` | COP |
-| Tactical Investor | Tactical Assets SAS | COP |
+| Tactical Investor | Cuenta publicitaria de creador D | COP |
 
 `Cuenta publicitaria restringida de creador A` (USD) es visible para el usuario de sistema pero está restringida y **no entra**
-(desarrollo, 15-oct). Las cuentas que nombró Pauta son todas las de la tabla: la de creador D es Tactical Assets
-SAS (Tactical) y la de creador C es `<id-de-la-cuenta-publicitaria>` (Power Talk, Comunícate con Confianza). Power Talk **es** Comunícate con Confianza
+(desarrollo, 15-oct). Las cuentas que nombró Pauta son todas las de la tabla: la de creador D es la de Tactical y la de creador C es `<id-de-la-cuenta-publicitaria>` (Power Talk, Comunícate con Confianza). Power Talk **es** Comunícate con Confianza
 (Paid Media, 17-nov, Q-1 de `docs/_archivo/paid-media-excels-2026-11-10.md` §7): no se crea ningún programa nuevo.

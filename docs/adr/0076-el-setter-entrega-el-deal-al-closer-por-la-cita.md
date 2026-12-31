@@ -63,7 +63,7 @@ Un deal tiene como máximo una cita de setteo vigente (índice único parcial). 
 con cita y después vuelve a setteo, el crédito cae en la cita que consiguió el setter, nunca en
 la primera: así el tipo de cita Setting (ticket 503, D-24) solo marca al deal que llegó sin cita,
 alguien lo trabajó y después agendó. La columna del deal se conserva sin lectores ni escritores
-hasta retirarla en otro cambio; sus 1.579 sellos puestos al nacer (9-oct a 1-nov) nunca fueron
+hasta retirarla en otro cambio; los sellos puestos al nacer (9-oct a 1-nov) nunca fueron
 crédito y ninguno de los créditos históricos cumple la regla de huella, así que no hubo relleno.
 
 - Una migración: `deals.setter_user_id` y `deals.handoff_en`. Va a la cola de migraciones (`plan-reparto.md`).

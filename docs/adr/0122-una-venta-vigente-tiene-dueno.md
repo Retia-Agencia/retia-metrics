@@ -8,8 +8,8 @@
 
 ## Contexto
 
-El 8-nov, en producción, 3 ventas vigentes (`ganado_completo`, deals migrados de Comunicarte C3) no tenían `owner_user_id` y
-3 abonos de esas mismas ventas traían un `closer_id` de texto (`customer success A`, `gerencia comercial`) que ninguna cuenta resuelve y sin
+El 8-nov, en producción, algunas ventas vigentes (`ganado_completo`, deals migrados de Comunicarte C3) no tenían `owner_user_id` y
+abonos de esas mismas ventas traían un `closer_id` de texto (`customer success A`, `gerencia comercial`) que ninguna cuenta resuelve y sin
 `registrado_por_user_id`. Efecto: la comisión de esas ventas no se puede atribuir (cae en «Sin closer») y el comparativo
 muestra closers fantasma. No es un error de cálculo: es un dato que no se exigió al escribir (N6). Los textos eran de
 closers históricos de Comunicarte (customer success A, hoy customer success, y gerencia comercial, que solo es miembro de Comunícate
@@ -21,14 +21,14 @@ dárselo cruzaría la frontera de programa. Desarrollo decidió dejarlos sin due
 1. **Una venta vigente tiene dueño, salvo el deal histórico migrado.** `CHECK deals_venta_con_dueno`:
    `anulado_en IS NOT NULL OR etapa NOT IN ('ganado_parcial','ganado_completo') OR owner_user_id IS NOT NULL OR huella_migracion IS NOT NULL`.
    Una venta anulada sin dueño sigue permitida (ADR 0038). La excepción es nombrada: solo la migración de la hoja escribe
-   `huella_migracion`, y las 3 ventas históricas sin dueño la llevan. Toda venta que nazca en el CRM exige dueño.
+   `huella_migracion`, y las ventas históricas sin dueño la llevan. Toda venta que nazca en el CRM exige dueño.
 2. **La identidad del closer de un abono es `registrado_por_user_id`.** `claveCloserSql` le da prioridad sobre el texto; el
-   `closer_id` queda como historia y no se reescribe. Los 3 abonos históricos con `customer success A`/`gerencia comercial` siguen sin FK: cómo se
+   `closer_id` queda como historia y no se reescribe. Los abonos históricos con `customer success A`/`gerencia comercial` siguen sin FK: cómo se
    muestran en el comparativo (una fila «Histórico sin cuenta», no un closer inventado) lo resuelve el 404 (fase B).
 3. **No se escribe ningún dato en producción en esta fase.** El script `scripts/corregir-closer-huerfanos-391.ts` se borra:
    su único uso era elegir un destino y la decisión fue no elegirlo.
 4. **Migración M3**: `ADD CONSTRAINT ... NOT VALID` con `SET lock_timeout = '5s'` y `VALIDATE` después. Con la excepción, las
-   3 ventas actuales cumplen el CHECK sin tocarlas.
+   ventas actuales cumplen el CHECK sin tocarlas.
 
 ## Consecuencias
 

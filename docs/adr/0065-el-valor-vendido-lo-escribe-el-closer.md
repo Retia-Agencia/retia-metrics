@@ -16,7 +16,7 @@ descartó: *"no crees varios productos"* por cada descuento. Cada venta lleva lo
 lo escribe el closer. En producción, el 1-oct, **ningún deal de 157 tiene producto** y hay tres precios que
 contestan la misma pregunta: `programs.ticket_usd`, `cohorts.precio_usd` y `productos.precio_lista`.
 
-La cohorte ya cambia de precio: la C1 de ComunicArte se vendió a USD 697 y la C2 a 797. Un ticket en el
+La cohorte ya cambia de precio: la C2 de ComunicArte se vendió más cara que la C1. Un ticket en el
 programa reescribiría hacia atrás la meta en cash y el descuento de una cohorte cerrada el día que suba el
 precio.
 
@@ -48,8 +48,8 @@ precio.
    al deal. La comisión del deal = valor vendido × porcentaje congelado, calculada (nunca se guarda el
    monto: si el valor vendido se corrige, la comisión lo sigue). Cambiar el porcentaje del programa solo
    toca las ventas nuevas. Sin porcentaje cargado, la comisión es `null`, no 0. Por programa, nunca sumada
-   (ADR 0048). Los números de cada programa son dato, no diseño: los da gerencia (QD-5; hoy 80/797 = 10,04% y
-   100/1.500 = 6,67%).
+   (ADR 0048). Los números de cada programa son dato, no diseño: los da gerencia (QD-5): la comisión por venta
+   dividida entre el ticket.
 
 ## Enmienda 1-oct (desarrollo, sesión 69): el closer escribe el DESCUENTO, no el valor vendido
 
@@ -76,7 +76,7 @@ deja el campo "Valor vendido (USD)" en la pantalla hasta entonces; la base no ca
 
 ## Enmienda 1-oct, segunda (desarrollo): cohorte desde que nace y todo cambio con explicación
 
-Medido al arrancar el 134: **ninguno de los 210 deals de producción tenía cohorte**, así que "sin cohorte no se
+Medido al arrancar el 134: **ningún deal de producción tenía cohorte**, así que "sin cohorte no se
 vende" habría frenado toda venta.
 
 1. **Todo deal nace en la cohorte activa de su programa** (alta manual o automática). Los históricos traen la
@@ -104,4 +104,4 @@ vende" habría frenado toda venta.
 | Valor vendido opcional, solo como alarma | Una venta sin valor cuenta USD 0 de contratado y un abono queda como sobrepago, sin error |
 | Comisión con el porcentaje vigente | Es plata que se le paga a personas: una cifra de septiembre no puede moverse en noviembre |
 | Comisión sobre lo recaudado | No es lo que dijo Gerencia: *"si vendiste a 600, no te voy a dar los mismos 80"* |
-| Dejar `productos` como catálogo opcional | Sería una segunda fuente de precio que nadie usa (0 de 157 deals) |
+| Dejar `productos` como catálogo opcional | Sería una segunda fuente de precio que nadie usa |

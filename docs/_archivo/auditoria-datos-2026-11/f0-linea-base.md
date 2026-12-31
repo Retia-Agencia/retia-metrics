@@ -27,7 +27,7 @@ Un script desechable (no se commitea) llamó, con rol `developer` y la conexión
 1. **Hub y MCP dan lo mismo en los 4 programas y los 3 periodos** (`resumen_del_hub` entero igual a la vista del Hub; `consultar_metrica` igual en cierres, agendas, shows, grupo_vendidos y leads). **Esto es paridad por construcción, no independiente:** el MCP importa las funciones del Hub. Una discrepancia solo puede aparecer contra una reconstrucción desde las tablas (F2).
 2. **El hueco de captura es el mayor del embudo:** Comunicarte octubre tiene varias agendas y varias citas sin resultado; los porcentajes de show salen sobre el resto (ver tablas).
 3. **Metas y Hub › Dinero no comparan lo mismo por diseño:** Metas cuenta ventas del mes por cohorte; el Hub, ventas del rango. Con los periodos `custom14` y `mes_en_curso` las "Metas del mes" son las del mes del último día, no las del rango (se anota en la fila).
-4. El nombre "cierres" del Hub y del MCP es el conteo de ventas del rango; "grupo vendidos" es otro universo (deals con show que hoy están vendidos). Es el caso 0 del ticket (17 contra 11); la explicación se confirma en F2.
+4. El nombre "cierres" del Hub y del MCP es el conteo de ventas del rango; "grupo vendidos" es otro universo (deals con show que hoy están vendidos). Es el caso 0 del ticket ([n] contra [n]); la explicación se confirma en F2.
 
 ### Tablas por programa
 
@@ -93,7 +93,7 @@ Students (foto de hoy, todas las cohortes, sin filtro): 0 estudiantes; por moned
 |   contratado del mes (USD) | [monto] | [monto] | [monto] |
 | MCP resumen_del_hub: ventas cerradas · vendido | [n] · [monto] | [n] · [monto] | [n] · [monto] |
 |   caja · agendas/shows | [monto] · [monto] · shows: [n] | [monto] · [monto] · shows: [n] | [monto] · [monto] · shows: [n] |
-|   show · cierre (texto) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) |
+|   show · cierre (texto) | [%] · cobertura [n],3% (parcial) | [%] · cobertura [n],3% (parcial) | [%] · cobertura [n],0% (parcial) | [%] · cobertura [n],0% (parcial) | [%] · cobertura [n],1% (parcial) | [%] · cobertura [n],1% (parcial) |
 | MCP consultar_metrica: cierres · agendas · shows | [n] | [n] | [n] |
 |   grupo_vendidos · sin_resultado · leads · registros | [n] | [n] | [n] |
 |   caja (cantidad · montos) | [n] · [monto] | [n] · [monto] | [n] · [monto] |
@@ -128,7 +128,7 @@ Students (foto de hoy, todas las cohortes, sin filtro): varios estudiantes; por 
 |   contratado del mes (USD) | [monto] | [monto] | [monto] |
 | MCP resumen_del_hub: ventas cerradas · vendido | [n] · [monto] | [n] · [monto] | [n] · [monto] |
 |   caja · agendas/shows | [monto] · [monto] · shows: [n] | [monto] · [monto] · shows: [n] | [monto] · [monto] · shows: [n] |
-|   show · cierre (texto) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) |
+|   show · cierre (texto) | [%] · cobertura [n],0% (parcial) | [%] · cobertura [n],0% (parcial) | [%] · cobertura [n],7% (parcial) | [%] · cobertura [n],7% (parcial) | [%] · cobertura [n],7% (parcial) | [%] · cobertura [n],7% (parcial) |
 | MCP consultar_metrica: cierres · agendas · shows | [n] | [n] | [n] |
 |   grupo_vendidos · sin_resultado · leads · registros | [n] | [n] | [n] |
 |   caja (cantidad · montos) | [n] · [monto] | [n] · [monto] | [n] · [monto] |
@@ -163,7 +163,7 @@ Students (foto de hoy, todas las cohortes, sin filtro): varios estudiantes; por 
 |   contratado del mes (USD) | [monto] | [monto] | [monto] |
 | MCP resumen_del_hub: ventas cerradas · vendido | [n] · [monto] | [n] · [monto] | [n] · [monto] |
 |   caja · agendas/shows | [monto] · [monto] · shows: [n] | [monto] · [monto] · shows: [n] | [monto] · [monto] · shows: [n] |
-|   show · cierre (texto) | [%] · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [n] · cobertura [%] (parcial) | — · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [n] · cobertura [%] (parcial) |
+|   show · cierre (texto) | [%] · cobertura [n],3% (parcial) | [%] · cobertura [n],3% (parcial) | [n] · cobertura [%] (parcial) | — · cobertura [%] (parcial) | [%] · cobertura [%] (parcial) | [n] · cobertura [%] (parcial) |
 | MCP consultar_metrica: cierres · agendas · shows | [n] | [n] | [n] |
 |   grupo_vendidos · sin_resultado · leads · registros | [n] | [n] | [n] |
 |   caja (cantidad · montos) | [n] · [monto] | [n] · [monto] | [n] · [monto] |

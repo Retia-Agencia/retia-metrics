@@ -19,7 +19,7 @@ El ticket 401 los retiró en seis migraciones, una por grupo, para poder reverti
 |---|---|---|
 | 0141 (M9) | `leads`: `estado`, `cohort_id`, `cargo`, `empresa`, `ciudad`, `pais`, `ingreso_declarado`, `urgencia`, `por_que_aplico`, `motivo_descarte`, `raw`, e índices `leads_programa_estado_idx` y `leads_cohorte_idx` | 0 filas con valor; `estado` constante |
 | 0142 (M10) | `calls`: `cohort_id`, `closer_id`, `motivo_perdida`, índice `calls_cohorte_closer_idx` | `closer_id` y `motivo_perdida` 0; `cohort_id` 740, copia del deal |
-| 0137 (M11) | `submissions`: `estado_hoja`, `posicion_en_hoja`, `version_puntaje` | `estado_hoja` igual a `calificacion` en las 3.218 filas |
+| 0137 (M11) | `submissions`: `estado_hoja`, `posicion_en_hoja`, `version_puntaje` | `estado_hoja` igual a `calificacion` en todas las filas |
 | 0138 (M12) | `users.calendly_email`, `programs.record_personas_por_dia_habil` | 0 de 28; récord 73 Comunicarte y 30 Tactical, sin lector |
 | 0139 (M13) | `sync_runs`, `change_log.sync_run_id`, tipo `estado_sync` | tabla vacía |
 | 0140 (M14) | `canales`, `areas`, tipo `formato_utm` | 26 y 3 filas; respaldo en `docs/_archivo/auditoria-datos-2026-11/canales-y-areas-antes-de-m14.json` |

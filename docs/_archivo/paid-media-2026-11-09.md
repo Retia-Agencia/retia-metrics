@@ -93,13 +93,13 @@ sus programas. URLs: F3 `https://claude.ai/artifact/1vADMkPxwLLjPDN9fFJ2Pd`, F4 
 - "El día · vs promedio diario S7": Inversión, Agendas, Costo/agenda, Ventas pauta, CPM, CTR, Conv. landing, Frecuencia,
   cada una con su variación en % contra el promedio de 7 días.
 - **Cumplimiento del período** (o del día): agendas contra la meta del período recalculada; revenue contra la meta
-  diaria recalculada; cantidad de ventas contra la meta diaria; **inversión contra la requerida a [monto] por agenda** y
+  diaria recalculada; cantidad de ventas contra la meta diaria; **inversión contra la requerida a $20 por agenda** y
   contra la requerida al costo promedio de la cohorte, "para X agendas/día requeridas"; si la meta ya se cumplió, "no
   hay inversión adicional requerida".
 - **Avance de la cohorte**: agendas `A / meta · %`, barra con marca de lo esperado, "atraso N" o "adelanto N", "requiere
   X agendas/día hasta el <fecha>"; revenue `$A / $meta · %` con atraso o adelanto en dinero; "Ventas totales $X · N
   ventas · pauta Y %".
-- Costo por agenda **sin** la inversión de otras campañas: *"varias agendas a [monto] (sin contar [monto] de tráfico a IG)"*.
+- Costo por agenda **sin** la inversión de otras campañas: *"varias agendas a [monto] (sin contar $57 de tráfico a IG)"*.
   Las otras campañas se nombran: *"Otras campañas: …"*.
 - Aviso de calidad: *"N ventas del día con UTM de pauta pero sin origen Pauta en HubSpot"*.
 - Ranking de creativos con "Revisar" y "Más ventas fuera del top", y "N ventas sin creativo".
@@ -121,7 +121,7 @@ sus programas. URLs: F3 `https://claude.ai/artifact/1vADMkPxwLLjPDN9fFJ2Pd`, F4 
   - "KPI esperado a la fecha: X % (cantidad)".
   - Barra con la marca de lo esperado.
   - Estado: `ratio = cumplido ÷ esperado`; **≥ 1 "En meta"**, **≥ 0,65 "En seguimiento"**, si no **"Rezagado"**.
-- "Costo por agenda objetivo: [monto] USD en todos los programas".
+- "Costo por agenda objetivo: $20 USD en todos los programas".
 - **Estadísticas semanales** con variación contra la semana anterior (verde si mejora, rojo si empeora; "s/d" si no hay
   semana anterior) y semáforo:
 
@@ -485,7 +485,7 @@ Objetivo: (a) la lista de anuncios con gasto cuyos envíos pagos llegan sin utm_
 2. (b) gasto de agenda (D-2, el predicado del semáforo) ÷ agendas del CRM de área Paid (hechos/agenda.ts), en COP. Función
    en lib/queries/hechos/ y su fila en metricas.md pasa de 🟡 a ✅. Exponla para que B la use.
 3. Verifica M23 (ventas con UTM de pauta sin área Paid): con resolverCanal no debería existir; si un select contra la base
-   local da 0, no se muestra y lo anotas; si da > 0, lista y avisa a la padre.
+   local da [n], no se muestra y lo anotas; si da > 0, lista y avisa a la padre.
 4. Tests en los dos sentidos para (a) y (b), otro programa no se cuela, anulados no cuentan.
 ```
 

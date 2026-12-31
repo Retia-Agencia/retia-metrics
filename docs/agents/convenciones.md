@@ -154,7 +154,7 @@
 - 🩸 **El SQL que genera `drizzle-kit` se LEE antes de aplicarlo, siempre.** Medido en la 0020
   (22-sep): de los cuatro defectos que traia, dos eran destructivos y dos la hacian fallar.
   (1) Expresaba el renombre `people` -> `leads` como `DROP TABLE ... CASCADE` + `CREATE TABLE`,
-  que habria borrado 2.059 leads en `dev` y 4.791 en `production`; (2) ponia los `DROP CONSTRAINT`
+  que habria borrado todos los leads de `dev` y de `production`; (2) ponia los `DROP CONSTRAINT`
   DESPUES del `DROP TABLE ... CASCADE` que ya se los habia llevado; (3) creaba el indice unico
   parcial de `sources` ANTES de desactivar la fuente vieja, con dos activas en la base; (4) dejaba
   las 271 filas de `change_log` hablando de una tabla que ya no existe. **Un `generate` es un
@@ -202,7 +202,7 @@
   - `DATABASE_URL` / `DATABASE_URL_DIRECTA`: la base de produccion (ref `<ref-del-proyecto>`). Leer: libre.
     Escribir: pide el ok de desarrollo y se mira el ref antes.
   - `TYPEFORM_TOKEN`: token personal **por cuenta, no por programa**. Ve los forms de los tres programas (Comunícate con Confianza `E5F4chVT`, Tactical `GmPGBOf9`,
-    ComunicArte `nkMLdeh8`), sus campos, variables, webhooks y respuestas (~3.100 y ~2.700), y ademas otros
+    ComunicArte `nkMLdeh8`), sus campos, variables, webhooks y respuestas, y ademas otros
     forms ajenos a Retia. **No es frontera de programa:** el script pasa siempre el form id explicito. Sus
     scopes no se ven por API: si una escritura da 403, falta `forms:write`.
   - `META_SYSTEM_TOKEN` (14-oct): el usuario del sistema `retia-insights` del portafolio Agencia Retia Growth, **solo

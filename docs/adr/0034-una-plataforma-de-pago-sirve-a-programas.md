@@ -25,7 +25,7 @@ distintas"*. Es la misma familia del ADR 0030.
 
 **Meterle `program_id` a la tabla obliga a aflojar ese indice a unico POR programa.** Con eso
 PayPal pasa a ser dos filas con dos ids, y el dia que alguien agrupe caja por plataforma vera
-"PayPal 1.200" y "PayPal 900" como si fueran dos medios de pago distintos. **Es exactamente el
+"PayPal" con un precio y "PayPal" con otro como si fueran dos medios de pago distintos. **Es exactamente el
 dano que el indice existe para impedir, reintroducido por la puerta de al lado**, y no lanzaria
 ningun error: la cifra se ve creible.
 
@@ -45,7 +45,7 @@ Es la forma normal de "una cosa sirve a varios programas" y ya hay precedente en
 ⚠️ **Corregido por desarrollo el mismo 20-sep, unas horas despues.** La primera version de este ADR
 decia lo contrario ("solo existe si esta asociada al menos a un programa") por una mala lectura:
 lo que desarrollo dijo es que **un METODO de pago** no existe sin programa, y metodo de pago es el
-*enlace* (el link concreto de PayPal por USD 1.350 de Comunicarte), no la plataforma.
+*enlace* (el link concreto de PayPal con el precio con descuento de Comunicarte), no la plataforma.
 
 Y ese requisito **ya estaba cumplido**: `enlaces_pago.program_id` es `NOT NULL` desde el ticket
 022. No habia nada que construir ahi.

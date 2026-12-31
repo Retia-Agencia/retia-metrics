@@ -15,7 +15,7 @@ de hacer una consulta por fuente o por programa y de bajar filas completas para 
 ## Por qué (producción, 14-nov; estudio §13.2)
 - `saludDeFuentes`: 29 consultas. La llaman 8 lugares, entre ellos `/p/[programa]/programa`, `/ajustes/salud`,
   `/api/salud/alertas`, `/api/salud/cierre`, `/api/semaforo/envios` y Mi espacio: es el factor común de todos los 504.
-- Cuatro de sus consultas son `select lead_id, respuestas from submissions … where program_id = [monto]`, **una por
+- Cuatro de sus consultas son `select lead_id, respuestas from submissions … where program_id = $1`, **una por
   programa**, 800 a 900 ms cada una desde local: bajan el JSON de respuestas (5,96 MB en total) para contar.
 - Otra trae los UTM **y `respuestas`** de todos los envíos de 24 h para clasificarlos en memoria.
 - Una consulta que baja megas retiene una conexión del pooler mientras transfiere: bajo carga agotó el pool

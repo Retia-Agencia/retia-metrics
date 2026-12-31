@@ -10,8 +10,8 @@
 ## Contexto
 
 Pauta mide costos por etapa (llamada, llamada calificada, show, venta), ROAS por cohorte y el cumplimiento
-diario de la meta repartida por canal, con umbrales de "meta" y "aceptable" (costo por agenda: meta
-60.000 COP, aceptable 80.000; agendas de paid por día: meta 15, aceptable 10). Ninguna de esas cifras tenía
+diario de la meta repartida por canal, con umbrales de "meta" y "aceptable" (costo por agenda y agendas de paid
+por día). Ninguna de esas cifras tenía
 una definición escrita en el CRM, y el ticket 090 había dejado el hueco del umbral vacío porque no había
 umbrales.
 
@@ -27,7 +27,7 @@ umbrales.
 3. **ROAS y ad profit se calculan sobre ventas contratadas** (el precio de los deals que entraron a
    Abonado o Completo), que es el "ROAS sobre contrato" de Pauta. La caja se muestra aparte y nunca se
    deriva de las ventas (ADR 0013). Como el gasto está en COP y el ticket en USD, **el cruce usa la TRM de la
-   cohorte y la pantalla la dice al lado** ("a TRM 4.000 de C3"): convertir con la tasa a la vista no es
+   cohorte y la pantalla la dice al lado** ("a TRM X de C3"): convertir con la tasa a la vista no es
    convertir en silencio. Los costos por etapa se muestran en la moneda de la cuenta.
 4. **La meta de la cohorte se reparte por área en cupos enteros** (paid, orgánico, referidos), declarados
    por el gerente; el % se deriva. La suma no pasa la meta de la cohorte, lo no repartido se ve "sin

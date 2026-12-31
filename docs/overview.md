@@ -80,12 +80,12 @@ etapa con el gasto de Meta, y cómo va la cohorte contra su meta cada día (reun
 | | ComunicArte | Tactical Investor |
 |---|---|---|
 | Qué es | Comunicación ejecutiva. Virtual en vivo, 2 meses. Facilitan creador A y creador B | De Cero a Tactical Investor, trading, con creador D. Mes 1: 12 sesiones de 2 h (mar, mié y jue, 6 a 8 p.m.); mes 2: 4 sesiones. Grabaciones por un año |
-| ICP | Gerentes y jefes de área con equipo a cargo, de 30 a 50 años | Personas con ingreso declarado de USD 1.000 o más |
-| Precio de lista | USD 797 desde el 13-ago (antes 697, que se respetó a quien ya lo tenía cotizado). ✅ Confirmado por desarrollo el 28-sep: el de lista es 797 | USD 1.500 a la TRM del día |
-| Condiciones | Único descuento: USD 100 por dificultad real de pago (beca). Mentoría 1:1 de USD 1.590 (6 sesiones), solo si la piden | Pago único con 10% de descuento, USD 1.350, vigente 24 h desde la llamada. Reserva con USD 500 y saldo con fechas; 2 o 3 cuotas |
-| Quién ve el Calendly en el formulario | ingreso de ~USD 1.500 o más (medido el 23-sep) | ingreso de USD 3.000 o más (observado) |
-| Comisión del closer (hoja) | USD 80 por venta | USD 100 por venta |
-| Cohorte C2 | meta 50 cupos · venta del 14-ago al 21-sep (27 días hábiles) · clases el 22-sep | meta 50 cupos del equipo (lo del webinar no cuenta) · venta del 19-ago al 29-sep (30 días hábiles) · clases el 29-sep · C3: clases el 10-nov, venta desde el 30-sep, meta 60 según Pauta (29-sep; ComunicArte "60 igual") |
+| ICP | Gerentes y jefes de área con equipo a cargo, de 30 a 50 años | Personas con el ingreso mínimo que pide su formulario |
+| Precio de lista | en USD, el de su SKU; al subir se respetó el anterior a quien ya lo tenía cotizado | en USD, a la TRM del día |
+| Condiciones | Único descuento: una beca por dificultad real de pago. Mentoría 1:1 de 6 sesiones, solo si la piden | Pago único con descuento, vigente 24 h desde la llamada. Reserva y saldo con fechas; 2 o 3 cuotas |
+| Quién ve el Calendly en el formulario | quien declara un ingreso por encima del corte del formulario | igual, con un corte más alto |
+| Comisión del closer (hoja) | un monto fijo por venta | un monto fijo por venta |
+| Cohorte C2 | venta del 14-ago al 21-sep (27 días hábiles) · clases el 22-sep | la meta es del equipo (lo del webinar no cuenta) · venta del 19-ago al 29-sep (30 días hábiles) · clases el 29-sep · C3: clases el 10-nov, venta desde el 30-sep |
 
 Datos de los consolidados de C2 de operaciones (14-sep) y de las hojas; cada cohorte guarda su propia
 ventana, meta y precio (ADR 0022). Las URLs de cada programa están en `operations.md`.
@@ -244,8 +244,8 @@ Qué mueve cada una y con qué requisito: [`manual-gestion-comercial.md`](./manu
 | Cada abono por separado | la caja cobrada es distinta de las ventas |
 | Todo movimiento, con quién y cuándo | auditoría: *"¿quién cambió esto?"* tiene respuesta |
 
-- **Toda tasa se cuenta sobre personas, nunca sobre filas.** Contar filas infla las tasas cerca de un
-  60% (Tactical tenía ~2.950 filas que eran ~1.840 personas).
+- **Toda tasa se cuenta sobre personas, nunca sobre filas.** Contar filas infla las tasas mucho
+  (en Tactical, más de un tercio de las filas eran personas repetidas).
 - **Caja recaudada ≠ ventas.** La caja es la suma de los abonos por la fecha del abono; las ventas son
   los deals en Ganado Pago Parcial o Ganado Pagado Completo. Nunca se deriva una de la otra.
 - **Anular ≠ Cierre Perdido.** Perdido es "el lead dijo que no" y cuenta en el embudo. Anulado es "este
@@ -275,7 +275,7 @@ Qué mueve cada una y con qué requisito: [`manual-gestion-comercial.md`](./manu
 | Contribución | las ventas de la cohorte de un closer. **No existe meta individual** (ADR 0023) |
 | Conversión etapa a etapa y tiempo en etapa | cuenta deals distintos, no entradas |
 | Registros vs agendas por canal | la métrica de Media: TikTok puede traer muchos registros y pocas agendas |
-| CPL, costo por agenda, por llamada, por llamada calificada, por show y por venta (CAC) | el costo por agenda del semáforo divide por las agendas de Meta (ADR 0088, enmienda del 16-oct); el resto, y el del Hub (249), gasto del área Pauta ÷ el conteo de Pauta, por área, campaña, conjunto y anuncio; sin gasto, "sin pauta" en vez de $0. Umbrales de Pauta (29-sep, en COP): costo por agenda meta 60.000, aceptable 80.000 (antes: estándar de gerencia, USD 20 y alerta en USD 100) |
+| CPL, costo por agenda, por llamada, por llamada calificada, por show y por venta (CAC) | el costo por agenda del semáforo divide por las agendas de Meta (ADR 0088, enmienda del 16-oct); el resto, y el del Hub (249), gasto del área Pauta ÷ el conteo de Pauta, por área, campaña, conjunto y anuncio; sin gasto, "sin pauta" en vez de $0. Los umbrales los fijó Pauta en COP (29-sep) y viven como objetivos en el CRM |
 | ROAS y ad profit | sobre ventas **contratadas** (valor vendido de los deals vendidos) frente al gasto de Meta (ADR 0063), con la TRM oficial de cada día del gasto, siempre a la vista (ADR 0088) |
 | Llamada calificada | llamada que ocurrió de un lead cuyo `lead_value` del formulario está en el conjunto calificado del programa (por defecto MUY ALTO y ALTO VALOR) |
 | Calidad de la traza | % de **envíos** Paid por nivel de origen: anuncio, conjunto o campaña, solo área (no hay traza por venta) |
@@ -294,7 +294,7 @@ es un envío contado una vez aunque llegue parcial y completo. El detalle de cad
 [`metricas.md`](./metricas.md).
 
 Dos cubetas de origen huérfano, siempre visibles y nunca juntas: **sin UTM** (llegó sin origen:
-irrecuperable; el 21-sep era el 15% de los leads, 26% en Tactical) y **sin clasificar** (trae UTM pero
+irrecuperable; el 21-sep era una minoría de los leads, casi toda de Tactical) y **sin clasificar** (trae UTM pero
 no casa con ningún canal o campaña: se arregla con una fila y repara hacia atrás).
 
 ## 8. Alcance
@@ -353,7 +353,7 @@ Qué paso del plan original cumplía cada uno: `docs/_archivo/plan.md` §6.
 | 19-sep | Se decide construir el CRM propio y no comprar HubSpot |
 | 20 y 21-sep | Modelo tipo HubSpot (Lead, Envío, Deal, etapas), leyendo las hojas y los Apps Script. Reunión con gerencia comercial: las cuatro áreas y el UTM como base de las métricas |
 | 22-sep | Revisión del modelo: el setteo vive en el deal. La base se muda a Supabase. Los leads entrarán por webhook, con corte directo |
-| 23-sep | La ingesta escribe y califica (6.397 de 6.400 envíos coinciden con la hoja). Sistema de diseño Tinta y paleta de la agencia |
+| 23-sep | La ingesta escribe y califica (casi todos los envíos coinciden con la hoja). Sistema de diseño Tinta y paleta de la agencia |
 | 24-sep | Dirección de producto (ADR 0048 a 0052). Reunión con los closers (abajo). Desarrollo adopta la tabla de transiciones, el acuerdo de pago como nota (ADR 0053) y "operación antes que analítica" |
 | 27-sep | Comercial da luz verde. Se consolida el plan y la documentación. Desarrollo pide que el Estado lo asigne el formulario y un webhook estándar para cualquier formulario |
 
@@ -559,7 +559,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   cohorte); una lista de hoy, no una suma de periodo. *No es **Por cobrar*** (saldo de las ventas del periodo, sin fechas).
   Definición en `docs/metricas.md` §3.6.
 - **Plataforma de pago:** por dónde entra un pago (PayPal, MercadoPago...). **Enlace de pago:** un link
-  de cobro concreto de un programa ("PayPal 797 USD"). Un enlace siempre es de un programa; una
+  de cobro concreto de un programa ("PayPal, precio de lista"). Un enlace siempre es de un programa; una
   plataforma puede servir a varios.
 
 **El origen**
@@ -572,7 +572,7 @@ Los términos del negocio son los mismos en la conversación, en el código, en 
   atribución del CRM, que sale del UTM.*
 - **Asistencia devuelta a Meta:** el evento `Atendido` que el CRM manda la primera vez que un deal entra a Atendido, sin valor (ADR
   0097). La agenda no la manda el CRM: le llega a Meta desde Calendly.
-- **Canal:** la plataforma de donde vino un envío: la primera palabra de su `utm_source` (`instagram rosario` =
+- **Canal:** la plataforma de donde vino un envío: la primera palabra de su `utm_source` (`instagram creador_b` =
   Instagram, cuenta creador B). Se define solo; el área sale de una regla sobre el `utm_medium` y los ids de Meta (ADR
   0087, se construye en el 246). *Evitar: "origen" a secas.* **Excepción:** en «Ver solo › Canal» de Pauta (420), «Canal» es el área
   de origen del registro (Meta, Orgánico, Referidos, Sin UTM), no esta clave por plataforma y cuenta (`docs/metricas.md` §2).

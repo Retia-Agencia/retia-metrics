@@ -74,7 +74,7 @@ demás (cohorte, precio, producto) se lea del SKU.
     deal ya tiene funde los abonos en una línea sin confirmación, y con varias elige la primera cuyo saldo los admite.
     **Enmienda del 6-dic-2026 (desarrollo, ticket 510):** anular una línea anula sus abonos vigentes, como anular un deal
     anula los suyos (ADR 0026), con motivo «Se anuló su línea». Antes el abono quedaba colgado de la línea anulada:
-    fuera de Recaudado y Por cobrar pero dentro de Entró a caja (4 abonos, USD 1.574, en Comunicarte el 3-dic). Si la
+    fuera de Recaudado y Por cobrar pero dentro de Entró a caja (había algunos en Comunicarte el 3-dic). Si la
     persona sí pagó y solo cambia el SKU o la cohorte, se usa «Cambiar SKU», que pasa los abonos a la línea nueva.
 11. **Todo abono cuelga de una línea.** Desaparece el concepto `adicional`: el formulario de abono pregunta "¿Qué SKU
     está pagando?" entre las líneas del deal, o permite asignar una nueva ahí mismo.
@@ -130,7 +130,7 @@ como nombre que agrupa SKUs para el filtro Producto, y `skus.cuenta_como_cupo` (
 deal excluye las líneas vendidas de SKUs con 0 % (`lib/queries/comision.ts`), ya no el slug `sin_clasificar`.
 
 Migración: el SKU virtual de cada cohorte cuenta como cupo y toma el % actual del programa. Los adicionales de
-ComunicArte (el 20-nov son 3 abonos de 1.431 USD, el 1:1 con creador B) nacen en su producto real `1_1`,
+ComunicArte (el 1:1 con creador B) nacen en su producto real `1_1`,
 sin cupo y con 0 % ("los 1:1 no tienen comisión por ahora"); `sin_clasificar` queda solo como respaldo de otros
 programas. Lo que sigue en un ticket aparte, después del PR 53: retirar `cohorts` como entidad (el SKU lleva `c<N>`),
 `programs.ticket_usd` y `programs.comision_porcentaje`, y no crear ni activar cohortes. Mientras tanto la C3 de

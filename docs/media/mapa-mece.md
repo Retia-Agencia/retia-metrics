@@ -77,7 +77,7 @@ de media A y media B llena exactamente esas celdas.
 | El link de la pieza lleva el tipo de contenido | **Ya lo hace**: `utm_campaign = <tipo>_<creador>_<aaaammdd>` (ADR 0108). El ejemplo de la diapositiva era un ejemplo | F5 (operaciones lo pidió) | 317 (listo) |
 | Empezar a medir | **Compromiso: sábado 31-oct.** Lunes 2-nov se habla del paso 2 | F5 | 315 a 320 (en main) |
 | Creadores no entran al CRM | **Confirmado**: reciben su link por WhatsApp una vez | F5 (operaciones) | ADR 0110 |
-| Closers pegan siempre el link de Grain | Confirmado como expectativa. Hoy 66% (propuesta §3.6) | F5 | 328, `sin-grain` |
+| Closers pegan siempre el link de Grain | Confirmado como expectativa. Hoy se cumple en parte (propuesta §3.6) | F5 | 328, `sin-grain` |
 | Lo que se extrae de cada llamada | **Lo define media**, no un prompt libre: "ustedes me dicen exactamente qué les gustaría extraer" | F5 (desarrollo) | 329 |
 | Reporte semanal + aviso por WhatsApp | Confirmado, por programa | F5 | 330, 331 |
 | **Darle vida al CRM: MCP, luego Juanito, luego IA** | **Orden acordado.** Meter IA dentro del CRM sale caro (API contra suscripción); cada quien usa su Claude por MCP | F5 | **Nuevo, sin ticket** (§5) |
@@ -159,7 +159,7 @@ alcance nuevo.
 
 | Ticket | Qué tener presente |
 |---|---|
-| **319, 320, 335, 347** (escalera) | El corte "rápido" es un dato del programa y no hay número todavía: la vista **funciona sin él** y dice cuál usa. Muestra volumen y forma juntos. Con ~25 ventas al mes, nunca concluir por pieza: agregar por tipo, creador y ángulo (propuesta §3.6) |
+| **319, 320, 335, 347** (escalera) | El corte "rápido" es un dato del programa y no hay número todavía: la vista **funciona sin él** y dice cuál usa. Muestra volumen y forma juntos. Con pocas ventas al mes, nunca concluir por pieza: agregar por tipo, creador y ángulo (propuesta §3.6) |
 | **326** (parrilla del día) | Su cantidad es 1 secuencia o video al día por creador; publicar 12:00 a 1:00; el día se ve en el teléfono. Distinguir **link** de **ManyChat**: con ManyChat el link del día no aplica y alguien debe cambiar el botón ese día (aviso, pregunta 11). "El creador no dejó" cuenta aparte. **Aceptación real: media A y media B reemplazan sus notas del celular**, no solo 375 px |
 | **333, 334** (estados, plantilla) | No construir hasta M-a a M-d. Cada hoja guarda **cantidad y duración**. Fechas relativas en días hábiles de Retia (festivos cuentan; solo se excluyen sábado y domingo) con **dos fechas** (la que se le dice al creador y la real, 30 − 3 contra 30 − 0). Preguntar si "30" es fin de mes (F2 empezó con "el último lunes del mes"). Las reglas R1 a R9 arrancan como **alertas de choque** sobre un calendario que se llena a mano, no como autoagendado (C15). Cada regla con dueño (G1) |
 | **328** (Grain) | Fuente frágil: alarma cuando falla la lectura. La adopción (G9) decide si hay datos |
@@ -181,7 +181,7 @@ Orden por **qué desbloquea y cuánto cuesta esperar**, no por tamaño.
 |---|---|---|
 | **0** | Habilitar a gerencia comercial y Juanito para gerencia comercial y closer E | Operaciones lo pidió "cuanto antes"; sin ellos no hay llamadas ni avisos |
 | **1** | Empezar a medir: generador en producción, creadores cargados, link fijo enviado a cada uno | Compromiso del sábado 31-oct. Un dato no capturado hoy no se recupera |
-| **2** | Probar el 328 con Grain real y empujar la adopción (G9) | Cada semana sin links es una semana menos de insights. 66% hoy |
+| **2** | Probar el 328 con Grain real y empujar la adopción (G9) | Cada semana sin links es una semana menos de insights |
 | **3** | **336: el mes real y el pipeline de reels con media A y media B** | Desbloquea 333 y 334; llena los ⬜ de §2; es lo que operaciones ya iba a pedir |
 | **4** | 322/323/324: el cockpit migra y media entra al CRM | Lunes 2-nov se habla del paso 2; M8 a M11 son quejas diarias de media |
 | **5** | 329 → 330 → 331: insights, reporte semanal y aviso | Necesita M-f y G6; depende de 2 |

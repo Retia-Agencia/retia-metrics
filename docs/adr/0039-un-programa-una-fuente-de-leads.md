@@ -26,7 +26,7 @@ la migración de la etapa 7.
 `sources_una_activa_por_programa_idx` (`WHERE activo`). Parcial y no único a secas porque una fuente
 se reemplaza alguna vez (de Typeform a otro formulario) y el registro de la anterior no se destruye:
 los envíos que llegaron por ella siguen apuntándole. Así quedó `Forms viejo` de ComunicArte: inactiva,
-con 55 personas que solo existen ahí y que la etapa 7 recupera con sus envíos. `activarFuente`
+con personas que solo existen ahí y que la etapa 7 recupera con sus envíos. `activarFuente`
 traduce el choque del índice a un 409 que dice la regla.
 
 **3. Con el webhook, la fuente es el formulario.** El programa de un envío sale de la fuente

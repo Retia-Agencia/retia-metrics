@@ -72,7 +72,7 @@ Sí, con revisión. La migración y la primera corrida en producción, la sesió
 - Migración 0081 aplicada en producción con el ok de desarrollo (`lock_timeout`, RLS en las tres tablas, `ad_spend` sin
   `CASCADE`: tenía 0 filas y ninguna FK).
 - Primera corrida real: 107 s, 435 filas, varios anuncios en el árbol. Del 9 al 13-oct contra el audit (`docs/hub.md`
-  §2.4): TI [monto] contra [monto] y 47/47 agendas; CA [n] contra [n] y 51/51; CcC [n]
+  §2.4): TI [monto] contra [monto] y [monto]/47 agendas; CA [n] contra [n] y 51/51; CcC [n]
   contra [n] y 5/5. La diferencia (< [%]) es el ajuste hacia atrás de Meta.
 - Queda para otros tickets: el hecho del gasto en la capa del 262 y conectar `arbolDePauta` al emparejador (247).
   Propuesta para el 259 (sin decidir): sincronizar al abrir el Hub con `after()` si la última corrida tiene más de

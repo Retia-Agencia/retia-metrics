@@ -11,7 +11,7 @@ status: done
 ## Por qué
 
 En la reunión, el CRM y el Excel no cuadraron. Comunicarte el viernes 27-nov: el Excel decía varias citas, 3 realizadas y
-2 ventas, y el CRM varias citas y 1 venta. Comunicarte el miércoles 25-nov: Excel varias citas, CRM 6. Antes de dar el Hub por
+2 ventas, y el CRM varias citas y 1 venta. Comunicarte el miércoles 25-nov: Excel varias citas, CRM [n]. Antes de dar el Hub por
 bueno hay que saber si la diferencia es del cálculo o de la captura (P-10).
 
 ## Qué se hace

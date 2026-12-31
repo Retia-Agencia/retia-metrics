@@ -23,7 +23,7 @@ producir.
 miente.** Un closer que crea un deal duplicado y lo "cierra perdido" para limpiarlo esta metiendo
 un no del cliente que nunca ocurrio. Es exactamente la clase de bug del que este repo ya sangro
 tres veces: **una cifra creible, equivocada, que no lanza ningun error** (el centinela del ano 1,
-la subconsulta correlacionada, `desarrollo` vs `mani`).
+la subconsulta correlacionada, `Ana` vs `ana`).
 
 El ADR 0026 existe justo para separar *"esto paso y salio mal"* de *"esto nunca paso"*. Lo unico
 que faltaba era extenderlo al objeto nuevo.

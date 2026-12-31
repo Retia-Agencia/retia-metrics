@@ -80,7 +80,7 @@ deals proyecta con `idsDeVentasEn`. La serie diaria (`ventasDelAlcance`) y la ci
 de alcance. "Vendido" en la ficha del deal es la etapa actual, ya no "o tiene un abono". `cerradosEn` no es venta: es la Close date.
 
 **8. Deals históricos:** el CRM abre deals solo para leads nuevos desde el corte. Los leads viejos de
-Setteo entran con la migración de la etapa 7, respetando su estado de gestión, no como ~2.400 deals
+Setteo entran con la migración de la etapa 7, respetando su estado de gestión, no como miles de deals
 iguales en Pendiente Setteo.
 
 ## La lección que se conserva del ADR 0027

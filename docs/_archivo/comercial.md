@@ -132,7 +132,7 @@ la reunión dentro de cada bloque.
 | GC-36 | **Periodos flexibles**: *"yo poder decidir contra qué periodo quiero contrastar"*: la semana anterior, la semana 1 de este mes contra la semana 1 del mes pasado, solo la primera semana del mes; zoom in y zoom out. HubSpot solo deja *"one month ago"* | Comparativo fijo: periodo anterior del mismo largo y cohorte anterior en el mismo día hábil (DP-16) | Rango A contra rango B elegidos por el usuario, en llamadas y en todo | 089, 095 | 🔄 |
 | GC-37 | **Superponer gráficas**: leads de paid contra leads de orgánico | Filtro por área (`?area=`, 089) | Varias series de una dimensión en la misma gráfica | 089, 095 | 🆕 |
 | GC-38 | **Número y porcentaje siempre, en todas las gráficas**: *"me toca calcular en la cabeza... de una vez: bajó un 30%"* | No es una regla escrita | Regla de pantalla para todo el dashboard (va a `structure.md` §9 como contrato) | 095 · §9 | 🆕 |
-| GC-39 | Gerencia dará los umbrales mientras lo usa en el daily comercial (*"si está por debajo de esto se levanta..."*); desarrollo entra a algunos dailies, donde el dashboard se abre delante de todos | Objetivos por cohorte (122, sin construir) | Los umbrales son filas (DP-23); se cargan a medida que gerencia los dé | 122 · §8 | 🔴 gerencia |
+| GC-39 | Gerencia dará los umbrales mientras lo usa en el daily comercial (*"si está por debajo de esto se levanta..."*); desarrollo entra a algunos dailies, donde el dashboard se abre delante de todos | Objetivos por cohorte (122, sin construir) | Los umbrales son filas (DP-23); se cargan a medida que gerencia los dé | 122 · §8 | 🔴 Gerencia |
 | GC-40 | **Alertas por persistencia**: una métrica caída un día, listo; caída 5 días seguidos, *"paila"* | Semáforo contra meta y aceptable (DP-24); alertas fuera de la app por decidir (A2) | Contar días hábiles seguidos por debajo del umbral y subir la alerta con eso | A2 · 122 | 🆕 🔴 QD-6 |
 
 ### F. Students y el perfil de Customer Success
@@ -275,7 +275,7 @@ Desarrollo las contestó en la sesión del 1-oct, en nombre del equipo comercial
 | QD-5 | **Esos**: ComunicArte **[%]** (80 sobre 797), Tactical **[%]** (100 sobre [n]) | Dato del 133; se carga por programa, no cambia el diseño | ✅ |
 | QD-6 | Cinco días hábiles seguidos por debajo, **configurable**. "¿Umbrales de qué?": las métricas con umbral son las de la meta y el semáforo (DP-24); falta la lista | El 147 deja de estar bloqueado por el número; la lista de métricas es **QM-11** | 🟡 |
 | QD-7 | El precio se elige **al crear el programa**; no se carga ahora. La configuración de la app (programas, precios, cohortes) **la hacen los usuarios según su rol**, no el equipo de desarrollo. Lo que sí se hace al final: un **manual de uso del CRM por rol**, enlazado dentro del CRM | Ticket nuevo **149** (manual por rol), al cierre de v1 | ✅ |
-| QD-8 | El manual de gestión comercial **lo escribe desarrollo B** (desarrollo B), con lo que ya leyó del HubSpot de 30X | Tarea de docs del carril de desarrollo B en NC1 (`plan-reparto.md`); el 142 lo espera. Borrador: [`manual-gestion-comercial.md`](../manual-gestion-comercial.md) | 🟡 desarrollo B |
+| QD-8 | El manual de gestión comercial **lo escribe desarrollo B** (desarrollo B), con lo que ya leyó del HubSpot de 30X | Tarea de docs del carril de desarrollo B en NC1 (`plan-reparto.md`); el 142 lo espera. Borrador: [`manual-gestion-comercial.md`](../manual-gestion-comercial.md) | 🟡 Desarrollo B |
 | QD-9 | **"Corte" es Cohorte**, y ese es el nombre que se usa. Cortesía: un deal con **100% de descuento** (no cubre nada del valor), o una persona creada **directo como estudiante**, sin deal | Cuál de las dos es **QM-12** | 🔴 QM-12 |
 | QD-10 | Las etiquetas de 30X **no se usan**. Solo **Lead Value** y **Lead Quality**, las que calcula el formulario | El 143 se encoge: sin catálogo de etiquetas, solo propiedades por etapa | ✅ |
 | QD-11 | Si no cuadran es problema de 30X: los pantallazos eran referencia de qué sirve para Retia | Se cierra sin acción | ✅ |
@@ -329,7 +329,7 @@ Desarrollo las contestó en la sesión del 1-oct, en nombre del equipo comercial
   programa (GC-10).
 - **QM-2:** ✅ **desarrollo, 1-oct: el ticket base es el de la cohorte** (`cohorts.precio_usd`; la C1 de ComunicArte fue 697 y la C2 797) y `productos` se retira (ADR 0065). Lo que sigue es la pregunta original: cuál es el **ticket base**: `programs.ticket_usd` o `cohorts.precio_usd` (hoy existen los dos).
   Recomendación: el de la cohorte, porque la meta en cash es de la cohorte y el precio puede cambiar entre
-  cohortes (GC-11). ⚠️ desarrollo dijo *"un ticket base por programa"* (1-oct), lo que inclina a
+  cohortes (GC-11). ⚠️ Desarrollo dijo *"un ticket base por programa"* (1-oct), lo que inclina a
   `programs.ticket_usd`; pero 30X fija el precio por cohorte (un producto por mes). Confirmar cuál de los
   dos quiso decir.
 - **QM-9:** la ficha del deal de 30X muestra **Deal Insights** y **Deal Score** generados con IA (riesgos,

@@ -104,7 +104,7 @@ valor del 089 hoy es fijar el contrato **antes** de que se escriban. El molde ya
       ventas sumadas dan lo mismo que `embudoDelRango`, con test.
 - [x] Un envío con UTM de un canal cae en su área; uno sin UTM y uno sin clasificar caen en sus dos valores
       separados; un deal de otro programa no aparece; un deal anulado no cuenta. Con test.
-- [x] Una venta de un dueño `mani` y otra de `desarrollo` son UN solo dueño en la serie, con test.
+- [x] Una venta de un dueño `ana` y otra de `Ana` son UN solo dueño en la serie, con test.
 - [x] El filtro por área en la URL recorta la serie sin tocar la consulta, y el link abre igual en otra sesión.
 
 ---

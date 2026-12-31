@@ -15,7 +15,7 @@ Closer C, closer de llamada:
 
 1. Las citas a re-agendar se mezclan con las nuevas en la columna Agendado (65 de 548 el 22-oct) y le cuesta encontrar
    lo que tiene que mover al salir de una reunión.
-2. No trabaja las cinco columnas de setteo, que son las más llenas (1.108 deals en Potencial y Registrado), y tiene
+2. No trabaja las cinco columnas de setteo, que son las más llenas (sobre todo Potencial y Registrado), y tiene
    que desplazarse a la derecha cada vez que entra.
 
 ## Decisión

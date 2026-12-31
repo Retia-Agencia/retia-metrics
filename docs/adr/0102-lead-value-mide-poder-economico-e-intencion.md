@@ -14,9 +14,9 @@ Lead Value salía solo del ingreso y la situación profesional; urgencia e inver
 descalificante. Closer C lo vio en una llamada: una lead que pidió facilidades de pago salió MUY ALTO VALOR y no
 asistió. Medido el 22-oct sobre los deals con cita resuelta de los tres programas con pauta:
 
-- "Sí, pero necesito facilidades de pago" vende 7 % (5 de 75) contra 21 % (15 de 72) de "tengo capacidad".
-- "Puede esperar" vende 8 % (5 de 66) contra 19 % (15 de 81) de "muy urgente".
-- 128 de 144 citas caían en MUY ALTO VALOR: la etiqueta no separaba a quién priorizar.
+- "Sí, pero necesito facilidades de pago" vende bastante menos que "tengo capacidad".
+- "Puede esperar" vende bastante menos que "muy urgente".
+- Casi todas las citas caían en MUY ALTO VALOR: la etiqueta no separaba a quién priorizar.
 
 ## Decisión
 
@@ -38,11 +38,11 @@ asistió. Medido el 22-oct sobre los deals con cita resuelta de los tres program
 
 ## Consecuencias
 
-- Simulado sobre los datos de hoy, cada nivel vende menos que el de arriba: 23, 15, 6 y 0 % (antes 13, 21, 0 y sin
-  citas). MUY ALTO pasa de 549 leads a 133.
+- Simulado sobre los datos de hoy, cada nivel vende menos que el de arriba (antes no era así). MUY ALTO
+  queda con cerca de una cuarta parte de los leads que tenía.
 - **La llamada calificada del Hub baja** (ADR 0063: cuenta las citas de MUY ALTO y ALTO). Sobre los datos de hoy habría
-  sido 102 de 144 en vez de 142. Se avisa a Gerencia y a Pauta antes de editar el primer formulario.
+  bajado cerca de un tercio. Se avisa a Gerencia y a Pauta antes de editar el primer formulario.
 - "ALTO VALOR" sigue nombrando varios perfiles (30-50 con un descalificante o una respuesta de baja intención, o 15-29
   limpio). Se acepta: la etiqueta ordena, y el perfil exacto está en las respuestas del envío.
-- La muestra es de 144 citas. A los 30 días de aplicar se repite la tabla de `pipeline-comercial.md` §5 con los
+- La muestra es pequeña. A los 30 días de aplicar se repite la tabla de `pipeline-comercial.md` §5 con los
   leads nuevos; si los niveles no separan, se revisa el peso.

@@ -24,7 +24,7 @@ administrar nada más.
 - **Dentro:** acceso a Campañas de sus programas (membresía, ticket 094): crear, editar, generar links y
   cargar gasto.
 - **Dentro:** alta de usuarios con este rol desde `/ajustes/usuarios`.
-- **✅ desarrollo, 29-sep (tras la reunión con Pauta):** el paid trafficker es un rol del CRM que **crea las UTM
+- **✅ Desarrollo, 29-sep (tras la reunión con Pauta):** el paid trafficker es un rol del CRM que **crea las UTM
   y mide la operación de sus programas**: métricas, metas y lo demás del Dashboard. Falta precisar si ve
   la caja y el comparativo entre closers.
 - **Fuera:** deals, llamadas, abonos, administración.

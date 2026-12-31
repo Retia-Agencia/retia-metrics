@@ -401,7 +401,7 @@ los tickets y los ADR.
 
 ### 27-nov · Reportes de closer B: comprobante "Error interno", Agendado sin cita y SKUs del "+" (sesión de desarrollo)
 - **"Error interno" al registrar un pago:** no era el "+" sino la subida del comprobante. Supabase Storage del proyecto `CRM Retia`
-  (org "Agencia - gerencia", plan **free**) responde 402 a toda petición desde ≤ 27-nov 09:00 UTC (último 200: 26-nov 20:10 UTC). No es
+  (org "de la agencia", plan **free**) responde 402 a toda petición desde ≤ 27-nov 09:00 UTC (último 200: 26-nov 20:10 UTC). No es
   tamaño (Storage 10 MB, base 125 MB; el otro proyecto de la org, `pipeline-creacion-contenido`, 182 MB). Casi seguro una cuota de la
   org (egress) superada: lo ve y lo resuelve el dueño de la org en Usage/Billing de Supabase (sin fuente verificada de la causa exacta).
   Mientras siga, el cron `/api/cron/comprobantes` (09:00 UTC) también falla. Código: el 402 ahora queda en el log (`[almacen]`) y la
@@ -409,7 +409,7 @@ los tickets y los ADR.
 - **Diagnóstico de egress (para resolver la base):** Storage no es (10 MB, 42 peticiones en los logs); el tráfico sale de la base
   por Supavisor (28.380 líneas de log contra 43 de la API). `pg_stat_statements` (acumulado desde 23-sep) y peso medio por fila:
   1. `submissions.respuestas` del programa completo (~0,9 KB por fila): varias llamadas × [n] filas ≈ **6,3 GB**. Es la versión
-     sin `where` del barrido de Calendly, anterior al ticket 363 (30-oct); hoy solo la corre el cron sin acotar (`where [monto]`: 99
+     sin `where` del barrido de Calendly, anterior al ticket 363 (30-oct); hoy solo la corre el cron sin acotar (`where $2`: 99
      llamadas). Ya corregido; queda como historia.
   2. Árbol de Meta completo (`arbolesDePauta`, `lib/pauta/arbol.ts`, desde 15-nov): varias llamadas × [n] filas × ~100 B ≈
      **1,25 GB en 12 días (~3 GB/mes)**. Lo llama `saludDeFuentes` (`lib/queries/salud-fuentes.ts:225`), que corre en
@@ -863,7 +863,7 @@ Codex), F4 (fichas, objetivos sin lector, funciones muertas), F5. Nada de esto t
 
 ### 10-nov · 412: cierre de verificación y análisis de los Excels de Pauta (sesión padre de desarrollo)
 **Hecho.** CI verde de `9b34054c` y tag `cp-20261109-2`. Hija F: `npm run build` limpio, recorrido en `dev:local` (gerente, paid trafficker, closer; claro/oscuro; 375 px sin scroll de página, la tabla semanal desplaza dentro de su contenedor; closer; consola limpia); marcó las casillas del 412 (menos el cuadre contra el Excel) y una del 248. No corrió humo ni lint por el swap. Hija G: `docs/paid-media-excels-2026-11-10.md` analiza los tres Excels de desarrollo (Comunicarte, Tactical, PowerTalk) contra el CRM.
-**G, en corto.** Los Excels son el reporte DIARIO de Pauta (una columna por día, hoja por cohorte). Casi todo existe en la tabla del 412; lo que falta es el paso **por día**, CAC, inversión por cuenta y un plan diario. Recomienda NO una vista aparte, sino un interruptor Por semana | Por día en la misma tabla (opción B), y no reorganizar las cuatro pestañas del Hub; solo decidir si Pauta (8 bloques) se parte en Resultados y Origen/calidad, con la pantalla delante. Tickets propuestos 413 a 417, sin crear. El Excel tiene tres errores que el CRM no debe copiar (ingresos con ticket y TRM fijos, ROAS del mismo día, totales con rangos cortos). Medido: ventas 5 vs 6, agendas 88 vs 124 de Paid, llamadas 30 vs 8 marcadas: no cuadran y no se sabe por qué.
+**G, en corto.** Los Excels son el reporte DIARIO de Pauta (una columna por día, hoja por cohorte). Casi todo existe en la tabla del 412; lo que falta es el paso **por día**, CAC, inversión por cuenta y un plan diario. Recomienda NO una vista aparte, sino un interruptor Por semana | Por día en la misma tabla (opción B), y no reorganizar las cuatro pestañas del Hub; solo decidir si Pauta (8 bloques) se parte en Resultados y Origen/calidad, con la pantalla delante. Tickets propuestos 413 a 417, sin crear. El Excel tiene tres errores que el CRM no debe copiar (ingresos con ticket y TRM fijos, ROAS del mismo día, totales con rangos cortos). Medido: ventas 5 vs 6, agendas [n] vs [n] de Paid, llamadas 30 vs 8 marcadas: no cuadran y no se sabe por qué.
 **F, segunda pasada (contrato de unicidad de agendas).** Desarrollo vio tres cifras de agendas distintas en la misma pantalla (0 / 57 / 28) y un "COP 0". Causa: misma ancla (`calls.createdAt`, día Bogotá) pero tres filtros (semáforo del día con fotos de Meta, cohorte todas las áreas, Paid por rango) y `area: paid` escrito en tres sitios. Arreglo en `main`: `agendasDePauta` y `agendasDeLaCohorte` en `lib/queries/hechos/agenda.ts` (único lugar del filtro), el costo por agenda del CRM recibe el denominador de la celda "Agendadas", D-2 aplicada (solo campañas con propósito agenda; el resto "Otras campañas"), gasto 0 = "—" (`razonDeCosto`), `diaCubierto` ya no da por cubierto un día sin fila, rótulos de universo en pantalla, test de paridad `tests/agendas-una-pregunta.test.ts`. Mapa completo en la nota compartida `412f-mapa-de-agendas-y-costo.md`. Queda para el 413: `/hub` de todos los programas sigue con la Pauta vieja; I-1 e I-2 de G (cierre/agenda→venta y ROAS con dos definiciones).
 **Pendiente (decide desarrollo).** Preguntas Q-1 a Q-9 del documento (PowerTalk = Comunícate con Confianza, qué es una agenda del día, llamadas realizadas, plan de inversión, día de una venta, semana lun-dom o sáb-vie, histórico, cuentas, línea de base). Crear los tickets 413 a 417 o ajustarlos. Casillas del 370 y 350 siguen abiertas.
 
@@ -1608,7 +1608,7 @@ Hecho (todo en código, sin tocar `schema.ts` ni migraciones): **M9** leads (pai
     mensaje debe traer el presupuesto del día; entran las cuentas de creador A, creador B, creador D y creador C. Gerencia:
     8, 11, 14, 17 y cierre 20 h. Umbrales: "lo conversamos con paid en el daily".
   - **Medido en producción:** el usuario de sistema ve 7 cuentas y todas las de Pauta están mapeadas (corregido: la de creador D es
-    Tactical Assets SAS y la de creador C es la de Power Talk);
+    cuenta publicitaria de creador D y la de creador C es la de Power Talk);
     `cuenta publicitaria restringida de creador A` (USD) no está mapeada. Tactical ya tiene objetivo de costo por agenda en C3
     ([n] / [n]) y su reporte existe apagado.
   - **`docs/metricas.md`**: el diccionario se mudó de `hub.md` §5 con el linaje de cada cifra; AGENTS.md lo nombra.
@@ -1646,8 +1646,7 @@ Hecho (todo en código, sin tocar `schema.ts` ni migraciones): **M9** leads (pai
     Suite en Linux: 1349, 1347 verdes (los 2 rojos de la línea base). 🩸 El primer deploy arrancó el job desactivado:
     las variables estaban en el `.env` del VPS pero no en `environment:` del `docker-compose.yml` (gotcha §12 de
     Juanito). El `.env` local de Juanito quedó sincronizado con el del VPS (31 llaves que faltaban; `ADMIN_LID` y
-    `CALENDLY_PUSH4_CLOSERS` difieren y se dejaron como estaban en local: desarrollo decide cuál vale). En una salida de
-    esta sesión se imprimieron 14 caracteres del secreto: rotarlo si se quiere (Vercel + `.env` de Juanito).
+    `CALENDLY_PUSH4_CLOSERS` difieren y se dejaron como estaban en local: desarrollo decide cuál vale).
   - **266 (ADR 0082 enmendado):** desarrollo decidió que el paid trafficker ve Programa (General y Ventas en solo
     lectura, sin comisión, Equipo ni Captación) **y edita** la meta y el aceptable de las métricas de pauta
     (`dePauta`: costo por agenda, por lead, por venta, ROAS); los cupos siguen siendo de Gerencia. Codex lo hizo en
@@ -1762,7 +1761,7 @@ Hecho (todo en código, sin tocar `schema.ts` ni migraciones): **M9** leads (pai
   - **246 (`5882457`):** el área y el canal salen de `resolverCanal` sin catálogo; "sin clasificar" desaparece;
     `/ajustes/canales` queda con una nota hasta que la retire el 248. Medido en producción (solo lectura): los 627
     envíos completos de 14 días que el catálogo clasificaba conservan su área; 8 que eran "sin clasificar" pasan a
-    Orgánico (`instagram francisco` y un `prueba / test`, que Hub › Origen debería marcar).
+    Orgánico (`instagram creador_c` y un `prueba / test`, que Hub › Origen debería marcar).
   - **119 (`4d33d1b`, `e020948`; migración 0080 aplicada en producción con el ok de desarrollo):** **un solo token** (desarrollo: el
     portafolio de Retia es socio de los de los clientes; verificado, ve las 7 cuentas), en `meta_conexiones` con un
     índice que admite una sola activa; las cuentas se mapean a cada programa **solo por quien administra**, en la ficha
@@ -1890,8 +1889,7 @@ Hecho (todo en código, sin tocar `schema.ts` ni migraciones): **M9** leads (pai
     por rol al asignar, y la cuenta de Calendly de un CS solo se escondía en pantalla. Corregidos por Codex en
     `36b6a7f` con los bajos (Asignarme todos ordenado y tolerante a un reclamo en medio, la marca de setter se limpia
     al quitar la membresía, botón de onboarding por permiso); 368 tests de los archivos tocados en verde en local.
-  - Abiertas: A-114 a A-117 (anotaciones, recorrido 14), los usuarios CS de customer success B y customer success A, y rotar la contraseña
-    de la base.
+  - Abiertas: A-114 a A-117 (anotaciones, recorrido 14), los usuarios CS de customer success B y customer success A.
 
 - **2026-10-09 (desarrollo + Claude): la ola de la reunión del 8-oct (209, 210, 211 y 145) en `review`.**
   - Decisiones de desarrollo (todas las recomendaciones de los tickets): 209 recuerda columnas en el navegador; 210 la
@@ -1911,8 +1909,6 @@ Hecho (todo en código, sin tocar `schema.ts` ni migraciones): **M9** leads (pai
     `marcarSetterPorDefecto` y `editarDeal` con desarrollo como actor: 79 filas `ownerUserId` y 2 `setterPorDefecto` en
     `change_log`. Comunícate con Confianza quedó fuera a propósito (13 sin dueño). Script desechable, borrado.
   - Pendiente: crear los usuarios CS de customer success B (TI) y customer success A (CA) cuando desarrollo lo pida, el checkpoint y el cadenero.
-  - 🔑 La contraseña de la base quedó impresa en la sesión por un filtro mal escrito: rotarla en Supabase y
-    actualizar `.env.local` y Vercel.
 
 - **2026-10-09 (madrugada, desarrollo + Claude): 212, 213 y 214 en `done`, checkpoint `cp-20261009-1` verde.**
   - CI de `1b3ee2d`: 189 archivos, 2.631 tests, typecheck, lint y build en verde. Producción en ese commit (Vercel,
@@ -2080,7 +2076,7 @@ Hecho (todo en código, sin tocar `schema.ts` ni migraciones): **M9** leads (pai
   - **Pendiente:** (1) en Typeform, cambiar el TEXTO de las preguntas que aún hablan de Tactical (motivación, "invertir
     como un experto", "[monto]") sin borrar opciones, y confirmar el rango de ingreso que descalifica; (2) Calendly:
     invitar a closer C y closer D como seats a la organización de creador C (plan Teams; hoy solo administrativa y
-    francisco), que conecten su Google Calendar Y pongan su horario, crear el evento round robin y escogerlo en el
+    creador_c), que conecten su Google Calendar Y pongan su horario, crear el evento round robin y escogerlo en el
     Typeform; (3) en el CRM: cuentas de closer, membresía y correo de Calendly en la membresía; botón "Conectar
     Calendly" del programa (no hay webhook de Calendly en esa organización); (4) recorrido de clics del programa
     recordado (no se hizo: la máquina estaba sin memoria libre); (5) un envío real por camino antes de repartir el link.
@@ -2564,7 +2560,7 @@ Hecho (todo en código, sin tocar `schema.ts` ni migraciones): **M9** leads (pai
     `/ajustes/fuentes` el 30-sep, deja las dos fuentes Dapta activas con mapeo vacío y manda las dos pruebas:
     firma buena y 200, sobre con el error de prueba, cero envíos y cero leads. Es el primer payload real de
     Dapta (`tests/fixtures/dapta-prueba-real.json`) y pasó el schema del adaptador.
-  - ⚠️ **desarrollo publicó los dos formularios el 30-sep con los placeholders puestos** (Calendly y redirects; ver
+  - ⚠️ **Desarrollo publicó los dos formularios el 30-sep con los placeholders puestos** (Calendly y redirects; ver
     `docs/dapta/README.md`). Las pruebas con el form publicado también se rechazaron bien. No compartir los
     links hasta reemplazarlos y tener el 117.
   - **Cierre de la sesión (30-sep, tarde):** desarrollo conectó Calendly en Dapta y publicó ComunicArte con el Calendly
@@ -2664,7 +2660,7 @@ Hecho (todo en código, sin tocar `schema.ts` ni migraciones): **M9** leads (pai
        fila por fila (si se corta, se vuelve a correr); el ensayo sí necesita la transacción, pero hay que bajar
        las consultas por fila. Detalle menor: el reporte muestra la fecha del template en UTC (`generadoEn` con
        `slice(0,10)`), no la de Bogotá.
-  - `SCRIPT_ACTOR_EMAIL` de desarrollo B quedó lleno en su `.env.local` (tenía una errata: `davola` → `davila`).
+  - `SCRIPT_ACTOR_EMAIL` de desarrollo B quedó lleno en su `.env.local` (tenía una errata).
 
 - **2026-09-30 (sesión 56, desarrollo B): 127, 116, "cohorte pasada" del 080 y los huérfanos de `test.mjs`.**
   - **127 (`87625fe`):** `lib/migracion/deshacer.ts` y `npm run migracion:deshacer`. Se niega si hay trabajo encima;
@@ -3719,7 +3715,6 @@ _Estado actual del trabajo. Lo mas reciente arriba._
   usuario **no puede** leer pipelines, flows ni forms: las etapas se reconstruyeron de las
   propiedades `hs_v2_date_entered_*`. Codex no participo porque no tenia cuota. Tests y typecheck
   **no se corrieron**: este checkout no tiene `node_modules`.
-  ⚠️ La respuesta del canje devolvio la llave y quedo en el log de la sesion: **conviene rotarla**.
 
   **Lo que ensena 30X.** Tiene 15 pipelines, uno por programa, con ~11 etapas copiadas en cada
   uno; ~190 propiedades custom con duplicados; el dinero en campos del deal mas un pipeline de
@@ -4003,7 +3998,7 @@ _Estado actual del trabajo. Lo mas reciente arriba._
     que ya existian y aterrizan en sus etapas (035 en E4, 021 en E5). El tracker se reorganizo en
     dos epocas: **E1 a E7 es el trabajo vivo**, F0 a F4 queda como historia.
 
-  - 🎯 **desarrollo cerro E1-4, la unica decision abierta** (textual): *"Borrar todas. Porque eso era
+  - 🎯 **Desarrollo cerro E1-4, la unica decision abierta** (textual): *"Borrar todas. Porque eso era
     solo para la migracion inicial ya que todo se manejaba manual en Sheets... cuando el CRM se
     vuelva el centro, las llamadas solo van a vivir aqui. Lo unico que va a entrar de afuera son
     Leads crudos que llenan un forms de un programa."* Y la asimetria de la pauta: *"el costo de
@@ -4386,7 +4381,7 @@ _Estado actual del trabajo. Lo mas reciente arriba._
     background"), asi que la verificacion la corrio esta sesion por su cuenta antes de creerle;
     despues si llego su reporte y coincidio. **577 tests, typecheck y lint limpios.**
 
-- **2026-09-18 (CIERRE 11) — El recorrido REAL en production destapo que `desarrollo` y `mani` eran
+- **2026-09-18 (CIERRE 11) — El recorrido REAL en production destapo que `Ana` y `ana` eran
   dos closers. ADR 0030, migracion 0015 y un guardian. Queda un borrado por correr.**
 
   **PARA QUIEN ABRA LA PROXIMA SESION, leer esto primero:**
@@ -4409,8 +4404,8 @@ _Estado actual del trabajo. Lo mas reciente arriba._
     recurso desde `/recursos`. **Criterios 1, 5 y 6 de la spec ejercidos contra la base de
     verdad.** Eso es lo que `/api/health` nunca pudo decir: devuelve un JSON constante.
 
-  - 🩸 **EL HALLAZGO: el `closer_id` quedo en `mani` y el de la otra closer es `closer B`.**
-    `closerId` se comparaba como texto crudo en cuatro sitios, asi que `desarrollo` y `mani` eran **dos
+  - 🩸 **EL HALLAZGO: el `closer_id` quedo en `ana` y el de la otra closer es `closer B`.**
+    `closerId` se comparaba como texto crudo en cuatro sitios, asi que `Ana` y `ana` eran **dos
     closers en todas las metricas**: el comparativo mostraba dos filas donde hay una persona, el
     filtro devolvia la mitad de sus llamadas, `esCloserValidoEnPrograma` habria negado un programa
     donde si vende, y la reja de la anulacion le habria dicho *"la registro otro closer"* a quien la
@@ -4419,7 +4414,7 @@ _Estado actual del trabajo. Lo mas reciente arriba._
     "¿son el mismo closer?", el texto se sigue guardando como se escribio (la ortografia de la hoja
     es suya, ADR 0004), y un **indice unico sobre la forma normalizada** (migracion `0015`, aplicada
     en `dev` y `production`) impide dos cuentas reclamando el mismo closer. `users.closer_id` de
-    desarrollo corregido a `desarrollo` en `production`, por el molde.
+    desarrollo corregido a `Ana` en `production`, por el molde.
 
   - 🎯 **LA TRAMPA QUE CASI ENTRA, y es la leccion mas transferible del dia: un regex dentro
     de una plantilla `sql` pasa por DOS capas de escape.** La primera version normalizaba con
@@ -4520,7 +4515,7 @@ _Estado actual del trabajo. Lo mas reciente arriba._
     mitad de sesion y se probo clic por clic contra `dev`. **El menu de usuario abre sin tumbar el
     layout y sin un solo error en consola**, que era el riesgo real: el bug de
     `MenuGroupContext is missing` del CIERRE 7 vivio dias con 543 tests en verde. "Mi perfil"
-    navega, la escritura real (`desarrollo` -> `desarrollo Prueba`) dio su toast y dejo **exactamente UNA**
+    navega, la escritura real (`Ana` -> `Ana Prueba`) dio su toast y dejo **exactamente UNA**
     fila en `change_log` (`campo: closerId`, `origen: app`, con su `userId`), y en vista `closer`
     el input desaparece y queda texto plano.
 
@@ -4537,9 +4532,9 @@ _Estado actual del trabajo. Lo mas reciente arriba._
     intacta. Segunda mitad: se metieron un `id` y un `userId` ajenos en el cuerpo y **se ignoraron
     los dos**, porque el esquema zod solo admite `closerId` y la accion pasa `session.user.id`.
     🎯 **Un contrato que nadie mordio es una creencia.** Haceselo al proximo.
-    Los cambios de prueba en `dev` quedaron revertidos (`closer_id` volvio a `desarrollo`).
+    Los cambios de prueba en `dev` quedaron revertidos (`closer_id` volvio a `Ana`).
 
-  - 🔍 **closer A: candidato `<correo-de-closer-A>`**, encontrado en el Workspace de 30X (aparece
+  - 🔍 **Closer A: candidato `<correo-de-closer-A>`**, encontrado en el Workspace de 30X (aparece
     en las listas de all-hands) y corroborado en WhatsApp ("Closer closer A" /
     "closer A ComunicArte"; el puente de Juanito la nombra en un push de Tactical Investor).
     **No se dio de alta: decision de desarrollo de confirmarselo a ella primero**, porque closer B entra con
@@ -4547,12 +4542,8 @@ _Estado actual del trabajo. Lo mas reciente arriba._
     creado no puede loguearse. No hay ningun `@retiagrowth.com` humano para ella.
 
   - **No se pudo mirar como es el reporte diario de operaciones** (el que el PDF del 021 viene a
-    reemplazar): el clasificador de permisos bloqueo la lectura del grupo *Ventas ComunicArte*, con
-    razon, porque esos grupos tienen credenciales. Queda anotado en el ticket 021: sin ese formato
+    reemplazar): el clasificador de permisos bloqueo la lectura del grupo *Ventas ComunicArte*. Queda anotado en el ticket 021: sin ese formato
     a la vista, el PDF se va a inventar una estructura y el equipo va a seguir mandando el de operaciones.
-
-  - 🔴 **Sigue sin resolver, y es de desarrollo:** la contrasena de la cuenta de PayPal de Retia sigue
-    publicada en texto plano en *Ventas creador D* desde el 18-ago.
 
 - **2026-09-18 (CIERRE 9) — Recorrido de interacciones TERMINADO (lo que faltaba del CIERRE 8).
   Un hallazgo de formato, arreglado. Prellenado de precio y fecha, pedido de desarrollo.**
@@ -4646,7 +4637,7 @@ _Estado actual del trabajo. Lo mas reciente arriba._
   **LO QUE PASÓ, y es la mayoría** (todo verificado clic a clic, no leyendo código):
 
   - ✅ **Criterio 1 de la spec, completo:** llamada cerrada + venta + primer abono en un solo
-    registro, y en la base quedó con closer `desarrollo`, cohorte **C2**, programa y producto correctos.
+    registro, y en la base quedó con closer `Ana`, cohorte **C2**, programa y producto correctos.
     `calls` guarda bien las DOS cosas que se llaman origen: `origen = "app"` (procedencia, ADR 0010)
     y `origen_id → "Agenda del día"` (el catálogo). No se pisan.
   - ✅ **Criterio 6, completo:** recurso creado desde `/recursos` con categoría Drive, y aparece con
@@ -4751,11 +4742,6 @@ _Estado actual del trabajo. Lo mas reciente arriba._
     entidad `enlaces_pago` modela un catálogo durable; la operación de Tactical es ad-hoc.
     **Decisión de desarrollo: dejarlo vacío por ahora.** El criterio 6 se cierra solo con ComunicArte.
 
-  - 🔴 **HALLAZGO DE SEGURIDAD SIN RESOLVER: la contraseña de la cuenta de PayPal de Retia está
-    publicada en texto plano** en el grupo *Ventas creador D*, desde el 18-ago, con el mensaje "con
-    esta cuenta tenemos acceso al paypal de creador D". No se copió a ningún archivo. Rotarla y
-    borrar el mensaje sigue pendiente, es decisión de desarrollo.
-
   - ⚠️ **`scripts/cargar-enlaces-pago.ts` hace `db.insert` en crudo y NO escribe en `change_log`**,
     saltándose el molde de catálogo. `crearEnlacePago` sí cumple el contrato del ADR 0012; el script
     no. Los 5 enlaces entraron sin rastro de auditoría (verificado: `change_log` de `enlaces_pago`
@@ -4793,7 +4779,7 @@ _Estado actual del trabajo. Lo mas reciente arriba._
     nombres coincidían. El problema nunca fue el script: fue reconciliar por un campo que cambió.
 
   - 🧪 **`dev` está listo para el recorrido de desarrollo** (decisión suya: probarlo todo él antes de
-    entregárselo al equipo). Su usuario allá ya es `developer` con `closer_id = "desarrollo"` y los DOS
+    entregárselo al equipo). Su usuario allá ya es `developer` con `closer_id = "Ana"` y los DOS
     programas, hay cohortes C2 activas, productos, 8 motivos y 7 orígenes, y se le sembraron las 6
     categorías de recurso que faltaban. Solo hay 2 personas: para practicar la búsqueda conviene
     crear más desde el "Crear persona" de `/mi-dia`.
@@ -6041,7 +6027,7 @@ _Estado actual del trabajo. Lo mas reciente arriba._
   datos financieros, Calendly individual vs compartido).
 
 - **2026-09-14/15 — Se definio que se construye: el repo se convierte en el Retia CRM.** Reunion
-  de Tech Retia del 14 sep (operaciones, gerencia comercial, desarrollo B Davila, via Granola)
+  de Tech Retia del 14 sep (operaciones, gerencia comercial, desarrollo B, via Granola)
   detono el cambio: los closers dejan WhatsApp y el calendario compartido, y registran llamadas y
   ventas directo en la app. `docs/spec.md` (primer spec del repo) documenta el alcance: registro de
   llamada+venta en una pantalla, dashboard en vivo sin PDF, "todos ven todo" (comparativo, caja y
@@ -6095,9 +6081,7 @@ _Estado actual del trabajo. Lo mas reciente arriba._
   documentado. La segunda corrida deja `change_log` intacto. Carga en frio de varias personas en
   4,0 segundos.
 
-- **Incidente de seguridad, 2026-08-18.** Una captura de pantalla de `.env.local` abierto en
-  TextEdit expuso la contrasena de Neon, el secreto de OAuth y el `AUTH_SECRET`. Se rotaron el
-  mismo dia, y otra vez el 6 de septiembre junto con seis secretos mas. De ahi salen
+- **Regla de secretos, 2026-08-18.** De ahi salen
   `npm run setup` y `npm run rotar`, que leen los secretos sin eco: **nunca se abre `.env.local`
   en un editor**.
 

@@ -56,7 +56,7 @@ misma transacción, `drizzle-kit migrate` con otra config sobre una copia de `dr
 - **Desarrollo sale de Retia.** La entrega es a más tardar la segunda semana de enero de 2027.
 - **Al salir desarrollo:** revocar su token personal del MCP y sus conexiones OAuth en Ajustes › Usuarios.
 - **Operaciones ya salió:** media va directo con su equipo y el visto bueno de gerencia.
-  Su usuario se desactivó el 9-dic. Sus 2 deals ganados quedan a su nombre como histórico (desarrollo): la venta y la comisión son de
+  Su usuario se desactivó el 9-dic. Sus deals ganados quedan a su nombre como histórico (desarrollo): la venta y la comisión son de
   quien vendió. Uno tiene saldo vencido y nadie que lo cobre (`91bc479b`, Comunícate con Confianza).
 - **Desactivar a alguien solo le cierra la entrada:** sus deals abiertos siguen a su nombre, nadie recibe el aviso y no aparecen
   como «sin dueño». No hay traspaso. Desarrollo lo dejó para después (9-dic): que Desactivar

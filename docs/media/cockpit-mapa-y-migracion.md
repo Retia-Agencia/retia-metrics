@@ -85,7 +85,6 @@ Los prompts del cockpit están en voseo; el de limpieza pide que la salida no lo
 - **Al CRM con la fachada:** `MOTOR_WEBHOOK_URL`, `MOTOR_WEBHOOK_HEADER_NOMBRE` y `_VALOR`, los tres `DESCUBRIMIENTO_WEBHOOK_*`,
   `ARCHIVADO_WEBHOOK_URL`, `RUN_PLAN_HEADER_NOMBRE` y `_VALOR`. Solo si se porta Corridas: `N8N_BASE_URL` y los tres `N8N_WF_*`.
 - **Mueren:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE`.
-- En n8n las llaves van pegadas dentro de nodos de código (el repo trae el marcador `<ANTHROPIC_API_KEY>`): rotarlas es nodo por nodo.
 
 ## 3. Los dos flujos
 ### 3.1 Búsqueda de contenido

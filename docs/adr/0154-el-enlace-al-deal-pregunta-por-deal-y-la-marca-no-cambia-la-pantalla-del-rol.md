@@ -11,7 +11,7 @@ encontramos eso». Students trae los students de **todos** los dueños y decidí
 «¿trabaja leads?». La ficha del deal decide con una pregunta del deal: «¿es suyo o no tiene dueño?». Con la marca, la primera
 pasó a «sí» para toda la lista y el nombre dejó de abrir la ficha de la persona.
 
-Medido en producción ese día: de 76 students de Comunicarte solo podía abrir 3. **No era solo de la marca:** un closer
+Medido en producción ese día: solo podía abrir unos pocos students de Comunicarte. **No era solo de la marca:** un closer
 tenía el mismo 404 con los students de otro closer. El mismo enlace salía en la ficha de la persona (deals y compras), Calls,
 el CSV de Grain, el MCP (`students`, `ficha_de_lead`) y los avisos de «ya tiene un deal abierto».
 

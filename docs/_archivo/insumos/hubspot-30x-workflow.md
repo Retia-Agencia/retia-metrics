@@ -7,7 +7,7 @@ Tampoco hay nombres ni correos del equipo de 30X: los owners van por su rol o su
 - **Este documento** es el recorrido: qué pasa con un lead, quién mueve cada etapa, qué llena el closer,
   qué hacen las automatizaciones y qué dicen los datos.
 - **`hubspot-30x-catalogo.md`** es el anexo completo, sin resumir: los 22 pipelines con cada etapa, su
-  id, probabilidad y conteo de hoy; **todas** las propiedades propias de 30X (deals 345, contactos 117,
+  id, probabilidad y conteo de hoy; **todas** las propiedades propias de 30X (deals [n], contactos 117,
   empresas 17, más las de llamadas, reuniones y notas) con **todas sus opciones y cuántos registros
   tienen cada valor**; las propiedades de fábrica que se usan; los owners y las asociaciones.
 - Complementa a `docs/comercial.md` §4 y §9, que salieron de pantallazos. Los conteos de AI Second Brain
@@ -87,7 +87,7 @@ queda ahí. Esto contesta parte de la QD-1 de `comercial.md`.
 
 **Cuánto tarda** (deals creados desde el 1-abr; mediana del tiempo en la etapa): En gestión, de minutos a 3
 horas según el programa; **Agendado, de 1,2 a 6 días** (es la espera hasta la reunión); Compromiso Verbal,
-de horas a 4 días; Ganado Pago Parcial hasta 11 días en Sales Machine y Ventas con LinkedIn. **De cada 100
+de horas a 4 días; Ganado Pago Parcial hasta 11 días en Sales Machine y Ventas con LinkedIn. **De cada [n]
 que entran, entre 13 y 25 llegan a Agendado, entre 2 y 9 a Atendido y entre 1 y 7 ganan.** La tabla por
 pipeline está en el catálogo, §1.
 
@@ -119,8 +119,8 @@ El layout de la ficha no tiene API. Lo que sí se ve es **qué propiedades escri
 
 **Calificación temprana** (setter, poco usada): Resultado del intento de contacto (Contacto logrado 723 ·
 no logrado 505), Resultado del contacto logrado (Interesado 414 · No interesado 382 · Sin respuesta 189),
-¿Resultado de la calificación? (Reunión agendada 430 · Descartado 372 · Interesado 207 · En negociación
-89 · Reserva realizada 29), ¿Califica para el programa? (Sí 762 · No 119), ¿Posee el recurso para la
+¿Resultado de la calificación? (Reunión agendada [n] · Descartado 372 · Interesado 207 · En negociación
+89 · Reserva realizada [n]), ¿Califica para el programa? (Sí 762 · No 119), ¿Posee el recurso para la
 inversión? (Sí 596 · No 156). Ninguna pasa de varios deals de [n].
 
 **Multipliers tiene una escalera de cobro propia**: Nivel de contacto (1 · Comercial, y del 2 al 5 una persona
@@ -232,7 +232,7 @@ pipeline, o una llave con permiso de pipelines.
   tal cual, porque así las devuelve la API.
 - **Quién mueve etapas a mano** (muestra): sobre todo el responsable de cobranza, la de onboarding, un
   puñado de líderes comerciales y los closers de cada programa. Los movimientos
-  automáticos (apps y workflows) son unas cuatro veces los manuales ([n] contra 637).
+  automáticos (apps y workflows) son unas cuatro veces los manuales ([n] contra [n]).
 - Algunos pipelines (Fundraising School, Instagram & TikTok, Estado X, B2B, LAB10, LAB10 B2C, Everybody AI,
   Cobranza, Onboarding) **no tienen fechas de entrada por etapa** en HubSpot: fueron importados o migrados, y su embudo no se
   puede medir desde ahí.

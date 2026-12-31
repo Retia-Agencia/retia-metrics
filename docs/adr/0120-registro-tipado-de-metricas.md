@@ -9,7 +9,7 @@
 
 ## Contexto
 
-El 30-oct y el 7-nov se midió lo mismo: una cifra con varias respuestas y la suite en verde ("17 ventas contra 11", F2-01).
+El 30-oct y el 7-nov se midió lo mismo: una cifra con varias respuestas y la suite en verde (dos conteos distintos de ventas, F2-01).
 Las definiciones vivían en tres lugares que nadie comparaba: la prosa de `docs/metricas.md`, los 44 ids de lista del tipo
 `Metrica` (`metricas-con-filas.ts`) y los 40 nombres de `lib/vocabulario-metricas.ts`. Ningún test ataba una cosa con la otra,
 así que un concepto podía existir en la pantalla sin fila en el diccionario, o con una función que ya nadie llamaba.

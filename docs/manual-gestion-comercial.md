@@ -200,7 +200,7 @@ formulario (✅ ADR 0069; QD-3):
 **Calificado**
 
 - **Significa:** calidad alta (High) y todavía no agendó: es el lead al que hay que ofrecerle la agenda.
-  En 30X es la etapa más llena (7.107 de 9.790 deals): el calificado que nunca agenda se queda aquí.
+  En 30X es la etapa más llena: el calificado que nunca agenda se queda aquí.
 - **Entra:** el sistema (puerta High). 🟡 También una persona desde En gestión o Contactado cuando confirma
   en el contacto que el lead califica (en 30X lo hace el bot; `hubspot-30x-workflow.md` §3). Requisito
   propuesto: un contacto registrado con fecha y canal, igual que la T1 de hoy.
@@ -292,7 +292,7 @@ formulario (✅ ADR 0069; QD-3):
 
 - **Significa:** dijo que sí y promete pagar en una fecha.
 - **Entra:** el dueño, desde Atendido, desde el estado Seguimiento, o sin llamada desde las etapas de
-  setteo (venta por chat: ✅ T4, *"setter A: 10 estudiantes, 0 llamadas"*).
+  setteo (venta por chat: ✅ T4, *estudiantes de setter A sin llamada*).
 - **Tiene** (✅ lo que pide hoy el motor, `lib/deals/requisitos.ts`):
   - **fecha límite de pago**, prellenada con el inicio de clases de su cohorte y editable (ADR 0053);
     opcional, la nota del acuerdo de pago;
@@ -496,7 +496,7 @@ ADR 0076), QD-2 (confirmada el 2-oct). Lo que toca a este manual (al 2-oct; lo a
 |---|---|---|---|
 | QM-3 · GC-17 | La próxima fecha de pago al lado de la fecha límite; cómo pactan los abonos los closers | Desarrollo con 2 o 3 closers | 144 |
 | QM-11 | De qué métricas son los umbrales de la alerta por persistencia | Desarrollo | 147 |
-| QM-5 | Los cuatro pasos del onboarding, fijos o por programa | ✅ desarrollo, 28-oct: filas por programa, las edita el CS | 145 |
+| QM-5 | Los cuatro pasos del onboarding, fijos o por programa | ✅ Desarrollo, 28-oct: filas por programa, las edita el CS | 145 |
 | Objeciones | Cómo se registran al responder "¿Cómo terminó?" | Desarrollo con operaciones | 158 |
 | · | Construir la marca de cortesía y la alerta de tres intentos (ya decididas en el ADR 0071) | · | · |
 
@@ -548,5 +548,5 @@ ADR 0076), QD-2 (confirmada el 2-oct). Lo que toca a este manual (al 2-oct; lo a
 - **D-10. Documentos atrasados (sin decisión, solo aviso).** `overview.md` §11 todavía marca 🔴 si Student
   empieza en el primer abono o con el pago completo; GC-41 (gerencia) ya dijo que con el primer pago. Y el ADR
   0037 punto 7 sigue diciendo comisión de monto fijo, que el ADR 0065 reemplazó. `comercial.md` §4 dice que
-  la probabilidad de Agendado y Atendido "no se vio": por API son 60% y 70% (aquí no se usa el ponderado, §9.1,
+  la probabilidad de Agendado y Atendido "no se vio": se leyó por API (aquí no se usa el ponderado, §9.1,
   así que no cambia nada).

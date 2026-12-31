@@ -8,7 +8,7 @@ ticket 363 (UUID del invitado, barrido idempotente y alarma)
 ## El problema
 
 - Hoy el closer se entera de una agenda por su propia cuenta de Calendly y por los push de Juanito
-  (reunión del 24-sep), y **solo el 53%
+  (reunión del 24-sep), y **solo cerca de la mitad
   de los Calendly de Tactical terminan con fila** en el registro de llamadas.
 - El diseño vigente (ticket 052) crea la Call **sin fecha** cuando el envío dice "Con Calendly", y el
   closer completa fecha y link a mano al reclamar. Es trabajo manual y es la fecha que más se olvida.

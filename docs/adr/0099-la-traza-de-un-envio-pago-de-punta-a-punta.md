@@ -14,7 +14,7 @@ El 20-oct se midió en producción (solo lectura), sobre los envíos pagos desde
 
 | Programa | A dónde lleva el anuncio | Envíos pagos con id del anuncio |
 |---|---|---|
-| ComunicArte | landing `programavirtual.eventoscomunicarte.com` (y 2 anuncios directo al Typeform) | 173 de 191 |
+| ComunicArte | landing `programavirtual.eventoscomunicarte.com` (y algún anuncio directo al Typeform) | casi todos |
 | Tactical | landing `deceroatactical.ttrading.co` | 0 de 184 |
 | Confianza | landing `programapowertalk.lovable.app` | 0 de 360 |
 
@@ -99,6 +99,6 @@ envíos pagos posteriores resolvieron a N3 en los tres programas (cierra el 247)
    ajusta a las reglas que defina Pauta. Lo usan quienes
    hoy crean links: media A, pauta A, pauta B y media B.
 
-Consecuencia medible: desde el 21-oct el orgánico de ComunicArte baja (unos 75 envíos por semana, medido sobre los 154
+Consecuencia medible: desde el 21-oct el orgánico de ComunicArte baja (medido sobre los
 `direct / organic` de los 14 días previos) y su Sin UTM sube lo mismo. No es tráfico perdido: es la clasificación
 corregida, y los envíos anteriores se quedan como entraron (ADR 0004).

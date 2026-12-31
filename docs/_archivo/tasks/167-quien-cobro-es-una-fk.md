@@ -12,7 +12,7 @@ status: done
 
 La identidad de un usuario es **`users.id`**: la genera la base (`uuid`, `defaultRandom()`), es única, nunca se
 repite y es un string. No se crea un segundo código automático: dos identidades para una persona son el bug de
-`desarrollo` y `mani` (ADR 0030). `closer_id` (texto escrito a mano) queda solo para reconocer al closer en las hojas
+`Ana` y `ana` (ADR 0030). `closer_id` (texto escrito a mano) queda solo para reconocer al closer en las hojas
 (078) y se retira en el 159, después del corte.
 
 Aparte, y no aquí: el **código público del closer** para su link de captación (`utm_content`, ADR 0051) sí lo genera

@@ -6,7 +6,7 @@
 ## Contexto
 
 El 12-nov el proyecto de Vercel estuvo en el plan Hobby y dejó de servir unas 19 horas (de ~00:17 a 19:40 UTC):
-ningún webhook entró y se perdieron 38 aplicaciones de tres programas. Nadie se enteró hasta el día siguiente. Las
+ningún webhook entró y se perdieron aplicaciones de tres programas. Nadie se enteró hasta el día siguiente. Las
 señales existían a medias: la pantalla de Webhook Health marca una fuente silenciosa, pero solo si alguien la abre, y
 el aviso de caída del semáforo (`avisarCaida` en Juanito) sale solo a la hora de un semáforo y al grupo de Pauta,
 con un texto que no dice "el CRM está caído".

@@ -20,11 +20,11 @@ separado. Los tests pasan porque cada función está probada sola, y nadie las c
 
 1. **El ROAS de octubre está inflado ×2,2 en ComunicArte** (1,24 contra ~0,56) porque el gasto de Meta solo existe desde
    el 8-oct y las ventas cuentan desde el 1-oct. Nada lo avisa (C-01).
-2. **El % de show se mide sobre el 19 a [%] de las citas pasadas**: el resto sigue en "agendada" sin resultado (242 de 300
-   deals en ComunicArte, 271 de 345 en Tactical). Ese % alimenta el % de cierre, agenda → venta y la proyección (C-02, C-05).
+2. **El % de show se mide sobre el 19 a [%] de las citas pasadas**: el resto sigue en "agendada" sin resultado ([n] de [n]
+   deals en ComunicArte, [n] de [n] en Tactical). Ese % alimenta el % de cierre, agenda → venta y la proyección (C-02, C-05).
 3. **La comisión visible de octubre se queda corta un 35 a [%]** porque la mitad de las ventas no tiene el % congelado
-   (16 de 32 en ComunicArte, 9 de 18 en Tactical). Faltan unos [monto] y [monto] (C-09).
-4. **"Vendidos de la cohorte" da 32 en Cupos y 27 en Proyección** en la misma pantalla para ComunicArte C3, y "venta" se
+   ([n] de [n] en ComunicArte, [n] de [n] en Tactical). Faltan unos [monto] y [monto] (C-09).
+4. **"Vendidos de la cohorte" da [n] en Cupos y 27 en Proyección** en la misma pantalla para ComunicArte C3, y "venta" se
    cuenta con tres reglas distintas que hoy coinciden por casualidad (C-07, C-08, R-03).
 5. **El embudo del formulario no ve los parciales de Typeform**: el 100 % llega sin `fecha_envio` y se descarta, así que
    "Dejó datos" = "Completó" (C-04).
@@ -61,13 +61,13 @@ sombra ni radio escrito a mano fuera de `components/ui` y `globals.css`.
 | C-02 | alta | % de show sobre el 19-[%] de citas pasadas; el resto sigue `agendada`. Si los pendientes fueran no show: [%] / [%] en vez de [%] / [%] | `lib/queries/tasas-del-grupo.ts:~150` deja fuera los pendientes; backlog: CA [n], Tactical 290, Confianza [n] | [n] (captura), [n] (cobertura), [n] |
 | C-03 | media | Tres fórmulas de show con el mismo nombre en Hoy: por deal ([%]) y por cita ([%]) lado a lado | `tasas-del-grupo.ts`, `tasa-show-por-cita.ts`, `pauta-interina.ts` | [n] |
 | C-04 | alta | Embudo del formulario sin parciales: [n] de parciales de Typeform con `fecha_envio` NULL ([n]/515, [n]/675, [n]/517) y `leerEnvios` los descarta; el ROAS sí los cuenta con `created_at` | `lib/queries/embudo-formulario.ts:~97-111`; `roas-de-pauta.ts:93` | [n] |
-| C-05 | alta | Escalera: ~[%] del escalón [n] son deals con cita vencida sin marcar (CA [n] de [n], Tactical 278 de [n]) | `lib/queries/escalera.ts:~119,~180` | [n] |
+| C-05 | alta | Escalera: ~[%] del escalón [n] son deals con cita vencida sin marcar (CA [n] de [n], Tactical [n] de [n]) | `lib/queries/escalera.ts:~119,~180` | [n] |
 | C-06 | media | Cuatro definiciones de "cita pasada sin resultado" ([n] contra [n] en CA); la bandera del Hub cambia con el periodo y el Inbox no | `metricas-filtros.ts:~385` y su vecino, `roas-de-pauta.ts:~232`, `pauta-interina.ts:~237`, `tasas-del-grupo.ts:~155`, `dashboard.ts:301` | [n] |
 | C-07 | media | "Venta" con tres reglas: por evento (historial), evento + etapa actual, solo etapa actual. Hoy coinciden ([n] vendidos luego perdidos) | `metricas-filtros.ts:164,217`; `dashboard.ts:708`; `tasas-del-grupo.ts:150`; `alertas.ts:144` | [n] |
 | C-08 | alta | Cupos › Cohorte cuenta [n] y Proyección [n] en CA C3: [n] ventas anteriores a `fecha_inicio_ventas` sin límite inferior en Cupos | `dashboard.ts:708` contra `proyeccion.ts:~430` | [n] |
 | C-09 | alta | [%] de ventas sin `comision_porcentaje` congelado; comisión visible corta ~35-[%] | `lib/deals/mover-etapa.ts:~327`, `lib/queries/comision.ts:16`; SQL: CA [n]/32, Tactical 9/18 | [n] |
 | C-10 | media | Dos "Leads": personas en Comercial ([n] en CA) y registros en Hoy ([n]) | `components/dashboard/operacion.tsx:457`, `hoy.tsx:114` | [n], [n] |
-| C-11 | media | "Deals creados" por fecha del envío en el Hub y por `created_at` en la escalera (Tactical 885 contra [n]) | `metricas-filtros.ts:~291`, `escalera.ts:~227` | [n] |
+| C-11 | media | "Deals creados" por fecha del envío en el Hub y por `created_at` en la escalera (Tactical [n] contra [n]) | `metricas-filtros.ts:~291`, `escalera.ts:~227` | [n] |
 | C-12 | media | El cumplimiento de "Cupos del día" divide por una meta que ya descuenta las ventas de hoy: sube sin tope ([%]) | `vista-hoy.ts:~101`, `dias-habiles.ts:~109` | [n] |
 | C-13 | media | 24-[%] de envíos pagos sin `utm_id` (CA [%], Confianza [%], Tactical [%]); [%] de Tactical sin campaña posible | SQL de octubre | [n] (cobertura visible); operación con Pauta |
 | C-14 | media | Tres definiciones de "Sin UTM" que hoy coinciden ([n] divergentes) | `canal.ts:100`, `canal-sql.ts:~25`, `pauta-interina.ts:~110` | [n] |

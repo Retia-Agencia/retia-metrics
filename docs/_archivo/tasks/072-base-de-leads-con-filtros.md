@@ -106,7 +106,7 @@ Este ticket recoge de [`docs/anotaciones.md`](../../anotaciones.md): A-09 (tabla
 ## Recorrido visual (1-oct, sesión 67, desarrollo B)
 
 Base local (`dev:local`, Tactical local, developer), con clics reales:
-- **Filtros contra la base:** todos 124 · con deal 100 · sin deal 24 · Setteo no calificado 53 · Con calendly 48 ·
+- **Filtros contra la base:** todos 124 · con deal 100 · sin deal [n] · Setteo no calificado 53 · Con calendly 48 ·
   Descartado 22 · sin estado 1 (el `estado_local_desconocido` del seed). Cuadran uno a uno con `leads.calificacion`.
 - **Separar** (duplicado sembrado a mano en la base local: un segundo envío con otro correo y su contacto sin
   confirmar): el confirmar es en línea, Cancelar lo deshace, "Sí, separar" deja dos leads con un envío cada uno, el

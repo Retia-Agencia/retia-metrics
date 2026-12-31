@@ -159,16 +159,15 @@ repiten los que no compraron. A media le llega cada semana, por programa, solo e
 1. **Atribución al último clic.** La UTM dice qué pieza capturó el lead, no cuál lo convenció. Alguien puede ver
    veinte historias y entrar por un anuncio. Mitigación: lo que el lead dice en la llamada que vio (§3.3) y no
    sobre-interpretar una sola pieza.
-2. **Muestras pequeñas.** En los últimos 60 días hubo **49 deals con algún abono** en los tres programas (29, 18 y
-   2), unos 25 al mes (consulta de solo lectura a producción, 26-oct). Con 30 historias al mes por creador, casi
+2. **Muestras pequeñas.** En los últimos 60 días hubo **pocos deals con algún abono** en los tres programas, unos 25 al mes (consulta de solo lectura a producción, 26-oct). Con 30 historias al mes por creador, casi
    toda historia individual va a tener **cero ventas**. El aprendizaje tiene que agregarse por **ángulo, formato,
    creador y nivel de conciencia**, no por pieza; y los escalones intermedios (agendó, se presentó) dan señal antes
    que la venta.
 3. **Lo que no es del contenido.** Qué tan rápido cierra un lead también depende de la closer y de la calidad con que
    llegó. Sin separarlo, se le atribuye al contenido el talento de una closer. Las vistas tienen que poder abrirse
    por closer y por calidad.
-4. **La fuente depende de un hábito.** De las 82 llamadas con fecha pasada en 60 días, **54 tienen link de Grain
-   (66%)**. Un tercio de las conversaciones se pierde hoy. La métrica de "atendidos sin Grain" ya existe; tiene que
+4. **La fuente depende de un hábito.** De las llamadas con fecha pasada en 60 días, **unas dos de cada tres tienen link de Grain**.
+   Un tercio de las conversaciones se pierde hoy. La métrica de "atendidos sin Grain" ya existe; tiene que
    estar a la vista de quien gestiona a las closers.
 5. **El link de Grain es una fuente frágil** (§3.2).
 6. **Instagram no está en el CRM.** Vistas, toques y respuestas de una historia viven en Instagram. Sin eso, una

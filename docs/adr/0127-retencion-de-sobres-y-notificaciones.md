@@ -9,15 +9,15 @@ Medido el 9-nov-2026 en producción (solo SELECT, ref `<ref-del-proyecto>`):
 
 | Tabla | Filas | Tamaño | Rango |
 |---|---|---|---|
-| `sobres_crudos` | 8.613 | 24 MB | 1-oct a 9-nov (39 días) |
-| `entregas_webhook` | 8.453 | n/d | 1-oct a 9-nov |
-| `notificaciones_calendly` | 1.153 | 920 kB | 7-oct a 9-nov |
+| `sobres_crudos` | miles | 24 MB | 1-oct a 9-nov (39 días) |
+| `entregas_webhook` | miles | n/d | 1-oct a 9-nov |
+| `notificaciones_calendly` | miles | 920 kB | 7-oct a 9-nov |
 
-- `sobres_crudos`: 8.346 procesados (99,5 % de ellos de 0 a 30 días en 6.552 de `formulario`), 9 con error pendiente, 3 con error ya reprocesado. **Nada purga esta tabla.** La purga de 90 días que existe (`purgarRechazosVencidos`) es de `entregas_webhook`, solo los rechazos sin sobre (401/404). Las 8.453 entregas con sobre quedan para siempre, y su FK `sobre_id` es `RESTRICT`: **no se puede borrar un sobre sin tocar antes su entrega.**
+- `sobres_crudos`: casi todos procesados, con muy pocos en error. **Nada purga esta tabla.** La purga de 90 días que existe (`purgarRechazosVencidos`) es de `entregas_webhook`, solo los rechazos sin sobre (401/404). Las entregas con sobre quedan para siempre, y su FK `sobre_id` es `RESTRICT`: **no se puede borrar un sobre sin tocar antes su entrega.**
 - Crecimiento: ~0,6 MB/día de sobres, unos 220 MB al año. No es cifra falsa: es crecimiento.
 - Cuánto atrás sirve un sobre: los 4 reprocesos registrados (`reprocesado_en`) se hicieron como máximo 2 h después de recibido (mediana 40 min). Todo el contenido de un sobre ya vive en `submissions.respuestas` (ADR 0058 punto 2). El crudo es la red de seguridad para cuando la ingesta falla, y para rehacer una regla cambiada.
 - `leer-form30x.ts` (`yaTieneSobre`) busca un sobre `form30x_api` para no duplicar el de una respuesta con error, pero solo sobre respuestas de las últimas **48 h** (`limite`). Un sobre más viejo que eso no lo consulta nadie.
-- `notificaciones_calendly`: 1.150 de 1.153 sin leer; 270 de ellas tienen más de 30 días. Una "cita nueva" de hace tres meses ya no le dice nada a nadie.
+- `notificaciones_calendly`: casi todas sin leer, muchas de más de 30 días. Una "cita nueva" de hace tres meses ya no le dice nada a nadie.
 
 ## Decisión
 

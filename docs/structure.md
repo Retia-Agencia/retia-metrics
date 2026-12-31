@@ -389,7 +389,7 @@ flowchart LR
 - **Qué significan `utm_content` y `utm_term` lo declara el canal** y lo lee solo el emparejador: en
   `paid_social`, anuncio y placement; en el `facebook / cpc` histórico de Retia (medido el 29-sep),
   conjunto y anuncio; en `closer / referido`, el código del closer.
-- Una macro que llega sin expandir (`{{campaign.name}}`, 20 envíos al 29-sep) es un centinela: se guarda como
+- Una macro que llega sin expandir (`{{campaign.name}}`, vista el 29-sep) es un centinela: se guarda como
   llegó y cuenta aparte.
 
 **Catálogo inicial de canales** 🟡 (sale de los valores reales de las hojas; el área la confirma gerencia comercial y
@@ -411,10 +411,10 @@ la convención se cierra con Pauta):
 | Juanito / automatizado | 🔴 | 🔴 | 🔴 pregunta para operaciones |
 
 🩸 Los pares reales que traían las hojas: `facebook / cpc`, `direct / organic`,
-`instagram rosario / linktree`, `instagram milena / linktree`, `instagram rosario / stories`,
+`instagram creador_b / linktree`, `instagram creador_a / linktree`, `instagram creador_b / stories`,
 `leadmagnetdiagnostico / pdf`. Se clasifican hacia atrás con reglas del canal; el crudo no se reescribe.
 Medidos otra vez el 29-sep (`analytics.md` §2.1): además `manychat`, `storiesfijadas`, `dm`,
-`storiesmanychat`, `tiktok / linktree`, `youtube / linktree`, `whatsapp rosario / chat`, `fb / paid` y
+`storiesmanychat`, `tiktok / linktree`, `youtube / linktree`, `whatsapp creador_b / chat`, `fb / paid` y
 filas de prueba (`prueba`, `test`).
 
 **El builder v1:**

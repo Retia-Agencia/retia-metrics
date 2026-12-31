@@ -38,7 +38,7 @@ corridas de sync al azar, ahora con dinero encima. Tres reglas:
 **4. Dos cubetas de huérfanos, siempre visibles y nunca juntas.**
 
 - **Sin UTM:** el envío llegó sin origen. Problema de captación, **irrecuperable** para lo que ya
-  entró. Medido el 21-sep: 726 de 4.823 (15%); Tactical 26%, ComunicArte 1%. No es un estado de error:
+  entró. Medido el 21-sep: una minoría de los leads, casi toda de Tactical. No es un estado de error:
   es un hecho del lead.
 - **Sin clasificar:** trae UTM pero no casa con ningún patrón. Problema de configuración: se arregla
   con una fila y **repara hacia atrás**, porque el UTM crudo sigue ahí.

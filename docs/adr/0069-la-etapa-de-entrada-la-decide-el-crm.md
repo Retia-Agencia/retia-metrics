@@ -9,7 +9,7 @@
   Second Brain Jurídico por Form30x, donde casi todo llega `High`. Las cuatro puertas quedan como un paso más del
   embudo cada una: agendó → Agendado; parcial sin agenda → Potencial; completo High → Calificado; completo Low, Mid o
   sin calidad → Registrado. Si ese parcial termina con High, la subida del ADR 0073 (S2) lo lleva a Calificado. Los
-  7 deals de Comunícate con Confianza que un parcial High había dejado en Calificado sin trabajar se devolvieron a
+  los deals de Comunícate con Confianza que un parcial High había dejado en Calificado sin trabajar se devolvieron a
   Potencial con nota del sistema. La pestaña "No agendaron" del Inbox (118) busca ahora Potencial con parcial High.
 - **Enmendado el 30-oct-2026 por el ticket 363:** el link `/invitees/<uuid>` del envío y la huella
   `calendly:<uuid>` son la prueba durable de que formulario y Calendly hablan de la misma cita. El barrido

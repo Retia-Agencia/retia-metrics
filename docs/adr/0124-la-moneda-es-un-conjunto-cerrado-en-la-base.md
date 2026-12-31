@@ -5,7 +5,7 @@
 
 ## Contexto
 
-`moneda` era texto libre en siete tablas; solo `objetivos` tenía `CHECK`. Medido el 9-nov-2026 en producción (solo SELECT): `abonos` 81 filas USD; `eventos_meta` 35 USD; `enlaces_pago` y `cuotas_pactadas` vacías; `gasto_pauta` 2.520 COP y 126 USD (Comunicarte gasta en las dos desde el 23-oct); `cuentas_publicitarias` 4 COP y 2 USD; `fotos_pauta` 1.189 COP y 75 USD. Ninguna fila fuera de COP/USD. Un «usd» o un «US$» tecleado habría sumado como una moneda más, sin error.
+`moneda` era texto libre en siete tablas; solo `objetivos` tenía `CHECK`. Medido el 9-nov-2026 en producción (solo SELECT): la mayoría de las tablas tenía una sola moneda; `gasto_pauta`, `cuentas_publicitarias` y `fotos_pauta`, las dos (Comunicarte gasta en COP y en USD desde el 23-oct). Ninguna fila fuera de COP/USD. Un «usd» o un «US$» tecleado habría sumado como una moneda más, sin error.
 
 ## Decisión
 

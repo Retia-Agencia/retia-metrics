@@ -14,7 +14,7 @@ status: todo  # 8-dic (decisión de desarrollo): se mantiene, frente de desarrol
 
 En el mensaje de operaciones (19-oct): *"compártele a pauta A el top 10 orgánico cada 15 días"*. El orgánico con UTM ya
 está en el CRM: el área Orgánico de la regla de `resolverCanal` (ADR 0087), con su canal y su cuenta (`instagram
-rosario`).
+creador_b`).
 
 ## Alcance
 

@@ -13,10 +13,10 @@ Tres hechos del 29-sep:
 1. **El Typeform de Tactical perdió sus reglas de `estado`** entre las 11:26 y las 11:40, en la edición que
    agregó el scoring. El CRM solo abre un deal con `descartado`, `setteo_no_calificado` o `con_calendly`, y
    sube a `con_calendly` solo desde `setteo_no_calificado` (`estadoConAgenda`). Resultado: ningún envío de
-   Tactical abrió deal entre las 11:40 y las 20:11 (23 envíos, 9 con cita), **sin un solo error**. La lógica de "qué valor va a
+   Tactical abrió deal entre las 11:40 y las 20:11, **sin un solo error**. La lógica de "qué valor va a
    qué etapa" vivía en el código, y una edición del formulario la rompió en silencio.
 2. **Pauta quiere llamar en minutos a quien llegó al Calendly y no agendó.** De quienes ven el Calendly no
-   agenda el 43% (Tactical) y el 51% (ComunicArte). El Calendly es obligatorio, así que esa persona no
+   agenda cerca de la mitad. El Calendly es obligatorio, así que esa persona no
    envía nada y hoy se pierde entera.
 3. **Desarrollo:** *"todo el que llene el form es potencial de contacto"*; el Estado solo decide dónde empieza el
    deal, lo que importa después es `lead_quality` y `lead_value`; y el CRM no tiene que pensar: *"si en
@@ -75,7 +75,7 @@ día `etapa` y el link discrepan, gana el link (punto 4).
   manda.** Al revés se repite el hecho 1.
 - El parche del 29-sep (Tactical pone `setteo_no_calificado` a todos) queda obsoleto con el 117, sin
   tocarlo.
-- Los 23 envíos de Tactical sin estado (11:40 a 20:11) se reprocesan con la regla nueva, con el ok de desarrollo.
+- Los envíos de Tactical sin estado (11:40 a 20:11) se reprocesan con la regla nueva, con el ok de desarrollo.
 
 ## Alternativas descartadas
 

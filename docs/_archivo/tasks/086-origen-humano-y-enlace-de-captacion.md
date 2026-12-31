@@ -35,7 +35,7 @@ closer B"* no esta escrito en ninguna parte hoy. No es que este mal guardado —
 
 ## Las reglas que no se rompen
 
-- 🩸 **El closer NO teclea un UTM.** `Closer B`, `maru`, `closer maru` y `closer B` serian cuatro
+- 🩸 **El closer NO teclea un UTM.** `Eva`, `eva`, `closer eva` y `Eva Díaz` serian cuatro
   closers en el reporte. El enlace lo genera el CRM, asi que nadie teclea.
 - **El alta manual NO genera envio**, y no es una preferencia: `submissions.source_id` es `notNull` y
   una fuente "manual" activa la rechaza `sources_una_activa_por_programa_idx` (ADR 0039).

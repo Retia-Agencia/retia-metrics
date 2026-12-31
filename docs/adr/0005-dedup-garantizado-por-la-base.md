@@ -5,8 +5,8 @@
 
 ## El problema
 
-Los formularios tienen duplicados masivos: Tactical Investor tenía ~2.950 filas que eran ~1.840
-personas (38%), y un correo con 12 aplicaciones. Toda tasa se calcula sobre personas; calcularla
+Los formularios tienen duplicados masivos: más de un tercio de las filas de Tactical Investor
+eran personas repetidas, y un solo correo tenía varias aplicaciones. Toda tasa se calcula sobre personas; calcularla
 sobre filas infla los números cerca de un 60% y toda decisión de presupuesto sale mal.
 
 Un bug, un script mal corrido o una importación manual meten duplicados **en silencio**: el síntoma

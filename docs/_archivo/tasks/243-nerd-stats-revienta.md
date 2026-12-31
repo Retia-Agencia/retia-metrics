@@ -17,7 +17,7 @@ página existe (`app/(app)/nerd-stats/page.tsx`, guarda `paginaDeAccesoTotal`, q
 ## Lo medido (14-oct, solo lectura)
 
 - **Log de Vercel, 14-oct 00:20:** `GET /nerd-stats` → error en `ultimasCorridasDeSync` (`lib/queries/fuentes.ts:25`):
-  `invalid input syntax for type bigint: "f"` (22P02) sobre `limit [monto]`, con `params: [8]` del lado de la app. Es
+  `invalid input syntax for type bigint: "f"` (22P02) sobre `limit $1`, con `params: [8]` del lado de la app. Es
   decir: a Postgres le llegó `"f"` (un booleano `false`) donde la app mandó el `8`.
 - **La consulta sola funciona:** corrida 3 veces desde un script contra producción por el mismo pooler → ok, 0 filas
   (`sync_runs` está vacía).
@@ -31,7 +31,7 @@ página existe (`app/(app)/nerd-stats/page.tsx`, guarda `paginaDeAccesoTotal`, q
 ## Hipótesis, por orden
 
 1. **Parámetros cruzados entre consultas concurrentes en el pooler** (Supavisor en modo transaction, puerto 6543,
-   `prepare: false`, ADR 0047): el `false` de otra consulta del mismo `Promise.all` termina como `[monto]` de esta. Si es
+   `prepare: false`, ADR 0047): el `false` de otra consulta del mismo `Promise.all` termina como `$1` de esta. Si es
    eso, **no es un bug de Nerd Stats sino de la conexión**, y cualquier pantalla con `Promise.all` puede fallar de
    forma intermitente. Es lo primero que hay que confirmar o descartar (reproducir con las seis juntas, mirar la
    configuración de `lib/db`).
@@ -74,7 +74,7 @@ Lección: "200 en los logs de hoy" no prueba nada en un fallo intermitente; el 5
 | Prueba | Resultado |
 |---|---|
 | Cada consulta de la página, una por una, por el pooler (6543) | Todas terminan; la más lenta `saludDeFuentes`, 6 a 8 s |
-| Las cinco juntas (`Promise.all` de la página), por el pooler | Ronda 1 ok; luego **cuelgue** (5 de 5 corridas) y una vez **`22P02 invalid input syntax for type uuid: "calendly"`**: el parámetro de otra consulta como `[monto]` (el mismo síntoma del 14-oct) |
+| Las cinco juntas (`Promise.all` de la página), por el pooler | Ronda 1 ok; luego **cuelgue** (5 de 5 corridas) y una vez **`22P02 invalid input syntax for type uuid: "calendly"`**: el parámetro de otra consulta como `$1` (el mismo síntoma del 14-oct) |
 | Lo mismo con `max_pipeline: 1` | Cuelga igual: el pipelining no es la causa |
 | **Una sola conexión, consultas en serie** (`max: 1`), por el pooler | **Cuelga en la ronda 1**: no es la concurrencia de la página |
 | Las cinco juntas por la conexión en modo sesión (5432, `DATABASE_URL_DIRECTA`) | 5 de 5 ok; y **dos páginas a la vez, 6 rondas: 0 fallos** |

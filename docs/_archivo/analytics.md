@@ -75,8 +75,8 @@ No se copian: se adaptan a lo que el CRM ya tiene.
   Ninguna pantalla los ve hoy.
 - **varios envíos traen la macro sin expandir** `{{campaign.name}}` como campaña (10 por programa).
 - Pares `utm_source / utm_medium` reales (envíos completos): ComunicArte `facebook/cpc` [n],
-  `direct/organic` 633, `instagram rosario|milena` con `linktree`, `stories`, `manychat`, `storiesfijadas`,
-  `dm`; `leadmagnetdiagnostico/pdf`, `whatsapp rosario/chat`, `fb/paid`. Tactical `facebook/cpc` [n],
+  `direct/organic` 633, `instagram creador_b|creador_a` con `linktree`, `stories`, `manychat`, `storiesfijadas`,
+  `dm`; `leadmagnetdiagnostico/pdf`, `whatsapp creador_b/chat`, `fb/paid`. Tactical `facebook/cpc` [n],
   **sin UTM 789**, `instagram` con `manychat`, `stories`, `linktree`, `storiesfijadas`, `dm`,
   `storiesmanychat`; `tiktok/linktree` 178, `youtube/linktree` 21, más filas de prueba (`prueba`, `test`).
   El catálogo de canales del 101 se siembra con esto.
@@ -425,10 +425,10 @@ Viven en `plan.md` §7 (la lista única); aquí solo el índice.
 | PT-34 | ✅ Las objeciones **entran** (ranking de motivos de pérdida con su ticket perdido) | 065 |
 | 126 | ✅ El token de la API de Typeform vive **en la base, en la fuente**, con las reglas del secreto del webhook; se carga en producción | 126 |
 | PQ1 | ✅ **Una cuenta publicitaria por programa**, en **COP** y zona **Bogotá** (un token/API por portafolio). 🔴 Sigue: si pautan en TikTok Ads o Google | 119 |
-| PQ2 | 🟡 desarrollo cree que Pauta ya usa la plantilla. ⚠️ Lo medido el 29-sep dice otra cosa: los envíos del webhook de ese día llegaron con `facebook / cpc` y sin `utm_id`. Se verifica con los próximos envíos | O-2 |
+| PQ2 | 🟡 Desarrollo cree que Pauta ya usa la plantilla. ⚠️ Lo medido el 29-sep dice otra cosa: los envíos del webhook de ese día llegaron con `facebook / cpc` y sin `utm_id`. Se verifica con los próximos envíos | O-2 |
 | PQ3 | ✅ **La tasa agenda→venta es un objetivo más de la cohorte** (se declara en `objetivos`, métrica `conversion_agenda_venta`). Cada agenda cuenta para la cohorte de su deal. ⚠️ Un deal recibe cohorte en su primer abono (063): una agenda cuyo deal aún no tiene cohorte se cuenta para la cohorte activa del programa el día en que se agendó. 🔴 Siguen: la ventana del ritmo actual y el desfase agenda→venta | 122, 124 |
 | PQ4 | ✅ Se agrega **costo por venta (cierre)** a los objetivos. 🔴 Los valores de cada programa los da Pauta | 122 |
 | PQ5 (antes PQ6) | 🟡 **Orgánico = lo que no es `paid_social`** (ni `closer`, que es referidos). **Sin UTM sigue siendo su propia cubeta**, nunca orgánico (ADR 0045). 🔴 Preguntar a Pauta si están de acuerdo, y cómo tratan el `facebook / cpc` histórico (el CRM lo pone en paid) | 101 |
 | PQ7 | ✅ Las áreas se muestran como **paid, orgánico y referidos** | 083 |
-| Cortesías | 🔴 desarrollo pregunta a Gerencia | DP-15 |
-| Checkouts y sin UTM de Tactical | 🔴 desarrollo pregunta a Pauta | `plan.md` §7 |
+| Cortesías | 🔴 Desarrollo pregunta a Gerencia | DP-15 |
+| Checkouts y sin UTM de Tactical | 🔴 Desarrollo pregunta a Pauta | `plan.md` §7 |

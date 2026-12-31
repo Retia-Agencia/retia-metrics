@@ -5,7 +5,7 @@
 
 ## Contexto
 
-`ventasConDiaEn` fechaba cada venta con el día de la primera entrada del deal a Abonado o Completo (`dealEtapaHistorial`). Esa fecha mide cuándo alguien anotó la venta, no cuándo ocurrió. Un lote capturado tarde el 11-nov movió 9 ventas de Comunicarte de octubre a noviembre: octubre salió con 28 ventas por etapa frente a 37 por primer pago; noviembre con 20 frente a 11. Cohorte, ROAS y metas por mes se movían igual, sin error y con cifras creíbles.
+`ventasConDiaEn` fechaba cada venta con el día de la primera entrada del deal a Abonado o Completo (`dealEtapaHistorial`). Esa fecha mide cuándo alguien anotó la venta, no cuándo ocurrió. Un lote capturado tarde el 11-nov movió varias ventas de Comunicarte de octubre a noviembre: octubre salió con menos ventas por etapa que por primer pago, y noviembre con más. Cohorte, ROAS y metas por mes se movían igual, sin error y con cifras creíbles.
 
 ## Decisión
 

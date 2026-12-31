@@ -132,10 +132,10 @@ ensayo. `Forms viejo` ya entró con el traslado (111, los 65 del 079): aquí no 
 
 | Pestaña | Filas | Fecha de la venta | Monto | Tipo de pago |
 |---|---|---|---|---|
-| CA `Estudiantes Agosto` | [n] | **ninguna** | `Precio` ([n] ×[n], [n] ×[n], otros) | Total 30 |
-| CA `Estudiantes Septiembre` | [n] | columna `x` sin encabezado ([n]/48) | `Cash collected` + `Precio final` | total 35 · parcial 12 · vacío [n] |
-| TI `Estudiantes Cohort Julio` | [n] | **ninguna** | `Precio` (`[monto]` ×[n] … **`Ya pago` ×[n]**) | Total 25 · **Parcial 10** |
-| TI `Septiembre Estudiantes Cohort` | [n] | `Fecha` ([n]/31) | `Cash collected` + `Precio final` | total 18 · parcial 13 |
+| CA `Estudiantes Agosto` | [n] | **ninguna** | `Precio` ([n] ×[n], [n] ×[n], otros) | Total [n] |
+| CA `Estudiantes Septiembre` | [n] | columna `x` sin encabezado ([n]/48) | `Cash collected` + `Precio final` | total [n] · parcial 12 · vacío [n] |
+| TI `Estudiantes Cohort Julio` | [n] | **ninguna** | `Precio` (`[monto]` ×[n] … **`Ya pago` ×[n]**) | Total [n] · **Parcial 10** |
+| TI `Septiembre Estudiantes Cohort` | [n] | `Fecha` ([n]/31) | `Cash collected` + `Precio final` | total [n] · parcial 13 |
 
 - Un deal por estudiante, en la cohorte de la pestaña, etapa **Completo** si lo cobrado cubre el precio y
   **Abonado** si no. Un abono por lo cobrado (`Cash collected`; en Julio/Agosto, `Precio` cuando es Total).

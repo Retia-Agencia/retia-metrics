@@ -8,8 +8,8 @@
 ## Contexto
 
 Había dos solapes en producción (Tactical C2/C3, 28 y 29-sep; Confianza C1/C2, 16 al 20-nov) y ninguna regla de a qué cohorte
-iba una venta de un día compartido. Efecto medido: la meta del mes de Confianza en noviembre sumaba la cohorte futura (43,43 cupos
-en vez de 21,43) y «¿Vamos a llegar?» mostraba 9,2 % en vez de 18,7 % (F2B-04).
+iba una venta de un día compartido. Efecto medido: la meta del mes de Confianza en noviembre sumaba la cohorte futura (el doble
+de cupos) y «¿Vamos a llegar?» mostraba la mitad del avance real (F2B-04).
 
 ## Decisión
 

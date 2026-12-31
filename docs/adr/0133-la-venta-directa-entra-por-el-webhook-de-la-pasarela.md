@@ -9,12 +9,12 @@
 ## Contexto
 
 Desde noviembre, un formulario puede terminar en un checkout en vez de una agenda: LiderArte (creador E, Dapta)
-manda a Hotmart a quien escoge la oferta Black Friday (USD 99) o separar cupo (USD 49). Esas personas nunca hablan con
+manda a Hotmart a quien escoge la oferta Black Friday o separar cupo. Esas personas nunca hablan con
 un closer ni con un setter. Hoy el CRM las trata como cualquier envío: nacen en Calificado o Registrado, sin dueño y
 sin abono, y para entrar a Students alguien tendría que reclamarlas, inventarse una llamada y registrar el abono a mano.
 
-Medido el 16-nov: 14 leads en LiderArte, todos sin dueño; los que fueron al checkout siguen en Calificado. La cohorte C1
-tiene ticket base USD 149 y la oferta cobra USD 99.
+Medido el 16-nov: los leads de LiderArte estaban todos sin dueño; los que fueron al checkout siguen en Calificado. La oferta
+cobra menos que el ticket base de la cohorte C1.
 
 Dos cosas que no se pueden hacer:
 
@@ -55,9 +55,9 @@ Dos cosas que no se pueden hacer:
 - **D1. El sistema no adivina descuentos.** La venta directa entra con valor vendido = ticket de la cohorte (descuento
   0, ADR 0065). Si la venta iba con descuento, gerencia lo revisa con el link de pago que usó y lo escribe en el deal;
   al quedar el saldo en cero el deal pasa solo a Completo (`lib/deals/editar-deal.ts:148`, lógica que ya existe). Hasta
-  esa revisión, una compra de USD 99 contra ticket de USD 149 se ve en Parcial con saldo de USD 50.
+  esa revisión, una compra con la oferta se ve en Parcial, con un saldo que no existe.
 - **D2. El saldo es el valor vendido menos lo abonado.** El abono es lo que entró y el resto se calcula con base en eso.
-  Separar con USD 49 deja saldo de USD 100. **Pendiente menor:** la fecha límite de pago que exige un parcial; mientras
+  Separar cupo deja como saldo el resto del ticket. **Pendiente menor:** la fecha límite de pago que exige un parcial; mientras
   no se decida otra, el cierre de ventas de la cohorte.
 - **D3. El abono es lo que pagó el estudiante**, en la moneda que reporta Hotmart, sin convertir.
 - **D4. Un reembolso no decide solo.** El aviso de reembolso o contracargo deja el deal pendiente de una decisión

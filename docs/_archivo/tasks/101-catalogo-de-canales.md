@@ -25,7 +25,7 @@ significado. Dos cosas con el mismo nombre se confunden en el código y en la co
 - **Dentro:** índice único sobre `(utm_source, utm_medium)`.
 - **Dentro:** el seed del catálogo inicial propuesto (documento del 24-sep §3.3), por la función del
   catálogo y con `actorDelScript()` (ADR 0029), **después** de que gerencia comercial confirme las áreas.
-- **Dentro:** las reglas para valores históricos (`instagram rosario / linktree`), que clasifican hacia
+- **Dentro:** las reglas para valores históricos (`instagram creador_b / linktree`), que clasifican hacia
   atrás sin reescribir el crudo (ADR 0004).
 - **Fuera:** escribir el área en `leads` o `deals`. Se deriva.
 - **🔴 Qué pasa con `origenes`:** en el modelo de deals su uso (`calls.origen_id`) queda sin sentido.

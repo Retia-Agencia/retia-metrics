@@ -103,7 +103,7 @@ Pestaña **New**, columna B = 17-nov, una columna por día:
 | 12 | **% Show up** | calculada | `=(C9/C8)` | **% de show** (§4) |
 | 13 | **Close Rate (Venta/llamada)** | calculada | `=IFERROR(C10/C9,"NONE")` | **Ventas sobre llamadas** (nueva) |
 | 14 | **Close Rate (Venta/Agenda)** | calculada | `=(C10/C8)` | **Ventas sobre citas** (nueva) |
-| 15 | Ingresos | calculada | `=IF(C10>0, C10*$Q[monto],"NONE")` (ventas × ticket fijo [monto]) | Dinero: Vendido (valor real de cada venta) |
+| 15 | Ingresos | calculada | `=IF(C10>0, C10*$Q$25,"NONE")` (ventas × ticket fijo [monto]) | Dinero: Vendido (valor real de cada venta) |
 | 16 | Ingresos cash collected | vacía | | Dinero: Entró a caja |
 | 17 | ROAS | calculada | `=IF(C10>0, C15/C5,"NONE")` | Pauta: ROAS |
 | 18 a 20 | Ventas necesarias hoy, Inversión sugerida, Diferencia vs plan | gris | | Objetivos y el 417 |

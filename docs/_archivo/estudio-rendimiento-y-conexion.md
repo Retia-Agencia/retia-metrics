@@ -43,7 +43,7 @@ Orden sugerido para esa sesión, cada paso con su forma de verificar:
 
 | Fecha | Qué pasó | Fuente |
 |---|---|---|
-| 14-oct 00:20 | `GET /nerd-stats` falla con `22P02 invalid input syntax for type bigint: "f"` sobre `limit [monto]`, con `params: [8]` del lado de la app | Ticket 243, "Lo medido" |
+| 14-oct 00:20 | `GET /nerd-stats` falla con `22P02 invalid input syntax for type bigint: "f"` sobre `limit $1`, con `params: [8]` del lado de la app | Ticket 243, "Lo medido" |
 | 14-oct | La consulta sola funciona 3 de 3 veces; las seis juntas desde un script local "se quedaron colgadas más de 7 minutos" | Ticket 243 |
 | 9-nov | Se borra `ultimasCorridasDeSync` (la consulta del error de octubre) con el 401 M13 | `git show 5e368505` |
 | 14-nov 16:50 a 20:33 | 50 peticiones `GET /nerd-stats`, todas 200 en los logs | `vercel logs --query nerd-stats` |
@@ -95,7 +95,7 @@ entregue la conexión a otro backend en ese hueco (*sin fuente verificada en su 
 medida*). Las dos consecuencias observadas:
 
 1. **Parámetros cruzados:** el `Bind + Execute` llega a un backend donde la sentencia sin nombre es la de otra consulta.
-   De ahí el `"f"` (un booleano de otra consulta) como `limit [monto]` el 14-oct, y el `"calendly"` como `uuid` el 14-nov.
+   De ahí el `"f"` (un booleano de otra consulta) como `limit $1` el 14-oct, y el `"calendly"` como `uuid` el 14-nov.
 2. **Cuelgue:** el backend que recibió el `Parse + Describe` se queda esperando el resto del mensaje para siempre. La
    función no responde y Vercel la corta a los 300 s.
 
@@ -107,7 +107,7 @@ Todas las corridas desde la máquina de desarrollo contra producción, solo lect
 | Prueba | Resultado |
 |---|---|
 | Cada consulta de la página, una por una, por 6543 | Todas terminan; la más lenta `saludDeFuentes`, 6 a 8 s |
-| Las cinco funciones de la página en `Promise.all`, por 6543 | Ronda 1 ok, luego **cuelgue** (en todas las corridas), y una vez `22P02 invalid input syntax for type uuid: "calendly"` (`where: unnamed portal parameter [monto]`) |
+| Las cinco funciones de la página en `Promise.all`, por 6543 | Ronda 1 ok, luego **cuelgue** (en todas las corridas), y una vez `22P02 invalid input syntax for type uuid: "calendly"` (`where: unnamed portal parameter $1`) |
 | Igual, con `max_pipeline: 1` | Cuelga igual: el pipelining **no** es la causa |
 | **Una sola conexión y consultas en serie** (`max: 1, max_pipeline: 1`), por 6543 | **Cuelga en la ronda 1**: no es la concurrencia de la página; basta con la carga de los demás clientes del pooler |
 | Las cinco en `Promise.all`, por 5432 (modo sesión) | 5 de 5 rondas ok |
@@ -118,7 +118,7 @@ Todas las corridas desde la máquina de desarrollo contra producción, solo lect
 
 ```
 active  Client  ClientRead  45s  select count(*) from "lead_contactos" inner join "leads" ... left join ...
-active  Client  ClientRead  45s  select "id" from "sources" where ("sources"."activo" = [monto] and "sources"."estado" = [monto])
+active  Client  ClientRead  45s  select "id" from "sources" where ("sources"."activo" = $1 and "sources"."estado" = $2)
 ```
 
 `active` + `ClientRead` = Postgres está a mitad de una consulta esperando bytes del cliente que nunca llegan.
@@ -397,7 +397,7 @@ Parse + Bind + Describe + Execute + Sync antes de `uncork()`: una sola ida, sin 
 - Ida y vuelta `select 1` desde la máquina local: **101 ms**. Las consultas en la base tardan **0,06 a 23 ms**
   (`EXPLAIN (ANALYZE, BUFFERS)`): el tiempo es latencia y transferencia, no ejecución.
 - `conteosPorPrograma`: 19 consultas, 2,0 s. `fuentesConSalud`: 30 consultas, 4,2 s.
-- Las más lentas (800 a 900 ms cada una) son `select lead_id, respuestas from submissions … where program_id = [monto]`,
+- Las más lentas (800 a 900 ms cada una) son `select lead_id, respuestas from submissions … where program_id = $1`,
   **una por programa**: bajan el JSON de respuestas (varios envíos, **5,96 MB** en total) para contar en memoria. En la
   base: 23 ms, `Seq Scan` de `submissions`.
 - `entregas_webhook`: [n] `seq_scan` contra 120 `idx_scan` ([n] filas): candidata a índice.

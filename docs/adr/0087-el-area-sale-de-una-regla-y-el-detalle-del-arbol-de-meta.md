@@ -15,7 +15,7 @@
 Lo medido el 14-oct (`docs/_archivo/hub.md` §2.4 y §2.5):
 
 - El catálogo `canales` tiene 26 filas y 22 son combinaciones de orgánico. Cada creadora nueva suma unas cinco, y
-  `instagram francisco` ya llega sin clasificar. Desarrollo: *"no sé si la manera en la que lo manejamos con canales que
+  `instagram creador_c` ya llega sin clasificar. Desarrollo: *"no sé si la manera en la que lo manejamos con canales que
   toca mantener de manera manual sea lo más sostenible"*.
 - La plantilla de Pauta del 29-sep (`utm_id={{ad.id}}`) solo la usa Power Talk. TI y CA siguen con la vieja, que
   manda el id del anuncio en `ad_id`, y el Typeform lo bota porque no lo declara. En CA el `utm_id` que llega es
@@ -36,7 +36,7 @@ Lo medido el 14-oct (`docs/_archivo/hub.md` §2.4 y §2.5):
    5. no trae ninguno → **Sin UTM**.
    La lista de medios pagos es un tipo en el código (el código decide con ella, ADR 0012), no una fila.
 2. **El canal se define solo:** es la primera palabra de `utm_source`, normalizada (`ig` = Instagram, `fb` =
-   Facebook), y la segunda es la cuenta (`instagram rosario` = Instagram · creador B). Nadie lo crea ni lo mantiene.
+   Facebook), y la segunda es la cuenta (`instagram creador_b` = Instagram · creador B). Nadie lo crea ni lo mantiene.
 3. **El detalle de Paid sale del árbol de Meta.** Cualquier id que llegue se busca en el árbol y se sabe su nivel:
    un id de anuncio da anuncio, conjunto y campaña; uno de campaña da solo la campaña. Sin id, la campaña se busca
    por su nombre exacto y único en las cuentas del programa (ADR 0062 punto 6, sigue igual).

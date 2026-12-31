@@ -107,7 +107,7 @@ agrupa (ADR 0012). Checklist:
 1. **Forma normal justificada.** 1FN (sin jsonb ni arreglos donde debería haber filas), 2FN/3FN (cada atributo depende de la
    llave). La justificación va en la migración y en `docs/structure.md`.
 2. **`NOT NULL` y `CHECK` donde un nulo significa "no sé" y rompe una métrica (N6: se exige al escribir, no se parcha al leer).**
-   Caso F3-02: `calls.resultado` es `NOT NULL DEFAULT 'agendada'`, y "agendada" y "no sé qué pasó" son el mismo valor; 730 citas
+   Caso F3-02: `calls.resultado` es `NOT NULL DEFAULT 'agendada'`, y "agendada" y "no sé qué pasó" son el mismo valor; muchas citas
    pasadas siguen así. Una columna cuyo valor por defecto es también el valor "sin dato" es el olor. Moneda: `CHECK` sobre el
    conjunto de monedas (F3-12: seis tablas con moneda en texto libre).
 3. **`vigente()`** si el registro se anula, con quién, cuándo y por qué.

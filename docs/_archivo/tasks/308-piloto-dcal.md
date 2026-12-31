@@ -58,7 +58,7 @@ de desarrollo antes y se nombra qué se crea.
 ### Fase 1 (23-oct): la API, sobre el evento personal de desarrollo
 
 Con `DAPTA_CALENDARS_API_KEY` (en `~/.zshrc` de desarrollo, no en `.env.local`). El workspace tenía un solo evento
-personal (`manuel/30-min-meeting`), ningún calendario conectado, ningún team y ninguna reserva. Invitado ficticio
+personal (`<enlace-de-calendly>`), ningún calendario conectado, ningún team y ninguna reserva. Invitado ficticio
 `piloto-dcal@example.com`. Todo lo creado quedó cancelado (`GET /v1/machine/bookings?status=accepted` vacío).
 
 | Pregunta | Medido |

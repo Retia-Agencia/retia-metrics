@@ -879,7 +879,7 @@ Tickets de soporte. id `0`.
 |---|---|---|---|---|---|
 | PDF | `pdf` | string/file | [n] ([n]) |  |  |
 
-### Propiedades de fábrica de HubSpot con algún valor (656 de 779 medidas)
+### Propiedades de fábrica de HubSpot con algún valor ([n] de [n] medidas)
 
 | Propiedad | Nombre interno | Grupo | Relleno | Quién la escribe | Valores |
 |---|---|---|---|---|---|
@@ -1686,7 +1686,7 @@ Tickets de soporte. id `0`.
 |---|---|---|---|---|---|
 | linkedin | `linkedin` | string/text | [n] ([%]) |  |  |
 
-### Propiedades de fábrica de HubSpot con algún valor (6 de 8 medidas)
+### Propiedades de fábrica de HubSpot con algún valor ([n] de [n] medidas)
 
 | Propiedad | Nombre interno | Grupo | Relleno | Quién la escribe | Valores |
 |---|---|---|---|---|---|
@@ -1746,7 +1746,7 @@ Tickets de soporte. id `0`.
 |---|---|---|---|---|---|
 | CRM Event ID<br><sub>Dedup key from Reflex CRM events table</sub> | `crm_event_id` | string/text | [n] ([n]) |  |  |
 
-### Propiedades de fábrica de HubSpot con algún valor (4 de 5 medidas)
+### Propiedades de fábrica de HubSpot con algún valor ([n] de [n] medidas)
 
 | Propiedad | Nombre interno | Grupo | Relleno | Quién la escribe | Valores |
 |---|---|---|---|---|---|
@@ -1777,7 +1777,7 @@ Tickets de soporte. id `0`.
 |---|---|---|---|---|---|
 | Pipeline | `pipeline` | enumeration/select<br><sub>calculada, solo lectura</sub> | [n] ([%]) | app [n], workflow, importación, usuario, app [n], app [n], app [n], app [n], app [n] |  |
 
-### Propiedades de fábrica de HubSpot con algún valor (3 de 4 medidas)
+### Propiedades de fábrica de HubSpot con algún valor ([n] de [n] medidas)
 
 | Propiedad | Nombre interno | Grupo | Relleno | Quién la escribe | Valores |
 |---|---|---|---|---|---|
@@ -1789,7 +1789,7 @@ Tickets de soporte. id `0`.
 
 125 propiedades en total, **0 propias de 30X** (total de registros: [n]). Abajo, todas las propias, por grupo, con todas sus opciones.
 
-### Propiedades de fábrica de HubSpot con algún valor (5 de 5 medidas)
+### Propiedades de fábrica de HubSpot con algún valor ([n] de [n] medidas)
 
 | Propiedad | Nombre interno | Grupo | Relleno | Quién la escribe | Valores |
 |---|---|---|---|---|---|
@@ -1809,7 +1809,7 @@ Tickets de soporte. id `0`.
 |---|---|---|---|---|---|
 | CRM Event ID<br><sub>Dedup key from Reflex CRM events table</sub> | `crm_event_id` | string/text | [n] ([n]) |  |  |
 
-### Propiedades de fábrica de HubSpot con algún valor (0 de 0 medidas)
+### Propiedades de fábrica de HubSpot con algún valor ([n] de [n] medidas)
 
 | Propiedad | Nombre interno | Grupo | Relleno | Quién la escribe | Valores |
 |---|---|---|---|---|---|
@@ -1818,7 +1818,7 @@ Tickets de soporte. id `0`.
 
 55 propiedades en total, **0 propias de 30X** (total de registros: [n]). Abajo, todas las propias, por grupo, con todas sus opciones.
 
-### Propiedades de fábrica de HubSpot con algún valor (2 de 2 medidas)
+### Propiedades de fábrica de HubSpot con algún valor ([n] de [n] medidas)
 
 | Propiedad | Nombre interno | Grupo | Relleno | Quién la escribe | Valores |
 |---|---|---|---|---|---|

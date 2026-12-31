@@ -17,7 +17,7 @@ Meta medible: el egress diario del proyecto `CRM Retia` en un día hábil baja a
 
 ## Por qué (medido el 29 y 30-nov)
 
-- Panel de uso de Supabase, organización "Agencia - gerencia" (plan gratis): **15,68 GB de 5 GB** en el ciclo del
+- Panel de uso de Supabase, organización "de la agencia" (plan gratis): **15,68 GB de 5 GB** en el ciclo del
   13-nov al 13-dic. Storage responde 402 desde el 27-nov (comprobantes caídos; ver handoff del 27-nov). El pooler
   todavía responde, pero la restricción puede escalar a pausa o solo lectura.
 - Lo que gasta egress hoy, restando la foto de `pg_stat_statements` del 27-nov
@@ -26,7 +26,7 @@ Meta medible: el egress diario del proyecto `CRM Retia` en un día hábil baja a
     ~varias llamadas al día de ~[n] filas cada una, desde `saludDeFuentes` (`lib/queries/salud-fuentes.ts:225`), que corre
     en `/api/semaforo/envios` (Juanito), Mi espacio, alertas, Nerd Stats, ficha de programa, cierre de salud y la vista
     previa del reporte de WhatsApp. Le siguen las lecturas por programa de `origen.ts`, `objetos-para-atribucion.ts`,
-    `traza-por-anuncio.ts`, `opciones-de-corte.ts`, `costo-por-agenda.ts` y la de `nivel = [monto]` del cron de Meta CAPI.
+    `traza-por-anuncio.ts`, `opciones-de-corte.ts`, `costo-por-agenda.ts` y la de `nivel = $1` del cron de Meta CAPI.
   - **~[%]: deals del programa completo** por carga (tablero, bandeja, Hub).
   - Respuestas completas del formulario: `columnasUtmDelEnvio` (`lib/atribucion/utm-del-envio.ts`) trae el JSON entero de
     `respuestas` aunque solo se usen los UTM; la versión liviana `columnasUtmDelEnvioLiviano` ya existe y solo la usa
@@ -170,7 +170,7 @@ egress real (el real solo está en el panel de Supabase y el ranking se queda co
 
 - **Lo que funcionó:** el árbol de 5 columnas de todos los programas casi desaparece (varias llamadas/día, 21, 0). Las
   lecturas por programa quedan en la lectura cacheada de 20 min (`lib/pauta/objetos-del-programa.ts`). El techo de la
-  caché es 72 lecturas por día y programa; con los 4 programas que muestra la consulta vieja (`in ([monto]..[monto])`) son 288, y las
+  caché es 72 lecturas por día y programa; con los 4 programas que muestra la consulta vieja (`in ($1..$4)`) son 288, y las
   24 h dan 285 (inferencia, sin fuente verificada). En la semana subió a varias llamadas/día; no la pude atribuir (el cron de
   pauta corre una vez al día, `vercel.json:18`, y no invalida seguido). Además pesa más cada fila: 190 B contra 133 B por
   las columnas `url_tags` y `evento_optimizacion`.
@@ -185,7 +185,7 @@ egress real (el real solo está en el panel de Supabase y el ranking se queda co
   (varias llamadas/día, [n] filas, 135 B, ~22 MB/día): ~74 MB/día que en el Antes eran varias llamadas/día. Anchos medidos con
   `pg_column_size` el 7-dic: 56 B (3 col) y 72 B (5 col) el historial, 135 B los deals.
 
-**Pendiente de desarrollo (panel de Supabase, organización "Agencia - gerencia", proyecto `CRM Retia`):** (1) egress por día de un día
+**Pendiente de desarrollo (panel de Supabase, organización "de la agencia", proyecto `CRM Retia`):** (1) egress por día de un día
 hábil antes del 30-nov (jueves 26-nov) y uno después (jueves 3-dic); (2) el uso acumulado del ciclo hoy 7-dic frente a los
 15,68 GB del 29 y 30-nov (la resta entre ambos, dividida por los días, es el ritmo real nuevo). Ya no decide Pro (8-dic, desarrollo: Supabase ya está en Pro); solo confirma que el egress bajó. Con
 0,16 GB por día el ciclo del 13-dic al 13-ene cabe en 5 GB, y el ritmo anterior era ~0,54 GB por día.

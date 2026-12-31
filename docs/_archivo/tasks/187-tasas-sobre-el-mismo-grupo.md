@@ -59,7 +59,7 @@ toda tasa sea real: el mismo grupo arriba y abajo.
 - Nivel 1: typecheck y lint limpios; tests de métricas, guardianes y páginas en verde. `npm run build` compila; su
   chequeo de tipos local cae solo por `.next/dev/types` viejo (rutas borradas), no por este cambio: lo valida el CI.
 - **Recorrido en `dev:local` (5-oct, por HTTP: la extensión de Chrome no conectó, otra cuenta de claude.ai).** Septiembre
-  en ComunicArte como developer: grupo 65, con show 42, vendidos 14 ([%] × [%] = [%]); Carlos varios shows y 5
+  en ComunicArte como developer: grupo [n], con show [n], vendidos 14 ([%] × [%] = [%]); Carlos varios shows y 5
   vendidos (22,7%), María 20 y 9 (45%), que suman el grupo. El mismo 22,7% en el comparativo, en el dashboard
   filtrado por Carlos y en su Mi espacio (con "Aún madurando"). Las listas `grupo_*` dan 65 (50 + 15 en dos
   páginas), 42 y 14, y con el código opaco de Carlos, 5. "Todos los programas" y Tactical cuadran ([%] = 32/50,

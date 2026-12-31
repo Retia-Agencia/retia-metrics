@@ -61,7 +61,7 @@ Gasto de octubre por moneda (SQL = semáforo): Comunicarte [monto] (748 filas) *
 
 Confianza octubre: SQL da [n]; la app devuelve **`null`** con "Gasto de Meta desde el 6 oct 2026" (5 días sin gasto cargado). La diferencia es la cobertura (N3), no un error. Agendas CRM de pauta en la misma ventana: 258 / 100 / 327 (octubre), contra 301 / 104 / 312 de Meta.
 
-**Qué parte del gasto entra al costo:** por propósito de campaña, en octubre: Comunicarte agenda [%] · lanzamiento [%] · sin clasificar [%]; Confianza [%] / 0 / [%]; Tactical [%] / [%] / [%]. Lo "sin clasificar" cuenta como agenda (documentado). **El gasto de lanzamiento de Comunicarte ([monto]) es exactamente el de sus dos cuentas en USD**: en ese programa la moneda y el propósito coinciden. Solo hay varias campañas clasificadas de 161 en Comunicarte, 7 de 15 en Confianza y 5 de 256 en Tactical (las demás sin propósito).
+**Qué parte del gasto entra al costo:** por propósito de campaña, en octubre: Comunicarte agenda [%] · lanzamiento [%] · sin clasificar [%]; Confianza [%] / 0 / [%]; Tactical [%] / [%] / [%]. Lo "sin clasificar" cuenta como agenda (documentado). **El gasto de lanzamiento de Comunicarte ([monto]) es exactamente el de sus dos cuentas en USD**: en ese programa la moneda y el propósito coinciden. Solo hay varias campañas clasificadas de 161 en Comunicarte, [n] de [n] en Confianza y [n] de [n] en Tactical (las demás sin propósito).
 
 ### 2.4 Origen (octubre, registros completos)
 
@@ -101,7 +101,7 @@ Para el 395: el `CHECK (moneda IN ('COP','USD'))` de `gasto_pauta` y `cuentas_pu
 | Confianza | [n] | [n] | [n] | [n] | [n] | [n] |
 | Tactical | [n] | [n] | [n] | **[n]** | [n] | [n] |
 
-El ROAS ancla la venta al día del envío que abrió el deal, así que la columna que importa es "envío anterior al primer gasto": con `desde_el_inicio` esas ventas quedan fuera de cobertura y el ROAS sale `—` (el MCP, con periodo desde el 16-sep, marca 4 de 17 para Comunicarte). Además **parte de las ventas de Comunicarte ([%]) y 4 de 20 de Tactical no tienen envío de origen**: no entran a ningún ROAS ni a Origen por construcción.
+El ROAS ancla la venta al día del envío que abrió el deal, así que la columna que importa es "envío anterior al primer gasto": con `desde_el_inicio` esas ventas quedan fuera de cobertura y el ROAS sale `—` (el MCP, con periodo desde el 16-sep, marca [n] de [n] para Comunicarte). Además **parte de las ventas de Comunicarte ([%]) y [n] de [n] de Tactical no tienen envío de origen**: no entran a ningún ROAS ni a Origen por construcción.
 
 **Envíos pagos sin `utm_id`** (`utm_medium` `cpc`, `paid_social` o `paid`; envíos completos y parciales; conteo total de pagos entre paréntesis):
 
@@ -113,7 +113,7 @@ El ROAS ancla la venta al día del envío que abrió el deal, así que la column
 | Second Brain Jurídico | | | [n] de [n] | [n] de [n] | [n] | 4-nov |
 | **Total** | | | | | **[n] de [n] ([%])** | |
 
-Confianza dejó de mandar envíos pagos sin id desde el 22-oct (0 en 12 días seguidos). Comunicarte y Tactical siguen con goteo (10 y 4 en noviembre, la mayoría de la plantilla vieja `facebook / cpc`). En octubre, de los registros **completos** pagos faltaba el id en 283 de 724 (Comunicarte), 200 de 381 (Confianza) y 382 de 643 (Tactical).
+Confianza dejó de mandar envíos pagos sin id desde el 22-oct (0 en 12 días seguidos). Comunicarte y Tactical siguen con goteo (10 y 4 en noviembre, la mayoría de la plantilla vieja `facebook / cpc`). En octubre, de los registros **completos** pagos faltaba el id en [n] de [n] (Comunicarte), [n] de [n] (Confianza) y [n] de [n] (Tactical).
 
 Aclaración que corrige a F3-09: los envíos con `utm_id` numérico fuera del árbol de Meta (F3-09: 301) **son todos de Second Brain Jurídico** (parte de los envíos pagos, 103 en octubre y 210 en noviembre): ese programa no tiene ninguna cuenta publicitaria cargada en el CRM, así que no hay árbol ni gasto, y su ROAS no se puede calcular. En los otros tres programas: 0 ids fuera del árbol, 0 ids no numéricos, 1 macro sin expandir en Comunicarte y 3 en Confianza durante noviembre.
 
@@ -161,7 +161,7 @@ Lo que esto dice para el 389: la decisión previa es **si una persona que solo d
 | `origen_del_programa` | = SQL (§2.4) y = `origenDelPrograma` |
 | `consultar_metrica` (caja) | Confianza `este_mes`: [n] abonos, [monto] = SQL |
 | `resumen_del_hub` | Confianza `este_mes`: leads [n] = SQL; metas, dinero y embudo = función de la app. **Respuesta de [n] caracteres** (F2B-03) |
-| `tablero_de_deals` | Total 847 y columnas = SQL por etapa. **Respuesta de [n] caracteres** |
+| `tablero_de_deals` | Total [n] y columnas = SQL por etapa. **Respuesta de [n] caracteres** |
 | `bandeja` | Secciones coherentes con la pantalla. **Respuesta de [n] caracteres**; "atención" trae parte de los deals |
 | `cartera_vencida` | Confianza: [n] filas (filtra por la cohorte activa por defecto). Sin datos que contrastar |
 | `buscar_leads`, `ficha_de_lead`, `ficha_de_deal` | **No ejercidas**: leen personas por nombre y correo, no lo necesité y no lo hice. Su paridad queda sin medir |
@@ -189,7 +189,7 @@ Escala: crítica, alta, media, baja. Clases del ticket: A (mismo rótulo, dos co
 
 ### Qué pasa con lo ya conocido
 
-- **354 alcance 3:** sin meta de leads cargada (`meta_leads_dia` nulo en 10 de 10), la pregunta "Envíos o Leads" no tiene hoy una cifra que cambie; sigue bloqueando el 397 por vocabulario, no por números.
+- **354 alcance 3:** sin meta de leads cargada (`meta_leads_dia` nulo en [n] de [n]), la pregunta "Envíos o Leads" no tiene hoy una cifra que cambie; sigue bloqueando el 397 por vocabulario, no por números.
 - **355 (pauta, un cargador):** F2B-01 y F2B-07 son los anclajes que el 355 tiene que decidir. Las cifras de ROAS y gasto de hoy coinciden entre superficies, así que el 355 puede refactorizar con estas tablas como base de comparación.
 - **395 (monedas):** el `CHECK` es seguro con los datos de hoy; el 395 debe resolver F2B-08 y el punto 2 de §3 con tipos, no con revisión.
 - **389:** F2B-02 y §5. M1 mueve el Hub de golpe (Confianza octubre, +[%]); decidir antes qué es un lead.

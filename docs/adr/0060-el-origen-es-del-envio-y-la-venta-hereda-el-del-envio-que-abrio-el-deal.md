@@ -13,10 +13,10 @@ envíos: si el primero trae `facebook / cpc / campana_a` y el segundo `instagram
 lead queda `instagram / cpc / campana_a`, una combinación que no vino de ningún clic. No lanza error, y el
 Kanban (`lib/queries/kanban.ts`) y el Inbox (`lib/queries/inbox-sin-dueno.ts`) leen esa copia.
 
-Medido el 29-sep en producción: **1.220 leads tienen más de un envío** (2.797 envíos; uno tiene 18).
+Medido el 29-sep en producción: **muchos leads tienen más de un envío**, y alguno tiene más de diez.
 
 Se evaluó y **se descartó** la alternativa de no juntar los envíos (un deal por envío, fusión manual por
-el closer): convertía 1.220 personas en ~2.800 tarjetas, pedía ~1.577 fusiones a mano y calculaba la
+el closer): convertía cada persona en varias tarjetas, pedía cientos de fusiones a mano y calculaba la
 conversión sobre filas, que infla las tasas ~60% sin error (ADR 0005, primera regla dura de `AGENTS.md`).
 
 ## Decisión
@@ -48,7 +48,7 @@ Dos preguntas distintas, dos unidades distintas, y ninguna se mezcla:
 
 - Una venta se atribuye a una sola campaña real, la del clic que abrió su deal. Los envíos anteriores y
   posteriores se ven en la ficha del lead (073), pero no reparten la venta.
-- Hoy **0 de 58 deals** tienen `submission_origen_id`: `aplicarReglaDeDeal` no lo pasa a `abrirDeal`.
+- Hoy **ningún deal** tiene `submission_origen_id`: `aplicarReglaDeDeal` no lo pasa a `abrirDeal`.
   Se arregla y se rellena en el ticket 115 (la escritura en producción, con el ok de desarrollo).
 - 087, 088, 090, 093 y 067 leen el origen según esta regla: pauta por envío, venta por
   `submission_origen_id`.

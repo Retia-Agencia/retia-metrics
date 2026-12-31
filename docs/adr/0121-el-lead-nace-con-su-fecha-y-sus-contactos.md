@@ -7,10 +7,10 @@
 
 ## Contexto
 
-El 7-nov, 784 de 3.742 leads (21 %) tenían `fecha_primera_aplicacion` nula: el parcial de Typeform no trae `fecha_envio` y el
+El 7-nov, cerca de uno de cada cinco leads tenía `fecha_primera_aplicacion` nula: el parcial de Typeform no trae `fecha_envio` y el
 resumen del lead solo miraba envíos fechados. `fechaAnclaLead()` (la métrica "Leads") no tenía respaldo y la lista Leads sí
-(`coalesce(..., created_at)`): dos anclas para el mismo concepto, y 784 personas contadas por una pantalla y no por la otra.
-Además, los 18 leads de alta manual no tenían fila de correo en `lead_contactos` (16 tampoco de teléfono).
+(`coalesce(..., created_at)`): dos anclas para el mismo concepto, y cientos de personas contadas por una pantalla y no por la otra.
+Además, los leads de alta manual no tenían fila de correo en `lead_contactos` (casi ninguno la tenía de teléfono).
 
 ## Decisión
 
@@ -32,6 +32,6 @@ Además, los 18 leads de alta manual no tenían fila de correo en `lead_contacto
 
 ## Consecuencias
 
-- La métrica "Leads" cuenta hoy 784 personas más en el periodo en que entraron; el relleno hace que coincida con la lista.
+- La métrica "Leads" cuenta hoy cientos de personas más en el periodo en que entraron; el relleno hace que coincida con la lista.
 - Un lead de formulario sin fecha deja de poder existir: la ingesta falla antes de escribirlo sin ella (no puede, el envío
   siempre trae `created_at`) y la base lo rechaza.

@@ -1,4 +1,4 @@
-# 0030 — La identidad del closer: FK para lo nativo, nombre normalizado solo para el histórico (`desarrollo` y `mani` son el mismo closer)
+# 0030 — La identidad del closer: FK para lo nativo, nombre normalizado solo para el histórico (`Ana` y `ana` son el mismo closer)
 
 **Fecha:** 2026-09-18 · **Reescrito:** 2026-09-27 (consolida el ADR retirado 0011 y el modelo del
 deal) · **Estado:** aceptado
@@ -7,8 +7,8 @@ deal) · **Estado:** aceptado
 
 Las hojas escriben al closer como texto a mano (`closer A`, `closer A `, `closer G`, `customer success A`), y en el MVP
 el CRM copiaba ese mismo texto a sus registros. El 18-sep, en el primer recorrido real, el
-`closer_id` de desarrollo quedó en `mani` y el de otra closer en `closer B`. Comparado como texto crudo, `desarrollo`
-y `mani` son **dos closers en todas las métricas, sin un solo error**: el comparativo muestra dos
+`closer_id` de desarrollo quedó en `ana` y el de otra closer en `closer B`. Comparado como texto crudo, `Ana`
+y `ana` son **dos closers en todas las métricas, sin un solo error**: el comparativo muestra dos
 filas, el filtro devuelve la mitad y la reja de la anulación le dice "lo registró otro" a quien lo
 registró.
 
