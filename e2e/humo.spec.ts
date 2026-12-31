@@ -27,6 +27,7 @@ const TODOS_LOS_ROLES = [
   { rol: "closer", correo: "carlos.closer@retia.local" },
   { rol: "paid_trafficker", correo: "pauta@retia.local" },
   { rol: "media", correo: "media@retia.local" },
+  { rol: "consulta", correo: "consulta@retia.local" },
 ] as const;
 
 const ROLES_ELEGIDOS = process.env.HUMO_ROLES?.split(",").map((r) => r.trim()).filter(Boolean);

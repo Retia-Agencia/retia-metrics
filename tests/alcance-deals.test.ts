@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const paginaDeOperacion = vi.fn();
+const paginaDeLecturaDeOperacion = vi.fn();
 const rolDeVista = vi.fn();
 const programaVisiblePorSlug = vi.fn();
 const fichaDeDeal = vi.fn();
@@ -12,7 +12,7 @@ const marcarNovedadesCalendlyDelDealVistas = vi.fn();
 const notFound = vi.fn(() => { throw new Error("notFound"); });
 
 vi.mock("@/lib/auth/page-guards", () => ({
-  paginaDeOperacion,
+  paginaDeLecturaDeOperacion,
   // La guarda real (431) usa programaVisiblePorSlug; un inactivo no entra en estos casos, y un
   // closer opera todo programa que ve (ADR 0149), así que no hay segunda lectura.
   programaDeOperacion: async (session: { user: { id: string } }, rol: unknown, slug: string) =>
@@ -74,7 +74,7 @@ async function abrir() {
 }
 
 beforeEach(() => {
-  paginaDeOperacion.mockReset().mockResolvedValue(SESSION);
+  paginaDeLecturaDeOperacion.mockReset().mockResolvedValue(SESSION);
   requireSesionReal.mockReset().mockResolvedValue(SESSION);
   marcarDealVisto.mockReset();
   marcarNovedadesCalendlyDelDealVistas.mockReset().mockResolvedValue(0);
@@ -120,6 +120,7 @@ describe("abreFichaDeDeal: rol, marca y dueño (ADR 0154)", () => {
     ["media", true, [false, false, false]],
     ["editor", true, [false, false, false]],
     ["audiovisual", true, [false, false, false]],
+    ["consulta", false, [true, true, true]],
   ] as const)("%s con marca %s", async (rol, operaComoCloser, esperado) => {
     const { abreFichaDeDeal } = await import("@/lib/auth/alcance-deals");
     const actor = { userId: "yo", rol, operaComoCloser };
@@ -128,6 +129,15 @@ describe("abreFichaDeDeal: rol, marca y dueño (ADR 0154)", () => {
 });
 
 describe("ficha de deal", () => {
+  // Falla si abrir la ficha marca como vista una novedad del equipo desde una cuenta que no escribe (ADR 0167).
+  it("una cuenta de solo lectura abre el deal ajeno sin dejar rastro", async () => {
+    paginaDeLecturaDeOperacion.mockResolvedValueOnce({ user: { ...SESSION.user, id: "u-consulta", rol: "consulta" } });
+    rolDeVista.mockResolvedValue("consulta");
+    await abrir();
+    expect(marcarDealVisto).not.toHaveBeenCalled();
+    expect(marcarNovedadesCalendlyDelDealVistas).not.toHaveBeenCalled();
+  });
+
   it("un closer recibe 404 al forjar la ficha de otro dueño", async () => {
     fichaDeDeal.mockResolvedValueOnce({ ...FICHA, owner: { id: "u-ajeno", nombre: "Ajeno" } });
     await expect(abrir()).rejects.toThrow("notFound");

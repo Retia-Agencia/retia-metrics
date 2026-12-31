@@ -488,6 +488,7 @@ const sesionMedia = { user: { id: "u-6", email: "media@retia.co", rol: "media", 
 // Con «Opera como closer» de un rol anterior: la marca no le abre nada (ADR 0164).
 const sesionEditor = { user: { id: "u-7", email: "editor@retia.co", rol: "editor", closerId: null, operaComoCloser: true } };
 const sesionAudiovisual = { user: { id: "u-8", email: "audiovisual@retia.co", rol: "audiovisual", closerId: null, operaComoCloser: true } };
+const sesionConsulta = { user: { id: "u-9", email: "consulta@retia.co", rol: "consulta", closerId: null, operaComoCloser: true } };
 const sesionCustomerSuccess = { user: { id: "u-5", email: "cs@retia.co", rol: "customer_success", closerId: null } };
 
 beforeEach(() => {
@@ -1058,6 +1059,22 @@ describe("el menú del closer: 4 rutas cerradas en el servidor (ticket 224, ADR 
     for (const ruta of rutas) {
       expect(await correr(ruta), ruta).toBe("notFound");
     }
+  });
+
+  // Falla si `consulta` (ADR 0167) pierde una de sus tres pantallas, si abre otra forzando la URL, o si recibe una redirección
+  // en vez del 404.
+  it("consulta abre Leads, Deals y Calls; todo lo demás le responde 404", async () => {
+    auth.mockResolvedValue(sesionConsulta);
+    for (const ruta of ["leads", "deals", "calls"]) {
+      expect(await correr(`@/app/(app)/p/[programa]/${ruta}/page`), ruta).toBe("paso-la-guarda");
+    }
+    for (const ruta of [
+      "p/[programa]/inbox", "p/[programa]/students", "p/[programa]/recursos", "p/[programa]/hub", "p/[programa]/hub/lista", "p/[programa]/programa",
+      "media", "media/inicio", "ajustes", "ajustes/usuarios",
+    ]) {
+      expect(await correr(`@/app/(app)/${ruta}/page`), ruta).toBe("notFound");
+    }
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it.each([

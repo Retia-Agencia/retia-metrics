@@ -300,6 +300,13 @@ describe("cada rol lee las filas de su pantalla", () => {
       "mcp_tablas.submissions": ["sX"], "mcp_tablas.lead_contactos": ["ctX"], "mcp_tablas.tipos_pieza": [],
       "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
     }],
+    // Los deals y citas de todos, como sus pantallas, y nada de equipo, comisiones, recursos ni pauta (ADR 0167).
+    ["consulta", () => perfil("paid", "consulta"), {
+      "mcp_tablas.deals": ["dSin", "dV", "dX", "dY"], "mcp_tablas.calls": ["cHoja", "cSin", "cSuelta", "cX", "cY", "cYconX"],
+      "mcp_tablas.abonos": ["aV", "aX"], "mcp_tablas.leads": ["lSin", "lV", "lX", "lY"], "mcp_tablas.submissions": ["sX"],
+      "mcp_tablas.users": [], "mcp_tablas.creadores": [], "mcp_tablas.recursos": [], "mcp_tablas.tipos_pieza": [],
+      "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
+    }],
     ["media", () => perfil("media", "media"), {
       "mcp_tablas.deals": [], "mcp_tablas.calls": [], "mcp_tablas.leads": [], "mcp_tablas.creadores": ["crA", "crSin"],
       "mcp_tablas.archivos": [], "mcp_tablas.submissions": [], "mcp_tablas.tipos_pieza": ["tp"],
@@ -399,13 +406,13 @@ describe("cada rol lee las filas de su pantalla", () => {
     expect((await leer(perfil("gerente", "gerente"), sku)).some((f) => f.paga_comision !== null)).toBe(true);
   });
 
-  // Falla si un closer lee lo que gana otro, o si pauta, media o customer success leen lo que gana el equipo comercial.
+  // Falla si un closer lee lo que gana otro, o si pauta, media, customer success o consulta leen lo que gana el equipo comercial.
   it("cada closer lee solo su regla de comisión, y gerencia las del programa", async () => {
     const reglas = (quien: Perfil) => visibles(quien, "mcp_tablas.reglas_comision", ["rcX", "rcY", "rcB"]);
     expect(await reglas(perfil("gerente", "gerente"))).toEqual(["rcX", "rcY"]);
     expect(await reglas(perfil("closerX", "closer"))).toEqual(["rcX"]);
     expect(await leer(perfil("closerX", "closer"), "select porcentaje from mcp_tablas.reglas_comision")).toEqual([{ porcentaje: 10 }]);
-    for (const [clave, rol] of [["paid", "paid_trafficker"], ["media", "media"], ["cs", "customer_success"]] as const) {
+    for (const [clave, rol] of [["paid", "paid_trafficker"], ["media", "media"], ["cs", "customer_success"], ["paid", "consulta"]] as const) {
       expect(await reglas(perfil(clave, rol)), rol).toEqual([]);
     }
   });

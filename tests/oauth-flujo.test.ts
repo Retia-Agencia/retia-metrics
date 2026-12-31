@@ -129,9 +129,10 @@ describe("flujo OAuth MCP", () => {
   });
 
   it("el paid trafficker que pide escritura la recibe (antes recibía lectura y no podía confirmar objetivos)", () => {
-    expect(scopeConcedido({ rol: "paid_trafficker", operaComoCloser: false }, "escritura offline_access")).toBe("escritura");
-    expect(scopeConcedido({ rol: "paid_trafficker", operaComoCloser: false }, "lectura")).toBe("lectura");
-    expect(scopeConcedido({ rol: "media", operaComoCloser: false }, "escritura")).toBe("lectura");
+    expect(scopeConcedido({ rol: "paid_trafficker", operaComoCloser: false, soloLectura: false }, "escritura offline_access")).toBe("escritura");
+    expect(scopeConcedido({ rol: "paid_trafficker", operaComoCloser: false, soloLectura: false }, "lectura")).toBe("lectura");
+    expect(scopeConcedido({ rol: "paid_trafficker", operaComoCloser: false, soloLectura: true }, "escritura offline_access")).toBe("lectura");
+    expect(scopeConcedido({ rol: "media", operaComoCloser: false, soloLectura: false }, "escritura")).toBe("lectura");
   });
 
   it("rechaza el método plain en la petición de autorizar", async () => {
