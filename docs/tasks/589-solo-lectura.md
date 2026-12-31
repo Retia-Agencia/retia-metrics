@@ -3,7 +3,7 @@ id: 589
 etapa: accesos
 serves: "pedido de gerencia, 30-dic-2026"
 depends: []
-status: en curso
+status: en main  # 30-dic: #460 en producción (0232 y 0233) y las dos cuentas creadas. Probado viendo como cada una: rutas, y que la cédula no sale en fichas. Falta que entren y la medida de uso del 30-ene-2027
 pedido_por: "Gerencia, 30-dic-2026: «un usuario solo de ver, que pueda consultar los interesados con lo que respondieron, de dónde llegó cada uno, qué closer lo lleva, sus llamadas y si compró»"
 usuarios: "dos cuentas externas: un proveedor que maneja WhatsApp en los lanzamientos y una persona que mira métricas"
 pantalla: "Leads, Deals y Calls para la consulta comercial; el Hub para la cuenta de métricas; se configura en Ajustes › Usuarios"

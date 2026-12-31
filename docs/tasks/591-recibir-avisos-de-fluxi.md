@@ -3,7 +3,7 @@ id: 591
 etapa: integraciones
 serves: "pedido de gerencia, 30-dic-2026"
 depends: [589]
-status: en curso
+status: en main  # 30-dic: #461 en producción (0234 y 0235) con su secreto; sin firma o con firma mala responde 401. Falta el primer aviso firmado del proveedor
 pedido_por: "Gerencia, 30-dic-2026: conectar con el CRM al proveedor que maneja WhatsApp en los lanzamientos"
 usuarios: "gerencia y closers de los programas con lanzamiento por WhatsApp"
 pantalla: "Ajustes › Conexión de formularios, «Entregas sin programa»"
