@@ -110,6 +110,7 @@ vi.mock("@/lib/auth/alcance", () => ({
   programasInactivosParaAdministrar,
   programasVisibles,
   idsDeProgramasVisibles,
+  programaEnAlcance: async () => true,
 }));
 
 // Quien entra solo por «Opera como closer» pide su membresía en el programa (ADR 0149,
@@ -465,6 +466,19 @@ vi.mock("@/lib/queries/leads", async (importOriginal) => ({
   respuestasDelUltimoEnvio: vi.fn(async () => new Map()),
 }));
 
+vi.mock("@/lib/archivos", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/archivos")>()),
+  almacenDeArchivos: () => ({}),
+  archivoDelPrograma: async () => true,
+  urlParaVer: async () => "https://almacen.test/archivo",
+}));
+
+// Los cargadores de Deals y Calls leen la base en paralelo: sin mock, sus lecturas fallan después de cerrar el test.
+const cargarDatosDeDeals = vi.fn(async () => { throw new Error("sin base"); });
+const cargarDatosDeCalls = vi.fn(async () => { throw new Error("sin base"); });
+vi.mock("@/lib/deals/cargar-datos", () => ({ cargarDatosDeDeals }));
+vi.mock("@/lib/calls/cargar-datos", () => ({ cargarDatosDeCalls }));
+
 /** El `redirect` real interrumpe el render lanzando. El mock imita eso. */
 class Redireccion extends Error {
   constructor(readonly destino: string) {
@@ -488,6 +502,7 @@ const sesionMedia = { user: { id: "u-6", email: "media@retia.co", rol: "media", 
 // Con «Opera como closer» de un rol anterior: la marca no le abre nada (ADR 0164).
 const sesionEditor = { user: { id: "u-7", email: "editor@retia.co", rol: "editor", closerId: null, operaComoCloser: true } };
 const sesionAudiovisual = { user: { id: "u-8", email: "audiovisual@retia.co", rol: "audiovisual", closerId: null, operaComoCloser: true } };
+const sesionConsulta = { user: { id: "u-9", email: "consulta@retia.co", rol: "consulta", closerId: null, operaComoCloser: true } };
 const sesionCustomerSuccess = { user: { id: "u-5", email: "cs@retia.co", rol: "customer_success", closerId: null } };
 
 beforeEach(() => {
@@ -1058,6 +1073,24 @@ describe("el menú del closer: 4 rutas cerradas en el servidor (ticket 224, ADR 
     for (const ruta of rutas) {
       expect(await correr(ruta), ruta).toBe("notFound");
     }
+  });
+
+  // Falla si `consulta` (ADR 0167) pierde una de sus tres pantallas, si abre otra forzando la URL, o si recibe una redirección
+  // en vez del 404.
+  it("consulta abre Leads, Deals y Calls; todo lo demás le responde 404", async () => {
+    auth.mockResolvedValue(sesionConsulta);
+    for (const ruta of ["leads", "deals", "calls"]) {
+      expect(await correr(`@/app/(app)/p/[programa]/${ruta}/page`), ruta).toBe("paso-la-guarda");
+    }
+    expect(cargarDatosDeDeals).toHaveBeenCalledOnce();
+    expect(cargarDatosDeCalls).toHaveBeenCalledOnce();
+    for (const ruta of [
+      "p/[programa]/inbox", "p/[programa]/students", "p/[programa]/recursos", "p/[programa]/hub", "p/[programa]/hub/lista", "p/[programa]/programa",
+      "media", "media/inicio", "ajustes", "ajustes/usuarios",
+    ]) {
+      expect(await correr(`@/app/(app)/${ruta}/page`), ruta).toBe("notFound");
+    }
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -1778,6 +1811,21 @@ describe("la lista de una cifra respeta la frontera del dashboard (137)", () => 
     programaVisiblePorSlug.mockResolvedValue({ id: "p-1", nombre: "Programa A" });
     vistaDeLista.mockResolvedValue(null);
     await expect(abrir({ metrica: "caja", closer: "a".repeat(64) })).rejects.toBeInstanceOf(NoEncontrado);
+  });
+});
+
+describe("la ruta que abre un archivo", () => {
+  // Falla si `consulta` abre un RUT o un comprobante con el enlace directo, aunque la ficha no se lo muestre (589).
+  it.each([
+    ["gerente", 307, sesionGerente],
+    ["consulta", 404, sesionConsulta],
+  ] as const)("a %s le responde %i", async (_nombre, estado, sesion) => {
+    auth.mockResolvedValue(sesion);
+    programaVisiblePorSlug.mockResolvedValue({ id: "p-1", slug: "programa-a", nombre: "Programa A" });
+    const { GET } = await import("@/app/(app)/p/[programa]/archivos/[id]/route");
+    const id = "3f8a1c2e-0000-4000-8000-000000000001";
+    const respuesta = await GET(new Request(`https://crm.test/p/programa-a/archivos/${id}`), { params: Promise.resolve({ programa: "programa-a", id }) });
+    expect(respuesta.status).toBe(estado);
   });
 });
 

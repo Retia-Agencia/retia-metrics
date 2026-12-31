@@ -42,7 +42,7 @@ export async function buscarEnPrograma(
   alcance: AlcanceDeals,
   pagina: PaginaDeBusqueda,
 ): Promise<{ total: number; filas: PersonaEncontrada[] }> {
-  const coincidencias = await leadsQueCasan(db, programId, texto);
+  const coincidencias = await leadsQueCasan(db, programId, texto, { porCedula: !alcance.sinCedula });
   const ids = [...(coincidencias ?? new Set<string>())];
   if (ids.length === 0) return { total: 0, filas: [] };
   const donde = and(eq(leads.programId, programId), inArray(leads.id, ids));

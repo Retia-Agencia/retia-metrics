@@ -6,7 +6,7 @@ import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
 
 /** Un abono tiene soporte si tiene archivo o un enlace que abre: uno que vence cuenta como faltante. */
-export function abonoTieneComprobante(abono: { comprobanteUrl: string | null; comprobanteArchivoId: string | null }): boolean {
+export function abonoTieneComprobante(abono: { comprobanteUrl?: string | null; comprobanteArchivoId?: string | null }): boolean {
   return abono.comprobanteArchivoId != null || hrefDeComprobante(abono.comprobanteUrl) != null;
 }
 

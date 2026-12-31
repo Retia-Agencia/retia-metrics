@@ -284,6 +284,25 @@ describe("editar usuario", () => {
 
 });
 
+describe("solo lectura (589, ADR 0167)", () => {
+  const datos = { email: "consulta@retiagrowth.com", nombre: "Consulta", closerId: "", programas: [] };
+
+  // Falla si la marca se enciende sin rastro, o si queda guardada donde no cambia nada y revive al cambiar de rol.
+  it("queda en change_log y no se guarda en un rol que no la admite", async () => {
+    const creado = await crearUsuario(db, actorGerente(), { ...datos, rol: "paid_trafficker" });
+    const marcado = await editarUsuario(db, actorGerente(), creado.id, { ...datos, rol: "paid_trafficker", soloLectura: true });
+    expect(marcado.soloLectura).toBe(true);
+    expect(await logDe(creado.id)).toContainEqual(expect.objectContaining({ campo: "soloLectura", valorNuevo: "true", userId: gerenteId }));
+    expect((await editarUsuario(db, actorGerente(), creado.id, { ...datos, rol: "consulta", soloLectura: true })).soloLectura).toBe(false);
+  });
+
+  // Falla si un administrador se encierra: con la marca puesta ya no podría quitársela.
+  it("un administrador no puede ponérsela a sí mismo", async () => {
+    await expect(editarUsuario(db, actorGerente(), gerenteId, { ...datos, email: "gerente@retiagrowth.com", rol: "gerente", soloLectura: true }))
+      .rejects.toMatchObject({ status: 400 });
+  });
+});
+
 describe("membresias desde la ficha del programa", () => {
   it("agrega y quita con change_log, sin borrar la fila", async () => {
     const creado = await crearUsuario(db, actorGerente(), closerValido);

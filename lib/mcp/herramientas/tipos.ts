@@ -1,6 +1,6 @@
 import type { Session } from "next-auth";
 import type { z } from "zod";
-import { abreOperacion, type Rol } from "@/lib/auth/roles";
+import { abreOperacion, esDeSoloLectura, leeOperacion, type Rol } from "@/lib/auth/roles";
 import type { ConexionDeLectura } from "@/lib/db/mcp-lectura";
 import type { Db } from "@/lib/db/tipos";
 import { ErrorDeApp } from "@/lib/errors";
@@ -40,11 +40,19 @@ export function abreOperacionMcp(contexto: SujetoDeAccionMcp): boolean {
   return abreOperacion({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser });
 }
 
+/** La puerta de las herramientas que solo leen Leads, Deals y Calls (`leeOperacion`, ADR 0167). Una acción nunca la usa. */
+export function leeOperacionMcp(contexto: SujetoDeAccionMcp): boolean {
+  return leeOperacion({ rol: contexto.rol, operaComoCloser: contexto.session.user.operaComoCloser });
+}
+
 /**
  * La negación de algo que el rol sí tiene pero que escribe, cuando la llamada no puede escribir: suplantando con «Ver como»
- * (siempre solo lectura) o con una conexión de lectura. La vista de rol (`vista: "closer"`) conserva la escritura.
+ * (siempre solo lectura), con una cuenta de solo lectura (ADR 0167) o con una conexión de lectura. La vista de rol (`vista: "closer"`) conserva la escritura.
  */
-export function negacionSinEscritura(contexto: Pick<ContextoMcp, "session">, que: string): ErrorDeApp {
+export function negacionSinEscritura(contexto: Pick<ContextoMcp, "session" | "rol">, que: string): ErrorDeApp {
+  if (!contexto.session.user.suplantadoPor && esDeSoloLectura({ rol: contexto.rol, soloLectura: contexto.session.user.soloLectura })) {
+    return new ErrorDeApp(`No puedes usar ${que}: tu cuenta del CRM es de solo lectura y no hace cambios, con ninguna conexión.`, 403, "cuenta_de_solo_lectura");
+  }
   return contexto.session.user.suplantadoPor
     ? new ErrorDeApp(`No puedes usar ${que} mientras usas Ver como: ver como otra persona es solo lectura. Quita vista para hacerlo con tu identidad.`, 403, "en_ver_como")
     : new ErrorDeApp(`No puedes usar ${que} con esta conexión: es de solo lectura. Conecta Claude con permiso de escritura para hacer cambios.`, 403, "conexion_de_lectura");

@@ -31,7 +31,7 @@ describe("campos de sesion compartidos", () => {
     const registros = await db.insert(users).values([
       { email: "gerente-limitado@retia.co", rol: "gerente" },
       { email: "gerente-global@retia.co", rol: "gerente" },
-      { email: "closer-campos@retia.co", rol: "closer", closerId: "Closer" },
+      { email: "closer-campos@retia.co", rol: "closer", closerId: "Closer", soloLectura: true },
       { email: "dev-campos@retia.co", rol: "developer" },
     ]).returning();
     await db.insert(usuariosProgramasAlcance).values({
@@ -48,6 +48,7 @@ describe("campos de sesion compartidos", () => {
         usuarioId: token.usuarioId,
         rol: token.rol,
         operaComoCloser: token.operaComoCloser,
+        soloLectura: token.soloLectura,
         closerId: token.closerId,
         alcanceLimitado: token.alcanceLimitado,
       });
@@ -58,6 +59,7 @@ describe("campos de sesion compartidos", () => {
       email: "invalido-campos@retia.co",
       rol: "invalido",
       operaComoCloser: false,
+      soloLectura: false,
       closerId: null,
       activo: true,
     };
@@ -72,6 +74,7 @@ describe("campos de sesion compartidos", () => {
       usuarioId: token.usuarioId,
       rol: token.rol,
       operaComoCloser: token.operaComoCloser,
+      soloLectura: token.soloLectura,
       closerId: token.closerId,
       alcanceLimitado: token.alcanceLimitado,
     });

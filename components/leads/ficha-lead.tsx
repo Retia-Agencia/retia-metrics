@@ -64,7 +64,7 @@ export function FichaLeadCabecera({ ficha, puedeEscribir, puedeCorregir }: { fic
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
           <Dato etiqueta="Correo">{ficha.email}</Dato>
           <Dato etiqueta="Teléfono">{ficha.telefono}</Dato>
-          <CampoCedula leadId={ficha.id} cedula={ficha.cedula} puedeEditar={puedeEscribir} />
+          {ficha.cedula === undefined ? null : <CampoCedula leadId={ficha.id} cedula={ficha.cedula} puedeEditar={puedeEscribir} />}
           <Dato etiqueta="Aplicaciones">
             <span className="cifra">{num(ficha.numAplicaciones)}</span>
           </Dato>
@@ -293,7 +293,7 @@ export function FichaLeadAbonos({ abonos, slug }: { abonos: AbonoDelLead[]; slug
                 <a className="text-xs text-marca-texto underline-offset-2 hover:underline" href={hrefDeComprobante(a.comprobanteUrl)} target="_blank" rel="noreferrer">
                   Ver comprobante
                 </a>
-              ) : (
+              ) : a.comprobanteUrl === undefined ? null : (
                 <Badge variant="alerta">{a.comprobanteUrl ? "Comprobante vencido" : "Sin comprobante"}</Badge>
               )}
             </li>

@@ -13,9 +13,12 @@ import {
   administraGlobal,
   administraUsuarios,
   AuthorizationError,
+  esDeSoloLectura,
   etiquetaDeRol,
+  leeOperacion,
   puedeAcceder,
   type Rol,
+  type SujetoDeCapacidad,
 } from "./roles";
 import { rolDeVista, sesionEfectiva } from "./vista";
 import { iniciarMedicionDeSolicitud } from "@/lib/db/medidor";
@@ -45,7 +48,14 @@ export const ACCIONES_DE_SOLO_LECTURA = [
   "evidenciaDeCeldaSemanalAccion",
   "loQueSeOyoAccion",
   "textoDeGuionAccion",
+  "detalleDeLlamadaAccion",
 ] as const;
+
+/**
+ * Las escrituras que una cuenta de solo lectura (ADR 0167) sí puede hacer, porque cambian lo suyo y no un dato del negocio.
+ * Son las únicas que usan `requireSessionDeCuentaPropia`; lo vigila `tests/reja-solo-lectura.test.ts`.
+ */
+export const ACCIONES_DE_CUENTA_PROPIA = ["desconectarMiConexionAccion"] as const;
 
 /**
  * La sesion REAL, sin resolver la suplantacion ni aplicar la reja de solo lectura. Es
@@ -67,11 +77,27 @@ export async function requireSession(): Promise<Session> {
   // Reja de solo lectura (ticket 172): una sesión suplantada ("ver como") puede LEER
   // todo lo del closer, pero no ESCRIBIR nada. La reja vive en UN solo lugar —aquí, por
   // donde pasa toda server action— y da el mismo mensaje que ve la barra fija.
+  await rechazarEscrituraSuplantada(session);
+  // La misma reja para una cuenta de solo lectura (ADR 0167): por su rol o por su marca, releídos en cada emisión del token.
+  // Con el ROL DE VISTA, para que un developer que proyecta el rol vea lo mismo que él.
+  if (esDeSoloLectura({ rol: await rolDeVista(session), soloLectura: session.user.soloLectura }) && (await esEscritura())) {
+    throw new AuthorizationError("Tu cuenta es de solo lectura: no puedes hacer cambios.");
+  }
+  return session;
+}
+
+async function rechazarEscrituraSuplantada(session: Session): Promise<void> {
   if (session.user.suplantadoPor && (await esEscritura())) {
     throw new AuthorizationError(
       `Estás viendo como ${session.user.name ?? session.user.email}: solo lectura.`,
     );
   }
+}
+
+/** Como `requireSession`, pero deja pasar a una cuenta de solo lectura: solo para `ACCIONES_DE_CUENTA_PROPIA`. */
+export async function requireSessionDeCuentaPropia(): Promise<Session> {
+  const session = await requireSessionDeLectura();
+  await rechazarEscrituraSuplantada(session);
   return session;
 }
 
@@ -141,9 +167,12 @@ async function medirSolicitud(): Promise<void> {
  * VISTA, igual que `exigirRol`: un developer en vista `customer_success` no la abre (la vista solo
  * estrecha), y un customer success con «Opera como closer» sí, sin cambiar su rol.
  */
-async function exigirOperacion(session: Session): Promise<Session> {
+async function exigirOperacion(
+  session: Session,
+  entra: (sujeto: SujetoDeCapacidad) => boolean = abreOperacion,
+): Promise<Session> {
   const rol = await rolDeVista(session);
-  if (!abreOperacion({ rol, operaComoCloser: session.user.operaComoCloser })) {
+  if (!entra({ rol, operaComoCloser: session.user.operaComoCloser })) {
     throw new AuthorizationError("Esta vista es solo para quien trabaja leads o administra.");
   }
   return session;
@@ -168,6 +197,15 @@ export async function requireOperacion(): Promise<Session> {
  */
 export async function requireOperacionDeLectura(): Promise<Session> {
   return exigirOperacion(await requireSessionDeLectura());
+}
+
+/**
+ * Lo que solo LEE Deals o Calls (más tarjetas, el detalle de una llamada, sus CSV): entra quien `leeOperacion`, también
+ * quien solo consulta lo comercial (ADR 0167). Sin la reja, acotada por `ACCIONES_DE_SOLO_LECTURA`.
+ */
+export async function requireConsultaDeOperacion(): Promise<Session> {
+  await medirSolicitud();
+  return exigirOperacion(await requireSessionDeLectura(), leeOperacion);
 }
 
 /**

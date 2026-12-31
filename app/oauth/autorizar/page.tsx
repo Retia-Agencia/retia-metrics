@@ -59,7 +59,7 @@ export default async function AutorizarPage({ searchParams }: { searchParams: Bu
   if (!rolReal) return <Marco><TarjetaDeError /></Marco>;
   if (!puedeConectarIa(rolReal)) return <Marco><TarjetaDeError motivo="Tu rol no conecta una IA al CRM." /></Marco>;
 
-  const scope = scopeConcedido({ rol: rolReal, operaComoCloser: real.user.operaComoCloser, alcanceLimitado: real.user.alcanceLimitado }, peticion.scopePedido);
+  const scope = scopeConcedido({ rol: rolReal, operaComoCloser: real.user.operaComoCloser, soloLectura: real.user.soloLectura, alcanceLimitado: real.user.alcanceLimitado }, peticion.scopePedido);
   const nombre = real.user.name ?? real.user.email ?? "Usuario";
   return (
     <Marco>

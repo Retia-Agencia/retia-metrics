@@ -25,8 +25,9 @@ import { cache } from "react";
  */
 
 /**
- * ¿La invocacion actual es una ESCRITURA? Hoy = una server action (cabecera
- * `next-action`). Fuera de un request `headers()` lanza: la reja de solo lectura de
+ * ¿La invocacion actual es una ESCRITURA? Hoy = una server action: la cabecera
+ * `next-action`, o un formulario `multipart/form-data`, que Next ejecuta como server action
+ * sin esa cabecera (el envio sin JavaScript). Fuera de un request `headers()` lanza: la reja de solo lectura de
  * `guards.ts` quiere ese fallo (falla cerrado). No decide la memoria por solicitud: la
  * cabecera sigue presente en el re-render posterior a la accion (ver arriba).
  *
@@ -36,7 +37,7 @@ import { cache } from "react";
 export async function esEscritura(): Promise<boolean> {
   const { headers } = await import("next/headers");
   const h = await headers();
-  return h.get("next-action") != null;
+  return h.get("next-action") != null || /^multipart\/form-data/i.test(h.get("content-type")?.trim() ?? "");
 }
 
 /**

@@ -512,7 +512,7 @@ export async function tableroKanban(
   // de los deals (la latencia a la base, no el SQL, es lo que cuesta; el SQL tarda milisegundos).
   const carteraPendiente = carteraVencida(db, programId, hoy);
   carteraPendiente.catch(() => {}); // si el tablero sale antes de esperarla, que no quede un rechazo sin atender
-  const leadsCasanPendiente = leadsQueCasanDelTablero(db, programId, filtros.q);
+  const leadsCasanPendiente = leadsQueCasanDelTablero(db, programId, alcance, filtros.q);
   const filasPendientes = db
     .select({
       dealId: deals.id,
@@ -793,7 +793,7 @@ async function filasOrdenadasDelTablero(
   const [cerrados, conLlamadaEnRango, leadsCasan] = await Promise.all([
     rangos.cierre ? cerradosDelTablero(db, programId, rangos.cierre) : null,
     rangos.llamada ? llamadasDelTablero(db, programId, rangos.llamada) : null,
-    leadsQueCasanDelTablero(db, programId, filtros.q),
+    leadsQueCasanDelTablero(db, programId, alcance, filtros.q),
   ]);
   const entrada = entradaAEtapaActualSql(db);
   const agenda = fechaLlamadaAgendadaVigenteSql(db);
@@ -1268,10 +1268,10 @@ function llamadasDelTablero(db: Db, programId: string, rango: { desde: string; h
   return unaVezPorSolicitud(db, claveDe("tablero:llamadas", programId, rango), () => llamadasEn(db, programId, rango));
 }
 
-/** La búsqueda del tablero es `leadsQueCasan` (nombre, correo, teléfono por dígitos, cédula): la de toda pantalla. */
-function leadsQueCasanDelTablero(db: Db, programId: string, q: string | undefined) {
+/** La búsqueda del tablero es `leadsQueCasan` (nombre, correo, teléfono por dígitos, cédula si la ve): la de toda pantalla. */
+function leadsQueCasanDelTablero(db: Db, programId: string, { sinCedula }: AlcanceDeals, q: string | undefined) {
   const texto = q?.trim() ?? "";
-  return unaVezPorSolicitud(db, claveDe("tablero:leadsQueCasan", programId, texto), () => leadsQueCasan(db, programId, texto));
+  return unaVezPorSolicitud(db, claveDe("tablero:leadsQueCasan", programId, texto, sinCedula ?? false), () => leadsQueCasan(db, programId, texto, { porCedula: !sinCedula }));
 }
 
 /**

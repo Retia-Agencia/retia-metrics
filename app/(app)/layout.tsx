@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { AppSidebar } from "@/components/app-sidebar";
+import { AvisoSoloLectura } from "@/components/aviso-solo-lectura";
 import { BarraSuplantacion } from "@/components/barra-suplantacion";
 import { AvisoVersionNueva } from "@/components/aviso-version-nueva";
 import { paginaConSesion } from "@/lib/auth/page-guards";
 import { requireSesionReal } from "@/lib/auth/guards";
-import { administraGlobal, esAccesoTotal } from "@/lib/auth/roles";
+import { administraGlobal, esAccesoTotal, esDeSoloLectura } from "@/lib/auth/roles";
 import { VISTAS, rolDeVista, vistaActual } from "@/lib/auth/vista";
 import { db } from "@/lib/db";
 import { cargarDatosDelMarco } from "@/lib/navegacion/cargar-datos-del-marco";
@@ -62,6 +63,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {session.user.suplantadoPor ? (
           <BarraSuplantacion nombre={session.user.name ?? session.user.email ?? "este closer"} />
+        ) : esDeSoloLectura({ rol: rolVista, soloLectura: session.user.soloLectura }) ? (
+          <AvisoSoloLectura />
         ) : null}
         {children}
         <AvisoVersionNueva versionCargada={process.env.VERCEL_DEPLOYMENT_ID ?? null} />

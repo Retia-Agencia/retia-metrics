@@ -2,10 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { changeLog, deals, leads, miembrosPrograma, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { escribeEnLaPersona } from "@/lib/auth/roles";
 import { fijarCedula } from "@/lib/leads/fijar-cedula";
 import { normalizarCedula } from "@/lib/leads/cedula";
 import { leadsQueCasan } from "@/lib/queries/busqueda-de-leads";
+import { leadsDelPrograma } from "@/lib/queries/leads";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
@@ -116,8 +118,11 @@ describe("fijarCedula", () => {
     await fijarCedula(db, como(closerDueno, "closer"), { leadId, cedula: "1020304050" });
     const [otro] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "q", nombre: "Q" }).returning();
     await db.insert(leads).values({ fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA, programId: otro.id, emailNormalizado: "otra@correo.co", cedula: "1020304050" });
-    expect(await leadsQueCasan(db, programId, "1.020.304.050")).toEqual(new Set([leadId]));
-    expect(await leadsQueCasan(db, programId, "020304")).toEqual(new Set([leadId]));
-    expect(await leadsQueCasan(db, programId, "9.999.999")).toEqual(new Set());
+    expect(await leadsQueCasan(db, programId, "1.020.304.050", { porCedula: true })).toEqual(new Set([leadId]));
+    expect(await leadsQueCasan(db, programId, "020304", { porCedula: true })).toEqual(new Set([leadId]));
+    expect(await leadsQueCasan(db, programId, "9.999.999", { porCedula: true })).toEqual(new Set());
+    // Falla si quien no ve la cédula (`veCedula`) la confirma o la arma por partes buscándola.
+    expect(alcanceDeDealsDeRol("consulta", gerente)).toEqual({ tipo: "todos", sinCedula: true });
+    for (const q of ["1.020.304.050", "020304"]) expect((await leadsDelPrograma(db, programId, { q, sinCedula: true })).total).toBe(0);
   });
 });

@@ -29,7 +29,7 @@ import type { UsuarioSuplantable } from "@/lib/catalogo/usuarios";
 import { inicialesDe } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { ETIQUETA_ROL, ROLES, soloAbreSuPantalla, type Rol } from "@/lib/auth/roles";
+import { ETIQUETA_ROL, leeManual, ROLES, soloAbreSuPantalla, type Rol } from "@/lib/auth/roles";
 
 /** Como se nombra cada VISTA del "ver como" (ticket 028). */
 const ETIQUETA_VISTA: Record<Vista, string> = {
@@ -41,6 +41,7 @@ const ETIQUETA_VISTA: Record<Vista, string> = {
   media: "Como Media",
   editor: "Como editor",
   audiovisual: "Como audiovisual",
+  consulta: "Como consulta comercial",
 };
 
 type Props = {
@@ -228,20 +229,20 @@ export function UserMenu({
          * perfil". Base UI quiere `render` para que el item sea un enlace, no `asChild`.
          */}
         {soloAbreSuPantalla(rol) ? null : (
-          <>
-            <DropdownMenuItem render={<Enlace precarga="navegacion" href="/mi-espacio" />}>
-              <UserCircle className="size-4" />
-              Mi espacio
-            </DropdownMenuItem>
-            {/* El manual (`/manual`): pestaña nueva y sin precarga, es un handler, no una página. */}
-            <DropdownMenuItem
-              render={<a href="/manual" target="_blank" rel="noopener noreferrer" />}
-            >
-              <BookOpen className="size-4" />
-              Manual
-            </DropdownMenuItem>
-          </>
+          <DropdownMenuItem render={<Enlace precarga="navegacion" href="/mi-espacio" />}>
+            <UserCircle className="size-4" />
+            Mi espacio
+          </DropdownMenuItem>
         )}
+        {/* El manual (`/manual`): pestaña nueva y sin precarga, es un handler, no una página. */}
+        {leeManual(rol) ? (
+          <DropdownMenuItem
+            render={<a href="/manual" target="_blank" rel="noopener noreferrer" />}
+          >
+            <BookOpen className="size-4" />
+            Manual
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onClick={() => signOut({ redirectTo: "/login" })}>
           <LogOut className="size-4" />
           Cerrar sesión

@@ -1,10 +1,10 @@
 import type { Session } from "next-auth";
-import type { Rol } from "@/lib/auth/roles";
+import { abreArchivosDelLead, type Rol } from "@/lib/auth/roles";
 import type { Db } from "@/lib/db/tipos";
 import { anexosDelLead } from "@/lib/queries/anexos-del-lead";
 import { alertasDelDeal, opcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { cargarHechosDeEscaleraDeDeal } from "@/lib/queries/escalera";
-import { fichaDeDealVisible } from "@/lib/queries/operacion";
+import { fichaDeDealVisible, sinComprobanteSiNoLoAbre } from "@/lib/queries/operacion";
 import { devolucionesDeLaFicha } from "./devoluciones-de-ficha";
 import { lineasVisiblesDelDeal, skusActivosDelPrograma } from "@/lib/queries/lineas-de-deal";
 
@@ -23,8 +23,8 @@ export async function cargarDatosDeFichaDeDeal(db: Db, entrada: { programId: str
     cargarHechosDeEscaleraDeDeal(db, { programId: entrada.programId, dealId: ficha.dealId }),
     lineasVisiblesDelDeal(db, ficha.dealId),
     skusActivosDelPrograma(db, entrada.programId),
-    anexosDelLead(db, ficha.lead.id),
-    devolucionesDeLaFicha(db, ficha.dealId),
+    abreArchivosDelLead(entrada.rol) ? anexosDelLead(db, ficha.lead.id) : null,
+    devolucionesDeLaFicha(db, ficha.dealId).then((filas) => sinComprobanteSiNoLoAbre(filas, entrada.rol)),
   ]);
   return { resultado, opciones, alertas, hechosDeEscalera, lineas, skusActivos, anexos, devoluciones };
 }

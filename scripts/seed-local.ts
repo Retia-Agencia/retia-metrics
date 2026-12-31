@@ -741,6 +741,13 @@ export async function sembrarLocal(): Promise<void> {
     rol: "audiovisual",
   });
 
+  // Consulta comercial (ADR 0167): ve Leads, Deals y Calls de todos y no escribe.
+  await crearUsuario(db, actor, {
+    email: "consulta@retia.local",
+    nombre: "Consulta Local",
+    rol: "consulta",
+  });
+
   console.log("[seed:local] Creando una colección de videos...");
   await sembrarColeccion(actor);
 

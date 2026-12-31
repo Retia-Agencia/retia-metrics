@@ -300,6 +300,13 @@ describe("cada rol lee las filas de su pantalla", () => {
       "mcp_tablas.submissions": ["sX"], "mcp_tablas.lead_contactos": ["ctX"], "mcp_tablas.tipos_pieza": [],
       "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
     }],
+    // Los deals y citas de todos, como sus pantallas, y nada de equipo, comisiones, recursos ni pauta (ADR 0167).
+    ["consulta", () => perfil("paid", "consulta"), {
+      "mcp_tablas.deals": ["dSin", "dV", "dX", "dY"], "mcp_tablas.calls": ["cHoja", "cSin", "cSuelta", "cX", "cY", "cYconX"],
+      "mcp_tablas.abonos": ["aV", "aX"], "mcp_tablas.leads": ["lSin", "lV", "lX", "lY"], "mcp_tablas.submissions": ["sX"],
+      "mcp_tablas.archivos": [], "mcp_tablas.users": [], "mcp_tablas.creadores": [], "mcp_tablas.recursos": [], "mcp_tablas.tipos_pieza": [],
+      "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
+    }],
     ["media", () => perfil("media", "media"), {
       "mcp_tablas.deals": [], "mcp_tablas.calls": [], "mcp_tablas.leads": [], "mcp_tablas.creadores": ["crA", "crSin"],
       "mcp_tablas.archivos": [], "mcp_tablas.submissions": [], "mcp_tablas.tipos_pieza": ["tp"],
@@ -399,22 +406,25 @@ describe("cada rol lee las filas de su pantalla", () => {
     expect((await leer(perfil("gerente", "gerente"), sku)).some((f) => f.paga_comision !== null)).toBe(true);
   });
 
-  // Falla si un closer lee lo que gana otro, o si pauta, media o customer success leen lo que gana el equipo comercial.
+  // Falla si un closer lee lo que gana otro, o si pauta, media, customer success o consulta leen lo que gana el equipo comercial.
   it("cada closer lee solo su regla de comisión, y gerencia las del programa", async () => {
     const reglas = (quien: Perfil) => visibles(quien, "mcp_tablas.reglas_comision", ["rcX", "rcY", "rcB"]);
     expect(await reglas(perfil("gerente", "gerente"))).toEqual(["rcX", "rcY"]);
     expect(await reglas(perfil("closerX", "closer"))).toEqual(["rcX"]);
     expect(await leer(perfil("closerX", "closer"), "select porcentaje from mcp_tablas.reglas_comision")).toEqual([{ porcentaje: 10 }]);
-    for (const [clave, rol] of [["paid", "paid_trafficker"], ["media", "media"], ["cs", "customer_success"]] as const) {
+    for (const [clave, rol] of [["paid", "paid_trafficker"], ["media", "media"], ["cs", "customer_success"], ["paid", "consulta"]] as const) {
       expect(await reglas(perfil(clave, rol)), rol).toEqual([]);
     }
   });
 
-  // Falla si alguien que no abre la ficha del lead en ese programa lee su documento de identidad.
-  it("la cédula llega solo a quien abre la ficha del lead", async () => {
+  // Falla si alguien que no abre la ficha del lead en ese programa, o el rol `consulta`, lee su documento de identidad o lo
+  // confirma filtrando por él.
+  it("la cédula llega solo a quien abre la ficha del lead y no solo consulta", async () => {
     const cedula = `select cedula from mcp_tablas.leads where id = '${id.lX}'`;
     expect(await leer(perfil("paid", "paid_trafficker"), cedula)).toEqual([{ cedula: null }]);
     expect(await leer(perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.B] }), cedula)).toEqual([{ cedula: null }]);
+    expect(await leer(perfil("paid", "consulta"), cedula)).toEqual([{ cedula: null }]);
+    expect(await leer(perfil("paid", "consulta"), "select id from mcp_tablas.leads where cedula = 'DOC-PRUEBA-X'")).toEqual([]);
     for (const quien of [perfil("gerente", "gerente"), perfil("closerX", "closer"), perfil("cs", "customer_success"),
       perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.A] })]) {
       expect(await leer(quien, cedula)).toEqual([{ cedula: "DOC-PRUEBA-X" }]);
@@ -492,7 +502,9 @@ describe("paridad con las pantallas", () => {
   it("customer success ve el dueño y el comprobante de sus students, como en Students", async () => {
     const cs = perfil("cs", "customer_success");
     expect(await leer(cs, `select owner_user_id from mcp_tablas.deals where id = '${id.dX}'`)).toEqual([{ owner_user_id: id.closerX }]);
-    expect(await leer(cs, `select comprobante_archivo_id from mcp_tablas.abonos where id = '${id.aX}'`)).toEqual([{ comprobante_archivo_id: id.arX }]);
+    const comprobante = `select comprobante_archivo_id from mcp_tablas.abonos where id = '${id.aX}'`;
+    expect(await leer(cs, comprobante)).toEqual([{ comprobante_archivo_id: id.arX }]);
+    expect(await leer(perfil("paid", "consulta"), comprobante)).toEqual([{ comprobante_archivo_id: null }]);
     expect(await leer(cs, `select dueno from mcp_lectura.deals where id_del_deal = '${id.dX}'`)).toEqual([{ dueno: id.closerX }]);
     expect(await leer(cs, `select dueno from mcp_lectura.abonos where id_del_abono = '${id.aX}'`)).toEqual([{ dueno: id.closerX }]);
     const pauta = perfil("paid", "paid_trafficker");

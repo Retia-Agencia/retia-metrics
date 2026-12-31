@@ -108,13 +108,14 @@ construido · 🟡 en `main`, sin recorrido · ⛔ decidido, sin construir.
 | **Gerente** | Alejandro Carvajal (Alejo) y Daniel Tovar; Michael Castellanos (Ops) está saliendo y su papel lo toma Mani (2-oct) | preguntar en el grupo "¿cuántas calls, cuántos no-show, cuántas ventas hoy?" y esperar el PDF |
 | **Paid Trafficker** ⛔ (102) | el equipo de pauta: Anderson, César y Daniela Rodríguez | reconciliar a mano Meta, la hoja de ventas y Calendly para saber qué creativo vende |
 | **Customer Success** ⛔ (145) | por definir | hacer el onboarding (WhatsApp, grupo, correo, Circle) sin que quede registro |
+| **Consulta comercial** (589) | proveedores externos que solo miran | pedir por chat quién se registró, qué respondió y si compró |
 | **Developer** | Mani y quien mantenga la herramienta | saber si algo falló o qué cambió sin abrir la base a mano |
 
 **Cuentas.** Cada closer entra con **su propia cuenta de Google**, así sus llamadas y pagos quedan a su
 nombre. Los gerentes comparten `administrativa@retiagrowth.com`, que no registra llamadas atribuidas a un
 closer. El developer entra con cualquier cuenta a la que se le asigne el rol. Quien controla el acceso es la
-tabla `users`, no Google. Hoy el enum de roles tiene tres valores (gerente, closer, developer); paid
-trafficker y customer success llegan con sus tickets.
+tabla `users`, no Google. Los roles son los de
+`ROLES` en `lib/auth/roles.ts`, y a cualquiera menos al developer se le puede poner la marca «Solo lectura» (ADR 0167).
 
 Retia se organiza además en **áreas** (Gerencial, Comercial, Pauta y Media), que no son roles: agrupan leads
 y deals según su origen (ADR 0043).
@@ -186,6 +187,9 @@ abonos sueltos.
 **Customer Success** ⛔ (GC-42, GC-43; ticket 145): ve Students y la lista de Leads (15-dic), y marca los cuatro pasos del onboarding
 (mensaje de bienvenida por WhatsApp interno, grupo de WhatsApp, correo de bienvenida, Circle), cada uno con
 quién y cuándo. No mueve etapas.
+
+**Consulta comercial** (589, ADR 0167): ve Leads con sus envíos, respuestas y origen, y los Deals y Calls de todos los dueños, con
+sus compras, en los programas de su alcance. No escribe nada ni abre otra pantalla de trabajo.
 
 **Developer:** todo, sin restricción, más Nerd Stats (salud de la herramienta y bitácora de cambios) y "ver
 como" gerente o closer (ADR 0025, 0028).

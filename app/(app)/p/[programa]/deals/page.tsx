@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { queryConNombresVigentes, traeNombresViejos } from "@/lib/filtros-alias";
-import { paginaDeOperacion } from "@/lib/auth/page-guards";
+import { paginaDeLecturaDeOperacion } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esAdministrador, trabajaLeads } from "@/lib/auth/roles";
+import { esAdministrador, esDeSoloLectura, trabajaLeads, veCedula } from "@/lib/auth/roles";
 import { permisosDeTarjetas } from "@/lib/deals/tablero-por-columna";
 import { programaDeOperacion } from "@/lib/auth/page-guards";
 import { db } from "@/lib/db";
@@ -41,7 +41,7 @@ type Props = {
 
 /**
  * El Kanban de Deals de un programa (ADR 0050, ticket 069). Mismo patrón de guarda y
- * alcance que el Dashboard: `paginaDeOperacion` (ADR 0149), `rolDeVista`,
+ * alcance que el Dashboard: `paginaDeLecturaDeOperacion` (ADR 0167), `rolDeVista`,
  * `programaDeOperacion`. El developer pasa por `esAccesoTotal`; nunca
  * se compara el rol a mano.
  *
@@ -49,11 +49,12 @@ type Props = {
  * programa completo, igual que un gerente (ADR 0048, dentro de su programa ve todo).
  */
 export default async function DealsDelProgramaPage({ params, searchParams }: Props) {
-  const session = await paginaDeOperacion();
+  const session = await paginaDeLecturaDeOperacion();
 
   const { programa: slug } = await params;
   const rol = await rolDeVista(session);
   const programa = await programaDeOperacion(session, rol, slug);
+  const soloLectura = esDeSoloLectura({ rol, soloLectura: session.user.soloLectura });
 
   const busqueda = await searchParams;
   // Un enlace viejo (`?owner=`, `?leadQuality=`, `?leadValue=`) pasa al nombre vigente (ticket 360).
@@ -85,13 +86,15 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
             programaSlug={programa.slug}
             etapas={ETAPAS_EN_ORDEN.map((valor) => ({ valor, nombre: NOMBRE_DE_ETAPA[valor] }))}
           />
-          <NuevoDeal
-            programId={programa.id}
-            programaSlug={programa.slug}
-            nombreEtapaDeEntrada={NOMBRE_DE_ETAPA[ETAPA_DE_ENTRADA]}
-            puedeCrearLead={trabajaLeads({ rol, operaComoCloser: session.user.operaComoCloser })}
-            origen={origen}
-          />
+          {soloLectura ? null : (
+            <NuevoDeal
+              programId={programa.id}
+              programaSlug={programa.slug}
+              nombreEtapaDeEntrada={NOMBRE_DE_ETAPA[ETAPA_DE_ENTRADA]}
+              puedeCrearLead={trabajaLeads({ rol, operaComoCloser: session.user.operaComoCloser })}
+              origen={origen}
+            />
+          )}
         </div>
       }
     >
@@ -100,7 +103,7 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
           <div className="shrink-0">
             <FiltroKanban
               total={tablero.total}
-              buscador={<BuscadorUrl />}
+              buscador={<BuscadorUrl sinCedula={!veCedula(rol)} />}
               mostrarDueno={alcanceDeals.tipo === "todos"}
               antiguedadMinima={filtros.antiguedadMinima ?? null}
               owners={opciones.owners}
@@ -134,6 +137,7 @@ export default async function DealsDelProgramaPage({ params, searchParams }: Pro
             inicioDeLaCohorteActiva={opciones.inicioDeLaCohorteActiva}
             userId={session.user.id}
             administra={esAdministrador(rol)}
+            soloLectura={soloLectura}
             dealsQueRegistranAbono={dealsQueRegistranAbono}
             origen={origen}
           />

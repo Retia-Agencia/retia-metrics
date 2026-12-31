@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { LayoutList, Table2 } from "lucide-react";
 import { paginaDeFichaDeLead, programaDeFichaDeLeadPorSlug } from "@/lib/auth/page-guards";
 import { rolDeVista } from "@/lib/auth/vista";
-import { esAdministrador, esRolValido, veSoloLoBasicoDelLead } from "@/lib/auth/roles";
+import { esDeSoloLectura, esRolValido, veCedula, veSoloLoBasicoDelLead, veTodosLosDuenos } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import {
   CALIDADES_DE_LEAD,
@@ -75,11 +75,12 @@ export default async function LeadsDelProgramaPage({ params, searchParams }: Pro
   const vista = uno(q.vista) === "tabla" ? "tabla" : "tarjetas";
   const basico = veSoloLoBasicoDelLead({ rol, operaComoCloser: session.user.operaComoCloser });
   const seccion = !basico && uno(q.seccion) === "duplicados" ? "duplicados" : "leads";
-  // El closer ve solo los duplicados de SUS deals (186); quien administra, los del programa.
-  const administra = esAdministrador(rol);
+  // El closer ve solo los duplicados de SUS deals (186); quien ve los deals de todos, los del programa.
+  const veTodos = veTodosLosDuenos(rol);
+  const soloLectura = esDeSoloLectura({ rol, soloLectura: session.user.soloLectura });
   const { filtro, filtroDeFecha, total, filas, duplicados, preguntasFormulario, respuestasPorLead } = await cargarDatosDeLeads(db, {
     programId: programa.id, busqueda: q, pagina, paginaDuplicados: paginaDup,
-    duenoUserId: administra ? undefined : session.user.id, ocultarEnlaces: basico,
+    duenoUserId: veTodos ? undefined : session.user.id, ocultarEnlaces: basico, sinCedula: !veCedula(rol),
   });
 
   const paginas = Math.max(1, Math.ceil(total / LEADS_POR_PAGINA));
@@ -183,7 +184,7 @@ export default async function LeadsDelProgramaPage({ params, searchParams }: Pro
             total={total}
             sustantivo={{ singular: "lead", plural: "leads" }}
             filtros={filtrosLeads}
-            buscador={<BuscadorUrl />}
+            buscador={<BuscadorUrl sinCedula={!veCedula(rol)} />}
             compuestosPopover={<FiltroFechaLista campos={CAMPOS} filtro={filtroDeFecha} />}
             clavesCompuestas={CLAVES_DE_FECHA_LISTA}
             compuestoActivo={etiquetaDeFecha(filtroDeFecha, CAMPOS)}
@@ -268,7 +269,7 @@ export default async function LeadsDelProgramaPage({ params, searchParams }: Pro
             correoPrincipal: d.correoPrincipal,
             correoSinConfirmar: d.correoSinConfirmar,
             telefonoEnComun: d.telefonoEnComun,
-            puedeGestionar: administra || d.duenoUserId === session.user.id,
+            puedeGestionar: !soloLectura && (veTodos || d.duenoUserId === session.user.id),
           }))}
           total={duplicados.total}
           slug={programa.slug}
