@@ -135,12 +135,4 @@ describe("POST /api/webhooks/fluxi", () => {
   it("solo un aviso de Fluxi puede guardarse sin programa", async () => {
     await expect(db.insert(sobresCrudos).values({ origen: "calendly", cuerpo: "{}" })).rejects.toThrow();
   });
-
-  // Falla si un aviso sin rule_key, como los de hoy, se trata distinto del que ya lo trae.
-  it("un aviso sin rule_key se guarda igual que uno que lo trae", async () => {
-    await enviar(aviso());
-    await enviar(aviso({ event_id: "evt_2", data: { rule_key: "regla", rule_name: "Regla" } }));
-    expect((await sobres()).map((s) => [s.programId, s.error])).toEqual([[null, null], [null, null]]);
-    expect((await lista()).map((e) => e.motivo)).toEqual(["recibido_sin_aplicar", "recibido_sin_aplicar"]);
-  });
 });

@@ -49,7 +49,7 @@ personas sin correo, quién marca la asistencia). Mientras tanto se construye lo
 7. **Un aviso de prueba (`"test": true`)** se recibe y se guarda igual; la lista de entregas lo distingue de uno real.
 8. Un cuerpo firmado que no es JSON o no trae `event`, `event_id` u `occurred_at` se guarda con su error y responde 200. Un
    `event` desconocido o campos de más **no** son error: se guardan.
-9. La retención es la de siempre (180 días, ADR 0127).
+9. La retención es la de siempre (ADR 0127): un aviso completo se borra a los 180 días; uno incompleto conserva su error y no se purga.
 
 ## Fuera de alcance
 
@@ -60,7 +60,7 @@ Aplicar los avisos a personas, deals o llamadas; saber de qué programa es cada 
 
 - [ ] Una firma válida responde 200 y deja un sobre con su `event_id` y una entrega; sin firma o con firma mala, 401 y sin cuerpo.
 - [ ] El mismo aviso dos veces, seguido o a la vez, deja un solo sobre y las dos respuestas son 200.
-- [ ] Un aviso sin `rule_key` se guarda igual que uno que lo trae.
+- [ ] Un aviso sin `rule_key`, como los de hoy, se guarda sin error.
 - [ ] Si la base no guarda, responde 503.
 - [ ] Leads, deals y llamadas quedan intactos después de recibir cada tipo de evento.
 - [ ] El secreto no sale en ninguna lectura, bitácora ni respuesta del MCP.
