@@ -42,6 +42,7 @@ export const rolEnum = pgEnum("rol", [
   "media",
   "editor",
   "audiovisual",
+  "consulta",
 ]);
 
 /**
@@ -218,6 +219,8 @@ export const users = pgTable(
      * `trabajaLeads`.
      */
     operaComoCloser: boolean("opera_como_closer").notNull().default(false),
+    /** La cuenta ve lo de su rol y no escribe nada (ADR 0167). Se pregunta con `esDeSoloLectura`. */
+    soloLectura: boolean("solo_lectura").notNull().default(false),
     activo: boolean("activo").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

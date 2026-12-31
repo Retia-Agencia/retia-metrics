@@ -20,7 +20,7 @@ type FilasDeTabla = (typeof FILAS_DE_TABLA)[number];
  * la vista la genera `lib/queries/mcp-lectura/tablas.ts`; `nadie` no tiene vista.
  */
 export const LECTURAS_DE_TABLA = [
-  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "plataforma",
+  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "recurso", "plataforma",
   "change_log", "salud", "gerencia", "equipo", "pauta", "contenido", "developer", "nadie",
 ] as const;
 export type LecturaDeTabla = (typeof LECTURAS_DE_TABLA)[number];
@@ -31,7 +31,7 @@ export type LecturaDeTabla = (typeof LECTURAS_DE_TABLA)[number];
  * `AUDIENCIA` quién lee cada columna.
  */
 export const LECTURAS_COMPARTIDAS = [
-  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "plataforma",
+  "deal", "deal_operativo", "llamada", "llamada_operativa", "propia", "persona", "comprobante", "catalogo", "recurso", "plataforma",
   "change_log", "salud",
 ] as const satisfies readonly LecturaDeTabla[];
 type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
@@ -43,9 +43,10 @@ type LecturaCompartida = (typeof LECTURAS_COMPARTIDAS)[number];
  * muestra solo a quien ve al equipo comercial (`muestraComision`); nula si no tiene las dos. `ficha`: solo la muestra la
  * ficha del lead o del deal (el documento de identidad); nula si no `abreFichaDeLead` en ese programa. `cartera`: como
  * `equipo`, pero Students también la muestra a customer success en sus students (el dueño del deal y el comprobante).
- * `developer`: solo quien tiene acceso total; ninguna pantalla la muestra. `todos`: la ve todo el que lee la fila.
+ * `operacion`: lo que ninguna pantalla muestra (la transcripción, el envío crudo de la cita); como `equipo`, menos para quien
+ * solo consulta lo comercial (ADR 0167). `developer`: solo quien tiene acceso total; ninguna pantalla la muestra. `todos`: la ve todo el que lee la fila.
  */
-export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "cartera", "developer"] as const;
+export const AUDIENCIAS = ["todos", "equipo", "programa", "comision", "ficha", "cartera", "operacion", "developer"] as const;
 export type Audiencia = (typeof AUDIENCIAS)[number];
 
 /** Tickets abiertos que construyen la acción que todavía no existe; el guardián comprueba que su archivo siga en `docs/tasks/`. */
@@ -408,7 +409,7 @@ const COLUMNAS = {
   },
   recursos: {
     filas: "programa",
-    lectura: "catalogo",
+    lectura: "recurso",
     columnas: {
       id: fija(RAZON.identidad), programId: fija(RAZON.une), titulo: accion("crear_recurso"), url: accion("reemplazar_recurso"),
       vigente: accion("reemplazar_recurso"), reemplazaA: fija(RAZON.identidad), activo: accion("desactivar_recurso", "borrar_recurso"), createdAt: fija(RAZON.automatica),
@@ -587,7 +588,7 @@ const COLUMNAS = {
     lectura: "equipo",
     columnas: {
       id: fija(RAZON.identidad), email: fija(RAZON.acceso), nombre: fija(RAZON.acceso), rol: fija(RAZON.acceso),
-      closerId: fija(RAZON.une), operaComoCloser: fija(RAZON.acceso), activo: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
+      closerId: fija(RAZON.une), operaComoCloser: fija(RAZON.acceso), soloLectura: fija(RAZON.acceso), activo: fija(RAZON.acceso), createdAt: fija(RAZON.automatica),
     },
   },
   miembrosProgramaCalendlyExtra: {
@@ -1009,6 +1010,7 @@ const PROGRAMA = "programa" satisfies Audiencia;
 const COMISION = "comision" satisfies Audiencia;
 const FICHA = "ficha" satisfies Audiencia;
 const CARTERA = "cartera" satisfies Audiencia;
+const OPERACION = "operacion" satisfies Audiencia;
 const DEVELOPER = "developer" satisfies Audiencia;
 
 /**
@@ -1034,7 +1036,7 @@ const AUDIENCIA: {
     id: TODOS, dealId: TODOS, programId: TODOS, closerUserId: EQUIPO, setterUserId: EQUIPO, linkCalendly: EQUIPO,
     linkGrain: EQUIPO, calendlyHostEmail: EQUIPO, emailLead: TODOS, fechaAgenda: TODOS, fechaLlamada: TODOS, resultado: TODOS,
     confirmacion: TODOS, confirmacionEn: TODOS, fechaSeguimiento: TODOS, motivoId: TODOS, notas: EQUIPO, origen: TODOS,
-    huellaFila: TODOS, raw: EQUIPO, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
+    huellaFila: TODOS, raw: OPERACION, anuladoEn: TODOS, anuladoPor: EQUIPO, motivoAnulacion: EQUIPO, createdAt: TODOS,
   },
   abonos: {
     id: TODOS, dealId: TODOS, lineaId: TODOS, programId: TODOS, fecha: TODOS, monto: TODOS, moneda: TODOS, montoCop: TODOS, plataformaId: TODOS,
@@ -1096,7 +1098,7 @@ const AUDIENCIA: {
     creadoPor: EQUIPO, createdAt: TODOS,
   },
   transcripcionesLlamada: {
-    id: TODOS, callId: TODOS, linkLeido: EQUIPO, crudo: EQUIPO, leidoEn: TODOS, error: EQUIPO, intentos: TODOS,
+    id: TODOS, callId: TODOS, linkLeido: EQUIPO, crudo: OPERACION, leidoEn: TODOS, error: EQUIPO, intentos: TODOS,
     ultimoIntentoEn: TODOS, createdAt: TODOS,
   },
   cuotasPactadas: {

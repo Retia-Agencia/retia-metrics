@@ -13,6 +13,7 @@ export async function camposDeSesionDeUsuario(
     id: string;
     rol: string;
     operaComoCloser: boolean;
+    soloLectura: boolean;
     closerId: string | null;
   },
   db?: Db,
@@ -22,6 +23,7 @@ export async function camposDeSesionDeUsuario(
     usuarioId: registro.id,
     rol,
     operaComoCloser: registro.operaComoCloser,
+    soloLectura: registro.soloLectura,
     closerId: registro.closerId,
     alcanceLimitado: await alcanceLimitadoDe(rol, registro.id, db),
   };

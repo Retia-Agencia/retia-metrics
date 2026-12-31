@@ -7,11 +7,12 @@ export interface UsuarioVista {
   nombre: string | null;
   rol: Rol;
   operaComoCloser: boolean;
+  soloLectura: boolean;
   closerId: string | null;
   activo: boolean;
   /** Programas donde tiene membresia activa. */
   programas: string[];
-  /** Alcance explicito de un gerente o paid trafficker; vacio = todos. */
+  /** Alcance explicito cuando el rol lo configura (`tieneAlcanceConfigurable`); vacio = todos. */
   programasQueVe: string[];
   whatsapps: string[];
   /** Instante de creacion, ISO. */

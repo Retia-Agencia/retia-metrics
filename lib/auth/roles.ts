@@ -14,6 +14,7 @@ export const ROLES = [
   "media",
   "editor",
   "audiovisual",
+  "consulta",
 ] as const;
 export type Rol = (typeof ROLES)[number];
 
@@ -44,6 +45,7 @@ export const ETIQUETA_ROL: Record<Rol, string> = {
   media: "Media",
   editor: "Editor",
   audiovisual: "Audiovisual",
+  consulta: "Consulta comercial",
 };
 
 /** La etiqueta de un rol para la interfaz y los mensajes de permiso. */
@@ -94,6 +96,32 @@ export function soloAbreSuPantalla(rol: Rol | undefined | null): boolean {
   return editaPiezas(rol) || subeCrudos(rol);
 }
 
+/**
+ * El rol que solo consulta lo comercial (ADR 0167): Leads, Deals y Calls de todos los dueños, sin escribir y sin las demás
+ * pantallas. Nunca `rol === "consulta"` fuera de aquí.
+ */
+export function soloConsultaLoComercial(rol: Rol | undefined | null): boolean {
+  return rol === "consulta";
+}
+
+/**
+ * **¿Esta cuenta solo lee?** (ADR 0167): por su rol o por la marca «Solo lectura» de `users`. Qué ve lo decide el rol; esto
+ * solo quita la escritura, y la reja es `requireSession`. El developer no admite la marca (ADR 0025).
+ */
+export function esDeSoloLectura({ rol, soloLectura }: { rol: Rol | undefined | null; soloLectura: boolean }): boolean {
+  return soloConsultaLoComercial(rol) || (soloLectura && admiteSoloLectura(rol));
+}
+
+/** Los roles donde la marca «Solo lectura» cambia algo: `consulta` ya lo es siempre y el developer no la admite. */
+export function admiteSoloLectura(rol: Rol | undefined | null): boolean {
+  return esRolValido(rol) && !esAccesoTotal(rol) && !soloConsultaLoComercial(rol);
+}
+
+/** Quien abre el manual de la app: explica cómo trabajar un lead, así que no es de quien solo abre su pantalla ni de quien solo consulta. */
+export function leeManual(rol: Rol | undefined | null): boolean {
+  return !soloAbreSuPantalla(rol) && !soloConsultaLoComercial(rol);
+}
+
 /** Quien puede conectar su IA y ver y desconectar sus conexiones. */
 export function puedeConectarIa(rol: Rol | undefined | null): boolean {
   return esRolValido(rol) && !soloAbreSuPantalla(rol);
@@ -139,7 +167,7 @@ export function administraUsuarios(rol: Rol | undefined | null): boolean {
 
 /** Quien puede quedar limitado por filas de alcance (ADR 0094). */
 export function tieneAlcanceConfigurable(rol: Rol | undefined | null): boolean {
-  return rol === "gerente" || rol === "paid_trafficker" || rol === "media";
+  return rol === "gerente" || rol === "paid_trafficker" || rol === "media" || soloConsultaLoComercial(rol);
 }
 
 /**
@@ -196,9 +224,9 @@ export interface SujetoDeCapacidad {
   operaComoCloser: boolean;
 }
 
-/** Media nunca (ADR 0107 punto 4), ni quien solo abre su pantalla: aunque `operaComoCloser` llegue en true, no trabajan leads. */
+/** Media nunca (ADR 0107 punto 4), ni quien solo abre su pantalla o solo consulta: aunque `operaComoCloser` llegue en true, no trabajan leads. */
 function admiteOperarComoCloser(rol: Rol | null | undefined): boolean {
-  return rol != null && rol !== "media" && !soloAbreSuPantalla(rol);
+  return rol != null && rol !== "media" && !soloAbreSuPantalla(rol) && !soloConsultaLoComercial(rol);
 }
 
 /** Ticket 236 / ADR 0084: la capacidad puede ampliarse por usuario sin cambiar su rol. */
@@ -267,17 +295,29 @@ export function abreOperacion(sujeto: SujetoDeCapacidad): boolean {
   return puedeVerOperacion(sujeto.rol) || trabajaLeads(sujeto);
 }
 
+/**
+ * **¿Lee Leads, Deals y Calls?** (ADR 0167): quien abre la operación y quien solo consulta lo comercial. Es solo para
+ * LEER esas tres pantallas y sus adaptadores: Inbox, Recursos y toda escritura siguen en `abreOperacion`.
+ */
+export function leeOperacion(sujeto: SujetoDeCapacidad): boolean {
+  return abreOperacion(sujeto) || soloConsultaLoComercial(sujeto.rol);
+}
+
+/** Quien ve los deals y las llamadas de todos los dueños: quien administra y quien solo consulta lo comercial. */
+export function veTodosLosDuenos(rol: Rol | undefined | null): boolean {
+  return esAdministrador(rol) || soloConsultaLoComercial(rol);
+}
+
 export function puedeVerFichaDeLead(rol: Rol | undefined | null): boolean {
   return puedeAcceder(rol, ROLES_DE_FICHA_DE_LEAD);
 }
 
 /**
- * **¿Abre la ficha del lead?** (ADR 0149): quien abre la operación (por rol o por «Opera como
- * closer») o quien la ve por su rol (`puedeVerFichaDeLead`: el customer success, en su vista
+ * **¿Abre la ficha del lead?** (ADR 0149): quien lee la operación (`leeOperacion`) o quien la ve por su rol (`puedeVerFichaDeLead`: el customer success, en su vista
  * básica). Es también la puerta de la lista Leads y de `buscar_leads`. Qué ve adentro lo decide `veSoloLoBasicoDelLead`; en qué programa, `programaDeFichaDeLead`.
  */
 export function abreFichaDeLead(sujeto: SujetoDeCapacidad): boolean {
-  return abreOperacion(sujeto) || puedeVerFichaDeLead(sujeto.rol);
+  return leeOperacion(sujeto) || puedeVerFichaDeLead(sujeto.rol);
 }
 
 /** Quien abre Students y, por tanto, ve su cartera vencida. */

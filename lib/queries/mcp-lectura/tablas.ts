@@ -215,6 +215,9 @@ interface Rama {
   estudiante?: string | null;
 }
 
+/** Los recursos los lee todo rol de la casa. Quien solo consulta lo comercial (ADR 0167) no tiene ninguna de estas. */
+const RECURSOS: readonly Puerta[] = (["deals_propios", "estudiantes", "pauta", "contenido"] as const).map((capacidad) => ({ capacidad }));
+
 const soloCon = (capacidad: CapacidadDeLectura) => ({ filtro: `al.${capacidad}`, lectores: [capacidad] });
 
 function armar(tabla: Tabla & { lectura: Lectura }): Rama {
@@ -261,11 +264,13 @@ function armar(tabla: Tabla & { lectura: Lectura }): Rama {
         propia: null,
       };
     case "propia":
-      return { ...caminoAlPrograma(tabla), filtro: "(al.deals_todos OR t.user_id = al.persona)", lectores: "todos", propia: "t.user_id = al.persona" };
+      return { ...caminoAlPrograma(tabla), filtro: "(al.administra OR t.user_id = al.persona)", lectores: "todos", propia: "t.user_id = al.persona" };
     case "persona":
       return { ...caminoAlPrograma(tabla), ...soloCon("personas"), propia: null };
     case "catalogo":
       return { ...caminoAlPrograma(tabla), filtro: "true", lectores: "todos", propia: null };
+    case "recurso":
+      return { ...caminoAlPrograma(tabla), ...accesoDe(RECURSOS), propia: null };
     case "plataforma":
       return {
         joins: [],
@@ -338,6 +343,8 @@ export function condicionDeAudiencia(audiencia: Exclude<Audiencia, "todos">, pro
       return `(${al("ve_equipo")} AND ${al("lee_programa")})`;
     case "ficha":
       return al("ficha_de_lead");
+    case "operacion":
+      return propia ? `((${al("ve_equipo")} AND ${al("deals_propios")}) OR ${propia})` : `(${al("ve_equipo")} AND ${al("deals_propios")})`;
     case "developer":
       return al("acceso_total");
   }
@@ -423,7 +430,7 @@ function cuerpoDeLaBitacora(tabla: Tabla): string[] {
  * Las lecturas que muestran sus filas sin programa: un recurso global, un creador sin programa, y la entrega que llegó a una
  * fuente que no existe, que Salud muestra aparte.
  */
-const SIN_PROGRAMA_A_LA_VISTA: ReadonlySet<LecturaDeTabla> = new Set(["catalogo", "contenido", "salud"]);
+const SIN_PROGRAMA_A_LA_VISTA: ReadonlySet<LecturaDeTabla> = new Set(["catalogo", "recurso", "contenido", "salud"]);
 
 function vistaDe(tabla: Tabla & { lectura: Lectura }, esquemaDestino: string): string {
   const cuerpo = tabla.lectura === "change_log"
@@ -478,6 +485,7 @@ const LECTURA_EN_PALABRAS: Record<Lectura, string> = {
   persona: "Todas las personas de tus programas, como la pantalla Leads.",
   comprobante: "Los comprobantes de los abonos de los deals que abres (todos si administras; los tuyos y los sin dueño si eres closer; los students en Customer Success).",
   catalogo: "Las de tus programas; las que no tienen programa, todos.",
+  recurso: "Los de tus programas y los que no tienen programa, si trabajas leads, pauta, students o contenido.",
   plataforma: "Todas si administras; si no, las de tus programas.",
   change_log: "Los cambios de los deals que abres; los que no son de un deal, solo desarrollo.",
   salud: "Como Salud: solo gerencia sin alcance limitado y desarrollo, en sus programas; también lo que llegó sin programa.",
@@ -494,6 +502,7 @@ const AUDIENCIA_EN_PALABRAS: Record<Exclude<Audiencia, "todos">, string> = {
   programa: "Nula si no lees la ficha del programa.",
   comision: "Nula si no ves al equipo comercial en la ficha del programa.",
   ficha: "Nula si no abres la ficha del lead en ese programa.",
+  operacion: "Como las del equipo comercial, y nula también si solo consultas lo comercial.",
   developer: "Nula salvo para desarrollo.",
 };
 

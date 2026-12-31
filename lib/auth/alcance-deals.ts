@@ -1,12 +1,12 @@
 import type { Session } from "next-auth";
-import { abreOperacion, esAdministrador, type Rol, type SujetoDeCapacidad } from "./roles";
+import { leeOperacion, veTodosLosDuenos, type Rol, type SujetoDeCapacidad } from "./roles";
 import { rolDeVista } from "./vista";
 
 /** El alcance operativo de las listas de deals (ADR 0075), imposible de omitir. */
 export type AlcanceDeals = { tipo: "todos" } | { tipo: "dueno"; userId: string };
 
 export function alcanceDeDealsDeRol(rol: Rol | null, userId: string): AlcanceDeals {
-  return esAdministrador(rol) ? { tipo: "todos" } : { tipo: "dueno", userId };
+  return veTodosLosDuenos(rol) ? { tipo: "todos" } : { tipo: "dueno", userId };
 }
 
 export async function alcanceDeDeals(session: Session): Promise<AlcanceDeals> {
@@ -20,15 +20,15 @@ export function dealVisiblePara(alcance: AlcanceDeals, ownerUserId: string | nul
 }
 
 /**
- * **¿Esta persona abre la ficha de ESTE deal?** LA respuesta, por deal y no por sesión (ADR 0154): abre la
- * operación (ADR 0149) y el deal está en su alcance (ADR 0075). La usa la ficha para dejar entrar y todo
+ * **¿Esta persona abre la ficha de ESTE deal?** LA respuesta, por deal y no por sesión (ADR 0154): lee la
+ * operación (`leeOperacion`) y el deal está en su alcance (ADR 0075). La usa la ficha para dejar entrar y todo
  * enlace a un deal para ofrecerse, así ninguna lista lleva a un 404. El programa se decide aparte.
  */
 export function abreFichaDeDeal(
   actor: SujetoDeCapacidad & { userId: string },
   deal: { ownerUserId: string | null },
 ): boolean {
-  return abreOperacion(actor) && dealVisiblePara(alcanceDeDealsDeRol(actor.rol ?? null, actor.userId), deal.ownerUserId);
+  return leeOperacion(actor) && dealVisiblePara(alcanceDeDealsDeRol(actor.rol ?? null, actor.userId), deal.ownerUserId);
 }
 
 export function llamadaVisiblePara(

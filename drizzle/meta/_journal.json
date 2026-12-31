@@ -1625,6 +1625,20 @@
       "when": 1798645266770,
       "tag": "0231_compras_de_ficha",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1798677475360,
+      "tag": "0232_solo_lectura_589",
+      "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1798677486344,
+      "tag": "0233_mcp_tablas_solo_lectura_589",
+      "breakpoints": true
     }
   ]
 }

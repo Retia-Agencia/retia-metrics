@@ -73,7 +73,7 @@ export async function revalidarToken(token: JWT, emailDelLogin?: string | null):
     // Desactivado despues de haber iniciado sesion: se vacia el token. No se borra el
     // token entero porque Auth.js necesita la envoltura; lo que se va es TODO lo que
     // una guarda podria leer para dejar pasar a alguien.
-    return { ...token, usuarioId: undefined, rol: undefined, operaComoCloser: undefined, closerId: undefined, alcanceLimitado: undefined };
+    return { ...token, usuarioId: undefined, rol: undefined, operaComoCloser: undefined, soloLectura: undefined, closerId: undefined, alcanceLimitado: undefined };
   }
 
   Object.assign(token, await camposDeSesionDeUsuario(registro));

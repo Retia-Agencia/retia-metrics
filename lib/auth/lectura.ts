@@ -2,7 +2,7 @@ import { alcanceDeDealsDeRol } from "./alcance-deals";
 import {
   abreFichaDeLead, abreOperacion, administraGlobal, administraUsuarios, esAccesoTotal, esAdministrador, manejaPauta,
   leePrograma, marcaOnboardingDelPrograma, puedeVerOperacion, trabajaContenido, veEquipoComercial, veLeadsDePauta,
-  veTableroDelPrograma, type Rol,
+  veTableroDelPrograma, veTodosLosDuenos, type Rol,
 } from "./roles";
 
 /**
@@ -51,7 +51,8 @@ export function capacidadesDeLectura(sujeto: SujetoDeLectura): CapacidadesDeLect
   };
   const tiene: Record<Exclude<CapacidadDeLectura, CapacidadPorPrograma>, boolean> = {
     acceso_total: esAccesoTotal(rol),
-    ve_equipo: veEquipoComercial(rol),
+    // Quien ve los deals de todos ve en su ficha y en Calls quién los trabaja, aunque no abra las listas del Hub.
+    ve_equipo: veEquipoComercial(rol) || veTodosLosDuenos(rol),
     deals_todos: alcanceDeDealsDeRol(rol, sujeto.userId).tipo === "todos",
     tablero: veTableroDelPrograma(rol),
     estudiantes: marcaOnboardingDelPrograma(rol),

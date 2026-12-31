@@ -13,6 +13,8 @@ declare module "next-auth" {
       id: string;
       rol: Rol | null;
       operaComoCloser: boolean;
+      /** La marca «Solo lectura» de `users` (ADR 0167). Se pregunta con `esDeSoloLectura`, que suma el rol. */
+      soloLectura: boolean;
       closerId: string | null;
       alcanceLimitado: boolean;
       /**
@@ -35,6 +37,7 @@ declare module "@auth/core/jwt" {
     usuarioId?: string;
     rol?: Rol;
     operaComoCloser?: boolean;
+    soloLectura?: boolean;
     closerId?: string | null;
     alcanceLimitado?: boolean;
   }

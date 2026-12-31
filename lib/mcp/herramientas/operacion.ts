@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { abreFichaDeLead, veEquipoComercial, veTableroDelPrograma } from "@/lib/auth/roles";
+import { abreFichaDeLead, veEquipoComercial, veTableroDelPrograma, veTodosLosDuenos } from "@/lib/auth/roles";
 import { alcanceDeDealsDeRol } from "@/lib/auth/alcance-deals";
 import { DEAL_AUSENTE } from "@/lib/deals/alcance";
 import { ErrorDeApp } from "@/lib/errors";
@@ -31,7 +31,7 @@ import { devolucionesDeLaFicha } from "@/lib/deals/ficha/devoluciones-de-ficha";
 import { campoPrograma, programaOperativoMcp, programaOperativoOVisible, programasOperativosMcp } from "./programa";
 import { camposDeFiltroDeFechaMcp } from "./periodo";
 import { campoDePagina, campoDeTamanoDePagina, cortarPagina, fraseDeSiguientePagina } from "./paginacion";
-import { abreOperacionMcp, type Herramienta } from "./tipos";
+import { abreOperacionMcp, leeOperacionMcp, type Herramienta } from "./tipos";
 
 const programa = campoPrograma;
 const pagina = campoDePagina;
@@ -53,7 +53,7 @@ export const buscarMcp: Herramienta<typeof entradaBusqueda, typeof salidaDeBusca
   descripcion: "Úsala cuando necesites saber de quién es una persona, encontrar sus deals y llamadas o verificar un traspaso, incluso sin conocer el programa. Devuelve una sección independiente por programa y nunca suma programas.",
   entrada: entradaBusqueda,
   salida: salidaDeBuscar,
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: (contexto) => leeOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const invalidos = entrada.campos?.filter((campo) => !(CAMPOS_DE_BUSQUEDA as readonly string[]).includes(campo)) ?? [];
@@ -187,7 +187,7 @@ export const fichaDeDealMcp: Herramienta<typeof entradaFichaDeDeal, typeof salid
     "Úsala cuando ya tengas el identificador opaco de un deal y necesites su historia operativa. Devuelve etapa, dueño, llamadas, abonos, devoluciones (plata que entró y salió, con su devolucion_id; el abonado ya las descuenta), actividades, alertas y la bitácora: qué pasó en el deal, quién lo hizo y si se puede deshacer, con el evento_id que pide deshacer_evento; un closer solo puede abrir los mismos deals que en la pantalla. El dinero conserva su moneda y — significa que no se puede calcular. No modifica el deal.",
   entrada: entradaFichaDeDeal,
   salida: salidaDeFichaDeDeal,
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: (contexto) => leeOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const visible = await programaOperativoMcp(contexto, entrada.programa);
@@ -239,7 +239,7 @@ export const tableroDeDealsMcp: Herramienta<typeof entradaTablero, typeof salida
     "Úsala cuando necesites ver o filtrar el pipeline comercial de un programa. Devuelve 50 tarjetas por página (tamano_de_pagina cambia cuántas) con las mismas vistas, orden y filtros de la pantalla; el potencial y el recaudado de cada columna son de la columna entera y vienen solo en la página 1 (desde la 2 son null); las opciones válidas salen de opciones_de_filtros. Cada tarjeta enlaza al deal y a la persona. No modifica ni mueve deals.",
   entrada: entradaTablero,
   salida: salidaDeTablero,
-  puede: (contexto) => abreOperacionMcp(contexto),
+  puede: (contexto) => leeOperacionMcp(contexto),
   soloLectura: true,
   async ejecutar(contexto, entrada) {
     const visible = await programaOperativoMcp(contexto, entrada.programa);
@@ -334,7 +334,7 @@ export const opcionesDeFiltrosMcp: Herramienta<typeof entradaOpciones, typeof sa
       throw new ErrorDeApp(`Las opciones de ${de} son los filtros de ${duenas[de].nombre}, que tu rol no tiene.${alternativa ? ` Pide de: ${alternativa}.` : ""}`, 403, "opciones_por_rol");
     }
     const visible = await programaOperativoOVisible(contexto, entrada.programa);
-    const veEquipo = veEquipoComercial(contexto.rol);
+    const veEquipo = veEquipoComercial(contexto.rol) || veTodosLosDuenos(contexto.rol);
     const opcionesSku = await opcionesDeFiltrosDeSku(contexto.db, visible.id);
     let opciones: Record<string, unknown>;
     if (de === "tablero") {

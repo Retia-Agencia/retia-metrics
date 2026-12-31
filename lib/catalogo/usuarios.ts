@@ -12,7 +12,7 @@ import { eventosDeCuenta, traduciendoErrorDeCalendly, type TipoDeEventoCalendly 
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { ErrorDeApp } from "@/lib/errors";
 import { normalizando } from "@/lib/errors-zod";
-import { administraGlobal, administraUsuarios, AuthorizationError, esAccesoTotal, esAdministrador, puedeSerMiembro, puedeTocarMembresia, ROLES, tieneAlcanceConfigurable, trabajaLeads, type Rol } from "@/lib/auth/roles";
+import { administraGlobal, administraUsuarios, admiteSoloLectura, AuthorizationError, esAccesoTotal, esAdministrador, puedeSerMiembro, puedeTocarMembresia, ROLES, tieneAlcanceConfigurable, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { idsDeProgramasVisibles, programasDelAlcance } from "@/lib/auth/alcance";
 import { moldeDeCatalogo, type FilaCatalogo } from "./molde";
 import { tokenCalendly } from "@/lib/integraciones";
@@ -66,6 +66,7 @@ export const esquemaUsuario = z.object({
       .transform((v) => (v && v.length > 0 ? v : null)),
     rol: z.enum(ROLES),
     operaComoCloser: z.boolean().default(false),
+    soloLectura: z.boolean().default(false),
     /** closer_id de la BBDD (ADR 0011). Vacio se guarda como null. */
     closerId: z
       .string()
@@ -123,6 +124,7 @@ type CamposUsuario = {
   nombre: string | null;
   rol: (typeof ROLES)[number];
   operaComoCloser: boolean;
+  soloLectura: boolean;
   closerId: string | null;
 };
 
@@ -199,6 +201,7 @@ function moldeUsuarios(db: Db) {
         nombre: z.string().nullable(),
         rol: z.enum(ROLES),
         operaComoCloser: z.boolean(),
+        soloLectura: z.boolean(),
         closerId: z.string().nullable(),
       }) as unknown as z.ZodType<CamposUsuario>,
       etiqueta: (fila) => String(fila.email),
@@ -212,7 +215,8 @@ function moldeUsuarios(db: Db) {
 function separar(datos: UsuarioValidado): { campos: CamposUsuario; programas?: string[] } {
   const { programas, calendlyPorPrograma: _porPrograma, ...campos } = datos;
   void _porPrograma;
-  return { campos, programas };
+  // Donde la marca no cambia nada se guarda apagada: así cambiar de rol después no la enciende por sorpresa.
+  return { campos: { ...campos, soloLectura: campos.soloLectura && admiteSoloLectura(campos.rol) }, programas };
 }
 
 /**
@@ -378,7 +382,7 @@ async function protegerAdministrador(
   db: Db,
   actorId: string,
   objetivoId: string,
-  opciones: { rolNuevo?: (typeof ROLES)[number]; desactivando?: boolean },
+  opciones: { rolNuevo?: (typeof ROLES)[number]; soloLecturaNueva?: boolean; desactivando?: boolean },
 ): Promise<void> {
   if (actorId !== objetivoId) return;
   const [actor] = await db.select().from(users).where(eq(users.id, actorId));
@@ -390,6 +394,10 @@ async function protegerAdministrador(
   if (opciones.rolNuevo && !esAdministrador(opciones.rolNuevo)) {
     throw new ErrorDeApp("No puedes quitarte a ti mismo el rol de administrador.", 400);
   }
+  // Con la marca puesta ya no podría quitársela (ADR 0167).
+  if (opciones.soloLecturaNueva) {
+    throw new ErrorDeApp("No puedes dejar tu propia cuenta en solo lectura.", 400);
+  }
 }
 
 /** Un usuario con sus programas activos, para la pantalla. */
@@ -398,6 +406,7 @@ export interface UsuarioConProgramas extends FilaCatalogo {
   nombre: string | null;
   rol: (typeof ROLES)[number];
   operaComoCloser: boolean;
+  soloLectura: boolean;
   closerId: string | null;
   programas: string[];
   programasQueVe: string[];
@@ -442,6 +451,7 @@ export async function listarUsuarios(
     nombre: u.nombre,
     rol: u.rol,
     operaComoCloser: u.operaComoCloser,
+    soloLectura: u.soloLectura,
     closerId: u.closerId,
     programas: activasPorUsuario.get(u.id) ?? [],
     programasQueVe: alcancePorUsuario.get(u.id) ?? [],
@@ -636,8 +646,8 @@ export async function editarUsuario(
     if (!contexto.global && datos.email !== objetivo.email.trim().toLowerCase()) {
       throw new AuthorizationError("No puedes cambiar el correo de este usuario.");
     }
-    await protegerAdministrador(db, actor.id, objetivoId, { rolNuevo: datos.rol });
     const { campos, programas } = separar(datos);
+    await protegerAdministrador(db, actor.id, objetivoId, { rolNuevo: datos.rol, soloLecturaNueva: campos.soloLectura });
     if (programas && !tieneAlcanceConfigurable(campos.rol)) {
       exigirProgramasDentroDelAlcance(contexto, programas);
     }

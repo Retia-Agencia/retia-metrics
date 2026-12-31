@@ -1,7 +1,7 @@
 import type { Session } from "next-auth";
 import { eq } from "drizzle-orm";
 import { camposDeSesionDeUsuario } from "@/lib/auth/campos-de-sesion";
-import { AuthorizationError, esAccesoTotal, puedeConectarIa } from "@/lib/auth/roles";
+import { AuthorizationError, esAccesoTotal, esDeSoloLectura, puedeConectarIa } from "@/lib/auth/roles";
 import { rolDeVistaConValor, sesionEfectivaConVista } from "@/lib/auth/vista";
 import { users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -17,6 +17,7 @@ export async function sesionDeToken(
       id: users.id,
       rol: users.rol,
       operaComoCloser: users.operaComoCloser,
+      soloLectura: users.soloLectura,
       closerId: users.closerId,
       nombre: users.nombre,
       email: users.email,
@@ -38,6 +39,7 @@ export async function sesionDeToken(
       id: campos.usuarioId,
       rol: campos.rol,
       operaComoCloser: campos.operaComoCloser,
+      soloLectura: campos.soloLectura,
       closerId: campos.closerId,
       alcanceLimitado: campos.alcanceLimitado,
       name: usuario.nombre ?? usuario.email,
@@ -57,6 +59,8 @@ export async function sesionDeToken(
   return {
     session,
     rol,
-    escritura: entrada.scope === "escritura" && !session.user.suplantadoPor,
+    // Se decide en cada llamada: un token de escritura anterior a la marca deja de escribir en la siguiente (ADR 0167).
+    escritura: entrada.scope === "escritura" && !session.user.suplantadoPor
+      && !esDeSoloLectura({ rol, soloLectura: session.user.soloLectura }),
   };
 }

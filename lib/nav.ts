@@ -1,5 +1,5 @@
 import type { Rol, SujetoDeCapacidad } from "@/lib/auth/roles";
-import { administraGlobal, administraUsuarios, editaPiezas, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, marcaOnboardingDelPrograma, puedeVerOperacion, subeCrudos, trabajaContenido, trabajaLeads, veStudents, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
+import { administraGlobal, administraUsuarios, editaPiezas, esAccesoTotal, esAdministrador, manejaPauta, marcaOnboarding, marcaOnboardingDelPrograma, puedeVerOperacion, soloConsultaLoComercial, subeCrudos, trabajaContenido, trabajaLeads, veStudents, veTableroDelPrograma, leePrograma } from "@/lib/auth/roles";
 
 export type ItemNav = {
   href: string;
@@ -178,6 +178,15 @@ export function navParaRol(
 
   if (editaPiezas(rol)) return [{ href: "/edicion", etiqueta: "Mi cola", icono: "edicion", roles: ["editor"] }];
   if (subeCrudos(rol)) return [{ href: "/grabaciones", etiqueta: "Mis grabaciones", icono: "grabaciones", roles: ["audiovisual"] }];
+
+  // Quien solo consulta lo comercial (ADR 0167): las tres pantallas que lee y Mi espacio, para sus conexiones de IA.
+  if (soloConsultaLoComercial(rol)) {
+    const tabs = [["leads", "Leads"], ["deals", "Deals"], ["calls", "Calls"]] as const;
+    return [
+      { href: "/mi-espacio", etiqueta: "Mi espacio", icono: "miespacio", roles: ["consulta"] },
+      ...(programa?.activo ? tabs.map(([tab, etiqueta]): ItemNav => ({ href: rutaDePrograma(programa.slug, tab), etiqueta, icono: tab, roles: ["consulta"] })) : []),
+    ];
+  }
 
   // El paid trafficker (ADR 0052) entra a Ajustes —adentro solo ve Canales (lo proyecta
   // el índice)— y, desde el ticket 179, a Mi espacio, su propia sección Canales (pares sin
@@ -359,6 +368,7 @@ export function rutaInicial(sujeto: SujetoDeCapacidad, primerPrograma: string | 
   const { rol } = sujeto;
   if (editaPiezas(rol)) return "/edicion";
   if (subeCrudos(rol)) return "/grabaciones";
+  if (soloConsultaLoComercial(rol)) return primerPrograma ? rutaDePrograma(primerPrograma, "leads") : "/mi-espacio";
   // La entrada es la del ROL: «Opera como closer» suma pestañas, no cambia a dónde llega (ADR 0154).
   const porRol = { rol, operaComoCloser: false };
   if (trabajaLeads(porRol) && !esAdministrador(rol)) return "/mi-espacio";
