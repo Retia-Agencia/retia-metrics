@@ -1,6 +1,6 @@
 # 0167: Solo lectura es una marca sobre el rol, con una sola reja
 
-- **Estado:** aceptado, 30-dic-2026 (Mani, por pedido de Daniel Tovar).
+- **Estado:** aceptado, 30-dic-2026 (por pedido de gerencia).
 - **Extiende:** ADR 0084 (capacidad por usuario, no roles múltiples) y ADR 0028 (reja de solo lectura de «Ver como»).
 
 ## Contexto

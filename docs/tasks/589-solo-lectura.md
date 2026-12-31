@@ -1,10 +1,10 @@
 ---
 id: 589
 etapa: accesos
-serves: "pedido de gerencia (Daniel Tovar), 30-dic-2026"
+serves: "pedido de gerencia, 30-dic-2026"
 depends: []
 status: en curso
-pedido_por: "Gerencia (Daniel Tovar), 30-dic-2026: «un usuario solo de ver, que pueda consultar los interesados con lo que respondieron, de dónde llegó cada uno, qué closer lo lleva, sus llamadas y si compró»"
+pedido_por: "Gerencia, 30-dic-2026: «un usuario solo de ver, que pueda consultar los interesados con lo que respondieron, de dónde llegó cada uno, qué closer lo lleva, sus llamadas y si compró»"
 usuarios: "dos cuentas externas: un proveedor que maneja WhatsApp en los lanzamientos y una persona que mira métricas"
 pantalla: "Leads, Deals y Calls para la consulta comercial; el Hub para la cuenta de métricas; se configura en Ajustes › Usuarios"
 medida_de_uso: "páginas abiertas por esas cuentas a los 30 días"
@@ -17,7 +17,7 @@ medida_de_uso: "páginas abiertas por esas cuentas a los 30 días"
 Hoy no hay forma de dar acceso a un externo sin darle también escritura: todo rol que ve leads los puede cambiar, y el que
 menos cambia (customer success) no ve llamadas ni ventas.
 
-## Decisión (Mani, 30-dic)
+## Decisión (30-dic)
 
 1. **Marca `users.solo_lectura`** (boolean, `false` por defecto), configurable por usuario en Ajustes › Usuarios por el molde de
    catálogo, con rastro. Se suma a cualquier rol: no cambia qué ve, le quita toda escritura. El developer no la admite (ADR 0025).
