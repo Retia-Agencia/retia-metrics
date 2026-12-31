@@ -229,6 +229,12 @@ describe("ACCIONES_DE_SOLO_LECTURA: la lista es la excepción (ticket 177)", () 
     return encontradas;
   }
 
+  /**
+   * Un `GET` de `route.ts` no es una server action: Next lo llama por método y nunca trae `next-action`. Los de escritura se
+   * siguen reportando aquí, y con su guarda los caza `reja-solo-lectura-handlers.test.ts`.
+   */
+  const esLecturaHttp = (archivo: string, nombre: string) => /^route\.tsx?$/.test(path.basename(archivo)) && nombre === "GET";
+
   it("ninguna server action usa la guarda de lectura sin estar en la lista", async () => {
     const { ACCIONES_DE_SOLO_LECTURA } = await import("@/lib/auth/guards");
     const permitidas = new Set<string>(ACCIONES_DE_SOLO_LECTURA);
@@ -236,7 +242,7 @@ describe("ACCIONES_DE_SOLO_LECTURA: la lista es la excepción (ticket 177)", () 
     for (const archivo of archivosDe("app")) {
       const fuente = fs.readFileSync(archivo, "utf8");
       for (const accion of accionesConGuarda(fuente)) {
-        if (!permitidas.has(accion)) sinNombrar.push(`${path.relative(RAIZ, archivo)} → ${accion}`);
+        if (!permitidas.has(accion) && !esLecturaHttp(archivo, accion)) sinNombrar.push(`${path.relative(RAIZ, archivo)} → ${accion}`);
       }
     }
     expect(sinNombrar).toEqual([]);
@@ -263,6 +269,8 @@ describe("ACCIONES_DE_SOLO_LECTURA: la lista es la excepción (ticket 177)", () 
     // Y como no está en la lista real, el guardián de arriba fallaría por ella.
     const permitidas = new Set<string>(["revisarMovimientoAccion", "buscarDealsAbiertosAccion"]);
     expect(detectadas.some((a) => !permitidas.has(a))).toBe(true);
+    // Solo se exceptúa el GET de una ruta: ni otro método, ni una acción que se llame GET.
+    expect([esLecturaHttp("app/x/route.ts", "GET"), esLecturaHttp("app/x/route.ts", "POST"), esLecturaHttp("app/x/acciones.ts", "GET")]).toEqual([true, false, false]);
   });
 
   it("las dos acciones nombradas existen y están en la lista", async () => {

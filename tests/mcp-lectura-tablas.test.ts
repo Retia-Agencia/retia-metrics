@@ -304,7 +304,7 @@ describe("cada rol lee las filas de su pantalla", () => {
     ["consulta", () => perfil("paid", "consulta"), {
       "mcp_tablas.deals": ["dSin", "dV", "dX", "dY"], "mcp_tablas.calls": ["cHoja", "cSin", "cSuelta", "cX", "cY", "cYconX"],
       "mcp_tablas.abonos": ["aV", "aX"], "mcp_tablas.leads": ["lSin", "lV", "lX", "lY"], "mcp_tablas.submissions": ["sX"],
-      "mcp_tablas.users": [], "mcp_tablas.creadores": [], "mcp_tablas.recursos": [], "mcp_tablas.tipos_pieza": [],
+      "mcp_tablas.archivos": [], "mcp_tablas.users": [], "mcp_tablas.creadores": [], "mcp_tablas.recursos": [], "mcp_tablas.tipos_pieza": [],
       "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
     }],
     ["media", () => perfil("media", "media"), {
@@ -417,11 +417,14 @@ describe("cada rol lee las filas de su pantalla", () => {
     }
   });
 
-  // Falla si alguien que no abre la ficha del lead en ese programa lee su documento de identidad.
-  it("la cédula llega solo a quien abre la ficha del lead", async () => {
+  // Falla si alguien que no abre la ficha del lead en ese programa, o el rol `consulta`, lee su documento de identidad o lo
+  // confirma filtrando por él.
+  it("la cédula llega solo a quien abre la ficha del lead y no solo consulta", async () => {
     const cedula = `select cedula from mcp_tablas.leads where id = '${id.lX}'`;
     expect(await leer(perfil("paid", "paid_trafficker"), cedula)).toEqual([{ cedula: null }]);
     expect(await leer(perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.B] }), cedula)).toEqual([{ cedula: null }]);
+    expect(await leer(perfil("paid", "consulta"), cedula)).toEqual([{ cedula: null }]);
+    expect(await leer(perfil("paid", "consulta"), "select id from mcp_tablas.leads where cedula = 'DOC-PRUEBA-X'")).toEqual([]);
     for (const quien of [perfil("gerente", "gerente"), perfil("closerX", "closer"), perfil("cs", "customer_success"),
       perfil("paidCloser", "paid_trafficker", { operaComoCloser: true, operaEn: [id.A] })]) {
       expect(await leer(quien, cedula)).toEqual([{ cedula: "DOC-PRUEBA-X" }]);
@@ -499,7 +502,9 @@ describe("paridad con las pantallas", () => {
   it("customer success ve el dueño y el comprobante de sus students, como en Students", async () => {
     const cs = perfil("cs", "customer_success");
     expect(await leer(cs, `select owner_user_id from mcp_tablas.deals where id = '${id.dX}'`)).toEqual([{ owner_user_id: id.closerX }]);
-    expect(await leer(cs, `select comprobante_archivo_id from mcp_tablas.abonos where id = '${id.aX}'`)).toEqual([{ comprobante_archivo_id: id.arX }]);
+    const comprobante = `select comprobante_archivo_id from mcp_tablas.abonos where id = '${id.aX}'`;
+    expect(await leer(cs, comprobante)).toEqual([{ comprobante_archivo_id: id.arX }]);
+    expect(await leer(perfil("paid", "consulta"), comprobante)).toEqual([{ comprobante_archivo_id: null }]);
     expect(await leer(cs, `select dueno from mcp_lectura.deals where id_del_deal = '${id.dX}'`)).toEqual([{ dueno: id.closerX }]);
     expect(await leer(cs, `select dueno from mcp_lectura.abonos where id_del_abono = '${id.aX}'`)).toEqual([{ dueno: id.closerX }]);
     const pauta = perfil("paid", "paid_trafficker");

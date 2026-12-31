@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { creadores, miembrosPrograma, mcpTokens, oauthCodigos, programs, sources, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
+import { creadores, leads, miembrosPrograma, mcpTokens, oauthCodigos, programs, sources, tiposPieza, usuariosProgramasAlcance, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { Rol } from "@/lib/auth/roles";
 import { consumirCodigoYEmitirParOauth } from "@/lib/oauth/emision";
@@ -10,6 +10,7 @@ import { revocarConexionOauthAdministrada, revocarConexionOauthPropia } from "@/
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { piezaEnRedes } from "./helpers/pieza-en-redes";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 
 const estado = vi.hoisted(() => ({ db: null as Db | null }));
 vi.mock("@/lib/db", () => ({ get db() { return estado.db; } }));
@@ -122,14 +123,21 @@ describe("MCP por rol y alcance", () => {
   // Falla si la marca de solo lectura solo cuenta al conectar: un token de escritura anterior seguiría cambiando el CRM (ADR 0167).
   it("un token de escritura deja de escribir en la llamada siguiente a la marca de solo lectura", async () => {
     const persona = await emitirActor("paso-a-solo-lectura@retia.test", "gerente", false, 201, "escritura");
+    const [lead] = await db.insert(leads).values({ programId: programaA, emailNormalizado: "sin-cambios@correo.test", nombre: "Antes", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA }).returning();
+    const previa = await json(await post("tools/call", { name: "preparar_accion", arguments: { programa: "visible-a", accion: "corregir_persona", argumentos: { persona_id: lead.id, nombre: "Después" } } }, persona.token));
+    const { id: vistaPrevia, filas } = (previa.result as { structuredContent: { id: string; filas: unknown[] } }).structuredContent;
+    expect(filas).toEqual([expect.objectContaining({ se_puede_aplicar: true })]);
     const nombres = async () => ((await json(await post("tools/list", {}, persona.token))).result as { tools: Array<{ name: string }> }).tools.map((tool) => tool.name);
     expect(await nombres()).toEqual(expect.arrayContaining(["preparar_accion", "confirmar_cambio"]));
     await db.update(users).set({ soloLectura: true }).where(eq(users.id, persona.id));
     const despues = await nombres();
     expect(despues).toContain("tablero_de_deals");
     expect(despues).not.toContain("preparar_accion");
-    const forjada = await json(await post("tools/call", { name: "confirmar_cambio", arguments: {} }, persona.token));
-    expect(JSON.stringify(forjada)).toContain("solo lectura");
+    expect(despues).not.toContain("confirmar_cambio");
+    // La herramienta ya no existe para esa cuenta: una vista previa preparada antes de la marca tampoco se aplica.
+    const forjada = await json(await post("tools/call", { name: "confirmar_cambio", arguments: { id: vistaPrevia } }, persona.token));
+    expect("error" in forjada || (forjada.result as { isError?: boolean }).isError).toBe(true);
+    expect((await db.select().from(leads).where(eq(leads.id, lead.id)))[0].nombre).toBe("Antes");
   });
 
   // Falla si `consulta` recibe Inbox, Students, comisiones, pauta o cifras del Hub, o pierde una lectura de sus tres pantallas.

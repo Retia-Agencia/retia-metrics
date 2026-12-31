@@ -55,19 +55,19 @@ describe("búsqueda sin tildes", () => {
     ["cesar", "César"],
   ])("%s encuentra a %s", async (busqueda, nombre) => {
     const id = await crearLead(nombre, "a@b.co");
-    expect(await leadsQueCasan(db, programId, busqueda)).toEqual(new Set([id]));
+    expect(await leadsQueCasan(db, programId, busqueda, { porCedula: true })).toEqual(new Set([id]));
     expect((await buscarLeads(db, programId, busqueda)).map((l) => l.id)).toEqual([id]);
   });
 
   it("SQL y TypeScript responden igual con cada letra con tilde", async () => {
     const letras = "áàâäãåéèêëíìîïóòôöõúùûüñçÁÀÂÄÃÅÉÈÊËÍÌÎÏÓÒÔÖÕÚÙÛÜÑÇ";
     const id = await crearLead(letras, "a@b.co");
-    expect(await leadsQueCasan(db, programId, sinTildes(letras))).toEqual(new Set([id]));
+    expect(await leadsQueCasan(db, programId, sinTildes(letras), { porCedula: true })).toEqual(new Set([id]));
   });
 
   it("un % o un _ se buscan literales", async () => {
     await crearLead("Ana", "ana@b.co");
-    expect(await leadsQueCasan(db, programId, "a%a")).toEqual(new Set());
-    expect(await leadsQueCasan(db, programId, "a_a")).toEqual(new Set());
+    expect(await leadsQueCasan(db, programId, "a%a", { porCedula: true })).toEqual(new Set());
+    expect(await leadsQueCasan(db, programId, "a_a", { porCedula: true })).toEqual(new Set());
   });
 });
