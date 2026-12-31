@@ -129,6 +129,7 @@ editor) y en Vercel.
 | `CALENDLY_ACCESS_TOKEN_COMUNICARTE`, `CALENDLY_ACCESS_TOKEN_TACTICAL`, `CALENDLY_ACCESS_TOKEN_COMUNICATE_CONFIANZA` | un access token por programa, de una cuenta OWNER (ve miembros, tipos de evento, citas y webhooks de su organizacion). Solo para scripts y revisiones de devs; en produccion el token vive en la base (ADR 0057) | local |
 | `SEMAFORO_SECRETO` | el secreto con que Juanito llama a `POST /api/semaforo/envios` (ADR 0089, 259); el mismo valor va en `RETIA_SEMAFORO_SECRETO` del `.env` de Juanito, local y VPS. Generado el 15-oct sin mostrarlo | Vercel |
 | `ALERTAS_SECRETO` | el secreto con que Juanito llama a `POST /api/salud/alertas` (ADR 0130, 425) | Vercel |
+| `FLUXI_WEBHOOK_SECRET` | el secreto con que Fluxi firma sus avisos a `POST /api/webhooks/fluxi` (591), uno para toda la cuenta: el mismo valor va en Fluxi, junto con esa dirección. Sin ella responde 401. Lo que llega se ve en Ajustes › Conexión de formularios, «Entregas sin programa» | Vercel |
 | `CALENDLY_PAT_LOCAL_COMUNICARTE`, `CALENDLY_PAT_LOCAL_TACTICAL` | **no se usan** (Mani, 29-sep). Solo los lee `seed-local`; vacios va un token de mentira |
 
 `npm run build` no necesita `.env.local`: el cliente de la base se crea de forma perezosa.

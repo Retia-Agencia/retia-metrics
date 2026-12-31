@@ -60,7 +60,9 @@ export default auth((req) => {
     pathname.startsWith("/api/webhooks/formularios/") ||
     // El webhook de Calendly (ticket 096): mismo caso, firma con la clave del programa.
     pathname.startsWith("/api/webhooks/calendly/") ||
-    pathname.startsWith("/api/webhooks/pagos/");
+    pathname.startsWith("/api/webhooks/pagos/") ||
+    // Los avisos de Fluxi (ticket 591): una sola direccion para toda la cuenta, sin id.
+    pathname === "/api/webhooks/fluxi";
 
   if (esRutaPublica) return NextResponse.next({ request: { headers: headersDeSolicitud } });
 

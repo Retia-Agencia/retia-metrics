@@ -18,6 +18,7 @@ Las conexiones que sirven a toda la aplicación, como el ingreso con Google o lo
 | Meta, API de Marketing | Campañas, conjuntos, anuncios y gasto | Nada | API HTTPS v26.0 | Token de lectura |
 | Meta, API de Conversiones | Respuesta de cada lote | Compras y asistencias | API HTTPS v26.0 | Token por programa |
 | Hotmart | Compras aprobadas y completadas | Nada | Webhook HTTPS | Secreto compartido (hottok) en un encabezado |
+| Fluxi (WhatsApp de los lanzamientos) | Avisos de quién califica, agenda, mueve, cancela o asiste. Se guardan sin aplicar | Nada | Webhook HTTPS | Firma HMAC-SHA256 con hora |
 | Kapso (WhatsApp Business) | Estado del número y de las plantillas | Plantillas para aprobación | API HTTPS | Llave de API |
 | Juanito (WhatsApp) | Confirmaciones de entrega y mensajes por clasificar | Textos y destinatarios de cada aviso | HTTPS, siempre lo inicia Juanito | Secreto en un encabezado |
 | Grain | Texto de una llamada grabada | Nada | Lectura HTTPS del enlace compartido | Ninguna: depende de que el enlace sea visible |
@@ -38,6 +39,7 @@ Las conexiones que sirven a toda la aplicación, como el ingreso con Google o lo
 | Meta, Marketing | El gasto y el costo por agenda quedan viejos | La fecha de sincronización en Hub, pestaña Pauta; alerta de descuadre | La sincronización de cada día trae los últimos 7 días. Un hueco más viejo requiere volver a traer esas fechas a mano |
 | Meta, Conversiones | Meta no recibe ventas ni asistencias | Alerta «eventos a Meta atascados» | Se reintenta solo con esperas crecientes. Un evento vence al acercarse a los 7 días |
 | Hotmart | Las compras no aparecen solas | Falta el pago en el deal | Reenvía el aviso desde Hotmart, o registra el pago a mano |
+| Fluxi | No llegan avisos. Leads, deals y llamadas no cambian | Ninguna entrega nueva de Fluxi en Ajustes, Conexión de formularios; no hay alerta | Fluxi reintenta hasta 48 horas. Los repetidos no se duplican |
 | Kapso | No se configuran plantillas ni se ve la salud del número | Mensaje de error en Programa | Revisa la llave y el número en Kapso. Hoy no detiene mensajes a leads, porque el CRM no los envía |
 | Juanito | El equipo no recibe avisos por WhatsApp | Silencio en los grupos | Los avisos con ventana salen al volver. Lo que pasó antes de la ventana se consulta en el CRM |
 | Grain | Las llamadas quedan sin transcripción | El estado de la transcripción en la llamada | Se reintenta cada día a las 7:00 a. m. |
@@ -82,6 +84,12 @@ Se envían dos eventos: la compra, la primera vez que un deal llega a una etapa 
 Hotmart avisa cada compra. El CRM busca al comprador por correo y luego por teléfono, reconoce el producto por el código de la oferta y registra el pago en el deal.
 
 Una compra que no se puede relacionar con certeza queda en revisión en el Inbox, con su motivo. Solo se procesan `PURCHASE_APPROVED` y `PURCHASE_COMPLETE`. Los demás avisos, incluidos los reembolsos, se guardan y no cambian nada.
+
+## Fluxi
+
+Fluxi maneja el WhatsApp de los lanzamientos y avisa cuando una persona califica, agenda, mueve, cancela, asiste o no asiste. Es la única conexión que no es de un programa: manda todo a una sola dirección, con un secreto de la cuenta en la variable `FLUXI_WEBHOOK_SECRET`.
+
+El CRM guarda cada aviso una sola vez, sin programa, y nada más: no crea ni cambia leads, deals, llamadas ni ventas. Falta definir con el proveedor qué hace cada uno ([ticket 591](../tasks/591-recibir-avisos-de-fluxi.md)). Los avisos de prueba salen marcados como «Prueba».
 
 ## WhatsApp
 

@@ -255,7 +255,8 @@ Lo que sorprende al mantenerlas:
   por `ocultarSecreto` antes de salir de `lib/`: algunos devuelven el token, entero o recortado.
 - **Las entregas de los formularios (`entregas_webhook`) y el error de un envío (`sobres_crudos`) van por `consultar_datos`**, para
   quien abre Salud: la gerencia sin alcance limitado y el developer (`lectura: "salud"`). Salen las de sus programas activos y las que
-  no llegaron a ninguno, como en la pantalla. El `cuerpo` del envío solo llega al developer.
+  no llegaron a ninguno, como en la pantalla. El `cuerpo` del envío solo llega al developer. Los avisos de Fluxi (`origen = 'fluxi'`) no
+  tienen programa: salen con motivo `recibido_sin_aplicar`, no se reprocesan y quien tiene alcance limitado no los ve.
 - **Un programa y una fuente nacen inactivos** (`crear_programa`, `crear_fuente`): las mismas reglas de la app dicen qué falta al
   activarlos. El secreto de un formulario no entra ni sale por el MCP: la respuesta de `crear_fuente` trae el enlace a la app y de
   la fuente solo se dice si está configurado. Activar una hoja, o editarla activa, la prueba en Google al preparar y al confirmar.

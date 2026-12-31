@@ -132,16 +132,17 @@ beforeAll(async () => {
     { sourceId: fuenteB.id, leadId: lB.id, token: "envio-b" },
   ]).returning();
   Object.assign(id, { sX: sX.id, sB: sB.id });
-  const [soA, soB] = await db.insert(sobresCrudos).values([
+  const [soA, soB, soSin] = await db.insert(sobresCrudos).values([
     { programId: id.A, sourceId: fuenteA.id, cuerpo: "Cuerpo de prueba", error: "Error de prueba" },
     { programId: id.B, sourceId: fuenteB.id, cuerpo: "Cuerpo de prueba" },
+    { origen: "fluxi", cuerpo: "Cuerpo de prueba" },
   ]).returning();
   const [enA, enB, enSin] = await db.insert(entregasWebhook).values([
     { programId: id.A, sourceId: fuenteA.id, sobreId: soA.id, codigoHttp: 200, motivo: "fallo_ingesta" },
     { programId: id.B, sourceId: fuenteB.id, sobreId: soB.id, codigoHttp: 200, motivo: "procesado" },
     { codigoHttp: 404, motivo: "fuente_no_encontrada" },
   ]).returning();
-  Object.assign(id, { soA: soA.id, soB: soB.id, enA: enA.id, enB: enB.id, enSin: enSin.id });
+  Object.assign(id, { soA: soA.id, soB: soB.id, soSin: soSin.id, enA: enA.id, enB: enB.id, enSin: enSin.id });
   const [ctX, ctB] = await db.insert(leadContactos).values([
     { leadId: lX.id, programId: id.A, tipo: "telefono", valor: "+570000000001" },
     { leadId: lB.id, programId: id.B, tipo: "telefono", valor: "+570000000002" },
@@ -215,7 +216,7 @@ const ENVIOS = ["sX", "sB"];
 const CONTACTOS = ["ctX", "ctB"];
 const TIPOS = ["tp"];
 const PLATAFORMAS = ["pA", "pB"];
-const SOBRES = ["soA", "soB"];
+const SOBRES = ["soA", "soB", "soSin"];
 const ENTREGAS = ["enA", "enB", "enSin"];
 const ordenadas = (claves: string[]) => [...claves].sort();
 
@@ -278,14 +279,14 @@ describe("cada rol lee las filas de su pantalla", () => {
       "mcp_tablas.creadores": ["crA", "crSin"], "mcp_tablas.plataformas_pago": ["pA", "pB"], "mcp_tablas.archivos": ["arV", "arX"],
       "mcp_tablas.transcripciones_llamada": ["tSuelta", "tX", "tY"], "mcp_tablas.deal_actividades": ["acX", "acY"],
       "mcp_tablas.submissions": ["sX"], "mcp_tablas.lead_contactos": ["ctX"], "mcp_tablas.tipos_pieza": ["tp"],
-      "mcp_tablas.entregas_webhook": ["enA", "enSin"], "mcp_tablas.sobres_crudos": ["soA"],
+      "mcp_tablas.entregas_webhook": ["enA", "enSin"], "mcp_tablas.sobres_crudos": ["soA", "soSin"],
     }],
     ["gerente con alcance limitado", () => perfil("gerenteLim", "gerente", { alcanceLimitado: true }), {
       "mcp_tablas.entregas_webhook": [], "mcp_tablas.sobres_crudos": [],
     }],
     ["developer", () => perfil("dev", "developer"), {
       "mcp_tablas.change_log": ["logUsuario", "logX", "logY"], "mcp_tablas.users": ordenadas(EQUIPO),
-      "mcp_tablas.entregas_webhook": ["enA", "enSin"], "mcp_tablas.sobres_crudos": ["soA"],
+      "mcp_tablas.entregas_webhook": ["enA", "enSin"], "mcp_tablas.sobres_crudos": ["soA", "soSin"],
     }],
     ["customer success", () => perfil("cs", "customer_success"), {
       "mcp_tablas.deals": ["dV", "dX"], "mcp_tablas.calls": [], "mcp_tablas.abonos": ["aV", "aX"], "mcp_tablas.change_log": [],

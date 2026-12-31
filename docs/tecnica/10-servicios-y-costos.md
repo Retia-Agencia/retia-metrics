@@ -41,6 +41,7 @@ Un secreto guardado en la base no se vuelve a mostrar en pantalla ni sale por el
 | Meta, Marketing | Campañas y gasto | Token de lectura | `integraciones` |
 | Meta, Conversiones | Ventas y asistencias | Token y conjunto de datos | `integraciones` |
 | Hotmart | Compras | Secreto del webhook (hottok) | `integraciones` |
+| Fluxi | Avisos de WhatsApp de los lanzamientos | Secreto de firma, uno por cuenta | `FLUXI_WEBHOOK_SECRET` |
 | Kapso | Número y plantillas de WhatsApp Business | Llave de API | `integraciones` |
 | Grain | Texto de llamadas | Ninguna | No aplica |
 | Datos Abiertos Colombia | Tasa de cambio oficial | Ninguna | No aplica |
@@ -64,6 +65,7 @@ Si falta una de estas llaves, su función se detiene y lo demás sigue.
 | `CRON_SECRET` | Las tareas programadas. La copia de Supabase Vault debe tener el mismo valor |
 | `SEMAFORO_SECRETO` | Las rutas de avisos que consume Juanito. Juanito debe tener el mismo valor |
 | `ALERTAS_SECRETO` | Las rutas de alertas técnicas. Juanito debe tener el mismo valor |
+| `FLUXI_WEBHOOK_SECRET` | La firma de los avisos de Fluxi. Sin ella el CRM los rechaza con 401 |
 
 `AUTH_URL` y `DRIVE_COMPROBANTES_ID` también son variables de Vercel, pero no son secretos: dicen la dirección del CRM y la unidad de Drive de los comprobantes.
 
