@@ -243,6 +243,7 @@ export async function entregasDePrograma(
       leadEmail: leads.emailNormalizado,
       sobreId: entregasWebhook.sobreId,
       errorSobre: sobresCrudos.error,
+      origenSobre: sobresCrudos.origen,
       prueba: sobresCrudos.prueba,
       reprocesadoEn: sobresCrudos.reprocesadoEn,
     })
@@ -287,6 +288,7 @@ export async function entregasHuerfanas(
       leadEmail: sql<string | null>`null`,
       sobreId: entregasWebhook.sobreId,
       errorSobre: sobresCrudos.error,
+      origenSobre: sobresCrudos.origen,
       prueba: sobresCrudos.prueba,
       reprocesadoEn: sobresCrudos.reprocesadoEn,
     })
@@ -300,11 +302,11 @@ export async function entregasHuerfanas(
 }
 
 /**
- * El sobre sigue con error y aun nadie lo reproceso. Uno sin fuente (Calendly, un pago, Fluxi) no
- * pasa por el adaptador de formularios y no se reprocesa. La comparten Salud y el MCP.
+ * El sobre sigue con error y aun nadie lo reproceso. Se reprocesan los de un formulario y los de Fluxi; un evento de
+ * Calendly o un pago, no. La comparten Salud y el MCP.
  */
-export function sobreReprocesable(sobre: { sourceId: string | null; error: string | null; reprocesadoEn: Date | null }): boolean {
-  return sobre.sourceId !== null && sobre.error !== null && sobre.reprocesadoEn === null;
+export function sobreReprocesable(sobre: { origen: string | null; sourceId: string | null; error: string | null; reprocesadoEn: Date | null }): boolean {
+  return (sobre.sourceId !== null || sobre.origen === "fluxi") && sobre.error !== null && sobre.reprocesadoEn === null;
 }
 
 function aEntregaListada(f: {
@@ -319,6 +321,7 @@ function aEntregaListada(f: {
   leadEmail: string | null;
   sobreId: string | null;
   errorSobre: string | null;
+  origenSobre: string | null;
   prueba: boolean | null;
   reprocesadoEn: Date | null;
 }, huerfana: boolean): EntregaListada {
@@ -338,6 +341,6 @@ function aEntregaListada(f: {
     prueba: f.prueba === true,
     reprocesable:
       MOTIVOS_CON_SOBRE.includes(f.motivo) &&
-      sobreReprocesable({ sourceId: f.sourceId, error: f.errorSobre, reprocesadoEn: f.reprocesadoEn }),
+      sobreReprocesable({ origen: f.origenSobre, sourceId: f.sourceId, error: f.errorSobre, reprocesadoEn: f.reprocesadoEn }),
   };
 }

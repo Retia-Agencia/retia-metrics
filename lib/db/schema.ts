@@ -1375,7 +1375,8 @@ export const calls = pgTable(
     linkGrain: text("link_grain"),
     /**
      * El correo de la cuenta de Calendly que hospeda la cita (ticket 096): decide el dueño del
-     * deal (la closer host) y se muestra en la llamada suelta. Nulo para lo que no viene de Calendly.
+     * deal (la closer host) y se muestra en la llamada suelta. En una cita de Fluxi es el correo de su
+     * vendedor (592). Nulo para lo demás.
      */
     calendlyHostEmail: text("calendly_host_email"),
     emailLead: text("email_lead"),
@@ -1435,11 +1436,11 @@ export const calls = pgTable(
     // vacio se guarda nulo, no un motivo inventado.
     // Una llamada NATIVA del CRM siempre cuelga de un deal (ticket 057): la garantia vive en la
     // base y no solo en `agregarLlamada` (ADR 0005). Lo que viene de fuera puede no tenerlo: la
-    // SUELTA de Calendly (ADR 0049 punto 6, hasta que un closer la asigna) y la historia de la hoja
+    // SUELTA de Calendly o de Fluxi (ADR 0049 punto 6, hasta que un closer la asigna) y la historia de la hoja
     // (origen `sheets`, hasta que la migracion E7 la cuelgue o la deje como rareza).
     // ponytail: el techo es que ADR 0049 pide que la suelta sea la UNICA Call sin deal; cuando
     // termine E7 (ticket 082) y toda llamada de la hoja tenga deal, se aprieta a
-    // `deal_id IS NOT NULL OR origen = 'calendly'` con una migracion (los datos ya lo cumplirian).
+    // `deal_id IS NOT NULL OR origen IN ('calendly', 'fluxi')` con una migracion (los datos ya lo cumplirian).
     check("calls_crm_con_deal", sql`${t.dealId} IS NOT NULL OR ${t.origen} <> 'crm'`),
     check(
       "calls_anulacion_completa",

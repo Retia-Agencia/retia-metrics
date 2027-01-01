@@ -9,7 +9,7 @@ import { trabajaLeads, type Rol } from "@/lib/auth/roles";
 import { programaOperativo } from "@/lib/auth/operacion";
 import { crearConRastro, editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { puedeColgarSuelta, sueltaPorAsignar } from "./suelta";
+import { agendaDeOrigen, puedeColgarSuelta, sueltaPorAsignar } from "./suelta";
 import { dealDeCodigo } from "./link-de-agenda";
 import { huellaDeCita } from "./huella";
 import {
@@ -571,13 +571,15 @@ export async function darDealAlHost(
     );
   }
   if (ownerActual === null) return null;
+  const [cita] = callId === null ? [] : await tx.select({ origen: calls.origen }).from(calls)
+    .where(and(eq(calls.id, callId), incluyendoAnulados(calls)));
   await crearConRastro(
     { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: null, etiqueta, origen: opciones.origen ?? "app" },
     {
       dealId,
       tipo: "nota" as const,
       userId: null,
-      nota: "La cita de Calendly la hospeda otra closer del programa: el deal pasó a ella.",
+      nota: `La cita de ${agendaDeOrigen(cita?.origen)} la hospeda otra closer del programa: el deal pasó a ella.`,
     },
   );
   return ownerActual;

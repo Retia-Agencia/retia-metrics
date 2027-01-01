@@ -48,10 +48,11 @@ producción antes del 12-ene-2027, cuando empiezan las llamadas de venta.
 - **S3. Cuentan en el Hub** como cualquier cita o venta, y se distinguen con el origen «WhatsApp (Fluxi)». Si la persona ya tenía un
   origen, ese se conserva. Si es falso: hay que sacarlas de cada métrica.
 - **S4. Quien ya compró** y vuelve a agendar sigue la regla de un formulario nuevo: deal nuevo. Si es falso: queda suelta.
-- **S5. Cada closer tiene usuario en Fluxi.** Si es falso: el enlace no le abre y necesita a alguien que mueva la cita.
-- **S6. El correo del closer en Fluxi es el de su usuario del CRM** o el de su Calendly en ese programa. Si no coincide, la cita
-  entra sin dueño, como hoy con Calendly.
-- **S7. Los recordatorios de una cita de Fluxi los manda su agente.** El CRM no le escribe a la persona por ella.
+- **S5. Cada closer tiene usuario en Fluxi.** Confirmado por el proveedor el 1-ene.
+- **S6. El correo del closer en Fluxi es el de su usuario del CRM.** Confirmado por el proveedor el 1-ene. También sirve el de su
+  Calendly en ese programa; si no coincide ninguno, la cita entra sin dueño, como hoy con Calendly.
+- **S7. Los recordatorios de una cita de Fluxi los manda su agente.** El CRM no le escribe a la persona por ella. Confirmado
+  por el proveedor el 1-ene.
 
 ## Límites
 
@@ -59,8 +60,8 @@ producción antes del 12-ene-2027, cuando empiezan las llamadas de venta.
   pisa uno nuevo. Si aplicar falla, el aviso queda guardado con su error y se reprocesa; nunca se pierde.
 - Una cita de Fluxi nunca se busca ni se cancela en Calendly. Si una de Calendly la reemplaza, la nota dice que se cancela en Fluxi.
 - Revisar todo lo que hoy pregunta por `origen = "calendly"`: sueltas, aviso de agenda nueva, deshacer, anular, auditoría.
-- **`event_id` no basta para reconocer un repetido:** en la prueba, el de `booked`, `confirmed` y `cancelled` no trae versión y una cita
-  retomada lo repetiría. El repetido se reconoce por `event_id` más `occurred_at`, y aplicar dos veces el mismo aviso no cambia nada.
+- **`event_id` identifica un aviso** (proveedor, 1-ene): si una cita cancelada se retoma, su `confirmed` llega con sufijo `:r1`, `:r2`, y
+  `cancelled` igual. El `appointment_id` es el mismo y no hay otro `booked`. Aplicar dos veces el mismo aviso no cambia nada.
 
 ## Plan
 

@@ -409,7 +409,7 @@ export async function llamadasSinCloserDelPrograma(
 // ───────────────────────────────────────────── sección 3: llamadas sueltas del programa
 
 /**
- * Llamadas VIGENTES de Calendly con `deal_id` nulo (ADR 0049, `sueltaPorAsignar`): un closer
+ * Llamadas VIGENTES de Calendly o de Fluxi con `deal_id` nulo (ADR 0049, `sueltaPorAsignar`): un closer
  * las cuelga de un deal desde aquí. Es de programa, no de dueño: una suelta no tiene dueño todavía.
  */
 export async function llamadasSueltasDelPrograma(
@@ -425,6 +425,7 @@ export async function llamadasSueltasDelPrograma(
       emailLead: calls.emailLead,
       host: calls.calendlyHostEmail,
       raw: calls.raw,
+      origen: calls.origen,
       resultado: calls.resultado,
       creadaEn: calls.createdAt,
     })
@@ -490,6 +491,7 @@ export async function llamadasSueltasDelPrograma(
       correoInvitado: f.emailLead,
       nombreInvitado,
       cancelada: f.resultado === "cancelada",
+      origen: f.origen,
       sugerencias: sugeridas.posibles,
     }),
   };

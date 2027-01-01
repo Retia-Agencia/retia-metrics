@@ -9,7 +9,7 @@ import type { Db } from "@/lib/db/tipos";
  * rutas que reciben webhooks: formularios (una fuente), Calendly y pagos (estos dos del
  * programa, sin fuente).
  *
- * Los avisos de Fluxi (591) entran por `guardarAviso`: no son de un programa y guardarlos es todo el trabajo.
+ * Los avisos de Fluxi (591) entran por `guardarAviso`: no son de un programa, y lo que no quedo guardado no se aplica.
  *
  * Guardar el sobre NUNCA tumba el procesamiento: si la escritura falla se loguea y se
  * sigue. Si ademas el procesamiento falla, la ruta responde 503 (`recepcion.ts`).
@@ -42,7 +42,7 @@ export async function guardarSobre(db: Db, dueno: DuenoDelSobre, cuerpo: string)
   }
 }
 
-/** Lo que se lee de un aviso para guardarlo una sola vez, sin interpretarlo. */
+/** Lo que se lee de un aviso para guardarlo una sola vez. */
 export interface AvisoLeido {
   /** `null` si no trae un id que sirva: se guarda igual, sin poder reconocer un repetido. */
   eventoId: string | null;
@@ -52,7 +52,7 @@ export interface AvisoLeido {
 }
 
 /**
- * Guarda, sin programa, un aviso cuyo unico trabajo es quedar guardado. El repetido lo decide el indice unico, no una
+ * Guarda un aviso sin programa. El repetido lo decide el indice unico, no una
  * lectura previa: dos entregas simultaneas dejan un sobre. `null` SOLO si no se pudo guardar; un repetido devuelve el
  * sobre que ya estaba.
  */
@@ -77,6 +77,23 @@ export async function guardarAviso(
   } catch (e) {
     console.error(`[webhook] no se pudo guardar el aviso (${origen})`, e);
     return null;
+  }
+}
+
+/**
+ * Deja en el sobre como termino su aviso. Con error suelta el reclamo del reproceso: se puede volver a intentar cuando se
+ * corrija la causa. No lanza: `false` si no quedo escrito.
+ */
+export async function anotarResultadoDeAviso(db: Db, sobreId: string | null, error: string | null): Promise<boolean> {
+  if (sobreId === null) return false;
+  try {
+    await db.update(sobresCrudos)
+      .set(error === null ? { error } : { error, reprocesadoEn: null })
+      .where(eq(sobresCrudos.id, sobreId));
+    return true;
+  } catch (e) {
+    console.error("[webhook] no se pudo anotar el resultado del aviso", e);
+    return false;
   }
 }
 

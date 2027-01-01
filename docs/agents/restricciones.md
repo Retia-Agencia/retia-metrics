@@ -262,7 +262,7 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   **`POST /api/webhooks/pagos/[fuente]`** recibe Hotmart: el `hottok` de `X-HOTMART-HOTTOK` se compara en tiempo constante; sin él responde 401 y nada se mueve. Con firma válida guarda el cuerpo crudo y la respuesta no expone datos personales.
   **`POST /api/webhooks/fluxi`** (ticket 591) recibe los avisos de Fluxi de toda la cuenta: HMAC-SHA256 de `<X-Fluxi-Timestamp>.<cuerpo crudo>` en
   `X-Fluxi-Signature`, con `FLUXI_WEBHOOK_SECRET` y en tiempo constante; sin firma buena responde 401 y no guarda el cuerpo. Con ella guarda
-  el aviso una sola vez, sin programa, y no mueve nada; la respuesta no expone datos personales.
+  el aviso una sola vez, sin programa, y aplica los de una cita (592): el programa sale de su `rule_key` y nunca se adivina; la respuesta no expone datos personales.
 <a id="ids-opacos"></a>
 - **Los identificadores en rutas son ids opacos, nunca datos personales.** La UNICA informacion personal
   permitida en un query string es el texto libre `q` del buscador de una lista (ADR 0116); correos,

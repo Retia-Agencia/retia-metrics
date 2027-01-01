@@ -1,11 +1,11 @@
-import { and, eq, gt, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import { calls, deals, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { EtapaDeal } from "@/lib/deals/etapas";
 import { editarConRastro, type OrigenOperativo } from "@/lib/crm/rastro";
 import { agendadaSql, estaAgendada } from "@/lib/deals/resultados-de-llamada";
 import { vigente } from "@/lib/queries/vigente";
-import { ORIGEN_DE_SUELTA_ASIGNABLE } from "./suelta";
+import { ORIGENES_DE_SUELTA_ASIGNABLE } from "./suelta";
 import { titularAnteriorDeCuenta } from "./cuentas";
 import { closerHost } from "./emparejar-llamada";
 import { closersConCalendly, darDealAlHost } from "./colgar-llamada";
@@ -101,7 +101,7 @@ export async function rellenarCloserDeLlamadas(
       .innerJoin(programs, eq(programs.id, calls.programId))
       .where(
         and(
-          eq(calls.origen, ORIGEN_DE_SUELTA_ASIGNABLE),
+          inArray(calls.origen, ORIGENES_DE_SUELTA_ASIGNABLE),
           isNull(calls.closerUserId),
           isNotNull(calls.calendlyHostEmail),
           vigente(calls),
@@ -135,7 +135,7 @@ export async function rellenarCloserDeLlamadas(
  * esa host ya hospedaba quedaban sin closer porque en su momento no habia a quien atribuir.
  * Esta funcion las repara dentro de la MISMA transaccion del guardado:
  *
- *  - Toda llamada vigente de ESE programa con origen Calendly, sin closer y cuyo
+ *  - Toda llamada vigente de ESE programa con origen Calendly o Fluxi, sin closer y cuyo
  *    `calendly_host_email` es el correo recien vinculado pasa a tener `closer_user_id` = el
  *    dueño de la membresia, con rastro (reusa el escritor comun).
  *  - Si ademas la cita sigue agendada y cuelga de un deal ABIERTO, el deal pasa a la host como
@@ -165,7 +165,7 @@ export async function asignarLlamadasDelHost(
     .where(
       and(
         eq(calls.programId, datos.programId),
-        eq(calls.origen, ORIGEN_DE_SUELTA_ASIGNABLE),
+        inArray(calls.origen, ORIGENES_DE_SUELTA_ASIGNABLE),
         anterior === null || anterior === datos.userId
           ? isNull(calls.closerUserId)
           : or(
@@ -196,7 +196,7 @@ export async function citasMoviblesDeCuenta(db: Db, programId: string, correo: s
     .where(
       and(
         eq(calls.programId, programId),
-        eq(calls.origen, ORIGEN_DE_SUELTA_ASIGNABLE),
+        inArray(calls.origen, ORIGENES_DE_SUELTA_ASIGNABLE),
         eq(sql`lower(${calls.calendlyHostEmail})`, correo.toLowerCase()),
         or(isNull(calls.closerUserId), and(agendadaSql(), gt(calls.fechaAgenda, new Date()))),
         vigente(calls),

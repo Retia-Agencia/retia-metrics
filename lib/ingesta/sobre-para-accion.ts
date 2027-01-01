@@ -12,6 +12,7 @@ export async function leerSobreParaAccion(db: Db, id: string, bloquear = false) 
     .select({
       id: sobresCrudos.id,
       programId: sobresCrudos.programId,
+      origen: sobresCrudos.origen,
       sourceId: sobresCrudos.sourceId,
       error: sobresCrudos.error,
       recibidoEn: sobresCrudos.recibidoEn,

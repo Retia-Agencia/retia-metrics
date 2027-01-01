@@ -1,14 +1,17 @@
 import { createHmac } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { calls, deals, entregasWebhook, leads, programs, sobresCrudos } from "@/lib/db/schema";
+import { calls, dealActividades, deals, entregasWebhook, leads, miembrosPrograma, programs, sobresCrudos, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { abrirDeal } from "@/lib/deals/mover-etapa";
+import { llamadasSueltasDelPrograma } from "@/lib/queries/inbox";
+import { reprocesarSobre } from "@/lib/ingesta/procesar-sobre";
 import { entregasHuerfanas } from "@/lib/queries/entregas-webhook";
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
 
-/** La ruta de Fluxi con avisos firmados. Con base porque lo que protege es el índice único que para los repetidos. */
+/** La ruta de Fluxi con avisos firmados. Con base porque lo que protege son los índices únicos y la transacción de cada aviso. */
 
 const holder: { db: Db | null } = { db: null };
 vi.mock("@/lib/db", () => ({ get db() { return holder.db; } }));
@@ -33,7 +36,7 @@ afterAll(async () => {
 });
 
 const aviso = (extra: Record<string, unknown> = {}) => ({
-  event: "appointment.booked", event_id: "evt_1", version: 1, test: false, occurred_at: "2026-12-30T15:00:00Z",
+  event: "lead.qualified", event_id: "evt_1", version: 1, test: false, occurred_at: "2026-12-30T15:00:00Z",
   account_id: "cuenta", contact: { email: "ana@correo.test" }, data: {}, ...extra,
 });
 
@@ -50,13 +53,31 @@ async function enviar(cuerpo: unknown, firma?: string | null) {
   return POST(new Request("https://crm.test/api/webhooks/fluxi", { method: "POST", headers, body: texto }));
 }
 
+const REGLA = "regla-de-prueba";
+
+/** Un aviso de cita con la forma de las muestras del proveedor: el correo solo llega cuando la persona lo da. */
+function cita(evento: string, { correo, hora = "15:00:00", vendedor = "vera@crm.test", id = 7001, ...extra }:
+  { correo?: string; hora?: string; vendedor?: string; id?: number } & Record<string, unknown> = {}) {
+  return aviso({
+    event: `appointment.${evento}`, event_id: `appointment.${evento}:fluxi:${id}:${hora}`, occurred_at: `2026-12-30T${hora}Z`,
+    contact: { channel: "whatsapp", id: 1, name: "Ana Prueba", phone: "+573000000000", ...(correo ? { email: correo } : {}) },
+    data: {
+      appointment_id: id, conversation_id: 55, starts_at: "2099-01-12T15:00:00Z", ends_at: "2099-01-12T15:30:00Z",
+      timezone: "America/Bogota", status: evento === "booked" ? "prebooked" : "confirmed", source: "fluxi",
+      rule_key: REGLA, rule_name: "Regla", seller_id: 1, seller_email: vendedor, seller_name: "Vera",
+    },
+    ...extra,
+  });
+}
+
 const sobres = () => db.select().from(sobresCrudos);
 const lista = async () => (await entregasHuerfanas(null, db)).entregas;
 
 describe("POST /api/webhooks/fluxi", () => {
-  // Falla si un aviso empieza a mover personas, deals o llamadas, o si un evento nuevo del proveedor se toma por error.
-  it("guarda cada tipo de aviso, sin programa y sin tocar leads, deals ni llamadas", async () => {
-    const [{ id: programId }] = await db.insert(programs).values({ ...PROGRAMA_DE_PRUEBA, slug: "lanzamiento", nombre: "Lanzamiento" }).returning();
+  // Falla si un aviso que no es de una cita, o uno de prueba, mueve personas, deals o llamadas, o si un evento nuevo se toma por error.
+  it("lo que no se aplica queda guardado, sin programa y sin tocar leads, deals ni llamadas", async () => {
+    const [{ id: programId }] = await db.insert(programs)
+      .values({ ...PROGRAMA_DE_PRUEBA, slug: "lanzamiento", nombre: "Lanzamiento", fluxiRuleKey: REGLA }).returning();
     const [lead] = await db.insert(leads).values({
       programId, emailNormalizado: "ana@correo.test", nombre: "Ana", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA,
     }).returning();
@@ -65,16 +86,18 @@ describe("POST /api/webhooks/fluxi", () => {
     const antes = await negocio();
 
     const eventos = [
-      "lead.qualified", "lead.disqualified", "appointment.booked", "appointment.confirmed", "appointment.rescheduled",
-      "appointment.cancelled", "appointment.attended", "appointment.no_show", "sale.paid", "sale.cancelled", "algo.nuevo",
+      "lead.qualified", "lead.disqualified", "appointment.rescheduled", "appointment.cancelled", "appointment.attended", "appointment.no_show", "sale.paid", "sale.cancelled", "algo.nuevo",
     ];
     for (const event of eventos) expect((await enviar(aviso({ event, event_id: `evt_${event}` }))).status).toBe(200);
+    for (const evento of ["booked", "confirmed", "updated"]) {
+      expect((await enviar(cita(evento, { correo: "nueva@correo.test", test: true }))).status).toBe(200);
+    }
 
     expect(await negocio()).toEqual(antes);
-    expect((await sobres()).map((s) => [s.origen, s.programId, s.eventoId, s.error]).sort())
+    expect((await sobres()).filter((s) => !s.prueba).map((s) => [s.origen, s.programId, s.eventoId, s.error]).sort())
       .toEqual(eventos.map((event) => ["fluxi", null, `evt_${event}`, null]).sort());
     for (const entrega of await lista()) {
-      expect(entrega).toMatchObject({ motivo: "recibido_sin_aplicar", codigoHttp: 200, fuenteNombre: "Fluxi", prueba: false, reprocesable: false });
+      expect(entrega).toMatchObject({ motivo: "recibido_sin_aplicar", codigoHttp: 200, fuenteNombre: "Fluxi", reprocesable: false });
     }
   });
 
@@ -134,5 +157,105 @@ describe("POST /api/webhooks/fluxi", () => {
   // Falla si otro origen puede guardar un sobre sin programa: el programa es frontera y quedaría invisible en su pantalla.
   it("solo un aviso de Fluxi puede guardarse sin programa", async () => {
     await expect(db.insert(sobresCrudos).values({ origen: "calendly", cuerpo: "{}" })).rejects.toThrow();
+  });
+});
+
+describe("las citas de Fluxi", () => {
+  let programId: string;
+  let vera: string;
+  let otro: string;
+
+  beforeEach(async () => {
+    const [programa] = await db.insert(programs)
+      .values({ ...PROGRAMA_DE_PRUEBA, slug: "lanzamiento", nombre: "Lanzamiento", fluxiRuleKey: REGLA }).returning();
+    programId = programa.id;
+    const closers = await db.insert(users)
+      .values([{ email: "vera@crm.test", rol: "closer" }, { email: "otro@crm.test", rol: "closer" }]).returning();
+    [vera, otro] = closers.map((closer) => closer.id);
+    await db.insert(miembrosPrograma).values(closers.map(({ id }) => ({ userId: id, programId })));
+  });
+
+  const llamadas = () => db.select().from(calls);
+  const losDeals = () => db.select().from(deals);
+
+  // Falla si el repetido o el simultáneo duplica la llamada, si la cita sin correo desaparece del Inbox, si `updated` abre
+  // un segundo deal o si inventa una aplicación al formulario.
+  it("de la reserva al correo: una llamada, suelta hasta que llega el correo, y luego una persona y un deal con su closer", async () => {
+    await Promise.all([enviar(cita("confirmed", { hora: "15:00:01" })), enviar(cita("booked")), enviar(cita("booked"))]);
+    const [suelta] = await llamadasSueltasDelPrograma(db, programId);
+    expect(await llamadas()).toEqual([expect.objectContaining({
+      id: suelta.callId, origen: "fluxi", resultado: "agendada", dealId: null, closerUserId: vera,
+      raw: expect.objectContaining({ nombre: "Ana Prueba", telefono: "+573000000000" }),
+    })]);
+    expect(await losDeals()).toHaveLength(0);
+
+    const conCorreo = cita("updated", { correo: " Ana@Correo.test ", hora: "15:05:00" });
+    for (const cuerpo of [conCorreo, conCorreo, cita("updated", { correo: "ana@correo.test", hora: "15:06:00" })]) {
+      expect((await enviar(cuerpo)).status).toBe(200);
+    }
+    const [deal, ...otrosDeals] = await losDeals();
+    expect(otrosDeals).toEqual([]);
+    expect(deal).toMatchObject({ programId, etapa: "agendado", ownerUserId: vera, submissionOrigenId: null });
+    expect(await db.select().from(leads)).toEqual([expect.objectContaining({
+      id: deal.leadId, emailNormalizado: "ana@correo.test", nombre: "Ana Prueba", entrada: "crm", numAplicaciones: 0,
+    })]);
+    expect(await llamadas()).toEqual([expect.objectContaining({ id: suelta.callId, dealId: deal.id, emailLead: "ana@correo.test" })]);
+  });
+
+  // Falla si un aviso viejo que llega tarde pisa el vendedor, la hora o el correo de uno más nuevo.
+  it("ordena por la hora del aviso: el nuevo cambia el dueño y el viejo que llega después no lo devuelve", async () => {
+    await enviar(cita("confirmed", { correo: "ana@correo.test" }));
+    await enviar(cita("updated", { vendedor: "otro@crm.test", hora: "16:00:00" }));
+    const despues = [await llamadas(), await losDeals()];
+    expect(despues).toMatchObject([[{ closerUserId: otro, emailLead: "ana@correo.test" }], [{ ownerUserId: otro }]]);
+    expect((await db.select().from(dealActividades)).map((a) => a.nota)).toEqual([expect.stringContaining("La cita de Fluxi")]);
+
+    await enviar(cita("updated", { correo: "vieja@correo.test", hora: "15:30:00" }));
+    expect([await llamadas(), await losDeals()]).toEqual(despues);
+  });
+
+  // Falla si una cita de Fluxi reemplazada se busca en Calendly, o si su nota dice que se cancela allá.
+  it("otra cita de la misma persona reemplaza la anterior en el mismo deal, sin llamar a Calendly", async () => {
+    const red = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("sin red"));
+    try {
+      await enviar(cita("confirmed", { correo: "ana@correo.test" }));
+      await enviar(cita("confirmed", { correo: "ana@correo.test", id: 7002, hora: "16:00:00" }));
+      expect(red).not.toHaveBeenCalled();
+    } finally {
+      red.mockRestore();
+    }
+    expect((await llamadas()).map((c) => [c.huellaFila, c.resultado]).sort()).toEqual([["fluxi:7001", "reagendada"], ["fluxi:7002", "agendada"]]);
+    expect(await losDeals()).toHaveLength(1);
+    expect((await db.select().from(dealActividades)).map((a) => a.nota)).toEqual([expect.stringContaining("cancelarla en Fluxi")]);
+  });
+
+  // Falla si un `rule_key` desconocido cae en un programa, o si el aviso no se puede reprocesar más de una vez hasta configurarlo.
+  it("un identificador sin programa queda con error y se reprocesa al configurarlo", async () => {
+    await db.update(programs).set({ fluxiRuleKey: null }).where(eq(programs.id, programId));
+    expect(await (await enviar(cita("booked", { correo: "ana@correo.test" }))).json()).toEqual({ ok: false, guardado: true });
+    expect([await llamadas(), await losDeals(), await db.select().from(leads)]).toEqual([[], [], []]);
+    const [entrega] = await lista();
+    expect(entrega).toMatchObject({ motivo: "fallo_ingesta", reprocesable: true, errorSobre: expect.stringContaining(REGLA) });
+
+    expect((await reprocesarSobre(db, entrega.sobreId!))?.resultado.motivo).toBe("fallo_ingesta");
+    await db.update(programs).set({ fluxiRuleKey: REGLA }).where(eq(programs.id, programId));
+    expect((await reprocesarSobre(db, entrega.sobreId!))?.resultado.motivo).toBe("procesado");
+    expect(await losDeals()).toHaveLength(1);
+    expect(await reprocesarSobre(db, entrega.sobreId!)).toBeNull();
+  });
+
+  // Falla si un fallo a mitad deja la llamada sin su deal o pierde el aviso.
+  it("si aplicar falla a mitad no queda nada escrito, y el aviso queda para reprocesar", async () => {
+    const base = db as unknown as { transaction: (fn: (tx: Db) => Promise<unknown>) => Promise<unknown> };
+    const real = base.transaction.bind(base);
+    const espia = vi.spyOn(base, "transaction").mockImplementation((fn) =>
+      real(async (tx) => { await fn(tx); throw new Error("fallo simulado"); }));
+    try {
+      expect((await enviar(cita("booked", { correo: "ana@correo.test" }))).status).toBe(200);
+    } finally {
+      espia.mockRestore();
+    }
+    expect([await llamadas(), await losDeals(), await db.select().from(leads)]).toEqual([[], [], []]);
+    expect(await lista()).toEqual([expect.objectContaining({ motivo: "fallo_ingesta", reprocesable: true })]);
   });
 });

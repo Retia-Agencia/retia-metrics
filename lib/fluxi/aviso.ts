@@ -5,7 +5,7 @@ import type { Firma } from "@/lib/ingesta/recepcion";
 
 /**
  * Lo puro del webhook de Fluxi: su firma y lo mínimo que se lee de un aviso para guardarlo una vez. Todo sale de la
- * documentación del proveedor; falta contrastarlo con una entrega real.
+ * documentación del proveedor y de sus avisos de prueba.
  */
 
 /**
@@ -25,7 +25,7 @@ export function verificarFirmaFluxi(cuerpo: string, headers: Headers, secreto: s
 /** El largo y los caracteres que acepta el índice único: uno más raro haría fallar el guardado en cada reintento. */
 const EVENTO_ID = /^[\x20-\x7e]{1,200}$/;
 
-/** Nunca lanza. Un `event` desconocido o campos de más no son error: el aviso se guarda sin interpretarlo. */
+/** Nunca lanza. Un `event` desconocido o campos de más no son error. Lo que se aplica lo lee `citas.ts`. */
 export function leerAvisoDeFluxi(cuerpo: string): AvisoLeido {
   let aviso: unknown;
   try {

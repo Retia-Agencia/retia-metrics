@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { explicarSuelta } from "@/lib/calendly/suelta";
 
-const base = { motivo: "sin_lead" as const, correoInvitado: "ana@gmail.com", nombreInvitado: "Ana Pérez", cancelada: false, sugerencias: 0 };
+const base = { motivo: "sin_lead" as const, correoInvitado: "ana@gmail.com", nombreInvitado: "Ana Pérez", cancelada: false, origen: "calendly", sugerencias: 0 };
 
 describe("explicarSuelta", () => {
   it("correo distinto al del formulario con deal del mismo nombre: real y apunta a colgar", () => {

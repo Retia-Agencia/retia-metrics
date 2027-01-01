@@ -1,11 +1,11 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, inArray, isNotNull, isNull } from "drizzle-orm";
 import { calls } from "@/lib/db/schema";
 import { esAdministrador, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import type { MotivoSuelta } from "@/lib/calendly/emparejar-llamada";
 import { agendadaSql } from "@/lib/deals/resultados-de-llamada";
 
 /**
- * ¿Esta llamada sin deal se asigna a mano? Solo si la trajo Calendly (ADR 0049; Mani, 30-sep).
+ * ¿Esta llamada sin deal se asigna a mano? Solo si la trajo Calendly (ADR 0049; Mani, 30-sep) o Fluxi (592).
  *
  * La suelta es la cita que el emparejador no pudo colgar SIN DUDA, y un closer la cuelga desde
  * el Inbox o desde Calls. Las llamadas de la hoja que la migracion no pudo colgar (078) tambien
@@ -16,22 +16,25 @@ import { agendadaSql } from "@/lib/deals/resultados-de-llamada";
  * Tres lugares hacen esta pregunta (el Inbox, Calls y la accion de asignar), asi que la
  * respuesta vive aqui y los tres la importan.
  */
-export const ORIGEN_DE_SUELTA_ASIGNABLE = "calendly";
+export const ORIGENES_DE_SUELTA_ASIGNABLE = ["calendly", "fluxi"];
 
-/** El predicado SQL: sin deal y de Calendly. No incluye la vigencia: esa la decide quien lee. */
+/** El predicado SQL: sin deal y de una agenda (Calendly o Fluxi). No incluye la vigencia: esa la decide quien lee. */
 export function sueltaPorAsignar() {
-  return and(isNull(calls.dealId), eq(calls.origen, ORIGEN_DE_SUELTA_ASIGNABLE));
+  return and(isNull(calls.dealId), inArray(calls.origen, ORIGENES_DE_SUELTA_ASIGNABLE));
 }
 
-/** El predicado SQL: cita agendada de Calendly con host pero sin closer. No incluye la vigencia: esa la decide quien lee. */
+/** El predicado SQL: cita agendada de Calendly o de Fluxi con host pero sin closer. No incluye la vigencia: esa la decide quien lee. */
 export function citaSinCloserConHost() {
   return and(
-    eq(calls.origen, ORIGEN_DE_SUELTA_ASIGNABLE),
+    inArray(calls.origen, ORIGENES_DE_SUELTA_ASIGNABLE),
     agendadaSql(),
     isNull(calls.closerUserId),
     isNotNull(calls.calendlyHostEmail),
   );
 }
+
+/** La agenda de la que salió la cita, como se nombra en una nota o en el Inbox. */
+export const agendaDeOrigen = (origen: string | null | undefined) => (origen === "fluxi" ? "Fluxi" : "Calendly");
 
 /** Solo la host de Calendly, o quien administra, puede colgar una llamada suelta. */
 export function puedeColgarSuelta(args: {
@@ -69,15 +72,17 @@ export function explicarSuelta(args: {
   correoInvitado: string | null;
   nombreInvitado: string | null;
   cancelada: boolean;
+  /** `calls.origen`. */
+  origen: string;
   /** Deals abiertos del programa con el mismo nombre o telefono del invitado. */
   sugerencias: number;
 }): ExplicacionDeSuelta {
-  const { motivo, correoInvitado, nombreInvitado, cancelada, sugerencias } = args;
+  const { motivo, correoInvitado, nombreInvitado, cancelada, origen, sugerencias } = args;
   const correo = correoInvitado ?? "ese correo";
   if (cancelada) {
     return {
       veredicto: "cancelada",
-      causa: "La cita se canceló en Calendly y nunca tuvo deal.",
+      causa: `La cita se canceló en ${agendaDeOrigen(origen)} y nunca tuvo deal.`,
       queHacer: "No hay nada que asignar: no va a ocurrir.",
     };
   }
@@ -102,6 +107,9 @@ export function explicarSuelta(args: {
             queHacer: "Si ya está en el CRM con otro correo, usa «Buscar otro deal». Si es nueva, «Crear deal nuevo».",
           };
     case "sin_correo":
+      if (origen === "fluxi") {
+        return { veredicto: "real", causa: "La cita llegó de Fluxi sin correo, así que no se pudo buscar al lead.", queHacer: "Cuando Fluxi mande el correo se cuelga sola. Si ya sabes quién es, usa «Buscar otro deal»." };
+      }
       return { veredicto: "real", causa: "La cita no trajo un correo legible, así que no se pudo buscar al lead.", queHacer: "Ábrela en Calendly para ver quién es y usa «Buscar otro deal»." };
     case "varios_leads":
       return { veredicto: "real", causa: `El correo ${correo} lo tienen varios leads del programa y el sistema no escoge por su cuenta.`, queHacer: "Elige el deal correcto con «Buscar otro deal»." };

@@ -1667,6 +1667,13 @@
       "when": 1798820218443,
       "tag": "0237_mcp_tablas_identificador_de_fluxi_592",
       "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1798820997964,
+      "tag": "0238_mcp_tablas_sueltas_de_fluxi_592",
+      "breakpoints": true
     }
   ]
 }

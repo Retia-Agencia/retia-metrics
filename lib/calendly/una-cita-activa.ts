@@ -97,7 +97,7 @@ export async function reemplazarCitasAnteriores(
   if (!nueva?.fechaAgenda || nueva.resultado !== "agendada" || nueva.fechaAgenda <= ahora) return [];
 
   const anteriores = await tx
-    .select({ id: calls.id, fechaAgenda: calls.fechaAgenda, emailLead: calls.emailLead })
+    .select({ id: calls.id, fechaAgenda: calls.fechaAgenda, emailLead: calls.emailLead, origen: calls.origen })
     .from(calls)
     .where(
       and(
@@ -124,10 +124,12 @@ export async function reemplazarCitasAnteriores(
       anterior.id,
       { resultado: "reagendada" },
     );
+    // El CRM cancela sola la de Calendly; la de Fluxi la cancela alguien allá (592).
+    const cancelacion = anterior.origen === "fluxi" ? "hay que cancelarla en Fluxi" : "se cancela en Calendly";
     await dejarNotaDelSistema(
       tx,
       entrada.dealId,
-      `El lead reservó otra cita (${fechaHoraEnBogota(nueva.fechaAgenda)}): la del ${fechaHoraEnBogota(anterior.fechaAgenda)} quedó reagendada y se cancela en Calendly.`,
+      `El lead reservó otra cita (${fechaHoraEnBogota(nueva.fechaAgenda)}): la del ${fechaHoraEnBogota(anterior.fechaAgenda)} quedó reagendada y ${cancelacion}.`,
       entrada.origen ?? "app",
     );
     await registrarNovedadCalendly(tx, {
