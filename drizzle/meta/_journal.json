@@ -1667,6 +1667,20 @@
       "when": 1798821819490,
       "tag": "0237_borra_cuadres_pauta",
       "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1798824245057,
+      "tag": "0238_identificador_y_resumen_de_fluxi_592",
+      "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1798824246711,
+      "tag": "0239_mcp_tablas_fluxi_592",
+      "breakpoints": true
     }
   ]
 }
