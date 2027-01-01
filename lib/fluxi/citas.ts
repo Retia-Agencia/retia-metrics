@@ -16,6 +16,7 @@ import { agendadaSql, estaAgendada, fueCancelada, fueReagendada } from "@/lib/de
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { insertarContactosDeAlta } from "@/lib/ingesta/contactos-de-alta";
+import { enviosDeOrigenPorLead } from "@/lib/ingesta/envio-de-origen";
 import { normalizarEmail } from "@/lib/ingesta/identidad";
 import type { ResultadoDeAviso } from "@/lib/ingesta/recepcion";
 import { registrarNovedadCalendly } from "@/lib/notificaciones-calendly/notificaciones";
@@ -323,7 +324,11 @@ async function colgarPorCorreo(
     }
     // Varios leads, varios deals o un correo sin confirmar (ADR 0035): lo decide una persona.
     if (!leadId) return [];
-    dealId = await abrirDeal(tx, { leadId, programId, etapa: "agendado", actor: { tipo: "sistema" }, ownerUserId: host });
+    // Quien ya había llenado un formulario conserva su origen (ADR 0060 punto 3); sin ninguno queda nulo, nunca un UTM inventado.
+    const submissionOrigenId = (await enviosDeOrigenPorLead(tx, programId, leadId)).get(leadId) ?? null;
+    dealId = await abrirDeal(tx, {
+      leadId, programId, etapa: "agendado", actor: { tipo: "sistema" }, ownerUserId: host, submissionOrigenId,
+    });
   }
 
   const [deal] = await tx

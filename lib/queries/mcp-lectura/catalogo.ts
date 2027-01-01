@@ -112,7 +112,7 @@ export const CATALOGO_DE_VISTAS = {
   },
   agendas: {
     fila: "Una llamada agendada (cita reservada).",
-    cuenta: "Citas reservadas, vengan de pauta, orgánico, referidos o sin origen (universo «todas las áreas»; Paid es `universo_paid = 'si'`). Una llamada de un deal anulado no cuenta.",
+    cuenta: "Citas reservadas, vengan de pauta, orgánico, referidos o sin origen (universo «todas las áreas»; Paid es `universo_paid = 'si'`), y sean de Calendly, de Fluxi o creadas a mano: para separarlas, `origen` en mcp_tablas.calls. Una llamada de un deal anulado no cuenta.",
     fecha: "Día en que se reservó la cita (no el día de la llamada), en Bogotá.",
     vigencia: "Sin llamadas anuladas y sin llamadas de deals anulados.",
     columnas: {
@@ -136,7 +136,7 @@ export const CATALOGO_DE_VISTAS = {
   },
   citas: {
     fila: "Una llamada con su día de cita.",
-    cuenta: "Llamadas del calendario de citas, de todas las áreas (Paid es `universo_paid = 'si'`). `ocurrio` = si la llamada se dio (show, compromiso de pago, cerrada o perdida).",
+    cuenta: "Llamadas del calendario de citas, de todas las áreas (Paid es `universo_paid = 'si'`). `ocurrio` = si la llamada se dio (show, compromiso de pago, cerrada o perdida). Trae las de Calendly, las de Fluxi y las creadas a mano: para separarlas, `origen` en mcp_tablas.calls.",
     fecha: "Día de la cita (la agenda; si no la tiene, la fecha de la llamada), en Bogotá.",
     vigencia: "Sin llamadas anuladas y sin llamadas de deals anulados.",
     columnas: {
@@ -224,7 +224,7 @@ export const CATALOGO_DE_VISTAS = {
       id_del_lead: c("id", "Identificador de la persona."),
       ...PROGRAMA, ...PERSONA,
       telefono: c("texto", "Teléfono de la persona."),
-      entrada: c("texto", "formulario o alta manual."),
+      entrada: c("texto", "formulario, o crm si se creó en el CRM: a mano o por una cita de Fluxi."),
       cuenta_como_lead: c("si_no", "Verdadero si entró por el formulario."),
       dia_primera_aplicacion: c("fecha", "Día de la primera aplicación, en Bogotá."),
       dia_de_entrada: c("fecha", "Día de entrada a la base, en Bogotá."),

@@ -234,6 +234,9 @@ Lo que sorprende al mantenerlas:
   que la llamada ya tiene, `editar_sku`, `editar_fuente`, `editar_plantilla_del_lead`, activar o desactivar un programa o una fuente, `marcar_fuente_principal`, `guardar_reporte`, `guardar_cierre_de_ventas`, las siete de plataformas y enlaces de pago, las de cuentas de Meta, las cuatro de Calendly, `editar_notas_de_cohorte`, `marcar_setter_por_defecto`, y activar o desactivar un valor de catálogo en el estado que ya tiene. `copiar_objetivos`
   con origen y destino iguales dice que son la misma cohorte. Los argumentos de ejemplo de `capacidades` llevan el prefijo «(ejemplo)» y se rechazan si llegan tal cual; en un lote,
   un aviso repetido se cuenta con «(N filas)» en vez de colapsarse. `crear_sku` de una cohorte nueva declara `objetivos_heredados` y los nombra en el resumen.
+- **Dónde se consultan las citas de Fluxi (592):** cuentan en `resumen_del_hub`, `consultar_metrica` y `consultar_hechos` como cualquier otra, sin un filtro propio. La ficha del deal
+  dice el `origen` de cada llamada (`fluxi`) y las que no tienen deal salen en `bandeja`. Para contarlas o listarlas aparte: `consultar_datos` sobre `mcp_tablas.calls` con
+  `origen = 'fluxi'`. El filtro de canal es otra cosa: el del formulario que abrió el deal. Quien entró por Fluxi sin llenar uno sale en `sin_envio_origen`.
 - **Un valor de filtro que no existe en el programa falla con sus opciones**, nunca filtra a cero ni a «todo»: cohorte y SKU en
   todas las herramientas que los reciben (`students` y `cartera_vencida` incluidas), canal, calidad y valor en `tablero_de_deals`
   (las opciones de sus selectores), canal, fuente, medio y campaña en `consultar_metrica`, canal en `resumen_del_hub` (`resolverCanalDelHub`, los canales de los deals más los dos grupos sin origen), y las dimensiones de valor abierto de
@@ -260,7 +263,7 @@ Lo que sorprende al mantenerlas:
 - **Las entregas de los formularios (`entregas_webhook`) y el error de un envío (`sobres_crudos`) van por `consultar_datos`**, para
   quien abre Salud: la gerencia sin alcance limitado y el developer (`lectura: "salud"`). Salen las de sus programas activos y las que
   no llegaron a ninguno, como en la pantalla. El `cuerpo` del envío solo llega al developer. Los avisos de Fluxi (`origen = 'fluxi'`) no
-  tienen programa: salen con motivo `recibido_sin_aplicar`, no se reprocesan y quien tiene alcance limitado no los ve. `resumen_pendiente_de` dice qué conversación tiene un resumen sin deal todavía.
+  tienen programa: quien tiene alcance limitado no los ve, y `reprocesar_envio` no los cubre porque toda acción nombra un programa. El que falló se reprocesa en la app (Ajustes › Conexión de formularios). `resumen_pendiente_de` dice qué conversación tiene un resumen sin deal todavía.
 - **Un programa y una fuente nacen inactivos** (`crear_programa`, `crear_fuente`): las mismas reglas de la app dicen qué falta al
   activarlos. El secreto de un formulario no entra ni sale por el MCP: la respuesta de `crear_fuente` trae el enlace a la app y de
   la fuente solo se dice si está configurado. Activar una hoja, o editarla activa, la prueba en Google al preparar y al confirmar.

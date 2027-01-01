@@ -18,6 +18,7 @@ El glosario define los términos que usa esta documentación, con el mismo nombr
 | Devolución | Dinero que se regresa. Resta de la caja en su propia fecha |
 | Dueño | La persona que responde por un deal |
 | Etapa | El punto en que va un deal, de Potencial a Ganado, Cierre perdido o A futuro |
+| Fluxi | El agente de WhatsApp que conversa con los leads de un lanzamiento y agenda sus citas |
 | Lead | Una persona interesada, única por correo dentro de un programa |
 | Llamada suelta | Una cita que el CRM no pudo relacionar con un deal con certeza |
 | Membresía | La relación de un closer o de Customer Success con un programa |

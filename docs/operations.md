@@ -162,7 +162,7 @@ editor) y en Vercel.
 
 ### 3.3 Aviso de agenda nueva (ticket 553)
 
-Cuando alguien agenda por Calendly en cualquier programa, Juanito manda un aviso a un solo destino para que un closer
+Cuando alguien agenda por Calendly o por Fluxi en cualquier programa, Juanito manda un aviso a un solo destino para que un closer
 llame mientras la persona está caliente.
 
 1. **Qué manda:** Juanito consulta `POST /api/agendas-nuevas` cada minuto (secreto `SEMAFORO_SECRETO`) y envía cada
@@ -180,6 +180,23 @@ llame mientras la persona está caliente.
 2. **A gerencia:** una vez por día, `POST /api/citas-sin-resultado/resumen`; en sábado, domingo o sin pendientes no sale
    nada. Cuenta las citas desde el 1-dic-2026 (`RESUMEN_DESDE`). Destino: `RETIA_CITAS_GERENCIA_DESTINO` (teléfono con indicativo o JID de grupo). Vacío = apagado.
 3. **Apagarlos:** vaciar la variable y `docker compose up -d`. Son independientes del recordatorio de las 6 p. m.
+
+### 3.5 Citas de WhatsApp con Fluxi (tickets 591 y 592)
+
+El agente de Fluxi agenda en WhatsApp y avisa al CRM. Una sola dirección y un solo secreto sirven para todos los programas.
+
+1. **Conectar un programa:** pide al proveedor el identificador del programa (`rule_key`) y pégalo en la pantalla Programa,
+   pestaña Programa, «Identificador de Fluxi». Cada uno es de un solo programa. Revisa que cada closer tenga membresía activa y que su correo
+   en Fluxi sea el de su usuario del CRM o el de su Calendly en ese programa; si no coincide, la cita entra sin closer.
+2. **Dónde mirar:** los avisos, en Ajustes › Conexión de formularios, «Entregas sin programa». Las citas, en Calls y en su deal
+   con el origen «WhatsApp (Fluxi)»; las que llegaron sin correo, en el Inbox, sin deal.
+3. **Un aviso con error:** lee el error ahí mismo, corrige la causa y usa «Reprocesar». Se puede repetir hasta que funcione y
+   nunca aplica dos veces el mismo aviso. Si ningún programa tiene el identificador, guárdalo primero en Programa. Si la
+   llamada está anulada, recupérala primero. Por el MCP no se reprocesa: el aviso no tiene programa.
+4. **Apagar un programa:** borra su identificador. Sus avisos siguen llegando y quedan con error, para reprocesarlos si se
+   vuelve a conectar. Las citas que ya entraron se quedan, y dejan de recibir los cambios que se hagan en Fluxi.
+5. **Apagar todo:** quita `FLUXI_WEBHOOK_SECRET` en Vercel y vuelve a desplegar. El CRM responde 401 y no guarda nada. Fluxi
+   reintenta hasta 48 horas; lo que pase de ahí se pierde. Es mejor apagar por programa.
 
 ## 4. La base de datos
 

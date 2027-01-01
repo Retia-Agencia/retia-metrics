@@ -3,7 +3,7 @@ id: 592
 etapa: integraciones
 serves: "pedido de gerencia, 30-dic-2026"
 depends: [591]
-status: todo  # spec aprobada el 1-ene; desarrollo delegó la aprobación y los supuestos S1 a S7 quedaron como decididos
+status: en curso  # código en la rama; falta decidir el origen del deal (S3) y la primera cita real. Spec aprobada el 1-ene; desarrollo delegó la aprobación y los supuestos S1 a S7 quedaron como decididos
 pedido_por: "Desarrollo, 31-dic-2026: «que se creen los deals adecuadamente, con el dueño correcto de la llamada, y para el programa que es»"
 usuarios: "los closers de los programas con lanzamiento por WhatsApp y gerencia"
 pantalla: "Deal, Calls e Inbox, las que ya existen; el identificador de Fluxi en Programa"
@@ -45,8 +45,8 @@ producción antes del 12-ene-2027, cuando empiezan las llamadas de venta.
 - **S1. Sin correo**, la cita queda suelta en Calls y en el Inbox del closer, con nombre y teléfono; el deal se crea al llegar el
   correo o a mano. El teléfono solo sugiere. Si es falso: hay que unir por teléfono y enmendar el ADR 0035.
 - **S2. Quien califica sin agendar** no crea persona ni deal. Si es falso: sube el número de leads del programa.
-- **S3. Cuentan en el Hub** como cualquier cita o venta, y se distinguen con el origen «WhatsApp (Fluxi)». Si la persona ya tenía un
-  origen, ese se conserva. Si es falso: hay que sacarlas de cada métrica.
+- **S3. Cuentan en el Hub** como cualquier cita o venta; la llamada dice «WhatsApp (Fluxi)» y el origen que la persona ya tenía se conserva. **Por
+  decidir:** sin formulario, el deal sale «Sin envío de origen» (ADR 0060); agruparlo como Fluxi pide enmendarlo y cambiar las vistas.
 - **S4. Quien ya compró** y vuelve a agendar sigue la regla de un formulario nuevo: deal nuevo. Si es falso: queda suelta.
 - **S5. Cada closer tiene usuario en Fluxi.** Confirmado por el proveedor el 1-ene.
 - **S6. El correo del closer en Fluxi es el de su usuario del CRM.** Confirmado por el proveedor el 1-ene. También sirve el de su
@@ -73,8 +73,8 @@ producción antes del 12-ene-2027, cuando empiezan las llamadas de venta.
 
 ## Done cuando
 
-- [ ] Con la secuencia de prueba del proveedor sin datos reales, en un test: una persona, un deal en el programa correcto, su dueño y su llamada.
-- [ ] Falla si: el aviso repetido duplica la llamada; una cita sin correo desaparece; `updated` crea un segundo deal; una cancelación
+- [x] Con la secuencia de prueba del proveedor sin datos reales, en un test: una persona, un deal en el programa correcto, su dueño y su llamada.
+- [x] Falla si: el aviso repetido duplica la llamada; una cita sin correo desaparece; `updated` crea un segundo deal; una cancelación
       vieja pisa una reagenda nueva; un `rule_key` desconocido cae en un programa; un aviso de prueba escribe algo.
 - [ ] Una cita de Calendly se comporta igual que antes. CI verde.
 - [ ] En producción: la primera cita real sale en Calls y en su deal, con el closer correcto, y «Abrir en Fluxi» la abre.

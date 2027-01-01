@@ -42,7 +42,7 @@ export function cifrasDelEmbudoComercial(e: ContextoDeRecorridos & {
   pasos: ReadonlyArray<PasoDelEmbudoComercial & { detalle?: DetalleDeCifra; detallePerdidos?: DetalleDeCifra }>; origen: "todos" | "completo" | "parcial" | "manual";
 }) {
   const cifra = constructor(e);
-  const origen = { todos: "Todos", completo: "Formulario completo", parcial: "Formulario parcial", manual: "Alta manual" }[e.origen];
+  const origen = { todos: "Todos", completo: "Formulario completo", parcial: "Formulario parcial", manual: "Sin envío de origen" }[e.origen];
   const filtros = [...filtrosDelHub(e.contexto), ["Origen del deal", origen] as const];
   return e.pasos.map((p, indice) => ({
     paso: p.paso,

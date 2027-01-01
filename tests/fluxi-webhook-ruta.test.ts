@@ -1,11 +1,12 @@
 import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { calls, dealActividades, deals, entregasWebhook, leads, miembrosPrograma, programs, sobresCrudos, users } from "@/lib/db/schema";
+import { calls, dealActividades, deals, entregasWebhook, leads, miembrosPrograma, programs, sobresCrudos, sources, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { citaElegida } from "@/lib/deals/agendar-llamada";
 import { corregirResultado, marcarFallidaSinCalendly, reagendarLlamadaSinCalendly } from "@/lib/deals/llamadas";
 import { abrirDeal } from "@/lib/deals/mover-etapa";
+import { listar as listarCitas } from "@/lib/queries/hechos/cita";
 import { llamadasSueltasDelPrograma } from "@/lib/queries/inbox";
 import { reprocesarSobre } from "@/lib/ingesta/procesar-sobre";
 import { entregasHuerfanas } from "@/lib/queries/entregas-webhook";
@@ -282,6 +283,23 @@ describe("las citas de Fluxi", () => {
     expect(await historia()).toEqual([["fluxi:7001", "reagendada", 12], ["fluxi:7001:2", "cancelada", 14], ["fluxi:7001:3", "agendada", 14]]);
     expect((await llamadas()).every((c) => c.dealId === deal.id)).toBe(true);
     expect((await llamadas()).find((c) => c.huellaFila === "fluxi:7001")?.closerUserId).toBe(vera);
+    // Falla si la movida o la cancelada cuentan en el Hub además de la vigente.
+    const citas = await listarCitas(db, { programId, rango: { desde: "2099-01-01", hasta: "2099-01-31" }, pagina: { limite: 10, offset: 0 } });
+    expect(citas.filas.map((c) => [c.dia, c.area])).toEqual([["2099-01-14", "sin_envio_origen"]]);
+  });
+
+  // Falla si quien ya llegó por un formulario pierde su origen cuando Fluxi le abre un deal nuevo.
+  it("el deal nuevo de quien ya había llenado un formulario conserva su envío de origen", async () => {
+    const [lead] = await db.insert(leads)
+      .values({ programId, emailNormalizado: "ana@correo.test", fechaPrimeraAplicacion: FECHA_LEAD_DE_PRUEBA }).returning();
+    const [fuente] = await db.insert(sources).values({ programId, nombre: "Formulario" }).returning();
+    const [, reciente] = await db.insert(submissions).values([
+      { sourceId: fuente.id, leadId: lead.id, token: "viejo", fechaEnvio: new Date("2026-10-01T15:00:00Z") },
+      { sourceId: fuente.id, leadId: lead.id, token: "reciente", fechaEnvio: new Date("2026-11-01T15:00:00Z") },
+    ]).returning();
+
+    await enviar(cita("confirmed", { correo: "ana@correo.test" }));
+    expect(await losDeals()).toMatchObject([{ leadId: lead.id, submissionOrigenId: reciente.id }]);
   });
 
   // Falla si una cancelación vieja pisa una reagenda nueva, si un aviso atrasado revive una cita cancelada, si se pierde la

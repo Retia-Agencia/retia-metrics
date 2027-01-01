@@ -184,7 +184,7 @@ export function Operacion({
         composicion: paso.composicion ? [
           { clave: "completo", etiqueta: "Completo", cantidad: paso.composicion.completo, tono: "primario" },
           { clave: "parcial", etiqueta: "Parcial", cantidad: paso.composicion.parcial, tono: "info" },
-          { clave: "manual", etiqueta: "Manual", cantidad: paso.composicion.manual, tono: "neutro" },
+          { clave: "manual", etiqueta: "Sin envío de origen", cantidad: paso.composicion.manual, tono: "neutro" },
         ] : undefined,
         contenidoInferior: paso.paso === "tuvieron_show" && grupo.sinMarcar > 0
           ? embudoCortado

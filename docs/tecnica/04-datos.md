@@ -80,6 +80,8 @@ erDiagram
 
 *Diagrama entidad-relación de lo central. PK es llave primaria y FK es llave foránea. Cada caja muestra solo sus columnas principales.*
 
+La columna `origen` de `calls` dice por dónde entró la llamada: `calendly`, `fluxi`, `crm` o `sheets`. El origen de un deal es otro dato: el envío de formulario que lo abrió, en `submission_origen_id`. Queda vacío si la persona nunca llenó uno, como quien llega por una cita de Fluxi.
+
 Un ejemplo ayuda a leerlo. Una persona llena dos formularios del mismo programa con el mismo correo: hay un lead, dos envíos y un deal abierto. Si compra dos productos, ese deal tiene dos líneas. Si paga en tres partes, tiene tres abonos.
 
 ## Tablas por grupo

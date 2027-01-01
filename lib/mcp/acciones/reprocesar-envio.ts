@@ -43,7 +43,7 @@ async function ejecutar(db: Db, id: string): Promise<{ pendiente: boolean; aviso
 export const reprocesarEnvioMcp: AccionMcp<typeof argumentos, { avisos: string[]; diferido: (db: Db) => ReturnType<typeof ejecutar> }> = {
   clave: "reprocesar_envio",
   titulo: "Reprocesar un envío que falló",
-  cuandoUsarla: "Cuando un envío de un formulario llegó pero no se pudo procesar y su causa ya se corrigió (por ejemplo, el mapeo de la fuente). Vuelve a procesar el envío guardado, sin pedírselo otra vez a la persona. Cada envío se reprocesa una sola vez.",
+  cuandoUsarla: "Cuando un envío de un formulario llegó pero no se pudo procesar y su causa ya se corrigió (por ejemplo, el mapeo de la fuente). Vuelve a procesar el envío guardado, sin pedírselo otra vez a la persona. Cada envío se reprocesa una sola vez. Un aviso de Fluxi no tiene programa y no se reprocesa aquí: se hace en la app, en Ajustes, Conexión de formularios.",
   argumentos,
   ejemplo: { sobre_id: "00000000-0000-4000-8000-000000000001" },
   puede: administraCatalogosEnMcp,
@@ -51,7 +51,7 @@ export const reprocesarEnvioMcp: AccionMcp<typeof argumentos, { avisos: string[]
   objetivos: (entrada) => [{ id: entrada.sobre_id }],
   async ubicar(db, objetivo) {
     const sobre = await leerSobreParaAccion(db, objetivo.id);
-    // Un aviso de Fluxi no tiene programa: se reprocesa desde Salud.
+    // Un aviso de Fluxi no tiene programa: se reprocesa en Ajustes › Conexión de formularios.
     return sobre?.programId ? { programId: sobre.programId, nombre: sobre.fuente ?? "Envío sin formulario", antes: null } : null;
   },
   async revisar(db, _actor, objetivo) {

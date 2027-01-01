@@ -18,7 +18,7 @@ Las conexiones que sirven a toda la aplicación, como el ingreso con Google o lo
 | Meta, API de Marketing | Campañas, conjuntos, anuncios y gasto | Nada | API HTTPS v26.0 | Token de lectura |
 | Meta, API de Conversiones | Respuesta de cada lote | Compras y asistencias | API HTTPS v26.0 | Token por programa |
 | Hotmart | Compras aprobadas y completadas | Nada | Webhook HTTPS | Secreto compartido (hottok) en un encabezado |
-| Fluxi (WhatsApp de los lanzamientos) | Avisos de quién califica, agenda, mueve, cancela o asiste. Se guardan sin aplicar | Nada | Webhook HTTPS | Firma HMAC-SHA256 con hora |
+| Fluxi (WhatsApp de los lanzamientos) | Avisos de quién califica, agenda, mueve, cancela o asiste. Las citas crean llamada, lead y deal | Nada | Webhook HTTPS | Firma HMAC-SHA256 con hora |
 | Kapso (WhatsApp Business) | Estado del número y de las plantillas | Plantillas para aprobación | API HTTPS | Llave de API |
 | Juanito (WhatsApp) | Confirmaciones de entrega y mensajes por clasificar | Textos y destinatarios de cada aviso | HTTPS, siempre lo inicia Juanito | Secreto en un encabezado |
 | Grain | Texto de una llamada grabada | Nada | Lectura HTTPS del enlace compartido | Ninguna: depende de que el enlace sea visible |
@@ -39,7 +39,7 @@ Las conexiones que sirven a toda la aplicación, como el ingreso con Google o lo
 | Meta, Marketing | El gasto y el costo por agenda quedan viejos | La fecha de sincronización en Hub, pestaña Pauta. El CRM no compara su gasto con el total de Meta: una diferencia no se detecta | La sincronización de cada día trae los últimos 7 días. Un hueco más viejo requiere volver a traer esas fechas a mano |
 | Meta, Conversiones | Meta no recibe ventas ni asistencias | Solo al abrir Programa, Integraciones: eventos fallidos. Nadie avisa | Se reintenta solo con esperas crecientes. Un evento vence al acercarse a los 7 días |
 | Hotmart | Las compras no aparecen solas | Falta el pago en el deal | Reenvía el aviso desde Hotmart, o registra el pago a mano |
-| Fluxi | No llegan avisos. Leads, deals y llamadas no cambian | Ninguna entrega nueva de Fluxi en Ajustes, Conexión de formularios; no hay alerta | Fluxi reintenta hasta 48 horas. Los repetidos no se duplican |
+| Fluxi | Las citas de WhatsApp no aparecen, ni se mueven o cancelan en el CRM | Ninguna entrega nueva de Fluxi en Ajustes, Conexión de formularios; no hay alerta | Fluxi reintenta hasta 48 horas. Los repetidos no se duplican |
 | Kapso | No se configuran plantillas ni se ve la salud del número | Mensaje de error en Programa | Revisa la llave y el número en Kapso. Hoy no detiene mensajes a leads, porque el CRM no los envía |
 | Juanito | El equipo no recibe avisos por WhatsApp | Silencio en los grupos | Los avisos con ventana salen al volver. Lo que pasó antes de la ventana se consulta en el CRM |
 | Grain | Las llamadas quedan sin transcripción | El estado de la transcripción en la llamada | Se reintenta cada día a las 7:00 a. m. |
@@ -89,7 +89,21 @@ Una compra que no se puede relacionar con certeza queda en revisión en el Inbox
 
 Fluxi maneja el WhatsApp de los lanzamientos y avisa cuando una persona califica, agenda, mueve, cancela, asiste o no asiste. Es la única conexión que no es de un programa: manda todo a una sola dirección, con un secreto de la cuenta en la variable `FLUXI_WEBHOOK_SECRET`.
 
-El CRM guarda cada aviso una sola vez, sin programa, y nada más: no crea ni cambia leads, deals, llamadas ni ventas. Falta definir con el proveedor qué hace cada uno ([ticket 591](../tasks/591-recibir-avisos-de-fluxi.md)). Los avisos de prueba salen marcados como «Prueba».
+El CRM guarda cada aviso una sola vez y luego lo aplica. El programa sale del identificador de Fluxi que cada programa guarda en Programa. Si ningún programa tiene ese identificador, el aviso queda con error y no se adivina.
+
+| Aviso | Qué hace en el CRM |
+|---|---|
+| Cita reservada, confirmada o actualizada | Crea una sola llamada, con el closer de la cita. Con correo, busca a la persona y su deal, o los crea. Sin correo, queda como llamada suelta |
+| Cita movida | La llamada anterior queda como reagendada y nace otra con la hora nueva |
+| Cita cancelada | La llamada queda cancelada. Si alguien ya había marcado su resultado, se respeta y el deal recibe una nota |
+| Persona que califica o no califica | Su resumen queda como nota del deal cuando la cita tiene uno. No crea leads ni deals |
+| Asistencia, ventas y pruebas | Se guardan y no cambian nada |
+
+Una cita de Fluxi se mueve y se cancela en Fluxi, con el botón «Abrir en Fluxi». El cambio vuelve al CRM como otro aviso. El resultado de la llamada sí se marca en el CRM.
+
+La llamada muestra el origen «WhatsApp (Fluxi)». El origen del deal es otro dato: sale del formulario que llenó la persona. Quien nunca llenó uno aparece como «Sin envío de origen».
+
+Cómo conectar un programa y qué hacer con un aviso que falla está en la [guía de operación](../operations.md#35-citas-de-whatsapp-con-fluxi-tickets-591-y-592).
 
 ## WhatsApp
 

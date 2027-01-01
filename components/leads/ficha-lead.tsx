@@ -50,7 +50,7 @@ export function FichaLeadCabecera({ ficha, puedeEscribir, puedeCorregir }: { fic
     <Card>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant="neutro">{ficha.entrada === "crm" ? "Alta manual" : "Formulario"}</Badge>
+          <Badge variant="neutro">{ficha.entrada === "crm" ? "Sin formulario" : "Formulario"}</Badge>
           {/* La variable `estado` ya no decide nada (ADR 0069 punto 5); lo que falta y miente es la
               calidad: sin ella, un completo nace en Registrado sin un error (117 fase 2). */}
           {ficha.leadQuality || ficha.entrada !== "crm" ? <InsigniaDeCalidad calidad={ficha.leadQuality} /> : null}
@@ -403,7 +403,7 @@ export function FichaLeadEnvios({ ficha }: { ficha: FichaDeLead }) {
         {ficha.envios.length === 0 ? (
           <Vacio>
             {ficha.entrada === "crm"
-              ? "Este lead se dio de alta a mano: no tiene envíos del formulario."
+              ? "Este lead no entró por un formulario: no tiene envíos."
               : "Este lead no tiene envíos guardados."}
           </Vacio>
         ) : (
