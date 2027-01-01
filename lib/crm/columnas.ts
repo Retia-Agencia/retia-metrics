@@ -344,7 +344,7 @@ const COLUMNAS = {
     lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), slug: fija(RAZON.identidad), nombre: DIRECTA, cortePagoRapidoDias: DIRECTA, webUrl: DIRECTA,
-      calendlyUrl: accion("configurar_reparto_de_turnos"), calendlyEventType: accion("configurar_reparto_de_turnos"), calendlyOrgCompartida: accion("configurar_reparto_de_turnos"), muestraMinimaConversion: DIRECTA, exigeCedula: DIRECTA,
+      calendlyUrl: accion("configurar_reparto_de_turnos"), calendlyEventType: accion("configurar_reparto_de_turnos"), calendlyOrgCompartida: accion("configurar_reparto_de_turnos"), muestraMinimaConversion: DIRECTA, exigeCedula: DIRECTA, fluxiRuleKey: DIRECTA,
       diasParaMadurar: DIRECTA, plantillaLead: accion("editar_plantilla_del_lead"), diasSinActividad: DIRECTA,
       activo: accion("activar_programa", "desactivar_programa"), metaLeadsDia: DIRECTA,
     },
@@ -1114,7 +1114,7 @@ const AUDIENCIA: {
   },
   programs: {
     id: TODOS, slug: TODOS, nombre: TODOS, cortePagoRapidoDias: PROGRAMA, webUrl: PROGRAMA, calendlyUrl: PROGRAMA,
-    calendlyEventType: PROGRAMA, calendlyOrgCompartida: PROGRAMA, muestraMinimaConversion: PROGRAMA, exigeCedula: PROGRAMA, diasParaMadurar: PROGRAMA,
+    calendlyEventType: PROGRAMA, calendlyOrgCompartida: PROGRAMA, muestraMinimaConversion: PROGRAMA, exigeCedula: PROGRAMA, fluxiRuleKey: PROGRAMA, diasParaMadurar: PROGRAMA,
     plantillaLead: PROGRAMA, diasSinActividad: PROGRAMA, activo: TODOS, metaLeadsDia: PROGRAMA,
   },
   enlacesPago: {

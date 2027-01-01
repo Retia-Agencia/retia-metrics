@@ -22,6 +22,7 @@ export interface ProgramaVista {
   /** Meta de leads por día hábil del programa (ADR 0151 punto 5); nula = sin meta. */
   metaLeadsDia: number | null;
   exigeCedula: boolean;
+  fluxiRuleKey: string | null;
   activo: boolean;
 }
 
@@ -34,6 +35,7 @@ export interface Borrador {
   cortePagoRapidoDias: string;
   metaLeadsDia: string;
   exigeCedula: boolean;
+  fluxiRuleKey: string;
 }
 
 export function aBorrador(p: ProgramaVista): Borrador {
@@ -46,6 +48,7 @@ export function aBorrador(p: ProgramaVista): Borrador {
     cortePagoRapidoDias: p.cortePagoRapidoDias == null ? "" : String(p.cortePagoRapidoDias),
     metaLeadsDia: p.metaLeadsDia == null ? "" : String(p.metaLeadsDia),
     exigeCedula: p.exigeCedula,
+    fluxiRuleKey: p.fluxiRuleKey ?? "",
   };
 }
 
@@ -60,6 +63,7 @@ export function aEntrada(b: Borrador) {
     cortePagoRapidoDias: b.cortePagoRapidoDias,
     metaLeadsDia: b.metaLeadsDia,
     exigeCedula: b.exigeCedula,
+    fluxiRuleKey: b.fluxiRuleKey,
   };
 }
 
@@ -155,6 +159,18 @@ export function FormularioPrograma({
           placeholder="Sin meta"
           className={claseInput}
           aria-label="Meta de leads por día hábil"
+        />
+      </label>
+
+      <label className="block space-y-1 text-sm">
+        <span className="text-muted-foreground">Identificador de Fluxi</span>
+        <input
+          value={borrador.fluxiRuleKey}
+          onChange={(e) => setBorrador({ ...borrador, fluxiRuleKey: e.target.value })}
+          maxLength={200}
+          placeholder="Sin conectar"
+          className={claseInput}
+          aria-label="Identificador de Fluxi"
         />
       </label>
 

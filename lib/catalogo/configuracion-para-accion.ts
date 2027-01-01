@@ -132,6 +132,7 @@ export async function leerProgramaGeneralParaAccion(db: Db, id: string, bloquear
     cortePagoRapidoDias: programs.cortePagoRapidoDias,
     metaLeadsDia: programs.metaLeadsDia,
     exigeCedula: programs.exigeCedula,
+    fluxiRuleKey: programs.fluxiRuleKey,
   }).from(programs).where(eq(programs.id, id));
   const [fila] = bloquear ? await consulta.for("update") : await consulta;
   return fila ?? null;
@@ -152,6 +153,7 @@ const ETIQUETA_DE_CAMPO_DE_PROGRAMA = {
   corte_pago_rapido_dias: "Pago rápido",
   meta_leads_dia: "Meta de leads por día",
   exige_cedula: "Exige cédula",
+  identificador_fluxi: "Identificador de Fluxi",
 } as const;
 
 export type CampoDeProgramaVisible = keyof typeof ETIQUETA_DE_CAMPO_DE_PROGRAMA;
@@ -159,7 +161,7 @@ export type CampoDeProgramaVisible = keyof typeof ETIQUETA_DE_CAMPO_DE_PROGRAMA;
 export const etiquetaDeCampoDePrograma = (campo: CampoDeProgramaVisible) => ETIQUETA_DE_CAMPO_DE_PROGRAMA[campo];
 
 /** Como lo lee la pestaña Programa: valores con su unidad y lo no definido dicho como «sin definir», no callado. */
-export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias" | "metaLeadsDia" | "exigeCedula">): Record<CampoDeProgramaVisible, string> {
+export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "webUrl" | "diasSinActividad" | "muestraMinimaConversion" | "cortePagoRapidoDias" | "metaLeadsDia" | "exigeCedula" | "fluxiRuleKey">): Record<CampoDeProgramaVisible, string> {
   return {
     nombre: fila.nombre,
     web_url: fila.webUrl ?? "sin definir",
@@ -168,6 +170,7 @@ export function resumenDePrograma(fila: Pick<FilaProgramaGeneral, "nombre" | "we
     corte_pago_rapido_dias: fila.cortePagoRapidoDias == null ? "sin definir" : `hasta ${fila.cortePagoRapidoDias} días hábiles tras la cita`,
     meta_leads_dia: fila.metaLeadsDia == null ? "sin meta" : `${fila.metaLeadsDia} leads por día hábil`,
     exige_cedula: fila.exigeCedula ? "sí" : "no",
+    identificador_fluxi: fila.fluxiRuleKey ?? "sin definir",
   };
 }
 

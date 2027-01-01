@@ -53,6 +53,8 @@ interface DatosDelPrograma {
   /** Meta de leads por día hábil (ADR 0151 punto 5): del programa, no del ciclo; nula = sin meta. */
   metaLeadsDia: number | null;
   exigeCedula: boolean;
+  /** Identificador de Fluxi del programa; nulo = sin conectar. */
+  fluxiRuleKey: string | null;
 }
 
 interface FuenteDeLaFicha {
@@ -176,6 +178,7 @@ export async function fichaDelPrograma(
       cortePagoRapidoDias: programa.cortePagoRapidoDias == null ? null : Number(programa.cortePagoRapidoDias),
       metaLeadsDia: programa.metaLeadsDia == null ? null : Number(programa.metaLeadsDia),
       exigeCedula: Boolean(programa.exigeCedula),
+      fluxiRuleKey: (programa.fluxiRuleKey as string | null) ?? null,
     },
     cohortes: cohortes
       .map((cohorte) => aCohorteVista(cohorte, precios.get(cohorte.id) ?? null))

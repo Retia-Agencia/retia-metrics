@@ -1653,6 +1653,20 @@
       "when": 1798678960069,
       "tag": "0235_mcp_tablas_avisos_de_fluxi_591",
       "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1798820211342,
+      "tag": "0236_identificador_de_fluxi_592",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1798820218443,
+      "tag": "0237_mcp_tablas_identificador_de_fluxi_592",
+      "breakpoints": true
     }
   ]
 }

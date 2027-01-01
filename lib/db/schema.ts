@@ -362,6 +362,8 @@ export const programs = pgTable(
      * `miembros_programa.calendly_event_type`, y el escritor valida que no choquen entre tablas.
      */
     calendlyEventType: text("calendly_event_type"),
+    /** `data.rule_key` de los avisos de Fluxi que son de este programa (ticket 592). Nulo = sin conectar; no se adivina. */
+    fluxiRuleKey: text("fluxi_rule_key"),
     /**
      * La organizacion de Calendly del programa la comparten otros programas (ADR 0098, EstadoX).
      * `false` (Retia: una org por programa): toda cita de la org es del programa. `true`: solo
@@ -413,6 +415,7 @@ export const programs = pgTable(
     uniqueIndex("programs_calendly_evento_idx")
       .on(t.calendlyEventType)
       .where(sql`${t.calendlyEventType} IS NOT NULL`),
+    uniqueIndex("programs_fluxi_rule_key_idx").on(t.fluxiRuleKey),
     check("programs_dias_sin_actividad_positivo", sql`${t.diasSinActividad} > 0`),
     check("programs_corte_pago_rapido_positivo", sql`${t.cortePagoRapidoDias} IS NULL OR ${t.cortePagoRapidoDias} > 0`),
   ],
