@@ -38,8 +38,6 @@ const EXTENSIONES = new Set([".ts", ".tsx"]);
 const EXCEPCIONES: Record<string, string> = {
   "lib/pauta/sincronizar.ts":
     "Cron que recorre las cuentas publicitarias llamando a la API de Meta con el token de cada programa: la iteracion es por la API externa y cada cuenta lee y escribe sus propios objetos entre llamadas.",
-  "lib/pauta/cuadre.ts":
-    "Cron que recorre las cuentas publicitarias llamando a la API de Meta con el token de cada programa: la iteracion es por la API externa y cada cuenta lee y escribe sus propios objetos entre llamadas.",
 };
 
 const CONSULTA_EN_BUCLE = /\b(db|tx)\s*\.\s*(select|selectDistinct|selectDistinctOn|execute|query)\b/;

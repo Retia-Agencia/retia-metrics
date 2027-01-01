@@ -557,14 +557,6 @@ const COLUMNAS = {
       error: fija(RAZON.registro),
     },
   },
-  cuadresPauta: {
-    filas: "programa",
-    lectura: "pauta",
-    columnas: {
-      id: fija(RAZON.identidad), cuentaId: fija(RAZON.calculada), fecha: fija(RAZON.calculada), gastoMeta: fija(RAZON.calculada),
-      gastoCrm: fija(RAZON.calculada), revisadoEn: fija(RAZON.calculada),
-    },
-  },
   tasasCambio: {
     filas: "global",
     lectura: "pauta",

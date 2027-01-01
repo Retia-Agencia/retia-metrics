@@ -1653,6 +1653,20 @@
       "when": 1798678960069,
       "tag": "0235_mcp_tablas_avisos_de_fluxi_591",
       "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1798821802672,
+      "tag": "0236_mcp_tablas_sin_cuadres_pauta",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1798821819490,
+      "tag": "0237_borra_cuadres_pauta",
+      "breakpoints": true
     }
   ]
 }
