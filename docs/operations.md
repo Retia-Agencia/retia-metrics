@@ -128,14 +128,13 @@ editor) y en Vercel.
 | `META_SYSTEM_TOKEN` | token del usuario del sistema `retia-insights` del portafolio Agencia Retia Growth (14-oct): **solo `ads_read`**, caducidad Nunca, ve las 7 cuentas publicitarias (`docs/_archivo/hub.md` §2.4). Solo para scripts y devs; **la app no lo lee**: en producción el token vive en la base (`meta_conexiones`, 119, ADR 0062). Copia de respaldo fuera del repo en `~/.config/retia/meta.env` de desarrollo. La API exige `v26.0` | local |
 | `CALENDLY_ACCESS_TOKEN_COMUNICARTE`, `CALENDLY_ACCESS_TOKEN_TACTICAL`, `CALENDLY_ACCESS_TOKEN_COMUNICATE_CONFIANZA` | un access token por programa, de una cuenta OWNER (ve miembros, tipos de evento, citas y webhooks de su organizacion). Solo para scripts y revisiones de devs; en produccion el token vive en la base (ADR 0057) | local |
 | `SEMAFORO_SECRETO` | el secreto con que Juanito llama a `POST /api/semaforo/envios` (ADR 0089, 259); el mismo valor va en `RETIA_SEMAFORO_SECRETO` del `.env` de Juanito, local y VPS. Generado el 15-oct sin mostrarlo | Vercel |
-| `ALERTAS_SECRETO` | el secreto con que Juanito llama a `POST /api/salud/alertas` (ADR 0130, 425) | Vercel |
 | `FLUXI_WEBHOOK_SECRET` | el secreto con que Fluxi firma sus avisos a `POST /api/webhooks/fluxi` (591), uno para toda la cuenta: el mismo valor va en Fluxi, junto con esa dirección. Sin ella responde 401. Lo que llega se ve en Ajustes › Conexión de formularios, «Entregas sin programa» | Vercel |
 | `CALENDLY_PAT_LOCAL_COMUNICARTE`, `CALENDLY_PAT_LOCAL_TACTICAL` | **no se usan** (desarrollo, 29-sep). Solo los lee `seed-local`; vacios va un token de mentira |
 
 `npm run build` no necesita `.env.local`: el cliente de la base se crea de forma perezosa.
 
-Para agregar una alerta se crea una llave en `REGISTRO_DE_ALERTAS` y su prueba. El endpoint y Juanito no cambian.
-El cierre diario de las 9 p. m. sale de `textoDeCierre`; cada aviso nuevo que quede cableado agrega allí su línea.
+**Nadie avisa solo si el CRM se cae o si un formulario deja de enviar:** hay que abrir Ajustes › Conexión de formularios
+([qué revisar](./tecnica/08-automatizaciones.md#nadie-vigila-el-crm-solo)).
 
 ### 3.1 El reporte de pauta por WhatsApp (semáforo; ADR 0089, tickets 259 a 269)
 

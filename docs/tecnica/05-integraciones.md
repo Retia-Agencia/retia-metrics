@@ -34,10 +34,10 @@ Las conexiones que sirven a toda la aplicación, como el ingreso con Google o lo
 
 | Servicio | Qué deja de funcionar | Cómo se nota | Cómo se recupera |
 |---|---|---|---|
-| Typeform o Dapta | No entran leads nuevos | Alerta «fuente silenciosa»; Ajustes, Conexión de formularios | Reenvía los envíos perdidos desde el proveedor. Los repetidos no se duplican |
+| Typeform o Dapta | No entran leads nuevos | Solo al abrir Ajustes, Conexión de formularios: la fuente sale sin respuestas. Nadie avisa | Reenvía los envíos perdidos desde el proveedor. Los repetidos no se duplican |
 | Calendly | No se reserva ni se mueve desde el CRM; las citas nuevas no llegan | Error al agendar; citas que faltan en Calls | La tarea de las 8:00 a. m. repara las citas de quien reservó desde el formulario. Si la suscripción se perdió, vuelve a conectarla en Programa y compara con Calendly |
-| Meta, Marketing | El gasto y el costo por agenda quedan viejos | La fecha de sincronización en Hub, pestaña Pauta; alerta de descuadre | La sincronización de cada día trae los últimos 7 días. Un hueco más viejo requiere volver a traer esas fechas a mano |
-| Meta, Conversiones | Meta no recibe ventas ni asistencias | Alerta «eventos a Meta atascados» | Se reintenta solo con esperas crecientes. Un evento vence al acercarse a los 7 días |
+| Meta, Marketing | El gasto y el costo por agenda quedan viejos | La fecha de sincronización en Hub, pestaña Pauta. Un descuadre de gasto no se ve en ninguna pantalla | La sincronización de cada día trae los últimos 7 días. Un hueco más viejo requiere volver a traer esas fechas a mano |
+| Meta, Conversiones | Meta no recibe ventas ni asistencias | Solo al abrir Programa, Integraciones: eventos fallidos. Nadie avisa | Se reintenta solo con esperas crecientes. Un evento vence al acercarse a los 7 días |
 | Hotmart | Las compras no aparecen solas | Falta el pago en el deal | Reenvía el aviso desde Hotmart, o registra el pago a mano |
 | Fluxi | No llegan avisos. Leads, deals y llamadas no cambian | Ninguna entrega nueva de Fluxi en Ajustes, Conexión de formularios; no hay alerta | Fluxi reintenta hasta 48 horas. Los repetidos no se duplican |
 | Kapso | No se configuran plantillas ni se ve la salud del número | Mensaje de error en Programa | Revisa la llave y el número en Kapso. Hoy no detiene mensajes a leads, porque el CRM no los envía |
@@ -47,7 +47,7 @@ Las conexiones que sirven a toda la aplicación, como el ingreso con Google o lo
 | Google Drive | No se copian comprobantes ni se lee material crudo | Error en los registros de la tarea | La tarea de las 4:00 a. m. copia lo que falte |
 | TRM | No hay tasa del día nueva | La fecha de la tasa en Pauta | La siguiente tarea trae los días que falten |
 | Supadata, Anthropic, Apify o Groq | No avanzan transcripciones, traducciones, portadas o cruces | Media muestra el motivo: llave, pago o cupo | Corrige la causa. La cola sigue sola cada 5 minutos |
-| Vercel | Nada funciona: ni pantallas ni webhooks | La aplicación no abre | Espera el servicio y reenvía desde cada proveedor lo que no entró |
+| Vercel | Nada funciona: ni pantallas ni webhooks | La aplicación no abre. Nadie avisa | Espera el servicio y reenvía desde cada proveedor lo que no entró |
 | Supabase | Nada funciona, aunque `/api/health` siga respondiendo bien | Pantallas con error; webhooks con 503 | Espera el servicio. Los proveedores que reintentan entregan de nuevo |
 
 ## Formularios: Typeform y Dapta Forms

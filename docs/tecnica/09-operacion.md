@@ -180,9 +180,9 @@ Los registros técnicos están en Vercel, en Logs. Los cambios de datos están e
 | Qué pasó | Qué revisar para que no se repita |
 |---|---|
 | La aplicación quedó suspendida por el plan de alojamiento y se perdieron envíos | Compara con el proveedor y reenvía. Vigila el consumo del plan |
-| Una página de aterrizaje dejó de pasar los datos de la campaña | La alerta de traza de pauta y un envío de prueba por cada página nueva |
+| Una página de aterrizaje dejó de pasar los datos de la campaña | Los envíos pagos sin anuncio en Ajustes, Conexión de formularios, y un envío de prueba por cada página nueva |
 | Un proveedor cambió la forma de sus datos y los nombres llegaron vacíos | Abre un envío real después de cada cambio en un formulario |
-| Un formulario dejó de enviar la calificación | La alerta de envíos sin calificación |
+| Un formulario dejó de enviar la calificación | Los envíos completos sin calidad en Ajustes, Conexión de formularios |
 | Se cambió la conexión de la base y las tareas programadas también cambiaron de base | Una variable afecta toda la aplicación, no solo las pantallas |
 
 ## Cambiar un secreto

@@ -153,8 +153,6 @@ Todas usan POST, reciben y devuelven JSON, y rechazan campos que no conocen. Sin
 | `/api/agendas-nuevas` | `x-semaforo-secreto` | Closer opcional | Citas creadas en los últimos 30 minutos |
 | `/api/citas-sin-resultado` | `x-semaforo-secreto` | Nada | Citas que ya pasaron y no tienen resultado |
 | `/api/citas-sin-resultado/resumen` | `x-semaforo-secreto` | Nada | Resumen para gerencia de las que llevan más de 24 horas |
-| `/api/salud/alertas` | `x-alertas-secreto` | Nada | Alertas técnicas abiertas, con severidad |
-| `/api/salud/cierre` | `x-alertas-secreto` | Nada | Texto de cierre técnico del día |
 
 En `/api/agendas-nuevas` el CRM puede devolver la misma cita varias veces. Quien consume debe recordar qué `llamadaId` ya entregó.
 
@@ -306,8 +304,7 @@ Si no puede, esto es lo que toca construir:
 5. Agrega la ruta a la lista pública de `proxy.ts`. Sin este paso, el control de entrada la rechaza por falta de sesión.
 6. Traduce el evento con un esquema estricto y llama la función de `lib/` que ya usa la pantalla. No escribas directo en las tablas.
 7. Impide duplicados con un índice único sobre el identificador del evento.
-8. Agrega una alerta en `lib/alertas/registro.ts` para cuando deje de llegar o falle.
-9. Prueba la firma inválida, el repetido, el programa ajeno y el cuerpo mal formado.
+8. Prueba la firma inválida, el repetido, el programa ajeno y el cuerpo mal formado.
 
 Enviar eventos del CRM hacia otro sistema tampoco existe. El molde más cercano es `eventos_meta`: una bandeja de salida que se escribe en la misma transacción que el cambio y que una tarea entrega con reintentos.
 
