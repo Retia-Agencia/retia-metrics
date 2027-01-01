@@ -2,7 +2,7 @@
 
 La base de datos del CRM es PostgreSQL y guarda todo lo que la aplicación sabe: personas, oportunidades, llamadas, pagos, gasto en anuncios, contenido y rastro de cambios.
 
-La definición exacta de cada tabla está en [`lib/db/schema.ts`](../../lib/db/schema.ts), que hoy declara 95 tablas. Esta página explica cómo se relacionan las centrales y agrupa el resto.
+La definición exacta de cada tabla está en [`lib/db/schema.ts`](../../lib/db/schema.ts), que hoy declara 94 tablas. Esta página explica cómo se relacionan las centrales y agrupa el resto.
 
 ## Modelo central
 
