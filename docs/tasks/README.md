@@ -27,6 +27,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | # | Ticket |
 |---|---|
 | 578 | [Un aviso de reembolso de Hotmart deja un pendiente en el CRM](./578-aviso-de-reembolso-de-hotmart.md) |
+| 593 | [Una compra directa en Hotmart crea persona, deal y abono](./593-la-compra-de-hotmart-llega-a-students.md) |
 
 ## Rendimiento y MCP
 
@@ -39,6 +40,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 | 548 | [Media por el MCP, en lote](./548-media-por-el-mcp.md) |
 | 589 | [Cuentas de solo lectura](./589-solo-lectura.md) |
 | 591 | [Recibir los avisos de Fluxi (solo la recepción)](./591-recibir-avisos-de-fluxi.md) |
+| 592 | [Las citas de Fluxi crean persona, deal y llamada](./592-aplicar-las-citas-de-fluxi.md) |
 | 551 | [Lo que la pantalla hace y el MCP no](./551-lo-que-la-pantalla-hace-y-el-mcp-no.md) |
 | 555 | [Los huecos que dejó la prueba de las guías de onboarding](./555-huecos-del-mcp-del-onboarding.md) |
 
