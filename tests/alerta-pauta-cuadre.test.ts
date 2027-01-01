@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import { alertasDelContexto } from "@/lib/alertas/registro";
+
+// `fechaCorta` omite el año solo cuando es el de hoy: sin reloj fijo, estas fechas de 2026 cambian al pasar el año.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-13T17:00:00Z") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const AHORA = new Date("2026-11-13T10:00:00-05:00");
 const base = {
