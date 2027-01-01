@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
 import { cifrasDeProyeccion } from "@/lib/pauta/cifras-de-proyeccion";
 import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
@@ -16,6 +16,10 @@ const semaforo = (o: Partial<MetricaSemaforo> = {}): MetricaSemaforo => ({
 });
 
 describe("419: el semáforo como cuatro Cifras", () => {
+  // Una fecha corta lleva el año si no es el de hoy: sin fijar el reloj, estos textos cambian cada enero.
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime(new Date("2026-11-20T15:00:00Z")); });
+  afterAll(() => { vi.useRealTimers(); });
+
   it("el costo es el del semáforo, con sus partes, su color y la línea de otras campañas", () => {
     const c = cifrasDelSemaforo({ metrica: semaforo(), tipo: "dia", hora: "3:00 p. m.", comparar: false, programa: "Tactical" });
     expect(c.costo.textoDelValor).toBe("COP 44.800");

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { razon, razonVacia, textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
 import { calls, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -124,6 +124,10 @@ describe("419 E-2: una razón con cobertura dicha como entrada de la Cifra", () 
 });
 
 describe("419 E-2: las cifras clave de Comercial", () => {
+  // Una fecha corta lleva el año si no es el de hoy: sin fijar el reloj, estos textos cambian cada enero.
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime(new Date("2026-11-20T15:00:00Z")); });
+  afterAll(() => { vi.useRealTimers(); });
+
   it("ventas sobre llamadas queda vacía cuando no hay realizadas", () => {
     const cifras = cifrasDelDia({
       embudo: embudo({ conShow: 0, vendidos: 0 }),

@@ -1,5 +1,5 @@
 import { abonoDePrueba } from "./helpers/catalogo-de-prueba";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { abonos, deals, dealEtapaHistorial, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -45,6 +45,10 @@ const textosDe = (c: CifraDeMetrica): string[] => [
 ];
 
 describe("419 E-2: Vendido, Recaudado y Por cobrar", () => {
+  // Una fecha corta lleva el año si no es el de hoy: sin fijar el reloj, estos textos cambian cada enero.
+  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime(new Date("2026-11-20T15:00:00Z")); });
+  afterAll(() => { vi.useRealTimers(); });
+
   it("los tres valores son los de la consulta; Recaudado dice qué parte de lo vendido y Por cobrar trae su resta", () => {
     const c = cifrasDeDinero({ dinero, caja: [], explicaciones, contexto });
     expect([c.vendido.textoDelValor, c.recaudado.textoDelValor, c.porCobrar.textoDelValor]).toEqual(["USD 3.000,00", "USD 2.000,00", "USD 1.000,00"]);
