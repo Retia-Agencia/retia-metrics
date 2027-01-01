@@ -1,9 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import type { ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
 import { cifrasDeProyeccion } from "@/lib/pauta/cifras-de-proyeccion";
 import type { ProyeccionDeRoas } from "@/lib/queries/proyeccion-roas";
 import { cifrasDelSemaforo, motivoSinCosto } from "@/lib/semaforo/cifras-del-semaforo";
 import type { MetricaSemaforo } from "@/lib/semaforo/semaforo";
+
+// `fechaCorta` omite el año solo cuando es el de hoy: sin reloj fijo, estas fechas de 2026 cambian al pasar el año.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T17:00:00Z") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 /** 419 paso 3: el semáforo como cuatro Cifras (diseño §4.2) y la proyección del ROAS como dos (§4.5). */
 const semaforo = (o: Partial<MetricaSemaforo> = {}): MetricaSemaforo => ({
