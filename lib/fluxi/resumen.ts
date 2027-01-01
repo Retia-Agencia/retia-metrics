@@ -1,5 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
-import { calls, deals, sobresCrudos } from "@/lib/db/schema";
+import { calls, deals, programs, sobresCrudos } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
 import { vigente } from "@/lib/queries/vigente";
@@ -8,7 +8,8 @@ import { leerResumenDeFluxi } from "./aviso";
 const CONVERSACION = sql<string | null>`${calls.raw}->>'conversacionFluxi'`;
 
 /**
- * Deja en el deal los resúmenes de Fluxi que esperan por su conversación (592), cada uno una sola vez. El resumen y la cita
+ * Deja en el deal los resúmenes de Fluxi que esperan por su conversación, cada uno una sola vez y solo en su programa
+ * (`rule_key`; el que no lo trae va a la última cita de la conversación). El resumen y la cita
  * llegan en cualquier orden: la llaman el aviso del resumen, el de la cita y el momento en que la llamada entra a un deal. El
  * candado por conversación hace que, si llegan a la vez, el segundo vea lo que guardó el primero.
  *
@@ -26,20 +27,24 @@ export async function dejarResumenesDeFluxi(tx: Db, de: { conversacion: string }
   if (!conversacion) return false;
 
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`fluxi:conversacion:${conversacion}`}, 0))`);
-  const [destino] = await tx.select({ dealId: deals.id }).from(calls)
+  const destinos = await tx.select({ dealId: deals.id, regla: programs.fluxiRuleKey }).from(calls)
     .innerJoin(deals, and(eq(deals.id, calls.dealId), vigente(deals)))
+    .innerJoin(programs, eq(programs.id, calls.programId))
     .where(and(eq(calls.origen, "fluxi"), eq(CONVERSACION, conversacion), vigente(calls)))
-    .orderBy(desc(calls.createdAt)).limit(1);
-  if (!destino) return false;
+    .orderBy(desc(calls.createdAt));
+  if (destinos.length === 0) return false;
 
-  const pendientes = await tx.update(sobresCrudos).set({ resumenPendienteDe: null })
-    .where(eq(sobresCrudos.resumenPendienteDe, conversacion))
-    .returning();
-  for (const { cuerpo } of pendientes) {
+  const pendientes = await tx.select({ id: sobresCrudos.id, cuerpo: sobresCrudos.cuerpo }).from(sobresCrudos)
+    .where(eq(sobresCrudos.resumenPendienteDe, conversacion));
+  let dejados = 0;
+  for (const { id, cuerpo } of pendientes) {
     const aviso = leerResumenDeFluxi(JSON.parse(cuerpo));
-    if (!aviso) continue;
+    const destino = aviso && destinos.find(({ regla }) => aviso.regla === null || aviso.regla === regla);
+    if (!destino) continue;
+    await tx.update(sobresCrudos).set({ resumenPendienteDe: null }).where(eq(sobresCrudos.id, id));
     const decision = aviso.event === "lead.qualified" ? "calificó a la persona" : "descartó a la persona";
     await dejarNotaDelSistema(tx, destino.dealId, `Resumen escrito por Fluxi, que ${decision}:\n${aviso.resumen}`);
+    dejados += 1;
   }
-  return pendientes.length > 0;
+  return dejados > 0;
 }

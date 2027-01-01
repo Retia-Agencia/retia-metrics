@@ -43,7 +43,7 @@ type ResultadoCorregible = "show" | "no_show" | "cancelada";
  *
  * El resultado se marca y se corrige en cualquier etapa; Reagendada solo con el deal abierto.
  *
- * Una cita de Fluxi no ofrece Cancelada ni Reagendada: eso se hace allá y llega solo (592).
+ * Una cita de Fluxi no ofrece Cancelada ni Reagendada: eso se hace allá y llega solo.
  *
  * Los motivos que piden texto ("Otro") no se ofrecen aquí, porque marcar la llamada no
  * escribe un comentario; ese caso entra por Anotar.

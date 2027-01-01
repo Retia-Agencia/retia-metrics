@@ -6,7 +6,7 @@ import { agendaDeOrigen } from "@/lib/deals/estado-de-llamada";
 import { agendadaSql, reagendadaSql } from "@/lib/deals/resultados-de-llamada";
 
 /**
- * ¿Esta llamada sin deal se asigna a mano? Solo si la trajo Calendly (ADR 0049; Mani, 30-sep) o Fluxi (592).
+ * ¿Esta llamada sin deal se asigna a mano? Solo si la trajo Calendly o Fluxi (ADR 0049).
  *
  * La suelta es la cita que el emparejador no pudo colgar SIN DUDA, y un closer la cuelga desde
  * el Inbox o desde Calls. Las llamadas de la hoja que la migracion no pudo colgar (078) tambien

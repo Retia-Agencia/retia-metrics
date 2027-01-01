@@ -124,7 +124,7 @@ export async function reemplazarCitasAnteriores(
       anterior.id,
       { resultado: "reagendada" },
     );
-    // El CRM cancela sola la de Calendly; la de Fluxi la cancela alguien allá (592).
+    // El CRM cancela sola la de Calendly; la de Fluxi la cancela alguien allá.
     const cancelacion = anterior.origen === "fluxi" ? "hay que cancelarla en Fluxi" : "se cancela en Calendly";
     await dejarNotaDelSistema(
       tx,

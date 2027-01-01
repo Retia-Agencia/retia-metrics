@@ -6,7 +6,7 @@ import { recibirAviso } from "@/lib/ingesta/recepcion";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-/** Los avisos de Fluxi, de toda la cuenta. Se guardan sin programa (591) y los de una cita se aplican (592). */
+/** Los avisos de Fluxi, de toda la cuenta. Se guardan sin programa (591) y los de una cita se aplican. */
 export async function POST(req: Request) {
   return recibirAviso(req, {
     db,

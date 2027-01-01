@@ -23,9 +23,9 @@ producción antes del 12-ene-2027, cuando empiezan las llamadas de venta.
 | Aviso | Efecto |
 |---|---|
 | `appointment.booked`, `confirmed` | Una sola llamada `agendada`, aunque lleguen los dos, a la vez o al revés |
-| `appointment.updated` | Con correo nuevo, busca o crea la persona y el deal y le cuelga la cita. Con otro closer, cambia el dueño. Con otra hora, es una reagenda |
+| `appointment.updated` | Con correo nuevo, busca o crea la persona y el deal y le cuelga la cita. Si la cita ya tiene deal y el correo es de otra persona, no se mueve: queda una nota. Con otro closer, cambia el dueño. Con otra hora, es una reagenda |
 | `appointment.rescheduled` | Como una reagenda de Calendly: la vieja queda `reagendada` y nace otra con la hora nueva. Si una persona ya marcó la vieja, conserva su resultado |
-| `appointment.cancelled` | Como una cancelación de Calendly. Si la persona la retoma (`confirmed` otra vez), nace otra llamada en el mismo deal. Si alguien ya marcó la llamada, no se toca y queda una nota |
+| `appointment.cancelled` | Como una cancelación de Calendly. Si la persona la retoma (`confirmed` otra vez; un `updated` sin estado no basta), nace otra llamada en el mismo deal. Si alguien ya marcó la llamada, no se toca y queda una nota |
 | `lead.qualified`, `disqualified` | No crean nada. Al colgar la cita, su resumen queda como nota del sistema en el deal (se une por `conversation_id`) |
 | Cualquiera con `test: true`, asistencia y ventas | Se guardan y no se aplican |
 
@@ -43,7 +43,7 @@ producción antes del 12-ene-2027, cuando empiezan las llamadas de venta.
 ## Supuestos con los que se construye
 
 - **S1. Sin correo**, la cita queda suelta en Calls y en el Inbox del closer, con nombre y teléfono; el deal se crea al llegar el
-  correo o a mano. El teléfono solo sugiere. Si es falso: hay que unir por teléfono y enmendar el ADR 0035.
+  correo o a mano. El teléfono solo sugiere: si ya es de otra persona, el deal nuevo lo dice en una nota. Si es falso: hay que unir por teléfono y enmendar el ADR 0035.
 - **S2. Quien califica sin agendar** no crea persona ni deal. Si es falso: sube el número de leads del programa.
 - **S3. Cuentan en el Hub** como cualquier cita o venta; la llamada dice «WhatsApp (Fluxi)» y el origen que la persona ya tenía se conserva. **Por
   decidir:** sin formulario, el deal sale «Sin envío de origen» (ADR 0060); agruparlo como Fluxi pide enmendarlo y cambiar las vistas.
@@ -61,7 +61,7 @@ producción antes del 12-ene-2027, cuando empiezan las llamadas de venta.
   lo que hoy pregunta por `origen = "calendly"`: aviso de agenda nueva, deshacer, anular, auditoría.
 - **`event_id` identifica un aviso** (proveedor, 1-ene): si una cita cancelada se retoma, su `confirmed` llega con sufijo `:r1`, `:r2`, y
   `cancelled` igual. El `appointment_id` es el mismo y no hay otro `booked`. Aplicar dos veces el mismo aviso no cambia nada. Si
-  cambia una cita cuya llamada se anuló en el CRM, el aviso queda con error: se recupera la llamada y se reprocesa.
+  cambia una cita cuya llamada se anuló en el CRM, el aviso queda con error hasta recuperarla; si era una suelta descartada, nace otra.
 
 ## Plan
 

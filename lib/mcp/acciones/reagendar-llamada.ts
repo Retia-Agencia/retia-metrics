@@ -29,7 +29,7 @@ interface Objetivo extends ObjetivoAccionMcp, PedidoDeHora {
 async function exigirLlamadaDelDeal(db: Db, actor: Parameters<typeof exigirLlamadaVisible>[1], objetivo: Objetivo) {
   const llamada = await exigirLlamadaVisible(db, actor, objetivo.llamadaId);
   if (llamada.dealId !== objetivo.id) throw new ErrorDeApp("No existe esa llamada en el deal.", 404);
-  await exigirCitaQueSeMueveAqui(db, objetivo.id);
+  await exigirCitaQueSeMueveAqui(db, objetivo.llamadaId);
 }
 
 export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: string; movioAAgendado: boolean; diferido: AplicacionAccionMcp["diferido"] }> = {
@@ -110,7 +110,7 @@ export const reagendarLlamadaMcp: AccionMcp<typeof argumentos, { llamadaId: stri
     const escrito = await reagendarLlamadaSinCalendly(
       db,
       actor,
-      { callId: objetivo.llamadaId, notas: objetivo.notas, ...await citaElegida(db, objetivo.id, horaElegida, { anotarReserva: opciones.anotarReserva, reagenda: true }) },
+      { callId: objetivo.llamadaId, notas: objetivo.notas, ...await citaElegida(db, objetivo.id, horaElegida, { anotarReserva: opciones.anotarReserva, reagendaDe: objetivo.llamadaId }) },
       undefined,
       { origen: "mcp" },
     );

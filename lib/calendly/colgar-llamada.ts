@@ -715,7 +715,9 @@ export async function asignarLlamadaSueltaSinCalendly(
           fechaAgenda: calls.fechaAgenda,
         })
         .from(calls)
-        .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));
+        .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)))
+        // Tomada desde la lectura, para que un aviso simultáneo espere en vez de pisarse. Primero la llamada y luego el deal, como `aplicarCita`.
+        .for("no key update");
       // Inexistente, ya asignada, anulada o de un programa ajeno: el mismo 404.
       // Programa operativo (ADR 0149): con la capacidad sola, además, membresía activa.
       if (!llamada || !(await programaOperativo(tx, actor, llamada.programId))) {
@@ -788,7 +790,7 @@ export async function descartarLlamadaSuelta(
 
 /**
  * La persona de una suelta: el correo es el de la cita. Una de Fluxi puede llegar sin correo: lo escribe quien crea el deal, y
- * el nombre y el teléfono que no escriba son los del aviso (592).
+ * el nombre y el teléfono que no escriba son los del aviso.
  */
 export function personaDeLaSuelta(
   llamada: { origen: string; emailLead: string | null; nombre: string | null; telefono: string | null },
@@ -842,7 +844,8 @@ export async function crearDealDesdeSueltaSinCalendly(
           ...COLUMNAS_DE_LA_PERSONA,
         })
         .from(calls)
-        .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));
+        .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)))
+        .for("no key update");
       // Programa operativo (ADR 0149): con la capacidad sola, además, membresía activa.
       if (!llamada || !(await programaOperativo(tx, actor, llamada.programId))) {
         throw new ErrorDeApp("No existe esa llamada suelta.", 404);

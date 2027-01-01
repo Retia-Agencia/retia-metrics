@@ -93,7 +93,7 @@ El CRM guarda cada aviso una sola vez y luego lo aplica. El programa sale del id
 
 | Aviso | Qué hace en el CRM |
 |---|---|
-| Cita reservada, confirmada o actualizada | Crea una sola llamada, con el closer de la cita. Con correo, busca a la persona y su deal, o los crea. Sin correo, queda como llamada suelta |
+| Cita reservada, confirmada o actualizada | Crea una sola llamada, con el closer de la cita. Con correo, busca a la persona y su deal, o los crea. Sin correo, queda como llamada suelta. Si la cita ya tiene deal y llega el correo de otra persona, no se mueve: el deal recibe una nota |
 | Cita movida | La llamada anterior queda como reagendada y nace otra con la hora nueva |
 | Cita cancelada | La llamada queda cancelada. Si alguien ya había marcado su resultado, se respeta y el deal recibe una nota |
 | Persona que califica o no califica | Su resumen queda como nota del deal cuando la cita tiene uno. No crea leads ni deals |

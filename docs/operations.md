@@ -192,7 +192,7 @@ El agente de Fluxi agenda en WhatsApp y avisa al CRM. Una sola dirección y un s
    con el origen «WhatsApp (Fluxi)»; las que llegaron sin correo, en el Inbox, sin deal.
 3. **Un aviso con error:** lee el error ahí mismo, corrige la causa y usa «Reprocesar». Se puede repetir hasta que funcione y
    nunca aplica dos veces el mismo aviso. Si ningún programa tiene el identificador, guárdalo primero en Programa. Si la
-   llamada está anulada, recupérala primero. Por el MCP no se reprocesa: el aviso no tiene programa.
+   llamada anulada tenía deal, recupérala primero. Por el MCP no se reprocesa: el aviso no tiene programa.
 4. **Apagar un programa:** borra su identificador. Sus avisos siguen llegando y quedan con error, para reprocesarlos si se
    vuelve a conectar. Las citas que ya entraron se quedan, y dejan de recibir los cambios que se hagan en Fluxi.
 5. **Apagar todo:** quita `FLUXI_WEBHOOK_SECRET` en Vercel y vuelve a desplegar. El CRM responde 401 y no guarda nada. Fluxi

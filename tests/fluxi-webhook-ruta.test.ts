@@ -38,10 +38,12 @@ afterAll(async () => {
   await cerrar();
 });
 
+const REGLA = "regla-de-prueba";
+
 const aviso = (extra: Record<string, unknown> = {}) => ({
   event: "lead.qualified", event_id: "evt_1", version: 1, test: false, occurred_at: "2026-12-30T15:00:00Z",
   account_id: "cuenta", contact: { email: "ana@correo.test" },
-  data: { conversation_id: 55, summary: "Quiere empezar en enero." }, ...extra,
+  data: { conversation_id: 55, summary: "Quiere empezar en enero.", rule_key: REGLA }, ...extra,
 });
 
 /** De hace dos días: Fluxi reintenta hasta 48 horas y no dice si renueva la hora. */
@@ -56,8 +58,6 @@ async function enviar(cuerpo: unknown, firma?: string | null) {
   const { POST } = await import("@/app/api/webhooks/fluxi/route");
   return POST(new Request("https://crm.test/api/webhooks/fluxi", { method: "POST", headers, body: texto }));
 }
-
-const REGLA = "regla-de-prueba";
 
 /** Un aviso de cita con la forma de las muestras del proveedor: el correo solo llega cuando la persona lo da. */
 function cita(evento: string, { correo, hora = "15:00:00", vendedor = "vera@crm.test", id = 7001, dia = 12, ...extra }:
@@ -218,6 +218,18 @@ describe("las citas de Fluxi", () => {
     expect([await llamadas(), await losDeals()]).toEqual(despues);
   });
 
+  // Falla si el correo de otra persona mueve la cita de deal, si el cambio queda en silencio o si cada aviso repite la nota.
+  it("otro correo en una cita que ya tiene deal deja una sola nota y no la mueve", async () => {
+    await enviar(cita("confirmed", { correo: "ana@correo.test" }));
+    const [{ id: dealId }] = await losDeals();
+    for (const hora of ["16:00:00", "16:30:00"]) await enviar(cita("updated", { correo: "luz@correo.test", hora }));
+    await enviar(cita("updated", { correo: "ana@correo.test", hora: "17:00:00" }));
+    await enviar(cita("updated", { correo: "luz@correo.test", hora: "17:30:00" }));
+    expect((await llamadas()).map((c) => c.dealId)).toEqual([dealId]);
+    expect(await losDeals()).toHaveLength(1);
+    expect((await db.select().from(dealActividades)).map((a) => a.nota)).toEqual([expect.stringContaining("luz@correo.test")]);
+  });
+
   // Falla si una cita de Fluxi reemplazada se busca en Calendly, o si su nota dice que se cancela allá.
   it("otra cita de la misma persona reemplaza la anterior en el mismo deal, sin llamar a Calendly", async () => {
     const red = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("sin red"));
@@ -239,7 +251,7 @@ describe("las citas de Fluxi", () => {
   const resumenes = async () => (await db.select().from(dealActividades)).map((a) => a.nota!).filter((nota) => nota.startsWith("Resumen escrito por Fluxi"));
 
   // Falla si un aviso repetido crea o cambia algo, si el resumen que llega antes que la cita se pierde, si el que llega
-  // después no queda o queda dos veces, si el enlace lleva el `:2` de la huella, si la reagenda o la cita retomada abren otro deal, si la cita retomada
+  // después no queda o queda dos veces, si uno de otro programa cae en este deal, si el enlace lleva el `:2` de la huella, si la reagenda o la cita retomada abren otro deal, si la cita retomada
   // sigue cancelada, o si algo de esto llama a Calendly.
   it("la secuencia completa deja una persona, un deal con su closer y una llamada por cada hora o vuelta de la cita", async () => {
     const red = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("sin red"));
@@ -269,6 +281,7 @@ describe("las citas de Fluxi", () => {
       const descarte = aviso({ event: "lead.disqualified", event_id: "evt_2", data: { conversation_id: 55, summary: "Ya no quiere." } });
       for (const cuerpo of [descarte, descarte]) await enviar(cuerpo);
       expect((await resumenes()).filter((nota) => nota.includes("Ya no quiere."))).toHaveLength(1);
+      await enviar(aviso({ event_id: "evt_3", data: { conversation_id: 55, summary: "De otro programa.", rule_key: "otra-regla" } }));
       expect(await resumenes()).toHaveLength(2);
       expect(red).not.toHaveBeenCalled();
     } finally {
@@ -302,7 +315,7 @@ describe("las citas de Fluxi", () => {
     expect(await losDeals()).toMatchObject([{ leadId: lead.id, submissionOrigenId: reciente.id }]);
   });
 
-  // Falla si una cancelación vieja pisa una reagenda nueva, si un aviso atrasado revive una cita cancelada, si se pierde la
+  // Falla si una cancelación vieja pisa una reagenda nueva, si un aviso atrasado o un `updated` sin estado revive una cita cancelada, si se pierde la
   // cancelación de una cita que nunca se vio, o si al llegar el correo la llamada movida se queda suelta.
   it("al revés: manda el aviso más nuevo, aunque sea el primero que llega", async () => {
     await enviar(cita("rescheduled", { dia: 14, hora: "16:00:00" }));
@@ -315,6 +328,8 @@ describe("las citas de Fluxi", () => {
     expect(await llamadasSueltasDelPrograma(db, programId)).toHaveLength(1);
     await enviar(cita("cancelled", { correo: "ana@correo.test", dia: 15, hora: "19:00:00" }));
     await enviar(cita("confirmed", { dia: 15, hora: "18:00:00" }));
+    const sinEstado = cita("updated", { dia: 16, hora: "19:30:00" });
+    await enviar({ ...sinEstado, data: { ...sinEstado.data, status: undefined } });
     expect(await historia()).toEqual([["fluxi:7001", "reagendada", 14], ["fluxi:7001:2", "cancelada", 15]]);
     expect(await losDeals()).toMatchObject([{ etapa: "agendado", pendiente: "reagenda", ownerUserId: vera }]);
     expect((await llamadas()).filter((c) => c.dealId === null)).toEqual([]);
@@ -343,8 +358,25 @@ describe("las citas de Fluxi", () => {
     expect((await lista()).filter((e) => e.reprocesable).map((e) => e.errorSobre)).toEqual([expect.stringContaining("anulada")]);
   });
 
+  // Falla si la cita que sigue a una suelta descartada se pierde o pide recuperar una llamada que no se puede recuperar.
+  it("una suelta descartada no frena la cita: la hora nueva y la retomada nacen sueltas, y con correo entran a su deal", async () => {
+    const descartar = (huella: string) => db.update(calls)
+      .set({ anuladoEn: new Date(), anuladoPor: vera, motivoAnulacion: "Prueba" }).where(eq(calls.huellaFila, huella));
+    await enviar(cita("booked"));
+    await descartar("fluxi:7001");
+    await enviar(cita("rescheduled", { dia: 14, hora: "16:00:00" }));
+    expect((await llamadasSueltasDelPrograma(db, programId)).map((s) => s.fechaAgenda?.getUTCDate())).toEqual([14]);
+
+    await descartar("fluxi:7001:2");
+    await enviar(cita("cancelled", { dia: 14, hora: "17:00:00" }));
+    await enviar(cita("confirmed", { correo: "ana@correo.test", dia: 14, hora: "18:00:00" }));
+    expect(await historia()).toEqual([["fluxi:7001", "agendada", 12], ["fluxi:7001:2", "agendada", 14], ["fluxi:7001:3", "agendada", 14]]);
+    const [deal] = await losDeals();
+    expect((await llamadas()).filter((c) => c.dealId !== null)).toEqual([expect.objectContaining({ huellaFila: "fluxi:7001:3", dealId: deal.id })]);
+  });
+
   // Falla si el servidor deja mover o cancelar desde el CRM una cita de Fluxi, si alcanza a reservar en Calendly antes de
-  // rechazarlo, o si tampoco deja marcar que la persona no asistió.
+  // rechazarlo, si tampoco deja marcar que la persona no asistió, o si la cita de Fluxi frena mover otra del mismo deal.
   it("mover o cancelar la cita se rechaza y manda a Fluxi; el resultado sí se marca", async () => {
     await enviar(cita("confirmed", { correo: "ana@correo.test" }));
     const [{ id: callId, dealId }] = await llamadas();
@@ -354,7 +386,7 @@ describe("las citas de Fluxi", () => {
     const enFluxi = { message: expect.stringContaining("Esta cita es de Fluxi") };
     try {
       await expect(reagendarLlamadaSinCalendly(db, actor, { callId, fechaAgenda: new Date("2099-01-20T15:00:00Z") })).rejects.toMatchObject(enFluxi);
-      await expect(citaElegida(db, dealId!, { tipo: "calendly", fecha: new Date("2099-01-20T15:00:00Z") }, { anotarReserva: vi.fn(), reagenda: true }))
+      await expect(citaElegida(db, dealId!, { tipo: "calendly", fecha: new Date("2099-01-20T15:00:00Z") }, { anotarReserva: vi.fn(), reagendaDe: callId }))
         .rejects.toMatchObject(enFluxi);
       await expect(marcarFallidaSinCalendly(db, actor, { callId, resultado: "cancelada" })).rejects.toMatchObject(enFluxi);
       expect(red).not.toHaveBeenCalled();
@@ -363,6 +395,12 @@ describe("las citas de Fluxi", () => {
       await marcarFallidaSinCalendly(db, actor, { callId, resultado: "no_show" }, { ahora: new Date("2099-01-13T15:00:00Z") });
       await expect(corregirResultado(db, actor, { callId, resultado: "cancelada", motivo: "Avisó antes" })).rejects.toMatchObject(enFluxi);
       expect(await historia()).toEqual([["fluxi:7001", "no_show", 12]]);
+
+      await db.update(calls).set({ resultado: "agendada" }).where(eq(calls.id, callId));
+      const [otra] = await db.insert(calls)
+        .values({ programId, dealId, origen: "crm", resultado: "agendada", fechaAgenda: new Date("2099-01-18T15:00:00Z") }).returning();
+      await expect(citaElegida(db, dealId!, { tipo: "manual", dia: "2099-01-20", hora: "10:00", link: "https://meet.example.com/cita" },
+        { anotarReserva: vi.fn(), reagendaDe: otra.id })).resolves.toMatchObject({ fechaAgenda: new Date("2099-01-20T15:00:00Z") });
     } finally {
       red.mockRestore();
     }

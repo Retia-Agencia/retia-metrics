@@ -15,6 +15,8 @@ import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
 import { agendadaSql, estaAgendada, fueCancelada, fueReagendada } from "@/lib/deals/resultados-de-llamada";
 import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
+import { avisoDeParecido, buscarParecidos } from "@/lib/leads/parecidos";
+import { esquemaCorreoDePersona } from "@/lib/mutations/personas";
 import { insertarContactosDeAlta } from "@/lib/ingesta/contactos-de-alta";
 import { enviosDeOrigenPorLead } from "@/lib/ingesta/envio-de-origen";
 import { normalizarEmail } from "@/lib/ingesta/identidad";
@@ -26,20 +28,22 @@ import { enlaceDeCitaDeFluxi } from "./cita";
 import { dejarResumenesDeFluxi } from "./resumen";
 
 /**
- * Lo que un aviso de Fluxi le hace al CRM (592): su cita, la persona, el deal y el dueño, con las reglas de Calendly
+ * Lo que un aviso de Fluxi le hace al CRM: su cita, la persona, el deal y el dueño, con las reglas de Calendly
  * (`emparejarLlamada`, `closerHost`, `colgarSueltaEnDeal`, `reagendarCita`, `marcarCitaFallida`). La diferencia: con correo
  * y sin deal abierto, el deal se crea solo.
  *
  * Una cita es una o varias llamadas: cada hora nueva y cada vez que se retoma nace otra, y manda la última. Los avisos
  * llegan repetidos, a la vez o al revés, así que se compara el estado que traen (la hora, si está cancelada) con el de esa
  * llamada, no el nombre del evento. `calls_huella_idx` impide repetir una llamada, y en su `calls.raw` quedan `avisoFluxi`
- * (el instante del último aviso aplicado: uno más viejo no cambia nada) y `canceladaEnFluxi`.
+ * (el instante del último aviso aplicado: uno más viejo no cambia nada), `canceladaEnFluxi` y `correosAvisados`.
  *
  * `lead.qualified` y `lead.disqualified` traen el resumen de la conversación, que queda como nota del deal (`resumen.ts`).
  */
 
 /** Los demás se guardan sin aplicar. */
 const EVENTOS_DE_CITA = ["booked", "confirmed", "updated", "rescheduled", "cancelled"].map((evento) => `appointment.${evento}`);
+/** Los que retoman una cita cancelada aunque no digan su estado; un `updated` solo la retoma si dice que está confirmada. */
+const EVENTOS_QUE_RETOMAN = ["booked", "confirmed", "rescheduled"].map((evento) => `appointment.${evento}`);
 const ETAPAS_CERRADAS = ["ganado_completo", "cierre_perdido"] as const;
 
 /** La primera llamada de la cita lleva `fluxi:<cita>`; las siguientes, `fluxi:<cita>:2`, `:3`… */
@@ -53,6 +57,8 @@ const esDeLaCita = (appointmentId: string) => {
 
 /** Un texto que puede faltar: ausente, vacío o de otro tipo es lo mismo que no traerlo. */
 const opcional = z.string().trim().min(1).nullish().catch(null).transform((valor) => valor ?? null);
+/** Un correo a medias («ana@») cuenta como no traerlo: la cita queda suelta en vez de crear a una persona con él. */
+const correoOpcional = esquemaCorreoDePersona.nullish().catch(null).transform((valor) => valor ?? null);
 /** Con zona obligatoria: sin ella, la hora se leería corrida sin que nada falle. */
 const instante = z.string().regex(/T.*(Z|[+-]\d{2}:?\d{2})$/i)
   .transform((valor) => new Date(valor))
@@ -61,7 +67,7 @@ const instante = z.string().regex(/T.*(Z|[+-]\d{2}:?\d{2})$/i)
 const esquemaDeAviso = z.object({
   event: z.string(),
   occurred_at: instante,
-  contact: z.object({ name: opcional, phone: opcional, email: opcional }).nullish().catch(null),
+  contact: z.object({ name: opcional, phone: opcional, email: correoOpcional }).nullish().catch(null),
   data: z.object({
     appointment_id: idDeFluxi.refine((valor) => !valor.includes(":")),
     conversation_id: idDeFluxi.nullish().catch(null),
@@ -154,7 +160,7 @@ async function aplicarCita(tx: Db, aviso: AvisoDeCita): Promise<CitaACancelar[] 
   const cancela = aviso.event === "appointment.cancelled" || aviso.data.status === "cancelled";
 
   if (!previa) {
-    const llamada = await crearLlamada(tx, programa.id, aviso, host);
+    const llamada = await crearLlamada(tx, programa.id, aviso, closers);
     const citasACancelar = await colgarPorCorreo(tx, llamada, aviso, closers, cancela);
     if (cancela) await cancelar(tx, llamada.id, aviso);
     return citasACancelar;
@@ -170,24 +176,34 @@ async function aplicarCita(tx: Db, aviso: AvisoDeCita): Promise<CitaACancelar[] 
   if (desfase < 0 || (desfase === 0 && estabaCancelada)) return null;
   const otraHora = previa.fechaAgenda?.getTime() !== aviso.data.starts_at.getTime()
     && (desfase > 0 || aviso.event === "appointment.rescheduled");
-  const hayCitaNueva = !cancela && (estabaCancelada || otraHora);
+  const retoma = EVENTOS_QUE_RETOMAN.includes(aviso.event) || aviso.data.status === "confirmed";
+  const hayCitaNueva = !cancela && (estabaCancelada ? retoma : otraHora);
 
   if (previa.anuladoEn !== null) {
+    // Se anota aunque esté anulada: sin esto, retomar la cita a la misma hora no se notaría.
+    if (cancela && !estabaCancelada) {
+      await editarConRastro(contextoDe(tx, aviso), previa.id, { raw: { ...raw, ...datosDe(aviso), canceladaEnFluxi: true } });
+    }
     if (!hayCitaNueva) return null;
+    // Una suelta descartada no se puede recuperar: la cita sigue en otra llamada.
+    if (previa.dealId === null) {
+      return colgarPorCorreo(tx, await crearLlamada(tx, programa.id, aviso, closers, previa), aviso, closers);
+    }
     throw new ErrorDeApp(
       `La cita quedó para el ${fechaHoraEnBogota(aviso.data.starts_at)} en Fluxi, pero su llamada está anulada en el CRM. Recupérala y reprocesa el aviso.`,
       422,
     );
   }
-  if (hayCitaNueva) return moverCita(tx, previa, aviso, closers);
+  const correo = aviso.contact?.email ?? null;
+  const conAvisados = { ...raw, ...await avisarSiElCorreoEsDeOtro(tx, previa, correo) };
+  if (hayCitaNueva) return moverCita(tx, { ...previa, raw: conAvisados }, aviso, closers);
 
   const agendada = estaAgendada(previa.resultado);
-  const correo = normalizarEmail(aviso.contact?.email);
   const cambioDeVendedor = agendada && !cancela && vendedor !== null
     && normalizarEmail(vendedor) !== normalizarEmail(previa.calendlyHostEmail);
   // A la llamada que ya tiene resultado solo se le anota el aviso: lo que marcó una persona no se toca.
   await editarConRastro(contextoDe(tx, aviso), previa.id, {
-    raw: { ...raw, ...datosDe(aviso) },
+    raw: { ...conAvisados, ...datosDe(aviso) },
     ...(agendada && correo ? { emailLead: correo } : {}),
     ...(cambioDeVendedor ? { calendlyHostEmail: vendedor, closerUserId: host } : {}),
   });
@@ -210,7 +226,7 @@ const rawDe = (llamada: Llamada) => (llamada.raw ?? {}) as Record<string, unknow
 
 const contextoDe = (tx: Db, { contact, data }: AvisoDeCita) => ({
   db: tx, tabla: calls, nombreTabla: "calls" as const, actorId: null,
-  etiqueta: normalizarEmail(contact?.email) ?? contact?.name ?? huellaDeCitaDeFluxi(data.appointment_id),
+  etiqueta: contact?.email ?? contact?.name ?? huellaDeCitaDeFluxi(data.appointment_id),
 });
 
 /** Lo que el aviso no trae se omite: no borra lo que ya se sabía. */
@@ -226,21 +242,54 @@ async function leerLlamada(tx: Db, id: string): Promise<Llamada> {
   return llamada;
 }
 
-/** La primera llamada de la cita, suelta. */
-async function crearLlamada(tx: Db, programId: string, aviso: AvisoDeCita, host: string | null): Promise<Llamada> {
-  return leerLlamada(tx, await crearConRastro(contextoDe(tx, aviso), {
-    dealId: null,
-    programId,
-    emailLead: normalizarEmail(aviso.contact?.email),
+/** Los datos de la primera llamada de la cita, o de la que sigue a `previa`: esa hereda lo que el aviso no trae. */
+function datosDeLlamada(aviso: AvisoDeCita, closers: readonly CloserDelPrograma[], previa?: Llamada) {
+  const cita = aviso.data.appointment_id;
+  const vez = previa ? Number(previa.huellaFila!.slice(huellaDeCitaDeFluxi(cita).length + 1) || 1) + 1 : 1;
+  const vendedor = aviso.data.seller_email ?? previa?.calendlyHostEmail ?? null;
+  return {
+    huellaFila: huellaDeCitaDeFluxi(cita, vez),
+    emailLead: aviso.contact?.email ?? previa?.emailLead ?? null,
     fechaAgenda: aviso.data.starts_at,
-    calendlyHostEmail: aviso.data.seller_email,
-    closerUserId: host,
-    resultado: "agendada" as const,
+    calendlyHostEmail: vendedor,
+    closerUserId: closerHost(vendedor, closers),
     origen: "fluxi",
-    linkCalendly: enlaceDeCitaDeFluxi(aviso.data.appointment_id),
-    huellaFila: huellaDeCitaDeFluxi(aviso.data.appointment_id),
-    raw: { ...datosDe(aviso), reservadaEn: aviso.occurred_at.toISOString() },
+    linkCalendly: enlaceDeCitaDeFluxi(cita),
+    raw: {
+      ...(previa ? rawDe(previa) : {}), ...datosDe(aviso), reservadaEn: aviso.occurred_at.toISOString(), canceladaEnFluxi: false,
+    },
+  };
+}
+
+/** Una llamada suelta de la cita: la primera, o la que sigue a una suelta descartada. */
+async function crearLlamada(
+  tx: Db,
+  programId: string,
+  aviso: AvisoDeCita,
+  closers: readonly CloserDelPrograma[],
+  previa?: Llamada,
+): Promise<Llamada> {
+  return leerLlamada(tx, await crearConRastro(contextoDe(tx, aviso), {
+    dealId: null, programId, resultado: "agendada" as const, ...datosDeLlamada(aviso, closers, previa),
   }));
+}
+
+/**
+ * El aviso trae otro correo para una cita que ya tiene deal: no se mueve sola. Si ese correo no es de la persona del deal, queda
+ * una nota, una sola vez por correo. Devuelve lo que `calls.raw` recuerda para no repetirla.
+ */
+async function avisarSiElCorreoEsDeOtro(tx: Db, previa: Llamada, correo: string | null): Promise<{ correosAvisados?: string[] }> {
+  const avisados = (rawDe(previa).correosAvisados ?? []) as string[];
+  if (previa.dealId === null || correo === null || correo === normalizarEmail(previa.emailLead) || avisados.includes(correo)) return {};
+  const [deal] = await tx.select({ leadId: deals.leadId }).from(deals).where(and(eq(deals.id, previa.dealId), vigente(deals)));
+  const conEseCorreo = await candidatosPorCorreo(tx, previa.programId, correo);
+  if (!deal || conEseCorreo.some((candidato) => candidato.leadId === deal.leadId)) return {};
+  await dejarNotaDelSistema(
+    tx,
+    previa.dealId,
+    `Fluxi ahora da otro correo para la cita del ${fechaHoraEnBogota(previa.fechaAgenda!)}: ${correo}, que no es de la persona de este deal. La cita se quedó aquí: revisa de quién es.`,
+  );
+  return { correosAvisados: [...avisados, correo] };
 }
 
 /** La cita cambió de hora o se retomó: nace otra llamada en el mismo deal y la anterior queda en el historial con su resultado. */
@@ -250,25 +299,12 @@ async function moverCita(
   aviso: AvisoDeCita,
   closers: readonly CloserDelPrograma[],
 ): Promise<CitaACancelar[]> {
-  const cita = aviso.data.appointment_id;
-  const vez = Number(previa.huellaFila!.slice(huellaDeCitaDeFluxi(cita).length + 1) || 1);
-  const huellaFila = huellaDeCitaDeFluxi(cita, vez + 1);
-  const vendedor = aviso.data.seller_email ?? previa.calendlyHostEmail;
-  const emailLead = normalizarEmail(aviso.contact?.email) ?? previa.emailLead;
+  const nueva = datosDeLlamada(aviso, closers, previa);
   const { callId, citasACancelar } = await reagendarCita(tx, {
     vieja: await conEtapaDelDeal(tx, previa),
-    etiqueta: emailLead ?? contextoDe(tx, aviso).etiqueta,
-    claveEvento: huellaFila,
-    nueva: {
-      huellaFila,
-      emailLead,
-      fechaAgenda: aviso.data.starts_at,
-      calendlyHostEmail: vendedor,
-      closerUserId: closerHost(vendedor, closers),
-      origen: "fluxi",
-      linkCalendly: enlaceDeCitaDeFluxi(cita),
-      raw: { ...rawDe(previa), ...datosDe(aviso), reservadaEn: aviso.occurred_at.toISOString(), canceladaEnFluxi: false },
-    },
+    etiqueta: nueva.emailLead ?? contextoDe(tx, aviso).etiqueta,
+    claveEvento: nueva.huellaFila,
+    nueva,
   });
   return previa.dealId === null ? colgarPorCorreo(tx, await leerLlamada(tx, callId), aviso, closers) : citasACancelar;
 }
@@ -308,6 +344,7 @@ async function colgarPorCorreo(
   const decision = emparejarLlamada({ correoInvitado: correo, correoHost: vendedor }, candidatos, closers);
 
   let dealId: string;
+  let personaNueva: string | null = null;
   if (decision.tipo === "colgada") {
     dealId = decision.dealId;
     if (cancela) {
@@ -320,7 +357,7 @@ async function colgarPorCorreo(
     if (decision.motivo === "sin_deal_abierto") {
       leadId = candidatos.find((c) => c.correos.some((x) => x.confirmado && normalizarEmail(x.valor) === correo))?.leadId;
     } else if (decision.motivo === "sin_lead" && candidatos.length === 0) {
-      leadId = await crearPersona(tx, programId, correo, aviso);
+      leadId = personaNueva = await crearPersona(tx, programId, correo, aviso);
     }
     // Varios leads, varios deals o un correo sin confirmar (ADR 0035): lo decide una persona.
     if (!leadId) return [];
@@ -329,6 +366,7 @@ async function colgarPorCorreo(
     dealId = await abrirDeal(tx, {
       leadId, programId, etapa: "agendado", actor: { tipo: "sistema" }, ownerUserId: host, submissionOrigenId,
     });
+    if (personaNueva) await avisarTelefonoRepetido(tx, programId, personaNueva, dealId);
   }
 
   const [deal] = await tx
@@ -346,6 +384,14 @@ async function colgarPorCorreo(
     programId, dealId, callId: llamada.id, tipo: "cita_nueva", claveEvento: llamada.huellaFila!,
   });
   return efecto.citasACancelar;
+}
+
+/** El teléfono no une personas (ADR 0035): si ya es de otra del programa, el deal nuevo lo dice para que alguien lo revise. */
+async function avisarTelefonoRepetido(tx: Db, programId: string, leadId: string, dealId: string): Promise<void> {
+  const conSuTelefono = (await buscarParecidos(tx, { programId, leadId })).filter(({ motivos }) => motivos.includes("telefono"));
+  if (conSuTelefono.length === 0) return;
+  const quienes = conSuTelefono.map(avisoDeParecido).map(({ nombre, deal }) => `${nombre} (${deal})`).join("; ");
+  await dejarNotaDelSistema(tx, dealId, `El teléfono de esta persona ya lo tiene otra del programa: ${quienes}. No se unieron: revisa si es la misma.`);
 }
 
 /** Sin envío de formulario ni aplicación contada: nunca llenó uno. */

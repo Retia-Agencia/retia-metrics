@@ -1,7 +1,7 @@
 import { ErrorDeApp } from "@/lib/errors";
 
 /**
- * Lo que distingue a una cita de Fluxi de las demás (592), sin base: la usan el servidor y la pantalla. Su agente la agenda, la
+ * Lo que distingue a una cita de Fluxi de las demás, sin base: la usan el servidor y la pantalla. Su agente la agenda, la
  * mueve y la cancela; el CRM solo registra qué pasó en la llamada.
  */
 
@@ -19,4 +19,9 @@ const MENSAJE = {
 
 export function exigirQueNoSeaDeFluxi(origen: string, accion: keyof typeof MENSAJE): void {
   if (esDeFluxi(origen)) throw new ErrorDeApp(MENSAJE[accion], 409);
+}
+
+/** «Cancelada» se marca a mano solo si Fluxi ya canceló la cita: antes de eso seguiría viva allá. */
+export function exigirQueFluxiLaHayaCancelado({ origen, raw }: { origen: string; raw: unknown }): void {
+  if ((raw as { canceladaEnFluxi?: unknown } | null)?.canceladaEnFluxi !== true) exigirQueNoSeaDeFluxi(origen, "cancelar");
 }

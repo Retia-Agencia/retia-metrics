@@ -210,7 +210,7 @@ async function reagendar(
   });
 }
 
-/** Lo que una reagenda le hace a la llamada y al deal, venga de Calendly o de Fluxi (592). Corre en la transacción de quien llama. */
+/** Lo que una reagenda le hace a la llamada y al deal, venga de Calendly o de Fluxi. Corre en la transacción de quien llama. */
 export async function reagendarCita(
   tx: Db,
   { vieja, nueva, etiqueta, claveEvento }: {
@@ -310,7 +310,7 @@ async function marcarFallida(
   });
 }
 
-/** Lo que una cancelación o un no-show le hace a una llamada `agendada` y a su deal, venga de Calendly o de Fluxi (592). */
+/** Lo que una cancelación o un no-show le hace a una llamada `agendada` y a su deal, venga de Calendly o de Fluxi. */
 export async function marcarCitaFallida(
   tx: Db,
   llamada: LlamadaConEtapa,

@@ -47,7 +47,7 @@ export interface AvisoLeido {
   /** `null` si no trae un id que sirva: se guarda igual, sin poder reconocer un repetido. */
   eventoId: string | null;
   prueba: boolean;
-  /** La conversacion cuyo resumen trae el aviso y falta dejar en un deal (592). */
+  /** La conversacion cuyo resumen trae el aviso y falta dejar en un deal. */
   resumenPendienteDe?: string | null;
   /** Por que el cuerpo no es un aviso completo; `null` si lo es. */
   error: string | null;

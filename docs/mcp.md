@@ -224,7 +224,7 @@ Lo que sorprende al mantenerlas:
   `marcar_fallida` deja Re-agenda solo en Agendado y Atendido; en las demás etapas guarda el resultado sin tocar el deal, y solo si la llamada sigue agendada.
   `marcar_show`, `pegar_grain` y `corregir_resultado` valen en cualquier etapa; un deal que ya pasó de Atendido, o está cerrado, no se mueve.
   **Una cita de Fluxi se mueve y se cancela en Fluxi (592):** `reagendar_llamada`, `completar_agendada`, y `marcar_fallida` o `corregir_resultado` hacia cancelada se
-  rechazan y la razón lo dice; marcarla como realizada o no show sigue igual. `anular_llamada` la acepta y avisa que sigue viva en Fluxi. `crear_deal_desde_suelta` recibe
+  rechazan y la razón lo dice (cancelada sí se acepta si Fluxi ya la canceló); marcarla como realizada o no show sigue igual. `anular_llamada` la acepta y avisa que sigue viva en Fluxi. `crear_deal_desde_suelta` recibe
   `correo` solo si la cita llegó sin uno. El enlace de una llamada sale como `enlace_de_la_cita`.
   `editar_programa` con `exige_cedula` enciende el aviso de cédula faltante del programa (aviso a Customer Success y
   `cedula_falta` en `students`); no bloquea pagos ni etapas.

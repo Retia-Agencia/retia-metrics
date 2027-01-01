@@ -50,10 +50,13 @@ export interface ResultadoAltaManual {
   parecidos: Parecido[];
 }
 
+/** El correo de una persona que se crea sin formulario, a mano o desde Fluxi: normalizado y válido. */
+export const esquemaCorreoDePersona = z.string().trim().toLowerCase().email("Correo inválido.");
+
 /** Entrada de `crearPersonaManual`. El correo es obligatorio y se normaliza. */
 const esquemaPersonaManual = z.object({
   programId: z.string().uuid("Programa inválido."),
-  correo: z.string().trim().toLowerCase().email("Correo inválido."),
+  correo: esquemaCorreoDePersona,
   nombre: z.string().trim().max(120, "Máximo 120 caracteres.").optional(),
   // La regla de la ingesta: se guarda en dígitos, y menos de 7 no es un teléfono («abc», «0»).
   telefono: z.string().trim().max(40, "Máximo 40 caracteres.").optional().transform((valor, ctx) => {

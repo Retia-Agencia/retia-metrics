@@ -37,10 +37,11 @@ const esquemaDeResumen = z.object({
   event: z.enum(EVENTOS_CON_RESUMEN),
   data: z.object({
     conversation_id: idDeFluxi,
+    rule_key: z.string().trim().min(1).nullish().catch(null),
     // Postgres no guarda el carácter nulo, y el resumen se escribe en la misma transacción que la cita.
     summary: z.string().transform((texto) => texto.replaceAll("\u0000", "").trim()).refine((texto) => texto !== ""),
   }),
-}).transform(({ event, data }) => ({ event, conversacion: data.conversation_id, resumen: data.summary }));
+}).transform(({ event, data }) => ({ event, conversacion: data.conversation_id, regla: data.rule_key ?? null, resumen: data.summary }));
 
 /** El resumen de la conversación de un aviso `lead.*`, o `null` si no lo trae completo. */
 export const leerResumenDeFluxi = (aviso: unknown): z.output<typeof esquemaDeResumen> | null =>

@@ -362,7 +362,7 @@ export const programs = pgTable(
      * `miembros_programa.calendly_event_type`, y el escritor valida que no choquen entre tablas.
      */
     calendlyEventType: text("calendly_event_type"),
-    /** `data.rule_key` de los avisos de Fluxi que son de este programa (ticket 592). Nulo = sin conectar; no se adivina. */
+    /** `data.rule_key` de los avisos de Fluxi que son de este programa. Nulo = sin conectar; no se adivina. */
     fluxiRuleKey: text("fluxi_rule_key"),
     /**
      * La organizacion de Calendly del programa la comparten otros programas (ADR 0098, EstadoX).
@@ -921,7 +921,7 @@ export const sobresCrudos = pgTable(
     eventoId: text("evento_id"),
     /** El proveedor lo mandó como prueba: no habla de una persona real. */
     prueba: boolean("prueba").notNull().default(false),
-    /** La conversación de Fluxi cuyo resumen trae este aviso y aún no está en un deal (592). Nulo cuando su nota ya quedó. */
+    /** La conversación de Fluxi cuyo resumen trae este aviso y aún no está en un deal. Nulo cuando su nota ya quedó. */
     resumenPendienteDe: text("resumen_pendiente_de"),
     /** Nulo = se proceso bien. Con texto = por que no se pudo procesar. */
     error: text("error"),
@@ -1374,14 +1374,14 @@ export const calls = pgTable(
      * Solo `darDealAlHost` lo escribe y una cita anulada deja de ser la cita de setteo vigente.
      */
     setterUserId: uuid("setter_user_id").references(() => users.id, { onDelete: "restrict" }),
-    /** Link de la cita: el de la reunión (Calendly, Meet, Zoom) o, en una de Fluxi, el que la abre allá (592). */
+    /** Link de la cita: el de la reunión (Calendly, Meet, Zoom) o, en una de Fluxi, el que la abre allá. */
     linkCalendly: text("link_calendly"),
     /** Link de la grabacion. Pegarlo ES decir que la llamada sucedio (ticket 058). */
     linkGrain: text("link_grain"),
     /**
      * El correo de la cuenta de Calendly que hospeda la cita (ticket 096): decide el dueño del
      * deal (la closer host) y se muestra en la llamada suelta. En una cita de Fluxi es el correo de su
-     * vendedor (592). Nulo para lo demás.
+     * vendedor. Nulo para lo demás.
      */
     calendlyHostEmail: text("calendly_host_email"),
     emailLead: text("email_lead"),

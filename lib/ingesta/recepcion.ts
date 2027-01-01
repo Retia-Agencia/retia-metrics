@@ -24,7 +24,7 @@ import { registrarEntrega } from "@/lib/queries/entregas-webhook";
  *     su motivo. Un rechazo va sin cuerpo (un cuerpo sin firma valida es de cualquiera). Registrar la entrega nunca
  *     cambia la respuesta ni tumba el procesamiento.
  *
- * **Una direccion de toda la cuenta** (Fluxi, tickets 591 y 592) entra por `recibirAviso`: empieza en el punto 2, porque
+ * **Una direccion de toda la cuenta** (Fluxi) entra por `recibirAviso`: empieza en el punto 2, porque
  * no hay id que resolver. Si el sobre no queda guardado responde 503 sin aplicar nada, y un repetido responde 200 sin crear otro.
  *
  * Una ruta que usa este molde esta en la lista publica de `proxy.ts`: un webhook no tiene sesion, la firma es la

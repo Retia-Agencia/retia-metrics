@@ -28,7 +28,7 @@ import { puedeTrabajarDeal } from "./permiso";
 import { NOMBRE_DE_ETAPA, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
 import { agendaDeOrigen, ETIQUETA_DE_RESULTADO, porQueAunNoOcurrio } from "./estado-de-llamada";
 import { ORIGENES_DE_SUELTA_ASIGNABLE } from "@/lib/calendly/suelta";
-import { exigirQueNoSeaDeFluxi } from "@/lib/fluxi/cita";
+import { exigirQueFluxiLaHayaCancelado, exigirQueNoSeaDeFluxi } from "@/lib/fluxi/cita";
 import { estaAgendada, fueCancelada } from "./resultados-de-llamada";
 
 /**
@@ -72,8 +72,8 @@ export interface ActorDeLlamada {
 
 /**
  * Anula una llamada del CRM con deal. Una cita de Calendly se anula solo si quien llama ya decidió qué pasa con su reserva
- * (`aceptaCitaDeCalendly`, ticket 546): queda anulada con su huella, así el webhook no la vuelve a crear. Una de Fluxi igual,
- * y su cita sigue viva allá: el CRM no la cancela (592). Sin ese permiso
+ * (`aceptaCitaDeCalendly`): queda anulada con su huella, así el webhook no la vuelve a crear. Una de Fluxi igual,
+ * y su cita sigue viva allá: el CRM no la cancela. Sin ese permiso
  * (deshacer el registro) se rechaza como antes, para que nadie deje la reserva viva sin que se le pregunte.
  */
 export async function anularLlamada(
@@ -520,10 +520,7 @@ export async function corregirResultado(
       if (call.resultado === resultado) {
         throw new ErrorDeApp("El resultado nuevo es igual al actual.", 409);
       }
-      // Volver a «Cancelada» sí se puede si Fluxi la canceló: es deshacer una corrección.
-      if (fueCancelada(resultado) && (call.raw as { canceladaEnFluxi?: unknown } | null)?.canceladaEnFluxi !== true) {
-        exigirQueNoSeaDeFluxi(call.origen, "cancelar");
-      }
+      if (fueCancelada(resultado)) exigirQueFluxiLaHayaCancelado(call);
 
       await editarConRastro(
         {
@@ -940,7 +937,7 @@ export async function marcarFallidaSinCalendly(
 
     const escrito = await (db as unknown as Transaccion).transaction(async (db) => {
       const { call, deal } = await llamadaVigenteDeDealCompletable(db, callId, actor);
-      if (fueCancelada(resultado)) exigirQueNoSeaDeFluxi(call.origen, "cancelar");
+      if (fueCancelada(resultado)) exigirQueFluxiLaHayaCancelado(call);
       const flecha = transicionPendiente(deal.etapa, "reagenda");
       if (!flecha && !estaAgendada(call.resultado)) {
         throw new ErrorDeApp(`Con el deal en ${NOMBRE_DE_ETAPA[deal.etapa]} solo se marca una llamada que sigue agendada. Si el resultado quedó mal, usa Corregir resultado.`, 409);

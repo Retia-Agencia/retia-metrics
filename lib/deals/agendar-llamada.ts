@@ -13,7 +13,6 @@ import { esDeFluxi, exigirQueNoSeaDeFluxi } from "@/lib/fluxi/cita";
 import { llamadaYaPudoOcurrir } from "./estado-de-llamada";
 import { esquemaLinkDeReunion, instante } from "./llamadas";
 import { dejarNotaDelSistema } from "./nota-del-sistema";
-import { agendadaSql } from "./resultados-de-llamada";
 
 /**
  * Cómo se elige la hora de una cita al agendar o reagendar (ticket 386, O3): UNA sola
@@ -186,19 +185,20 @@ export async function citaElegida(
   db: Db,
   dealId: string,
   horaElegida: HoraElegida,
-  opciones: { anotarReserva: AnotarReserva; reagenda?: true },
+  { anotarReserva, reagendaDe }: { anotarReserva: AnotarReserva; /** La llamada que se mueve, si es una reagenda. */ reagendaDe?: string },
 ): Promise<{ cita: CitaReservada } | { fechaAgenda: Date; linkCalendly?: string }> {
   const elegida = resolverHoraElegida(horaElegida);
-  if (opciones.reagenda) await exigirCitaQueSeMueveAqui(db, dealId);
-  if (horaElegida.tipo === "calendly") return { cita: await reservarParaDeal(db, dealId, elegida.fecha, opciones) };
+  if (reagendaDe) await exigirCitaQueSeMueveAqui(db, reagendaDe);
+  if (horaElegida.tipo === "calendly") {
+    return { cita: await reservarParaDeal(db, dealId, elegida.fecha, { anotarReserva, ...(reagendaDe ? { reagenda: true } : {}) }) };
+  }
   return { fechaAgenda: elegida.fecha, linkCalendly: elegida.link };
 }
 
-/** Antes de reservar: mover en Calendly una cita de Fluxi dejaría a la persona con dos citas aunque la escritura se rechace. */
-export async function exigirCitaQueSeMueveAqui(db: Db, dealId: string): Promise<void> {
-  const activas = await db.select({ origen: calls.origen }).from(calls)
-    .where(and(eq(calls.dealId, dealId), agendadaSql(), vigente(calls)));
-  for (const { origen } of activas) exigirQueNoSeaDeFluxi(origen, "mover");
+/** Mira solo la llamada que se mueve, antes de reservar: mover en Calendly una cita de Fluxi dejaría a la persona con dos citas aunque la escritura se rechace. */
+export async function exigirCitaQueSeMueveAqui(db: Db, callId: string): Promise<void> {
+  const [llamada] = await db.select({ origen: calls.origen }).from(calls).where(and(eq(calls.id, callId), vigente(calls)));
+  if (llamada) exigirQueNoSeaDeFluxi(llamada.origen, "mover");
 }
 
 /** Un deal con una cita `agendada` vigente no agenda otra: se reagenda esa. */
