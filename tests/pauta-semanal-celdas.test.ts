@@ -1,7 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import type { ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
 import { cifraDeCeldaSemanal, estadoDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
 import { conNotaSobreCien, registrosConVistas, type CeldaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
+
+// `fechaCorta` omite el año solo cuando es el de hoy: sin reloj fijo, estas fechas de 2026 cambian al pasar el año.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T17:00:00Z") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 /** La celda de la tabla semanal de Pauta como Cifra (419 paso 2): estado, línea pequeña, partes, parcial, en curso. */
 const S1 = { desde: "2026-11-02", hasta: "2026-11-08" };
