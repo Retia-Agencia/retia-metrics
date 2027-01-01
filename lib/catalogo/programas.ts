@@ -97,6 +97,14 @@ export const esquemaPrograma = z.object({
         .nullable(),
     )
     .optional(),
+  // Identificador de Fluxi (`data.rule_key`). Se guarda como llega, sin tocar mayúsculas: es un id del proveedor.
+  // Vacío o nulo = sin conectar; ausente = no se toca.
+  fluxiRuleKey: z
+    .preprocess(
+      (valor) => (typeof valor === "string" ? valor.trim() || null : valor),
+      z.string().max(200, "El identificador de Fluxi admite máximo 200 caracteres.").nullable(),
+    )
+    .optional(),
 });
 
 /** Entrada validada de un programa (lo que el llamador escribe). */
@@ -156,6 +164,8 @@ function moldePrograma(db: Db) {
       esquema: esquemaPrograma as unknown as z.ZodType<ProgramaValidado>,
       etiqueta: (fila) => String(fila.nombre),
       nombreEntidad: "un programa",
+      // Solo se llega aquí por una carrera: las comprobaciones previas dicen cuál de los dos es.
+      mensajeDuplicado: "Ya existe otro programa con ese nombre o identificador de Fluxi.",
       columnas: columnasPrograma,
     },
     db,
@@ -189,6 +199,13 @@ async function exigirNombreLibre(db: Db, nombre: string, exceptoId?: string) {
       exceptoId ? ne(programs.id, exceptoId) : undefined,
     )).limit(1);
   if (repetido) throw new ErrorDeApp("Ya existe otro programa con ese nombre.", 409);
+}
+
+/** Un aviso de Fluxi encuentra su programa por este identificador: de dos programas no se sabría cuál (ADR 0005: índice único). */
+async function exigirIdentificadorDeFluxiLibre(db: Db, identificador: string, exceptoId: string) {
+  const [repetido] = await db.select({ id: programs.id }).from(programs)
+    .where(and(eq(programs.fluxiRuleKey, identificador), ne(programs.id, exceptoId))).limit(1);
+  if (repetido) throw new ErrorDeApp("Ese identificador de Fluxi ya es de otro programa.", 409);
 }
 
 /**
@@ -260,6 +277,7 @@ export async function editarPrograma(
       );
     }
     await exigirNombreLibre(db, datos.nombre, objetivoId);
+    if (datos.fluxiRuleKey) await exigirIdentificadorDeFluxiLibre(db, datos.fluxiRuleKey, objetivoId);
     // Editar un programa ACTIVO que hoy no tiene fuente principal (dos de produccion
     // estaban asi el 6-oct) no se rompe: la reja solo aplica al ACTIVAR, no a editar los
     // datos de una fila que ya estaba activa.

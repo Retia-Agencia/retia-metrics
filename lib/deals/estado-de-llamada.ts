@@ -1,4 +1,5 @@
 import type { calls } from "@/lib/db/schema";
+import { esDeFluxi } from "@/lib/fluxi/cita";
 import { fechaHoraEnBogota } from "@/lib/format";
 
 type Resultado = (typeof calls.$inferSelect)["resultado"];
@@ -37,13 +38,18 @@ export const TONO_DE_RESULTADO: Record<
 
 export function etiquetaDeOrigen(origen: string): string {
   if (origen === "calendly") return "Calendly";
+  if (esDeFluxi(origen)) return "WhatsApp (Fluxi)";
   if (origen === "crm") return "Manual";
   if (origen === "sheets") return "Hoja";
   return origen;
 }
 
+/** La agenda de la que salió la cita, como se nombra en una nota o en el Inbox. */
+export const agendaDeOrigen = (origen: string | null | undefined) => (esDeFluxi(origen) ? "Fluxi" : "Calendly");
+
+/** La persona no recibió invitación de ninguna agenda: le avisa el closer. */
 export function esCitaManual(origen: string): boolean {
-  return origen !== "calendly";
+  return origen !== "calendly" && !esDeFluxi(origen);
 }
 
 export function etiquetaDelEnlace(url: string | null): string {
@@ -53,6 +59,7 @@ export function etiquetaDelEnlace(url: string | null): string {
     const hostname = new URL(url).hostname;
     const esDominio = (dominio: string) => hostname === dominio || hostname.endsWith(`.${dominio}`);
     if (esDominio("calendly.com")) return "Link de Calendly";
+    if (esDominio("fluxi.co")) return "Abrir en Fluxi";
     if (esDominio("meet.google.com")) return "Link de Meet";
     if (esDominio("zoom.us")) return "Link de Zoom";
   } catch {
@@ -97,7 +104,7 @@ const ETIQUETA_DE_CAMPO: Record<string, string> = {
   linkGrain: "Grain",
   notas: "Notas",
   emailLead: "Correo",
-  calendlyHostEmail: "Host de Calendly",
+  calendlyHostEmail: "Host de la cita",
   origen: "Origen",
   motivoId: "Motivo",
   motivoPerdida: "Motivo",

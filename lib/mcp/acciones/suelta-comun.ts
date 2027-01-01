@@ -8,12 +8,13 @@ import { nombresDeUsuariosYCohortes } from "@/lib/queries/resolver-filtros";
 import type { UbicacionDeObjetivoMcp } from "./tipos";
 
 /** Dónde vive una llamada suelta, para la reja de programa de `preparar_accion` (compartido por descartarla y crear su deal). */
-export async function ubicarSuelta(db: Db, callId: string): Promise<UbicacionDeObjetivoMcp | null> {
+export async function ubicarSuelta(db: Db, callId: string): Promise<(UbicacionDeObjetivoMcp & { origen: string }) | null> {
   const llamada = await leerSueltaParaAccion(db, callId);
   if (!llamada) return null;
   return {
     programId: llamada.programId,
     nombre: llamada.emailLead,
+    origen: llamada.origen,
     antes: { fecha_agenda: llamada.fechaAgenda?.toISOString() ?? null, host: llamada.host },
   };
 }

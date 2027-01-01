@@ -68,6 +68,7 @@ Algunos cambios ocurren como consecuencia de otro, sin tarea programada.
 
 - Un envío de formulario crea el lead y el deal, o actualiza los que existen.
 - Una cita nueva pasa el deal a Agendado y le asigna como dueño al anfitrión de la cita, si es una persona del equipo del programa.
+- Una cita de Fluxi con correo crea también el lead y el deal si no existen.
 - Marcar que la persona asistió pasa el deal a Atendido.
 - El primer pago pasa el deal a Ganado Pago Parcial. El que salda la deuda lo pasa a Ganado Pagado Completo.
 - Una venta prepara el aviso de estudiante nuevo y el evento para Meta.

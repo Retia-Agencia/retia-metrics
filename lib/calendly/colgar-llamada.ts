@@ -20,7 +20,10 @@ import {
 import { moverEtapa, MovimientoRechazado } from "@/lib/deals/mover-etapa";
 import { ETAPAS_DE_SETTEO, NOMBRE_DE_PENDIENTE, unaCitaMueveAAgendado } from "@/lib/deals/etapas";
 import { pasarAlSkuQueVende } from "@/lib/deals/lineas";
+import { agendaDeOrigen } from "@/lib/deals/estado-de-llamada";
 import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
+import { esDeFluxi } from "@/lib/fluxi/cita";
+import { dejarResumenesDeFluxi } from "@/lib/fluxi/resumen";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { normalizarEmail } from "@/lib/ingesta/identidad";
 import { cambiarDuenoDeal } from "@/lib/deals/cambiar-dueno";
@@ -571,13 +574,15 @@ export async function darDealAlHost(
     );
   }
   if (ownerActual === null) return null;
+  const [cita] = callId === null ? [] : await tx.select({ origen: calls.origen }).from(calls)
+    .where(and(eq(calls.id, callId), incluyendoAnulados(calls)));
   await crearConRastro(
     { db: tx, tabla: dealActividades, nombreTabla: "deal_actividades", actorId: null, etiqueta, origen: opciones.origen ?? "app" },
     {
       dealId,
       tipo: "nota" as const,
       userId: null,
-      nota: "La cita de Calendly la hospeda otra closer del programa: el deal pasó a ella.",
+      nota: `La cita de ${agendaDeOrigen(cita?.origen)} la hospeda otra closer del programa: el deal pasó a ella.`,
     },
   );
   return ownerActual;
@@ -596,6 +601,8 @@ const esquemaCrearDealDesdeSuelta = z.object({
   callId: z.string().uuid("La llamada no es válida."),
   nombre: z.string().optional(),
   telefono: z.string().optional(),
+  /** El de una cita de Fluxi que llegó sin correo. */
+  correo: z.string().optional(),
   parecidosVistos: esquemaParecidosVistos,
 });
 
@@ -658,7 +665,9 @@ export async function colgarSueltaEnDeal(
       ...(llamada.closerUserId === null && host !== null ? { closerUserId: host } : {}),
     },
   );
-  return { tipo: "colgada", ...await efectoSobreElDeal(tx, actual.id, llamada.id, host, etiqueta, llamada.fechaAgenda, opciones) };
+  const efecto = await efectoSobreElDeal(tx, actual.id, llamada.id, host, etiqueta, llamada.fechaAgenda, opciones);
+  await dejarResumenesDeFluxi(tx, { callId: llamada.id });
+  return { tipo: "colgada", ...efecto };
 }
 
 /**
@@ -706,7 +715,9 @@ export async function asignarLlamadaSueltaSinCalendly(
           fechaAgenda: calls.fechaAgenda,
         })
         .from(calls)
-        .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));
+        .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)))
+        // Tomada desde la lectura, para que un aviso simultáneo espere en vez de pisarse. Primero la llamada y luego el deal, como `aplicarCita`.
+        .for("no key update");
       // Inexistente, ya asignada, anulada o de un programa ajeno: el mismo 404.
       // Programa operativo (ADR 0149): con la capacidad sola, además, membresía activa.
       if (!llamada || !(await programaOperativo(tx, actor, llamada.programId))) {
@@ -777,6 +788,29 @@ export async function descartarLlamadaSuelta(
   });
 }
 
+/**
+ * La persona de una suelta: el correo es el de la cita. Una de Fluxi puede llegar sin correo: lo escribe quien crea el deal, y
+ * el nombre y el teléfono que no escriba son los del aviso.
+ */
+export function personaDeLaSuelta(
+  llamada: { origen: string; emailLead: string | null; nombre: string | null; telefono: string | null },
+  escrito: { correo?: string; nombre?: string; telefono?: string },
+): { correo: string | null; nombre?: string; telefono?: string } {
+  if (!esDeFluxi(llamada.origen)) return { correo: llamada.emailLead, nombre: escrito.nombre, telefono: escrito.telefono };
+  return {
+    correo: llamada.emailLead ?? normalizarEmail(escrito.correo),
+    nombre: escrito.nombre || llamada.nombre || undefined,
+    telefono: escrito.telefono || llamada.telefono || undefined,
+  };
+}
+
+/** Lo que el aviso de Fluxi dejó en la llamada, para `personaDeLaSuelta`. */
+export const COLUMNAS_DE_LA_PERSONA = {
+  origen: calls.origen,
+  nombre: sql<string | null>`${calls.raw}->>'nombre'`,
+  telefono: sql<string | null>`${calls.raw}->>'telefono'`,
+};
+
 /** Crea el lead/deal de una suelta y la cuelga, todo dentro de la misma transacción; después cancela las citas reemplazadas en Calendly. */
 export async function crearDealDesdeSuelta(
   db: Db,
@@ -797,7 +831,7 @@ export async function crearDealDesdeSueltaSinCalendly(
   opciones: { origen?: OrigenOperativo } = {},
 ): Promise<{ dealId: string; leadId: string; leadCreado: boolean; parecidos: Parecido[]; movioAAgendado: boolean; citasACancelar: CitaACancelar[] }> {
   return normalizando(async () => {
-    const { callId, nombre, telefono, parecidosVistos } = esquemaCrearDealDesdeSuelta.parse(datos);
+    const { callId, parecidosVistos, ...escritoPorLaPersona } = esquemaCrearDealDesdeSuelta.parse(datos);
     const escrito = await enTransaccion(db, async (tx) => {
       const [llamada] = await tx
         .select({
@@ -807,9 +841,11 @@ export async function crearDealDesdeSueltaSinCalendly(
           host: calls.calendlyHostEmail,
           closerUserId: calls.closerUserId,
           fechaAgenda: calls.fechaAgenda,
+          ...COLUMNAS_DE_LA_PERSONA,
         })
         .from(calls)
-        .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));
+        .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)))
+        .for("no key update");
       // Programa operativo (ADR 0149): con la capacidad sola, además, membresía activa.
       if (!llamada || !(await programaOperativo(tx, actor, llamada.programId))) {
         throw new ErrorDeApp("No existe esa llamada suelta.", 404);
@@ -818,7 +854,13 @@ export async function crearDealDesdeSueltaSinCalendly(
       if (!puedeColgarSuelta({ actorUserId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser, hostUserId: host })) {
         throw new ErrorDeApp("Esta llamada la hospeda otra closer: la cuelga ella o quien administra.", 403);
       }
-      if (!llamada.emailLead) throw new ErrorDeApp("La llamada no tiene correo: asóciala a un deal.", 422);
+      const { correo, nombre, telefono } = personaDeLaSuelta(llamada, escritoPorLaPersona);
+      if (!correo) {
+        throw new ErrorDeApp(`La llamada no tiene correo: ${esDeFluxi(llamada.origen) ? "escribe el de la persona o " : ""}asóciala a un deal.`, 422);
+      }
+      if (escritoPorLaPersona.correo && normalizarEmail(escritoPorLaPersona.correo) !== normalizarEmail(correo)) {
+        throw new ErrorDeApp("La cita ya trae el correo de la persona: no se escribe otro.", 422);
+      }
       if (!actor.rol) throw new ErrorDeApp("No tienes permiso para crear deals.", 403);
 
       const creado = await crearDealAMano(
@@ -826,7 +868,7 @@ export async function crearDealDesdeSueltaSinCalendly(
         { userId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser },
         {
           programId: llamada.programId,
-          lead: { tipo: "nuevo", correo: llamada.emailLead, nombre, telefono },
+          lead: { tipo: "nuevo", correo, nombre, telefono },
           parecidosVistos,
         },
         opciones,
@@ -835,7 +877,14 @@ export async function crearDealDesdeSueltaSinCalendly(
         .select({ id: deals.id, programId: deals.programId, etapa: deals.etapa, cohortId: deals.cohortId })
         .from(deals)
         .where(and(eq(deals.id, creado.dealId), eq(deals.programId, llamada.programId), vigente(deals)));
-      const efecto = await colgarSueltaEnDeal(tx, llamada, deal, host, actor.userId, opciones);
+      if (!llamada.emailLead) {
+        await editarConRastro(
+          { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: correo, origen: opciones.origen ?? "app" },
+          llamada.id,
+          { emailLead: normalizarEmail(correo) },
+        );
+      }
+      const efecto = await colgarSueltaEnDeal(tx, { ...llamada, emailLead: correo }, deal, host, actor.userId, opciones);
       if (efecto.tipo === "suelta") throw new ErrorDeApp("El deal dejó de estar abierto.", 409);
       return { dealId: creado.dealId, leadId: creado.leadId, leadCreado: creado.leadCreado, parecidos: creado.parecidos, movioAAgendado: efecto.movioAAgendado, citasACancelar: efecto.citasACancelar };
     });

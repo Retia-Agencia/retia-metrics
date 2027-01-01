@@ -9,6 +9,7 @@ import { ErrorDeApp } from "@/lib/errors";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { esquemaDiaDeCalendario } from "@/lib/rangos";
 import { vigente } from "@/lib/queries/vigente";
+import { esDeFluxi, exigirQueNoSeaDeFluxi } from "@/lib/fluxi/cita";
 import { llamadaYaPudoOcurrir } from "./estado-de-llamada";
 import { esquemaLinkDeReunion, instante } from "./llamadas";
 import { dejarNotaDelSistema } from "./nota-del-sistema";
@@ -184,21 +185,31 @@ export async function citaElegida(
   db: Db,
   dealId: string,
   horaElegida: HoraElegida,
-  opciones: { anotarReserva: AnotarReserva; reagenda?: true },
+  { anotarReserva, reagendaDe }: { anotarReserva: AnotarReserva; /** La llamada que se mueve, si es una reagenda. */ reagendaDe?: string },
 ): Promise<{ cita: CitaReservada } | { fechaAgenda: Date; linkCalendly?: string }> {
   const elegida = resolverHoraElegida(horaElegida);
-  if (horaElegida.tipo === "calendly") return { cita: await reservarParaDeal(db, dealId, elegida.fecha, opciones) };
+  if (reagendaDe) await exigirCitaQueSeMueveAqui(db, reagendaDe);
+  if (horaElegida.tipo === "calendly") {
+    return { cita: await reservarParaDeal(db, dealId, elegida.fecha, { anotarReserva, ...(reagendaDe ? { reagenda: true } : {}) }) };
+  }
   return { fechaAgenda: elegida.fecha, linkCalendly: elegida.link };
+}
+
+/** Mira solo la llamada que se mueve, antes de reservar: mover en Calendly una cita de Fluxi dejaría a la persona con dos citas aunque la escritura se rechace. */
+export async function exigirCitaQueSeMueveAqui(db: Db, callId: string): Promise<void> {
+  const [llamada] = await db.select({ origen: calls.origen }).from(calls).where(and(eq(calls.id, callId), vigente(calls)));
+  if (llamada) exigirQueNoSeaDeFluxi(llamada.origen, "mover");
 }
 
 /** Un deal con una cita `agendada` vigente no agenda otra: se reagenda esa. */
 export async function exigirSinCitaAgendada(db: Db, dealId: string): Promise<void> {
   const [activa] = await db
-    .select({ id: calls.id, fechaAgenda: calls.fechaAgenda })
+    .select({ id: calls.id, fechaAgenda: calls.fechaAgenda, origen: calls.origen })
     .from(calls)
     .where(and(eq(calls.dealId, dealId), eq(calls.resultado, "agendada"), vigente(calls)));
+  const comoMoverla = esDeFluxi(activa?.origen) ? "muévela en Fluxi" : "reagéndala";
   if (activa?.fechaAgenda && llamadaYaPudoOcurrir(activa.fechaAgenda, new Date())) {
-    throw new ErrorDeApp(`El deal ya tiene una cita agendada (del ${fechaHoraEnBogota(activa.fechaAgenda)}) que ya pasó sin resultado: márcala (realizada, no show o fallida) o reagéndala antes de agendar otra.`, 409);
+    throw new ErrorDeApp(`El deal ya tiene una cita agendada (del ${fechaHoraEnBogota(activa.fechaAgenda)}) que ya pasó sin resultado: márcala (realizada, no show o fallida) o ${comoMoverla} antes de agendar otra.`, 409);
   }
-  if (activa) throw new ErrorDeApp("El deal ya tiene una cita agendada.", 409);
+  if (activa) throw new ErrorDeApp(`El deal ya tiene una cita agendada${esDeFluxi(activa.origen) ? " en Fluxi: muévela allá" : ""}.`, 409);
 }

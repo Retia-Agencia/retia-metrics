@@ -13,6 +13,7 @@ import {
 } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { Badge } from "@/components/ui/badge";
 import { ETIQUETA_DE_CONFIRMACION, ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
+import { esDeFluxi } from "@/lib/fluxi/cita";
 import { NOMBRE_DE_PENDIENTE, transicionPendiente, type EtapaDeal } from "@/lib/deals/etapas";
 import type { calls } from "@/lib/db/schema";
 import type { OpcionesDeFicha } from "@/lib/queries/ficha-deal";
@@ -42,6 +43,8 @@ type ResultadoCorregible = "show" | "no_show" | "cancelada";
  *
  * El resultado se marca y se corrige en cualquier etapa; Reagendada solo con el deal abierto.
  *
+ * Una cita de Fluxi no ofrece Cancelada ni Reagendada: eso se hace allá y llega solo.
+ *
  * Los motivos que piden texto ("Otro") no se ofrecen aquí, porque marcar la llamada no
  * escribe un comentario; ese caso entra por Anotar.
  */
@@ -49,6 +52,7 @@ export function AccionesDeLlamada({
   callId,
   dealId,
   etapa,
+  origen,
   linkGrain,
   resultado,
   confirmacion,
@@ -65,6 +69,8 @@ export function AccionesDeLlamada({
   dealId: string | null;
   /** La etapa del deal: decide si el resultado deja Re-agenda. */
   etapa: EtapaDeal | null;
+  /** `calls.origen`: dice si la cita se mueve y se cancela aquí. */
+  origen: string;
   linkGrain: string | null;
   resultado: string;
   confirmacion: (typeof calls.$inferSelect)["confirmacion"];
@@ -86,6 +92,8 @@ export function AccionesDeLlamada({
   const [dialogo, setDialogo] = useState<DialogoLlamada>(abrirInicial);
   const perdido = etapa === "cierre_perdido";
   const cerrado = perdido || etapa === "ganado_completo";
+  const deFluxi = esDeFluxi(origen);
+  const conReagenda = dealId != null && puedeReagendar && !cerrado && !deFluxi;
   const dejaReagenda = etapa == null || transicionPendiente(etapa, "reagenda") != null;
 
   function marcarShow() {
@@ -122,7 +130,7 @@ export function AccionesDeLlamada({
               onCambio={onCambio}
             />
           ) : null}
-          {resultado === "agendada" ? <span className="text-xs text-muted-foreground">{cerrado ? "Realizada, no asistió o cancelada." : "Realizada, no asistió, cancelada o reagendada."}</span> : null}
+          {resultado === "agendada" ? <span className="text-xs text-muted-foreground">{deFluxi ? "Realizada o no asistió. Se mueve y se cancela en Fluxi." : cerrado ? "Realizada, no asistió o cancelada." : "Realizada, no asistió, cancelada o reagendada."}</span> : null}
         </div>
       ) : null}
       {resultado === "show" || resultado === "no_show" || resultado === "cancelada" ? (
@@ -132,7 +140,8 @@ export function AccionesDeLlamada({
       {dialogo === "resultado" ? (
         <DialogoResultado
           pasaAAtendido={etapa === "agendado"}
-          conReagenda={dealId != null && puedeReagendar && !cerrado}
+          conReagenda={conReagenda}
+          conCancelar={!deFluxi}
           dejaReagenda={dejaReagenda}
           onCerrar={() => setDialogo(null)}
           onShow={marcarShow}
@@ -143,7 +152,7 @@ export function AccionesDeLlamada({
         />
       ) : null}
       {dialogo === "no_show" || dialogo === "cancelada" ? (
-        <DialogoFallida callId={callId} resultado={dialogo} motivos={motivosReagenda} dejaReagenda={dejaReagenda} onCerrar={() => setDialogo(null)} onCambio={onCambio} />
+        <DialogoFallida callId={callId} resultado={dialogo} conCancelar={!deFluxi} motivos={motivosReagenda} dejaReagenda={dejaReagenda} onCerrar={() => setDialogo(null)} onCambio={onCambio} />
       ) : null}
       {dialogo === "reagendar" ? (
         <DialogoReagendar callId={callId} dealId={dealId!} onCerrar={() => setDialogo(null)} onCambio={onCambio} />
@@ -152,6 +161,7 @@ export function AccionesDeLlamada({
         <DialogoCorregir
           callId={callId}
           actual={resultado as ResultadoCorregible}
+          conCancelar={!deFluxi}
           dejaReagenda={etapa === "atendido"}
           motivos={motivosReagenda}
           onCerrar={() => setDialogo(null)}
@@ -204,6 +214,7 @@ export function ConfirmacionDeCita({
 function DialogoCorregir({
   callId,
   actual,
+  conCancelar,
   dejaReagenda,
   motivos,
   onCerrar,
@@ -211,6 +222,7 @@ function DialogoCorregir({
 }: {
   callId: string;
   actual: ResultadoCorregible;
+  conCancelar: boolean;
   dejaReagenda: boolean;
   motivos: OpcionesDeFicha["motivos"];
   onCerrar: () => void;
@@ -220,7 +232,7 @@ function DialogoCorregir({
     { value: "show", label: ETIQUETA_DE_RESULTADO.show },
     { value: "no_show", label: ETIQUETA_DE_RESULTADO.no_show },
     { value: "cancelada", label: "Avisó y canceló" },
-  ] as const).filter((opcion) => opcion.value !== actual);
+  ] as const).filter((opcion) => opcion.value !== actual && (conCancelar || opcion.value !== "cancelada"));
   const [resultado, setResultado] = useState<ResultadoCorregible>(opciones[0].value);
   const [motivo, setMotivo] = useState("");
   const [motivoReagendaId, setMotivoReagendaId] = useState<string | null>(null);
@@ -274,10 +286,11 @@ function DialogoCorregir({
   );
 }
 
-/** Las cuatro salidas de una cita, cada una un botón con la línea de lo que provoca. */
+/** Las salidas de una cita, cada una un botón con la línea de lo que provoca. */
 function DialogoResultado({
   pasaAAtendido,
   conReagenda,
+  conCancelar,
   dejaReagenda,
   onCerrar,
   onShow,
@@ -288,6 +301,7 @@ function DialogoResultado({
 }: {
   pasaAAtendido: boolean;
   conReagenda: boolean;
+  conCancelar: boolean;
   dejaReagenda: boolean;
   onCerrar: () => void;
   onShow: () => void;
@@ -305,7 +319,9 @@ function DialogoResultado({
       disabled: !puedeMarcarAtendida,
     },
     { etiqueta: ETIQUETA_DE_RESULTADO.no_show, linea: `No apareció; ${efecto}.`, onClick: () => onFallida("no_show") },
-    { etiqueta: "Cancelada", linea: `Avisó y canceló; ${efecto}.`, onClick: () => onFallida("cancelada") },
+    ...(conCancelar
+      ? [{ etiqueta: "Cancelada", linea: `Avisó y canceló; ${efecto}.`, onClick: () => onFallida("cancelada") }]
+      : []),
     ...(conReagenda
       ? [{ etiqueta: "Reagendada", linea: "Cierra esta cita y agenda una nueva con su fecha.", onClick: onReagendada }]
       : []),
@@ -334,6 +350,7 @@ function DialogoResultado({
 export function DialogoFallida({
   callId,
   resultado: resultadoInicial,
+  conCancelar = true,
   motivos,
   dejaReagenda = true,
   onCerrar,
@@ -341,6 +358,8 @@ export function DialogoFallida({
 }: {
   callId: string;
   resultado: "no_show" | "cancelada";
+  /** Una cita de Fluxi se cancela allá: aquí solo queda «No asistió». */
+  conCancelar?: boolean;
   motivos: OpcionesDeFicha["motivos"];
   dejaReagenda?: boolean;
   onCerrar: () => void;
@@ -353,12 +372,12 @@ export function DialogoFallida({
   const efecto = dejaReagenda ? `queda con el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}` : "sigue en su etapa";
   const resultados = [
     { value: "no_show", label: ETIQUETA_DE_RESULTADO.no_show },
-    { value: "cancelada", label: "Avisó y canceló" },
+    ...(conCancelar ? [{ value: "cancelada", label: "Avisó y canceló" }] : []),
   ];
   return (
     <DialogoForm
       titulo="La llamada no se dio"
-      descripcion={`El deal ${efecto}. No aparecer y cancelar avisando son cosas distintas: elige la que fue.`}
+      descripcion={`El deal ${efecto}. ${conCancelar ? "No aparecer y cancelar avisando son cosas distintas: elige la que fue." : "Si canceló, cancela la cita en Fluxi."}`}
       pendiente={pendiente}
       onCerrar={onCerrar}
       confirmar={{

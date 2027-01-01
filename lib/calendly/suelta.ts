@@ -1,11 +1,12 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, not } from "drizzle-orm";
 import { calls } from "@/lib/db/schema";
 import { esAdministrador, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import type { MotivoSuelta } from "@/lib/calendly/emparejar-llamada";
-import { agendadaSql } from "@/lib/deals/resultados-de-llamada";
+import { agendaDeOrigen } from "@/lib/deals/estado-de-llamada";
+import { agendadaSql, reagendadaSql } from "@/lib/deals/resultados-de-llamada";
 
 /**
- * ¿Esta llamada sin deal se asigna a mano? Solo si la trajo Calendly (ADR 0049; Mani, 30-sep).
+ * ¿Esta llamada sin deal se asigna a mano? Solo si la trajo Calendly o Fluxi (ADR 0049).
  *
  * La suelta es la cita que el emparejador no pudo colgar SIN DUDA, y un closer la cuelga desde
  * el Inbox o desde Calls. Las llamadas de la hoja que la migracion no pudo colgar (078) tambien
@@ -16,21 +17,34 @@ import { agendadaSql } from "@/lib/deals/resultados-de-llamada";
  * Tres lugares hacen esta pregunta (el Inbox, Calls y la accion de asignar), asi que la
  * respuesta vive aqui y los tres la importan.
  */
-export const ORIGEN_DE_SUELTA_ASIGNABLE = "calendly";
+export const ORIGENES_DE_SUELTA_ASIGNABLE = ["calendly", "fluxi"];
 
-/** El predicado SQL: sin deal y de Calendly. No incluye la vigencia: esa la decide quien lee. */
+/**
+ * El predicado SQL: sin deal y de una agenda (Calendly o Fluxi). No incluye la vigencia: esa la decide quien lee. La de Fluxi
+ * que se movió no se asigna: se asigna la que la reemplazó.
+ */
 export function sueltaPorAsignar() {
-  return and(isNull(calls.dealId), eq(calls.origen, ORIGEN_DE_SUELTA_ASIGNABLE));
+  return and(
+    isNull(calls.dealId),
+    inArray(calls.origen, ORIGENES_DE_SUELTA_ASIGNABLE),
+    not(and(eq(calls.origen, "fluxi"), reagendadaSql())!),
+  );
 }
 
-/** El predicado SQL: cita agendada de Calendly con host pero sin closer. No incluye la vigencia: esa la decide quien lee. */
+/** El predicado SQL: cita agendada de Calendly o de Fluxi con host pero sin closer. No incluye la vigencia: esa la decide quien lee. */
 export function citaSinCloserConHost() {
   return and(
-    eq(calls.origen, ORIGEN_DE_SUELTA_ASIGNABLE),
+    inArray(calls.origen, ORIGENES_DE_SUELTA_ASIGNABLE),
     agendadaSql(),
     isNull(calls.closerUserId),
     isNotNull(calls.calendlyHostEmail),
   );
+}
+
+/** Por qué deshacer no devuelve la hora ni el link de una cita, o `null` si sí los devuelve. */
+export function porQueNoSeRestauraLaCita(origen: string): string | null {
+  if (!ORIGENES_DE_SUELTA_ASIGNABLE.includes(origen)) return null;
+  return origen === "fluxi" ? "La hora de la cita la manda Fluxi; se mueve allá." : "La hora de la cita la manda Calendly; se reagenda.";
 }
 
 /** Solo la host de Calendly, o quien administra, puede colgar una llamada suelta. */
@@ -69,15 +83,17 @@ export function explicarSuelta(args: {
   correoInvitado: string | null;
   nombreInvitado: string | null;
   cancelada: boolean;
+  /** `calls.origen`. */
+  origen: string;
   /** Deals abiertos del programa con el mismo nombre o telefono del invitado. */
   sugerencias: number;
 }): ExplicacionDeSuelta {
-  const { motivo, correoInvitado, nombreInvitado, cancelada, sugerencias } = args;
+  const { motivo, correoInvitado, nombreInvitado, cancelada, origen, sugerencias } = args;
   const correo = correoInvitado ?? "ese correo";
   if (cancelada) {
     return {
       veredicto: "cancelada",
-      causa: "La cita se canceló en Calendly y nunca tuvo deal.",
+      causa: `La cita se canceló en ${agendaDeOrigen(origen)} y nunca tuvo deal.`,
       queHacer: "No hay nada que asignar: no va a ocurrir.",
     };
   }
@@ -102,6 +118,9 @@ export function explicarSuelta(args: {
             queHacer: "Si ya está en el CRM con otro correo, usa «Buscar otro deal». Si es nueva, «Crear deal nuevo».",
           };
     case "sin_correo":
+      if (origen === "fluxi") {
+        return { veredicto: "real", causa: "La cita llegó de Fluxi sin correo, así que no se pudo buscar al lead.", queHacer: "Cuando Fluxi mande el correo se cuelga sola. Si ya sabes quién es, usa «Buscar otro deal»; si es nueva y tienes su correo, «Crear deal nuevo»." };
+      }
       return { veredicto: "real", causa: "La cita no trajo un correo legible, así que no se pudo buscar al lead.", queHacer: "Ábrela en Calendly para ver quién es y usa «Buscar otro deal»." };
     case "varios_leads":
       return { veredicto: "real", causa: `El correo ${correo} lo tienen varios leads del programa y el sistema no escoge por su cuenta.`, queHacer: "Elige el deal correcto con «Buscar otro deal»." };

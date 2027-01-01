@@ -41,7 +41,6 @@ import {
 import { anularAbono, registrarAbono } from "../lib/deals/abonos";
 import { anularDeal } from "../lib/deals/anular-deal";
 import { registrarLlamadaDeCalendly } from "../lib/calendly/colgar-llamada";
-import { ORIGEN_DE_SUELTA_ASIGNABLE } from "../lib/calendly/suelta";
 import { marcarOnboarded } from "../lib/deals/estudiante";
 import { vigente } from "../lib/queries/vigente";
 
@@ -1037,7 +1036,7 @@ export async function sembrarLocal(): Promise<void> {
       linkCalendly: `https://calendly.com/retia-demo/suelta-${prefijo}`,
     });
     if (llamada.tipo !== "suelta") {
-      throw new Error(`La llamada ${prefijo} debia quedar ${ORIGEN_DE_SUELTA_ASIGNABLE} suelta.`);
+      throw new Error(`La llamada ${prefijo} debia quedar suelta.`);
     }
   }
 

@@ -278,11 +278,12 @@ const esquemaCrearDesdeSuelta = z.object({
   callId: id("Llamada inválida."),
   nombre: textoOpcional(z.string().max(200, "El nombre es demasiado largo.")),
   telefono: textoOpcional(z.string().max(80, "El teléfono es demasiado largo.")),
+  correo: textoOpcional(z.string().max(320, "El correo es demasiado largo.")),
   parecidosVistos: esquemaParecidosVistos,
 });
 export type EntradaCrearDealDesdeSuelta = z.input<typeof esquemaCrearDesdeSuelta>;
 
-/** Crea el lead/deal desde el correo servidor de la llamada y la cuelga atómicamente. */
+/** Crea el lead/deal con el correo de la llamada y la cuelga atómicamente. El que se escribe solo sirve si la cita de Fluxi no trajo. */
 export async function crearDealDesdeSueltaAccion(
   entrada: EntradaCrearDealDesdeSuelta,
 ): Promise<ResultadoInbox<{ dealId: string; movioAAgendado: boolean }>> {

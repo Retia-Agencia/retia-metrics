@@ -344,7 +344,7 @@ const COLUMNAS = {
     lectura: "catalogo",
     columnas: {
       id: fija(RAZON.identidad), slug: fija(RAZON.identidad), nombre: DIRECTA, cortePagoRapidoDias: DIRECTA, webUrl: DIRECTA,
-      calendlyUrl: accion("configurar_reparto_de_turnos"), calendlyEventType: accion("configurar_reparto_de_turnos"), calendlyOrgCompartida: accion("configurar_reparto_de_turnos"), muestraMinimaConversion: DIRECTA, exigeCedula: DIRECTA,
+      calendlyUrl: accion("configurar_reparto_de_turnos"), calendlyEventType: accion("configurar_reparto_de_turnos"), calendlyOrgCompartida: accion("configurar_reparto_de_turnos"), muestraMinimaConversion: DIRECTA, exigeCedula: DIRECTA, fluxiRuleKey: DIRECTA,
       diasParaMadurar: DIRECTA, plantillaLead: accion("editar_plantilla_del_lead"), diasSinActividad: DIRECTA,
       activo: accion("activar_programa", "desactivar_programa"), metaLeadsDia: DIRECTA,
     },
@@ -694,7 +694,7 @@ const COLUMNAS = {
     lectura: "salud",
     columnas: {
       id: fija(RAZON.identidad), sourceId: fija(RAZON.deAfuera), programId: fija(RAZON.deAfuera), origen: fija(RAZON.identidad),
-      cuerpo: fija(RAZON.deAfuera), eventoId: fija(RAZON.deAfuera), prueba: fija(RAZON.deAfuera), error: fija(RAZON.deAfuera), recibidoEn: fija(RAZON.deAfuera), reprocesadoEn: accion("reprocesar_envio"),
+      cuerpo: fija(RAZON.deAfuera), eventoId: fija(RAZON.deAfuera), prueba: fija(RAZON.deAfuera), resumenPendienteDe: fija(RAZON.deAfuera), error: fija(RAZON.deAfuera), recibidoEn: fija(RAZON.deAfuera), reprocesadoEn: accion("reprocesar_envio"),
     },
   },
   avisosPendientesCloserEnvios: {
@@ -1106,7 +1106,7 @@ const AUDIENCIA: {
   },
   programs: {
     id: TODOS, slug: TODOS, nombre: TODOS, cortePagoRapidoDias: PROGRAMA, webUrl: PROGRAMA, calendlyUrl: PROGRAMA,
-    calendlyEventType: PROGRAMA, calendlyOrgCompartida: PROGRAMA, muestraMinimaConversion: PROGRAMA, exigeCedula: PROGRAMA, diasParaMadurar: PROGRAMA,
+    calendlyEventType: PROGRAMA, calendlyOrgCompartida: PROGRAMA, muestraMinimaConversion: PROGRAMA, exigeCedula: PROGRAMA, fluxiRuleKey: PROGRAMA, diasParaMadurar: PROGRAMA,
     plantillaLead: PROGRAMA, diasSinActividad: PROGRAMA, activo: TODOS, metaLeadsDia: PROGRAMA,
   },
   enlacesPago: {
@@ -1139,7 +1139,7 @@ const AUDIENCIA: {
     id: TODOS, programId: TODOS, sourceId: TODOS, sobreId: TODOS, leadId: TODOS, codigoHttp: TODOS, motivo: TODOS, recibidoEn: TODOS,
   },
   sobresCrudos: {
-    id: TODOS, sourceId: TODOS, programId: TODOS, origen: TODOS, cuerpo: DEVELOPER, eventoId: TODOS, prueba: TODOS, error: TODOS,
+    id: TODOS, sourceId: TODOS, programId: TODOS, origen: TODOS, cuerpo: DEVELOPER, eventoId: TODOS, prueba: TODOS, resumenPendienteDe: TODOS, error: TODOS,
     recibidoEn: TODOS, reprocesadoEn: TODOS,
   },
 };

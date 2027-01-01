@@ -393,6 +393,17 @@ describe("acciones MCP del programa y su setter por defecto (386, tanda 2)", () 
     expect(rastro.map((c) => [c.valorAnterior, c.valorNuevo, c.origen])).toEqual(expect.arrayContaining([["50", "80", "mcp"], ["80", null, "mcp"]]));
   });
 
+  // Falla si dos programas pueden quedar con el mismo identificador de Fluxi (un aviso no sabría de cuál es), por la acción o en la base.
+  it("el identificador de Fluxi es de un solo programa", async () => {
+    await aplicar("editar_programa", { programa_id: programId, identificador_fluxi: " regla-prueba " });
+    expect((await programa()).fluxiRuleKey).toBe("regla-prueba");
+
+    const [otro] = await db.select().from(programs).where(eq(programs.slug, "config-b"));
+    expect(await filaDePrevia("editar_programa", { programa_id: otro.id, identificador_fluxi: "regla-prueba" }, tokens.gerente, "config-b"))
+      .toMatchObject({ se_puede_aplicar: false, razon: expect.stringContaining("ya es de otro programa") });
+    await expect(db.update(programs).set({ fluxiRuleKey: "regla-prueba" }).where(eq(programs.id, otro.id))).rejects.toThrow();
+  });
+
   // Falla si el MCP deja como setter por defecto a quien no tiene membresía activa en el programa, o si el rastro no dice mcp.
   it("el setter por defecto pide membresía, se elige por nombre, cambia al anterior y se quita con null", async () => {
     const [closer] = await db.select().from(users).where(eq(users.email, "closer-config@retia.test"));

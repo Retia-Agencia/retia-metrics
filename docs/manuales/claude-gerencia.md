@@ -152,6 +152,13 @@ una meta sin confirmar.
 Si gerencia quiere que un programa pida la cédula de sus students, se activa al editar el programa (en la app o aquí). Avisa
 cuando falta, sin bloquear pagos.
 
+El identificador de Fluxi de un programa (el `rule_key` que entrega el proveedor) también se guarda al editar el programa. Cada
+uno es de un solo programa: no lo adivines, pide el valor exacto.
+
+Las citas que agenda Fluxi por WhatsApp cuentan en el Hub como cualquier otra. Para saber cuántas son, explora las llamadas por
+su origen y aclara que ese corte no es una cifra del Hub. Un aviso de Fluxi que falló se reprocesa en la app, en Ajustes,
+Conexión de formularios; desde aquí no se puede.
+
 > ¿Vamos a llegar a la meta de la cohorte? ¿Qué tendría que pasar?
 
 Del «Resumen del Hub»: meta de la cohorte, cuántos llevamos, cuántos faltan, la proyección al ritmo actual y lo que

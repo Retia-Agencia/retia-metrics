@@ -258,6 +258,8 @@ de quién. Se deshace con «Deshacer corrección de persona»; también se hace 
 
 Al anular una cita futura de Calendly, o un deal que la tenga, la reserva se cancela también en Calendly salvo que diga
 que no, y al lead le llega el correo de cancelación. Una cita que ya pasó no toca Calendly.
+Una cita de Fluxi (WhatsApp) se mueve y se cancela en Fluxi, no aquí; su resultado sí se marca en el CRM. Si llegó sin correo,
+está en los pendientes sin deal: pídeselo a la persona y crea el deal con ese correo, nunca con uno supuesto.
 
 *Por qué importa:* corregir la persona no le quita la venta al anuncio que la trajo ni cuenta una pérdida que no pasó.
 

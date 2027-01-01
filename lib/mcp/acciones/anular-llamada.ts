@@ -7,6 +7,8 @@ import {
   huellaDeAccionLlamada,
 } from "@/lib/deals/estado-para-accion";
 import { ErrorDeApp } from "@/lib/errors";
+import { esDeFluxi } from "@/lib/fluxi/cita";
+import { estaAgendada } from "@/lib/deals/resultados-de-llamada";
 import { ensayar } from "./ensayo";
 import { entreComillas, laLlamada, unir } from "./resumen";
 import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
@@ -50,7 +52,7 @@ async function ejecutar(
 export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
   clave: "anular_llamada",
   titulo: "Anular llamada",
-  cuandoUsarla: "Cuando una llamada o una cita de Calendly con deal se registró por error y debe dejar de contar. Si la cita es futura, pregunta si se cancela también su reserva en Calendly (sí por defecto).",
+  cuandoUsarla: "Cuando una llamada o una cita de Calendly o de Fluxi con deal se registró por error y debe dejar de contar. Si la cita es futura, pregunta si se cancela también su reserva en Calendly (sí por defecto); una de Fluxi sigue viva allá y se cancela en Fluxi.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",
@@ -98,7 +100,7 @@ export const anularLlamadaMcp: AccionMcp<typeof argumentos> = {
           `motivo: ${entreComillas(objetivo.motivo)}`,
           calendly.resumen,
         ]),
-        ...(prueba.ok ? { aviso: `${quedaEnReagenda ? "Era la única cita del deal: pasa a Re-agenda y aparece en «Re-agenda sin fecha» de la bandeja. " : ""}Si fue un error, se puede deshacer: la llamada vuelve al deal.` } : {}),
+        ...(prueba.ok ? { aviso: `${quedaEnReagenda ? "Era la única cita del deal: pasa a Re-agenda y aparece en «Re-agenda sin fecha» de la bandeja. " : ""}${llamada && esDeFluxi(llamada.origen) && estaAgendada(llamada.resultado) ? "La cita sigue viva en Fluxi: cancélala allá si no va. " : ""}Si fue un error, se puede deshacer: la llamada vuelve al deal.` } : {}),
       },
       ...calendly.fila,
     };

@@ -10,7 +10,7 @@ El CRM no tiene una API REST general. No hay rutas para crear, listar o editar l
 |---|---|
 | Enviar un formulario al CRM | Webhook de formularios, con formato Typeform o Dapta |
 | Avisar una cita de Calendly o una compra de Hotmart | Webhook propio de cada uno |
-| Avisar lo que pasa con una persona en WhatsApp (Fluxi) | Webhook propio. El aviso se guarda y todavía no cambia nada |
+| Avisar lo que pasa con una persona en WhatsApp (Fluxi) | Webhook propio. Las citas crean o cambian la llamada, el lead y el deal |
 | Consultar o cambiar datos con un asistente de IA | MCP, con la cuenta y los permisos de una persona |
 | Entregar avisos por WhatsApp | Rutas de máquina, reservadas para Juanito |
 | Descargar una lista | CSV desde la pantalla, con sesión |
@@ -45,7 +45,7 @@ La firma de Fluxi se calcula sobre `<X-Fluxi-Timestamp>.<cuerpo>`, con el secret
 | 200 | `{"ok":true}` | Recibido y procesado | Nada |
 | 200 | `{"ok":true,"otroPrograma":true}` | La cita es de otro programa y se ignoró | Nada |
 | 200 | `{"ok":true,"repetido":true}` | Solo Fluxi: ese `event_id` ya estaba guardado | Nada |
-| 200 | `{"ok":false,"guardado":true}` | Se guardó, pero no se pudo procesar. En Fluxi, el cuerpo no es JSON o le falta `event`, `event_id` u `occurred_at` | No reenvíes. Si es de un formulario, un administrador lo reprocesa |
+| 200 | `{"ok":false,"guardado":true}` | Se guardó, pero no se pudo procesar. En Fluxi, al aviso le falta un dato, ningún programa tiene su `rule_key` o falló al aplicarse | No reenvíes. Si es de un formulario o de Fluxi, un administrador lo reprocesa |
 | 401 | `{"error":"No autorizado."}` | Falta la firma, no coincide o la fuente no tiene secreto | Revisa el secreto. El cuerpo no se guardó |
 | 404 | `{"error":"No encontrado."}` | El identificador no existe o la fuente está inactiva | Revisa la dirección y que la fuente esté activa |
 | 503 | `{"error":"No disponible. Reintenta."}` | No se pudo procesar ni dejar registro. En Fluxi, no se pudo guardar | Reintenta |
@@ -59,7 +59,7 @@ Reenviar un webhook es seguro. Cada familia reconoce lo que ya recibió.
 | Formularios | Fuente, identificador del envío y si es parcial o completo |
 | Calendly | Evento, hora de creación e identificador del invitado |
 | Hotmart | Identificador de la transacción |
-| Fluxi | `event_id`. Dos envíos a la vez dejan uno |
+| Fluxi | `event_id`. Dos envíos a la vez dejan uno. Si llegan en desorden, manda el `occurred_at` más nuevo |
 
 ### Reintentos
 
@@ -74,7 +74,7 @@ Cada petición deja un registro con su hora, su código y su motivo. Las de un f
 | Formularios | Envío parcial y envío completo |
 | Calendly | `invitee.created`, `invitee.canceled`, `invitee_no_show.created`, `invitee_no_show.deleted`. Mover una cita llega como una cancelación y una creación |
 | Hotmart | `PURCHASE_APPROVED`, `PURCHASE_COMPLETE`. Los demás se guardan y se ignoran |
-| Fluxi | Ninguno todavía: todos se guardan, sin programa, y quedan como «Recibido, sin aplicar» |
+| Fluxi | `appointment.booked`, `appointment.confirmed`, `appointment.updated`, `appointment.rescheduled`, `appointment.cancelled`, `lead.qualified`, `lead.disqualified`. Los demás y los de prueba se guardan y quedan como «Recibido, sin aplicar» |
 
 ### Probar un webhook de formulario
 

@@ -75,9 +75,9 @@ Filtrar por cohorte usa la pertenencia al ciclo (ADR 0147: cohorte derivada o l�
 - **Fecha:** `calls.created_at` en Bogotá, es decir **el día en que se agendó**, no el día de la llamada.
 - **Función:** `lib/queries/hechos/agenda.ts`.
 - **Ojo:**
-  - Una cita de Calendly que quedó **suelta** en el Inbox (sin deal) sale con área `sin_envio_origen`: no cuenta
+  - Una cita de Calendly o de Fluxi que quedó **suelta** en el Inbox (sin deal) sale con área `sin_envio_origen`: no cuenta
     como Paid hasta que un closer la asigna.
-  - Una cita reagendada crea otra llamada, tanto desde Calendly como desde el CRM: la anterior conserva su fecha y la nueva cuenta como otra agenda el día en que se reagendó.
+  - Una cita reagendada crea otra llamada, tanto desde Calendly o Fluxi como desde el CRM: la anterior conserva su fecha y la nueva cuenta como otra agenda el día en que se reagendó.
 - **Verificar:** en Calendly, las citas creadas ese día en el tipo de evento del programa, contra la lista de la cifra.
 
 ### 1.3 Cita, llamada y show
@@ -196,7 +196,7 @@ Filtrar por cohorte usa la pertenencia al ciclo (ADR 0147: cohorte derivada o l�
 
 ### 1.10 Casos borde: qué cuenta cada cifra
 
-Ninguna consulta mira cómo nació la cita (Calendly, creada a mano o reagendada desde el CRM): toda fila vigente de `calls` entra.
+Ninguna consulta mira cómo nació la cita (Calendly, Fluxi, creada a mano o reagendada desde el CRM): toda fila vigente de `calls` entra.
 «Persona» es un deal. Las tasas son % de show y % de cierre por persona (`lib/queries/tasas-del-grupo.ts`, ADR 0079).
 
 | La cita… | Agendadas (día en que se creó) | Citas (día de la cita) | Realizadas | Tasas por persona |
@@ -244,7 +244,7 @@ gemelas que se prueban iguales: `resolverCanal` (`lib/atribucion/canal.ts`) y `a
 | Referidos | `utm_medium = referido` (el link de captación de un closer) |
 | Orgánico | trae `utm_source` o `utm_medium`, y no es nada de lo anterior |
 | Sin UTM | no trae ninguno de los dos |
-| Sin envío de origen | la llamada o la venta no tiene deal o su deal no tiene envío (p. ej. una cita suelta en el Inbox) |
+| Sin envío de origen | la llamada o la venta no tiene deal o su deal no tiene envío (p. ej. una cita suelta en el Inbox, o quien entró por Fluxi sin llenar un formulario) |
 
 - Los valores se comparan sin mayúsculas ni espacios de más; una macro sin expandir (`{{campaign.name}}`) cuenta
   como ausente.

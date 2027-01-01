@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { esDeFluxi } from "@/lib/fluxi/cita";
 import type { EtapaDeal, PendienteDeal } from "@/lib/deals/etapas";
 import { DialogoMover, type DatosDialogo, type MovimientoDelDialogo } from "./dialogo-mover";
 import { cobroDelAbono } from "./formulario-abono";
@@ -38,6 +39,7 @@ export interface DealQueResponde {
   moneda: string | null;
   llamada: {
     id: string;
+    origen: string;
     fecha: Date | string | null;
     closerNombre: string | null;
     notas: string | null;
@@ -351,6 +353,7 @@ export function useResponder(
       <DialogoFallida
         callId={deal.llamada!.id}
         resultado="no_show"
+        conCancelar={!esDeFluxi(deal.llamada!.origen)}
         motivos={opciones.motivos.map((m) => ({ ...m, pideTexto: m.pideTexto ?? false }))}
         onCerrar={cerrar}
         onCambio={alTerminar}

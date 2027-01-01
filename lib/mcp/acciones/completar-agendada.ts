@@ -60,7 +60,7 @@ async function ejecutar(
 export const completarAgendadaMcp: AccionMcp<typeof argumentos> = {
   clave: "completar_agendada",
   titulo: "Completar cita agendada",
-  cuandoUsarla: "Cuando una cita agendada sin closer necesita fecha, hora y, si existe, enlace de Calendly.",
+  cuandoUsarla: "Cuando una cita agendada sin closer necesita fecha, hora y, si existe, enlace de Calendly. No aplica a una de Fluxi: esos datos los pone Fluxi.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",

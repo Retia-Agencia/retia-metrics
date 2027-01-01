@@ -106,7 +106,7 @@ export async function estadoParaAccionLlamada(db: Db, dealId: string | null, cal
   const consulta = db.select({
     id: calls.id, dealId: calls.dealId, resultado: calls.resultado, linkGrain: calls.linkGrain,
     fechaAgenda: calls.fechaAgenda, confirmacion: calls.confirmacion, confirmacionEn: calls.confirmacionEn,
-    setterUserId: calls.setterUserId, anuladoEn: calls.anuladoEn,
+    setterUserId: calls.setterUserId, anuladoEn: calls.anuladoEn, origen: calls.origen,
   }).from(calls).where(and(eq(calls.id, callId), dealId === null ? isNull(calls.dealId) : eq(calls.dealId, dealId), incluyendoAnulados(calls)));
   const [fila] = opciones.bloquear ? await consulta.for("update", { of: calls }) : await consulta;
   return fila ?? null;

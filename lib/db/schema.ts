@@ -362,6 +362,8 @@ export const programs = pgTable(
      * `miembros_programa.calendly_event_type`, y el escritor valida que no choquen entre tablas.
      */
     calendlyEventType: text("calendly_event_type"),
+    /** `data.rule_key` de los avisos de Fluxi que son de este programa. Nulo = sin conectar; no se adivina. */
+    fluxiRuleKey: text("fluxi_rule_key"),
     /**
      * La organizacion de Calendly del programa la comparten otros programas (ADR 0098, EstadoX).
      * `false` (Retia: una org por programa): toda cita de la org es del programa. `true`: solo
@@ -413,6 +415,7 @@ export const programs = pgTable(
     uniqueIndex("programs_calendly_evento_idx")
       .on(t.calendlyEventType)
       .where(sql`${t.calendlyEventType} IS NOT NULL`),
+    uniqueIndex("programs_fluxi_rule_key_idx").on(t.fluxiRuleKey),
     check("programs_dias_sin_actividad_positivo", sql`${t.diasSinActividad} > 0`),
     check("programs_corte_pago_rapido_positivo", sql`${t.cortePagoRapidoDias} IS NULL OR ${t.cortePagoRapidoDias} > 0`),
   ],
@@ -918,6 +921,8 @@ export const sobresCrudos = pgTable(
     eventoId: text("evento_id"),
     /** El proveedor lo mandó como prueba: no habla de una persona real. */
     prueba: boolean("prueba").notNull().default(false),
+    /** La conversación de Fluxi cuyo resumen trae este aviso y aún no está en un deal. Nulo cuando su nota ya quedó. */
+    resumenPendienteDe: text("resumen_pendiente_de"),
     /** Nulo = se proceso bien. Con texto = por que no se pudo procesar. */
     error: text("error"),
     recibidoEn: timestamp("recibido_en", { withTimezone: true }).notNull().defaultNow(),
@@ -932,6 +937,9 @@ export const sobresCrudos = pgTable(
     uniqueIndex("sobres_crudos_evento_idx")
       .on(t.origen, t.eventoId)
       .where(sql`${t.eventoId} is not null`),
+    index("sobres_crudos_resumen_pendiente_idx")
+      .on(t.resumenPendienteDe)
+      .where(sql`${t.resumenPendienteDe} is not null`),
     check(
       "sobres_crudos_origen_chk",
       sql`(${t.origen} = 'formulario' AND ${t.sourceId} IS NOT NULL AND ${t.programId} IS NOT NULL) OR (${t.origen} in ('calendly', 'pago') AND ${t.sourceId} IS NULL AND ${t.programId} IS NOT NULL) OR (${t.origen} = 'fluxi' AND ${t.sourceId} IS NULL AND ${t.programId} IS NULL)`,
@@ -1366,13 +1374,14 @@ export const calls = pgTable(
      * Solo `darDealAlHost` lo escribe y una cita anulada deja de ser la cita de setteo vigente.
      */
     setterUserId: uuid("setter_user_id").references(() => users.id, { onDelete: "restrict" }),
-    /** Link de la cita en Calendly, que completa el closer al reclamar (ticket 057). */
+    /** Link de la cita: el de la reunión (Calendly, Meet, Zoom) o, en una de Fluxi, el que la abre allá. */
     linkCalendly: text("link_calendly"),
     /** Link de la grabacion. Pegarlo ES decir que la llamada sucedio (ticket 058). */
     linkGrain: text("link_grain"),
     /**
      * El correo de la cuenta de Calendly que hospeda la cita (ticket 096): decide el dueño del
-     * deal (la closer host) y se muestra en la llamada suelta. Nulo para lo que no viene de Calendly.
+     * deal (la closer host) y se muestra en la llamada suelta. En una cita de Fluxi es el correo de su
+     * vendedor. Nulo para lo demás.
      */
     calendlyHostEmail: text("calendly_host_email"),
     emailLead: text("email_lead"),
@@ -1432,11 +1441,11 @@ export const calls = pgTable(
     // vacio se guarda nulo, no un motivo inventado.
     // Una llamada NATIVA del CRM siempre cuelga de un deal (ticket 057): la garantia vive en la
     // base y no solo en `agregarLlamada` (ADR 0005). Lo que viene de fuera puede no tenerlo: la
-    // SUELTA de Calendly (ADR 0049 punto 6, hasta que un closer la asigna) y la historia de la hoja
+    // SUELTA de Calendly o de Fluxi (ADR 0049 punto 6, hasta que un closer la asigna) y la historia de la hoja
     // (origen `sheets`, hasta que la migracion E7 la cuelgue o la deje como rareza).
     // ponytail: el techo es que ADR 0049 pide que la suelta sea la UNICA Call sin deal; cuando
     // termine E7 (ticket 082) y toda llamada de la hoja tenga deal, se aprieta a
-    // `deal_id IS NOT NULL OR origen = 'calendly'` con una migracion (los datos ya lo cumplirian).
+    // `deal_id IS NOT NULL OR origen IN ('calendly', 'fluxi')` con una migracion (los datos ya lo cumplirian).
     check("calls_crm_con_deal", sql`${t.dealId} IS NOT NULL OR ${t.origen} <> 'crm'`),
     check(
       "calls_anulacion_completa",

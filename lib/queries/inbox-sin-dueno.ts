@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { NOMBRE_DE_AREA, resolverCanal, type Area } from "@/lib/atribucion/canal";
 import { calls, deals, leads, submissions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -204,6 +204,8 @@ export async function seccionesSinDueno(db: Db, programId: string): Promise<Secc
           inArray(calls.dealId, dealIds),
           eq(calls.resultado, "agendada"),
           isNull(calls.closerUserId),
+          // La fecha y el closer de una cita de Fluxi los pone Fluxi: no hay nada que completar.
+          ne(calls.origen, "fluxi"),
           vigente(calls),
         ),
       )

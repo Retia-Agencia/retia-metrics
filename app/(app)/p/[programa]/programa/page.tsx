@@ -161,6 +161,7 @@ export default async function FichaDelProgramaPage({ params, searchParams }: Pro
     cortePagoRapidoDias: programa.cortePagoRapidoDias,
     metaLeadsDia: programa.metaLeadsDia,
     exigeCedula: programa.exigeCedula,
+    fluxiRuleKey: programa.fluxiRuleKey,
     activo: programa.activo,
   };
 

@@ -26,8 +26,10 @@ import {
 import { hechosDeLlamadas, moverEtapa, RESULTADOS_FALLIDOS } from "./mover-etapa";
 import { puedeTrabajarDeal } from "./permiso";
 import { NOMBRE_DE_ETAPA, transicionPendiente, unaCitaMueveAAgendado, type EtapaDeal } from "./etapas";
-import { ETIQUETA_DE_RESULTADO, porQueAunNoOcurrio } from "./estado-de-llamada";
-import { estaAgendada } from "./resultados-de-llamada";
+import { agendaDeOrigen, ETIQUETA_DE_RESULTADO, porQueAunNoOcurrio } from "./estado-de-llamada";
+import { ORIGENES_DE_SUELTA_ASIGNABLE } from "@/lib/calendly/suelta";
+import { exigirQueFluxiLaHayaCancelado, exigirQueNoSeaDeFluxi } from "@/lib/fluxi/cita";
+import { estaAgendada, fueCancelada } from "./resultados-de-llamada";
 
 /**
  * Agregar una llamada NATIVA a un deal, y completar la `agendada` que el sistema dejó
@@ -70,7 +72,8 @@ export interface ActorDeLlamada {
 
 /**
  * Anula una llamada del CRM con deal. Una cita de Calendly se anula solo si quien llama ya decidió qué pasa con su reserva
- * (`aceptaCitaDeCalendly`, ticket 546): queda anulada con su huella, así el webhook no la vuelve a crear. Sin ese permiso
+ * (`aceptaCitaDeCalendly`): queda anulada con su huella, así el webhook no la vuelve a crear. Una de Fluxi igual,
+ * y su cita sigue viva allá: el CRM no la cancela. Sin ese permiso
  * (deshacer el registro) se rechaza como antes, para que nadie deje la reserva viva sin que se le pregunte.
  */
 export async function anularLlamada(
@@ -83,8 +86,11 @@ export async function anularLlamada(
     const [llamada] = await tx.select().from(calls)
       .where(and(eq(calls.id, datos.callId), incluyendoAnulados(calls)));
     if (!llamada) throw new ErrorDeApp("No existe la llamada.", 404);
-    const citaAceptada = llamada.origen === "calendly" && contexto.aceptaCitaDeCalendly;
-    if (llamada.origen !== "crm" && !citaAceptada) throw new ErrorDeApp("Esta llamada viene de Calendly y no se anula desde aquí: se cancela la cita en Calendly o, si no se hizo, se marca como fallida.", 409);
+    const citaAceptada = ORIGENES_DE_SUELTA_ASIGNABLE.includes(llamada.origen) && contexto.aceptaCitaDeCalendly;
+    if (llamada.origen !== "crm" && !citaAceptada) {
+      const agenda = agendaDeOrigen(llamada.origen);
+      throw new ErrorDeApp(`Esta llamada viene de ${agenda} y no se anula desde aquí: se cancela la cita en ${agenda} o, si no se hizo, se marca como fallida.`, 409);
+    }
     if (llamada.dealId == null) throw new ErrorDeApp("Esta llamada no tiene deal: no se anula por este camino.", 409);
     const [deal] = await tx.select().from(deals)
       .where(and(eq(deals.id, llamada.dealId), incluyendoAnulados(deals)));
@@ -321,6 +327,7 @@ export async function completarAgendada(
       if (call.resultado !== "agendada") throw new ErrorDeApp("Solo se completa una llamada agendada.", 409);
       if (call.closerUserId != null) throw new ErrorDeApp("Esta llamada ya tiene closer: no se vuelve a completar.", 409);
       if (call.dealId == null) throw new ErrorDeApp("La llamada está suelta: asígnala a un deal antes de completarla.", 409);
+      exigirQueNoSeaDeFluxi(call.origen, "completar");
 
       const { deal } = await dealAbiertoDelActor(tx, call.dealId, actor);
       await editarConRastro(
@@ -513,6 +520,7 @@ export async function corregirResultado(
       if (call.resultado === resultado) {
         throw new ErrorDeApp("El resultado nuevo es igual al actual.", 409);
       }
+      if (fueCancelada(resultado)) exigirQueFluxiLaHayaCancelado(call);
 
       await editarConRastro(
         {
@@ -687,9 +695,9 @@ const esquemaReagendar = z.object({
 export type DatosReagendar = z.input<typeof esquemaReagendar>;
 export type DatosReagendarCita = Omit<DatosReagendar, "fechaAgenda" | "linkCalendly"> & { cita: CitaReservada };
 
-type NuevaCitaDeReagenda = Pick<
+export type NuevaCitaDeReagenda = Pick<
   typeof calls.$inferInsert,
-  "closerUserId" | "fechaAgenda" | "huellaFila" | "origen" | "calendlyHostEmail" | "linkCalendly" | "raw" | "notas"
+  "closerUserId" | "fechaAgenda" | "huellaFila" | "origen" | "calendlyHostEmail" | "linkCalendly" | "raw" | "notas" | "emailLead"
 >;
 
 /**
@@ -781,12 +789,13 @@ export async function reagendarLlamadaSinCalendly(
       // La cita vieja y su deal, con las mismas rejas que las demás mutaciones de llamada.
       const { call: vieja, deal } = await llamadaVigenteDeDealAbierto(db, callId, actor);
       if (vieja.resultado === "reagendada") {
-        // Pasa cuando la cita ya se movió en Calendly: el webhook la cerró y creó la nueva mientras la ficha seguía abierta.
-        throw new ErrorDeApp("Esta cita ya quedó reagendada, por ejemplo desde Calendly. Recarga la página: la cita nueva ya está en el deal.", 409);
+        // Pasa cuando la cita ya se movió en su agenda: el webhook la cerró y creó la nueva mientras la ficha seguía abierta.
+        throw new ErrorDeApp(`Esta cita ya quedó reagendada, por ejemplo desde ${agendaDeOrigen(vieja.origen)}. Recarga la página: la cita nueva ya está en el deal.`, 409);
       }
       if (vieja.resultado !== "agendada") {
         throw new ErrorDeApp("Solo se reagenda una llamada agendada.", 409);
       }
+      exigirQueNoSeaDeFluxi(vieja.origen, "mover");
 
       if (motivoId) {
         await exigirTextoDelMotivo(db, motivoId, "reagenda", comentarioDelMotivo ?? notas);
@@ -928,6 +937,7 @@ export async function marcarFallidaSinCalendly(
 
     const escrito = await (db as unknown as Transaccion).transaction(async (db) => {
       const { call, deal } = await llamadaVigenteDeDealCompletable(db, callId, actor);
+      if (fueCancelada(resultado)) exigirQueFluxiLaHayaCancelado(call);
       const flecha = transicionPendiente(deal.etapa, "reagenda");
       if (!flecha && !estaAgendada(call.resultado)) {
         throw new ErrorDeApp(`Con el deal en ${NOMBRE_DE_ETAPA[deal.etapa]} solo se marca una llamada que sigue agendada. Si el resultado quedó mal, usa Corregir resultado.`, 409);

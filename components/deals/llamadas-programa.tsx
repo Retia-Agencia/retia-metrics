@@ -8,7 +8,7 @@ import { DetalleDeLlamada } from "@/components/deals/detalle-de-llamada";
 import { Card, CardContent } from "@/components/ui/card";
 import { fechaHoraEnBogota, num } from "@/lib/format";
 import { estaAgendada } from "@/lib/deals/resultados-de-llamada";
-import { ETIQUETA_DE_RESULTADO, TONO_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
+import { ETIQUETA_DE_RESULTADO, etiquetaDelEnlace, TONO_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
 import type { FilaLlamadaPrograma } from "@/lib/queries/llamadas";
 import type { OpcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { clasesDeZonaConScroll } from "@/components/layout/pantalla-fija";
@@ -170,7 +170,7 @@ function FilaLlamada({
           </span>
           </button>
           <div className="relative z-10 flex flex-wrap gap-x-4 text-xs">
-            {llamada.linkCalendly ? <a className="text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(llamada.linkCalendly)} target="_blank" rel="noreferrer">Cita en Calendly</a> : null}
+            {llamada.linkCalendly ? <a className="text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(llamada.linkCalendly)} target="_blank" rel="noreferrer">{etiquetaDelEnlace(llamada.linkCalendly)}</a> : null}
             {llamada.linkGrain ? <a className="text-marca-texto underline-offset-2 hover:underline" href={hrefSeguro(llamada.linkGrain)} target="_blank" rel="noreferrer">Grabación</a> : null}
           </div>
           {llamada.notas ? <p className="whitespace-pre-wrap text-sm text-muted-foreground">{llamada.notas}</p> : null}

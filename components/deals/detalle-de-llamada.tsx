@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  agendaDeOrigen,
   cambioLegible,
   esCitaManual,
   etiquetaDelEnlace,
@@ -106,6 +107,7 @@ export function DetalleDeLlamada({
               callId={callId}
               dealId={detalle!.dealId}
               etapa={detalle!.etapaDelDeal}
+              origen={detalle!.origen}
               linkGrain={detalle!.linkGrain}
               resultado={detalle!.resultado}
               confirmacion={detalle!.confirmacion}
@@ -177,8 +179,9 @@ function Contenido({ detalle, esActiva, explicacionDeSuelta }: {
 
       <dl className="grid min-w-0 gap-3">
         <Dato etiqueta="Lead">
-          {detalle.lead?.nombre ?? correoLead ?? "Sin lead"}
+          {detalle.lead?.nombre ?? correoLead ?? detalle.invitado?.nombre ?? "Sin lead"}
           {correoLead ? <span className="block break-all text-xs text-muted-foreground">{correoLead}</span> : null}
+          {detalle.invitado?.telefono ? <span className="cifra block text-xs text-muted-foreground">{detalle.invitado.telefono}</span> : null}
         </Dato>
         <Dato etiqueta="Cita"><Fecha valor={detalle.fechaAgenda} vacio="Sin fecha de cita" /></Dato>
         <Dato etiqueta="Ocurrió"><Fecha valor={detalle.fechaLlamada} vacio="Todavía no registrada" /></Dato>
@@ -189,7 +192,7 @@ function Contenido({ detalle, esActiva, explicacionDeSuelta }: {
         </Dato>
         <Dato etiqueta="Setter">{detalle.setter?.nombre ?? "Sin setter"}</Dato>
         <Dato etiqueta="Origen">{etiquetaDeOrigen(detalle.origen)}</Dato>
-        {detalle.calendlyHostEmail ? <Dato etiqueta="Host de Calendly"><span className="break-all">{detalle.calendlyHostEmail}</span></Dato> : null}
+        {detalle.calendlyHostEmail ? <Dato etiqueta={`Host de ${agendaDeOrigen(detalle.origen)}`}><span className="break-all">{detalle.calendlyHostEmail}</span></Dato> : null}
         {detalle.motivo ? <Dato etiqueta="Motivo">{detalle.motivo.nombre}</Dato> : null}
         <Dato etiqueta="Creada"><Fecha valor={detalle.createdAt} /></Dato>
       </dl>

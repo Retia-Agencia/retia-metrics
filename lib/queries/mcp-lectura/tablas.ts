@@ -1,7 +1,7 @@
 import { getTableConfig, PgTable, type PgColumn } from "drizzle-orm/pg-core";
 import * as esquema from "@/lib/db/schema";
 import { ROLES, esAccesoTotal } from "@/lib/auth/roles";
-import { ORIGEN_DE_SUELTA_ASIGNABLE } from "@/lib/calendly/suelta";
+import { ORIGENES_DE_SUELTA_ASIGNABLE } from "@/lib/calendly/suelta";
 import type { CapacidadDeLectura, CapacidadesDeLectura } from "@/lib/auth/lectura";
 import { LECTURAS_COMPARTIDAS, TABLAS_CLASIFICADAS, type Audiencia, type LecturaDeTabla } from "@/lib/crm/columnas";
 import { ETAPAS_VENDIDAS } from "@/lib/deals/etapas";
@@ -169,7 +169,7 @@ function puertasDeLlamada(c: LlamadaDeLaFila, o: { tablero: boolean; sueltas: bo
     `${c.dueno} = al.persona`,
     `${c.closer} = al.persona`,
     `(${c.conDeal} AND ${c.dueno} IS NULL)`,
-    ...(o.sueltas ? [`(${c.llamada}.deal_id IS NULL AND ${c.llamada}.origen = '${ORIGEN_DE_SUELTA_ASIGNABLE}')`] : []),
+    ...(o.sueltas ? [`(${c.llamada}.deal_id IS NULL AND ${c.llamada}.origen = ANY (ARRAY[${lista(ORIGENES_DE_SUELTA_ASIGNABLE)}]))`] : []),
   ];
   return [
     { capacidad: "deals_todos" },

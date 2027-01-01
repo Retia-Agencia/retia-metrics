@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Db } from "@/lib/db/tipos";
-import { guardarAviso, guardarSobre, marcarSobreConError, type AvisoLeido, type DuenoDelSobre } from "@/lib/ingesta/caja-negra";
+import { anotarResultadoDeAviso, guardarAviso, guardarSobre, marcarSobreConError, type AvisoLeido, type DuenoDelSobre } from "@/lib/ingesta/caja-negra";
 import type { MotivoProcesado } from "@/lib/ingesta/procesar-sobre";
 import { registrarEntrega } from "@/lib/queries/entregas-webhook";
 
@@ -24,9 +24,8 @@ import { registrarEntrega } from "@/lib/queries/entregas-webhook";
  *     su motivo. Un rechazo va sin cuerpo (un cuerpo sin firma valida es de cualquiera). Registrar la entrega nunca
  *     cambia la respuesta ni tumba el procesamiento.
  *
- * **Una direccion de toda la cuenta que solo guarda** (Fluxi, ticket 591) entra por `recibirAviso`: empieza en el punto
- * 2, porque no hay id que resolver, y no procesa nada. Guardar es todo su trabajo, asi que si el sobre no queda responde
- * 503, y un repetido responde 200 sin crear otro.
+ * **Una direccion de toda la cuenta** (Fluxi) entra por `recibirAviso`: empieza en el punto 2, porque
+ * no hay id que resolver. Si el sobre no queda guardado responde 503 sin aplicar nada, y un repetido responde 200 sin crear otro.
  *
  * Una ruta que usa este molde esta en la lista publica de `proxy.ts`: un webhook no tiene sesion, la firma es la
  * autenticacion, y nunca responde con redireccion. Todo lo aceptado responde 200, salvo esos 503.
@@ -121,6 +120,12 @@ export async function recibirWebhook<C>(req: Request, opciones: OpcionesDeRecepc
   return Response.json({ ok: false, guardado: true }, { status: 200 });
 }
 
+/** Como termino un aviso. `recibido_sin_aplicar`: quedo guardado y no cambia nada en el CRM. */
+export interface ResultadoDeAviso {
+  motivo: MotivoProcesado | "recibido_sin_aplicar";
+  error: string | null;
+}
+
 export interface OpcionesDeAviso {
   db: Db;
   origen: "fluxi";
@@ -129,10 +134,15 @@ export interface OpcionesDeAviso {
   verificar: (cuerpo: string, headers: Headers, secreto: string) => Firma;
   /** Lee del cuerpo con firma buena lo que hace falta para guardarlo una vez. No lanza. */
   leer: (cuerpo: string) => AvisoLeido;
+  /** Aplica un aviso ya guardado, todo o nada. Idempotente, y no lanza. */
+  aplicar: (db: Db, cuerpo: string) => Promise<ResultadoDeAviso>;
 }
 
-/** Recibe un aviso de toda la cuenta: lo guarda una vez, sin programa, y no lo aplica a nada. */
-export async function recibirAviso(req: Request, { db, origen, secreto, verificar, leer }: OpcionesDeAviso): Promise<Response> {
+/**
+ * Recibe un aviso de toda la cuenta: lo guarda una vez, sin programa, y lo aplica. Un repetido se aplica otra vez, por si
+ * la entrega anterior murio entre guardar y aplicar.
+ */
+export async function recibirAviso(req: Request, { db, origen, secreto, verificar, leer, aplicar }: OpcionesDeAviso): Promise<Response> {
   const firmado = await leerFirmado(req, db, { programId: null, sourceId: null, secreto }, verificar);
   if ("rechazo" in firmado) return firmado.rechazo;
 
@@ -140,16 +150,18 @@ export async function recibirAviso(req: Request, { db, origen, secreto, verifica
   const guardado = await guardarAviso(db, origen, firmado.cuerpo, aviso);
   if (!guardado) return noDisponible();
   const { sobreId, repetido } = guardado;
+  const { motivo, error } = await aplicar(db, firmado.cuerpo);
+  if (!(await anotarResultadoDeAviso(db, sobreId, error)) && error !== null) return noDisponible();
   await registrarEntrega(db, {
     programId: null,
     sourceId: null,
     sobreId,
     leadId: null,
     codigoHttp: 200,
-    motivo: repetido ? "repetido" : aviso.error === null ? "recibido_sin_aplicar" : "contenido_invalido",
+    motivo: repetido && error === null ? "repetido" : motivo,
   });
-  if (repetido) return Response.json({ ok: true, repetido: true }, { status: 200 });
-  return Response.json(aviso.error === null ? { ok: true } : { ok: false, guardado: true }, { status: 200 });
+  if (error !== null) return Response.json({ ok: false, guardado: true }, { status: 200 });
+  return Response.json(repetido ? { ok: true, repetido: true } : { ok: true }, { status: 200 });
 }
 
 /** El punto 2 del camino: el cuerpo exacto si la firma cuadra, o el 401 ya registrado. */

@@ -56,7 +56,7 @@ export async function anularLlamadaComo(db: Db, actor: Actor, datos: { callId: s
   if (visible.dealId == null) throw new ErrorDeApp("La llamada no pertenece a un deal.", 409);
   const reservas = await reservasQueCancelaLaAnulacion(db, { callId: datos.callId }, opciones.ahora);
   const [{ origen }] = await db.select({ origen: calls.origen }).from(calls).where(and(eq(calls.id, datos.callId), incluyendoAnulados(calls)));
-  // Una cita de Calendly agendada desde el CRM tiene alta propia, pero deshacerla no pregunta por su reserva: se anula directo.
+  // Una cita de Fluxi no la creó una persona, así que nunca tiene alta que deshacer. Una de Calendly agendada desde el CRM tiene alta propia, pero deshacerla no pregunta por su reserva: se anula directo.
   const evento = origen === "calendly" ? null : await eventoDeCreacion(db, "calls", datos.callId);
   if (evento) {
     await deshacerEvento(db, actor, { dealId: visible.dealId, evento: { tipo: "cambio", changeLogId: evento }, motivo: datos.motivo ?? undefined }, { origen: opciones.origen });

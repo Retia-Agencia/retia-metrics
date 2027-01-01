@@ -74,6 +74,7 @@ export function FichaTransicion({
       .filter((llamada) => llamada.anuladoEn == null && llamada.resultado === "agendada")
       .map((llamada) => ({
         id: llamada.id,
+        origen: llamada.origen,
         fecha: llamada.fechaAgenda,
         closerNombre: llamada.closerNombre,
         notas: llamada.notas,

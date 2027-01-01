@@ -845,7 +845,7 @@ export async function reagendarLlamadaAccion(entrada: EntradaReagendar): Promise
     // Solo la escritura va dentro del aviso de reserva (ticket 530); la cita vieja se cancela en Calendly después
     // del commit, como hace `reagendarLlamada` y el `diferido` del MCP.
     const r = await avisandoReservaSinRegistrar(db, async (anotarReserva) =>
-      reagendarLlamadaSinCalendly(db, actor, { callId, notas, ...await citaElegida(db, dealId, horaElegida, { anotarReserva, reagenda: true }) }));
+      reagendarLlamadaSinCalendly(db, actor, { callId, notas, ...await citaElegida(db, dealId, horaElegida, { anotarReserva, reagendaDe: callId }) }));
     const cancelacionPendiente = await cancelarCitaEnCalendly(db, r.dealId, r.vieja, "Reagendada", {});
     return { movioAAgendado: r.movioAAgendado, cancelacionPendiente };
   });

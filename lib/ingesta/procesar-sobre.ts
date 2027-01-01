@@ -3,6 +3,9 @@ import { calls, programs, sobresCrudos, sources } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { normalizarEmail } from "./identidad";
 import type { MapeoColumnas } from "./mapeo-de-columnas";
+import { aplicarAvisoDeFluxi } from "@/lib/fluxi/citas";
+import { anotarResultadoDeAviso } from "@/lib/ingesta/caja-negra";
+import type { ResultadoDeAviso } from "@/lib/ingesta/recepcion";
 import { ingerirEntradas } from "@/lib/ingesta/ingerir";
 import { resolverCitaDeEnvio } from "@/lib/calendly/resolver-cita";
 import { uuidInvitadoDelLink } from "@/lib/calendly/cita";
@@ -203,12 +206,12 @@ function mensajeDe(error: unknown): string {
  * RECLAMA marcando `reprocesado_en`, y solo uno lo logra. El error sigue a la vista
  * mientras se procesa. Un sobre que no existe, sin error o ya reclamado devuelve `null`: el
  * llamador lo traduce a "nada que hacer".
+ *
+ * Un aviso de Fluxi que vuelve a fallar si se puede repetir: su causa normal es un programa sin configurar.
  */
 export interface Reproceso {
-  resultado: ResultadoProcesamiento;
+  resultado: ResultadoProcesamiento | ResultadoDeAviso;
   sobreId: string;
-  sourceId: string;
-  programId: string;
 }
 
 export async function reprocesarSobre(db: Db, sobreId: string): Promise<Reproceso | null> {
@@ -216,12 +219,14 @@ export async function reprocesarSobre(db: Db, sobreId: string): Promise<Reproces
     .select({
       id: sobresCrudos.id,
       error: sobresCrudos.error,
+      origen: sobresCrudos.origen,
       sourceId: sobresCrudos.sourceId,
     })
     .from(sobresCrudos)
     .where(eq(sobresCrudos.id, sobreId))
     .limit(1);
   if (!sobre || sobre.error === null) return null;
+  if (sobre.origen === "fluxi") return reprocesarAviso(db, sobre.id);
   // Un evento de Calendly (0039) no tiene fuente ni pasa por este adaptador: todavia no se
   // reprocesa desde la pantalla. Queda guardado con su error.
   if (sobre.sourceId === null) return null;
@@ -241,11 +246,7 @@ export async function reprocesarSobre(db: Db, sobreId: string): Promise<Reproces
   if (!fuente?.proveedor || !esProveedorRegistrado(fuente.proveedor)) return null;
 
   const reclamadoEn = new Date();
-  const [reclamado] = await db
-    .update(sobresCrudos)
-    .set({ reprocesadoEn: reclamadoEn })
-    .where(and(eq(sobresCrudos.id, sobre.id), isNotNull(sobresCrudos.error), isNull(sobresCrudos.reprocesadoEn)))
-    .returning();
+  const reclamado = await reclamarSobre(db, sobre.id, reclamadoEn);
   if (!reclamado) return null;
 
   let resultado: ResultadoProcesamiento;
@@ -283,5 +284,26 @@ export async function reprocesarSobre(db: Db, sobreId: string): Promise<Reproces
     motivo: resultado.motivo,
   });
 
-  return { resultado, sobreId: sobre.id, sourceId: fuente.id, programId: fuente.programId };
+  return { resultado, sobreId: sobre.id };
+}
+
+/** Solo uno lo logra, aunque lo pidan dos a la vez. */
+async function reclamarSobre(db: Db, sobreId: string, reclamadoEn: Date) {
+  const [reclamado] = await db
+    .update(sobresCrudos)
+    .set({ reprocesadoEn: reclamadoEn })
+    .where(and(eq(sobresCrudos.id, sobreId), isNotNull(sobresCrudos.error), isNull(sobresCrudos.reprocesadoEn)))
+    .returning();
+  return reclamado;
+}
+
+async function reprocesarAviso(db: Db, sobreId: string): Promise<Reproceso | null> {
+  const reclamado = await reclamarSobre(db, sobreId, new Date());
+  if (!reclamado) return null;
+  const resultado = await aplicarAvisoDeFluxi(db, reclamado.cuerpo);
+  if (!(await anotarResultadoDeAviso(db, sobreId, resultado.error))) {
+    throw new Error("No se pudo guardar el resultado del reproceso.");
+  }
+  await registrarEntrega(db, { programId: null, sourceId: null, sobreId, leadId: null, codigoHttp: 200, motivo: resultado.motivo });
+  return { resultado, sobreId };
 }

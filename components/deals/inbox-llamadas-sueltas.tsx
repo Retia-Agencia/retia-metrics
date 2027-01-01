@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { AvisoDeParecidos } from "@/components/deals/aviso-de-parecidos";
 import { DetalleDeLlamada } from "@/components/deals/detalle-de-llamada";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { etiquetaDelEnlace } from "@/lib/deals/estado-de-llamada";
+import { esDeFluxi } from "@/lib/fluxi/cita";
 import { fechaHoraEnBogota } from "@/lib/format";
 import type { AvisoDeParecido } from "@/lib/leads/parecidos";
 import type { DealAbiertoBuscado, FilaLlamada } from "@/lib/queries/inbox";
@@ -22,7 +24,7 @@ import { hrefSeguro } from "@/lib/enlaces/guardados";
 
 /**
  * Sección 3 del Inbox (ticket 071, ADR 0049, decisión K2): "Llamadas sueltas" del programa
- * —las que entraron por Calendly sin deal—. Un closer las cuelga de un deal abierto que
+ * —las que entraron por Calendly o Fluxi sin deal—. Un closer las cuelga de un deal abierto que
  * busca por nombre o correo del lead. La reja de permisos vive en el servidor
  * (`asignarLlamadaSuelta`): esconder un botón no es seguridad.
  *
@@ -47,7 +49,7 @@ export function InboxLlamadasSueltas({
       <CardContent className="p-0">
         {llamadas.length === 0 ? (
           <Vacio>
-            No hay llamadas sin deal. Cuando entre una cita de Calendly que el sistema no pudo colgar sola, aparece acá
+            No hay llamadas sin deal. Cuando entre una cita que el sistema no pudo colgar sola, aparece acá
             para que la asignes.
           </Vacio>
         ) : (
@@ -80,6 +82,8 @@ function FilaSuelta({
   const [verDetalle, setVerDetalle] = useState(false);
   const [asignando, setAsignando] = useState<string | null>(null);
   const router = useRouter();
+  const deFluxi = esDeFluxi(fila.origen);
+  const invitado = fila.leadEmail ? null : fila.invitado;
 
   async function colgar(dealId: string) {
     setAsignando(dealId);
@@ -96,7 +100,12 @@ function FilaSuelta({
   return (
     <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0 space-y-1">
-        <span className="truncate text-sm font-medium">{fila.leadEmail ?? "Sin correo"}</span>
+        <span className="block truncate text-sm font-medium">{fila.leadEmail ?? invitado?.nombre ?? "Sin correo"}</span>
+        {invitado?.nombre || invitado?.telefono ? (
+          <p className="cifra text-xs text-muted-foreground">
+            {[invitado.telefono, invitado.nombre ? "Sin correo" : null].filter(Boolean).join(" · ")}
+          </p>
+        ) : null}
         <p className="cifra text-xs text-muted-foreground">
           {fila.fechaAgenda ? `Cita ${fechaHoraEnBogota(fila.fechaAgenda)}` : "Sin fecha de cita"}
         </p>
@@ -118,7 +127,7 @@ function FilaSuelta({
             target="_blank"
             rel="noreferrer"
           >
-            Cita en Calendly
+            {etiquetaDelEnlace(fila.linkCalendly)}
           </a>
         ) : null}
       </div>
@@ -137,7 +146,7 @@ function FilaSuelta({
           <Button size="sm" variant="default" onClick={() => setAbierto(true)}>
             Buscar otro deal
           </Button>
-          <Button size="sm" variant="default" onClick={() => setCreando(true)} disabled={!fila.leadEmail}>
+          <Button size="sm" variant="default" onClick={() => setCreando(true)} disabled={!fila.leadEmail && !deFluxi}>
             Crear deal nuevo
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setDescartando(true)}>
@@ -153,6 +162,8 @@ function FilaSuelta({
         <DialogoCrear
           callId={fila.callId}
           email={fila.leadEmail}
+          deFluxi={deFluxi}
+          invitado={deFluxi ? fila.invitado : undefined}
           onCerrar={() => setCreando(false)}
           onAsignar={() => {
             setCreando(false);
@@ -161,7 +172,7 @@ function FilaSuelta({
         />
       ) : null}
       {descartando ? (
-        <DialogoDescartar callId={fila.callId} correo={fila.leadEmail} onCerrar={() => setDescartando(false)} />
+        <DialogoDescartar callId={fila.callId} quien={fila.leadEmail ?? invitado?.nombre ?? "sin correo"} onCerrar={() => setDescartando(false)} />
       ) : null}
       {verDetalle ? (
         <DetalleDeLlamada programaSlug={programaSlug} callId={fila.callId} explicacionDeSuelta={fila.explicacion} conIrAlDeal origen={origen} onCerrar={() => setVerDetalle(false)} />
@@ -170,7 +181,7 @@ function FilaSuelta({
   );
 }
 
-function DialogoDescartar({ callId, correo, onCerrar }: { callId: string; correo: string | null; onCerrar: () => void }) {
+function DialogoDescartar({ callId, quien, onCerrar }: { callId: string; quien: string; onCerrar: () => void }) {
   const router = useRouter();
   const [motivo, setMotivo] = useState("");
   const [pendiente, setPendiente] = useState(false);
@@ -192,7 +203,7 @@ function DialogoDescartar({ callId, correo, onCerrar }: { callId: string; correo
   return (
     <DialogoForm
       titulo="Descartar la llamada"
-      descripcion={`Solo para citas de prueba, duplicadas o que no van a ocurrir. Una persona real (${correo ?? "sin correo"}) no se descarta: se cuelga de su deal o se le crea uno. Queda anulada con tu nombre y el motivo, y no cuenta en ninguna métrica.`}
+      descripcion={`Solo para citas de prueba, duplicadas o que no van a ocurrir. Una persona real (${quien}) no se descarta: se cuelga de su deal o se le crea uno. Queda anulada con tu nombre y el motivo, y no cuenta en ninguna métrica.`}
       pendiente={pendiente}
       onCerrar={onCerrar}
       deshabilitarConfirmar={motivo.trim().length < 5}
@@ -208,17 +219,23 @@ function DialogoDescartar({ callId, correo, onCerrar }: { callId: string; correo
 function DialogoCrear({
   callId,
   email,
+  deFluxi,
+  invitado,
   onCerrar,
   onAsignar,
 }: {
   callId: string;
   email: string | null;
+  deFluxi: boolean;
+  /** Lo que se sabe de quien agendó, para no volver a escribirlo. */
+  invitado?: FilaLlamada["invitado"];
   onCerrar: () => void;
   onAsignar: () => void;
 }) {
   const router = useRouter();
-  const [nombre, setNombre] = useState("");
-  const [telefono, setTelefono] = useState("");
+  const [correo, setCorreo] = useState(email ?? "");
+  const [nombre, setNombre] = useState(invitado?.nombre ?? "");
+  const [telefono, setTelefono] = useState(invitado?.telefono ?? "");
   const [pendiente, setPendiente] = useState(false);
   const [conflicto, setConflicto] = useState<string | null>(null);
   const [parecidos, setParecidos] = useState<AvisoDeParecido[]>([]);
@@ -227,7 +244,7 @@ function DialogoCrear({
     setPendiente(true);
     setConflicto(null);
     try {
-      const r = await crearDealDesdeSueltaAccion({ callId, nombre, telefono, parecidosVistos: parecidos.map((p) => p.leadId) });
+      const r = await crearDealDesdeSueltaAccion({ callId, nombre, telefono, ...(email ? {} : { correo }), parecidosVistos: parecidos.map((p) => p.leadId) });
       if (r.ok) {
         toast.success(r.movioAAgendado ? "Deal creado: quedó en Agendado." : "Deal creado y llamada asignada.");
         onCerrar();
@@ -247,15 +264,17 @@ function DialogoCrear({
   return (
     <DialogoForm
       titulo="Crear deal desde la llamada"
-      descripcion="El correo viene de Calendly y no se puede editar. Completa los datos que conozcas."
+      descripcion={email
+        ? `El correo viene de ${deFluxi ? "Fluxi" : "Calendly"} y no se puede editar. Completa los datos que conozcas.`
+        : "La cita llegó sin correo: escribe el que te dio la persona. Si ya tiene un deal, asígnala a ese."}
       pendiente={pendiente}
       onCerrar={onCerrar}
-      deshabilitarConfirmar={!email}
+      deshabilitarConfirmar={!correo.trim()}
       confirmar={{ texto: parecidos.length > 0 ? "Crear de todos modos" : "Crear deal", enCurso: "Creando…", onClick: crear }}
     >
       <div className="min-w-0 space-y-3">
         <Campo etiqueta="Correo">
-          <input className={claseInput} value={email ?? "Sin correo"} readOnly />
+          <input type="email" className={claseInput} value={correo} readOnly={email !== null} onChange={(e) => { setCorreo(e.target.value); setParecidos([]); }} />
         </Campo>
         <Campo etiqueta="Nombre">
           <input className={claseInput} value={nombre} onChange={(e) => { setNombre(e.target.value); setParecidos([]); }} />

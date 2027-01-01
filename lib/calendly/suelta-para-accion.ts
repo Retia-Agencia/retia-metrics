@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { calls, deals, leads } from "@/lib/db/schema";
 import { normalizarEmail } from "@/lib/ingesta/identidad";
-import { candidatosPorCorreo } from "./colgar-llamada";
+import { candidatosPorCorreo, COLUMNAS_DE_LA_PERSONA } from "./colgar-llamada";
 import type { Db } from "@/lib/db/tipos";
 import { vigente } from "@/lib/queries/vigente";
 import { sueltaPorAsignar } from "./suelta";
@@ -22,6 +22,7 @@ export async function leerSueltaParaAccion(db: Db, callId: string, opciones: { b
       closerUserId: calls.closerUserId,
       dealId: calls.dealId,
       anuladoEn: calls.anuladoEn,
+      ...COLUMNAS_DE_LA_PERSONA,
     })
     .from(calls)
     .where(and(eq(calls.id, callId), sueltaPorAsignar(), vigente(calls)));

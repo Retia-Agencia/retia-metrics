@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { leads, submissions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 
@@ -8,7 +8,7 @@ import type { Db } from "@/lib/db/tipos";
  * ninguno, nulo, y la pantalla dice "sin envío de origen", nunca un canal por defecto.
  *
  * La pregunta es UNA y vive aquí (la regla de `AGENTS.md`: si dos lugares responden la misma
- * pregunta, la respuesta vive en un módulo): el importador del 078 y el alta manual del 115.
+ * pregunta, la respuesta vive en un módulo): el importador del 078 y la cita de Fluxi del 592.
  * El deal que abre la ingesta no pasa por aquí: su origen es el envío que disparó la regla.
  */
 
@@ -40,9 +40,9 @@ function comparar(a: EnvioCandidato, b: EnvioCandidato): number {
 /**
  * El envío más reciente de cada lead del programa, en UNA lectura (la migración abre cientos de
  * deals). La frontera la da el lead: solo envíos colgados de un lead de ESTE programa. Un lead
- * sin envíos no aparece en el mapa: su origen es nulo.
+ * sin envíos no aparece en el mapa: su origen es nulo. Con `leadId`, solo los de esa persona.
  */
-export async function enviosDeOrigenPorLead(db: Db, programId: string): Promise<Map<string, string>> {
+export async function enviosDeOrigenPorLead(db: Db, programId: string, leadId?: string): Promise<Map<string, string>> {
   const filas = await db
     .select({
       leadId: submissions.leadId,
@@ -51,7 +51,7 @@ export async function enviosDeOrigenPorLead(db: Db, programId: string): Promise<
     })
     .from(submissions)
     .innerJoin(leads, eq(submissions.leadId, leads.id))
-    .where(eq(leads.programId, programId));
+    .where(and(eq(leads.programId, programId), leadId ? eq(leads.id, leadId) : undefined));
 
   const porLead = new Map<string, EnvioCandidato[]>();
   for (const f of filas) {
