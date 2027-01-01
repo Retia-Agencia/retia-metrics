@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { alertasDelContexto } from "@/lib/alertas/registro";
 
 const AHORA = new Date("2026-11-13T10:00:00-05:00");
@@ -13,10 +13,6 @@ const base = {
 };
 
 describe("alerta de pauta descuadrada", () => {
-  // Una fecha corta lleva el año si no es el de hoy: sin fijar el reloj, estos textos cambian cada enero.
-  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime(new Date("2026-11-20T15:00:00Z")); });
-  afterAll(() => { vi.useRealTimers(); });
-
   it("alerta por más de un peso y no por una diferencia de un peso", () => {
     const tolerado = alertasDelContexto({
       fuentes: [],

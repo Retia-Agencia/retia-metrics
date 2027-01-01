@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ObjetivoDeCohorte } from "@/lib/catalogo/objetivos";
 import { cifraDeCeldaSemanal, estadoDeCeldaSemanal } from "@/lib/pauta/cifra-de-celda-semanal";
 import { conNotaSobreCien, registrosConVistas, type CeldaPautaSemanal } from "@/lib/queries/hechos/pauta-semanal";
@@ -13,10 +13,6 @@ const objetivo = (o: Partial<ObjetivoDeCohorte>): ObjetivoDeCohorte => ({
 });
 
 describe("419: la celda semanal de Pauta", () => {
-  // Una fecha corta lleva el año si no es el de hoy: sin fijar el reloj, estos textos cambian cada enero.
-  beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime(new Date("2026-11-20T15:00:00Z")); });
-  afterAll(() => { vi.useRealTimers(); });
-
   it("el costo por agenda trae estado del objetivo, partes con números y la línea pequeña", () => {
     const cifra = cifraDeCeldaSemanal({
       fila: { clave: "costo_agenda_crm" },
