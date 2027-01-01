@@ -223,6 +223,9 @@ Lo que sorprende al mantenerlas:
   exceso en USD. `marcar_fallida` y `mover_etapa` validan el motivo contra la lista que pide la flecha y la razón lista los motivos válidos.
   `marcar_fallida` deja Re-agenda solo en Agendado y Atendido; en las demás etapas guarda el resultado sin tocar el deal, y solo si la llamada sigue agendada.
   `marcar_show`, `pegar_grain` y `corregir_resultado` valen en cualquier etapa; un deal que ya pasó de Atendido, o está cerrado, no se mueve.
+  **Una cita de Fluxi se mueve y se cancela en Fluxi (592):** `reagendar_llamada`, `completar_agendada`, y `marcar_fallida` o `corregir_resultado` hacia cancelada se
+  rechazan y la razón lo dice; marcarla como realizada o no show sigue igual. `anular_llamada` la acepta y avisa que sigue viva en Fluxi. `crear_deal_desde_suelta` recibe
+  `correo` solo si la cita llegó sin uno. El enlace de una llamada sale como `enlace_de_la_cita`.
   `editar_programa` con `exige_cedula` enciende el aviso de cédula faltante del programa (aviso a Customer Success y
   `cedula_falta` en `students`); no bloquea pagos ni etapas.
   `editar_programa` con `identificador_fluxi` guarda el `rule_key` con que Fluxi marca los avisos del programa (`null` lo quita); rechaza el de otro programa. Guardarlo no aplica avisos.
@@ -257,7 +260,7 @@ Lo que sorprende al mantenerlas:
 - **Las entregas de los formularios (`entregas_webhook`) y el error de un envío (`sobres_crudos`) van por `consultar_datos`**, para
   quien abre Salud: la gerencia sin alcance limitado y el developer (`lectura: "salud"`). Salen las de sus programas activos y las que
   no llegaron a ninguno, como en la pantalla. El `cuerpo` del envío solo llega al developer. Los avisos de Fluxi (`origen = 'fluxi'`) no
-  tienen programa: salen con motivo `recibido_sin_aplicar`, no se reprocesan y quien tiene alcance limitado no los ve.
+  tienen programa: salen con motivo `recibido_sin_aplicar`, no se reprocesan y quien tiene alcance limitado no los ve. `resumen_pendiente_de` dice qué conversación tiene un resumen sin deal todavía.
 - **Un programa y una fuente nacen inactivos** (`crear_programa`, `crear_fuente`): las mismas reglas de la app dicen qué falta al
   activarlos. El secreto de un formulario no entra ni sale por el MCP: la respuesta de `crear_fuente` trae el enlace a la app y de
   la fuente solo se dice si está configurado. Activar una hoja, o editarla activa, la prueba en Google al preparar y al confirmar.

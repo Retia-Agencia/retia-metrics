@@ -3,6 +3,8 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { calls, dealActividades, deals, entregasWebhook, leads, miembrosPrograma, programs, sobresCrudos, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { citaElegida } from "@/lib/deals/agendar-llamada";
+import { corregirResultado, marcarFallidaSinCalendly, reagendarLlamadaSinCalendly } from "@/lib/deals/llamadas";
 import { abrirDeal } from "@/lib/deals/mover-etapa";
 import { llamadasSueltasDelPrograma } from "@/lib/queries/inbox";
 import { reprocesarSobre } from "@/lib/ingesta/procesar-sobre";
@@ -37,7 +39,8 @@ afterAll(async () => {
 
 const aviso = (extra: Record<string, unknown> = {}) => ({
   event: "lead.qualified", event_id: "evt_1", version: 1, test: false, occurred_at: "2026-12-30T15:00:00Z",
-  account_id: "cuenta", contact: { email: "ana@correo.test" }, data: {}, ...extra,
+  account_id: "cuenta", contact: { email: "ana@correo.test" },
+  data: { conversation_id: 55, summary: "Quiere empezar en enero." }, ...extra,
 });
 
 /** De hace dos días: Fluxi reintenta hasta 48 horas y no dice si renueva la hora. */
@@ -232,7 +235,10 @@ describe("las citas de Fluxi", () => {
   const historia = async () => (await llamadas()).sort((a, b) => a.huellaFila!.localeCompare(b.huellaFila!))
     .map((c) => [c.huellaFila, c.resultado, c.fechaAgenda?.getUTCDate()]);
 
-  // Falla si un aviso repetido crea o cambia algo, si la reagenda o la cita retomada abren otro deal, si la cita retomada
+  const resumenes = async () => (await db.select().from(dealActividades)).map((a) => a.nota!).filter((nota) => nota.startsWith("Resumen escrito por Fluxi"));
+
+  // Falla si un aviso repetido crea o cambia algo, si el resumen que llega antes que la cita se pierde, si el que llega
+  // después no queda o queda dos veces, si el enlace lleva el `:2` de la huella, si la reagenda o la cita retomada abren otro deal, si la cita retomada
   // sigue cancelada, o si algo de esto llama a Calendly.
   it("la secuencia completa deja una persona, un deal con su closer y una llamada por cada hora o vuelta de la cita", async () => {
     const red = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("sin red"));
@@ -242,7 +248,7 @@ describe("las citas de Fluxi", () => {
       await db.select().from(leads), await losDeals(), await llamadas(), await db.select().from(dealActividades),
     ];
     const pasos: [unknown, string | null][] = [
-      [aviso({ data: { conversation_id: 55 } }), null],
+      [aviso(), null],
       [cita("booked"), null],
       [cita("confirmed", { hora: "15:00:01" }), null],
       [cita("updated", { correo, hora: "15:05:00" }), null],
@@ -258,10 +264,16 @@ describe("las citas de Fluxi", () => {
         await enviar(cuerpo);
         expect(await todo()).toEqual(despues);
       }
+      expect(await resumenes()).toEqual([expect.stringContaining("Quiere empezar en enero.")]);
+      const descarte = aviso({ event: "lead.disqualified", event_id: "evt_2", data: { conversation_id: 55, summary: "Ya no quiere." } });
+      for (const cuerpo of [descarte, descarte]) await enviar(cuerpo);
+      expect((await resumenes()).filter((nota) => nota.includes("Ya no quiere."))).toHaveLength(1);
+      expect(await resumenes()).toHaveLength(2);
       expect(red).not.toHaveBeenCalled();
     } finally {
       red.mockRestore();
     }
+    expect([...new Set((await llamadas()).map((c) => c.linkCalendly))]).toEqual(["https://app.fluxi.co/chatbot?appointment=fluxi:7001"]);
 
     expect(await db.select().from(leads)).toHaveLength(1);
     const [deal, ...otrosDeals] = await losDeals();
@@ -311,6 +323,31 @@ describe("las citas de Fluxi", () => {
     await enviar(cita("rescheduled", { correo, dia: 15, hora: "18:00:00" }));
     expect(await historia()).toEqual(conReagenda);
     expect((await lista()).filter((e) => e.reprocesable).map((e) => e.errorSobre)).toEqual([expect.stringContaining("anulada")]);
+  });
+
+  // Falla si el servidor deja mover o cancelar desde el CRM una cita de Fluxi, si alcanza a reservar en Calendly antes de
+  // rechazarlo, o si tampoco deja marcar que la persona no asistió.
+  it("mover o cancelar la cita se rechaza y manda a Fluxi; el resultado sí se marca", async () => {
+    await enviar(cita("confirmed", { correo: "ana@correo.test" }));
+    const [{ id: callId, dealId }] = await llamadas();
+    const actor = { userId: vera, rol: "closer" as const, operaComoCloser: false };
+    const antes = await llamadas();
+    const red = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("sin red"));
+    const enFluxi = { message: expect.stringContaining("Esta cita es de Fluxi") };
+    try {
+      await expect(reagendarLlamadaSinCalendly(db, actor, { callId, fechaAgenda: new Date("2099-01-20T15:00:00Z") })).rejects.toMatchObject(enFluxi);
+      await expect(citaElegida(db, dealId!, { tipo: "calendly", fecha: new Date("2099-01-20T15:00:00Z") }, { anotarReserva: vi.fn(), reagenda: true }))
+        .rejects.toMatchObject(enFluxi);
+      await expect(marcarFallidaSinCalendly(db, actor, { callId, resultado: "cancelada" })).rejects.toMatchObject(enFluxi);
+      expect(red).not.toHaveBeenCalled();
+      expect(await llamadas()).toEqual(antes);
+
+      await marcarFallidaSinCalendly(db, actor, { callId, resultado: "no_show" }, { ahora: new Date("2099-01-13T15:00:00Z") });
+      await expect(corregirResultado(db, actor, { callId, resultado: "cancelada", motivo: "Avisó antes" })).rejects.toMatchObject(enFluxi);
+      expect(await historia()).toEqual([["fluxi:7001", "no_show", 12]]);
+    } finally {
+      red.mockRestore();
+    }
   });
 
   // Falla si un `rule_key` desconocido cae en un programa, o si el aviso no se puede reprocesar más de una vez hasta configurarlo.

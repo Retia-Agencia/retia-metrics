@@ -47,6 +47,8 @@ export interface AvisoLeido {
   /** `null` si no trae un id que sirva: se guarda igual, sin poder reconocer un repetido. */
   eventoId: string | null;
   prueba: boolean;
+  /** La conversacion cuyo resumen trae el aviso y falta dejar en un deal (592). */
+  resumenPendienteDe?: string | null;
   /** Por que el cuerpo no es un aviso completo; `null` si lo es. */
   error: string | null;
 }
@@ -60,12 +62,12 @@ export async function guardarAviso(
   db: Db,
   origen: "fluxi",
   cuerpo: string,
-  { eventoId, prueba, error }: AvisoLeido,
+  { eventoId, prueba, resumenPendienteDe, error }: AvisoLeido,
 ): Promise<{ sobreId: string | null; repetido: boolean } | null> {
   try {
     const [nuevo] = await db
       .insert(sobresCrudos)
-      .values({ origen, programId: null, sourceId: null, cuerpo, eventoId, prueba, error })
+      .values({ origen, programId: null, sourceId: null, cuerpo, eventoId, prueba, resumenPendienteDe, error })
       .onConflictDoNothing({ target: [sobresCrudos.origen, sobresCrudos.eventoId], where: isNotNull(sobresCrudos.eventoId) })
       .returning();
     if (nuevo) return { sobreId: nuevo.id, repetido: false };

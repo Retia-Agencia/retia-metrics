@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { calls, changeLog, deals, leads, motivos, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
+import { invitadoDe } from "@/lib/queries/inbox";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
 import { disponibilidadParaMarcarAtendida } from "@/lib/queries/disponibilidad-de-llamada";
 
@@ -22,6 +23,8 @@ export interface DetalleDeLlamada {
   dealId: string | null;
   etapaDelDeal: (typeof deals.$inferSelect)["etapa"] | null;
   lead: { nombre: string | null; email: string } | null;
+  /** Quien agendó, si la llamada está sin deal y sin correo. */
+  invitado: { nombre: string | null; telefono: string | null } | null;
   setter: { nombre: string | null } | null;
   motivo: { nombre: string } | null;
   anuladoEn: Date | null;
@@ -140,6 +143,7 @@ export async function detalleDeLlamada(
     lead: fila.dealId && fila.leadEmail
       ? { nombre: fila.leadNombre, email: fila.leadEmail }
       : null,
+    invitado: fila.dealId === null && !fila.llamada.emailLead ? invitadoDe(fila.llamada.raw) : null,
     setter: setter ? { nombre: setter.nombre } : null,
     motivo: fila.motivoNombre ? { nombre: fila.motivoNombre } : null,
     anuladoEn: fila.llamada.anuladoEn,

@@ -17,6 +17,7 @@ import { saldoEnUnaFrase } from "@/lib/format";
 import { enlaceConVuelta } from "@/lib/navegacion/volver";
 import type { PendienteDeal } from "@/lib/deals/etapas";
 import { esCitaManual, etiquetaDelEnlace } from "@/lib/deals/estado-de-llamada";
+import { esDeFluxi } from "@/lib/fluxi/cita";
 import { TONO_DE_PENDIENTE } from "./etapa-tono";
 import type { TarjetaDeal } from "@/lib/queries/kanban";
 import { PREGUNTA_DE_ETAPA, respuestasDe, sinRespuestasDeAbono, type Respuesta } from "./pregunta-de-etapa";
@@ -67,10 +68,11 @@ export function TarjetaDealCard({
   onCorregir,
 }: TarjetaDealProps) {
   const todasLasRespuestas = respuestasDe(tarjeta.etapa, tarjeta.pendiente, tarjeta.tieneCitaVigente);
-  const respuestas = puedeRegistrarAbono ? todasLasRespuestas : sinRespuestasDeAbono(todasLasRespuestas);
-
   const avisos = tarjeta.avisos;
   const llamada = tarjeta.llamada;
+  const respuestas = (puedeRegistrarAbono ? todasLasRespuestas : sinRespuestasDeAbono(todasLasRespuestas))
+    // Una cita de Fluxi se mueve allá.
+    .filter((r) => !(esDeFluxi(llamada?.origen) && r.accion.tipo === "llamada" && r.accion.uso === "reprogramar"));
   const saldoTexto = saldoEnUnaFrase(tarjeta.saldo, "USD");
 
   return (

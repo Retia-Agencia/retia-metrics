@@ -13,7 +13,7 @@ import { closerHost } from "./emparejar-llamada";
 import { conjuntoDeEventosDelPrograma, eventoEsDelPrograma } from "./pertenencia";
 import { registrarNovedadCalendly } from "@/lib/notificaciones-calendly/notificaciones";
 import { partirCitaPorReagenda, type NuevaCitaDeReagenda } from "@/lib/deals/llamadas";
-import { agendaDeOrigen } from "./suelta";
+import { agendaDeOrigen } from "@/lib/deals/estado-de-llamada";
 import type { CitaACancelar } from "./una-cita-activa";
 import {
   closersConCalendly,

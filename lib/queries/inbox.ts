@@ -96,6 +96,11 @@ interface SugerenciaDeSuelta {
   leadEmail: string;
 }
 
+interface InvitadoDeSuelta {
+  nombre: string | null;
+  telefono: string | null;
+}
+
 /** Una llamada de hoy sin resultado (sección 1) o suelta (sección 3): comparten forma. */
 export interface FilaLlamada {
   callId: string;
@@ -107,6 +112,9 @@ export interface FilaLlamada {
   confirmacion?: (typeof calls.$inferSelect)["confirmacion"];
   confirmacionEn?: Date | null;
   linkCalendly: string | null;
+  /** Solo en las sueltas: `calls.origen` y cómo se llama quien agendó, para reconocerlo si no dejó correo. */
+  origen?: string;
+  invitado?: InvitadoDeSuelta;
   /** El dueño del deal de la llamada, para "equipo" (nulo en las sueltas y en "mío"). */
   ownerNombre: string | null;
   puedeColgar?: boolean;
@@ -469,7 +477,7 @@ export async function llamadasSueltasDelPrograma(
   });
   return filas.map((f, i) => {
     const sugeridas = sugerenciasDeSuelta(f.raw, abiertos, telefonosPorLead);
-    const nombreInvitado = typeof (f.raw as { nombre?: unknown } | null)?.nombre === "string" ? ((f.raw as { nombre: string }).nombre.trim() || null) : null;
+    const invitado = invitadoDe(f.raw);
     const horasSuelta = Math.max(0, Math.floor((Date.now() - f.creadaEn.getTime()) / 3_600_000));
     return {
     callId: f.callId,
@@ -478,6 +486,8 @@ export async function llamadasSueltasDelPrograma(
     leadEmail: f.emailLead,
     fechaAgenda: f.fechaAgenda,
     linkCalendly: f.linkCalendly,
+    origen: f.origen,
+    invitado,
     ownerNombre: null,
     puedeColgar: actor
       ? puedeColgarSuelta({ actorUserId: actor.userId, rol: actor.rol, operaComoCloser: actor.operaComoCloser, hostUserId: closerHost(f.host, closers as CloserDelPrograma[]) })
@@ -489,13 +499,20 @@ export async function llamadasSueltasDelPrograma(
     explicacion: explicarSuelta({
       motivo: motivos[i],
       correoInvitado: f.emailLead,
-      nombreInvitado,
+      nombreInvitado: invitado.nombre,
       cancelada: f.resultado === "cancelada",
       origen: f.origen,
       sugerencias: sugeridas.posibles,
     }),
   };
   });
+}
+
+/** Quien agendó, como llegó en el aviso de su agenda (`calls.raw`). */
+export function invitadoDe(raw: unknown): InvitadoDeSuelta {
+  const datos = (raw ?? {}) as Record<string, unknown>;
+  const texto = (valor: unknown) => (typeof valor === "string" ? valor.trim() || null : null);
+  return { nombre: texto(datos.nombre), telefono: texto(datos.telefono) };
 }
 
 function nombreComparable(valor: unknown): string | null {

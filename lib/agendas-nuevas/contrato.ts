@@ -5,7 +5,7 @@ import { z } from "zod";
  * manda cada `texto` a un solo destino que vive en su `.env`; cambiarlo exige cambiar Juanito en el mismo movimiento.
  *
  * Pedido: `{}` (todas) o `{ closerId }` (solo las llamadas de ese closer: la suya o, si no tiene, la del dueño del deal).
- * Respuesta: las agendas de Calendly de los últimos 30 minutos, la más vieja primero. El CRM no guarda
+ * Respuesta: las agendas de Calendly y de Fluxi de los últimos 30 minutos, la más vieja primero. El CRM no guarda
  * estado de envío: Juanito deduplica por `llamadaId`.
  */
 export const esquemaPedirAgendasNuevas = z.object({ closerId: z.string().uuid().optional() }).strict();

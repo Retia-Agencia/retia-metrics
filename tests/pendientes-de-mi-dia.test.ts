@@ -20,7 +20,7 @@ describe("registro y grupos de pendientes de Mi día", () => {
       { tipo: "reagenda", etiqueta: "Reagendar", avisaJuanito: true },
       { tipo: "nuevos", etiqueta: "Nuevo", avisaJuanito: true },
       { tipo: "seguimiento", etiqueta: "Hacer seguimiento", avisaJuanito: false },
-      { tipo: "calendly", etiqueta: "Cambio en Calendly", avisaJuanito: false },
+      { tipo: "calendly", etiqueta: "Cambio en la cita", avisaJuanito: false },
     ]);
   });
 

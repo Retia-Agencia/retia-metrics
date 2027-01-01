@@ -16,6 +16,7 @@ import {
   ETIQUETA_DE_CONFIRMACION,
   TONO_DE_RESULTADO,
 } from "@/lib/deals/estado-de-llamada";
+import { esDeFluxi } from "@/lib/fluxi/cita";
 import type { FichaDeLlamada, OpcionesDeFicha } from "@/lib/queries/ficha-deal";
 import { agendarLlamadaAccion, completarAgendadaAccion } from "@/app/(app)/p/[programa]/deals/[id]/acciones";
 import { Campo, claseInput, DialogoForm, Vacio } from "./campos";
@@ -79,7 +80,7 @@ export function FichaLlamadas({
 
   const filaDe = (c: FichaDeLlamada, esActiva: boolean) => {
     const anulada = c.anuladoEn != null;
-    const sinCompletar = c.resultado === "agendada" && !c.closerNombre;
+    const sinCompletar = c.resultado === "agendada" && !c.closerNombre && !esDeFluxi(c.origen);
     const puedeRegistrarEnEsta = puedeRegistrar && !anulada;
     const puedeCompletarEnEsta = puedeCompletar && !anulada;
     return (
@@ -113,6 +114,7 @@ export function FichaLlamadas({
               callId={c.id}
               dealId={dealId}
               etapa={etapa}
+              origen={c.origen}
               linkGrain={c.linkGrain}
               resultado={c.resultado}
               confirmacion={c.confirmacion}

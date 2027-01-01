@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { z } from "zod";
 import { igualEnTiempoConstante } from "@/lib/auth/secretos";
 import type { AvisoLeido } from "@/lib/ingesta/caja-negra";
 import type { Firma } from "@/lib/ingesta/recepcion";
@@ -25,6 +26,26 @@ export function verificarFirmaFluxi(cuerpo: string, headers: Headers, secreto: s
 /** El largo y los caracteres que acepta el índice único: uno más raro haría fallar el guardado en cada reintento. */
 const EVENTO_ID = /^[\x20-\x7e]{1,200}$/;
 
+/** Un id de Fluxi, que llega como número o como texto. */
+export const idDeFluxi = z.union([z.number().int(), z.string().trim().regex(EVENTO_ID)]).transform(String);
+
+const EVENTOS_CON_RESUMEN = ["lead.qualified", "lead.disqualified"] as const;
+
+export const traeResumen = (event: unknown): boolean => EVENTOS_CON_RESUMEN.some((conocido) => conocido === event);
+
+const esquemaDeResumen = z.object({
+  event: z.enum(EVENTOS_CON_RESUMEN),
+  data: z.object({
+    conversation_id: idDeFluxi,
+    // Postgres no guarda el carácter nulo, y el resumen se escribe en la misma transacción que la cita.
+    summary: z.string().transform((texto) => texto.replaceAll("\u0000", "").trim()).refine((texto) => texto !== ""),
+  }),
+}).transform(({ event, data }) => ({ event, conversacion: data.conversation_id, resumen: data.summary }));
+
+/** El resumen de la conversación de un aviso `lead.*`, o `null` si no lo trae completo. */
+export const leerResumenDeFluxi = (aviso: unknown): z.output<typeof esquemaDeResumen> | null =>
+  esquemaDeResumen.safeParse(aviso).data ?? null;
+
 /** Nunca lanza. Un `event` desconocido o campos de más no son error. Lo que se aplica lo lee `citas.ts`. */
 export function leerAvisoDeFluxi(cuerpo: string): AvisoLeido {
   let aviso: unknown;
@@ -39,6 +60,8 @@ export function leerAvisoDeFluxi(cuerpo: string): AvisoLeido {
   return {
     eventoId,
     prueba: test === true,
+    // Sin `event_id` cada reintento es otro sobre, y cada uno dejaría su nota.
+    resumenPendienteDe: test === true || faltan.length > 0 ? null : leerResumenDeFluxi(aviso)?.conversacion ?? null,
     error: faltan.length > 0 ? `Al aviso le falta o no le sirve: ${faltan.join(", ")}.` : null,
   };
 }

@@ -20,7 +20,9 @@ import { normalizarEmail } from "@/lib/ingesta/identidad";
 import type { ResultadoDeAviso } from "@/lib/ingesta/recepcion";
 import { registrarNovedadCalendly } from "@/lib/notificaciones-calendly/notificaciones";
 import { incluyendoAnulados, vigente } from "@/lib/queries/vigente";
-import { leerAvisoDeFluxi } from "./aviso";
+import { idDeFluxi, leerAvisoDeFluxi, leerResumenDeFluxi, traeResumen } from "./aviso";
+import { enlaceDeCitaDeFluxi } from "./cita";
+import { dejarResumenesDeFluxi } from "./resumen";
 
 /**
  * Lo que un aviso de Fluxi le hace al CRM (592): su cita, la persona, el deal y el dueño, con las reglas de Calendly
@@ -31,6 +33,8 @@ import { leerAvisoDeFluxi } from "./aviso";
  * llegan repetidos, a la vez o al revés, así que se compara el estado que traen (la hora, si está cancelada) con el de esa
  * llamada, no el nombre del evento. `calls_huella_idx` impide repetir una llamada, y en su `calls.raw` quedan `avisoFluxi`
  * (el instante del último aviso aplicado: uno más viejo no cambia nada) y `canceladaEnFluxi`.
+ *
+ * `lead.qualified` y `lead.disqualified` traen el resumen de la conversación, que queda como nota del deal (`resumen.ts`).
  */
 
 /** Los demás se guardan sin aplicar. */
@@ -48,7 +52,6 @@ const esDeLaCita = (appointmentId: string) => {
 
 /** Un texto que puede faltar: ausente, vacío o de otro tipo es lo mismo que no traerlo. */
 const opcional = z.string().trim().min(1).nullish().catch(null).transform((valor) => valor ?? null);
-const id = z.union([z.number().int(), z.string().trim().min(1)]).transform(String);
 /** Con zona obligatoria: sin ella, la hora se leería corrida sin que nada falle. */
 const instante = z.string().regex(/T.*(Z|[+-]\d{2}:?\d{2})$/i)
   .transform((valor) => new Date(valor))
@@ -59,8 +62,8 @@ const esquemaDeAviso = z.object({
   occurred_at: instante,
   contact: z.object({ name: opcional, phone: opcional, email: opcional }).nullish().catch(null),
   data: z.object({
-    appointment_id: id.refine((valor) => !valor.includes(":")),
-    conversation_id: id.nullish().catch(null),
+    appointment_id: idDeFluxi.refine((valor) => !valor.includes(":")),
+    conversation_id: idDeFluxi.nullish().catch(null),
     starts_at: instante,
     status: opcional,
     rule_key: z.string().trim().min(1),
@@ -77,7 +80,9 @@ export async function aplicarAvisoDeFluxi(db: Db, cuerpo: string): Promise<Resul
   const { prueba, error } = leerAvisoDeFluxi(cuerpo);
   if (error !== null) return { motivo: "contenido_invalido", error };
   const crudo = JSON.parse(cuerpo) as { event: string };
-  if (prueba || !EVENTOS_DE_CITA.includes(crudo.event)) return SIN_APLICAR;
+  if (prueba) return SIN_APLICAR;
+  if (traeResumen(crudo.event)) return aplicarResumen(db, crudo);
+  if (!EVENTOS_DE_CITA.includes(crudo.event)) return SIN_APLICAR;
 
   const lectura = esquemaDeAviso.safeParse(crudo);
   if (!lectura.success) {
@@ -92,14 +97,36 @@ export async function aplicarAvisoDeFluxi(db: Db, cuerpo: string): Promise<Resul
     await cancelarCitasReemplazadas(db, citasACancelar);
     return { motivo: "procesado", error: null };
   } catch (e) {
-    console.error("[fluxi] no se pudo aplicar el aviso", e);
-    return { motivo: "fallo_ingesta", error: `No se pudo aplicar el aviso: ${e instanceof Error ? e.message : "error desconocido"}` };
+    return fallo(e);
+  }
+}
+
+function fallo(e: unknown): ResultadoDeAviso {
+  console.error("[fluxi] no se pudo aplicar el aviso", e);
+  return { motivo: "fallo_ingesta", error: `No se pudo aplicar el aviso: ${e instanceof Error ? e.message : "error desconocido"}` };
+}
+
+/** Sin deal todavía no es un error: el resumen espera en su sobre a que la cita llegue o entre a uno. */
+async function aplicarResumen(db: Db, crudo: unknown): Promise<ResultadoDeAviso> {
+  const aviso = leerResumenDeFluxi(crudo);
+  if (!aviso) return { motivo: "contenido_invalido", error: "Al aviso le falta o no le sirve la conversación o el resumen." };
+  try {
+    const dejado = await enTransaccion(db, (tx) => dejarResumenesDeFluxi(tx, { conversacion: aviso.conversacion }));
+    return dejado ? { motivo: "procesado", error: null } : SIN_APLICAR;
+  } catch (e) {
+    return fallo(e);
   }
 }
 
 /** `booked` y `confirmed` llegan casi a la vez: el que pierde el índice único se repite y ya encuentra lo que creó el otro. */
 async function aplicarConReintento(db: Db, aviso: AvisoDeCita): Promise<CitaACancelar[] | null> {
-  const aplicar = () => enTransaccion(db, (tx) => aplicarCita(tx, aviso));
+  const aplicar = () => enTransaccion(db, async (tx) => {
+    const citasACancelar = await aplicarCita(tx, aviso);
+    const conversacion = aviso.data.conversation_id;
+    // `conversation_id` puede llegar en un aviso posterior al que colgó la llamada.
+    if (citasACancelar !== null && conversacion) await dejarResumenesDeFluxi(tx, { conversacion });
+    return citasACancelar;
+  });
   try {
     return await aplicar();
   } catch (e) {
@@ -209,6 +236,7 @@ async function crearLlamada(tx: Db, programId: string, aviso: AvisoDeCita, host:
     closerUserId: host,
     resultado: "agendada" as const,
     origen: "fluxi",
+    linkCalendly: enlaceDeCitaDeFluxi(aviso.data.appointment_id),
     huellaFila: huellaDeCitaDeFluxi(aviso.data.appointment_id),
     raw: { ...datosDe(aviso), reservadaEn: aviso.occurred_at.toISOString() },
   }));
@@ -237,6 +265,7 @@ async function moverCita(
       calendlyHostEmail: vendedor,
       closerUserId: closerHost(vendedor, closers),
       origen: "fluxi",
+      linkCalendly: enlaceDeCitaDeFluxi(cita),
       raw: { ...rawDe(previa), ...datosDe(aviso), reservadaEn: aviso.occurred_at.toISOString(), canceladaEnFluxi: false },
     },
   });

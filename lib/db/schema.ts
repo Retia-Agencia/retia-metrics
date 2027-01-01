@@ -921,6 +921,8 @@ export const sobresCrudos = pgTable(
     eventoId: text("evento_id"),
     /** El proveedor lo mandó como prueba: no habla de una persona real. */
     prueba: boolean("prueba").notNull().default(false),
+    /** La conversación de Fluxi cuyo resumen trae este aviso y aún no está en un deal (592). Nulo cuando su nota ya quedó. */
+    resumenPendienteDe: text("resumen_pendiente_de"),
     /** Nulo = se proceso bien. Con texto = por que no se pudo procesar. */
     error: text("error"),
     recibidoEn: timestamp("recibido_en", { withTimezone: true }).notNull().defaultNow(),
@@ -935,6 +937,9 @@ export const sobresCrudos = pgTable(
     uniqueIndex("sobres_crudos_evento_idx")
       .on(t.origen, t.eventoId)
       .where(sql`${t.eventoId} is not null`),
+    index("sobres_crudos_resumen_pendiente_idx")
+      .on(t.resumenPendienteDe)
+      .where(sql`${t.resumenPendienteDe} is not null`),
     check(
       "sobres_crudos_origen_chk",
       sql`(${t.origen} = 'formulario' AND ${t.sourceId} IS NOT NULL AND ${t.programId} IS NOT NULL) OR (${t.origen} in ('calendly', 'pago') AND ${t.sourceId} IS NULL AND ${t.programId} IS NOT NULL) OR (${t.origen} = 'fluxi' AND ${t.sourceId} IS NULL AND ${t.programId} IS NULL)`,
@@ -1369,7 +1374,7 @@ export const calls = pgTable(
      * Solo `darDealAlHost` lo escribe y una cita anulada deja de ser la cita de setteo vigente.
      */
     setterUserId: uuid("setter_user_id").references(() => users.id, { onDelete: "restrict" }),
-    /** Link de la cita en Calendly, que completa el closer al reclamar (ticket 057). */
+    /** Link de la cita: el de la reunión (Calendly, Meet, Zoom) o, en una de Fluxi, el que la abre allá (592). */
     linkCalendly: text("link_calendly"),
     /** Link de la grabacion. Pegarlo ES decir que la llamada sucedio (ticket 058). */
     linkGrain: text("link_grain"),

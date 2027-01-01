@@ -4,7 +4,7 @@ import { descartarLlamadaSuelta } from "@/lib/calendly/colgar-llamada";
 import { ensayar } from "./ensayo";
 import { huellaDeSuelta, ubicarSuelta } from "./suelta-comun";
 import { sinCreados } from "./creados";
-import { llamadaYaPudoOcurrir } from "@/lib/deals/estado-de-llamada";
+import { agendaDeOrigen, llamadaYaPudoOcurrir } from "@/lib/deals/estado-de-llamada";
 import { fechaHoraEnBogota } from "@/lib/format";
 import { entreComillas, unir } from "./resumen";
 import type { AccionMcp, ObjetivoAccionMcp } from "./tipos";
@@ -31,7 +31,7 @@ function escribir(
 export const descartarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
   clave: "descartar_llamada_suelta",
   titulo: "Descartar llamada suelta",
-  cuandoUsarla: "Cuando una cita de Calendly sin deal no corresponde a nadie (prueba, duplicada o cita que no va a ocurrir). Queda anulada con su motivo y no cuenta en ninguna métrica.",
+  cuandoUsarla: "Cuando una cita de Calendly o de Fluxi sin deal no corresponde a nadie (prueba, duplicada o cita que no va a ocurrir). Queda anulada con su motivo y no cuenta en ninguna métrica.",
   argumentos,
   ejemplo: { llamada_id: "00000000-0000-4000-8000-000000000000", motivo: "Cita de prueba" },
   puede: (contexto) => abreOperacionMcp(contexto),
@@ -52,7 +52,7 @@ export const descartarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
         resumen: `descartar la llamada suelta${(objetivo as Entrada).motivo ? `, motivo ${entreComillas((objetivo as Entrada).motivo as string)}` : ""} (queda anulada, no se borra)`,
         aviso: unir([
           "Una llamada suelta descartada no se recupera.",
-          citaFutura && `La cita del ${fechaHoraEnBogota(citaFutura)} no se cancela en Calendly: seguirá viva allá y el lead puede presentarse. Cancélala en Calendly si no va a ocurrir.`,
+          citaFutura && `La cita del ${fechaHoraEnBogota(citaFutura)} no se cancela en ${agendaDeOrigen(antes?.origen)}: seguirá viva allá y el lead puede presentarse. Cancélala en ${agendaDeOrigen(antes?.origen)} si no va a ocurrir.`,
         ], " "),
       },
     };

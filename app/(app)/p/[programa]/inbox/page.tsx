@@ -89,7 +89,7 @@ export default async function InboxDelProgramaPage({ params, searchParams }: Pro
           id: "sin-deal",
           etiqueta: "Sin deal",
           total: inbox.llamadasSueltas.length,
-          descripcion: "Citas de Calendly que no se pudieron unir a un deal solas. Elige a qué deal pertenecen.",
+          descripcion: "Citas que no se pudieron unir a un deal solas. Elige a qué deal pertenecen.",
           href: urlConSeccion(base, query, "sin-deal"),
         },
       ],

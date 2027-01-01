@@ -48,7 +48,7 @@ function escribir(
 export const asignarLlamadaSueltaMcp: AccionMcp<typeof argumentos> = {
   clave: "asignar_llamada_suelta",
   titulo: "Asignar llamada suelta",
-  cuandoUsarla: "Cuando una cita de Calendly debe colgarse de un deal concreto.",
+  cuandoUsarla: "Cuando una cita de Calendly o de Fluxi debe colgarse de un deal concreto.",
   argumentos,
   ejemplo: {
     deal_id: "00000000-0000-4000-8000-000000000000",

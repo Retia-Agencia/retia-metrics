@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, not } from "drizzle-orm";
 import { calls } from "@/lib/db/schema";
 import { esAdministrador, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import type { MotivoSuelta } from "@/lib/calendly/emparejar-llamada";
+import { agendaDeOrigen } from "@/lib/deals/estado-de-llamada";
 import { agendadaSql, reagendadaSql } from "@/lib/deals/resultados-de-llamada";
 
 /**
@@ -40,8 +41,11 @@ export function citaSinCloserConHost() {
   );
 }
 
-/** La agenda de la que salió la cita, como se nombra en una nota o en el Inbox. */
-export const agendaDeOrigen = (origen: string | null | undefined) => (origen === "fluxi" ? "Fluxi" : "Calendly");
+/** Por qué deshacer no devuelve la hora ni el link de una cita, o `null` si sí los devuelve. */
+export function porQueNoSeRestauraLaCita(origen: string): string | null {
+  if (!ORIGENES_DE_SUELTA_ASIGNABLE.includes(origen)) return null;
+  return origen === "fluxi" ? "La hora de la cita la manda Fluxi; se mueve allá." : "La hora de la cita la manda Calendly; se reagenda.";
+}
 
 /** Solo la host de Calendly, o quien administra, puede colgar una llamada suelta. */
 export function puedeColgarSuelta(args: {
@@ -115,7 +119,7 @@ export function explicarSuelta(args: {
           };
     case "sin_correo":
       if (origen === "fluxi") {
-        return { veredicto: "real", causa: "La cita llegó de Fluxi sin correo, así que no se pudo buscar al lead.", queHacer: "Cuando Fluxi mande el correo se cuelga sola. Si ya sabes quién es, usa «Buscar otro deal»." };
+        return { veredicto: "real", causa: "La cita llegó de Fluxi sin correo, así que no se pudo buscar al lead.", queHacer: "Cuando Fluxi mande el correo se cuelga sola. Si ya sabes quién es, usa «Buscar otro deal»; si es nueva y tienes su correo, «Crear deal nuevo»." };
       }
       return { veredicto: "real", causa: "La cita no trajo un correo legible, así que no se pudo buscar al lead.", queHacer: "Ábrela en Calendly para ver quién es y usa «Buscar otro deal»." };
     case "varios_leads":

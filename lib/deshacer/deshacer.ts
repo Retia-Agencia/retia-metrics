@@ -16,6 +16,7 @@ import { anularDeal } from "@/lib/deals/anular-deal";
 import { anularActividad } from "@/lib/deals/actividades";
 import { anularLlamada, RESULTADOS_CORREGIBLES } from "@/lib/deals/llamadas";
 import { REGISTRO, type ContextoDeRestauracion, type FilaDeGrupo, type ReglaDeCampo, type TablaDeshacible } from "./registro";
+import { ORIGENES_DE_SUELTA_ASIGNABLE, porQueNoSeRestauraLaCita } from "@/lib/calendly/suelta";
 import type { OrigenOperativo } from "@/lib/crm/rastro";
 import { restaurarPendienteAlDeshacerLlamadaFallida } from "./reagenda";
 import { agrupar, esAlta, esAnulacion, idDelGrupo, leerEventosDelDeal, quitoLaCortesia, type EventosDelDeal, type FilaCambio, type Grupo } from "./grupos";
@@ -78,9 +79,8 @@ async function razonDinamica(tx: Db, filas: readonly FilaCambio[], lecturas: Lec
     const [llamada] = await unaVez(lecturas, `calls\u0000${registroId}`, () => tx.select().from(calls)
       .where(and(eq(calls.id, registroId), incluyendoAnulados(calls))));
     if (!llamada) return "No existe la llamada.";
-    if (llamada.origen === "calendly" && filas.some((fila) => fila.campo === "fechaAgenda" || fila.campo === "linkCalendly")) {
-      return "La hora de la cita la manda Calendly; se reagenda.";
-    }
+    const citaDeAgenda = porQueNoSeRestauraLaCita(llamada.origen);
+    if (citaDeAgenda && filas.some((fila) => fila.campo === "fechaAgenda" || fila.campo === "linkCalendly")) return citaDeAgenda;
     const resultado = filas.find((fila) => fila.campo === "resultado");
     if (resultado) {
       const anteriorValido = resultado.valorAnterior === "agendada"
@@ -90,7 +90,7 @@ async function razonDinamica(tx: Db, filas: readonly FilaCambio[], lecturas: Lec
       if (!anteriorValido || !actualValido) return "Ese resultado no se puede restaurar.";
     }
     const cambioDeal = filas.find((fila) => fila.campo === "dealId");
-    if (cambioDeal && (llamada.origen !== "calendly" || cambioDeal.valorAnterior !== null)) {
+    if (cambioDeal && (!ORIGENES_DE_SUELTA_ASIGNABLE.includes(llamada.origen) || cambioDeal.valorAnterior !== null)) {
       return "Esta asignación de llamada no se puede deshacer.";
     }
   }

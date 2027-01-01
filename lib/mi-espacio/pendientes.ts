@@ -16,7 +16,7 @@ export const TIPOS_DE_PENDIENTE = [
   { tipo: "reagenda", chip: "reagenda", etiqueta: NOMBRE_DE_PENDIENTE.reagenda, accion: "Agendar nueva cita", avisaJuanito: true },
   { tipo: "nuevos", chip: "nuevos", etiqueta: "Nuevo", accion: "Abrir deal", avisaJuanito: true },
   { tipo: "seguimiento", chip: "seguimiento", etiqueta: NOMBRE_DE_PENDIENTE.seguimiento, accion: "Abrir deal", avisaJuanito: false },
-  { tipo: "calendly", chip: "calendly", etiqueta: "Cambio en Calendly", accion: "Abrir deal", avisaJuanito: false },
+  { tipo: "calendly", chip: "calendly", etiqueta: "Cambio en la cita", accion: "Abrir deal", avisaJuanito: false },
 ] as const satisfies readonly {
   tipo: ChipNotificacion;
   chip: ChipNotificacion;

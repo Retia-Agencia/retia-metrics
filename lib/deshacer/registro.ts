@@ -2,6 +2,7 @@ import type { PgTable } from "drizzle-orm/pg-core";
 import { deals, type dealLineas, calls, abonos, dealActividades } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import type { ActorDeDeal } from "@/lib/deals/permiso";
+import { porQueNoSeRestauraLaCita } from "@/lib/calendly/suelta";
 import { editarConRastro, type Contexto } from "@/lib/crm/rastro";
 import { incluyendoAnulados } from "@/lib/queries/vigente";
 import { and, eq } from "drizzle-orm";
@@ -141,7 +142,8 @@ const restaurarDatoDeCita = (campo: "fechaAgenda" | "linkCalendly"): ReglaDeCamp
     const [llamada] = await tx.select().from(calls)
       .where(and(eq(calls.id, registroId), incluyendoAnulados(calls)));
     if (!llamada) throw new ErrorDeApp("No existe la llamada.", 404);
-    if (llamada.origen === "calendly") throw new ErrorDeApp("La hora de la cita la manda Calendly; se reagenda.", 409);
+    const citaDeAgenda = porQueNoSeRestauraLaCita(llamada.origen);
+    if (citaDeAgenda) throw new ErrorDeApp(citaDeAgenda, 409);
     await editarConRastro(
       { db: tx, tabla: calls, nombreTabla: "calls", actorId: actor.userId, etiqueta: llamada.emailLead ?? llamada.id, reversionId, origen: contexto.origen },
       registroId,

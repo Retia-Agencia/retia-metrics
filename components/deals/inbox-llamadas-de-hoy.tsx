@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DetalleDeLlamada } from "@/components/deals/detalle-de-llamada";
+import { etiquetaDelEnlace } from "@/lib/deals/estado-de-llamada";
 import { fechaHoraEnBogota } from "@/lib/format";
 import type { FilaLlamada } from "@/lib/queries/inbox";
 import type { OpcionesDeFicha } from "@/lib/queries/ficha-deal";
@@ -96,7 +97,7 @@ function FilaDeHoy({ fila, puedeRegistrar, onAbrir }: { fila: FilaLlamada; puede
           target="_blank"
           rel="noreferrer"
         >
-          Cita en Calendly
+          {etiquetaDelEnlace(fila.linkCalendly)}
         </a>
       ) : null}
       <div className="relative z-10">

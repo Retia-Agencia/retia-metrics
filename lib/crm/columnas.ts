@@ -702,7 +702,7 @@ const COLUMNAS = {
     lectura: "salud",
     columnas: {
       id: fija(RAZON.identidad), sourceId: fija(RAZON.deAfuera), programId: fija(RAZON.deAfuera), origen: fija(RAZON.identidad),
-      cuerpo: fija(RAZON.deAfuera), eventoId: fija(RAZON.deAfuera), prueba: fija(RAZON.deAfuera), error: fija(RAZON.deAfuera), recibidoEn: fija(RAZON.deAfuera), reprocesadoEn: accion("reprocesar_envio"),
+      cuerpo: fija(RAZON.deAfuera), eventoId: fija(RAZON.deAfuera), prueba: fija(RAZON.deAfuera), resumenPendienteDe: fija(RAZON.deAfuera), error: fija(RAZON.deAfuera), recibidoEn: fija(RAZON.deAfuera), reprocesadoEn: accion("reprocesar_envio"),
     },
   },
   avisosPendientesCloserEnvios: {
@@ -1147,7 +1147,7 @@ const AUDIENCIA: {
     id: TODOS, programId: TODOS, sourceId: TODOS, sobreId: TODOS, leadId: TODOS, codigoHttp: TODOS, motivo: TODOS, recibidoEn: TODOS,
   },
   sobresCrudos: {
-    id: TODOS, sourceId: TODOS, programId: TODOS, origen: TODOS, cuerpo: DEVELOPER, eventoId: TODOS, prueba: TODOS, error: TODOS,
+    id: TODOS, sourceId: TODOS, programId: TODOS, origen: TODOS, cuerpo: DEVELOPER, eventoId: TODOS, prueba: TODOS, resumenPendienteDe: TODOS, error: TODOS,
     recibidoEn: TODOS, reprocesadoEn: TODOS,
   },
 };
