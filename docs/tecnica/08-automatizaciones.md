@@ -11,7 +11,7 @@ Una tarea programada, o cron, es una ruta del CRM que un reloj llama a una hora 
 | 2:00 a. m. | `/api/cron/retencion` | Borra registros técnicos viejos, según la [tabla de retención](./04-datos.md#retención) | Registros de Vercel |
 | 3:00 a. m. | `/api/cron/mcp-retencion` | Borra el registro de llamadas al MCP de más de 90 días | Registros de Vercel |
 | 4:00 a. m. | `/api/cron/comprobantes` | Copia comprobantes a Google Drive y limpia subidas a medias | Faltan archivos recientes en la unidad compartida |
-| 6:00 a. m. | `/api/cron/pauta` | Lee la TRM, trae campañas y los últimos 7 días de gasto de Meta, y compara el total con el CRM | La fecha de sincronización en Hub, pestaña Pauta. El descuadre solo sale en la respuesta de la tarea |
+| 6:00 a. m. | `/api/cron/pauta` | Lee la TRM, trae campañas y los últimos 7 días de gasto de Meta | La fecha de sincronización en Hub, pestaña Pauta |
 | 6:30 a. m. | `/api/cron/proyeccion-roas` | Guarda la proyección del día de cada programa activo | Falta el día en la serie de proyección |
 | 7:00 a. m. | `/api/cron/grain` | Reintenta el texto de las llamadas que tienen enlace y no tienen transcripción | Llamadas viejas sin transcripción |
 | 8:00 a. m. | `/api/cron/calendly` | Relaciona envíos con citas que quedaron sueltas | Citas sueltas de más de un día en Ajustes, Conexión de formularios |
@@ -34,7 +34,7 @@ No hay alertas técnicas automáticas. Si el CRM se cae o un formulario deja de 
 | Cuenta de Calendly que no corresponde a ningún closer | Mi espacio, Salud |
 | Compras de Hotmart sin emparejar | Inbox |
 | Eventos a Meta fallidos | Programa, Integraciones |
-| El gasto del CRM no coincide con el de Meta | En ninguna pantalla: solo el conteo que responde `/api/cron/pauta` y la consulta de datos del MCP (`cuadres_pauta`) |
+| El gasto del CRM no coincide con el de Meta | No se mide: nada compara los dos totales. Solo a mano, contra el administrador de anuncios de Meta |
 
 ## Avisos por WhatsApp
 

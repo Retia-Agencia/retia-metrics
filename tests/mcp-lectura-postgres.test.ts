@@ -55,8 +55,7 @@ async function sembrarProgramaB(db: NodePgDatabase<typeof schema>, programaB: st
   const cohorte = await fila(db.insert(schema.cohorts).values({ programId: programaB, codigo: "B1" }).returning());
   await fila(db.insert(schema.skus).values({ programId: programaB, nombre: "SKU B", slug: "sku-b", cohortId: cohorte.id, codigo: "sku_b", precioListaUsd: "100" }).returning());
   await fila(db.insert(schema.objetivos).values({ cohortId: cohorte.id, metrica: "cupos", meta: "1" }).returning());
-  const cuenta = await fila(db.insert(schema.cuentasPublicitarias).values({ idMeta: "act_b", programId: programaB, nombre: "Cuenta B", moneda: "USD", zonaHoraria: "America/Bogota" }).returning());
-  await fila(db.insert(schema.cuadresPauta).values({ cuentaId: cuenta.id, fecha: "2026-11-01", gastoMeta: "1", gastoCrm: "1" }).returning());
+  await fila(db.insert(schema.cuentasPublicitarias).values({ idMeta: "act_b", programId: programaB, nombre: "Cuenta B", moneda: "USD", zonaHoraria: "America/Bogota" }).returning());
   await fila(db.insert(schema.umbralesAlerta).values({ programId: programaB, metrica: "meta_mes", aceptable: "50" }).returning());
   await fila(db.insert(schema.integraciones).values({ programId: programaB, tipo: "dapta", secretos: {} }).returning());
   const push = await fila(db.insert(schema.pushes).values({ programId: programaB, nombre: "Push B", momento: "al_agendar" }).returning());
