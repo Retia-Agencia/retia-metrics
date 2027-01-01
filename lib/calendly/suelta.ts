@@ -1,8 +1,8 @@
-import { and, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, not } from "drizzle-orm";
 import { calls } from "@/lib/db/schema";
 import { esAdministrador, trabajaLeads, type Rol } from "@/lib/auth/roles";
 import type { MotivoSuelta } from "@/lib/calendly/emparejar-llamada";
-import { agendadaSql } from "@/lib/deals/resultados-de-llamada";
+import { agendadaSql, reagendadaSql } from "@/lib/deals/resultados-de-llamada";
 
 /**
  * ¿Esta llamada sin deal se asigna a mano? Solo si la trajo Calendly (ADR 0049; Mani, 30-sep) o Fluxi (592).
@@ -18,9 +18,16 @@ import { agendadaSql } from "@/lib/deals/resultados-de-llamada";
  */
 export const ORIGENES_DE_SUELTA_ASIGNABLE = ["calendly", "fluxi"];
 
-/** El predicado SQL: sin deal y de una agenda (Calendly o Fluxi). No incluye la vigencia: esa la decide quien lee. */
+/**
+ * El predicado SQL: sin deal y de una agenda (Calendly o Fluxi). No incluye la vigencia: esa la decide quien lee. La de Fluxi
+ * que se movió no se asigna: se asigna la que la reemplazó.
+ */
 export function sueltaPorAsignar() {
-  return and(isNull(calls.dealId), inArray(calls.origen, ORIGENES_DE_SUELTA_ASIGNABLE));
+  return and(
+    isNull(calls.dealId),
+    inArray(calls.origen, ORIGENES_DE_SUELTA_ASIGNABLE),
+    not(and(eq(calls.origen, "fluxi"), reagendadaSql())!),
+  );
 }
 
 /** El predicado SQL: cita agendada de Calendly o de Fluxi con host pero sin closer. No incluye la vigencia: esa la decide quien lee. */

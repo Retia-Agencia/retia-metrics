@@ -12,7 +12,8 @@ import { camposDeInvitadoCalendly, rawDelInvitado, type EventoDeCalendly } from 
 import { closerHost } from "./emparejar-llamada";
 import { conjuntoDeEventosDelPrograma, eventoEsDelPrograma } from "./pertenencia";
 import { registrarNovedadCalendly } from "@/lib/notificaciones-calendly/notificaciones";
-import { partirCitaPorReagenda } from "@/lib/deals/llamadas";
+import { partirCitaPorReagenda, type NuevaCitaDeReagenda } from "@/lib/deals/llamadas";
+import { agendaDeOrigen } from "./suelta";
 import type { CitaACancelar } from "./una-cita-activa";
 import {
   closersConCalendly,
@@ -146,18 +147,19 @@ async function llamadaDeLaCita(tx: Db, programId: string, uuidInvitado: string) 
     })
     .from(calls)
     .where(and(eq(calls.programId, programId), eq(calls.huellaFila, huellaDeCita(uuidInvitado)), vigente(calls)));
-  if (!fila) return null;
-  let etapa: EtapaDeal | null = null;
-  let pendiente: PendienteDeal | null = null;
-  if (fila.llamada.dealId) {
-    const [deal] = await tx
-      .select({ etapa: deals.etapa, pendiente: deals.pendiente })
-      .from(deals)
-      .where(and(eq(deals.id, fila.llamada.dealId), vigente(deals)));
-    etapa = deal?.etapa ?? null;
-    pendiente = deal?.pendiente ?? null;
-  }
-  return { ...fila.llamada, etapa, pendiente };
+  return fila ? conEtapaDelDeal(tx, fila.llamada) : null;
+}
+
+type LlamadaConEtapa = typeof calls.$inferSelect & { etapa: EtapaDeal | null; pendiente: PendienteDeal | null };
+
+/** La llamada con la etapa de su deal vigente, como la piden `reagendarCita` y `marcarCitaFallida`. */
+export async function conEtapaDelDeal(tx: Db, llamada: typeof calls.$inferSelect): Promise<LlamadaConEtapa> {
+  if (!llamada.dealId) return { ...llamada, etapa: null, pendiente: null };
+  const [deal] = await tx
+    .select({ etapa: deals.etapa, pendiente: deals.pendiente })
+    .from(deals)
+    .where(and(eq(deals.id, llamada.dealId), vigente(deals)));
+  return { ...llamada, etapa: deal?.etapa ?? null, pendiente: deal?.pendiente ?? null };
 }
 
 /**
@@ -190,48 +192,10 @@ async function reagendar(
 
     const etiqueta = vieja.emailLead ?? normalizarEmail(cita.correoInvitado) ?? vieja.id;
     const host = closerHost(cita.correoHost, await closersConCalendly(tx, programId));
-    let llamadaAAdoptar = vieja;
-    if (["reagendada", "no_show", "cancelada"].includes(vieja.resultado) && vieja.dealId) {
-      const [marcaDeReagenda] = await tx
-        .select({ detectadoEn: changeLog.detectadoEn })
-        .from(changeLog)
-        .where(and(
-          eq(changeLog.tabla, "calls"),
-          eq(changeLog.registroId, vieja.id),
-          eq(changeLog.campo, "resultado"),
-          eq(changeLog.valorNuevo, vieja.resultado),
-        ))
-        .orderBy(desc(changeLog.detectadoEn))
-        .limit(1);
-      if (marcaDeReagenda) {
-        const [crm] = await tx
-          .select({
-            llamada: calls,
-            etapa: deals.etapa,
-            pendiente: deals.pendiente,
-          })
-          .from(calls)
-          .innerJoin(deals, and(eq(deals.id, calls.dealId), vigente(deals)))
-          .where(and(
-            eq(calls.dealId, vieja.dealId),
-            eq(calls.origen, "crm"),
-            eq(calls.resultado, "agendada"),
-            isNull(calls.huellaFila),
-            // `now()` es estable dentro de la transacción de la reagenda CRM: la marca y
-            // la llamada sucesora pueden compartir timestamp aunque la creación ocurra después.
-            gte(calls.createdAt, marcaDeReagenda.detectadoEn),
-            vigente(calls),
-          ))
-          .orderBy(desc(calls.createdAt))
-          .limit(1);
-        if (crm) llamadaAAdoptar = { ...crm.llamada, etapa: crm.etapa, pendiente: crm.pendiente };
-      }
-    }
-
-    const callId = await partirCitaPorReagenda(tx, {
-      vieja: llamadaAAdoptar,
-      actorId: null,
+    return reagendarCita(tx, {
+      vieja,
       etiqueta,
+      claveEvento: cita.claveEvento,
       nueva: {
         huellaFila: huellaDeCita(cita.uuidInvitado),
         fechaAgenda: cita.inicio,
@@ -243,29 +207,85 @@ async function reagendar(
         notas: null,
       },
     });
-
-    if (llamadaAAdoptar.dealId) {
-      await registrarNovedadCalendly(tx, {
-        programId,
-        dealId: llamadaAAdoptar.dealId,
-        callId,
-        tipo: "cita_reagendada",
-        claveEvento: cita.claveEvento,
-      });
-    }
-
-    if (!llamadaAAdoptar.dealId || llamadaAAdoptar.etapa === null || llamadaAAdoptar.etapa === "ganado_completo" || llamadaAAdoptar.etapa === "cierre_perdido") {
-      return { tipo: "reagendada", callId, movioAAgendado: false, citasACancelar: [] } as const;
-    }
-    const efecto = await efectoSobreElDeal(tx, llamadaAAdoptar.dealId, callId, host, etiqueta, cita.inicio);
-    return {
-      tipo: "reagendada",
-      callId,
-      movioAAgendado: efecto.movioAAgendado,
-      citasACancelar: efecto.citasACancelar,
-      rechazo: efecto.rechazo,
-    };
   });
+}
+
+/** Lo que una reagenda le hace a la llamada y al deal, venga de Calendly o de Fluxi (592). Corre en la transacción de quien llama. */
+export async function reagendarCita(
+  tx: Db,
+  { vieja, nueva, etiqueta, claveEvento }: {
+    vieja: LlamadaConEtapa;
+    nueva: NuevaCitaDeReagenda & { fechaAgenda: Date; closerUserId: string | null };
+    etiqueta: string;
+    claveEvento: string;
+  },
+): Promise<Extract<EfectoDeEvento, { tipo: "reagendada" }>> {
+  let llamadaAAdoptar = vieja;
+  if (["reagendada", "no_show", "cancelada"].includes(vieja.resultado) && vieja.dealId) {
+    const [marcaDeReagenda] = await tx
+      .select({ detectadoEn: changeLog.detectadoEn })
+      .from(changeLog)
+      .where(and(
+        eq(changeLog.tabla, "calls"),
+        eq(changeLog.registroId, vieja.id),
+        eq(changeLog.campo, "resultado"),
+        eq(changeLog.valorNuevo, vieja.resultado),
+      ))
+      .orderBy(desc(changeLog.detectadoEn))
+      .limit(1);
+    if (marcaDeReagenda) {
+      const [crm] = await tx
+        .select({
+          llamada: calls,
+          etapa: deals.etapa,
+          pendiente: deals.pendiente,
+        })
+        .from(calls)
+        .innerJoin(deals, and(eq(deals.id, calls.dealId), vigente(deals)))
+        .where(and(
+          eq(calls.dealId, vieja.dealId),
+          eq(calls.origen, "crm"),
+          eq(calls.resultado, "agendada"),
+          isNull(calls.huellaFila),
+          // `now()` es estable dentro de la transacción de la reagenda CRM: la marca y
+          // la llamada sucesora pueden compartir timestamp aunque la creación ocurra después.
+          gte(calls.createdAt, marcaDeReagenda.detectadoEn),
+          vigente(calls),
+        ))
+        .orderBy(desc(calls.createdAt))
+        .limit(1);
+      if (crm) llamadaAAdoptar = { ...crm.llamada, etapa: crm.etapa, pendiente: crm.pendiente };
+    }
+  }
+
+  const callId = await partirCitaPorReagenda(tx, {
+    vieja: llamadaAAdoptar,
+    actorId: null,
+    etiqueta,
+    nueva,
+  });
+
+  if (llamadaAAdoptar.dealId) {
+    await registrarNovedadCalendly(tx, {
+      programId: vieja.programId,
+      dealId: llamadaAAdoptar.dealId,
+      callId,
+      tipo: "cita_reagendada",
+      claveEvento,
+    });
+  }
+
+  if (!llamadaAAdoptar.dealId || llamadaAAdoptar.etapa === null || llamadaAAdoptar.etapa === "ganado_completo" || llamadaAAdoptar.etapa === "cierre_perdido") {
+    return { tipo: "reagendada", callId, movioAAgendado: false, citasACancelar: [] };
+  }
+  const efecto = await efectoSobreElDeal(tx, llamadaAAdoptar.dealId, callId, nueva.closerUserId, etiqueta, nueva.fechaAgenda);
+  return {
+    tipo: "reagendada",
+    callId,
+    movioAAgendado: efecto.movioAAgendado,
+    citasACancelar: efecto.citasACancelar,
+    rechazo: efecto.rechazo,
+  };
 }
 
 /**
@@ -286,22 +306,32 @@ async function marcarFallida(
     if (llamada.resultado !== "agendada") {
       return { tipo: "sin_cambio", motivo: `La llamada ya estaba en ${llamada.resultado}.` } as const;
     }
-    await editarConRastro(
-      { db: tx, tabla: calls, nombreTabla: "calls", actorId: null, etiqueta: llamada.emailLead ?? llamada.id },
-      llamada.id,
-      { resultado },
-    );
-    if (llamada.dealId) {
-      await registrarNovedadCalendly(tx, {
-        programId,
-        dealId: llamada.dealId,
-        callId: llamada.id,
-        tipo: resultado === "cancelada" ? "cita_cancelada" : "cita_no_show",
-        claveEvento,
-      });
-    }
-    return moverDealDeLaLlamada(tx, llamada, "agendado", "reagenda", resultado);
+    return marcarCitaFallida(tx, llamada, resultado, claveEvento);
   });
+}
+
+/** Lo que una cancelación o un no-show le hace a una llamada `agendada` y a su deal, venga de Calendly o de Fluxi (592). */
+export async function marcarCitaFallida(
+  tx: Db,
+  llamada: LlamadaConEtapa,
+  resultado: "cancelada" | "no_show",
+  claveEvento: string,
+): Promise<EfectoDeEvento> {
+  await editarConRastro(
+    { db: tx, tabla: calls, nombreTabla: "calls", actorId: null, etiqueta: llamada.emailLead ?? llamada.id },
+    llamada.id,
+    { resultado },
+  );
+  if (llamada.dealId) {
+    await registrarNovedadCalendly(tx, {
+      programId: llamada.programId,
+      dealId: llamada.dealId,
+      callId: llamada.id,
+      tipo: resultado === "cancelada" ? "cita_cancelada" : "cita_no_show",
+      claveEvento,
+    });
+  }
+  return moverDealDeLaLlamada(tx, llamada, "agendado", "reagenda", resultado);
 }
 
 /** Calendly retira un no-show: la llamada vuelve a `agendada` y el deal de Re-agenda a Agendado. */
@@ -348,7 +378,7 @@ async function retirarNoShow(db: Db, programId: string, uuidInvitado: string, cl
 /** Mueve el deal de la llamada `de → a` por el motor, solo si esta en `de`. */
 async function moverDealDeLaLlamada(
   tx: Db,
-  llamada: { id: string; dealId: string | null; etapa: EtapaDeal | null; pendiente: PendienteDeal | null; fechaAgenda: Date | null },
+  llamada: LlamadaConEtapa,
   de: EtapaDeal,
   pendienteA: PendienteDeal | null,
   resultado: "cancelada" | "no_show" | "agendada",
@@ -362,7 +392,7 @@ async function moverDealDeLaLlamada(
     const fecha = llamada.fechaAgenda ? fechaHoraEnBogota(llamada.fechaAgenda) : "una fecha desconocida";
     const texto = resultado === "agendada"
       ? `Llegó una cita nueva para el ${fecha}: se limpió el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`
-      : `Calendly marcó la cita del ${fecha} como ${resultado === "no_show" ? "no asistió" : "cancelada"}: queda el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`;
+      : `${agendaDeOrigen(llamada.origen)} marcó la cita del ${fecha} como ${resultado === "no_show" ? "no asistió" : "cancelada"}: queda el pendiente ${NOMBRE_DE_PENDIENTE.reagenda}.`;
     await dejarNotaDelSistema(tx, llamada.dealId, texto);
     return { tipo: "marcada", callId: llamada.id, resultado, etapa: hecho.a };
   } catch (e) {

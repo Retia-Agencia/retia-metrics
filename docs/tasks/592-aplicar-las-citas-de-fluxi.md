@@ -23,9 +23,9 @@ producción antes del 12-ene-2027, cuando empiezan las llamadas de venta.
 | Aviso | Efecto |
 |---|---|
 | `appointment.booked`, `confirmed` | Una sola llamada `agendada`, aunque lleguen los dos, a la vez o al revés |
-| `appointment.updated` | Con correo nuevo, busca o crea la persona y el deal y le cuelga la cita. Con otro closer, cambia el dueño |
-| `appointment.rescheduled` | Como una reagenda de Calendly: la vieja queda `reagendada` y nace otra con la hora nueva |
-| `appointment.cancelled` | Como una cancelación de Calendly. Si la persona la retoma (`confirmed` otra vez), vuelve a haber cita |
+| `appointment.updated` | Con correo nuevo, busca o crea la persona y el deal y le cuelga la cita. Con otro closer, cambia el dueño. Con otra hora, es una reagenda |
+| `appointment.rescheduled` | Como una reagenda de Calendly: la vieja queda `reagendada` y nace otra con la hora nueva. Si una persona ya marcó la vieja, conserva su resultado |
+| `appointment.cancelled` | Como una cancelación de Calendly. Si la persona la retoma (`confirmed` otra vez), nace otra llamada en el mismo deal. Si alguien ya marcó la llamada, no se toca y queda una nota |
 | `lead.qualified`, `disqualified` | No crean nada. Al colgar la cita, su resumen queda como nota del sistema en el deal (se une por `conversation_id`) |
 | Cualquiera con `test: true`, asistencia y ventas | Se guardan y no se aplican |
 
@@ -51,17 +51,17 @@ producción antes del 12-ene-2027, cuando empiezan las llamadas de venta.
 - **S5. Cada closer tiene usuario en Fluxi.** Confirmado por el proveedor el 1-ene.
 - **S6. El correo del closer en Fluxi es el de su usuario del CRM.** Confirmado por el proveedor el 1-ene. También sirve el de su
   Calendly en ese programa; si no coincide ninguno, la cita entra sin dueño, como hoy con Calendly.
-- **S7. Los recordatorios de una cita de Fluxi los manda su agente.** El CRM no le escribe a la persona por ella. Confirmado
-  por el proveedor el 1-ene.
+- **S7. Los recordatorios de una cita de Fluxi los manda su agente.** El CRM no le escribe a la persona por ella. Confirmado (1-ene).
 
 ## Límites
 
 - El proveedor espera 200 en menos de 10 segundos y puede repetir o desordenar: se ordena por `occurred_at` y un aviso viejo no
   pisa uno nuevo. Si aplicar falla, el aviso queda guardado con su error y se reprocesa; nunca se pierde.
-- Una cita de Fluxi nunca se busca ni se cancela en Calendly. Si una de Calendly la reemplaza, la nota dice que se cancela en Fluxi.
-- Revisar todo lo que hoy pregunta por `origen = "calendly"`: sueltas, aviso de agenda nueva, deshacer, anular, auditoría.
+- Una cita de Fluxi nunca se busca ni se cancela en Calendly. Si otra la reemplaza, la nota dice que se cancela en Fluxi. Revisar
+  lo que hoy pregunta por `origen = "calendly"`: aviso de agenda nueva, deshacer, anular, auditoría.
 - **`event_id` identifica un aviso** (proveedor, 1-ene): si una cita cancelada se retoma, su `confirmed` llega con sufijo `:r1`, `:r2`, y
-  `cancelled` igual. El `appointment_id` es el mismo y no hay otro `booked`. Aplicar dos veces el mismo aviso no cambia nada.
+  `cancelled` igual. El `appointment_id` es el mismo y no hay otro `booked`. Aplicar dos veces el mismo aviso no cambia nada. Si
+  cambia una cita cuya llamada se anuló en el CRM, el aviso queda con error: se recupera la llamada y se reprocesa.
 
 ## Plan
 

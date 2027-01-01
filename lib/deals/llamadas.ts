@@ -687,9 +687,9 @@ const esquemaReagendar = z.object({
 export type DatosReagendar = z.input<typeof esquemaReagendar>;
 export type DatosReagendarCita = Omit<DatosReagendar, "fechaAgenda" | "linkCalendly"> & { cita: CitaReservada };
 
-type NuevaCitaDeReagenda = Pick<
+export type NuevaCitaDeReagenda = Pick<
   typeof calls.$inferInsert,
-  "closerUserId" | "fechaAgenda" | "huellaFila" | "origen" | "calendlyHostEmail" | "linkCalendly" | "raw" | "notas"
+  "closerUserId" | "fechaAgenda" | "huellaFila" | "origen" | "calendlyHostEmail" | "linkCalendly" | "raw" | "notas" | "emailLead"
 >;
 
 /**

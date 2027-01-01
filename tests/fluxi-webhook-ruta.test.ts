@@ -56,14 +56,14 @@ async function enviar(cuerpo: unknown, firma?: string | null) {
 const REGLA = "regla-de-prueba";
 
 /** Un aviso de cita con la forma de las muestras del proveedor: el correo solo llega cuando la persona lo da. */
-function cita(evento: string, { correo, hora = "15:00:00", vendedor = "vera@crm.test", id = 7001, ...extra }:
-  { correo?: string; hora?: string; vendedor?: string; id?: number } & Record<string, unknown> = {}) {
+function cita(evento: string, { correo, hora = "15:00:00", vendedor = "vera@crm.test", id = 7001, dia = 12, ...extra }:
+  { correo?: string; hora?: string; vendedor?: string; id?: number; dia?: number } & Record<string, unknown> = {}) {
   return aviso({
     event: `appointment.${evento}`, event_id: `appointment.${evento}:fluxi:${id}:${hora}`, occurred_at: `2026-12-30T${hora}Z`,
     contact: { channel: "whatsapp", id: 1, name: "Ana Prueba", phone: "+573000000000", ...(correo ? { email: correo } : {}) },
     data: {
-      appointment_id: id, conversation_id: 55, starts_at: "2099-01-12T15:00:00Z", ends_at: "2099-01-12T15:30:00Z",
-      timezone: "America/Bogota", status: evento === "booked" ? "prebooked" : "confirmed", source: "fluxi",
+      appointment_id: id, conversation_id: 55, starts_at: `2099-01-${dia}T15:00:00Z`, ends_at: `2099-01-${dia}T15:30:00Z`,
+      timezone: "America/Bogota", status: { booked: "prebooked", cancelled: "cancelled" }[evento] ?? "confirmed", source: "fluxi",
       rule_key: REGLA, rule_name: "Regla", seller_id: 1, seller_email: vendedor, seller_name: "Vera",
     },
     ...extra,
@@ -86,10 +86,10 @@ describe("POST /api/webhooks/fluxi", () => {
     const antes = await negocio();
 
     const eventos = [
-      "lead.qualified", "lead.disqualified", "appointment.rescheduled", "appointment.cancelled", "appointment.attended", "appointment.no_show", "sale.paid", "sale.cancelled", "algo.nuevo",
+      "lead.qualified", "lead.disqualified", "appointment.attended", "appointment.no_show", "sale.paid", "sale.cancelled", "algo.nuevo",
     ];
     for (const event of eventos) expect((await enviar(aviso({ event, event_id: `evt_${event}` }))).status).toBe(200);
-    for (const evento of ["booked", "confirmed", "updated"]) {
+    for (const evento of ["booked", "confirmed", "updated", "rescheduled", "cancelled"]) {
       expect((await enviar(cita(evento, { correo: "nueva@correo.test", test: true }))).status).toBe(200);
     }
 
@@ -227,6 +227,90 @@ describe("las citas de Fluxi", () => {
     expect((await llamadas()).map((c) => [c.huellaFila, c.resultado]).sort()).toEqual([["fluxi:7001", "reagendada"], ["fluxi:7002", "agendada"]]);
     expect(await losDeals()).toHaveLength(1);
     expect((await db.select().from(dealActividades)).map((a) => a.nota)).toEqual([expect.stringContaining("cancelarla en Fluxi")]);
+  });
+
+  const historia = async () => (await llamadas()).sort((a, b) => a.huellaFila!.localeCompare(b.huellaFila!))
+    .map((c) => [c.huellaFila, c.resultado, c.fechaAgenda?.getUTCDate()]);
+
+  // Falla si un aviso repetido crea o cambia algo, si la reagenda o la cita retomada abren otro deal, si la cita retomada
+  // sigue cancelada, o si algo de esto llama a Calendly.
+  it("la secuencia completa deja una persona, un deal con su closer y una llamada por cada hora o vuelta de la cita", async () => {
+    const red = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("sin red"));
+    const correo = "ana@correo.test";
+    const nueva = { correo, dia: 14, vendedor: "otro@crm.test" };
+    const todo = async () => [
+      await db.select().from(leads), await losDeals(), await llamadas(), await db.select().from(dealActividades),
+    ];
+    const pasos: [unknown, string | null][] = [
+      [aviso({ data: { conversation_id: 55 } }), null],
+      [cita("booked"), null],
+      [cita("confirmed", { hora: "15:00:01" }), null],
+      [cita("updated", { correo, hora: "15:05:00" }), null],
+      [cita("rescheduled", { ...nueva, hora: "16:00:00" }), null],
+      [cita("cancelled", { ...nueva, hora: "17:00:00" }), "reagenda"],
+      [cita("confirmed", { ...nueva, hora: "18:00:00", event_id: "appointment.confirmed:fluxi:7001:r1" }), null],
+    ];
+    try {
+      for (const [cuerpo, pendiente] of pasos) {
+        expect(await (await enviar(cuerpo)).json()).toMatchObject({ ok: true });
+        const despues = await todo();
+        expect((await losDeals()).map((d) => d.pendiente ?? null)).toEqual(despues[1].length ? [pendiente] : []);
+        await enviar(cuerpo);
+        expect(await todo()).toEqual(despues);
+      }
+      expect(red).not.toHaveBeenCalled();
+    } finally {
+      red.mockRestore();
+    }
+
+    expect(await db.select().from(leads)).toHaveLength(1);
+    const [deal, ...otrosDeals] = await losDeals();
+    expect(otrosDeals).toEqual([]);
+    expect(deal).toMatchObject({ programId, etapa: "agendado", ownerUserId: otro });
+    expect(await historia()).toEqual([["fluxi:7001", "reagendada", 12], ["fluxi:7001:2", "cancelada", 14], ["fluxi:7001:3", "agendada", 14]]);
+    expect((await llamadas()).every((c) => c.dealId === deal.id)).toBe(true);
+    expect((await llamadas()).find((c) => c.huellaFila === "fluxi:7001")?.closerUserId).toBe(vera);
+  });
+
+  // Falla si una cancelación vieja pisa una reagenda nueva, si un aviso atrasado revive una cita cancelada, si se pierde la
+  // cancelación de una cita que nunca se vio, o si al llegar el correo la llamada movida se queda suelta.
+  it("al revés: manda el aviso más nuevo, aunque sea el primero que llega", async () => {
+    await enviar(cita("rescheduled", { dia: 14, hora: "16:00:00" }));
+    await enviar(cita("cancelled", { hora: "15:30:00" }));
+    await enviar(cita("booked"));
+    expect(await historia()).toEqual([["fluxi:7001", "agendada", 14]]);
+
+    // `updated` con otra hora también es una reagenda.
+    await enviar(cita("updated", { dia: 15, hora: "17:00:00" }));
+    expect(await llamadasSueltasDelPrograma(db, programId)).toHaveLength(1);
+    await enviar(cita("cancelled", { correo: "ana@correo.test", dia: 15, hora: "19:00:00" }));
+    await enviar(cita("confirmed", { dia: 15, hora: "18:00:00" }));
+    expect(await historia()).toEqual([["fluxi:7001", "reagendada", 14], ["fluxi:7001:2", "cancelada", 15]]);
+    expect(await losDeals()).toMatchObject([{ etapa: "agendado", pendiente: "reagenda", ownerUserId: vera }]);
+    expect((await llamadas()).filter((c) => c.dealId === null)).toEqual([]);
+
+    await enviar(cita("cancelled", { correo: "luz@correo.test", id: 70012, hora: "16:00:00" }));
+    await enviar(cita("booked", { id: 70012 }));
+    expect((await historia()).filter(([huella]) => huella === "fluxi:70012")).toEqual([["fluxi:70012", "cancelada", 12]]);
+  });
+
+  // Falla si un aviso pisa el resultado que marcó una persona o revive una llamada anulada, o si el cambio real queda en silencio.
+  it("lo que marcó una persona no se toca, y el cambio de Fluxi queda a la vista", async () => {
+    const correo = "ana@correo.test";
+    await enviar(cita("confirmed", { correo }));
+    await db.update(calls).set({ resultado: "show" });
+    for (const hora of ["16:00:00", "16:30:00"]) await enviar(cita("cancelled", { correo, hora }));
+    expect(await historia()).toEqual([["fluxi:7001", "show", 12]]);
+    expect((await db.select().from(dealActividades)).map((a) => a.nota)).toEqual([expect.stringContaining("Realizada")]);
+
+    await enviar(cita("rescheduled", { correo, dia: 14, hora: "17:00:00" }));
+    const conReagenda = [["fluxi:7001", "show", 12], ["fluxi:7001:2", "agendada", 14]];
+    expect(await historia()).toEqual(conReagenda);
+
+    await db.update(calls).set({ anuladoEn: new Date(), anuladoPor: vera, motivoAnulacion: "Prueba" }).where(eq(calls.huellaFila, "fluxi:7001:2"));
+    await enviar(cita("rescheduled", { correo, dia: 15, hora: "18:00:00" }));
+    expect(await historia()).toEqual(conReagenda);
+    expect((await lista()).filter((e) => e.reprocesable).map((e) => e.errorSobre)).toEqual([expect.stringContaining("anulada")]);
   });
 
   // Falla si un `rule_key` desconocido cae en un programa, o si el aviso no se puede reprocesar más de una vez hasta configurarlo.

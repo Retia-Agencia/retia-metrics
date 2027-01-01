@@ -1,7 +1,8 @@
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { candidatosPorCorreo, closersConCalendly, colgarSueltaEnDeal, darDealAlHost } from "@/lib/calendly/colgar-llamada";
 import { closerHost, emparejarLlamada, type CloserDelPrograma } from "@/lib/calendly/emparejar-llamada";
+import { conEtapaDelDeal, marcarCitaFallida, reagendarCita } from "@/lib/calendly/eventos-de-cita";
 import { cancelarCitasReemplazadas, type CitaACancelar } from "@/lib/calendly/una-cita-activa";
 import { crearConRastro, editarConRastro } from "@/lib/crm/rastro";
 import { enTransaccion } from "@/lib/db/en-transaccion";
@@ -9,8 +10,11 @@ import { esChoqueDeCambios, esViolacionUnica } from "@/lib/db/errores";
 import { calls, deals, leads, programs } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { abrirDeal } from "@/lib/deals/mover-etapa";
-import { estaAgendada } from "@/lib/deals/resultados-de-llamada";
+import { ETIQUETA_DE_RESULTADO } from "@/lib/deals/estado-de-llamada";
+import { dejarNotaDelSistema } from "@/lib/deals/nota-del-sistema";
+import { agendadaSql, estaAgendada, fueCancelada, fueReagendada } from "@/lib/deals/resultados-de-llamada";
 import { ErrorDeApp } from "@/lib/errors";
+import { fechaHoraEnBogota } from "@/lib/format";
 import { insertarContactosDeAlta } from "@/lib/ingesta/contactos-de-alta";
 import { normalizarEmail } from "@/lib/ingesta/identidad";
 import type { ResultadoDeAviso } from "@/lib/ingesta/recepcion";
@@ -20,17 +24,27 @@ import { leerAvisoDeFluxi } from "./aviso";
 
 /**
  * Lo que un aviso de Fluxi le hace al CRM (592): su cita, la persona, el deal y el dueño, con las reglas de Calendly
- * (`emparejarLlamada`, `closerHost`, `colgarSueltaEnDeal`). La diferencia: con correo y sin deal abierto, el deal se crea solo.
+ * (`emparejarLlamada`, `closerHost`, `colgarSueltaEnDeal`, `reagendarCita`, `marcarCitaFallida`). La diferencia: con correo
+ * y sin deal abierto, el deal se crea solo.
  *
- * Los avisos llegan repetidos, a la vez o al revés. Una cita es una llamada porque lo impide `calls_huella_idx`, no una
- * lectura previa; y `avisoFluxi`, en `calls.raw`, guarda el instante del último aplicado para que uno viejo no lo pise.
+ * Una cita es una o varias llamadas: cada hora nueva y cada vez que se retoma nace otra, y manda la última. Los avisos
+ * llegan repetidos, a la vez o al revés, así que se compara el estado que traen (la hora, si está cancelada) con el de esa
+ * llamada, no el nombre del evento. `calls_huella_idx` impide repetir una llamada, y en su `calls.raw` quedan `avisoFluxi`
+ * (el instante del último aviso aplicado: uno más viejo no cambia nada) y `canceladaEnFluxi`.
  */
 
 /** Los demás se guardan sin aplicar. */
-const EVENTOS_DE_CITA = ["appointment.booked", "appointment.confirmed", "appointment.updated"];
+const EVENTOS_DE_CITA = ["booked", "confirmed", "updated", "rescheduled", "cancelled"].map((evento) => `appointment.${evento}`);
 const ETAPAS_CERRADAS = ["ganado_completo", "cierre_perdido"] as const;
 
-export const huellaDeCitaDeFluxi = (appointmentId: string) => `fluxi:${appointmentId}`;
+/** La primera llamada de la cita lleva `fluxi:<cita>`; las siguientes, `fluxi:<cita>:2`, `:3`… */
+export const huellaDeCitaDeFluxi = (appointmentId: string, vez = 1) => `fluxi:${appointmentId}${vez > 1 ? `:${vez}` : ""}`;
+
+/** Las llamadas de una cita, con el separador para no confundir la 70 con la 700. */
+const esDeLaCita = (appointmentId: string) => {
+  const primera = huellaDeCitaDeFluxi(appointmentId);
+  return or(eq(calls.huellaFila, primera), sql`starts_with(${calls.huellaFila}, ${`${primera}:`})`);
+};
 
 /** Un texto que puede faltar: ausente, vacío o de otro tipo es lo mismo que no traerlo. */
 const opcional = z.string().trim().min(1).nullish().catch(null).transform((valor) => valor ?? null);
@@ -41,10 +55,11 @@ const instante = z.string().regex(/T.*(Z|[+-]\d{2}:?\d{2})$/i)
   .refine((fecha) => !Number.isNaN(fecha.getTime()));
 
 const esquemaDeAviso = z.object({
+  event: z.string(),
   occurred_at: instante,
   contact: z.object({ name: opcional, phone: opcional, email: opcional }).nullish().catch(null),
   data: z.object({
-    appointment_id: id,
+    appointment_id: id.refine((valor) => !valor.includes(":")),
     conversation_id: id.nullish().catch(null),
     starts_at: instante,
     status: opcional,
@@ -69,7 +84,6 @@ export async function aplicarAvisoDeFluxi(db: Db, cuerpo: string): Promise<Resul
     const campos = [...new Set(lectura.error.issues.map((falla) => falla.path.join(".")))];
     return { motivo: "contenido_invalido", error: `Al aviso de la cita le falta o no le sirve: ${campos.join(", ")}.` };
   }
-  if (lectura.data.data.status === "cancelled") return SIN_APLICAR;
 
   try {
     const citasACancelar = await aplicarConReintento(db, lectura.data);
@@ -95,90 +109,166 @@ async function aplicarConReintento(db: Db, aviso: AvisoDeCita): Promise<CitaACan
   }
 }
 
-/** Las citas que hay que cancelar en Calendly, o `null` si el aviso no cambia nada: viejo, o de una cita que ya no está agendada. */
+/** Las citas que hay que cancelar en Calendly, o `null` si el aviso no cambia nada. */
 async function aplicarCita(tx: Db, aviso: AvisoDeCita): Promise<CitaACancelar[] | null> {
-  const { rule_key: regla, seller_email: vendedor } = aviso.data;
+  const { occurred_at: ocurridoEn, data: { appointment_id: cita, rule_key: regla, seller_email: vendedor } } = aviso;
   const [programa] = await tx.select({ id: programs.id }).from(programs).where(eq(programs.fluxiRuleKey, regla));
   if (!programa) {
     throw new ErrorDeApp(`Ningún programa tiene el identificador de Fluxi «${regla}». Ponlo en Programa y reprocesa el aviso.`, 422);
   }
   const closers = await closersConCalendly(tx, programa.id);
   const host = closerHost(vendedor, closers);
-  const cita = await guardarLlamada(tx, programa.id, aviso, host);
-  if (cita === null) return null;
 
-  const { llamada, cambioDeVendedor } = cita;
-  if (llamada.dealId === null) return colgarPorCorreo(tx, llamada, aviso, closers);
-  if (cambioDeVendedor) {
+  // Los avisos de una misma cita van uno tras otro: sin esto, el que espera decidiría sobre una llamada que ya no es la última.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${huellaDeCitaDeFluxi(cita)}, 0))`);
+  const [previa] = await tx.select().from(calls).where(and(esDeLaCita(cita), incluyendoAnulados(calls)))
+    .orderBy(desc(sql`length(${calls.huellaFila})`), desc(calls.huellaFila)).limit(1).for("no key update");
+  const cancela = aviso.event === "appointment.cancelled" || aviso.data.status === "cancelled";
+
+  if (!previa) {
+    const llamada = await crearLlamada(tx, programa.id, aviso, host);
+    const citasACancelar = await colgarPorCorreo(tx, llamada, aviso, closers, cancela);
+    if (cancela) await cancelar(tx, llamada.id, aviso);
+    return citasACancelar;
+  }
+  if (previa.programId !== programa.id) {
+    throw new ErrorDeApp("La cita ya está en otro programa: el identificador de Fluxi cambió de programa.", 422);
+  }
+
+  const raw = rawDe(previa);
+  const desfase = ocurridoEn.getTime() - new Date(String(raw.avisoFluxi)).getTime();
+  const estabaCancelada = raw.canceladaEnFluxi === true;
+  // En el mismo instante manda el aviso más fuerte: la cancelación, luego la reagenda, luego los demás.
+  if (desfase < 0 || (desfase === 0 && estabaCancelada)) return null;
+  const otraHora = previa.fechaAgenda?.getTime() !== aviso.data.starts_at.getTime()
+    && (desfase > 0 || aviso.event === "appointment.rescheduled");
+  const hayCitaNueva = !cancela && (estabaCancelada || otraHora);
+
+  if (previa.anuladoEn !== null) {
+    if (!hayCitaNueva) return null;
+    throw new ErrorDeApp(
+      `La cita quedó para el ${fechaHoraEnBogota(aviso.data.starts_at)} en Fluxi, pero su llamada está anulada en el CRM. Recupérala y reprocesa el aviso.`,
+      422,
+    );
+  }
+  if (hayCitaNueva) return moverCita(tx, previa, aviso, closers);
+
+  const agendada = estaAgendada(previa.resultado);
+  const correo = normalizarEmail(aviso.contact?.email);
+  const cambioDeVendedor = agendada && !cancela && vendedor !== null
+    && normalizarEmail(vendedor) !== normalizarEmail(previa.calendlyHostEmail);
+  // A la llamada que ya tiene resultado solo se le anota el aviso: lo que marcó una persona no se toca.
+  await editarConRastro(contextoDe(tx, aviso), previa.id, {
+    raw: { ...raw, ...datosDe(aviso) },
+    ...(agendada && correo ? { emailLead: correo } : {}),
+    ...(cambioDeVendedor ? { calendlyHostEmail: vendedor, closerUserId: host } : {}),
+  });
+  const llamada = await leerLlamada(tx, previa.id);
+  let citasACancelar: CitaACancelar[] = [];
+  if (agendada && llamada.dealId === null) {
+    citasACancelar = await colgarPorCorreo(tx, llamada, aviso, closers, cancela);
+  } else if (cambioDeVendedor && llamada.dealId !== null) {
     const [deal] = await tx.select({ ownerUserId: deals.ownerUserId }).from(deals)
       .where(and(eq(deals.id, llamada.dealId), notInArray(deals.etapa, [...ETAPAS_CERRADAS]), vigente(deals)));
     if (deal) await darDealAlHost(tx, llamada.dealId, llamada.id, deal.ownerUserId, host, llamada.emailLead ?? llamada.id);
   }
-  return [];
+  if (cancela && !estabaCancelada) await cancelar(tx, llamada.id, aviso);
+  return citasACancelar;
 }
 
 type Llamada = typeof calls.$inferSelect;
 
-/** La llamada de la cita, creada suelta o puesta al día. `null` si el aviso no la toca. */
-async function guardarLlamada(
-  tx: Db,
-  programId: string,
-  { occurred_at: ocurridoEn, contact, data }: AvisoDeCita,
-  host: string | null,
-): Promise<{ llamada: Llamada; cambioDeVendedor: boolean } | null> {
-  const huella = huellaDeCitaDeFluxi(data.appointment_id);
-  const correo = normalizarEmail(contact?.email);
-  // Lo que el aviso no trae se omite: no borra lo que ya se sabía.
-  const datos = Object.fromEntries(Object.entries({
-    nombre: contact?.name,
-    telefono: contact?.phone,
-    conversacionFluxi: data.conversation_id,
-    avisoFluxi: ocurridoEn.toISOString(),
-  }).filter(([, valor]) => valor != null));
-  const contexto = { db: tx, tabla: calls, nombreTabla: "calls" as const, actorId: null, etiqueta: correo ?? contact?.name ?? huella };
-  const leer = async (donde: ReturnType<typeof eq>) =>
-    (await tx.select().from(calls).where(and(donde, incluyendoAnulados(calls))).for("no key update")).at(0);
+const rawDe = (llamada: Llamada) => (llamada.raw ?? {}) as Record<string, unknown>;
 
-  const previa = await leer(eq(calls.huellaFila, huella));
-  if (!previa) {
-    const callId = await crearConRastro(contexto, {
-      dealId: null,
-      programId,
-      emailLead: correo,
-      fechaAgenda: data.starts_at,
-      calendlyHostEmail: data.seller_email,
-      closerUserId: host,
-      resultado: "agendada" as const,
-      origen: "fluxi",
-      huellaFila: huella,
-      raw: { ...datos, reservadaEn: ocurridoEn.toISOString() },
-    });
-    return { llamada: (await leer(eq(calls.id, callId)))!, cambioDeVendedor: false };
-  }
-  if (previa.programId !== programId) {
-    throw new ErrorDeApp("La cita ya está en otro programa: el identificador de Fluxi cambió de programa.", 422);
-  }
-  const raw = (previa.raw ?? {}) as Record<string, unknown>;
-  const esViejo = typeof raw.avisoFluxi === "string" && ocurridoEn < new Date(raw.avisoFluxi);
-  if (previa.anuladoEn !== null || !estaAgendada(previa.resultado) || esViejo) return null;
+const contextoDe = (tx: Db, { contact, data }: AvisoDeCita) => ({
+  db: tx, tabla: calls, nombreTabla: "calls" as const, actorId: null,
+  etiqueta: normalizarEmail(contact?.email) ?? contact?.name ?? huellaDeCitaDeFluxi(data.appointment_id),
+});
 
-  const cambioDeVendedor = data.seller_email !== null
-    && normalizarEmail(data.seller_email) !== normalizarEmail(previa.calendlyHostEmail);
-  await editarConRastro(contexto, previa.id, {
-    fechaAgenda: data.starts_at,
-    raw: { ...raw, ...datos },
-    ...(correo ? { emailLead: correo } : {}),
-    ...(cambioDeVendedor ? { calendlyHostEmail: data.seller_email, closerUserId: host } : {}),
-  });
-  return { llamada: (await leer(eq(calls.id, previa.id)))!, cambioDeVendedor };
+/** Lo que el aviso no trae se omite: no borra lo que ya se sabía. */
+const datosDe = ({ occurred_at: ocurridoEn, contact, data }: AvisoDeCita) => Object.fromEntries(Object.entries({
+  nombre: contact?.name,
+  telefono: contact?.phone,
+  conversacionFluxi: data.conversation_id,
+  avisoFluxi: ocurridoEn.toISOString(),
+}).filter(([, valor]) => valor != null));
+
+async function leerLlamada(tx: Db, id: string): Promise<Llamada> {
+  const [llamada] = await tx.select().from(calls).where(and(eq(calls.id, id), incluyendoAnulados(calls)));
+  return llamada;
 }
 
-/** Cuelga la llamada suelta del deal de su correo, y crea la persona o el deal que falten. Ante la duda queda suelta. */
+/** La primera llamada de la cita, suelta. */
+async function crearLlamada(tx: Db, programId: string, aviso: AvisoDeCita, host: string | null): Promise<Llamada> {
+  return leerLlamada(tx, await crearConRastro(contextoDe(tx, aviso), {
+    dealId: null,
+    programId,
+    emailLead: normalizarEmail(aviso.contact?.email),
+    fechaAgenda: aviso.data.starts_at,
+    calendlyHostEmail: aviso.data.seller_email,
+    closerUserId: host,
+    resultado: "agendada" as const,
+    origen: "fluxi",
+    huellaFila: huellaDeCitaDeFluxi(aviso.data.appointment_id),
+    raw: { ...datosDe(aviso), reservadaEn: aviso.occurred_at.toISOString() },
+  }));
+}
+
+/** La cita cambió de hora o se retomó: nace otra llamada en el mismo deal y la anterior queda en el historial con su resultado. */
+async function moverCita(
+  tx: Db,
+  previa: Llamada,
+  aviso: AvisoDeCita,
+  closers: readonly CloserDelPrograma[],
+): Promise<CitaACancelar[]> {
+  const cita = aviso.data.appointment_id;
+  const vez = Number(previa.huellaFila!.slice(huellaDeCitaDeFluxi(cita).length + 1) || 1);
+  const huellaFila = huellaDeCitaDeFluxi(cita, vez + 1);
+  const vendedor = aviso.data.seller_email ?? previa.calendlyHostEmail;
+  const emailLead = normalizarEmail(aviso.contact?.email) ?? previa.emailLead;
+  const { callId, citasACancelar } = await reagendarCita(tx, {
+    vieja: await conEtapaDelDeal(tx, previa),
+    etiqueta: emailLead ?? contextoDe(tx, aviso).etiqueta,
+    claveEvento: huellaFila,
+    nueva: {
+      huellaFila,
+      emailLead,
+      fechaAgenda: aviso.data.starts_at,
+      calendlyHostEmail: vendedor,
+      closerUserId: closerHost(vendedor, closers),
+      origen: "fluxi",
+      raw: { ...rawDe(previa), ...datosDe(aviso), reservadaEn: aviso.occurred_at.toISOString(), canceladaEnFluxi: false },
+    },
+  });
+  return previa.dealId === null ? colgarPorCorreo(tx, await leerLlamada(tx, callId), aviso, closers) : citasACancelar;
+}
+
+/** Cancela la cita como lo haría Calendly. Si la llamada ya tenía un resultado, se respeta y el deal lo cuenta en una nota. */
+async function cancelar(tx: Db, callId: string, aviso: AvisoDeCita): Promise<void> {
+  const llamada = await leerLlamada(tx, callId);
+  const { dealId, resultado, fechaAgenda } = llamada;
+  await editarConRastro(contextoDe(tx, aviso), callId, { raw: { ...rawDe(llamada), canceladaEnFluxi: true } });
+  if (estaAgendada(resultado)) {
+    await marcarCitaFallida(tx, await conEtapaDelDeal(tx, llamada), "cancelada", llamada.huellaFila!);
+  } else if (dealId !== null && !fueCancelada(resultado) && !fueReagendada(resultado)) {
+    await dejarNotaDelSistema(
+      tx,
+      dealId,
+      `Fluxi canceló la cita del ${fechaHoraEnBogota(fechaAgenda!)}, pero la llamada ya estaba marcada como «${ETIQUETA_DE_RESULTADO[resultado]}» y se dejó así.`,
+    );
+  }
+}
+
+/**
+ * Cuelga la llamada suelta del deal de su correo, y crea la persona o el deal que falten. Ante la duda queda suelta. Una que
+ * llega ya cancelada no entra a un deal con otra cita agendada: la reemplazaría.
+ */
 async function colgarPorCorreo(
   tx: Db,
   llamada: Llamada,
   aviso: AvisoDeCita,
   closers: readonly CloserDelPrograma[],
+  cancela = false,
 ): Promise<CitaACancelar[]> {
   const { programId, calendlyHostEmail: vendedor } = llamada;
   const correo = normalizarEmail(llamada.emailLead);
@@ -190,6 +280,11 @@ async function colgarPorCorreo(
   let dealId: string;
   if (decision.tipo === "colgada") {
     dealId = decision.dealId;
+    if (cancela) {
+      const [otraCita] = await tx.select({ id: calls.id }).from(calls)
+        .where(and(eq(calls.dealId, dealId), agendadaSql(), vigente(calls))).limit(1);
+      if (otraCita) return [];
+    }
   } else {
     let leadId: string | undefined;
     if (decision.motivo === "sin_deal_abierto") {
@@ -208,6 +303,11 @@ async function colgarPorCorreo(
     .where(and(eq(deals.id, dealId), vigente(deals)));
   const efecto = await colgarSueltaEnDeal(tx, { ...llamada, host: vendedor }, deal, host, null);
   if (efecto.tipo === "suelta") return [];
+  const anteriores = await tx.select({ id: calls.id }).from(calls)
+    .where(and(esDeLaCita(aviso.data.appointment_id), ne(calls.id, llamada.id), isNull(calls.dealId), vigente(calls)));
+  for (const anterior of anteriores) {
+    await editarConRastro(contextoDe(tx, aviso), anterior.id, { dealId, cohortId: deal.cohortId });
+  }
   await registrarNovedadCalendly(tx, {
     programId, dealId, callId: llamada.id, tipo: "cita_nueva", claveEvento: llamada.huellaFila!,
   });
