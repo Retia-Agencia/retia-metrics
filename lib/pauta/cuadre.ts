@@ -4,7 +4,6 @@ import {
   cuentasPublicitarias,
   gastoPauta,
   pautaObjetos,
-  programs,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
 import { diasDelRango, sumarDias } from "@/lib/dias-habiles";
@@ -13,7 +12,7 @@ import { gastoDiarioDeCuenta } from "./meta-api";
 import { mensajeSeguroDePauta, type FetchMeta } from "./sincronizar";
 
 // ponytail: una unidad cubre el redondeo diario de Meta sin esconder pérdidas reales.
-export const TOLERANCIA_CUADRE = 1;
+const TOLERANCIA_CUADRE = 1;
 const PRIMER_DIA_CUADRE = "2026-10-08";
 
 export interface ResumenCuadrePauta {
@@ -21,16 +20,6 @@ export interface ResumenCuadrePauta {
   dias: number;
   descuadres: number;
   errores: string[];
-}
-
-export interface DescuadreDePauta {
-  cuentaId: string;
-  idMeta: string;
-  moneda: string;
-  programaNombre: string;
-  fecha: string;
-  gastoMeta: string;
-  gastoCrm: string;
 }
 
 export async function cuadrarPauta(
@@ -91,22 +80,4 @@ export async function cuadrarPauta(
     descuadres,
     errores,
   };
-}
-
-export async function descuadresRecientesDePauta(db: Db, ahora: Date): Promise<DescuadreDePauta[]> {
-  return db.select({
-    cuentaId: cuadresPauta.cuentaId,
-    idMeta: cuentasPublicitarias.idMeta,
-    moneda: cuentasPublicitarias.moneda,
-    programaNombre: programs.nombre,
-    fecha: cuadresPauta.fecha,
-    gastoMeta: cuadresPauta.gastoMeta,
-    gastoCrm: cuadresPauta.gastoCrm,
-  }).from(cuadresPauta)
-    .innerJoin(cuentasPublicitarias, eq(cuadresPauta.cuentaId, cuentasPublicitarias.id))
-    .innerJoin(programs, eq(cuentasPublicitarias.programId, programs.id))
-    .where(and(
-      sql`abs(${cuadresPauta.gastoMeta} - ${cuadresPauta.gastoCrm}) > ${TOLERANCIA_CUADRE}`,
-      gte(cuadresPauta.revisadoEn, new Date(ahora.getTime() - 36 * 3_600_000)),
-    ));
 }

@@ -64,7 +64,6 @@ Si falta una de estas llaves, su función se detiene y lo demás sigue.
 | `AUTH_SECRET` | Las sesiones. Cambiarlo cierra todas |
 | `CRON_SECRET` | Las tareas programadas. La copia de Supabase Vault debe tener el mismo valor |
 | `SEMAFORO_SECRETO` | Las rutas de avisos que consume Juanito. Juanito debe tener el mismo valor |
-| `ALERTAS_SECRETO` | Las rutas de alertas técnicas. Juanito debe tener el mismo valor |
 | `FLUXI_WEBHOOK_SECRET` | La firma de los avisos de Fluxi. Sin ella el CRM los rechaza con 401 |
 
 `AUTH_URL` y `DRIVE_COMPROBANTES_ID` también son variables de Vercel, pero no son secretos: dicen la dirección del CRM y la unidad de Drive de los comprobantes.

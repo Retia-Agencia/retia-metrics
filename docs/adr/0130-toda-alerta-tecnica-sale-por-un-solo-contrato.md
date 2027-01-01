@@ -1,6 +1,6 @@
 # 0130 — Toda alerta técnica sale por un solo contrato: el CRM la evalúa, Juanito la entrega
 
-- **Estado:** aceptada · 13-nov-2026 (desarrollo, tras la caída del 12-nov)
+- **Estado:** retirada · 1-ene-2027 (decisión de desarrollo: el grupo ya no se usa; se borraron el registro, los dos endpoints y sus textos, y ningún aviso automático los reemplaza). Antes: aceptada, 13-nov-2026 (desarrollo, tras la caída del 12-nov). Lo que sigue es historia.
 - **Relacionadas:** ADR 0089 (Juanito consulta al CRM), ADR 0128 (avisos a CS por Juanito), ADR 0058 (caja negra del webhook), ticket 107 (salud de fuentes), ticket 425
 
 ## Contexto

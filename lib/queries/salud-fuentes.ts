@@ -1,10 +1,8 @@
-import { and, count, countDistinct, eq, gte, isNotNull, isNull, lt, max, or } from "drizzle-orm";
-import { tipoDePlantilla } from "@/lib/atribucion/canal";
+import { and, countDistinct, eq, gte, isNotNull, isNull, lt, max, or } from "drizzle-orm";
 import { emparejar } from "@/lib/atribucion/emparejar";
 import { esEnvioPago, esPagoSinId } from "@/lib/atribucion/traza-sin-id";
 import {
   columnasUtmDelEnvio,
-  esMacro,
   utmsDeLaProyeccion,
 } from "@/lib/atribucion/utm-del-envio";
 import { db as dbDeLaApp } from "@/lib/db";
@@ -115,55 +113,13 @@ export function saludDeFuente(
   };
 }
 
-export interface SaludDeFuenteConDatos extends SaludDeFuente, DatosDeSalud {
+interface SaludDeFuenteConDatos extends SaludDeFuente, DatosDeSalud {
   sourceId: string;
   nombre: string;
   programId: string;
   programaNombre: string;
   llamadasSueltasViejas: number;
   dealsConCitaSinLlamada: number;
-  diagnosticoTraza: DiagnosticoTraza;
-  anunciosSinId: string[];
-}
-
-export type DiagnosticoTraza = "se_pierde_antes_del_formulario" | "anuncios_sin_id" | null;
-
-export function diagnosticarTraza(
-  nombresDeEnviosSinId: string[],
-  anunciosActivos: { nombre: string; urlTags: string | null }[],
-): { diagnostico: DiagnosticoTraza; anuncios: string[] } {
-  const nombresSinId = new Set<string>();
-  let algunAnuncioMandaId = false;
-
-  for (const nombre of nombresDeEnviosSinId) {
-    for (const anuncio of anunciosActivos) {
-      if (anuncio.nombre !== nombre) continue;
-      const tipo = tipoDePlantilla(anuncio.urlTags);
-      if (tipo === "sin_id") nombresSinId.add(anuncio.nombre);
-      else if (tipo === "pauta" || tipo === "vieja") algunAnuncioMandaId = true;
-    }
-  }
-
-  if (nombresSinId.size > 0) {
-    return {
-      diagnostico: "anuncios_sin_id",
-      anuncios: [...nombresSinId].sort((a, b) => a.localeCompare(b, "es")).slice(0, 3),
-    };
-  }
-  return {
-    diagnostico: algunAnuncioMandaId ? "se_pierde_antes_del_formulario" : null,
-    anuncios: [],
-  };
-}
-
-/** Envíos recibidos desde un instante, agrupados en una sola lectura. */
-export async function recibidosDesde(db: Db, desde: Date): Promise<Map<string, number>> {
-  const filas = await db
-    .select({ sourceId: submissions.sourceId, n: count() })
-    .from(submissions)
-    .where(gte(submissions.createdAt, desde))
-    .groupBy(submissions.sourceId);
-  return new Map(filas.map((fila) => [fila.sourceId, Number(fila.n)]));
 }
 
 /**
@@ -233,12 +189,8 @@ export async function saludDeFuentes(db: Db = dbDeLaApp, ahora: Date = new Date(
         .groupBy(submissions.sourceId),
   ]);
   const arboles = arbolesDesdeObjetos(objetosPorPrograma);
-  const anunciosActivos = [...objetosPorPrograma].flatMap(([programId, objetos]) => objetos
-    .filter((objeto) => objeto.nivel === "anuncio" && objeto.estado === "ACTIVE")
-    .map(({ nombre, urlTags }) => ({ programId, nombre, urlTags })));
   const programaPorFuente = new Map(fuentes.map((fuente) => [fuente.sourceId, fuente.programId]));
   const trazaDe = new Map<string, Omit<DatosDeTraza, "trazaRota" | "fbclidRoto">>();
-  const nombresSinIdDe = new Map<string, string[]>();
   const sinCalidadDe = new Map<string, number>();
   for (const envio of enviosRecientes) {
     if (envio.esParcial === false && envio.leadQuality === null) {
@@ -256,15 +208,7 @@ export async function saludDeFuentes(db: Db = dbDeLaApp, ahora: Date = new Date(
     };
     conteo.pagos += 1;
     if (!utms.fbclid) conteo.pagosSinFbclid += 1;
-    if (esPagoSinId(utms)) {
-      conteo.pagosSinId += 1;
-      const nombre = utms.content?.trim();
-      if (nombre && !esMacro(nombre)) {
-        const nombres = nombresSinIdDe.get(envio.sourceId) ?? [];
-        nombres.push(nombre);
-        nombresSinIdDe.set(envio.sourceId, nombres);
-      }
-    }
+    if (esPagoSinId(utms)) conteo.pagosSinId += 1;
     else if (emparejar(utms, arboles.get(programId)!).avisos.includes("anuncio_desconocido")) {
       conteo.pagosIdDesconocido += 1;
     }
@@ -290,18 +234,12 @@ export async function saludDeFuentes(db: Db = dbDeLaApp, ahora: Date = new Date(
     };
     const alarma = alarmas.get(f.programId) ?? { llamadasSueltasViejas: 0, dealsConCitaSinLlamada: 0 };
     const salud = saludDeFuente({ ...datos, ...traza }, ahora);
-    const diagnostico = diagnosticarTraza(
-      nombresSinIdDe.get(f.sourceId) ?? [],
-      anunciosActivos.filter((anuncio) => anuncio.programId === f.programId),
-    );
     return {
       ...f,
       ...datos,
       ...salud,
       marcada: salud.marcada || alarma.llamadasSueltasViejas > 0 || alarma.dealsConCitaSinLlamada > 0,
       ...alarma,
-      diagnosticoTraza: diagnostico.diagnostico,
-      anunciosSinId: diagnostico.anuncios,
     };
   });
 }
