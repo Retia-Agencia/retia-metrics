@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { alertasActivas } from "@/lib/alertas/registro";
 import { asignarCompraALead } from "@/lib/pagos/asignar";
 import { emparejarComprador } from "@/lib/pagos/emparejar";
 import { comprasPasarela, integraciones, leadContactos, leads, programs, users } from "@/lib/db/schema";
@@ -50,11 +49,6 @@ describe("emparejar y asignar compras de pasarela", () => {
     const a = await lead(programId, "a@retia.test"); const b = await lead(programId, "b@retia.test", "3001112233");
     const r = await emparejarComprador(db, programId, { correo: "a@retia.test", telefono: "3001112233" });
     expect(r).toMatchObject({ leadId: a.id, emparejadaPor: "correo" }); expect(r.notaSistema).toContain(b.id);
-  });
-  it("una compra sin match aparece en la alerta", async () => {
-    const c = await compra();
-    expect(c.estado).toBe("sin_emparejar");
-    expect(await alertasActivas(db, new Date())).toContainEqual(expect.objectContaining({ tipo: "pagos_sin_emparejar", clave: `pagos_sin_emparejar:${programId}` }));
   });
   it("closer recibe 403 y la fila no cambia", async () => {
     const c = await compra(); const destino = await lead(programId, "destino@retia.test");

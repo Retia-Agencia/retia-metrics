@@ -3,7 +3,6 @@ import { tokensMeta } from "@/lib/integraciones";
 import { db } from "@/lib/db";
 import { hoyEnBogota } from "@/lib/format";
 import { sincronizarPauta } from "@/lib/pauta/sincronizar";
-import { cuadrarPauta } from "@/lib/pauta/cuadre";
 import { leerTrm } from "@/lib/trm/registrar";
 
 export const runtime = "nodejs";
@@ -24,13 +23,5 @@ export const GET = rutaDeCron(async () => {
     hoy,
     disparadaPor: "cron",
   });
-  // El cuadre corre aunque la sincronización falle: ese es justo el día en que el descuadre debe avisarse.
-  let cuadre: Awaited<ReturnType<typeof cuadrarPauta>> | { error: string };
-  try {
-    cuadre = await cuadrarPauta(db, { tokens, hoy });
-  } catch (error) {
-    console.error("cron pauta: el cuadre no se pudo ejecutar", error);
-    cuadre = { error: "No se pudo ejecutar el cuadre de pauta." };
-  }
-  return { ...resumen, trm, cuadre };
+  return { ...resumen, trm };
 });

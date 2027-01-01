@@ -255,7 +255,6 @@ Reglas duras que gobiernan todo el proyecto y que ningun linter puede verificar.
   cita recién terminada y sin resultado, y el mensaje diario para gerencia con las que llevan más de 24 horas. Son de solo
   lectura (el CRM no guarda estado de envío) y llevan el nombre del lead solo dentro del `texto` ya armado, sin correos ni
   teléfonos de leads; el primero lleva además el teléfono del closer. Sin secreto responden 401 sin cuerpo.
-  **`POST /api/salud/alertas`** (ADR 0130, ticket 425) lo consulta Juanito con `x-alertas-secreto` y devuelve alertas tecnicas sin datos personales; **`POST /api/salud/cierre`** usa el mismo secreto y devuelve el cierre diario, también sin datos personales.
   **El MCP del CRM** (ADR 0119): `/api/mcp` y sus endpoints de OAuth.
   Sin token, 401 sin cuerpo; con token, la persona dueña del token con su rol y su alcance, revalidados en cada
   llamada, y nada que la app no le muestre.

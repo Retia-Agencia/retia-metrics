@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import { razon, razonVacia, textoDeRazon, type RazonConCobertura } from "@/lib/cobertura";
 import { calls, deals, leads, programs, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/tipos";
@@ -18,6 +18,14 @@ import { codigoDeCloser, detalleDeCifra, detallesDeOperacion, sinListas, vistaDe
 import { crearBaseReutilizable } from "./helpers/base-de-prueba";
 import { FECHA_LEAD_DE_PRUEBA } from "./helpers/crear-lead-de-prueba";
 import { PROGRAMA_DE_PRUEBA } from "./helpers/programa-de-prueba";
+
+// `fechaCorta` omite el año solo cuando es el de hoy: sin reloj fijo, estas fechas de 2026 cambian al pasar el año.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-13T17:00:00Z") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 /**
  * 419 E-2: Hub › Comercial como Cifras. El constructor no calcula: cada valor es el campo de la vista, cada tasa

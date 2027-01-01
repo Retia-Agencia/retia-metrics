@@ -181,7 +181,6 @@ comentarios; esta tabla es la que los resuelve.
 | [0126](./0126-roas-proyectado-y-su-confirmacion.md) | ROAS proyectado: citas por venir × prob. de show y cierre de su closer (3 semanas, muestra mínima del programa) × precio de la cohorte; se guarda con un cron diario (la confirmación automática se retiró el 9-dic); «—» con motivo sin gasto completo o sin historial (**ticket 375**) |
 | [0127](./0127-retencion-de-sobres-y-notificaciones.md) | Retención: sobre crudo procesado 180 días (junto con su entrega), con error pendiente nunca, notificaciones de Calendly 90 días; un cron diario por lotes, sin migración (**concreta el 0058; ticket 402**) |
 | [0128](./0128-aviso-de-estudiante-nuevo-a-customer-success.md) | Aviso de estudiante nuevo a CS: fila en `moverEtapa` (una por deal, índice único), Juanito entrega por número con opt-in y confirma; el endpoint lleva datos personales solo dentro del texto (**ticket 408**) |
-| [0130](./0130-toda-alerta-tecnica-sale-por-un-solo-contrato.md) | Toda alerta técnica sale por un solo contrato: el CRM la evalúa en un registro exhaustivo, Juanito la entrega al grupo CRM Retia - Health y detecta él mismo cuando el CRM no responde (ticket 425); enmienda del 13-nov: silencio global de 3 h y cierre del día a las 9 p.m. (ticket 426) |
 | [0131](./0131-lo-que-nadie-lee-se-borra-de-la-base.md) | Lo que nadie lee se borra de la base: seis migraciones (0137 a 0142), cada una leída a mano y con respaldo de lo que tenía datos |
 | [0132](./0132-el-estado-del-programa-decide-la-pantalla.md) | El estado del programa decide qué pantallas ofrece: un registro de pasos de configuración (solo token de Calendly y fuente principal bloquean), un recorrido para el inactivo y tres pestañas para el activo (tickets 430 a 434) |
 
@@ -239,3 +238,4 @@ El archivo sigue en la carpeta con su estado al inicio.
 | 0104 | Próxima cohorte es una pantalla del programa | Pasar a otro ciclo es cambiar el SKU | 0153 |
 | 0105 | Un envío falso se marca Sospechoso y se anula en cascada | Desarrollo descartó el frente el 7-dic; no se construyó | No aplica |
 | 0113 | El abono adicional (1:1) suma a la caja sin ser venta | El 1:1 es la venta de su SKU | 0137 |
+| 0130 | Toda alerta técnica sale por un solo contrato: el CRM la evalúa y Juanito la entrega a un grupo técnico | El grupo ya no se usa (1-ene-2027) | No aplica; se ve abriendo Ajustes › Conexión de formularios |

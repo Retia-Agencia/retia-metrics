@@ -1,4 +1,4 @@
--- ADR 0135: regenera mcp_tablas con `npm run mcp:tablas` por la columna programs.fluxi_rule_key (0236). No se edita a mano: se regenera.
+-- ADR 0135: regenera mcp_tablas con `npm run mcp:tablas` sin la vista de `cuadres_pauta`, antes de borrar la tabla (0237). No se edita a mano: se regenera.
 SET lock_timeout = '5s';--> statement-breakpoint
 DROP SCHEMA IF EXISTS mcp_tablas CASCADE;--> statement-breakpoint
 CREATE SCHEMA mcp_tablas;--> statement-breakpoint
@@ -162,7 +162,7 @@ FROM public.skus t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.program_id
 WHERE true;--> statement-breakpoint
 CREATE VIEW mcp_tablas.programs WITH (security_barrier = true) AS
-SELECT t."id", t."slug", t."nombre", CASE WHEN al.lee_programa THEN t."corte_pago_rapido_dias" END AS "corte_pago_rapido_dias", CASE WHEN al.lee_programa THEN t."web_url" END AS "web_url", CASE WHEN al.lee_programa THEN t."calendly_url" END AS "calendly_url", CASE WHEN al.lee_programa THEN t."calendly_event_type" END AS "calendly_event_type", CASE WHEN al.lee_programa THEN t."calendly_org_compartida" END AS "calendly_org_compartida", CASE WHEN al.lee_programa THEN t."muestra_minima_conversion" END AS "muestra_minima_conversion", CASE WHEN al.lee_programa THEN t."exige_cedula" END AS "exige_cedula", CASE WHEN al.lee_programa THEN t."fluxi_rule_key" END AS "fluxi_rule_key", CASE WHEN al.lee_programa THEN t."dias_para_madurar" END AS "dias_para_madurar", CASE WHEN al.lee_programa THEN t."plantilla_lead" END AS "plantilla_lead", CASE WHEN al.lee_programa THEN t."dias_sin_actividad" END AS "dias_sin_actividad", t."activo", CASE WHEN al.lee_programa THEN t."meta_leads_dia" END AS "meta_leads_dia"
+SELECT t."id", t."slug", t."nombre", CASE WHEN al.lee_programa THEN t."corte_pago_rapido_dias" END AS "corte_pago_rapido_dias", CASE WHEN al.lee_programa THEN t."web_url" END AS "web_url", CASE WHEN al.lee_programa THEN t."calendly_url" END AS "calendly_url", CASE WHEN al.lee_programa THEN t."calendly_event_type" END AS "calendly_event_type", CASE WHEN al.lee_programa THEN t."calendly_org_compartida" END AS "calendly_org_compartida", CASE WHEN al.lee_programa THEN t."muestra_minima_conversion" END AS "muestra_minima_conversion", CASE WHEN al.lee_programa THEN t."exige_cedula" END AS "exige_cedula", CASE WHEN al.lee_programa THEN t."dias_para_madurar" END AS "dias_para_madurar", CASE WHEN al.lee_programa THEN t."plantilla_lead" END AS "plantilla_lead", CASE WHEN al.lee_programa THEN t."dias_sin_actividad" END AS "dias_sin_actividad", t."activo", CASE WHEN al.lee_programa THEN t."meta_leads_dia" END AS "meta_leads_dia"
 FROM public.programs t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = t.id
 WHERE true;--> statement-breakpoint
@@ -283,12 +283,6 @@ SELECT t."id", t."inicio", t."fin", t."estado", t."disparada_por", t."desde", t.
 FROM public.pauta_sincronizaciones t
 JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = '00000000-0000-0000-0000-000000000000'::uuid
 WHERE al.acceso_total;--> statement-breakpoint
-CREATE VIEW mcp_tablas.cuadres_pauta WITH (security_barrier = true) AS
-SELECT t."id", t."cuenta_id", t."fecha", t."gasto_meta", t."gasto_crm", t."revisado_en"
-FROM public.cuadres_pauta t
-JOIN public.cuentas_publicitarias cu ON cu.id = t.cuenta_id
-JOIN mcp_lectura.alcance al ON al.txid = txid_current() AND al.programa_id = cu.program_id
-WHERE al.pauta;--> statement-breakpoint
 CREATE VIEW mcp_tablas.tasas_cambio WITH (security_barrier = true) AS
 SELECT t."id", t."vigente_desde", t."vigente_hasta", t."pesos_por_dolar", t."fuente", t."leida_en"
 FROM public.tasas_cambio t

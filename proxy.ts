@@ -51,10 +51,6 @@ export default auth((req) => {
     // Los avisos de citas sin resultado (ticket 587): solo lectura, con el mismo secreto de Juanito.
     pathname === "/api/citas-sin-resultado" ||
     pathname === "/api/citas-sin-resultado/resumen" ||
-    // Las alertas tecnicas (ADR 0130, ticket 425): Juanito, con su propio secreto en el handler.
-    pathname === "/api/salud/alertas" ||
-    // El cierre diario de salud (ticket 426): usa el mismo secreto y no lleva datos personales.
-    pathname === "/api/salud/cierre" ||
     // El webhook de formularios (ADR 0055): no tiene sesion, se autentica con la firma
     // HMAC en el propio handler. Nunca redirige a /login, o cada envio se perderia.
     pathname.startsWith("/api/webhooks/formularios/") ||

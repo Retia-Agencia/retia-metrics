@@ -2,7 +2,7 @@
 
 La base de datos del CRM es PostgreSQL y guarda todo lo que la aplicación sabe: personas, oportunidades, llamadas, pagos, gasto en anuncios, contenido y rastro de cambios.
 
-La definición exacta de cada tabla está en [`lib/db/schema.ts`](../../lib/db/schema.ts), que hoy declara 95 tablas. Esta página explica cómo se relacionan las centrales y agrupa el resto.
+La definición exacta de cada tabla está en [`lib/db/schema.ts`](../../lib/db/schema.ts), que hoy declara 94 tablas. Esta página explica cómo se relacionan las centrales y agrupa el resto.
 
 ## Modelo central
 
@@ -91,7 +91,7 @@ Un ejemplo ayuda a leerlo. Una persona llena dos formularios del mismo programa 
 | Leads y entrada | Interesados, contactos, envíos y su registro crudo | `leads`, `lead_contactos`, `lead_anexos`, `submissions`, `sources`, `sobres_crudos`, `entregas_webhook` |
 | Venta | Oportunidades, etapas, actividades y llamadas | `deals`, `deal_lineas`, `deal_etapa_historial`, `deal_actividades`, `calls`, `transcripciones_llamada`, `notificaciones_calendly` |
 | Dinero | Pagos, devoluciones y compras de la pasarela | `abonos`, `devoluciones`, `compras_pasarela`, `archivos`, `cuotas_pactadas` |
-| Pauta | Cuentas de Meta, campañas, gasto y tasa de cambio | `cuentas_publicitarias`, `pauta_objetos`, `gasto_pauta`, `fotos_pauta`, `plan_inversion`, `cuadres_pauta`, `pauta_sincronizaciones`, `tasas_cambio`, `eventos_meta` |
+| Pauta | Cuentas de Meta, campañas, gasto y tasa de cambio | `cuentas_publicitarias`, `pauta_objetos`, `gasto_pauta`, `fotos_pauta`, `plan_inversion`, `pauta_sincronizaciones`, `tasas_cambio`, `eventos_meta` |
 | Metas y proyecciones | Objetivos, umbrales y proyección diaria | `objetivos`, `umbrales_alerta`, `proyecciones_roas` |
 | Integraciones | Credenciales y configuración por programa | `integraciones` |
 | Avisos | Qué aviso sale y si se entregó | `reportes_whatsapp`, `cierres_de_ventas_whatsapp`, `avisos_estudiante_nuevo`, `avisos_estudiante_nuevo_envios`, `avisos_pendientes_closer_envios`, `pushes`, `push_plantillas` |

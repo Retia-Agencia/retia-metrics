@@ -1657,22 +1657,15 @@
     {
       "idx": 236,
       "version": "7",
-      "when": 1798820211342,
-      "tag": "0236_identificador_de_fluxi_592",
+      "when": 1798821802672,
+      "tag": "0236_mcp_tablas_sin_cuadres_pauta",
       "breakpoints": true
     },
     {
       "idx": 237,
       "version": "7",
-      "when": 1798820218443,
-      "tag": "0237_mcp_tablas_identificador_de_fluxi_592",
-      "breakpoints": true
-    },
-    {
-      "idx": 238,
-      "version": "7",
-      "when": 1798820997964,
-      "tag": "0238_mcp_tablas_sueltas_de_fluxi_592",
+      "when": 1798821819490,
+      "tag": "0237_borra_cuadres_pauta",
       "breakpoints": true
     }
   ]
