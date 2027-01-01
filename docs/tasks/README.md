@@ -60,6 +60,7 @@ grep -m1 '^status:' docs/tasks/[0-9]*.md
 
 | # | Ticket |
 |---|---|
+| 594 | [Las ventas que trae Fluxi se ven aparte en el Hub](./594-el-origen-fluxi-en-el-hub.md) |
 | 284 | [La librería de anuncios](./284-la-libreria-de-anuncios.md) |
 | 585 | [Descargar las transcripciones de las llamadas por tipo de cierre](./585-descargar-transcripciones.md) |
 | 286 | [El top 10 de UTMs orgánicos cada 15 días](./286-top-10-de-utms-organicos.md) |
