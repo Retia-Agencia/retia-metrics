@@ -34,7 +34,7 @@ No hay alertas técnicas automáticas. Si el CRM se cae o un formulario deja de 
 | Cuenta de Calendly que no corresponde a ningún closer | Mi espacio, Salud |
 | Compras de Hotmart sin emparejar | Inbox |
 | Eventos a Meta fallidos | Programa, Integraciones |
-| El gasto del CRM no coincide con el de Meta | En ninguna pantalla: solo el conteo que responde `/api/cron/pauta` |
+| El gasto del CRM no coincide con el de Meta | En ninguna pantalla: solo el conteo que responde `/api/cron/pauta` y la consulta de datos del MCP (`cuadres_pauta`) |
 
 ## Avisos por WhatsApp
 

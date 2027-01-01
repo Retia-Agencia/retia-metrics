@@ -24,7 +24,7 @@ export const GET = rutaDeCron(async () => {
     hoy,
     disparadaPor: "cron",
   });
-  // El cuadre corre aunque la sincronización falle: ese es justo el día en que el descuadre debe avisarse.
+  // El cuadre corre aunque la sincronización falle: ese es justo el día en que más puede haber un descuadre que dejar escrito.
   let cuadre: Awaited<ReturnType<typeof cuadrarPauta>> | { error: string };
   try {
     cuadre = await cuadrarPauta(db, { tokens, hoy });

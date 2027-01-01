@@ -90,5 +90,5 @@ completas y una sola vez. Cambia esto:
 5. **El país** sale cuando el teléfono es un celular colombiano. Con otro indicativo no se manda: no se adivina.
 6. **Un evento que falló se reintenta solo.** Meta rechaza el lote entero por uno malo, y reintentar el mismo lote junto
    arrastraba a los buenos hasta que vencían.
-7. **Sin alarma automática** (enmienda del 1-ene-2027, al retirarse el ADR 0130): los eventos fallidos, vencidos o sin
-   salir solo se ven abriendo la pantalla de Integraciones.
+7. **Sin alarma automática** (enmienda del 1-ene-2027, al retirarse el ADR 0130): los eventos fallidos y vencidos solo
+   se ven abriendo la pantalla de Integraciones; los pendientes (sin salir) no se muestran en ninguna pantalla.
